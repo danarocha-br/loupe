@@ -10,8 +10,8 @@
 // - the mouse rests in a corner of the page unless the scene is a hover;
 // - Chromium rasters a whole tile whenever it rasters one (`BROWSER_ARGS`).
 //
-// Each Toolbar scene is also audited: axe-core in the page, colour contrast included, on the
-// Loupe roots, after the screenshots (`audit.ts`).
+// Each Toolbar scene, and each workbench page at 16px, is also audited: axe-core in the page,
+// colour contrast included, on the Loupe roots, after the screenshots (`audit.ts`).
 //
 // The base is recorded leniently: a flow whose step it can't drive (a control the base predates)
 // is written to `skipped.json` from that step on, and the diff counts its scenes as new. A
@@ -569,16 +569,17 @@ const WORKBENCHES: Record<Workbench, { nav: string; storage: string; what: strin
 /**
  * Each page of a package's workbench (`ui/<primitive>`, `patterns/<pattern>`), by its folder
  * (`#<folder>`): at 16px, at 20px and under forced colours. Both are drawn by `@loupe/ui`'s
- * workbench shell, so one recorder reads either.
+ * workbench shell, so one recorder reads either. The 16px page is audited, on its surfaces;
+ * the other two draw the same frames, so they aren't.
  */
 async function workbench(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { nav, storage, what } = WORKBENCHES[name];
   const variants = [
-    ["", {}, "16"],
-    ["@20px", {}, "20"],
-    ["@forced", { forcedColors: "active" }, "16"],
+    ["", {}, "16", true],
+    ["@20px", {}, "20", false],
+    ["@forced", { forcedColors: "active" }, "16", false],
   ] as const;
-  for (const [variant, options, size] of variants) {
+  for (const [variant, options, size, audited] of variants) {
     // The .md is off: the check is about the surfaces, and the page's layout then doesn't hang on the docs.
     const context = await r.context(options, { [`${storage}:doc`]: "false", [`${storage}:text-size`]: size });
     const index = await context.newPage();
@@ -596,7 +597,7 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.goto(`${url}#${id}`);
       await page.locator("[data-loupe-surface]").first().waitFor();
       await rest(page);
-      await r.capture(page, scene);
+      await r.capture(page, scene, audited);
       await page.close();
     }
     await context.close();
