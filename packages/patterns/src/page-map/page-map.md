@@ -31,7 +31,7 @@ Nothing is drawn while no Instance has a box.
 
 | Attribute | Draws |
 | --- | --- |
-| `data-page-map` | A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. The well: 108px tall, 12px from the head and 14px in, `hover` wash, a dotted grid every 12px in `map-dot`, a hairline ring, 12px corners. |
+| `data-page-map` | A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. The well: 108px tall, 12px from the head and 14px in, `nest` wash, a dotted grid every 12px in `map-dot`, a hairline ring, 12px corners. |
 | `data-map-fit` | The page's own shape (`--ratio`), as large as the well allows 8px in, centred. |
 | `data-map-block` (its Instance's id), `data-hue` | A block at its place: an 18% fill of its hue and a 1.5px edge at 75%, 4px corners, at least 5px. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. |
 | `data-page-map[data-lit]`, `data-map-block[data-lit]` | A component pointed at: every block fades to 22%, its own at full strength with a 30% fill and a 2px edge. Over 140ms. |

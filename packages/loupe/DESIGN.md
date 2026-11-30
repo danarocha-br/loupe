@@ -2,24 +2,23 @@
 name: Loupe Toolbar
 description: A dev-only inspector in a column beside the running product, one card of property rows for the Instance in hand, with every change numbered for the Proposal.
 colors:
-  ground: "#F0F0EE"
+  ground: "#F7F7F5"
   card: "#FFFFFF"
   well: "#F7F7F5"
-  hover: "#F7F7F5"
-  sunk: "#F5F5F3"
+  hover: "#ECECE9"
+  sunk: "#F3F3F0"
   sunk-hover: "#ECECE9"
   ink: "#0A0A0A"
   muted: "#5E5E5E"
-  faint: "#6E6E6E"
-  icon-faint: "#8A8A8A"
+  faint: "#686868"
+  icon-faint: "#878787"
   line-faint: "#A0A0A0"
   tree-ink: "#4A4A4A"
-  tree: "#D2CFC9"
-  rule: "#EEEEEC"
+  tree: "#C4C2BD"
+  rule: "#1B222014"
   rule-strong: "#CFCBC4"
-  field-edge: "#8F8A83"
-  edge: "rgba(27, 34, 32, 0.07)"
-  hairline: "rgba(27, 34, 32, 0.06)"
+  edge: "#1B222014"
+  hairline: "#1B222014"
   divider: "rgba(27, 34, 32, 0.1)"
   tools-wash: "#EFEFEC"
   map-dot: "rgba(27, 34, 32, 0.16)"
@@ -30,7 +29,7 @@ colors:
   accent-text: "#B3261B"
   accent-wash: "rgba(254, 68, 55, 0.1)"
   focus-glow: "rgba(254, 68, 55, 0.18)"
-  select: "rgba(254, 68, 55, 0.2)"
+  select: "#1F7AC7"
   link: "#014886"
   link-wash: "rgba(1, 72, 134, 0.06)"
   link-edge: "rgba(1, 72, 134, 0.16)"
@@ -43,8 +42,8 @@ colors:
   on-check: "#FFFFFF"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
-  on-primary-rule: "rgba(255, 255, 255, 0.18)"
-  on-primary-wash: "rgba(255, 255, 255, 0.14)"
+  on-primary-rule: "#FFFFFF2E"
+  on-primary-wash: "#FFFFFF38"
   copied-bg: "#DFF7E4"
   copied-fg: "#14532D"
   copied-edge: "rgba(20, 83, 45, 0.12)"
@@ -55,7 +54,6 @@ colors:
   toast-muted: "#A3AAA7"
   toast-edge: "rgba(255, 255, 255, 0.06)"
   popover-edge: "rgba(27, 34, 32, 0.08)"
-  text-select: "rgba(1, 72, 134, 0.12)"
   band: "#1B2220"
   band-hover: "#2E3835"
   on-band: "#F0F0F0"
@@ -68,7 +66,7 @@ colors:
   warn-edge: "rgba(201, 138, 18, 0.35)"
   warn-rule: "rgba(122, 75, 0, 0.2)"
   warn-wash: "rgba(122, 75, 0, 0.1)"
-  kbd: "rgba(10, 10, 10, 0.08)"
+  kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
   nest: "#F7F7F5"
@@ -109,24 +107,23 @@ colors:
   ok-text: "#0E7C6B"
   ok-wash: "#46EDD51F"
   idle: "#7A7A7A"
-  ground-dark: "#0E1110"
-  card-dark: "#181C1B"
-  well-dark: "#1F2423"
-  hover-dark: "#1F2423"
-  sunk-dark: "#242928"
+  ground-dark: "#1C1C1C"
+  card-dark: "#232323"
+  well-dark: "#161616"
+  hover-dark: "#303030"
+  sunk-dark: "#2B2B2B"
   sunk-hover-dark: "#2E3432"
-  ink-dark: "#ECEDEA"
-  muted-dark: "#A4AAA7"
-  faint-dark: "#8B918E"
-  icon-faint-dark: "#7F8683"
+  ink-dark: "#F2F2F2"
+  muted-dark: "#A8A8A8"
+  faint-dark: "#989898"
+  icon-faint-dark: "#7A7A7A"
   line-faint-dark: "#6E7572"
   tree-ink-dark: "#C4C9C6"
-  tree-dark: "#3E4543"
-  rule-dark: "#2C3230"
+  tree-dark: "#4A4A4A"
+  rule-dark: "#FFFFFF12"
   rule-strong-dark: "#4A514E"
-  field-edge-dark: "#646C69"
-  edge-dark: "rgba(255, 255, 255, 0.06)"
-  hairline-dark: "rgba(255, 255, 255, 0.07)"
+  edge-dark: "#FFFFFF12"
+  hairline-dark: "#FFFFFF12"
   divider-dark: "rgba(255, 255, 255, 0.12)"
   tools-wash-dark: "#242928"
   map-dot-dark: "rgba(255, 255, 255, 0.14)"
@@ -137,7 +134,7 @@ colors:
   accent-text-dark: "#FF9A8F"
   accent-wash-dark: "rgba(255, 106, 92, 0.14)"
   focus-glow-dark: "rgba(255, 106, 92, 0.3)"
-  select-dark: "rgba(255, 106, 92, 0.3)"
+  select-dark: "#6CC5EE"
   link-dark: "#8DC2F5"
   link-wash-dark: "rgba(141, 194, 245, 0.08)"
   link-edge-dark: "rgba(141, 194, 245, 0.24)"
@@ -148,10 +145,10 @@ colors:
   switch-off-dark: "#6A726F"
   switch-on-dark: "#2FA58F"
   on-check-dark: "#0E1110"
-  primary-dark: "#F6F3EF"
-  on-primary-dark: "#1B2220"
-  on-primary-rule-dark: "rgba(27, 34, 32, 0.18)"
-  on-primary-wash-dark: "rgba(27, 34, 32, 0.08)"
+  primary-dark: "#F2F2F2"
+  on-primary-dark: "#141414"
+  on-primary-rule-dark: "#14141433"
+  on-primary-wash-dark: "#1414141F"
   copied-bg-dark: "#143A25"
   copied-fg-dark: "#93E2AC"
   copied-edge-dark: "rgba(147, 226, 172, 0.16)"
@@ -162,7 +159,6 @@ colors:
   toast-muted-dark: "#A3AAA7"
   toast-edge-dark: "rgba(255, 255, 255, 0.08)"
   popover-edge-dark: "rgba(255, 255, 255, 0.1)"
-  text-select-dark: "rgba(141, 194, 245, 0.24)"
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
   on-band-dark: "#F0F0F0"
@@ -175,7 +171,7 @@ colors:
   warn-edge-dark: "rgba(217, 150, 59, 0.4)"
   warn-rule-dark: "rgba(229, 181, 103, 0.24)"
   warn-wash-dark: "rgba(229, 181, 103, 0.12)"
-  kbd-dark: "rgba(255, 255, 255, 0.14)"
+  kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
   nest-dark: "#202020"
@@ -225,13 +221,13 @@ colors:
   page-on-band: "#F0F0F0"
   page-on-band-muted: "rgba(240, 240, 240, 0.62)"
   page-halo: "rgba(255, 255, 255, 0.85)"
-  map-hue-0: "#D2577A"
-  map-hue-1: "#3D7FD9"
-  map-hue-2: "#7A9A2E"
-  map-hue-3: "#A05ED1"
-  map-hue-4: "#8276CF"
-  map-hue-5: "#27917E"
-  map-hue-6: "#D08A16"
+  map-hue-0: "#D5507C"
+  map-hue-1: "#78872A"
+  map-hue-2: "#2F9146"
+  map-hue-3: "#2F8B95"
+  map-hue-4: "#7870E4"
+  map-hue-5: "#A462D0"
+  map-hue-6: "#C456A9"
 typography:
   field-touch:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
@@ -574,7 +570,7 @@ components:
     rounded: "{rounded.well}"
     padding: "8px 10px 8px 12px"
   page-map:
-    backgroundColor: "{colors.hover}"
+    backgroundColor: "{colors.nest}"
     rounded: "{rounded.well}"
     height: "108px"
   launcher:
@@ -610,7 +606,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 
 Neutral greys carry the panel: a ground, cards and tiles on it, ink for what is read first. Colour is kept for meaning, one hue each: blue is the selection and focus, amber a change, red a failure, teal what went right. An ink fill means chosen, or the one main action. Each role is a custom property on the host named for what it means (`ink` is `--ink`), in both themes, and the front matter lists each twice (`ink`, `ink-dark`).
 
-These are the redesign's roles, and the values below are the ones they take. The names under "Retiring" still draw beside them, each until its consumers move onto its successor. Nineteen roles keep a name from before (`ground`, `card`, `sunk`, `well`, `kbd`, `ink`, `muted`, `faint`, `icon-faint`, `rule`, `hairline`, `edge`, `tree`, `primary`, `on-primary`, `on-primary-rule`, `on-primary-wash`, `select` and `hover`): until the panel moves onto the palette they still hold their earlier values, which the front matter lists, and `select` and `hover` their earlier meanings (the selection's wash, and a block's ground).
+These are the redesign's roles, and the values below are the ones they take. The names under "Retiring" still draw beside them, each until its consumers move onto its successor, and keep their earlier values until then. Nineteen roles keep a name from before (`ground`, `card`, `sunk`, `well`, `kbd`, `ink`, `muted`, `faint`, `icon-faint`, `rule`, `hairline`, `edge`, `tree`, `primary`, `on-primary`, `on-primary-rule`, `on-primary-wash`, `select` and `hover`) and take the palette's values. Two of them changed meaning on the way: the selection's wash is `select-wash`, so `select` is what is in hand, and a block's ground is `nest`, so `hover` is what the pointer is on.
 
 ### System words
 The roles never name a domain word. Where one stands for the glossary's, it maps like this:
@@ -624,7 +620,7 @@ The roles never name a domain word. Where one stands for the glossary's, it maps
 | `select` | what is in hand: an armed tile, the preview outlines |
 
 ### Ramps
-The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, read by its tests alone) that never reach the host, so no part can write a step: the new roles already, the kept names once they move. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
+The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, read by its tests alone) that never reach the host, so no part can write a step. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
 
 ### Surfaces
 - **Ground** (`ground`): the window's ground behind the cards.
@@ -726,7 +722,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `warn-muted` → `muted`
 - `warn-edge` → `error`
 - `focus-glow` → `focus-wash`
-- `field-edge` → `stroke`
 - `map-dot` → `grid`
 - `on-check` → `on-chosen`
 - `toast` → `inverse`
@@ -734,7 +729,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `toast-muted` → `on-inverse-muted`
 - `copied-badge` → `ok`
 - `popover-edge` → `edge`
-- `text-select` → `select-wash`
 - `shown-edge`: dropped
 - `accent-wash`: dropped
 - `revision-line`: dropped
@@ -871,7 +865,7 @@ The scope of a change, chosen the way Figma selects.
 - **Leaving a selection**, as in Figma: Esc, or a pointer click on the page outside every selected Instance (at Select multiple, outside every one it reaches), goes back to the list. Loupe only listens: the key and the click still reach the app, never stopped or delayed. Esc stays the app's while it has a menu or dialog open, a text field's while one has focus, a select tool's while one is armed (Esc then stops picking first), and the copy popover's while it is open. A click in the panel, or one from the keyboard, never counts.
 
 ### Start
-With nothing selected, the first card asks "What do you want to change?" in the hero style, "Pick it right on the page, or start from what this page uses most." under it, and the two select tools again as tiles side by side. Each tile shows what its tool does: a 56px sunk preview of three small controls and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed; then its name (13px/600) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `field-edge` ring, and armed, a 1.5px coral one.
+With nothing selected, the first card asks "What do you want to change?" in the hero style, "Pick it right on the page, or start from what this page uses most." under it, and the two select tools again as tiles side by side. Each tile shows what its tool does: a 56px sunk preview of three small controls and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed; then its name (13px/600) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring, and armed, a 1.5px coral one.
 
 ### Buttons
 Soft pills, with the dark primary kept for the one exit.
@@ -887,25 +881,25 @@ Soft pills, with the dark primary kept for the one exit.
 ### Identity
 The top of the Inspector card, by what it shows: the back button, the component's name (13px/500, muted, breaking only between its words), the page ("/ Billing") in the annotation style, and at the right its verdict chip ("✓ Supported" in green) and its deltas. Then the Instance's visible name as the headline, in full however many lines it takes. Then where it is written: a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip). Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
 
-At its foot, edge to edge in the hover wash, **Inside**: the adapted Instances around it as a tree, outermost first, each a step further in with an elbow; the older ones faint, its parent in `tree-ink`, the Instance itself in ink at 500. Each is a link that selects it.
+At its foot, edge to edge in the nest wash, **Inside**: the adapted Instances around it as a tree, outermost first, each a step further in with an elbow; the older ones faint, its parent in `tree-ink`, the Instance itself in ink at 500. Each is a link that selects it.
 
 Once the Instance is gone it keeps its component and call site, under a "Not on the page now" chip, with what it still holds and Reset this Instance.
 
 ### Scope (Select multiple)
 A section of the Inspector card under the identity: a layers icon and the scope's name ("All in MemberRowMenu"), and at the right a meter, one 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Under it, "Reaches **4 of 4** · 3 more on this page" in faint with the count in ink. Then on one line: Widen (or Narrow), Reset this scope only while the scope holds a change, and at the right "4 Instances" with a chevron that opens them.
 
-Opened, on the hover wash: "Untick one to leave it out. It keeps its own value." and one row per Instance with a 16px checkbox (1.5px `field-edge`, coral when ticked), its visible name, and the picked one at 500 with a "picked" tag. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
+Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance with a 16px checkbox (1.5px `stroke`, coral when ticked), its visible name, and the picked one at 500 with a "picked" tag. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
 - **Glyph:** a 20px icon in ink for what the prop does: a size, a variant (tone, intent, colour, theme, kind), an off state (disabled, hidden, read-only), focus, label text, a state, or anything else.
 - **Head:** the delta (when overridden; an empty dashed one for a held State prop), the prop's label in the title style with its code name in 11px faint mono when it differs, a "State prop" tag, then on the right its value (11px mono, muted) when no control shows it, its counts at a scope, a reason tag, and Reset.
 - **Change line:** 2px under the head, `"ghost" → "outline"` in 11px mono, the arrow faint, the new value in ink at 600, then "· from All on page" only when the value comes from a wider scope than the one in view.
-- **Chips:** 13px under the head, the options wrap in a row 6px apart, each a 26px `sunk` chip with an 8px corner and a hairline ring, 12px muted. Three marks, so a designer never has to guess: the chip that shows now is salmon with its ring, at 500; the app's own value, once overridden, gets a 1px `field-edge` ring, ink text and an "APP" tag; the design system's default, when the metadata knows it, a 4px faint dot after its label. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
+- **Chips:** 13px under the head, the options wrap in a row 6px apart, each a 26px `sunk` chip with an 8px corner and a hairline ring, 12px muted. Three marks, so a designer never has to guess: the chip that shows now is salmon with its ring, at 500; the app's own value, once overridden, gets a 1px `stroke` ring, ink text and an "APP" tag; the design system's default, when the metadata knows it, a 4px faint dot after its label. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now, App's value (only while an Override is in view at This instance), Default.
 - **Keyboard:** a row of chips is one radio group (ChipGroup) and one Tab stop; the arrow keys move through it, and Space or Enter chooses. Choosing as focus moved would write an Override to every Instance in scope on each press.
 - **Long values** wrap inside their chip; nothing is cut short.
-- **Text field:** a card-white field with a 1px `field-edge` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge coral with a 3px `focus-glow` ring; an overridden field keeps a `shown-edge` border.
+- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge coral with a 3px `focus-glow` ring; an overridden field keeps a `shown-edge` border.
 - **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
 
 ### Switches
@@ -928,7 +922,7 @@ To judge the page with nothing on it, before any change has landed too. The eye 
 
 ### On this page
 The list's main card: "On this page" with its count ("5 components · 12 Instances"), the page map, then one row per component, most used first.
-- **Page map:** a 108px well (hover wash, a dotted grid, a hairline ring, 12px corners) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits, tinted with its component's hue (an 18% fill, a 1.5px edge). Pointing at a block or its row lights that component's blocks and fades the rest to 22%, and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box.
+- **Page map:** a 108px well (nest wash, a dotted grid, a hairline ring, 12px corners) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits, tinted with its component's hue (an 18% fill, a 1.5px edge). Pointing at a block or its row lights that component's blocks and fades the rest to 22%, and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box.
   - **Keyboard:** the blocks are one Tab stop (a roving tabindex, in a toolbar named "Page map"), so the list below is what Tab goes through and the map is a shortcut into it. The arrow keys move between blocks in the order a page reads, top to bottom and left to right (Right and Down forward, Left and Up back; Home and End to the ends; none past an end; a key with a modifier is the browser's). The blocks are in the DOM in that order too, as a screen reader's virtual cursor reads them, each stacked over every block larger than it. Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
   - **Name:** each block is named for its own Instance, "Inspect Button 2 of 7, Actions for Bruno Lima": the component, its place among that component's mounted Instances, and what it shows on screen (its call site where it shows no name). The name is the button's content, not an `aria-label`, so the Instance's own words keep the app's `lang` and `dir="auto"`.
 - **Row:** the component's name (13px/500, breaking between its words, an eye after it when it is inspect only), a 4px bar in its hue for its share of the most used component, its count in 13px/600 mono, and a chevron that turns 90° and darkens when the row opens. Under the name, only what is exceptional: "Not generated yet" as an amber status chip, "3 Instances changed" in ink at 500, "Source changed" with an amber dot, "2 not mounted". An open row takes the hover wash and a 3px bar in its hue at its left edge.
@@ -938,7 +932,7 @@ The list's main card: "On this page" with its count ("5 components · 12 Instanc
 A split button filling the footer beside the theme button (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/600) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
-- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `field-edge` ring and 10px corners; focus turns a field card-white with a 1.5px coral ring and the glow. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
+- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px coral ring and the glow. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
 - **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (10px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
@@ -1004,7 +998,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Don't** use coral or red for a failure; failures are alert orange, warnings amber.
 - **Don't** draw anything lilac but a delta and a previewing flag's dot.
 - **Don't** put a scope control in the middle of the panel.
-- **Don't** nest a card inside a card; set a part apart with a well or the hover wash.
+- **Don't** nest a card inside a card; set a part apart with a well or the nest wash.
 - **Don't** put a status chip on every row; only the exceptions get one.
 - **Don't** make copying modal or ask before a one-click copy.
 - **Don't** load a web font into the shadow root or reach for a display face; the system stacks are the type system.

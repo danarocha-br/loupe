@@ -36,7 +36,7 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 | --- | --- | --- |
 | `data-checked` / `data-unchecked` | UI SDK | The value that shows now (salmon, its ring, 500 weight). |
 | `data-disabled` | UI SDK | Not used by any call site yet (45% opacity). |
-| `data-tagged` | Chip | The app's own value under an Override: a `field-edge` ring, ink text and its tag. |
+| `data-tagged` | Chip | The app's own value under an Override: a `stroke` ring, ink text and its tag. |
 | `data-dotted` | Chip | The design system's default: a 4px faint dot after the label. |
 | `[data-part="count"]` | Chip | The count, faint, inherits the colour when checked. |
 | `:focus-visible` | the browser | A 2px `accent` outline, 1px off (UI SDK's radio has no focus attribute). |

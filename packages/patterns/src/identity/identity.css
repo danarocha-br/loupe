@@ -49,10 +49,10 @@
 [data-identity-warn] [data-dot] { margin-top: 5px; }
 [data-identity-command] { font: var(--font-mono); line-height: inherit; white-space: pre-wrap; }
 
-/* Inside: the adapted Instances around it, outermost first, each a step in from the last, edge to edge in the hover wash. */
+/* Inside: the adapted Instances around it, outermost first, each a step in from the last, edge to edge in the nest wash. */
 [data-identity-inside] {
   position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr);
-  margin: var(--space-row) calc(-1 * var(--space-gutter)) 0 calc(-1 * var(--space-row)); padding: var(--space-row) var(--space-gutter) 9px; background: var(--hover);
+  margin: var(--space-row) calc(-1 * var(--space-gutter)) 0 calc(-1 * var(--space-row)); padding: var(--space-row) var(--space-gutter) 9px; background: var(--nest);
 }
 [data-identity-inside-label] { padding-top: var(--space-hair); font: var(--font-label); line-height: 1.4545; letter-spacing: 0.01em; color: var(--faint); }
 [data-identity-inside] ol { list-style: none; margin: 0; padding: 0; }

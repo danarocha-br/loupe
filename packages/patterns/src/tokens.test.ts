@@ -11,13 +11,9 @@ import { MAP_HUES, PAGE } from "./tokens.js";
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 
-/**
- * The grounds a map hue sits on, held at 3:1, and the state hues it keeps 23° from. Their
- * rows land with the redesign's new hues, which today's don't meet: `card`, `tile`, `sunk` and
- * `track`; `select`, `changed`, `error` and `ok-text`.
- */
-const MAP_GROUNDS: readonly string[] = [];
-const STATE_HUES: readonly string[] = [];
+/** The grounds a map hue sits on, held at 3:1, and the state hues it keeps 23° from. */
+const MAP_GROUNDS: readonly string[] = ["card", "tile", "sunk", "track"];
+const STATE_HUES: readonly string[] = ["select", "changed", "error", "ok-text"];
 
 describe("the page's tags", () => {
   it.each([

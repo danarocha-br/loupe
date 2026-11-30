@@ -31,7 +31,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 | `data-scope-meter`, `data-in` | An 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Hidden: the words say it. |
 | `data-scope-reach`, `data-scope-actions`, `data-scope-count` | "Reaches **3 of 4** · 3 more on this page"; Widen, Reset this scope, and the count that opens the list, set in 28px under the icon. |
 | `data-scope-move` | Widen or Narrow: a 28px navy pill on `link-wash` with a `link-edge` ring. |
-| `data-scope-members`, `data-scope-list`, `data-scope-site`, `data-scope-who`, `data-out`, `data-picked` | Opened, on the hover wash: a row per Instance with a 16px checkbox, coral when ticked; left out, struck through in faint; at the page, a fieldset per call site. |
+| `data-scope-members`, `data-scope-list`, `data-scope-site`, `data-scope-who`, `data-out`, `data-picked` | Opened, on the nest wash: a row per Instance with a 16px checkbox, coral when ticked; left out, struck through in faint; at the page, a fieldset per call site. |
 
 The scope's name is a level-3 heading. The count is the Fold's trigger, a button with `aria-expanded`. Each Instance is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend. The server-rendered and the left-out-unmounted lists are named lists.
 

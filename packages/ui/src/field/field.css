@@ -16,10 +16,10 @@
 [data-field-control] { display: block; width: 100%; margin: 0; border: 0; color: var(--ink); outline: none; }
 [data-field-control]::placeholder { color: var(--faint); }
 
-/* Filled: a `sunk` box, 36px, on a hairline edge; focused, the card with the ring and its glow. */
+/* Filled: a `sunk` box, 36px, on a `stroke` ring; focused, the card with the ring and its glow. */
 [data-look="filled"] [data-field-control] {
   height: 36px; padding: 0 var(--space-card); border-radius: var(--radius-field);
-  background: var(--sunk); box-shadow: inset 0 0 0 1px var(--field-edge); font: var(--font-body);
+  background: var(--sunk); box-shadow: inset 0 0 0 1px var(--stroke); font: var(--font-body);
 }
 [data-look="filled"] [data-field-control]:focus {
   background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 3px var(--focus-glow);
@@ -27,10 +27,10 @@
 }
 [data-look="filled"][data-invalid] [data-field-control] { box-shadow: inset 0 0 0 1.5px var(--alert); }
 
-/* Outline: the card on a `field-edge` border, as tall as its text; focused, an `accent` border and the glow. */
+/* Outline: the card on a `stroke` border, as tall as its text; focused, an `accent` border and the glow. */
 [data-look="outline"] [data-field-control] {
   min-height: 36px; padding: var(--space-inset) var(--space-card); resize: none; overflow: hidden;
-  border: 1px solid var(--field-edge); border-radius: var(--radius-well); background: var(--card); font: var(--font-body);
+  border: 1px solid var(--stroke); border-radius: var(--radius-well); background: var(--card); font: var(--font-body);
 }
 [data-look="outline"] [data-field-control]:focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-glow);
@@ -38,20 +38,20 @@
 }
 [data-look="outline"][data-invalid] [data-field-control] { border-color: var(--alert); }
 
-/* Well: a fixed window on the `hover` fill, its text running on below the fold and fading out. */
+/* Well: a fixed window on the `nest` fill, its text running on below the fold and fading out. */
 [data-look="well"] [data-field-box] {
   position: relative; height: var(--field-well-height, 130px); overflow: hidden;
-  border-radius: var(--radius-well); background: var(--hover); box-shadow: inset 0 0 0 1px var(--popover-edge);
+  border-radius: var(--radius-well); background: var(--nest); box-shadow: inset 0 0 0 1px var(--popover-edge);
 }
 [data-look="well"] [data-field-box]::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 32px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--hover));
+  background: linear-gradient(to bottom, transparent, var(--nest));
 }
 [data-look="well"] [data-field-control] {
   height: 100%; padding: var(--space-row); resize: none; background: none;
   font: var(--font-proposal-text); white-space: pre-wrap; scrollbar-width: thin;
 }
-[data-look="well"] [data-field-control]::selection { background: var(--text-select); }
+[data-look="well"] [data-field-control]::selection { background: var(--select-wash); }
 [data-look="well"] [data-field-control]:focus-visible {
   box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: var(--radius-well);
   outline: 2px solid transparent; outline-offset: -2px;

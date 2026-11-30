@@ -21,7 +21,7 @@ The list's first card, with nothing selected (DESIGN.md "Start"): "What do you w
 | `data-start` | A plain Card, its parts set apart by their own margins, 16px from its top. The heading in the hero style, balanced; the line under it 6px down in the paragraph style, muted. |
 | `data-start-tools` | Two tiles in two equal columns, 8px apart, 14px under the line. |
 | `data-start-tool` | A tile: `card`, 14px corners, the tile shadow, padded 4px 4px 12px; raised under the pointer. |
-| `data-checked` | The mode: a 1px `field-edge` ring. |
+| `data-checked` | The mode: a 1px `stroke` ring. |
 | `data-armed` | Waiting for a click: a 1.5px coral ring, raised. |
 | `data-tool-preview`, `data-preview-chip`, `data-preview-pointer` | A 56px `sunk` well, 10px corners: three 28 × 16px controls and a pointer; the middle one ringed in coral 3px off (`ringed`), and for Select multiple the other two dashed (`dashed`). |
 | `data-tool-name`, `data-tool-hint` | The tool's name, 13px at 600; its hint, 11px on a 15px line, faint. |
