@@ -134,6 +134,13 @@ describe("Field", () => {
     expect(box).toBeDefined();
   });
 
+  it("keeps a hidden hint as the control's description", () => {
+    const screen = renderInSurface(<Kept label="children" labelHidden hint="Text" hintHidden />);
+    const box = screen.getByRole("textbox", { name: "children" });
+    expect(description(box)).toBe("Text");
+    expect(screen.getByText("Text").classList.contains("sr-only")).toBe(true);
+  });
+
   it("is a textarea when it's multiline, passing the caller's keys and focus handlers through", async () => {
     const user = setup();
     const blurred = vi.fn();
@@ -202,7 +209,7 @@ describe("Field", () => {
       <>
         <Kept label="Designer" optional="optional" placeholder="Who is asking for this?" />
         <Field label="Title" value="" required error="Give it a title." />
-        <Kept label="children" labelHidden look="outline" multiline hint="One line." />
+        <Kept label="children" labelHidden look="outline" multiline hint="Text" hintHidden />
         <Field label="The Proposal" labelHidden look="well" multiline readOnly value="# A title" />
       </>,
     );

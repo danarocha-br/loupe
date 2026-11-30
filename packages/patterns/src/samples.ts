@@ -270,7 +270,7 @@ export const CHILDREN: PropItem = {
   change: { from: '"Remove"', to: '""' },
   source: "from This instance",
   control: { kind: "text", key: "instance", write: write("children"), value: "" },
-  reset: { label: "Reset", name: "Reset Text", write: write("children"), inNotice: false },
+  reset: { label: "Reset", name: "Reset children", write: write("children"), inNotice: false },
 };
 
 /** A State prop the app tried to close while an Override holds it open: the notice carries Reset. */

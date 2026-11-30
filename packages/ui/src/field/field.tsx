@@ -24,6 +24,8 @@ type Shared = {
   optional?: string;
   /** Under the control, describing it. */
   hint?: ReactNode;
+  /** The hint is said, not shown: it describes the control to a screen reader only. */
+  hintHidden?: boolean;
   /** Under the control while there is one: it marks the control invalid and describes it. */
   error?: string;
   look?: FieldLook;
@@ -44,7 +46,7 @@ export type FieldProps = Shared &
   (({ multiline?: false } & Native<"input">) | ({ multiline: true; autoResize?: boolean } & Native<"textarea">));
 
 export function Field(props: FieldProps) {
-  const { label, labelHidden, optional, hint, error, look = "filled", value, onValueChange, className, ...control } = props;
+  const { label, labelHidden, optional, hint, hintHidden, error, look = "filled", value, onValueChange, className, ...control } = props;
   // The union's two halves differ only in the element: split it once, here.
   const { multiline, autoResize, ...native } = control as { multiline?: boolean; autoResize?: boolean } & DataAttributes;
   const shared = { value, onValueChange: (next: string) => onValueChange?.(next), "data-field-control": "" };
@@ -66,7 +68,11 @@ export function Field(props: FieldProps) {
           <Input {...(native as Native<"input">)} {...shared} />
         )}
       </div>
-      {hint !== undefined && <FieldDescription data-field-hint="">{hint}</FieldDescription>}
+      {hint !== undefined && (
+        <FieldDescription className={hintHidden ? "sr-only" : undefined} data-field-hint="">
+          {hint}
+        </FieldDescription>
+      )}
       {/* A description, not UI SDK's FieldError: that one announces itself into the host's
           document, outside the surface. The caller moves focus here, which reads the
           error, or announces it when focus is here already (field.md). */}

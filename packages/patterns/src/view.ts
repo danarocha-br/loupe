@@ -427,7 +427,7 @@ export type PropItem = {
   glyph: PropGlyph;
   /**
    * What the prop is called in words: `Text` for label text, otherwise its name. The row shows
-   * `name`, as written in code, with this in its tooltip; its control is named by it.
+   * `name`, as written in code, with this in its tooltip; a text field is described by it.
    */
   label: string;
   /** The Override dot, on an Editable row only. */

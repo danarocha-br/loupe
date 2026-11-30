@@ -118,7 +118,7 @@ export function instanceProp(row: PropRow, editing: Editing | null): PropItem {
     key: editing && source && source !== "app" ? (editing.keyAt[source] ?? null) : null,
     change: fromOverride ? { from: valueText(row).text, to: formatCurrent(value) } : null,
     held: tried ? heldNotice(held.value, held.appTried) : null,
-    reset: editing && overridden && write ? resetOf(editing.fallback[row.name] ?? "instance", row.label, write, tried) : null,
+    reset: editing && overridden && write ? resetOf(editing.fallback[row.name] ?? "instance", row.name, write, tried) : null,
     keeping: null,
   };
 }
@@ -178,7 +178,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
         }
       : null,
     held: null,
-    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.label), write, inNotice: false } : null,
+    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.name), write, inNotice: false } : null,
     keeping: nearest === undefined ? null : { text: keepingText(keeping.length, inScope), ids: keeping, select: nearest },
   };
 }

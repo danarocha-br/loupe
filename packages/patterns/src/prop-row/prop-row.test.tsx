@@ -80,10 +80,11 @@ describe("PropRow", () => {
   it("gives label text a one-line field named by the prop, says it is empty, and passes what is typed", async () => {
     const user = setup();
     const { screen, onText } = draw(CHILDREN);
-    const field = screen.getByRole("textbox", { name: "Text" });
-    expect(screen.getByTestId("empty").textContent).toBe("empty");
-    // The row shows the prop's name as written in code, and its label in the tooltip.
+    // Named as the row shows the prop, and described by its label, which the row keeps in its tooltip.
+    const field = screen.getByRole("textbox", { name: "children", description: "Text" });
     expect(screen.getByTitle("Text").textContent).toBe("children");
+    expect(screen.getByRole("button", { name: "Reset children" }).textContent).toBe("Reset");
+    expect(screen.getByTestId("empty").textContent).toBe("empty");
     await user.click(field);
     await user.keyboard("Hi{Enter}");
     expect(onText).toHaveBeenLastCalledWith(expect.objectContaining({ prop: "children" }), "Hi");
@@ -92,7 +93,7 @@ describe("PropRow", () => {
 
   it("keeps label text to one line in the field itself, as the view's rule writes it", async () => {
     const { screen, onText } = draw(CHILDREN, { oneLine: (text) => text.replace(/\r\n|\r|\n/g, " ") });
-    const field = screen.getByRole("textbox", { name: "Text" }) as HTMLTextAreaElement;
+    const field = screen.getByRole("textbox", { name: "children" }) as HTMLTextAreaElement;
     act(() => field.focus());
     // A paste: the browser puts the text in, line break and all, then says so.
     act(() => {

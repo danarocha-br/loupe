@@ -149,7 +149,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
           {((reset && !reset.inNotice) || toggle) && (
             <RowAction>
               {reset && !reset.inNotice && resetButton}
-              {toggle && <Switch label={item.label} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />}
+              {toggle && <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />}
             </RowAction>
           )}
         </RowLine>
@@ -172,6 +172,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
         <ControlView
           key={item.control.kind === "refused" ? "refused" : item.control.key}
           control={item.control}
+          name={item.name}
           label={item.label}
           app={item.change?.from ?? null}
           words={words}
@@ -217,6 +218,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
  */
 function ControlView({
   control,
+  name,
   label,
   app,
   words,
@@ -225,6 +227,9 @@ function ControlView({
   oneLine,
 }: {
   control: Control;
+  /** The prop's name, as the row shows it: the control's name. */
+  name: string;
+  /** Its label, when that isn't its name: the field's description. */
   label: string;
   app: string | null;
   words: InspectorWords;
@@ -241,13 +246,13 @@ function ControlView({
     );
   }
   const { write } = control;
-  if (control.kind === "text") return <TextField label={label} value={control.value} oneLine={oneLine} set={(text) => onText(write, text)} />;
+  if (control.kind === "text") return <TextField name={name} label={label} value={control.value} oneLine={oneLine} set={(text) => onText(write, text)} />;
   // Chips take string values: each option by its type and value, which tells `1` from `"1"`.
   const keyOf = (value: unknown) => `${typeof value}:${String(value)}`;
   const checked = control.options.find((option) => option.pressed);
   return (
     <ChipGroup
-      label={label}
+      label={name}
       value={checked ? keyOf(checked.value) : null}
       onChoose={(key) => {
         const option = control.options.find((candidate) => keyOf(candidate.value) === key);
@@ -279,10 +284,10 @@ function ControlView({
 
 /**
  * Label text: one line, no length limit, applied while typing, and it may be left empty.
- * It wraps and grows to its text rather than scrolling. The row shows the prop's name, and
- * the field says its label to a screen reader: `Text`.
+ * It wraps and grows to its text rather than scrolling. Named by the prop's name, as the row
+ * shows it (`children`), and described by its label (`Text`), both said and not shown.
  */
-function TextField({ label, value, oneLine, set }: { label: string; value: string; oneLine?(text: string): string; set(next: string): void }) {
+function TextField({ name, label, value, oneLine, set }: { name: string; label: string; value: string; oneLine?(text: string): string; set(next: string): void }) {
   // The Toolbar redraws once a frame, so the field keeps its own text while it has focus,
   // with the value that text was typed over.
   const [draft, setDraft] = useState<{ text: string; from: string } | null>(null);
@@ -292,8 +297,10 @@ function TextField({ label, value, oneLine, set }: { label: string; value: strin
   const text = draft === null || stale ? value : draft.text;
   return (
     <Field
-      label={label}
+      label={name}
       labelHidden
+      hint={label === name ? undefined : label}
+      hintHidden
       look="outline"
       multiline
       autoResize

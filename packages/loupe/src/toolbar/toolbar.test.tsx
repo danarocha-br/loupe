@@ -624,7 +624,7 @@ describe("group and page scopes", () => {
     await type(textField(), "Ana");
     // Each shows "Reset"; each is named apart.
     expect(screen().getByRole("button", { name: "Reset variant" }).textContent).toBe("Reset");
-    expect(screen().getByRole("button", { name: "Reset Text" }).textContent).toBe("Reset");
+    expect(screen().getByRole("button", { name: "Reset children" }).textContent).toBe("Reset");
     await clickInPanel(screen().getByRole("button", { name: "Reset variant" }));
     expect(loupe.props(ANA).overrides).toEqual({ children: "Ana" });
   });
