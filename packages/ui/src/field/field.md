@@ -25,9 +25,9 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 
 | Attribute | On | Draws |
 | --- | --- | --- |
-| `data-look="filled"` | the field | A 36px `sunk` box on a 1px `stroke` ring, 10px corners, `--font-body`. Focused, it turns `card` with a 1.5px `accent` ring and the `focus-glow`. |
-| `data-look="outline"` | the field | The `card` on a 1px `stroke` border, 12px corners, at least 36px and as tall as its text. Focused, an `accent` border and the glow. |
-| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `nest` fill with a `popover-edge` ring, its 10px mono text fading out at its foot. Focused, a 1.5px inset `accent` ring. |
+| `data-look="filled"` | the field | A 36px `sunk` box on a 1px `stroke` ring, 10px corners, `--font-body`. Focused, it turns `card` with a 1.5px `focus` ring and the `focus-wash` (none in dark). |
+| `data-look="outline"` | the field | The `card` on a 1px `stroke` border, 12px corners, at least 36px and as tall as its text. Focused, a `focus` border and the `focus-wash` (none in dark). |
+| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `nest` fill with a `popover-edge` ring, its 10px mono text fading out at its foot. Focused, a 1.5px inset `focus` ring. |
 | `data-invalid` (UI SDK's) | the field | A filled box's ring, an outline's border, turn `alert`. |
 
 The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-caption` in `muted`, an error `--font-caption` in `warn-fg`.
