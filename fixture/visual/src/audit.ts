@@ -5,7 +5,8 @@
 // colour contrast included.
 //
 // Only the Loupe roots are audited (the Toolbar's host and each `<Surface>`): the fixture's own
-// page is the host app's business, as the workbench's nav is the workbench's.
+// page is the host app's business. On a workbench page, what the shell draws inside a surface
+// (a frame's title, the "Last: …" line) is audited with it; its nav and docs, outside, aren't.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

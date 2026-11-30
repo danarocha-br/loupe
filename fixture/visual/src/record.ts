@@ -569,8 +569,8 @@ const WORKBENCHES: Record<Workbench, { nav: string; storage: string; what: strin
 /**
  * Each page of a package's workbench (`ui/<primitive>`, `patterns/<pattern>`), by its folder
  * (`#<folder>`): at 16px, at 20px and under forced colours. Both are drawn by `@loupe/ui`'s
- * workbench shell, so one recorder reads either. The 16px page is audited, on its surfaces;
- * the other two draw the same frames, so they aren't.
+ * workbench shell, so one recorder reads either. The 16px page is also audited, on its
+ * surfaces; the `@20px` and `@forced` recordings aren't.
  */
 async function workbench(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { nav, storage, what } = WORKBENCHES[name];

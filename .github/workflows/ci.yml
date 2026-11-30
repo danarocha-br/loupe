@@ -49,7 +49,7 @@ jobs:
           [ "$status" -eq 1 ] || exit "$status"
           # A new axe violation is never waived: the label is for a layout that is meant to change.
           if grep -qx "## New axe violations" .visual/report.md; then
-            echo "::error::axe finds violations in the Toolbar that main doesn't have: the report lists them. The visual-change label doesn't waive these."
+            echo "::error::axe finds violations in the Toolbar or the workbench pages that main doesn't have: the report lists them. The visual-change label doesn't waive these."
             exit 1
           fi
           # The PR's labels now, not the event's: a re-run after labelling sees the label.
