@@ -39,9 +39,10 @@ function glyphOf(row: PropRow): PropGlyph {
 
 /**
  * A row's tooltip: its label, and then what its reason means, unless a line under the row
- * or under Inspect only says it (`meaning` null). A label that only repeats the name goes.
+ * says it (`meaning` null). A label that only repeats the name goes. Inspect only's shared
+ * line, when it says the meaning, keeps the label alone (`inspectOnlyView`).
  */
-export function rowTitle(row: Pick<PropItem, "name" | "label">, meaning: string | null): string {
+function rowTitle(row: Pick<PropItem, "name" | "label">, meaning: string | null): string {
   if (meaning === null) return row.label;
   return row.label === row.name ? meaning : `${row.label}\n${meaning}`;
 }

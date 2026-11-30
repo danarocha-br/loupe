@@ -2,9 +2,10 @@
 // list share. A change's delta and an Instance's row of them, a held State prop's empty
 // delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only
 // between its words, a held record's values, a card title that leads with a dot, and the
-// count or word beside a title or a name. Primitives composed: Delta, Dot, Tag and the check icon. A
-// component's hue is CSS alone (`[data-hue]`). And `hovering()`, the handlers that outline
-// what a row names on the page while it is pointed at or focused. See marks.md.
+// count or word beside a title or a name. Primitives composed: Delta, Dot, Tag and the
+// check icon. A component's hue is CSS alone (`[data-hue]`). And `hovering()`, the
+// handlers that outline what a row names on the page while it is pointed at or focused.
+// See marks.md.
 
 import { Fragment, type ReactNode } from "react";
 import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";

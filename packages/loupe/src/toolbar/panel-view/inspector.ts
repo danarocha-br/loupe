@@ -9,7 +9,7 @@ import { formatCurrent } from "../format.js";
 import type { Keys } from "./keys.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
-import { type Editing, instanceProp, rowTitle, scopeProp } from "./rows.js";
+import { type Editing, instanceProp, scopeProp } from "./rows.js";
 import { fallbacks, labelsOf, membersView, scopeChips, type ScopeView, scopeView } from "./scopes.js";
 import type { GoneBody, InspectorBody, ScopeOption } from "./types.js";
 import type { InspectOnlyView, NoGroupView, PropItem, Tag } from "@loupe/patterns";
@@ -241,7 +241,7 @@ function inspectOnlyView(items: PropItem[], rest: Pick<InspectOnlyView, "open" |
     names: items.length > 0 ? ` · ${items.map((item) => item.name).join(", ")}` : null,
     shared: only ? { reason: only, title: REASON_TITLES[only] ?? null } : null,
     // The line under the row says the reason and what it means: each row's tooltip keeps only its label.
-    rows: only ? items.map((item) => ({ ...item, reason: null, title: rowTitle(item, null) })) : items,
+    rows: only ? items.map((item) => ({ ...item, reason: null, title: item.label })) : items,
     empty: TEXT.none,
     ...rest,
   };

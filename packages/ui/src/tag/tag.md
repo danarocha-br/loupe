@@ -7,7 +7,7 @@ A few words that qualify what they sit beside, as a pill: "State prop" on a prop
 <Tag look="dashed">Not visible now</Tag>
 ```
 
-A prop's reason ("set by the library") and the member that is "picked" are not tags: they are faint words in small mono (patterns' Marks, `Meta`), with what a reason means in words beside it or in the row's tooltip.
+Why something is so, or which one is chosen, is not a tag: it is plain words beside what it qualifies, with no tooltip to hide in.
 
 ## Interface
 
