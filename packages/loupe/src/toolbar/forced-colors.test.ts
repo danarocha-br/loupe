@@ -121,13 +121,13 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   swatches: {
-    what: "a swatch keeps its look's shape: filled, a dashed border, a solid border, half filled, in CanvasText",
+    what: "a swatch keeps its look's shape: filled, a dashed border, a solid border, half filled, all in currentColor, which is CanvasText",
     draws: [
-      { selector: '[data-swatch="fill"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
-      { selector: '[data-swatch="dashed"]', body: /border: [\d.]+px dashed/, in: "always" },
-      { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid/, in: "always" },
-      { selector: '[data-swatch="half"]', body: /border: [\d.]+px solid/, in: "always" },
-      { selector: '[data-swatch="half"]', body: /forced-color-adjust: none;[^}]*linear-gradient\(to right, CanvasText 50%, transparent 50%\)/, in: "forced" },
+      { selector: '[data-swatch="fill"]', body: /background: currentColor/, in: "always" },
+      { selector: '[data-swatch="dashed"]', body: /border: [\d.]+px dashed currentColor/, in: "always" },
+      { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
+      { selector: '[data-swatch="half"]', body: /border: [\d.]+px solid currentColor;[^}]*linear-gradient\(to right, currentColor 50%, transparent 50%\)/, in: "always" },
+      ...['[data-swatch="fill"]', '[data-swatch="half"]'].map((selector): Draws => ({ selector, body: /forced-color-adjust: none;[^}]*color: CanvasText/, in: "forced" })),
     ],
   },
   "idle and left-out rows": {

@@ -80,7 +80,9 @@ describe("Swatch's CSS", () => {
     const [always, forced] = [body.slice(0, at), body.slice(at)];
     expect(always).toMatch(/\[data-swatch="dashed"\] \{ border: 1\.5px dashed currentColor; \}/);
     expect(always).toMatch(/\[data-swatch="outline"\] \{ border: 1\.5px solid currentColor; \}/);
-    expect(forced).toMatch(/\[data-swatch="fill"\] \{ forced-color-adjust: none; background: CanvasText; \}/);
-    expect(forced).toMatch(/\[data-swatch="half"\] \{ forced-color-adjust: none;[^}]*linear-gradient\(to right, CanvasText 50%, transparent 50%\)/);
+    expect(always).toMatch(/\[data-swatch="half"\] \{ border: 1\.5px solid currentColor; background: linear-gradient\(to right, currentColor 50%, transparent 50%\); \}/);
+    expect(always).toMatch(/\[data-swatch="fill"\] \{ background: currentColor; \}/);
+    // The fills opt out of forced colours and take CanvasText as their colour, which every look draws in.
+    expect(forced).toMatch(/\[data-swatch="fill"\], \[data-swatch="half"\] \{ forced-color-adjust: none; color: CanvasText; \}/);
   });
 });

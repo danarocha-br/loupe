@@ -1,17 +1,18 @@
 import { Swatch, type SwatchLook } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
-/** Each look beside the words a legend gives it. */
+/** Each look beside its name: which legend entry takes which look is the legend's. */
 const LOOKS: [SwatchLook, string][] = [
-  ["fill", "Shows now"],
-  ["dashed", "Appears on interaction"],
-  ["outline", "App’s value"],
-  ["half", "On some"],
+  ["fill", "Fill"],
+  ["dashed", "Dashed"],
+  ["outline", "Outline"],
+  ["half", "Half"],
 ];
 
 /**
- * Swatch in each look, under two hues. A component's hue is the Toolbar's (`[data-hue]` in
- * `@loupe/patterns`); this workbench stands two of `@loupe/ui`'s colours in for it (frame.css).
+ * Swatch in each look, under two hues, coloured as a caller colours it: `color: var(--hue)`.
+ * The Toolbar's map hues are `@loupe/patterns`' (`[data-hue]`); this workbench stands two of
+ * `@loupe/ui`'s colours in for them (frame.css).
  */
 export function SwatchStates() {
   return (

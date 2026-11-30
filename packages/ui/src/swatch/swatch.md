@@ -1,18 +1,23 @@
 # Swatch
 
-A small square mark set before words, in the colour it stands for: a component's hue in a list row or the header's capsule, and the legend's marks (what shows now, the app's value, on some Instances, appears on interaction). It is a `span`, always `aria-hidden`.
+A small square mark set before words, in the colour it stands for: a component's hue in a list row or the header's capsule, and a legend's marks. It is a `span`, always `aria-hidden`.
 
 ```tsx
 <li data-hue={group.hue}>
-  <Swatch />
+  <Swatch data-row-swatch="" />
   Button
 </li>
+```
+
+```css
+/* The caller gives it its colour: here the row's hue. */
+[data-row-swatch] { color: var(--hue); }
 ```
 
 ## Interface
 
 - `look`: `fill` (the default), `dashed`, `outline` or `half`.
-- It draws in `currentColor`: the caller sets `color` on it or on a parent (a component's hue, a role). A swatch has no colour of its own.
+- It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(--hue)`, a role). A swatch has no colour of its own, and a `[data-hue]` sets only `--hue`, not `color`.
 - `className` and any `data-*` attribute pass through. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (a hidden component's swatch at `OPACITY.hidden`) are the caller's.
 
 ## States
@@ -24,11 +29,11 @@ A small square mark set before words, in the colour it stands for: a component's
 | `data-swatch="outline"` | 10px, a 1.5px solid border and nothing inside. |
 | `data-swatch="half"` | 10px, a 1.5px solid border, its left half filled. |
 
-Every look has `2xs` corners. Under forced colours each keeps its own shape: the filled square is filled in `CanvasText`, the dashed and solid borders are borders, which forced colours keep, and the half-filled square keeps its border and fills its left half in `CanvasText`. So the legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop.
+Every look has `2xs` corners. Every look draws in `currentColor`, and 1.5px is its one stroke width. Under forced colours each keeps its own shape: the dashed and solid squares are borders, which forced colours keep in `CanvasText`; the filled and half-filled squares opt out of forced colours (which would drop their fills) and take `CanvasText` as their colour. So a legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop.
 
 ## ARIA and keys
 
-- Always `aria-hidden`, and never focusable. A swatch is never the only way to say something: the words beside it say it (the component's name, "Shows now", "App's value", "On some", "Appears on interaction"), and the swatch repeats it in colour and shape. A caller with nothing to say in words has nothing to mark.
+- Always `aria-hidden`, and never focusable. A swatch is never the only way to say something: the words beside it say it (the component's name, a legend's words), and the swatch repeats it in colour and shape. A caller with nothing to say in words has nothing to mark.
 - No keys.
 
 ## Tests

@@ -13,8 +13,7 @@
 [data-swatch="outline"] { border: 1.5px solid currentColor; }
 [data-swatch="half"] { border: 1.5px solid currentColor; background: linear-gradient(to right, currentColor 50%, transparent 50%); }
 
-/* Forced colours drop the fills: the filled and half-filled squares draw theirs in CanvasText, so each look keeps its shape. */
+/* Forced colours drop the fills, so the filled and half-filled squares opt out and draw in CanvasText; each look keeps its shape. */
 @media (forced-colors: active) {
-  [data-swatch="fill"] { forced-color-adjust: none; background: CanvasText; }
-  [data-swatch="half"] { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, CanvasText 50%, transparent 50%); }
+  [data-swatch="fill"], [data-swatch="half"] { forced-color-adjust: none; color: CanvasText; }
 }
