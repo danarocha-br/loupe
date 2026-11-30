@@ -42,7 +42,8 @@ describe("GroupRow", () => {
     expect(row.querySelector("[data-group-name] [data-icon]")?.getAttribute("aria-hidden")).toBe("true");
     // The grey and the eye are the look alone: the trigger's name says it in words, after the component's.
     // jsdom names each `<wbr>` a space, where Chromium names it nothing.
-    expect(screen.getByRole("button", { name: /^Drop ?down ?Menu ?Item inspect only ×1 Not generated yet / })).toBe(trigger);
+    const name = new RegExp(`^Drop ?down ?Menu ?Item ${WORDS.list.onPage.inspectOnly} ×1 Not generated yet `);
+    expect(screen.getByRole("button", { name })).toBe(trigger);
     expect(trigger.getAttribute("title")).toBe("npx loupe generate");
     expect(trigger.textContent).toBe("DropdownMenuItem inspect only ×1" + "Not generated yet" + "Source changed" + "1 not mounted");
   });
@@ -59,9 +60,9 @@ describe("GroupRow", () => {
   });
 
   it("says nothing of inspect only while an Override can reach it", () => {
-    const { row, trigger } = draw(BUTTON_GROUP);
+    const { screen, row, trigger } = draw(BUTTON_GROUP);
     expect(row.hasAttribute("data-inspect-only")).toBe(false);
-    expect(row.querySelector(".sr-only")).toBeNull();
+    expect(screen.getByRole("button", { name: "Button ×6 1 Instance changed" })).toBe(trigger);
     expect(trigger.hasAttribute("title")).toBe(false);
   });
 

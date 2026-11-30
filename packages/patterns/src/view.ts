@@ -67,8 +67,9 @@ export type GroupItem = {
   /** Its bar: its count over the most used component's, 0 to 1. */
   share: number;
   /**
-   * No Override can reach it: "inspect only", which its row's name says in words, since the row draws it as a grey name
-   * and the eye; its reason is in the row's tooltip. Null while an Override can reach it, or while nothing is mounted.
+   * No Override can reach it: `ListWords.onPage.inspectOnly`, which its row's name says in words, since the row draws it
+   * as a grey name and the eye; its reason is in the row's tooltip. Null while an Override can reach it, or while nothing
+   * is mounted.
    */
   inspectOnly: string | null;
   /** "3 call sites · pick one to inspect". */
@@ -246,8 +247,8 @@ export type ListWords = {
   start: { title: string; body: string; tools: string };
   /** Each select tool: its name, what it does in a few words, and its tooltip. */
   tools: Record<SelectMode, { label: string; hint: string; title: string }>;
-  /** "On this page": its title, its rows' list, and the page map's toolbar. */
-  onPage: { title: string; rows: string; map: string };
+  /** "On this page": its title, its rows' list, the page map's toolbar, and what an inspect-only row's name says after the component's. */
+  onPage: { title: string; rows: string; map: string; inspectOnly: string };
   /** "Held for review": its title, the button that drops a held record, and that button's name, what it drops after "Discard". */
   held: { title: string; discard: string; discardName(label: string): string };
   /** "Appears on interaction": its title, what it counts, and what each row says under its name. */

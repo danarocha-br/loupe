@@ -16,7 +16,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 
 ## Interface
 
-- `group`: `panelView()`'s `GroupItem`: `component`, `count` ("×7"), `share`, `hue`, `inspectOnly` ("inspect only", or null), `verdict`, `statusTitle` (the row's tooltip), `notes` (`not-generated`, `overrides`, `stale`, `not-mounted`), `sitesText`, `sites` and `instances`. The verdict draws no chip: "Not generated yet" is a note, and the command to run is the tooltip.
+- `group`: `panelView()`'s `GroupItem`: `component`, `count` ("×7"), `share`, `hue`, `inspectOnly` (`ListWords.onPage.inspectOnly`, "inspect only", or null), `verdict`, `statusTitle` (the row's tooltip), `notes` (`not-generated`, `overrides`, `stale`, `not-mounted`), `sitesText`, `sites` and `instances`. The verdict draws no chip: "Not generated yet" is a note, and the command to run is the tooltip.
 - `lit`: its component is pointed at, here or on the page map.
 - `words`: the Inspector's `change`, for the change numbers an unmounted Instance holds.
 - `onPoint(group | null)`, `onSite(site)`, `onInstance(id)`, `onHover(ids)`.
