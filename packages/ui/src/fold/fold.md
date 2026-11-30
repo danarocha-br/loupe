@@ -6,7 +6,7 @@ A row that shows and hides what's under it: a component's call sites in the list
 <Fold defaultOpen={false}>
   <FoldTrigger>
     Inspect only · 3
-    <FoldChevron />
+    <ChevronIcon size={14} />
   </FoldTrigger>
   <FoldPanel>…the rows…</FoldPanel>
 </Fold>
@@ -24,7 +24,7 @@ The Fold owns the open state, the trigger's ARIA and its keys. The trigger's con
 - **`FoldTrigger`**: a native button. It takes a button's props (`title`, `onMouseOver`, `onFocus`, …) but not `type` or `onClick`'s job, which is the Fold's.
   - `inline`: sits in a line of other controls at its own width (the scope's "3 Instances"). Otherwise it fills its row, as a `<summary>` did.
 - **`FoldPanel`**: what the Fold shows. Closed, it stays in the page as `hidden="until-found"`, as a closed `<details>` does: the browser's find in page opens it, and its content keeps its state. It takes no class: `until-found` hides by `content-visibility`, not `display`, so the panel keeps its box, and any padding, border or flex gap given to it would show under a closed row. Put the layout on an element inside it.
-- **`FoldChevron`**: the chevron every fold says it opens with, hidden from screen readers. The caller places it in the trigger.
+- **The chevron** is Icon's `ChevronIcon` (pointing `right`), which the caller places in the trigger at its step. Fold's CSS turns it, `[data-chevron]`, while the trigger is open.
 
 ## States
 
@@ -35,7 +35,7 @@ Every state is an attribute, and `fold.css` styles the attributes:
 | `data-open` / `data-closed` | the Fold, the trigger, the panel | UI SDK | Open or closed. |
 | `data-starting-style` | the panel | UI SDK | The panel's first frame open. Loupe doesn't animate the height: a fold opens at once. |
 | `data-inline` | the trigger | Fold | At its own width. |
-| `[data-fold-chevron]` | the chevron | Fold | Turns 90° open, over `--duration-fold`; at once under reduced motion. |
+| `[data-chevron]` | a `ChevronIcon` in the trigger | Icon | Pointing `right`, turns 90° open, over `--duration-fold`; at once under reduced motion. |
 
 Focus is the stylesheet's `:focus-visible` ring; a view may draw it inside its row (`outline-offset: -2px`). Under forced colours the chevron is `currentColor` and the ring the system's.
 

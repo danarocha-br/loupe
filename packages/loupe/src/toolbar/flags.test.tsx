@@ -376,6 +376,6 @@ describe("the Feature flags card", () => {
     await until(() => expect(container.textContent).toContain("FLAGS_SECRET isn't set"));
     // Folded to one line, with the chevron every fold in the panel carries (layout review 2026-11-20).
     const fold = within(container).getByRole("button", { name: "Flag previews are off · why", expanded: false });
-    expect(fold.querySelector("[data-fold-chevron]")).not.toBeNull();
+    expect(fold.querySelector("[data-chevron]")).not.toBeNull();
   });
 });

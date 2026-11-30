@@ -62,7 +62,7 @@ describe("Notice", () => {
 });
 
 describe("InstanceNote", () => {
-  it("is a note: its title a heading over its paragraph, after the hidden info glyph", async () => {
+  it("is a note: its title a heading over its paragraph, after the hidden glyph", async () => {
     const screen = renderInSurface(<InstanceNote note={NOTE} />);
     const note = screen.getByRole("note");
     expect(screen.getByRole("heading", { level: 3, name: NOTE.title })).toBeTruthy();

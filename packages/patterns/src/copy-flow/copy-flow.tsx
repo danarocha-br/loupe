@@ -10,7 +10,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { AlertIcon, Button, CheckIcon, ChevronUpIcon, CopyIcon, ExclaimIcon, Field, ResetIcon } from "@loupe/ui";
+import { Button, CheckIcon, ChevronIcon, CopyIcon, Field, ResetIcon, WarningIcon } from "@loupe/ui";
 
 /** The split button's state: ready, a copy landed (green, for a moment), or the main half's copy refused (amber). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -19,7 +19,7 @@ export type CopyState = "idle" | "copied" | "failed";
 const ICONS = {
   idle: <CopyIcon size={16} />,
   copied: <CheckIcon size={16} />,
-  failed: <AlertIcon />,
+  failed: <WarningIcon size={16} />,
 } as const;
 
 export type CopySplitProps = {
@@ -59,7 +59,7 @@ export function CopySplit({ state, busy, disabled, expanded, words, ref, mainRef
         title={words.detailsTitle}
         onClick={onDetails}
       >
-        <ChevronUpIcon />
+        <ChevronIcon size={12} direction="up" />
         <span className="sr-only">{words.details}</span>
       </button>
     </div>
@@ -124,7 +124,7 @@ export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCop
     <>
       <div data-not-copied="">
         <span data-not-copied-badge="" aria-hidden="true">
-          <ExclaimIcon />
+          <WarningIcon size={14} />
         </span>
         <div data-not-copied-why="">
           <h3>{words.notCopied}</h3>
@@ -145,7 +145,7 @@ export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCop
           </Button>
         )}
         <Button ref={retryRef} look="primary" aria-disabled={busy || undefined} onClick={onRetry}>
-          <ResetIcon />
+          <ResetIcon size={14} />
           {words.retry}
         </Button>
       </div>

@@ -9,7 +9,7 @@
 
 import type { ReactNode, Ref } from "react";
 import type { IdentityView, InspectorWords } from "../view.js";
-import { BackIcon, Button, Dot, ElbowIcon, FileIcon, Tag } from "@loupe/ui";
+import { Button, ChevronIcon, Dot, ElbowIcon, FileIcon, Tag } from "@loupe/ui";
 import { Breakable, Keys, StatusChip, TagChip } from "../marks/marks.js";
 
 export type IdentityProps = {
@@ -37,7 +37,7 @@ export function Identity({ identity, words, onBack, nameLang, heading, actions, 
       <div data-identity-title="">
         <div data-identity-lead="">
           <Button iconOnly data-identity-back="" onClick={onBack} title={words.back.title}>
-            <BackIcon />
+            <ChevronIcon size={14} direction="left" />
             <span className="sr-only">{words.back.label}</span>
           </Button>
           {component && (
@@ -59,7 +59,7 @@ export function Identity({ identity, words, onBack, nameLang, heading, actions, 
             where
           ) : (
             <>
-              <FileIcon />
+              <FileIcon size={12} />
               {/* The file names the place, the line finds it: set apart, lighter. */}
               <span>
                 {where.file}

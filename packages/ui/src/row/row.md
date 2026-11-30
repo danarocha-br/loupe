@@ -3,7 +3,7 @@
 A line inside a card: a prop in the Inspector, a prop or a value under Inspect only, a feature flag, a notice's module, an Instance's note, a row of a list card. An optional glyph in a column of its own, then a line of a name, what qualifies it, a value and an action, then whatever sits under the line (chips, a field, a notice).
 
 ```tsx
-<Row glyph={<SizeIcon />} data-prop="size">
+<Row glyph={<ResizeIcon size={18} />} data-prop="size">
   <RowLine>
     <Delta n={2} />
     <RowName code="size">Size</RowName>

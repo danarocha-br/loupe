@@ -8,7 +8,7 @@
 // go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove } from "../view.js";
-import { Button, Fold, FoldChevron, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, Tag, WidenIcon } from "@loupe/ui";
+import { ArrowsInIcon, ArrowsOutIcon, Button, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, Tag } from "@loupe/ui";
 import { Breakable, hovering, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
@@ -31,11 +31,12 @@ export type ScopeSectionProps = {
   onHover(ids: string[]): void;
 };
 
-/** Moves the selection to another scope: "Widen to All on page · 7", a soft navy pill. */
+/** Moves the selection to another scope: "Widen to All on page · 7", a soft navy pill; its arrows out to the page, in to a call site. */
 export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(scope: Scope): void }) {
   return (
     <Button data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
-      <WidenIcon />
+      {/* Where it moves to says which way: a call site widens to the page, the page narrows back to a call site. */}
+      {move.scope === "page" ? <ArrowsOutIcon size={12} /> : <ArrowsInIcon size={12} />}
       {move.text}
     </Button>
   );
@@ -72,7 +73,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
       <div data-scope-head="" data-testid="members">
         <div data-scope-title="">
           <div data-scope-lead="">
-            <LayersIcon />
+            <LayersIcon size={18} />
             <h3 title={members.nameTitle ?? undefined}>
               <Breakable text={members.name} />
             </h3>
@@ -93,13 +94,13 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
           {members.widen && <ScopeMoveButton move={members.widen} onScope={onScope} />}
           {members.reset.enabled && (
             <Button size="small" onClick={() => onReset(members.reset.target)}>
-              <ResetIcon />
+              <ResetIcon size={18} />
               {words.resetScope}
             </Button>
           )}
           <FoldTrigger inline data-scope-count="">
             {members.instancesText}
-            <FoldChevron />
+            <ChevronIcon size={12} />
           </FoldTrigger>
         </div>
       </div>
