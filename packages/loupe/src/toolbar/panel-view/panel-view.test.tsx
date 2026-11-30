@@ -157,7 +157,7 @@ describe("the list", () => {
     expect(item?.verdict).toMatchObject({ supported: false, reason: "no-editable", status: { text: "Inspect only" } });
     // Why is the eye's, in the row's tooltip: no line repeats it.
     expect(item?.notes).toEqual([]);
-    expect(item?.inspectOnly).toBe(true);
+    expect(item?.inspectOnly).toBe("inspect only");
     expect(item?.statusTitle).toBe("No Editable prop");
 
     click("Menu");
@@ -374,10 +374,10 @@ describe("the Inspector", () => {
     expect(body.note).toBeNull();
     expect(body.editing).toBeNull();
     expect(body.inspectFold.meta).toBe("Overrides off");
-    // Each row draws the eye, and says why in its tooltip.
+    // Each row draws the eye, says "inspect only" in its name, and why in its tooltip.
     expect(listOf(view()).groups.map((candidate) => [candidate.inspectOnly, candidate.statusTitle])).toEqual([
-      [true, "Overrides are off"],
-      [true, "Overrides are off"],
+      ["inspect only", "Overrides are off"],
+      ["inspect only", "Overrides are off"],
     ]);
   });
 

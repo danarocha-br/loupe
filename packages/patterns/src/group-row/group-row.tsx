@@ -8,7 +8,7 @@
 
 import type { CallSiteItem, GroupItem, InspectorWords } from "../view.js";
 import { Dot, EyeIcon, Fold, FoldChevron, FoldPanel, FoldTrigger } from "@loupe/ui";
-import { Breakable, HeldValues, Keys, StatusChip, TagChip } from "../marks/marks.js";
+import { Breakable, HeldValues, Keys, TagChip } from "../marks/marks.js";
 import { SiteCard } from "../site-card/site-card.js";
 
 export type GroupRowProps = {
@@ -44,6 +44,8 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
           <span data-group-name="">
             <span>
               <Breakable text={group.component} />
+              {/* The grey and the eye are the look alone: the name says it in words. */}
+              {inspectOnly && <span className="sr-only"> {inspectOnly}</span>}
             </span>
             {inspectOnly && <EyeIcon />}
           </span>{" "}
@@ -52,8 +54,6 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
           </span>
           <span data-group-count="">{group.count}</span>
           <span data-group-notes="">
-            {/* No board draws it, but it says what to run: the one verdict the row keeps in words. */}
-            {group.verdict.status?.kind === "not-generated" && <StatusChip status={group.verdict.status} title={group.statusTitle} />}
             {group.notes.map((note) => (
               <span key={note.kind} data-note={note.kind}>
                 {note.kind === "stale" && <Dot tone="amber" small />}

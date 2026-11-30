@@ -16,6 +16,7 @@ import { MAP_HUES } from "@loupe/patterns/tokens";
 import {
   blockLead,
   heldValues,
+  INSPECT_ONLY_NAME,
   inspectText,
   instanceLabel,
   listSummary,
@@ -45,6 +46,8 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
   const groups = ranked.map((group, index): GroupItem => {
     const verdict = componentVerdict(group, reads, page);
     const notes: GroupItem["notes"] = [];
+    // The verdict's words, first: the row has no status chip, and its tooltip (`statusTitle`) is the command to run.
+    if (verdict.status?.kind === "not-generated") notes.push({ kind: "not-generated", text: verdict.status.text });
     if (group.overrides > 0) notes.push({ kind: "overrides", text: overridesNote(group.overrides) });
     if (page.stale.has(group.component)) notes.push({ kind: "stale", text: TAGS.stale.text });
     if (group.held.length > 0) notes.push({ kind: "not-mounted", text: notMountedNote(group.held.length) });
@@ -86,7 +89,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
       mountedCount: group.instances.length,
       share: group.instances.length / most,
       // A component with nothing mounted has no tag, and no eye either.
-      inspectOnly: !verdict.supported && verdict.status !== null,
+      inspectOnly: !verdict.supported && verdict.status !== null ? INSPECT_ONLY_NAME : null,
       sites: callSites(group.instances, reads, verdict.supported),
       sitesText: sitesText(new Set(group.instances.map((row) => row.anchor)).size),
       verdict,

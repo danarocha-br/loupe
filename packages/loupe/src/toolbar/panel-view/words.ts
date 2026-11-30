@@ -77,6 +77,9 @@ export const REASON_TEXT: Record<InspectOnlyReason, string> = {
 export const NOT_GENERATED: StatusTag = { kind: "not-generated", text: "Not generated yet" };
 const INSPECT_ONLY: StatusTag = { kind: "inspect-only", text: "Inspect only" };
 
+/** What an inspect-only row's name says after the component's, since the row shows it in grey and the eye alone. */
+export const INSPECT_ONLY_NAME = "inspect only";
+
 /** The status tag an inspect-only reason gets; none for a component with no Instance mounted. */
 export function inspectOnlyTag(reason: InspectOnlyReason): StatusTag | null {
   if (reason === "not-mounted") return null;

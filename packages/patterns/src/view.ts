@@ -66,16 +66,20 @@ export type GroupItem = {
   mountedCount: number;
   /** Its bar: its count over the most used component's, 0 to 1. */
   share: number;
-  /** No Override can reach it: drawn with the eye, its reason in the row's tooltip. */
-  inspectOnly: boolean;
+  /**
+   * No Override can reach it: "inspect only", which its row's name says in words, since the row draws it as a grey name
+   * and the eye; its reason is in the row's tooltip. Null while an Override can reach it, or while nothing is mounted.
+   */
+  inspectOnly: string | null;
   /** "3 call sites · pick one to inspect". */
   sitesText: string;
   /** Its mounted Instances by call site, each a card to pick one from. */
   sites: CallSiteItem[];
   verdict: Verdict;
-  /** The tag's tooltip: the command for "Not generated yet", the reason for "Inspect only". */
+  /** The row's tooltip: the command for "Not generated yet", the reason for "Inspect only". */
   statusTitle: string | null;
-  notes: { kind: "overrides" | "stale" | "not-mounted"; text: string }[];
+  /** Under its name, only what is exceptional: "Not generated yet", "1 Instance changed", "Source changed", "1 not mounted". */
+  notes: { kind: "not-generated" | "overrides" | "stale" | "not-mounted"; text: string }[];
   /** The mounted Instances, outlined while the row is hovered. */
   outlineIds: string[];
   instances: InstanceItem[];

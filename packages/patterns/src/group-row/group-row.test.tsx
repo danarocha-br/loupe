@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { BUTTON_GROUP, MENU_ITEM_GROUP, WORDS } from "../samples.js";
+import { BUTTON_GROUP, MENU_ITEM_GROUP, NOT_GENERATED_GROUP, WORDS } from "../samples.js";
 import { GroupRow } from "./group-row.js";
 import CSS from "./group-row.css?inline";
 
@@ -35,13 +35,34 @@ describe("GroupRow", () => {
     expect(row.querySelector("[data-group-bar]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("breaks a long name only between its words, and marks an inspect-only component with the eye and its reason", () => {
-    const { row, trigger } = draw(MENU_ITEM_GROUP);
+  it("breaks a long name only between its words, and marks an inspect-only component with the eye, its name and its reason", () => {
+    const { screen, row, trigger } = draw(MENU_ITEM_GROUP);
     expect(row.querySelector("[data-group-name]")?.querySelectorAll("wbr")).toHaveLength(2);
     expect(row.hasAttribute("data-inspect-only")).toBe(true);
-    expect(row.querySelector("[data-group-name] [data-icon]")).not.toBeNull();
+    expect(row.querySelector("[data-group-name] [data-icon]")?.getAttribute("aria-hidden")).toBe("true");
+    // The grey and the eye are the look alone: the trigger's name says it in words, after the component's.
+    // jsdom names each `<wbr>` a space, where Chromium names it nothing.
+    expect(screen.getByRole("button", { name: /^Drop ?down ?Menu ?Item inspect only ×1 Not generated yet / })).toBe(trigger);
     expect(trigger.getAttribute("title")).toBe("npx loupe generate");
-    expect(trigger.textContent).toBe("DropdownMenuItem ×1" + "Not generated yet" + "Source changed" + "1 not mounted");
+    expect(trigger.textContent).toBe("DropdownMenuItem inspect only ×1" + "Not generated yet" + "Source changed" + "1 not mounted");
+  });
+
+  it("says Not generated yet as a note, with no status chip, and keeps the command as its tooltip", () => {
+    const { row, trigger } = draw(NOT_GENERATED_GROUP);
+    const notes = [...row.querySelectorAll("[data-note]")].map((note) => [note.getAttribute("data-note"), note.textContent]);
+    expect(notes).toEqual([
+      ["not-generated", "Not generated yet"],
+      ["stale", "Source changed"],
+    ]);
+    expect(row.querySelector("[data-status]")).toBeNull();
+    expect(trigger.getAttribute("title")).toBe("npx loupe generate");
+  });
+
+  it("says nothing of inspect only while an Override can reach it", () => {
+    const { row, trigger } = draw(BUTTON_GROUP);
+    expect(row.hasAttribute("data-inspect-only")).toBe(false);
+    expect(row.querySelector(".sr-only")).toBeNull();
+    expect(trigger.hasAttribute("title")).toBe(false);
   });
 
   it("takes the hover wash while its component is lit from the map", () => {
@@ -92,6 +113,7 @@ describe("GroupRow", () => {
       <ul aria-label="Components on this page">
         <GroupRow group={BUTTON_GROUP} lit={false} words={WORDS.inspector} {...calls} />
         <GroupRow group={MENU_ITEM_GROUP} lit words={WORDS.inspector} {...calls} />
+        <GroupRow group={NOT_GENERATED_GROUP} lit={false} words={WORDS.inspector} {...calls} />
       </ul>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);
