@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowName, RowValue, ServerIcon, Switch, Tag, ToggleIcon } from "../../src/index.js";
+import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowName, RowValue, Switch, Tag, ToggleIcon, WarningIcon } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 const SIZES = ["sm", "md", "lg"];
@@ -46,7 +46,7 @@ export function CardStates() {
               </RowAction>
             </RowLine>
           </Row>
-          <Row glyph={<ServerIcon size={18} />} role="note">
+          <Row glyph={<WarningIcon size={18} />} role="note">
             <div className="wb-note-text">
               <h3>Rendered on the server</h3>
               <p>Its props can't change here. A note is a Row, not a card on a card.</p>

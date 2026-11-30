@@ -36,7 +36,7 @@ import {
 } from "@loupe/ui";
 import { Breakable, ChangeKey, HeldKey } from "../marks/marks.js";
 
-/** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs (ticket 16). */
+/** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
 const GLYPHS: Record<PropGlyph, ReactNode> = {
   size: <ResizeIcon size={18} />,
   variant: <HalfCircleIcon size={18} />,

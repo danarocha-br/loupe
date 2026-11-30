@@ -35,6 +35,7 @@ export type ScopeSectionProps = {
 export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(scope: Scope): void }) {
   return (
     <Button data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
+      {/* Where it moves to says which way: a call site widens to the page, the page narrows back to a call site. */}
       {move.scope === "page" ? <ArrowsOutIcon size={12} /> : <ArrowsInIcon size={12} />}
       {move.text}
     </Button>

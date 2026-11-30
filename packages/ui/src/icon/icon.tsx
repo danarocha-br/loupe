@@ -390,7 +390,7 @@ export const SlidersIcon = ({ size }: IconProps) => (
   </Icon>
 );
 
-/** The wordmark, as the header draws it (Paper, "Redraw · Inspector as property rows"). In `currentColor`. Outside the rule: it goes in slice 3.2, for the header's `MagnifierIcon` tile. */
+/** The wordmark, as the header draws it (Paper, "Redraw · Inspector as property rows"). In `currentColor`. Outside the rule, until the header's mark tile draws `MagnifierIcon`. */
 export const Wordmark = () => (
   <svg data-wordmark="" width="54" height="23.34" viewBox="261 112.828 54 23.344" fill="currentColor" role="img" aria-label="Loupe" focusable="false">
     <path
@@ -412,7 +412,7 @@ export const Wordmark = () => (
   </svg>
 );
 
-/** The tree's elbow, from a parent to the component inside it. Outside the rule: it goes in slice 3.17, for elbows drawn in CSS. */
+/** The tree's elbow, from a parent to the component inside it. Outside the rule, until the tree's elbows are drawn in CSS. */
 export const ElbowIcon = () => (
   <svg className="icon" data-icon="" width="13" height="14" viewBox="0 0 13 14" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true" focusable="false">
     <path d="M1 0V8a4 4 0 0 0 4 4H12" />

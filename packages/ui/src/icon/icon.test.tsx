@@ -16,7 +16,7 @@ const SOURCE = readFileSync(`${process.cwd()}/src/icon/icon.tsx`, "utf8");
 
 afterEach(cleanup);
 
-/** Outside the rule, each until its slice: the wordmark (3.2) and the tree's elbow (3.17). */
+/** Outside the rule, each until it is replaced: the wordmark and the tree's elbow. */
 const OUTSIDE = ["Wordmark", "ElbowIcon"];
 
 const glyphs = Object.entries(icons).filter(([name, value]) => typeof value === "function" && !OUTSIDE.includes(name)) as [string, ComponentType<IconProps>][];
@@ -24,7 +24,7 @@ const glyphs = Object.entries(icons).filter(([name, value]) => typeof value === 
 const STEPS: IconSize[] = [12, 14, 16, 18];
 const SHAPES = "path, rect, circle, ellipse, line, polyline, polygon";
 
-/** Ticket 16's set: the 41 glyphs on the rule, named for what they draw. */
+/** The set: the 41 glyphs on the rule, named for what they draw. */
 const SET = [
   "AlignIcon",
   "ArrowsInIcon",
@@ -69,7 +69,7 @@ const SET = [
   "WindowsIcon",
 ];
 
-/** Loupe's words, which never name a glyph (ticket 16, rule 5). */
+/** Loupe's words, which never name a glyph. */
 const DOMAIN = /marks|select|panel|inspect|prop|held|scope|change|sheet|pick/i;
 
 function drawAll(size?: IconSize) {
@@ -84,7 +84,7 @@ function drawAll(size?: IconSize) {
 }
 
 describe("Icon", () => {
-  it("is ticket 16's set, each named for what it draws", () => {
+  it("is the set of 41, each named for what it draws", () => {
     expect(glyphs.map(([name]) => name).sort()).toEqual(SET);
     for (const [name] of glyphs) expect(name, name).not.toMatch(DOMAIN);
     expect("PROP_ICONS" in icons).toBe(false);

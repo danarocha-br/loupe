@@ -859,7 +859,7 @@ No view writes a rule of its own (patterns wave 5, 2026-11-24): every rule is in
 
 ### Select tools
 The scope of a change, chosen the way Figma selects.
-- **Select one** (the arrow) and **Select multiple** (two stacked frames and the arrow) sit together in a `tools-wash` pill in the header (2px inset, 2px apart). At rest a tool is a muted icon; hover fills it `sunk` with a `primary` icon.
+- **Select one** (the arrow) and **Select multiple** (a square, open at one corner, with the arrow in it) sit together in a `tools-wash` pill in the header (2px inset, 2px apart). At rest a tool is a muted icon; hover fills it `sunk` with a `primary` icon.
 - **Mode:** the two tools are one radio group (ChipGroup), and the tool in use is its checked chip: white, with a `primary` icon and the raised shadow. It is kept for the next selection until the page reloads.
 - **Armed:** pressing a tool re-scopes the current selection at once and waits for a click on the page. Armed is a state of the page, not of the button: it looks as in use, and the salmon strip says what a click will select ("Click an Instance on the page · Esc cancels"). Pressed again, or Esc, it stops.
 - **Leaving a selection**, as in Figma: Esc, or a pointer click on the page outside every selected Instance (at Select multiple, outside every one it reaches), goes back to the list. Loupe only listens: the key and the click still reach the app, never stopped or delayed. Esc stays the app's while it has a menu or dialog open, a text field's while one has focus, a select tool's while one is armed (Esc then stops picking first), and the copy popover's while it is open. A click in the panel, or one from the keyboard, never counts.
@@ -872,7 +872,7 @@ Soft pills, with the dark primary kept for the one exit.
 - **Shape:** full pill, 30px tall (26px small), `sunk` fill, no border, 12px/500.
 - **Primary:** `primary` fill, `on-primary` text, 40px tall, 13px/600, the primary shadow. Hover brightens in light (1.3) and dims in dark (0.92).
 - **Hover / Focus:** hover fills `sunk-hover`; focus is a 2px coral outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity.
-- **Back:** a 28px round button on the ground colour, the arrow only.
+- **Back:** a 28px round button on the ground colour, a left chevron only.
 - **Reset:** a small pill with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
 - **Hold open:** a small pill in the identity at a scope wider than the Instance, a toggle: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
 - **Widen / Narrow:** a 28px navy pill, `link-wash` with a `link-edge` ring and its arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu".
@@ -892,7 +892,7 @@ Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." 
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
-- **Glyph:** a 20px icon in ink for what the prop does: a size, a variant (tone, intent, colour, theme, kind), an off state (disabled, hidden, read-only), focus, label text, a state, or anything else.
+- **Glyph:** an 18px icon in ink, in the row's 20px glyph column, for what the prop does: a size, a variant (tone, intent, colour, theme, kind), an off state (disabled, hidden, read-only), focus, label text, a state, or anything else.
 - **Head:** the delta (when overridden; an empty dashed one for a held State prop), the prop's name as written in code, in the title style, with its label in the tooltip (`children`, "Text"), a "State prop" tag, then on the right its value (11px mono, muted) when no control shows it, its counts at a scope, a reason tag, and Reset.
 - **Change line:** 2px under the head, `"ghost" → "outline"` in 11px mono, the arrow faint, the new value in ink at 600, then "· from All on page" only when the value comes from a wider scope than the one in view.
 - **Chips:** 13px under the head, the options wrap in a row 6px apart, each a 26px `sunk` chip with an 8px corner and a hairline ring, 12px muted. Three marks, so a designer never has to guess: the chip that shows now is salmon with its ring, at 500; the app's own value, once overridden, gets a 1px `stroke` ring, ink text and an "APP" tag; the design system's default, when the metadata knows it, a 4px faint dot after its label. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
