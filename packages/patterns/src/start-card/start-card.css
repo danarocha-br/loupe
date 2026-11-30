@@ -19,8 +19,8 @@
   box-shadow: var(--tile-shadow); transition: box-shadow var(--duration-hover) var(--ease-out);
 }
 @media (hover: hover) { [data-start-tool]:hover { box-shadow: var(--raised-shadow); } }
-/* The mode: a 1px `field-edge` ring. Armed: a 1.5px coral one, raised. */
-[data-start-tool][data-checked] { box-shadow: inset 0 0 0 1px var(--field-edge), var(--tile-shadow); }
+/* The mode: a 1px `stroke` ring. Armed: a 1.5px coral one, raised. */
+[data-start-tool][data-checked] { box-shadow: inset 0 0 0 1px var(--stroke), var(--tile-shadow); }
 [data-start-tool][data-armed] { box-shadow: inset 0 0 0 1.5px var(--accent), var(--raised-shadow); }
 
 /* What the tool does, drawn small on a 56px sunk well: three controls and a pointer. */

@@ -24,23 +24,24 @@ interface Pair {
   floor: 4.5 | 3;
 }
 
-/** The pairs: today's roles on today's grounds, then the redesign's roles. */
+/** The pairs: the retiring roles' rows while they draw, then the palette's roles. */
 const PAIRS: readonly Pair[] = [
-  { role: "ink", on: ["ground", "card", "sunk", "hover", "well", "kbd"], floor: 4.5 },
-  { role: "muted", on: ["ground", "card", "sunk", "hover", "well"], floor: 4.5 },
-  // Counts, meta and the legend: faint is the quietest text, still 4.5:1 wherever it sits.
-  { role: "faint", on: ["card", "hover", "well", "sunk"], floor: 4.5 },
-  { role: "on-primary", on: ["primary"], floor: 4.5 },
-  { role: "icon-faint", on: ["ground", "card", "sunk", "hover"], floor: 3 },
-  // What is found by its outline: a field's edge, an unticked box.
-  { role: "field-edge", on: ["card"], floor: 3 },
+  // Retiring, each until its consumers move.
   // A switch is its edge and its filled half, with the card showing through the hole: both states at 3:1 on the card.
   { role: "switch-off", on: ["card"], floor: 3 },
   { role: "switch-on", on: ["card"], floor: 3 },
 
-  // The redesign's roles, at the panel's palette values, on the grounds each is drawn on. A
-  // kept name's rows (`ink`, `faint`, `select` …) move with its value in its own slice.
+  // The palette's roles, the names kept from before among them, on the grounds each is drawn on.
   // Text, 4.5:1.
+  {
+    role: "ink",
+    on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "kbd", "mixed", "changed-wash", "changed-wash-strong", "error-wash", "select-wash"],
+    floor: 4.5,
+  },
+  { role: "muted", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "mixed", "changed-wash", "error-wash"], floor: 4.5 },
+  // Counts, meta and the legend: faint is the quietest text, still 4.5:1 wherever it sits.
+  { role: "faint", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "changed-wash", "error-wash"], floor: 4.5 },
+  { role: "on-primary", on: ["primary"], floor: 4.5 },
   { role: "ink-soft", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "changed-wash", "error-wash"], floor: 4.5 },
   { role: "select-text", on: ["card", "tile", "select-wash"], floor: 4.5 },
   { role: "changed-text", on: ["card", "tile", "ground", "changed-wash", "changed-wash-strong"], floor: 4.5 },
@@ -52,11 +53,14 @@ const PAIRS: readonly Pair[] = [
   // Marks, controls and focus, 3:1. The logo's mark is a glyph, not words.
   { role: "on-logo", on: ["logo"], floor: 3 },
   { role: "icon", on: ["ground", "card", "tile", "sunk", "hover", "nest"], floor: 3 },
+  { role: "icon-faint", on: ["ground", "card", "tile", "sunk", "hover"], floor: 3 },
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
   // What a part is found by: a field's ring, an unticked box, a switch's off track, an unlit block's ring on the card.
   { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },
+  // What is in hand: an armed tile's outline, the preview outlines.
+  { role: "select", on: ["ground", "card", "tile", "sunk", "select-wash"], floor: 3 },
   // The ring holds on every ground it can sit on, the filled and inverted slabs included.
   {
     role: "focus",
@@ -76,9 +80,7 @@ const PAIRS: readonly Pair[] = [
  * Roles held to no floor here: lines and washes that separate or tint, never found on their
  * own, and three grounds no role in this table is drawn on. `track` is a ground for the map's
  * hues alone, held in `@loupe/patterns`' tokens test; an `unlit` block is found by its `stroke`
- * ring, held on the card above; `sketch` carries nothing. `select` is today's selection wash;
- * once it is repurposed as what's in hand, it leaves this list for the pair table. `mixed`
- * leaves it once `ink` and `muted` take their values and their rows on it.
+ * ring, held on the card above; `sketch` carries nothing.
  */
 const DECORATION: readonly string[] = [
   "rule",
@@ -87,8 +89,6 @@ const DECORATION: readonly string[] = [
   "tree",
   "on-primary-rule",
   "on-primary-wash",
-  "select",
-  "mixed",
   "mixed-edge",
   "track",
   "sketch",

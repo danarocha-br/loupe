@@ -46,9 +46,11 @@ export const PAGE_TYPE = {
 
 /**
  * The page map's hues, one per component in the list's order (page-map.tsx): categories,
- * not roles, so they are named values like the page's marks, the same in either theme.
+ * not roles, so they are named values like the page's marks, the same in either theme. One
+ * equal-lightness set, at OKLCH hues 3°, 118°, 148°, 205°, 283°, 310° and 338°: each a
+ * boundary on the panel's grounds and apart from every state hue (tokens.test.ts).
  */
-export const MAP_HUES = ["#D2577A", "#3D7FD9", "#7A9A2E", "#A05ED1", "#8276CF", "#27917E", "#D08A16"] as const;
+export const MAP_HUES = ["#D5507C", "#78872A", "#2F9146", "#2F8B95", "#7870E4", "#A462D0", "#C456A9"] as const;
 
 /** `onBandMuted` → `on-band-muted`: a key as its custom property writes it. */
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);

@@ -40,7 +40,7 @@ export const ground = (properties: HostProperties = {}): string => {
 /* Every box is sized with its border and padding, as every layer measures it. */
 * { box-sizing: border-box; }
 /* Selected text in the panel's own tint, not the app's or the browser's. */
-::selection { background: var(--select); }
+::selection { background: var(--select-wash); }
 /* The frame a theme lands in (surface/ useTheme): every colour easing at once would smear the switch. Important, so no layer's transition outlasts it. */
 :host([data-loupe-switching]) * { transition: none !important; }
 /* Words for a screen reader alone. A class, as the platform's idiom: any layer's part can carry it, and it means the same everywhere. */
