@@ -39,7 +39,7 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 | `data-tagged` | Chip | The app's own value under an Override: a `stroke` ring, ink text and its tag. |
 | `data-dotted` | Chip | The design system's default: a 4px faint dot after the label. |
 | `[data-part="count"]` | Chip | The count, faint, inherits the colour when checked. |
-| `:focus-visible` | the browser | A 2px `accent` outline, 1px off (UI SDK's radio has no focus attribute). |
+| `:focus-visible` | the browser | A 2px `focus` outline, 1px off (UI SDK's radio has no focus attribute). |
 
 Under forced colours the checked chip is `Highlight` on `HighlightText`, the tag's ring a dashed `CanvasText` outline, the dot `CanvasText`, and focus a `Highlight` outline above the dashes.
 
