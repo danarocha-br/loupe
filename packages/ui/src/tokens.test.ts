@@ -7,8 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { contrast, hueGap, solid } from "./contrast.fixture.js";
-import * as tokens from "./tokens.js";
-import { COLOR, type ColorRole, hostDeclarations, RETIRING, SHADOW, type Theme } from "./tokens.js";
+import { COLOR, type ColorRole, hostDeclarations, RAMPS, RETIRING, SHADOW, type Theme } from "./tokens.js";
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 const ROLES = Object.keys(COLOR.light) as ColorRole[];
@@ -25,7 +24,7 @@ interface Pair {
   floor: 4.5 | 3;
 }
 
-/** The pairs, today's roles on today's grounds. */
+/** The pairs: today's roles on today's grounds, then the redesign's roles. */
 const PAIRS: readonly Pair[] = [
   { role: "ink", on: ["ground", "card", "sunk", "hover", "well", "kbd"], floor: 4.5 },
   { role: "muted", on: ["ground", "card", "sunk", "hover", "well"], floor: 4.5 },
@@ -38,14 +37,66 @@ const PAIRS: readonly Pair[] = [
   // A switch is its edge and its filled half, with the card showing through the hole: both states at 3:1 on the card.
   { role: "switch-off", on: ["card"], floor: 3 },
   { role: "switch-on", on: ["card"], floor: 3 },
+
+  // The redesign's roles, at the panel's palette values, on the grounds each is drawn on. A
+  // kept name's rows (`ink`, `faint`, `select` …) move with its value in its own slice.
+  // Text, 4.5:1.
+  { role: "ink-soft", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "changed-wash", "error-wash"], floor: 4.5 },
+  { role: "select-text", on: ["card", "tile", "select-wash"], floor: 4.5 },
+  { role: "changed-text", on: ["card", "tile", "ground", "changed-wash", "changed-wash-strong"], floor: 4.5 },
+  { role: "ok-text", on: ["ok-wash", "card"], floor: 4.5 },
+  { role: "on-chosen", on: ["chosen"], floor: 4.5 },
+  { role: "on-chosen-muted", on: ["chosen"], floor: 4.5 },
+  { role: "on-inverse", on: ["inverse"], floor: 4.5 },
+  { role: "on-inverse-muted", on: ["inverse"], floor: 4.5 },
+  // Marks, controls and focus, 3:1. The logo's mark is a glyph, not words.
+  { role: "on-logo", on: ["logo"], floor: 3 },
+  { role: "icon", on: ["ground", "card", "tile", "sunk", "hover", "nest"], floor: 3 },
+  { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
+  { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
+  // What a part is found by: a field's ring, an unticked box, a switch's off track, an unlit block's ring on the card.
+  { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field"], floor: 3 },
+  { role: "thumb", on: ["stroke"], floor: 3 },
+  // The ring holds on every ground it can sit on, the filled and inverted slabs included.
+  {
+    role: "focus",
+    on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "changed-wash", "error-wash", "ok-wash", "select-wash", "primary", "inverse"],
+    floor: 3,
+  },
+  { role: "chosen", on: ["card", "sunk"], floor: 3 },
+  { role: "changed", on: ["card", "tile", "sunk", "hover", "changed-wash"], floor: 3 },
+  // A mark, never words: no role sets error-red text.
+  { role: "error", on: ["card", "field", "error-wash"], floor: 3 },
+  { role: "ok", on: ["inverse"], floor: 3 },
+  { role: "on-ok", on: ["ok"], floor: 3 },
+  { role: "idle", on: ["card", "sunk", "hover"], floor: 3 },
 ];
 
 /**
- * Roles held to no floor: lines and washes that separate or tint, never found on their own.
- * `select` is today's selection wash; once it is repurposed as what's in hand, it leaves this
- * list for the pair table.
+ * Roles held to no floor here: lines and washes that separate or tint, never found on their
+ * own, and three grounds no role in this table is drawn on. `track` is a ground for the map's
+ * hues alone, held in `@loupe/patterns`' tokens test; an `unlit` block is found by its `stroke`
+ * ring, held on the card above; `sketch` carries nothing. `select` is today's selection wash;
+ * once it is repurposed as what's in hand, it leaves this list for the pair table. `mixed`
+ * leaves it once `ink` and `muted` take their values and their rows on it.
  */
-const DECORATION: readonly string[] = ["rule", "hairline", "edge", "tree", "on-primary-rule", "on-primary-wash", "select"];
+const DECORATION: readonly string[] = [
+  "rule",
+  "hairline",
+  "edge",
+  "tree",
+  "on-primary-rule",
+  "on-primary-wash",
+  "select",
+  "mixed",
+  "mixed-edge",
+  "track",
+  "sketch",
+  "unlit",
+  "grid",
+  "select-edge",
+  "focus-wash",
+];
 
 describe("the contrast floors", () => {
   it("names a role in every row, on grounds that are roles", () => {
@@ -99,17 +150,15 @@ describe("the tokens' names", () => {
 });
 
 /**
- * The ramps, once the module has them: by hue, each step its hex. `tokens.ts` exports `RAMPS`
- * for these tests, and keeps it off the host: only roles become custom properties, so no
- * component can write a ramp step.
+ * The ramps: by hue, each step its hex. `tokens.ts` exports `RAMPS` for these tests, and keeps
+ * it off the host: only roles become custom properties, so no component can write a ramp step.
  */
-const RAMPS = (tokens as Record<string, unknown>).RAMPS as Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+const ramps: Readonly<Record<string, Readonly<Record<string, string>>>> = RAMPS;
 /** The hued families: one hue, one meaning. Grey, stone and pine are neutrals. */
 const HUED = ["red", "amber", "teal", "blue"];
 
 describe("one hue, one meaning", () => {
-  it.skipIf(RAMPS === undefined)("keeps every hued ramp at least 15° of OKLCH hue from the others", () => {
-    const ramps = RAMPS as NonNullable<typeof RAMPS>;
+  it("keeps every hued ramp at least 15° of OKLCH hue from the others", () => {
     const close = HUED.flatMap((family, index) =>
       HUED.slice(index + 1).flatMap((other) =>
         Object.values(ramps[family] ?? {}).flatMap((step) =>
@@ -124,8 +173,7 @@ describe("one hue, one meaning", () => {
 });
 
 describe("the ramps stay off the host", () => {
-  it.skipIf(RAMPS === undefined)("declares no ramp step as a custom property, in either theme", () => {
-    const ramps = RAMPS as NonNullable<typeof RAMPS>;
+  it("declares no ramp step as a custom property, in either theme", () => {
     const steps = Object.entries(ramps).flatMap(([family, scale]) => Object.keys(scale).map((step) => `--${family}-${step}:`));
     const declared = THEMES.flatMap((theme) => steps.filter((step) => hostDeclarations(theme).includes(step)).map((step) => `${theme} ${step}`));
     expect(declared).toEqual([]);

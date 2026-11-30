@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import * as tokens from "@loupe/ui/tokens";
-import { COLOR, type ColorRole, FONT, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
+import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
 import { MAP_HUES, PAGE, PAGE_TYPE } from "@loupe/patterns/tokens";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
@@ -76,22 +75,16 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
   it.each([
     ["rounded", RADIUS],
     ["spacing", SPACE],
+    ["height", HEIGHT],
   ] as const)("writes the same %s scale", (name, scale) => {
     const written = Object.fromEntries(Object.entries(scale).map(([key, px]) => [key, `${px}px`]));
     expect(section(name)).toEqual(written);
   });
 
-  // Each is held like `rounded` once the module has it; until then its test skips.
-  for (const [name, constant, unit] of [
-    ["height", "HEIGHT", "px"],
-    ["opacity", "OPACITY", ""],
-  ] as const) {
-    const scale = (tokens as Record<string, unknown>)[constant] as Record<string, number> | undefined;
-    it.skipIf(scale === undefined)(`writes the same ${name} scale as ${constant}`, () => {
-      const written = Object.fromEntries(Object.entries(scale ?? {}).map(([key, value]) => [key, unit === "" ? value : `${value}${unit}`]));
-      expect(section(name)).toEqual(written);
-    });
-  }
+  it("writes the same opacities", () => {
+    // Unitless, so the front matter writes them as numbers.
+    expect(section("opacity")).toEqual({ ...OPACITY });
+  });
 
   it("writes the same type scale, then the page's own steps", () => {
     // The system's steps by role, then the Toolbar's (`PAGE_TYPE`) as `page-<name>`, like its colours.
