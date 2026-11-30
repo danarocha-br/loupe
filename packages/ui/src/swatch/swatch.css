@@ -1,0 +1,20 @@
+/*
+ * Swatch (ADR 0003): a 10px square mark in `currentColor`, written against `[data-swatch]`
+ * (its look). Values from the tokens. In the stylesheet's `primitives` layer.
+ */
+
+[data-swatch] {
+  display: inline-block; flex: none; vertical-align: middle; box-sizing: border-box; width: 10px; height: 10px;
+  border-radius: var(--radius-2xs);
+}
+[data-swatch="fill"] { background: currentColor; }
+/* The borders are borders, not inset shadows, so forced colours keep them. */
+[data-swatch="dashed"] { border: 1.5px dashed currentColor; }
+[data-swatch="outline"] { border: 1.5px solid currentColor; }
+[data-swatch="half"] { border: 1.5px solid currentColor; background: linear-gradient(to right, currentColor 50%, transparent 50%); }
+
+/* Forced colours drop the fills: the filled and half-filled squares draw theirs in CanvasText, so each look keeps its shape. */
+@media (forced-colors: active) {
+  [data-swatch="fill"] { forced-color-adjust: none; background: CanvasText; }
+  [data-swatch="half"] { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, CanvasText 50%, transparent 50%); }
+}

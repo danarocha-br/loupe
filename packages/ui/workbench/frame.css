@@ -19,3 +19,6 @@
 .wb-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px 8px; border-radius: var(--radius-well); background: var(--well); }
 .wb-icon-glyph { display: flex; align-items: center; justify-content: center; height: 24px; }
 .wb-icon figcaption { font: var(--font-mono-small); color: var(--faint); text-align: center; overflow-wrap: anywhere; }
+/* Two hues for Swatch: the Toolbar's map hues are `@loupe/patterns`' (ADR 0011), so two of this package's colours stand in. */
+.wb-line[data-hue="0"] [data-swatch] { color: var(--accent); }
+.wb-line[data-hue="1"] [data-swatch] { color: var(--revision-line); }
