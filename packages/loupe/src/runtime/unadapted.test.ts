@@ -296,8 +296,8 @@ describe("anchored client Instances without an Adapter", () => {
       reasonText: "No Adapter",
       status: { kind: "inspect-only", text: "Inspect only" },
     });
-    // The row's eye says it, with the reason in its tooltip.
-    expect(card?.inspectOnly).toBe(true);
+    // The row's eye and its name say it, with the reason in its tooltip.
+    expect(card?.inspectOnly).toBe("inspect only");
     expect(card?.statusTitle).toBe("No Adapter");
     expect(inspect.mock.calls.map(([id]) => id)).not.toContain(at("NewCard"));
   });
@@ -308,10 +308,19 @@ describe("anchored client Instances without an Adapter", () => {
     const list = panelView({ debug: loupe, layer, selected: null, scope: "instance", seen: NONE_SEEN }).body as ListBody;
     const card = list.groups.find((group) => group.component === "NewCard");
     expect(card?.verdict).toMatchObject({ supported: false, reason: "not-generated", status: { kind: "not-generated", text: "Not generated yet" } });
-    // The eye says it, with the command in its tooltip: no line repeats it.
-    expect(card?.inspectOnly).toBe(true);
-    expect(card?.notes).toEqual([]);
+    // Its first note says it, as the row draws no status chip, with the command to run in its tooltip.
+    expect(card?.inspectOnly).toBe("inspect only");
+    expect(card?.notes).toEqual([{ kind: "not-generated", text: "Not generated yet" }]);
     expect(card?.statusTitle).toBe("pnpm exec loupe generate");
+    // Generated once, then changed: both, the verdict's first.
+    const stale = { ...layer, stale: [{ source: "new-card.tsx", components: ["NewCard"], changed: ["new-card.tsx"] }] };
+    const changed = (panelView({ debug: loupe, layer: stale, selected: null, scope: "instance", seen: NONE_SEEN }).body as ListBody).groups.find(
+      (group) => group.component === "NewCard",
+    );
+    expect(changed?.notes).toEqual([
+      { kind: "not-generated", text: "Not generated yet" },
+      { kind: "stale", text: "Source changed" },
+    ]);
     expect(list.notGenerated).toMatchObject({ kind: "not-generated", rows: [{ text: "NewCard" }], command: "pnpm exec loupe generate" });
 
     const body = panelView({ debug: loupe, layer, selected: at("NewCard"), scope: "instance", seen: NONE_SEEN }).body as InspectorBody;

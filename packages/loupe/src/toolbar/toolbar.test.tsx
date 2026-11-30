@@ -151,8 +151,9 @@ const startTile = (name: "Select one" | "Select multiple") =>
 /** "On this page"'s row for a component, and its own button, which opens it: named by the component and its count. */
 const componentTrigger = (component: string) =>
   within(screen().getByRole("list", { name: "Components on this page" })).getByRole("button", {
-    // A name breaks where its words meet, which a screen reader hears as a space: "Menu Item ×1".
-    name: (name) => name.replaceAll(" ", "").startsWith(`${component}×`),
+    // A name breaks where its words meet, which a screen reader hears as a space: "Menu Item ×1". An inspect-only
+    // row says so after it: "MenuItem inspect only ×1".
+    name: (name) => name.replace(/ inspect only(?= ×)/, "").replaceAll(" ", "").startsWith(`${component}×`),
   });
 const componentRow = (component: string) => componentTrigger(component).closest("li") as HTMLElement;
 /** Whether a select tool is armed: a state of the page, said by the status strip, not by the button. */
@@ -193,13 +194,14 @@ describe("the Toolbar", () => {
 
     act(() => pageButton("Menu").click());
     await settle();
-    expect(panelText()).toContain("MenuItem ×1");
+    // It has no Editable prop: its name says "inspect only" in words, as the row greys it.
+    expect(panelText()).toContain("MenuItem inspect only ×1");
     // A component's name is never cut short: it may break only where its words meet, "Menu·Item".
     expect(componentTrigger("MenuItem").querySelectorAll("wbr")).toHaveLength(1);
 
     act(() => pageButton("Menu").click());
     await settle();
-    expect(panelText()).not.toContain("MenuItem ×1");
+    expect(panelText()).not.toContain("MenuItem inspect only ×1");
   });
 
   it("selects from the list, and goes back to it", async () => {

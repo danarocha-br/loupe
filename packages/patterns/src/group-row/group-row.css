@@ -38,7 +38,7 @@
 [data-group-row] [data-fold-trigger] > [data-fold-chevron] { grid-area: go; justify-self: end; margin-top: var(--space-md); color: var(--icon-faint); }
 [data-group-row] [data-fold-trigger][data-open] > [data-fold-chevron] { color: var(--ink); }
 
-/* Under the name, only what is exceptional: 12px, muted; Instances changed in ink at 500, Source changed in amber. */
+/* Under the name, only what is exceptional: 12px, muted; Instances changed in ink at 500, Source changed and Not generated yet in amber. */
 [data-group-notes] {
   grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-lg); margin-top: var(--space-sm);
   font: var(--font-option); color: var(--muted); font-variant-numeric: tabular-nums;
@@ -47,6 +47,8 @@
 [data-group-notes] span { display: inline-flex; align-items: center; gap: var(--space-sm); }
 [data-note="overrides"] { color: var(--ink); font-weight: 500; }
 [data-note="stale"] { color: var(--warn-fg); }
+/* Not generated yet: the verdict the row says in words, in the target's note colour (its look slice moves the others to it). */
+[data-note="not-generated"] { color: var(--changed-text); }
 
 /* Opened: "3 call sites · pick one to inspect" over a card per call site, 6px apart. */
 [data-group-sites] { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg) var(--space-2xl) var(--space-xl); }

@@ -155,7 +155,7 @@ export const LIST_WORDS: ListWords = {
       title: "Select multiple: click an Instance on the page to change every one from the same call site (Esc cancels)",
     },
   },
-  onPage: { title: "On this page", rows: "Components on this page", map: "Page map" },
+  onPage: { title: "On this page", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
   held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
   interaction: { title: "Appears on interaction", meta: "Not on screen yet", seen: TEXT.seenNotMounted },
   changes: { title: "Changes", meta: "numbered as in the Proposal" },

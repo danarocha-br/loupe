@@ -101,7 +101,7 @@ export const WORDS: {
   list: {
     start: { title: "What do you want to change?", body: "Pick it right on the page, or start from what this page uses most.", tools: "Start selecting" },
     tools: TOOLS,
-    onPage: { title: "On this page", rows: "Components on this page", map: "Page map" },
+    onPage: { title: "On this page", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
     held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
     interaction: {
       title: "Appears on interaction",
@@ -486,7 +486,7 @@ export const BUTTON_GROUP: GroupItem = {
   count: "×6",
   mountedCount: 6,
   share: 1,
-  inspectOnly: false,
+  inspectOnly: null,
   sitesText: "2 call sites · pick one to inspect",
   sites: [
     site("app/billing/member-row-menu.tsx › MemberRowMenu › Button[1]", "member-row-menu.tsx:37", BUTTONS.slice(0, 4).map(onScreen)),
@@ -507,12 +507,13 @@ export const MENU_ITEM_GROUP: GroupItem = {
   count: "×1",
   mountedCount: 1,
   share: 1 / 6,
-  inspectOnly: true,
+  inspectOnly: WORDS.list.onPage.inspectOnly,
   sitesText: "1 call site · pick it to inspect",
   sites: [site("app/billing/member-row-menu.tsx › MemberRowMenu › DropdownMenuItem[1]", "member-row-menu.tsx:41", [{ id: "item-1", label: "Change role" }], false)],
   verdict: { supported: false, reason: "not-generated", reasonText: "Not generated yet", status: NOT_GENERATED },
   statusTitle: "npx loupe generate",
   notes: [
+    { kind: "not-generated", text: NOT_GENERATED.text },
     { kind: "stale", text: "Source changed" },
     { kind: "not-mounted", text: "1 not mounted" },
   ],
@@ -532,6 +533,32 @@ export const MENU_ITEM_GROUP: GroupItem = {
   ],
   hue: 1,
   mapTitle: "DropdownMenuItem ×1",
+};
+
+/** A badge never generated whose source has changed since: its row says both, "Not generated yet · Source changed". */
+export const NOT_GENERATED_GROUP: GroupItem = {
+  component: "PlanBadge",
+  count: "×2",
+  mountedCount: 2,
+  share: 2 / 6,
+  inspectOnly: WORDS.list.onPage.inspectOnly,
+  sitesText: "1 call site · pick it to inspect",
+  sites: [
+    site("app/billing/plan-card.tsx › PlanCard › PlanBadge[1]", "plan-card.tsx:8", [
+      { id: "badge-1", label: "Pro" },
+      { id: "badge-2", label: "Team" },
+    ], false),
+  ],
+  verdict: { supported: false, reason: "not-generated", reasonText: "Not generated yet", status: NOT_GENERATED },
+  statusTitle: "npx loupe generate",
+  notes: [
+    { kind: "not-generated", text: NOT_GENERATED.text },
+    { kind: "stale", text: "Source changed" },
+  ],
+  outlineIds: ["badge-1", "badge-2"],
+  instances: [mounted("PlanBadge", "badge-1", "plan-card.tsx:8#pro", "Pro", 1, 2), mounted("PlanBadge", "badge-2", "plan-card.tsx:8#team", "Team", 2, 2)],
+  hue: 2,
+  mapTitle: "PlanBadge ×2",
 };
 
 /** The card's count: "2 components · 7 Instances". */
