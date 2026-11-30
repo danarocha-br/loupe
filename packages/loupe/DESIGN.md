@@ -638,7 +638,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Faint** (`faint`): counts, meta, file:line, notes, the legend, left-out rows, a change line's old value, "picked". The quietest text, still at text's floor on every ground it sits on.
 
 ### Icons and small marks
-- **Icon** (`icon`): a part's glyph: section and prop icons, the back arrow, a status chip's icon. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.
+- **Icon** (`icon`): a part's glyph: section and prop icons, the back chevron, a status chip's icon. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.
 - **Tool** (`tool`): a control drawn as a bare glyph: dock, close, theme, undo, Hide marks' eye, a group's chevron.
 - **Default** (`default`): the dot that marks the code's default value.
 

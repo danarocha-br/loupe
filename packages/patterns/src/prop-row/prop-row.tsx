@@ -8,27 +8,44 @@
 // It draws `PropItem` and the Inspector's words, and builds none: every write goes out
 // through its callbacks, which the view turns into the runtime's calls. See prop-row.md.
 
-import { useState } from "react";
-import type { Control, InspectorWords, PropItem, ValueText, Write } from "../view.js";
+import { type ReactNode, useState } from "react";
+import type { Control, InspectorWords, PropGlyph, PropItem, ValueText, Write } from "../view.js";
 import {
   Button,
   Chip,
   ChipGroup,
+  CircleSlashIcon,
   Field,
+  FocusIcon,
+  HalfCircleIcon,
   LockIcon,
-  PROP_ICONS,
   ResetIcon,
+  ResizeIcon,
   Row,
   RowAction,
   RowLine,
   type RowLook,
   RowName,
   RowValue,
+  SlidersIcon,
   Switch,
   Tag,
+  ToggleIcon,
+  TypeIcon,
   useAnnounceChange,
 } from "@loupe/ui";
 import { Breakable, ChangeKey, HeldKey } from "../marks/marks.js";
+
+/** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs (ticket 16). */
+const GLYPHS: Record<PropGlyph, ReactNode> = {
+  size: <ResizeIcon size={18} />,
+  variant: <HalfCircleIcon size={18} />,
+  off: <CircleSlashIcon size={18} />,
+  focus: <FocusIcon size={18} />,
+  text: <TypeIcon size={18} />,
+  state: <ToggleIcon size={18} />,
+  other: <SlidersIcon size={18} />,
+};
 
 export type PropRowProps = {
   item: PropItem;
@@ -108,7 +125,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
         control?.focus();
       }}
     >
-      <ResetIcon />
+      <ResetIcon size={14} />
       {toggle ? <span className="sr-only">{reset.name}</span> : reset.label}
     </Button>
   );
@@ -119,7 +136,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   return (
     <Row
       look={look}
-      glyph={look === "pair" ? undefined : PROP_ICONS[item.glyph]}
+      glyph={look === "pair" ? undefined : GLYPHS[item.glyph]}
       data-prop={item.name}
       data-overridden={item.overridden ? "" : undefined}
     >
@@ -240,7 +257,7 @@ function ControlView({
   if (control.kind === "refused") {
     return (
       <div data-prop-refusal="" data-testid={control.refusal}>
-        <LockIcon />
+        <LockIcon size={12} />
         {control.text}
       </div>
     );

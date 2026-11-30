@@ -15,10 +15,10 @@ import {
   CardHead,
   Chip,
   ChipGroup,
+  ChevronIcon,
   ClockIcon,
   Dot,
   Fold,
-  FoldChevron,
   FoldPanel,
   FoldTrigger,
   ResetIcon,
@@ -62,7 +62,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
             <Dot tone="amber" small />
             {flags.off.title}
             <span data-flags-muted="">{flags.off.why}</span>
-            <FoldChevron />
+            <ChevronIcon size={14} />
           </FoldTrigger>
           <FoldPanel>
             <div data-flags-why="">
@@ -85,13 +85,13 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
       )}
       {flags.lasts && (
         <div data-flags-lasts="">
-          <ClockIcon />
+          <ClockIcon size={18} />
           <span>{flags.lasts}</span>
         </div>
       )}
       {flags.clearAll && (
         <Button data-flags-clear="" disabled={busy || !flags.clearAll.enabled} onClick={(event) => onClearAll(event.currentTarget)}>
-          <ResetIcon />
+          <ResetIcon size={14} />
           {flags.clearAll.label}
         </Button>
       )}
@@ -117,7 +117,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         {row.clear && (
           <RowAction>
             <Button size="small" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
-              <ResetIcon />
+              <ResetIcon size={14} />
               {row.clear}
             </Button>
           </RowAction>

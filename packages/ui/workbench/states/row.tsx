@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, CardHead, PROP_ICONS, ResetIcon, Row, RowAction, RowLine, RowName, RowValue, Switch, Tag } from "../../src/index.js";
+import { Button, Card, CardHead, CircleSlashIcon, ResetIcon, Row, RowAction, RowLine, RowName, RowValue, Switch, Tag, TypeIcon } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 /** Row's four looks, each in the card it is made for, and its parts: a glyph, a code name, a mono name, a value, an action. */
@@ -9,18 +9,18 @@ export function RowStates() {
     <States>
       <Frame title="Inset, in a divided card: a glyph, a name and its code name, an action">
         <Card look="divided">
-          <Row glyph={PROP_ICONS.text}>
+          <Row glyph={<TypeIcon size={18} />}>
             <RowLine>
               <RowName code="children">Label</RowName>
               <RowAction>
                 <Button size="small">
-                  <ResetIcon />
+                  <ResetIcon size={14} />
                   Reset
                 </Button>
               </RowAction>
             </RowLine>
           </Row>
-          <Row glyph={PROP_ICONS.off}>
+          <Row glyph={<CircleSlashIcon size={18} />}>
             <RowLine>
               <RowName code="disabled">Disabled</RowName>
               <RowAction>

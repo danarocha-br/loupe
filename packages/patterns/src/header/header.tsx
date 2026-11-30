@@ -13,13 +13,13 @@ import {
   Button,
   Chip,
   ChipGroup,
-  CursorIcon,
+  CloseIcon,
+  EyeIcon,
+  EyeOffIcon,
   Kbd,
   lookAttributes,
-  MarksHiddenIcon,
-  MarksIcon,
-  PanelIcon,
-  SelectManyIcon,
+  PointerBoxIcon,
+  PointerIcon,
   Toggle,
   Wordmark,
 } from "@loupe/ui";
@@ -29,8 +29,8 @@ const TOOL_LOOK = lookAttributes({ look: "tool", iconOnly: true });
 
 /** The two select tools: the scope each opens a selection at, and its icon. */
 const SELECT_TOOLS: { mode: SelectMode; scope: Scope; icon: ReactNode }[] = [
-  { mode: "one", scope: "instance", icon: <CursorIcon /> },
-  { mode: "many", scope: "group", icon: <SelectManyIcon /> },
+  { mode: "one", scope: "instance", icon: <PointerIcon size={18} /> },
+  { mode: "many", scope: "group", icon: <PointerBoxIcon size={18} /> },
 ];
 
 export type PanelHeaderProps = {
@@ -80,11 +80,11 @@ export function PanelHeader({ page, mode, armed, marksHidden, words, onTool, onM
         </ChipGroup>
         <span data-header-divider="" aria-hidden="true" />
         <Toggle look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
-          {marksHidden ? <MarksHiddenIcon /> : <MarksIcon />}
+          {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
           <span className="sr-only">{words.marks.label}</span>
         </Toggle>
         <Button look="tool" iconOnly onClick={onHide} title={words.hide.title}>
-          <PanelIcon />
+          <CloseIcon size={18} />
           <span className="sr-only">{words.hide.label}</span>
         </Button>
       </div>

@@ -9,7 +9,7 @@
 
 import type { Ref } from "react";
 import type { ListWords, SelectMode } from "../view.js";
-import { Card, Chip, ChipGroup } from "@loupe/ui";
+import { Card, Chip, ChipGroup, PointerIcon } from "@loupe/ui";
 
 /** The tiles, in the header's order. */
 const MODES: readonly SelectMode[] = ["one", "many"];
@@ -34,9 +34,9 @@ export function ToolPreview({ mode }: { mode: SelectMode }) {
       <span data-preview-chip={many ? "dashed" : ""} />
       <span data-preview-chip="ringed" />
       <span data-preview-chip={many ? "dashed" : ""} />
-      <svg data-preview-pointer="" viewBox="238 238 36 36" focusable="false">
-        <path d="M247.171 248.005l5.315 17.434c0.354 1.16 1.906 1.232 2.341 0.121l2.854-6.582c0.212-0.535 0.675-0.959 1.24-1.09l7.272-1.705c1.17-0.273 1.21-1.928 0.131-2.352l-17.597-7.366c-1.08-0.454-1.866 0.535-1.553 1.544z" />
-      </svg>
+      <span data-preview-pointer="">
+        <PointerIcon size={14} />
+      </span>
     </span>
   );
 }

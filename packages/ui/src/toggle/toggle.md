@@ -4,7 +4,7 @@ A button that stays pressed: Hide marks in the header, Hold open at a scope, lig
 
 ```tsx
 <Toggle look="tool" iconOnly pressed={marksHidden} onPressedChange={toggleMarks}>
-  {marksHidden ? <MarksHiddenIcon /> : <MarksIcon />}
+  {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
   <span className="sr-only">Hide marks</span>
 </Toggle>
 ```

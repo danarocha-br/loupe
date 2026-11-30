@@ -35,8 +35,8 @@
 
 /* Its count, 13px mono at 600; the chevron faint, in ink once open. */
 [data-group-count] { grid-area: n; margin-top: var(--space-sm); text-align: right; font: var(--font-count); font-variant-numeric: tabular-nums; color: var(--ink); }
-[data-group-row] [data-fold-trigger] > [data-fold-chevron] { grid-area: go; justify-self: end; margin-top: var(--space-md); color: var(--icon-faint); }
-[data-group-row] [data-fold-trigger][data-open] > [data-fold-chevron] { color: var(--ink); }
+[data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; justify-self: end; margin-top: var(--space-md); color: var(--icon-faint); }
+[data-group-row] [data-fold-trigger][data-open] > [data-chevron] { color: var(--ink); }
 
 /* Under the name, only what is exceptional: 12px, muted; Instances changed in ink at 500, Source changed and Not generated yet in amber. */
 [data-group-notes] {

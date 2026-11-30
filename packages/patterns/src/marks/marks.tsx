@@ -58,7 +58,7 @@ export type Status = StatusText;
 export function StatusChip({ status, title, check }: { status: Status; title?: string | null; check?: boolean }) {
   return (
     <span data-status={status.kind ?? "plain"} title={title ?? undefined}>
-      {check && status.kind === "supported" && <CheckIcon />}
+      {check && status.kind === "supported" && <CheckIcon size={12} />}
       {status.text}
     </span>
   );

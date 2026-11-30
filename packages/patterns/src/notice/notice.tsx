@@ -9,7 +9,7 @@
 // panel says each notice through its live regions, so the card carries no role. See notice.md.
 
 import type { CommandWords, InstanceNoteView, NoticeView } from "../view.js";
-import { Card, CardHead, InfoIcon, Row, RowLine, RowValue } from "@loupe/ui";
+import { Card, CardHead, Row, RowLine, RowValue, WarningIcon } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
 import { DotTitle, Meta } from "../marks/marks.js";
 
@@ -56,10 +56,10 @@ export type InstanceNoteProps = {
   note: InstanceNoteView;
 };
 
-/** An Instance's note: a row with the info glyph, its title over its paragraph, read as a note. */
+/** An Instance's note: a row with the warning glyph (one per reason once the contract names it), its title over its paragraph, read as a note. */
 export function InstanceNote({ note }: InstanceNoteProps) {
   return (
-    <Row glyph={<InfoIcon />} role="note" data-instance-note="">
+    <Row glyph={<WarningIcon size={18} />} role="note" data-instance-note="">
       <div data-instance-note-text="">
         <h3>{note.title}</h3>
         <p>{note.body}</p>

@@ -7,7 +7,7 @@
 // unmounted Instance go out through its callbacks. See group-row.md.
 
 import type { CallSiteItem, GroupItem, InspectorWords } from "../view.js";
-import { Dot, EyeIcon, Fold, FoldChevron, FoldPanel, FoldTrigger } from "@loupe/ui";
+import { ChevronIcon, Dot, EyeIcon, Fold, FoldPanel, FoldTrigger } from "@loupe/ui";
 import { Breakable, HeldValues, Keys, TagChip } from "../marks/marks.js";
 import { SiteCard } from "../site-card/site-card.js";
 
@@ -47,7 +47,7 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
               {/* The grey and the eye are the look alone: the name says it in words. */}
               {inspectOnly && <span className="sr-only"> {inspectOnly}</span>}
             </span>
-            {inspectOnly && <EyeIcon />}
+            {inspectOnly && <EyeIcon size={14} />}
           </span>{" "}
           <span data-group-bar="" aria-hidden="true">
             <i style={{ width: `${Math.round(group.share * 1000) / 10}%` }} />
@@ -61,7 +61,7 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
               </span>
             ))}
           </span>
-          <FoldChevron />
+          <ChevronIcon size={14} />
         </FoldTrigger>
         <FoldPanel>
           {group.sites.length > 0 && (

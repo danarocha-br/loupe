@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, InfoIcon, PROP_ICONS, ResetIcon, Row, RowAction, RowLine, RowName, RowValue, Switch, Tag } from "../../src/index.js";
+import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowName, RowValue, ServerIcon, Switch, Tag, ToggleIcon } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 const SIZES = ["sm", "md", "lg"];
@@ -11,13 +11,13 @@ export function CardStates() {
     <States>
       <Frame title="Divided: parts on hairlines, inset rows on a 20px glyph column">
         <Card look="divided">
-          <Row glyph={PROP_ICONS.size}>
+          <Row glyph={<ResizeIcon size={18} />}>
             <RowLine>
               <Delta n={2} label="Change 2" />
               <RowName code="size">Size</RowName>
               <RowAction>
                 <Button size="small">
-                  <ResetIcon />
+                  <ResetIcon size={14} />
                   Reset
                 </Button>
               </RowAction>
@@ -30,14 +30,14 @@ export function CardStates() {
               ))}
             </ChipGroup>
           </Row>
-          <Row glyph={PROP_ICONS.variant}>
+          <Row glyph={<HalfCircleIcon size={18} />}>
             <RowLine>
               <RowName code="accessibilityLabelWhenCollapsed">A much longer label that wraps between its words</RowName>
               <Tag look="reason">set by the library</Tag>
               <RowValue>"ghost"</RowValue>
             </RowLine>
           </Row>
-          <Row glyph={PROP_ICONS.state}>
+          <Row glyph={<ToggleIcon size={18} />}>
             <RowLine>
               <RowName>open</RowName>
               <Tag>State prop</Tag>
@@ -46,7 +46,7 @@ export function CardStates() {
               </RowAction>
             </RowLine>
           </Row>
-          <Row glyph={<InfoIcon />} role="note">
+          <Row glyph={<ServerIcon size={18} />} role="note">
             <div className="wb-note-text">
               <h3>Rendered on the server</h3>
               <p>Its props can't change here. A note is a Row, not a card on a card.</p>
@@ -98,7 +98,7 @@ export function CardStates() {
               <RowName mono>showBetaFeature</RowName>
               <RowAction>
                 <Button size="small">
-                  <ResetIcon />
+                  <ResetIcon size={14} />
                   Clear
                 </Button>
               </RowAction>

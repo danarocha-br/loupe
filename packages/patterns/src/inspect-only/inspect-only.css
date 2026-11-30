@@ -16,7 +16,7 @@
 @media (hover: hover) { [data-inspect-fold] > [data-fold] > [data-fold-trigger]:hover { background: var(--hover); } }
 [data-inspect-fold] > [data-fold] > [data-fold-trigger]:focus-visible { outline-offset: -2px; }
 [data-inspect-fold-glyph] { color: var(--ink); }
-[data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-fold-chevron] { color: var(--muted); }
+[data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-chevron] { color: var(--muted); }
 
 /* The title on one line, its props after it while folded, in 12px, muted. */
 [data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); letter-spacing: var(--tracking-title); }

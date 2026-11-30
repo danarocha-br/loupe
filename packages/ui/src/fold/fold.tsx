@@ -63,24 +63,3 @@ export function FoldPanel({ children, ...rest }: FoldPanelProps) {
     </CollapsiblePanel>
   );
 }
-
-/** The chevron every fold says it opens with: it points at the row closed, and down open. */
-export function FoldChevron() {
-  return (
-    <svg
-      data-fold-chevron=""
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}

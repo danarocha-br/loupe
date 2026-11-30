@@ -6,7 +6,7 @@
 .wb-note-text p { font: var(--font-paragraph); color: var(--muted); }
 .wb-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font: var(--font-title); color: var(--ink); }
 .wb-fold-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; font: var(--font-title); color: var(--ink); }
-.wb-fold-row [data-fold-chevron] { color: var(--muted); }
+.wb-fold-row [data-chevron] { color: var(--muted); }
 .wb-fold-small { justify-content: flex-start; gap: 6px; min-height: 28px; font: var(--font-control); color: var(--muted); }
 .wb-fold-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-label); color: var(--faint); }
 .wb-fold-line .wb-fold-row { font: var(--font-control); }

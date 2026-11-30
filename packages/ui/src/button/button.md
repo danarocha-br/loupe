@@ -4,13 +4,13 @@ Runs an action: Reset all, Discard, a prop's Reset, Copy, the header's Hide pane
 
 ```tsx
 <Button onClick={resetAll}>
-  <ResetIcon />
+  <ResetIcon size={14} />
   Reset all
 </Button>
 <Button size="small">Discard</Button>
 <Button look="primary" type="submit">Copy with these details</Button>
 <Button look="tool" iconOnly onClick={hide} title="Hide the panel">
-  <PanelIcon />
+  <CloseIcon size={18} />
   <span className="sr-only">Hide panel</span>
 </Button>
 ```

@@ -9,7 +9,7 @@
 
 import type { ReactNode, Ref } from "react";
 import type { FooterView, FooterWords } from "../view.js";
-import { Button, ContrastIcon, Dot, ResetIcon, Toggle } from "@loupe/ui";
+import { Button, Dot, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
 
 export type PanelFooterProps = {
   /** `panelView()`'s footer: the count and its words, the held chip, and what Reset all discards. */
@@ -50,7 +50,7 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
           )}
         </span>
         <Button data-footer-reset="" ref={resetAllRef} disabled={footer.resetAll.length === 0} onClick={onResetAll}>
-          <ResetIcon />
+          <ResetIcon size={18} />
           {words.resetAll}
         </Button>
         <span data-footer-undo="">
@@ -75,7 +75,7 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
           onPressedChange={() => onTheme()}
           title={theme === "dark" ? words.theme.toLight : words.theme.toDark}
         >
-          <ContrastIcon />
+          <HalfCircleIcon size={18} />
           <span className="sr-only">{words.theme.label}</span>
         </Toggle>
         {copy}
