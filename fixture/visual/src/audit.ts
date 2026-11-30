@@ -1,10 +1,12 @@
-// axe-core in a real browser, on the Toolbar's scenes. The repo's own axe runs in jsdom, which
-// has no layout and so no colour: `color-contrast` is off there. Here it runs in Chromium on
-// the page the recorder already has open, once per scene, after the screenshots, with its
-// rules as axe ships them (WCAG A and AA, and best practice), colour contrast included.
+// axe-core in a real browser, on the Toolbar's scenes and the workbench pages at 16px. The
+// repo's own axe runs in jsdom, which has no layout and so no colour: `color-contrast` is off
+// there. Here it runs in Chromium on the page the recorder already has open, once per scene,
+// after the screenshots, with its rules as axe ships them (WCAG A and AA, and best practice),
+// colour contrast included.
 //
 // Only the Loupe roots are audited (the Toolbar's host and each `<Surface>`): the fixture's own
-// page is the host app's business.
+// page is the host app's business. On a workbench page, what the shell draws inside a surface
+// (a frame's title, the "Last: …" line) is audited with it; its nav and docs, outside, aren't.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

@@ -6,8 +6,8 @@
 //    the base's commit and a hash of this recorder, and reused until either changes.
 // 2. The working tree, uncommitted changes and all, is built and recorded.
 // 3. The two are diffed (`compare.ts`); `.visual/report.md` lists every difference, and the
-//    command fails if there is one, or if axe finds a violation in a Toolbar scene that the
-//    base's audit doesn't have.
+//    command fails if there is one, or if axe finds a violation in a Toolbar scene or a
+//    workbench page that the base's audit doesn't have.
 //
 // Both are recorded on this machine, with the same browser and the same system fonts, so a
 // difference is the code's. Nothing is committed: a baseline made on one OS would fail on
