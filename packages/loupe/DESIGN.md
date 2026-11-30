@@ -998,7 +998,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Don't** use coral or red for a failure; failures are alert orange, warnings amber.
 - **Don't** draw anything lilac but a delta and a previewing flag's dot.
 - **Don't** put a scope control in the middle of the panel.
-- **Don't** nest a card inside a card; set a part apart with a well or the hover wash.
+- **Don't** nest a card inside a card; set a part apart with a well or the nest wash.
 - **Don't** put a status chip on every row; only the exceptions get one.
 - **Don't** make copying modal or ask before a one-click copy.
 - **Don't** load a web font into the shadow root or reach for a display face; the system stacks are the type system.

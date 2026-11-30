@@ -107,7 +107,8 @@ const LIGHT_COLOR = {
   "toast-edge": "rgba(255, 255, 255, 0.06)",
   "popover-edge": "rgba(27, 34, 32, 0.08)",
   "band-hover": "#2E3835",
-  // The redesign's roles, beside the old ones until their consumers move.
+  // The roles new with the redesign. Above are the kept names, on ramp steps, and the
+  // retiring ones, which keep their old values until their consumers move.
   tile: grey[100],
   raised: grey[100],
   nest: stone[98],
