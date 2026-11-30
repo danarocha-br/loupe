@@ -1,8 +1,9 @@
 // PropRow (ADR 0003, DESIGN.md "Property rows"): one prop of the Inspector, as `panelView()`
 // decided it. A Row with the prop's glyph (or, under Inspect only, a `pair`), its delta,
-// name (as written in code, its label in the tooltip), tags, value and Reset on the line; the change line under it; then its control:
-// chips for a closed set, a switch for true/false, a one-line field for label text, or
-// the reason it gets none; then what the app holds, and who keeps their own value.
+// name (as written in code, its label in the tooltip), tags, value and Reset on the line;
+// the change line under it; then its control: chips for a closed set, a switch for
+// true/false, a one-line field for label text, or the reason it gets none; then what the
+// app holds, and who keeps their own value.
 //
 // It draws `PropItem` and the Inspector's words, and builds none: every write goes out
 // through its callbacks, which the view turns into the runtime's calls. See prop-row.md.
