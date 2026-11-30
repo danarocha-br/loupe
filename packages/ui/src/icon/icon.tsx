@@ -1,22 +1,38 @@
-// Icon (ADR 0003): the Toolbar's icons, from the 2e sketch (PER-140) and Paper's "Inspector
-// as property rows" boards (2026-11-22). Stroked in `currentColor`, so each takes its colour
-// from what it sits in, in light and dark. Strokes scale with the icon, as Paper draws them.
+// Icon (ADR 0003): the Toolbar's glyphs, redrawn from Paper's two pages ("Light" and "Dark
+// direction · Every flow") to one rule: a 16 viewBox, a 1.5 stroke that never scales,
+// round caps and joins, in `currentColor`, so each takes its colour from what it sits in, in
+// light, dark and forced colours. Drawn at 12, 14, 16 or 18, through `size()`, so a glyph
+// grows with the reader's text size and its stroke stays 1.5.
+//
 // Always decoration: hidden from assistive technology, the words beside it say what it means.
-// A primitive so that patterns, which import only `@loupe/ui`, can draw them. See icon.md.
+// Each is named for what it draws, never for a Loupe word (the lookups that need one, a prop's
+// glyph, live in the patterns). A primitive so that patterns, which import only `@loupe/ui`,
+// can draw them. See icon.md.
 
-import type { ReactNode } from "react";
+import type { ReactNode, SVGProps } from "react";
 
-function Icon({ size = 16, stroke = 1.5, children }: { size?: number; stroke?: number; children: ReactNode }) {
+/** The four steps a glyph is drawn at, in px at the browser's default text size. */
+export type IconSize = 12 | 14 | 16 | 18;
+
+export type IconProps = {
+  /** Its step, 16 unless the call site says another. */
+  size?: IconSize;
+};
+
+/** The one drawing rule every glyph shares. Internal: a call site names a glyph, never draws one. */
+function Icon({ size = 16, chevron, children }: IconProps & { chevron?: ChevronDirection; children: ReactNode }) {
   return (
     <svg
       className="icon"
       data-icon=""
+      data-size={size}
+      data-chevron={chevron}
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth={stroke}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -27,141 +43,354 @@ function Icon({ size = 16, stroke = 1.5, children }: { size?: number; stroke?: n
   );
 }
 
-/** An eye: Hide marks, the Inspect only row, and an inspect-only name. */
+// Every shape keeps its 1.5 at any step: `vector-effect` isn't inherited, so each shape says it.
+const STROKE = "non-scaling-stroke";
+type Shape<T> = Omit<SVGProps<T>, "vectorEffect" | "strokeWidth" | "stroke">;
+const Path = (props: Shape<SVGPathElement>) => <path vectorEffect={STROKE} {...props} />;
+const Rect = (props: Shape<SVGRectElement>) => <rect vectorEffect={STROKE} {...props} />;
+const Circle = (props: Shape<SVGCircleElement>) => <circle vectorEffect={STROKE} {...props} />;
+/** A fill inside a drawing (◐'s half, a tag's hole, a knob): part of the glyph, never an "on" twin. */
+const FILL = { fill: "currentColor", stroke: "none" } as const;
+/** The one dash, 2 on and 2 off as drawn: butt caps, so a round cap doesn't close the gap. */
+const DASH = { strokeDasharray: "2 2", strokeLinecap: "butt" } as const;
+
+/** Paper's almond and pupil, shared by the eye and the eye struck through. */
 const EYE = (
   <>
-    <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
-    <circle cx="12" cy="12" r="2.75" />
+    <Path d="M1.5 8s2.5-4.5 6.5-4.5 6.5 4.5 6.5 4.5-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
+    <Circle cx="8" cy="8" r="2" />
   </>
 );
 
-export const SunIcon = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
-  </Icon>
-);
+/** A page with its corner folded, shared by the file and the file with lines. */
+const FILE = <Path d="M3.5 2h5.5l3.5 3.5V14h-9zM9 2v3.5h3.5" />;
 
-export const MoonIcon = () => (
-  <Icon>
-    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-  </Icon>
-);
+/** A rounded square, shared by the glyphs drawn inside one. */
+const SQUARE = <Rect x="2.5" y="2.5" width="11" height="11" rx="2" />;
 
-export const ResetIcon = ({ size = 14 }: { size?: number }) => (
+/** The pointer, tip at the top left: Paper's start-tile arrow, on the 16 grid. */
+export const PointerIcon = ({ size }: IconProps) => (
   <Icon size={size}>
-    <path d="M4 12a8 8 0 1 0 2.6-5.9" />
-    <path d="M4 4v4.5h4.5" />
+    <Path d="M3.68 4.45l2.36 7.75c.16.52.85.55 1.04.05l1.27-2.93c.09-.24.3-.43.55-.48l3.23-.76c.52-.12.54-.86.06-1.05L4.37 3.76c-.48-.2-.83.24-.69.69z" />
   </Icon>
 );
 
-export const BackIcon = () => (
-  <Icon size={14}>
-    <path d="M19 12H5M11 6l-6 6 6 6" />
-  </Icon>
-);
-
-export const CheckIcon = ({ size = 12 }: { size?: number }) => (
+/** A square, open at one corner, with the pointer in it. */
+export const PointerBoxIcon = ({ size }: IconProps) => (
   <Icon size={size}>
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
+    <Path d="M12 7V5a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h2" />
+    <Path d="M8.4 8.9l1.46 4.8c.1.32.53.34.64.03l.79-1.82c.06-.15.19-.27.34-.3l2-.47c.32-.07.33-.53.04-.65l-4.85-2.03c-.3-.12-.51.15-.43.43z" />
   </Icon>
 );
 
-export const ChevronIcon = () => (
-  <Icon>
-    <path d="M9 6l6 6-6 6" />
-  </Icon>
-);
+/** An eye. */
+export const EyeIcon = ({ size }: IconProps) => <Icon size={size}>{EYE}</Icon>;
 
-/** Select one: the arrow, as the Revision Set comp draws it. */
-export const CursorIcon = () => (
-  <svg className="icon" data-icon="" width="18" height="18" viewBox="238 238 36 36" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false">
-    <path d="M247.171 248.005l5.315 17.434c0.354 1.16 1.906 1.232 2.341 0.121l2.854-6.582c0.212-0.535 0.675-0.959 1.24-1.09l7.272-1.705c1.17-0.273 1.21-1.928 0.131-2.352l-17.597-7.366c-1.08-0.454-1.866 0.535-1.553 1.544z" />
-  </svg>
-);
-
-/** Select all from a call site: two stacked frames and the arrow. */
-export const SelectManyIcon = () => (
-  <svg
-    className="icon"
-    data-icon=""
-    width="18"
-    height="18"
-    viewBox="238 238 36 36"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d="M246.01 258.375h-1.007c-1.127 0-1.963-0.836-1.963-1.963v-10.776c0-1.127 0.836-2.008 2.008-2.008h12.877c1.127 0 2.027 0.836 2.026 2.008v0.785" />
-    <path d="M254.293 264.224h-2.147c-1.127 0-1.976-0.868-1.976-1.995v-10.398c0-1.127 0.848-1.976 1.976-1.976h11.764c1.127 0 2.02 0.81 2.02 1.938v2.172" />
-    <path d="M256.586 256.839l3.338 10.94c0.222 0.728 1.197 0.773 1.47 0.076l1.792-4.13c0.133-0.336 0.424-0.602 0.779-0.684l4.567-1.07c0.735-0.171 0.76-1.21 0.082-1.476l-11.051-4.622c-0.678-0.285-1.172 0.336-0.975 0.969z" />
-  </svg>
-);
-
-/** Light or dark: a half-filled circle. */
-export const ContrastIcon = () => (
-  <svg className="icon" data-icon="" width="16" height="16" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-    <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M7 1.5A5.5 5.5 0 0 1 7 12.5Z" fill="currentColor" />
-  </svg>
-);
-
-export const ArrowIcon = () => (
-  <Icon size={16}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Icon>
-);
-
-/** Hide marks, while the marks show: an eye. */
-export const MarksIcon = () => <Icon size={18}>{EYE}</Icon>;
-
-/** Hide marks, while the marks are hidden: the eye, struck through. */
-export const MarksHiddenIcon = () => (
-  <Icon size={18}>
-    <path d="M9.6 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.2 3M6.2 7.4C3.9 9.1 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.5 4.2-1.1" />
-    <path d="M10.1 10.1a2.75 2.75 0 0 0 3.8 3.8M4 4l16 16" />
-  </Icon>
-);
-
-export const PanelIcon = () => (
-  <Icon size={18}>
-    <rect x="3" y="5" width="18" height="14" rx="3" />
-    <path d="M12 5v14" />
-  </Icon>
-);
-
-export const CopyIcon = ({ size = 14 }: { size?: number }) => (
+/** The eye, struck through from its top left. */
+export const EyeOffIcon = ({ size }: IconProps) => (
   <Icon size={size}>
-    <rect x="8" y="8" width="12" height="12" rx="2.5" />
-    <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
+    {EYE}
+    <Path d="M2.5 2.5l11 11" />
   </Icon>
 );
 
-export const ClockIcon = () => (
-  <Icon size={14}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
+/** A window, its right pane filled. */
+export const PaneIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2" y="3.5" width="12" height="9" rx="2.5" />
+    <Rect x="8.5" y="5.5" width="3.5" height="5" rx="1" {...FILL} />
   </Icon>
 );
 
-export const InfoIcon = () => (
-  <Icon size={14}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 11v5M12 8h.01" />
+/** A cross. */
+export const CloseIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M4 4l8 8M12 4l-8 8" />
   </Icon>
 );
 
-export const LockIcon = () => (
-  <Icon size={12}>
-    <rect x="5" y="11" width="14" height="9" rx="2" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+/** A magnifier: a ring and its handle. */
+export const MagnifierIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="7" cy="7" r="4.5" />
+    <Path d="M10.25 10.25l3.25 3.25" />
   </Icon>
 );
 
-/** The wordmark, as the header draws it (Paper, "Redraw · Inspector as property rows"). In `currentColor`. */
+export type ChevronDirection = "right" | "down" | "left" | "up";
+
+const CHEVRONS: Record<ChevronDirection, string> = {
+  right: "M6 4l4 4-4 4",
+  down: "M4 6l4 4 4-4",
+  left: "M10 4L6 8l4 4",
+  up: "M4 10l4-4 4 4",
+};
+
+/** A chevron, pointing right unless it says otherwise. A Fold turns it by its CSS, `[data-chevron]`. */
+export const ChevronIcon = ({ size, direction = "right" }: IconProps & { direction?: ChevronDirection }) => (
+  <Icon size={size} chevron={direction}>
+    <Path d={CHEVRONS[direction]} />
+  </Icon>
+);
+
+/** A ring, its right half filled. */
+export const HalfCircleIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="8" cy="8" r="5.5" />
+    <Path d="M8 2.5a5.5 5.5 0 0 1 0 11z" {...FILL} />
+  </Icon>
+);
+
+/** An arc turning back on itself, its head at the top left. */
+export const ResetIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M2.5 8a5.5 5.5 0 1 0 1.79-4.05" />
+    <Path d="M2.5 2.75v3h3" />
+  </Icon>
+);
+
+/** Two rounded squares, one over the other. */
+export const CopyIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="5.5" y="5.5" width="8" height="8" rx="2" />
+    <Path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
+  </Icon>
+);
+
+/** A tick. */
+export const CheckIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M3 8.25l3.25 3.25L13 4.5" />
+  </Icon>
+);
+
+/** A padlock. */
+export const LockIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+    <Path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+  </Icon>
+);
+
+/** A page, its corner folded. */
+export const FileIcon = ({ size }: IconProps) => <Icon size={size}>{FILE}</Icon>;
+
+/** A page with two lines of text. */
+export const FileLinesIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    {FILE}
+    <Path d="M6 8.5h4M6 11h2.5" />
+  </Icon>
+);
+
+/** Three layers: a diamond over two chevrons. */
+export const LayersIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M8 2l6 3-6 3-6-3z" />
+    <Path d="M2 8l6 3 6-3M2 11l6 3 6-3" />
+  </Icon>
+);
+
+/** A layer over one that is missing, dashed. */
+export const LayersDashedIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M8 3.5l6 3-6 3-6-3z" />
+    <Path d="M2 9.5l6 3 6-3" {...DASH} />
+  </Icon>
+);
+
+/** Arrows out to two corners. Drawn for 12: one line, two heads. */
+export const ArrowsOutIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-11 11" />
+  </Icon>
+);
+
+/** Arrows in from two corners. Drawn for 12: the heads apart, so they read at that step. */
+export const ArrowsInIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M9.5 3v3.5H13M6.5 13V9.5H3M13.5 2.5l-4 4M2.5 13.5l4-4" />
+  </Icon>
+);
+
+/** A triangle with a bar and a dot. */
+export const WarningIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M8 2l6.25 11.5H1.75z" />
+    <Path d="M8 6v2.75M8 11h.01" />
+  </Icon>
+);
+
+/** Three bars, stacked. */
+export const RowsIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2.5" y="3" width="11" height="2" rx="1" />
+    <Rect x="2.5" y="7" width="11" height="2" rx="1" />
+    <Rect x="2.5" y="11" width="11" height="2" rx="1" />
+  </Icon>
+);
+
+/** Two racks, a light on each. */
+export const ServerIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2.5" y="2.5" width="11" height="4.5" rx="1.5" />
+    <Rect x="2.5" y="9" width="11" height="4.5" rx="1.5" />
+    <Path d="M5 4.75h.01M5 11.25h.01" />
+  </Icon>
+);
+
+/** A card with two lines, struck through. */
+export const CardOffIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2.5" y="3.5" width="11" height="9" rx="2" />
+    <Path d="M5.5 6.75h5M5.5 9.25h3" />
+    <Path d="M2.5 2.5l11 11" />
+  </Icon>
+);
+
+/** Two bars in a ring. */
+export const PauseIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="8" cy="8" r="5.5" />
+    <Path d="M6.5 6v4M9.5 6v4" />
+  </Icon>
+);
+
+/** A head and shoulders. */
+export const PersonIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="8" cy="5.25" r="2.5" />
+    <Path d="M3 13.25c.8-2.4 2.6-3.5 5-3.5s4.2 1.1 5 3.5" />
+  </Icon>
+);
+
+/** A flag on its pole. */
+export const FlagIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M4 13.5v-11h8l-2 3 2 3H4" />
+  </Icon>
+);
+
+/** A tag, its hole filled. */
+export const TagIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M2.5 8.5v-5a1 1 0 0 1 1-1h5L14 8l-6 6z" />
+    <Circle cx="5.5" cy="5.5" r="1" {...FILL} />
+  </Icon>
+);
+
+/** A pill with its knob at the start. */
+export const ToggleIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2" y="4.5" width="12" height="7" rx="3.5" />
+    <Circle cx="5.5" cy="8" r="1.75" {...FILL} />
+  </Icon>
+);
+
+/** A clock face, its hands at a quarter past. */
+export const ClockIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="8" cy="8" r="5.5" />
+    <Path d="M8 5v3l2 1.25" />
+  </Icon>
+);
+
+/** A window over another, the one behind dashed. */
+export const WindowsIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2" y="6" width="8.5" height="7.5" rx="1.5" />
+    <Path d="M5.5 6V4A1.5 1.5 0 0 1 7 2.5h5.5A1.5 1.5 0 0 1 14 4v5a1.5 1.5 0 0 1-1.5 1.5h-2" {...DASH} />
+  </Icon>
+);
+
+/** A T. */
+export const TypeIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M3.5 3.5h9M8 3.5v9" />
+  </Icon>
+);
+
+/** A square with an arrow out to its corner. */
+export const ResizeIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    {SQUARE}
+    <Path d="M6 10l4-4M7.5 6H10v2.5" />
+  </Icon>
+);
+
+/** A ring, struck through. */
+export const CircleSlashIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Circle cx="8" cy="8" r="5.5" />
+    <Path d="M4.1 4.1l7.8 7.8" />
+  </Icon>
+);
+
+/** Four corner brackets round a ring. */
+export const FocusIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M2.5 6V4A1.5 1.5 0 0 1 4 2.5h2M10 2.5h2A1.5 1.5 0 0 1 13.5 4v2M13.5 10v2a1.5 1.5 0 0 1-1.5 1.5h-2M6 13.5H4A1.5 1.5 0 0 1 2.5 12v-2" />
+    <Circle cx="8" cy="8" r="1.75" />
+  </Icon>
+);
+
+/** A square with three lines. */
+export const StateIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    {SQUARE}
+    <Path d="M5.5 5.75h5M5.5 8h5M5.5 10.25h3" />
+  </Icon>
+);
+
+/** Two bars against an edge. */
+export const AlignIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M13.5 2.5v11" />
+    <Rect x="3" y="4" width="8" height="3" rx="1" />
+    <Rect x="6" y="9" width="5" height="3" rx="1" />
+  </Icon>
+);
+
+/** A square, a band across its foot. */
+export const SideIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    {SQUARE}
+    <Path d="M2.5 10h11" />
+  </Icon>
+);
+
+/** A square within a square. */
+export const LayerIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Rect x="2" y="2" width="12" height="12" rx="2" />
+    <Rect x="5" y="5" width="6" height="6" rx="1" />
+  </Icon>
+);
+
+/** A drop. */
+export const DropIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M8 2.5s4 4.25 4 7a4 4 0 0 1-8 0c0-2.75 4-7 4-7z" />
+  </Icon>
+);
+
+/** A pair of braces. */
+export const BracesIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M6 2.5c-1.25 0-2 .75-2 2V6c0 1-.6 2-1.5 2 .9 0 1.5 1 1.5 2v1.5c0 1.25.75 2 2 2M10 2.5c1.25 0 2 .75 2 2V6c0 1 .6 2 1.5 2-.9 0-1.5 1-1.5 2v1.5c0 1.25-.75 2-2 2" />
+  </Icon>
+);
+
+/** Two sliders, their knobs apart. */
+export const SlidersIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <Path d="M2.5 5h6M12.5 5h1M2.5 11h1M7.5 11h6" />
+    <Circle cx="10.5" cy="5" r="2" />
+    <Circle cx="5.5" cy="11" r="2" />
+  </Icon>
+);
+
+/** The wordmark, as the header draws it (Paper, "Redraw · Inspector as property rows"). In `currentColor`. Outside the rule, until the header's mark tile draws `MagnifierIcon`. */
 export const Wordmark = () => (
   <svg data-wordmark="" width="54" height="23.34" viewBox="261 112.828 54 23.344" fill="currentColor" role="img" aria-label="Loupe" focusable="false">
     <path
@@ -183,109 +412,9 @@ export const Wordmark = () => (
   </svg>
 );
 
-/** A file, before where it is written. */
-export const FileIcon = () => (
-  <Icon size={12}>
-    <path d="M6 3h8l5 5v13H6z" />
-    <path d="M14 3v5h5" />
-  </Icon>
-);
-
-/** The tree's elbow, from a parent to the component inside it. */
+/** The tree's elbow, from a parent to the component inside it. Outside the rule, until the tree's elbows are drawn in CSS. */
 export const ElbowIcon = () => (
   <svg className="icon" data-icon="" width="13" height="14" viewBox="0 0 13 14" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true" focusable="false">
     <path d="M1 0V8a4 4 0 0 0 4 4H12" />
   </svg>
-);
-
-/** A selection's scope: stacked layers. */
-export const LayersIcon = () => (
-  <Icon size={20}>
-    <path d="M12 3l9 5-9 5-9-5 9-5z" />
-    <path d="M3 13l9 5 9-5" />
-  </Icon>
-);
-
-/** Widen or narrow a scope: arrows out to the corners. */
-export const WidenIcon = () => (
-  <Icon size={12} stroke={2}>
-    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-  </Icon>
-);
-
-/** A prop's glyph on its row: a size, a variant, an off state, focus, label text, or any other prop. */
-export const PROP_ICONS = {
-  size: (
-    <Icon size={20}>
-      <rect x="4" y="4" width="16" height="16" rx="3" />
-      <path d="M9 15l6-6M11 9h4v4" />
-    </Icon>
-  ),
-  variant: (
-    <Icon size={20}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
-    </Icon>
-  ),
-  off: (
-    <Icon size={20}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M6.3 6.3l11.4 11.4" />
-    </Icon>
-  ),
-  focus: (
-    <Icon size={20}>
-      <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
-      <circle cx="12" cy="12" r="2" />
-    </Icon>
-  ),
-  text: (
-    <Icon size={20}>
-      <path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5" />
-    </Icon>
-  ),
-  state: (
-    <Icon size={20}>
-      <rect x="3" y="7" width="18" height="10" rx="5" />
-      <circle cx="16" cy="12" r="2.5" />
-    </Icon>
-  ),
-  other: (
-    <Icon size={20}>
-      <path d="M5 8h9M18 8h1M5 16h1M10 16h9" />
-      <circle cx="16" cy="8" r="2" />
-      <circle cx="8" cy="16" r="2" />
-    </Icon>
-  ),
-  inspect: <Icon size={20}>{EYE}</Icon>,
-} as const;
-
-/** An inspect-only mark beside a name: the eye, small. */
-export const EyeIcon = () => (
-  <Icon size={12} stroke={2}>
-    {EYE}
-  </Icon>
-);
-
-/** The split button's chevron: up, toward the popover it opens. */
-export const ChevronUpIcon = () => (
-  <Icon size={16} stroke={2}>
-    <path d="M6 15l6-6 6 6" />
-  </Icon>
-);
-
-/** An exclamation mark, alone: a refused copy's badge. */
-const EXCLAIM = <path d="M12 7v6M12 17h.01" />;
-export const ExclaimIcon = () => (
-  <Icon size={13} stroke={2.25}>
-    {EXCLAIM}
-  </Icon>
-);
-
-/** An exclamation mark in a ring: the button's Not copied. */
-export const AlertIcon = () => (
-  <Icon size={16} stroke={2}>
-    {EXCLAIM}
-    <circle cx="12" cy="12" r="9" />
-  </Icon>
 );

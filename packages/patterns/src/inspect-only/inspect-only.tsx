@@ -8,7 +8,7 @@
 
 import { type ReactNode, useState } from "react";
 import type { InspectOnlyView, PropItem } from "../view.js";
-import { Fold, FoldChevron, FoldPanel, FoldTrigger, PROP_ICONS, Row, RowLine, RowName, RowValue, Tag } from "@loupe/ui";
+import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Row, RowLine, RowName, RowValue, Tag } from "@loupe/ui";
 import { Meta } from "../marks/marks.js";
 
 export type InspectOnlyProps = {
@@ -24,14 +24,14 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
       <Fold open={open} onOpenChange={setOpen}>
         <FoldTrigger>
           <span data-inspect-fold-glyph="" aria-hidden="true">
-            {PROP_ICONS.inspect}
+            <EyeIcon size={18} />
           </span>
           <span data-inspect-fold-title="" data-testid="inspect-only">
             {inspect.title}
             {!open && inspect.names && <span data-inspect-fold-names="">{inspect.names}</span>}
           </span>
           {inspect.meta ? <Meta>{inspect.meta}</Meta> : <span />}
-          <FoldChevron />
+          <ChevronIcon size={14} />
         </FoldTrigger>
         <FoldPanel>
           {inspect.shared && (
@@ -46,7 +46,7 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
           {inspect.injected && (
             <Fold data-inspect-fold-injected="">
               <FoldTrigger>
-                <FoldChevron />
+                <ChevronIcon size={14} />
                 {inspect.injected.summary}
               </FoldTrigger>
               <FoldPanel>

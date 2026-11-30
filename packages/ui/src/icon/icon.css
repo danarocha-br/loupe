@@ -1,5 +1,11 @@
 /*
- * Icon (ADR 0003): every icon, written against `[data-icon]`. In the stylesheet's
- * `primitives` layer. Its colour is what it sits in (`currentColor`).
+ * Icon (ADR 0003): every glyph, written against `[data-icon]` and its step, `[data-size]`.
+ * In the stylesheet's `primitives` layer. Its colour is what it sits in (`currentColor`).
  */
 [data-icon] { display: block; flex: none; }
+
+/* Each step in `size()` (tokens.ts): it grows with the reader's text size, its stroke staying 1.5. */
+[data-icon][data-size="12"] { width: calc(var(--loupe-px) * 12); height: calc(var(--loupe-px) * 12); }
+[data-icon][data-size="14"] { width: calc(var(--loupe-px) * 14); height: calc(var(--loupe-px) * 14); }
+[data-icon][data-size="16"] { width: calc(var(--loupe-px) * 16); height: calc(var(--loupe-px) * 16); }
+[data-icon][data-size="18"] { width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); }

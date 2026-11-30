@@ -34,8 +34,9 @@
   content: ""; position: absolute; inset: -3px; border: 1.5px solid var(--accent); border-radius: var(--radius-chip);
 }
 [data-preview-chip="dashed"]::after { border-style: dashed; }
-[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; width: 14px; height: 14px; }
-[data-preview-pointer] path { fill: var(--card); stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; }
+/* Icon's pointer at 14, its outline in ink and its body filled in the tile's card. */
+[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--primary); }
+[data-preview-pointer] path { fill: var(--card); }
 
 /* Its name, 13px at 600, then a faint hint, 8px in from the tile's sides. */
 [data-tool-name] { margin: var(--space-lg) var(--space-md) 0; font: var(--font-body); font-weight: 600; }

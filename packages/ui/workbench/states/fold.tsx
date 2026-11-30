@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Fold, FoldChevron, FoldPanel, FoldTrigger } from "../../src/index.js";
+import { ChevronIcon, Fold, FoldPanel, FoldTrigger } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 /** Fold's states: closed, open, kept by the caller at its own width, and one inside another. */
@@ -11,7 +11,7 @@ export function FoldStates() {
         <Fold>
           <FoldTrigger className="wb-fold-row">
             <span>Order details</span>
-            <FoldChevron />
+            <ChevronIcon size={14} />
           </FoldTrigger>
           <FoldPanel>
             <p className="wb-fold-body">Still in the page while closed: find in page opens it.</p>
@@ -22,13 +22,13 @@ export function FoldStates() {
         <Fold defaultOpen>
           <FoldTrigger className="wb-fold-row">
             <span>Inspect only · 3</span>
-            <FoldChevron />
+            <ChevronIcon size={14} />
           </FoldTrigger>
           <FoldPanel>
             <div className="wb-fold-body">
               <Fold>
                 <FoldTrigger className="wb-fold-row wb-fold-small">
-                  <FoldChevron />
+                  <ChevronIcon size={14} />
                   <span>1 set by the library</span>
                 </FoldTrigger>
                 <FoldPanel>
@@ -45,7 +45,7 @@ export function FoldStates() {
             <span>Reaches 4 of 4</span>
             <FoldTrigger inline className="wb-fold-row">
               <span>4 Instances</span>
-              <FoldChevron />
+              <ChevronIcon size={14} />
             </FoldTrigger>
           </div>
           <FoldPanel>

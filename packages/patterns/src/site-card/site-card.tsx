@@ -29,7 +29,7 @@ export function SiteCard({ site, onSite, onInstance, onHover }: SiteCardProps) {
         <span data-site-file="">{site.label}</span>
         <span data-site-names="">
           <span>{site.names}</span>
-          {!site.supported && <EyeIcon />}
+          {!site.supported && <EyeIcon size={14} />}
         </span>
       </span>
       <span data-site-dots="">
@@ -53,7 +53,7 @@ export function SiteCard({ site, onSite, onInstance, onHover }: SiteCardProps) {
           );
         })}
       </span>
-      <ChevronIcon />
+      <ChevronIcon size={14} />
     </div>
   );
 }

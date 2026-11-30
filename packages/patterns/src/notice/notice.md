@@ -2,7 +2,7 @@
 
 A notice is a card over the panel's content that says something the reader should know before they change anything (DESIGN.md "Notices and status"): the Product layer missing or in another format (red), sources changed since `generate` or components it has never read (amber), and Overrides off (red, PER-184). Its rows name what it is about; its command fixes it, for the reader to run.
 
-An Instance's note is not a card (One Card Deep): a row of the Inspector's card, with the info glyph, that says once why nothing on the Instance can change.
+An Instance's note is not a card (One Card Deep): a row of the Inspector's card, with the warning glyph, that says once why nothing on the Instance can change.
 
 ```tsx
 {view.notices.map((notice) => <Notice key={notice.kind} notice={notice} words={commandWords} onCopy={copyToClipboard} />)}
@@ -24,7 +24,7 @@ An Instance's note is not a card (One Card Deep): a row of the Inspector's card,
 | Marks' `DotTitle`, `Meta` | The title after its tone's dot, at 500; what counts it at the head's right. |
 | `data-notice-body` | 13px on a 19px line (`--font-paragraph`), muted. |
 | `data-notice-rows` | A list with no bullets, a Row `ruled` each: its text, then a value in mono at the right. |
-| `data-instance-note` | Row `inset` with the info glyph: its title (`h3`) over its paragraph, 4px apart. |
+| `data-instance-note` | Row `inset` with the warning glyph (one per reason once the contract names it): its title (`h3`) over its paragraph, 4px apart. |
 
 ## ARIA and keys
 

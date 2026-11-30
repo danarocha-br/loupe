@@ -8,7 +8,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
-import { Fold, FoldChevron, FoldPanel, FoldTrigger } from "./fold.js";
+import { ChevronIcon } from "../icon/icon.js";
+import { Fold, FoldPanel, FoldTrigger } from "./fold.js";
 import CSS from "./fold.css?inline";
 
 afterEach(cleanup);
@@ -20,7 +21,7 @@ function Order({ defaultOpen, onOpenChange }: { defaultOpen?: boolean; onOpenCha
     <Fold defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <FoldTrigger>
         Order details
-        <FoldChevron />
+        <ChevronIcon />
       </FoldTrigger>
       <FoldPanel>
         <button type="button">Linen shirt</button>
@@ -75,7 +76,7 @@ describe("Fold", () => {
     const trigger = screen.getByRole("button", { name: "Order details", expanded: true });
     expect(trigger.hasAttribute("data-open")).toBe(true);
     expect(trigger.closest("[data-fold]")?.hasAttribute("data-open")).toBe(true);
-    expect(trigger.querySelector("[data-fold-chevron]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(trigger.querySelector("[data-chevron]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("follows the caller's state when it keeps it, and opens only once the caller says so", async () => {
