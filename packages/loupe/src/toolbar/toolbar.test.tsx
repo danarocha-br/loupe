@@ -624,7 +624,7 @@ describe("group and page scopes", () => {
     await type(textField(), "Ana");
     // Each shows "Reset"; each is named apart.
     expect(screen().getByRole("button", { name: "Reset variant" }).textContent).toBe("Reset");
-    expect(screen().getByRole("button", { name: "Reset Text" }).textContent).toBe("Reset");
+    expect(screen().getByRole("button", { name: "Reset children" }).textContent).toBe("Reset");
     await clickInPanel(screen().getByRole("button", { name: "Reset variant" }));
     expect(loupe.props(ANA).overrides).toEqual({ children: "Ana" });
   });
@@ -1046,7 +1046,10 @@ describe("the Text row (PER-137)", () => {
   it("is a single-line field that grows, applies live, and may be left empty", async () => {
     await mount();
     await select(BIA);
-    expect(row("children").querySelector("[data-row-name]")?.textContent).toBe("Text children");
+    // The name as written in code; its label, Text, in the tooltip.
+    const name = row("children").querySelector("[data-row-name]");
+    expect(name?.textContent).toBe("children");
+    expect(name?.getAttribute("title")).toBe("Text");
     const field = textField();
     // It grows to its text: the height follows the content.
     Object.defineProperty(field, "scrollHeight", { configurable: true, get: () => 42 });

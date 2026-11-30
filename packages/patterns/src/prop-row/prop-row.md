@@ -23,7 +23,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 
 ## What it draws, in order
 
-1. **The line**: the change's delta (`ChangeKey`), or a held State prop's empty one (`HeldKey`); the name, with its code name after it when they differ; "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope; the reason tag; and at the right Reset (round and icon-only beside a switch) or the switch.
+1. **The line**: the change's delta (`ChangeKey`), or a held State prop's empty one (`HeldKey`); the prop's name as written in code (`children`), with its label in the tooltip (`Text`); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope; the reason tag; and at the right Reset (round and icon-only beside a switch) or the switch.
 2. **The change line**, 2px under it: `"ghost" → "outline"`, then "· from All on page" only when `item.wider`.
 3. **The control**, 13px under the head: chips (ChipGroup), a one-line Field, or the reason it gets none, after a lock.
 4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset in it, and the note of who keeps their own value.
@@ -38,7 +38,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 | `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: caption text; the held notice in a `well`; the keeping note in navy, underlined. |
 | `data-value` | A value that is the component's default (with its tooltip) or not set: muted. |
 
-The chips are a radio group named by the prop, one Tab stop: arrow keys move, Space or Enter chooses (manual activation, so a scope is never written on each key). A chip's marks, "the app’s value" and "the design system’s default", are part of its name. The switch is named by the prop. The field is named by the prop, its label hidden: the row shows the name. A held value the app pushes back on is announced as it lands.
+Every control is named by the prop's name as the row shows it, so the name a voice command says reaches it. The chips are a radio group named by the prop, one Tab stop: arrow keys move, Space or Enter chooses (manual activation, so a scope is never written on each key). A chip's marks, "the app’s value" and "the design system’s default", are part of its name. The switch is named by the prop. The field is named by the prop (`children`) and described by its label (`Text`), both hidden (Field's `labelHidden` and `hintHidden`): the row shows the name, with the label in its tooltip. A held value the app pushes back on is announced as it lands.
 
 ## Keys
 

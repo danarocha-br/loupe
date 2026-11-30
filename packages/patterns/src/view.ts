@@ -425,10 +425,11 @@ export type PropGlyph = "size" | "variant" | "off" | "focus" | "text" | "state" 
 export type PropItem = {
   name: string;
   glyph: PropGlyph;
-  /** `Text` for label text, otherwise the prop's name. */
+  /**
+   * What the prop is called in words: `Text` for label text, otherwise its name. The row shows
+   * `name`, as written in code, with this in its tooltip; a text field is described by it.
+   */
   label: string;
-  /** The prop's own name after a label that isn't it: `children` after `Text`. */
-  codeName: string | null;
   /** The Override dot, on an Editable row only. */
   dot: "on" | "off" | null;
   overridden: boolean;

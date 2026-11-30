@@ -17,8 +17,8 @@ export function FieldStates() {
       <Frame title="Filled, with an error until it has text, and a hint">
         <Field label="Title" required hint="It heads the text." error={title.trim() === "" ? "Give it a title." : undefined} value={title} onValueChange={setTitle} />
       </Frame>
-      <Frame title="Outline: a hidden label, grows with its text">
-        <Field label="children" labelHidden look="outline" multiline autoResize rows={1} value={text} onValueChange={setText} />
+      <Frame title="Outline: a hidden label and hint, grows with its text">
+        <Field label="children" labelHidden hint="Text" hintHidden look="outline" multiline autoResize rows={1} value={text} onValueChange={setText} />
       </Frame>
       <Frame title="Well: read-only, fades out at its foot">
         <Field label="Long text" labelHidden look="well" multiline readOnly value={LONG_TEXT} />

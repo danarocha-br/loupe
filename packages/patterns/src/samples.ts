@@ -187,7 +187,6 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   name,
   glyph,
   label: name,
-  codeName: null,
   dot: "off",
   overridden: false,
   state: false,
@@ -264,7 +263,6 @@ export const DISABLED: PropItem = {
 export const CHILDREN: PropItem = {
   ...base("children", "text"),
   label: "Text",
-  codeName: "children",
   dot: "on",
   overridden: true,
   empty: true,
@@ -272,7 +270,7 @@ export const CHILDREN: PropItem = {
   change: { from: '"Remove"', to: '""' },
   source: "from This instance",
   control: { kind: "text", key: "instance", write: write("children"), value: "" },
-  reset: { label: "Reset", name: "Reset Text", write: write("children"), inNotice: false },
+  reset: { label: "Reset", name: "Reset children", write: write("children"), inNotice: false },
 };
 
 /** A State prop the app tried to close while an Override holds it open: the notice carries Reset. */

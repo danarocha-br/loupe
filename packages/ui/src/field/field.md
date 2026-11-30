@@ -5,7 +5,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 ```tsx
 <Field label="Title" name="title" required error={missing ? TITLE_MISSING : undefined} value={title} onValueChange={setTitle} />
 <Field label="Designer" optional="optional" placeholder="Who is asking for this?" value={designer} onValueChange={setDesigner} />
-<Field label="children" labelHidden look="outline" multiline autoResize rows={1} value={text} onValueChange={set} />
+<Field label="children" labelHidden hint="Text" hintHidden look="outline" multiline autoResize rows={1} value={text} onValueChange={set} />
 <Field label="The Proposal" labelHidden look="well" multiline readOnly value={proposal} ref={text} />
 ```
 
@@ -13,7 +13,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 
 - `label`: names the control, shown above it. `labelHidden` keeps it for a screen reader only, where the row around the field already shows the name.
 - `optional`: the marker after the label, in the caller's words ("optional"). It is part of the name a screen reader says.
-- `hint`: under the control, describing it.
+- `hint`: under the control, describing it. `hintHidden` keeps it for a screen reader only: a text prop's field is named by the prop's name, as the row shows it (`children`), and described by its label (`Text`).
 - `error`: under the control while it is set. It marks the control invalid and describes it; unset, both go.
 - `look`: `filled` (the default), `outline` or `well`.
 - `value` and `onValueChange(value)`: the caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back.
@@ -39,7 +39,7 @@ A view rule may still adjust the control (`.row.overridden .text [data-field-con
 ## ARIA and keys
 
 - A native `input` or `textarea` (`textbox`), named by its label through `aria-labelledby`, beside a native `<label for>`. Pressing the label focuses it.
-- The hint and any error describe it through `aria-describedby`; while there is an error, `aria-invalid="true"`.
+- The hint, shown or hidden, and any error describe it through `aria-describedby`; while there is an error, `aria-invalid="true"`.
 - **Field announces nothing.** Its error is a description (UI SDK's `FieldDescription`), not UI SDK's `FieldError`, which writes its error into a live region it adds to the host's `document.body`, outside Loupe's shadow root (`announcer.md`). Whoever sets the error moves focus to the control, which reads the error with it, or, when focus is in the control already (Enter pressed in it), announces the error through the surface's announcer, assertively: either way it is said once. Copy Proposal's Title does both. Move focus with `focusField(control)`, not `control.focus()`: UI SDK links a new error to the control a render after the error appears, and `focusField` waits for that link (at most 250ms) so the error is read as focus lands.
 - Typing, selection and the browser's editing keys are the element's own. **Enter** in a multiline field adds a line unless the caller stops it (a text prop is one line). **Escape** is not its.
 
