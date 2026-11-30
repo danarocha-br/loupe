@@ -7,8 +7,8 @@
 
 /* A card lifted on the opened row, 52px at least: where it is and what it shows, its dots, a chevron. */
 [data-site-card] {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--space-inset);
-  min-height: 52px; padding: var(--space-inset) var(--space-row) var(--space-inset) var(--space-card);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--space-md);
+  min-height: 52px; padding: var(--space-md) var(--space-lg) var(--space-md) var(--space-xl);
   border-radius: var(--radius-well); background: var(--card); box-shadow: var(--site-shadow);
 }
 

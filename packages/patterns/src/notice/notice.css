@@ -6,7 +6,7 @@
  */
 
 /* A notice's parts sit 8px apart, closer than a card's 10px: one message, read top to bottom. */
-[data-notice] { gap: var(--space-inset); }
+[data-notice] { gap: var(--space-md); }
 /* What it says, 13px on a 19px line, muted. */
 [data-notice-body], [data-instance-note-text] p { font: var(--font-paragraph); color: var(--muted); }
 [data-notice-rows] { list-style: none; margin: 0; padding: 0; }

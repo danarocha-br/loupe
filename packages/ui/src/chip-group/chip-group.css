@@ -5,7 +5,7 @@
  * that have a token. In the stylesheet's `primitives` layer (surface/).
  */
 
-[data-chip-group] { display: flex; flex-wrap: wrap; gap: var(--space-sheet); }
+[data-chip-group] { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 [data-chip]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 [data-chip] [data-part="description"] {
@@ -19,7 +19,7 @@
 /* The option chips: what shows now (checked) in salmon with its count, a tagged value ringed, a dotted one dotted. */
 [data-look="chips"] [data-chip] {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  min-width: 0; min-height: 26px; padding: var(--space-xs) var(--space-row);
+  min-width: 0; min-height: 26px; padding: var(--space-xs) var(--space-lg);
   border: 0; border-radius: var(--radius-chip); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--muted); font: var(--font-option); text-align: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent;

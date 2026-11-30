@@ -5,7 +5,7 @@
  */
 
 /* A row of change deltas: side by side, never shrinking in a line. */
-[data-keys] { display: inline-flex; gap: var(--space-hair); flex: none; }
+[data-keys] { display: inline-flex; gap: var(--space-2xs); flex: none; }
 
 /*
  * A status chip: 16px, a full pill, 10px mono at 500; green for Supported, amber for not
@@ -20,10 +20,10 @@
 [data-status="not-generated"] { background: var(--warn-bg); color: var(--warn-fg); }
 
 /* A held record's values: a line each, 11px mono, muted, 6px over what follows. */
-[data-held-values] { list-style: none; margin: 0; padding: 0 0 var(--space-sheet); font: var(--font-mono-small); color: var(--muted); }
+[data-held-values] { list-style: none; margin: 0; padding: 0 0 var(--space-sm); font: var(--font-mono-small); color: var(--muted); }
 
 /* A card's title that leads with a dot, 8px before its words, at 500. */
-[data-dot-title] { display: flex; align-items: center; gap: var(--space-inset); min-width: 0; font-weight: 500; }
+[data-dot-title] { display: flex; align-items: center; gap: var(--space-md); min-width: 0; font-weight: 500; }
 
 /* What counts a card's title: 11px, faint, tabular figures, on one line. */
 [data-meta] { font: var(--font-meta); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
