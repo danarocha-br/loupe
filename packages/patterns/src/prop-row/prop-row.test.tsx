@@ -82,7 +82,8 @@ describe("PropRow", () => {
     const { screen, onText } = draw(CHILDREN);
     const field = screen.getByRole("textbox", { name: "Text" });
     expect(screen.getByTestId("empty").textContent).toBe("empty");
-    expect(screen.getByTitle("Text (children)").textContent).toBe("Text children");
+    // The row shows the prop's name as written in code, and its label in the tooltip.
+    expect(screen.getByTitle("Text").textContent).toBe("children");
     await user.click(field);
     await user.keyboard("Hi{Enter}");
     expect(onText).toHaveBeenLastCalledWith(expect.objectContaining({ prop: "children" }), "Hi");

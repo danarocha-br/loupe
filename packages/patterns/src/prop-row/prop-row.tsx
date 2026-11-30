@@ -1,6 +1,6 @@
 // PropRow (ADR 0003, DESIGN.md "Property rows"): one prop of the Inspector, as `panelView()`
 // decided it. A Row with the prop's glyph (or, under Inspect only, a `pair`), its delta,
-// name, tags, value and Reset on the line; the change line under it; then its control:
+// name (as written in code, its label in the tooltip), tags, value and Reset on the line; the change line under it; then its control:
 // chips for a closed set, a switch for true/false, a one-line field for label text, or
 // the reason it gets none; then what the app holds, and who keeps their own value.
 //
@@ -125,9 +125,9 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       <div data-prop-head="">
         <RowLine>
           {item.key !== null ? <ChangeKey n={item.key} words={words} /> : item.dot === "on" ? <HeldKey words={words} /> : null}
-          {/* The label and its code name together in the tooltip; the name itself wraps between its words. */}
-          <RowName code={item.codeName ?? undefined} title={item.codeName ? `${item.label} (${item.codeName})` : item.label}>
-            <Breakable text={item.label} />
+          {/* The prop's name as written in code, its label in the tooltip; the name wraps between its words. */}
+          <RowName title={item.label}>
+            <Breakable text={item.name} />
           </RowName>
           {/* Label text left empty sits beside the name at This instance, and after the counts at a scope. */}
           {item.empty && item.counts === null && <EmptyTag words={words} />}
@@ -278,8 +278,8 @@ function ControlView({
 
 /**
  * Label text: one line, no length limit, applied while typing, and it may be left empty.
- * It wraps and grows to its text rather than scrolling. The row shows the prop's name:
- * the field says it to a screen reader.
+ * It wraps and grows to its text rather than scrolling. The row shows the prop's name, and
+ * the field says its label to a screen reader: `Text`.
  */
 function TextField({ label, value, oneLine, set }: { label: string; value: string; oneLine?(text: string): string; set(next: string): void }) {
   // The Toolbar redraws once a frame, so the field keeps its own text while it has focus,

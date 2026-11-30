@@ -43,7 +43,6 @@ function common(row: PropRow, overridden: boolean) {
     name: row.name,
     glyph: glyphOf(row),
     label: row.label,
-    codeName: row.label === row.name ? null : row.name,
     dot: row.editable ? (overridden ? "on" : "off") : null,
     overridden,
     state: row.state === true,

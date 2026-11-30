@@ -325,8 +325,8 @@ describe("the Inspector", () => {
     // Injected by "the library": one collapsed line, not a row.
     expect(prop(body, "aria-expanded")).toBeUndefined();
     expect(body.inspectFold.injected).toEqual({ summary: "1 set by the library", rows: [{ name: "aria-expanded", value: "false" }] });
-    expect(prop(body, "children")).toMatchObject({ label: "Text", codeName: "children", control: { kind: "text", value: "bia" } });
-    expect(prop(body, "variant").codeName).toBeNull();
+    expect(prop(body, "children")).toMatchObject({ name: "children", label: "Text", control: { kind: "text", value: "bia" } });
+    expect(prop(body, "variant")).toMatchObject({ name: "variant", label: "variant" });
     expect(body.note).toBeNull();
     // The identity block: its component, the page, the verdict, its visible name as the app's own words, and where it is written.
     expect(body.identity).toMatchObject({

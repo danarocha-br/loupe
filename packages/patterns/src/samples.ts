@@ -187,7 +187,6 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   name,
   glyph,
   label: name,
-  codeName: null,
   dot: "off",
   overridden: false,
   state: false,
@@ -264,7 +263,6 @@ export const DISABLED: PropItem = {
 export const CHILDREN: PropItem = {
   ...base("children", "text"),
   label: "Text",
-  codeName: "children",
   dot: "on",
   overridden: true,
   empty: true,
