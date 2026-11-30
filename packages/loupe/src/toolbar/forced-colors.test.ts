@@ -83,7 +83,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   focus: {
-    what: "every focus ring: an outline in `focus`, which forced colours redraw, Highlight where a part sets its own",
+    what: "every focus ring: a `focus` outline, which forced colours redraw; Highlight where a part sets its own",
     draws: [
       { selector: ":focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: "[data-chip]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },

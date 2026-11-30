@@ -594,7 +594,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 **Key Characteristics:**
 - A grey ground with white cards on it: a header card, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in salmon.
-- Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue.
+- Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - Lilac is kept for one thing: the numbered delta that ties a change to the Proposal.
 - Copy Proposal is a split button: one click copies, the chevron opens the details.
 - System sans for words, system mono for evidence and small annotations.
@@ -896,7 +896,7 @@ The Inspector's core: one row per prop, on hairlines.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now, App's value (only while an Override is in view at This instance), Default.
 - **Keyboard:** a row of chips is one radio group (ChipGroup) and one Tab stop; the arrow keys move through it, and Space or Enter chooses. Choosing as focus moved would write an Override to every Instance in scope on each press.
 - **Long values** wrap inside their chip; nothing is cut short.
-- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge `focus` blue with a 3px `focus-wash` ring, in light only; an overridden field keeps a `shown-edge` border.
+- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge `focus` blue with a 3px `focus-wash` ring (light only); an overridden field keeps a `shown-edge` border.
 - **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
 
 ### Switches
@@ -980,7 +980,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 
 ### Do:
 - **Do** mark every change with its numbered delta, the same number on its row, in the identity, in the change list and in the Proposal; keep numbers off the page.
-- **Do** keep salmon for what shows now, coral for what is in hand, blue for focus, lilac for the delta, navy for links that move the selection.
+- **Do** keep salmon for what shows now, coral for what is in hand and the collapsed pill's focus, blue for every other focus, lilac for the delta, navy for links that move the selection.
 - **Do** put the selection in one Inspector card: identity, scope, one row per prop with a glyph, the legend, switch rows, Inspect only, on hairlines.
 - **Do** choose the scope with the header's select tools, and keep Widen and Narrow in the scope section.
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.
