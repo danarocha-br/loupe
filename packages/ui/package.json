@@ -13,6 +13,7 @@
     "./testing": "./src/surface/render.fixture.tsx",
     "./listen": "./src/announcer/announcer.fixture.ts",
     "./jsdom-gaps": "./src/surface/jsdom-gaps.fixture.ts",
+    "./contrast": "./src/contrast.fixture.ts",
     "./workbench": "./workbench/shell/index.tsx",
     "./workbench/vite": "./workbench/vite.ts",
     "./package.json": "./package.json"

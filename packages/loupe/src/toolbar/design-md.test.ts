@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COLOR, type ColorRole, FONT, RADIUS, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
+import * as tokens from "@loupe/ui/tokens";
+import { COLOR, type ColorRole, FONT, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
 import { MAP_HUES, PAGE, PAGE_TYPE } from "@loupe/patterns/tokens";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
@@ -30,7 +31,8 @@ function frontMatter(markdown: string): FrontMatter {
   return root;
 }
 
-const design = frontMatter(readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8"));
+const markdown = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
+const design = frontMatter(markdown);
 const section = (name: string) => design[name] as Record<string, Value>;
 const camel = (kebab: string) => kebab.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
@@ -50,15 +52,25 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
     expect(disagreeing.map(([name, value]) => `${name}: ${value} (module: ${moduleColor(name) ?? "none"})`)).toEqual([]);
   });
 
-  it("lists every light role, every page mark and every map hue", () => {
-    // Dark values are listed where a reader needs them; the module holds them all.
+  it("lists every role, light and dark, every page mark and every map hue", () => {
+    // Only what reaches the host: each role as `<role>` and `<role>-dark`, then the page's marks and the map's hues, which ignore the theme.
     const names = Object.keys(section("colors"));
     const expected = [
       ...Object.keys(COLOR.light),
+      ...Object.keys(COLOR.dark).map((role) => `${role}-dark`),
       ...Object.keys(PAGE).map((key) => `page-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`),
       ...MAP_HUES.map((_, index) => `map-hue-${index}`),
     ];
     expect(expected.filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  it("names only keys that exist in every {colors.x}, {rounded.x}, {spacing.x} and {typography.x}", () => {
+    const strings = (node: Value | FrontMatter): string[] =>
+      typeof node === "object" ? Object.values(node).flatMap(strings) : typeof node === "string" ? [node] : [];
+    const references = strings(design).flatMap((value) => [...value.matchAll(/\{(colors|rounded|spacing|typography)\.([^}]+)\}/g)]);
+    expect(references.length).toBeGreaterThan(0);
+    const dangling = references.filter(([, scale = "", key = ""]) => !Object.hasOwn(section(scale) ?? {}, key)).map(([reference]) => reference);
+    expect(dangling).toEqual([]);
   });
 
   it.each([
@@ -68,6 +80,18 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
     const written = Object.fromEntries(Object.entries(scale).map(([key, px]) => [key, `${px}px`]));
     expect(section(name)).toEqual(written);
   });
+
+  // Each is held like `rounded` once the module has it; until then its test skips.
+  for (const [name, constant, unit] of [
+    ["height", "HEIGHT", "px"],
+    ["opacity", "OPACITY", ""],
+  ] as const) {
+    const scale = (tokens as Record<string, unknown>)[constant] as Record<string, number> | undefined;
+    it.skipIf(scale === undefined)(`writes the same ${name} scale as ${constant}`, () => {
+      const written = Object.fromEntries(Object.entries(scale ?? {}).map(([key, value]) => [key, unit === "" ? value : `${value}${unit}`]));
+      expect(section(name)).toEqual(written);
+    });
+  }
 
   it("writes the same type scale, then the page's own steps", () => {
     // The system's steps by role, then the Toolbar's (`PAGE_TYPE`) as `page-<name>`, like its colours.
@@ -90,5 +114,26 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
       ]),
     );
     expect(section("typography")).toEqual(written);
+  });
+});
+
+/**
+ * DESIGN.md's "Retiring" list (Colors), as `RETIRING` writes it: `- \`old\` → \`new\``, a
+ * split's successors one after another, or `- \`old\`: dropped`.
+ */
+function retiringList(text: string): Record<string, string | string[] | null> {
+  const [, body = ""] = /^### Retiring$([\s\S]*?)^#/m.exec(text) ?? [];
+  const list: Record<string, string | string[] | null> = {};
+  for (const line of body.split("\n").filter((row) => row.startsWith("- `"))) {
+    const [name = "", ...successors] = [...line.matchAll(/`([^`]+)`/g)].map(([, word]) => word as string);
+    list[name] = line.includes("→") ? (successors.length === 1 ? (successors[0] as string) : successors) : null;
+  }
+  return list;
+}
+
+describe("DESIGN.md's Colors", () => {
+  it("lists every name leaving, each onto its successor, as RETIRING does", () => {
+    const expected = Object.fromEntries(Object.entries(RETIRING).map(([name, successor]) => [name, typeof successor === "string" || successor === null ? successor : [...successor]]));
+    expect(retiringList(markdown)).toEqual(expected);
   });
 });

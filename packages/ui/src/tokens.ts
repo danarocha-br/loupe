@@ -158,6 +158,68 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
   },
 };
 
+/**
+ * The colour roles leaving while the panel's redesign lands, each mapped to the role its
+ * consumers move onto, or `null` for one only dropped. `accent` splits: its focus uses
+ * move to `focus`, the rest to `select`. Every rule test exempts a name here and holds the
+ * others to the rule (`tokens.test.ts`), and DESIGN.md's "Retiring" list is this list
+ * (`design-md.test.ts`). A name leaves `COLOR` and this list in the same change; once the
+ * last one leaves, so does `RETIRING`.
+ */
+export const RETIRING = {
+  "sunk-hover": "hover",
+  "line-faint": "faint",
+  "tree-ink": "icon",
+  "rule-strong": "stroke",
+  divider: "hairline",
+  band: "logo",
+  "on-band": "on-logo",
+  shown: "chosen",
+  "on-shown": "on-chosen",
+  accent: ["focus", "select"],
+  "accent-text": "faint",
+  link: "select-text",
+  "link-wash": "select-wash",
+  "link-edge": "select-edge",
+  "ok-bg": "ok-wash",
+  "ok-fg": "ok-text",
+  "switch-off": "stroke",
+  "switch-on": "chosen",
+  held: "idle",
+  alert: "error",
+  "warn-fg": "changed-text",
+  "warn-bg": "changed-wash-strong",
+  "warn-dot": "changed",
+  "warn-wash": "changed-wash",
+  "warn-muted": "muted",
+  "warn-edge": "error",
+  "focus-glow": "focus-wash",
+  "field-edge": "stroke",
+  "map-dot": "grid",
+  "on-check": "on-chosen",
+  toast: "inverse",
+  "on-toast": "on-inverse",
+  "toast-muted": "on-inverse-muted",
+  "copied-badge": "ok",
+  "popover-edge": "edge",
+  "text-select": "select-wash",
+  "on-ink": null,
+  "shown-edge": null,
+  "accent-wash": null,
+  "revision-line": null,
+  "revision-text": null,
+  "tools-wash": null,
+  "warn-rule": null,
+  "toast-edge": null,
+  "band-hover": null,
+  "copied-bg": null,
+  "copied-fg": null,
+  "copied-edge": null,
+  "copied-rule": null,
+} as const satisfies Partial<Record<ColorRole, string | readonly [string, ...string[]] | null>>;
+
+export type RetiringRole = keyof typeof RETIRING;
+
 /** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
   shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",

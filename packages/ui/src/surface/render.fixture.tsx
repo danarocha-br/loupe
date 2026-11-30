@@ -61,7 +61,7 @@ export function cleanup(): void {
 /**
  * axe's violations for what a surface draws, read inside its shadow root. Colour
  * contrast needs layout, which jsdom doesn't do: the tokens' contrast is
- * the consumer's to check from the tokens module (Loupe's colors.test.ts).
+ * held beside them, by their pair table (tokens.test.ts).
  */
 export async function axeViolations(host: HTMLElement): Promise<axe.Result[]> {
   const results = await axe.run(host, { rules: { "color-contrast": { enabled: false } } });

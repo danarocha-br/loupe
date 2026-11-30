@@ -18,6 +18,7 @@
       "@loupe/ui/testing": ["../ui/src/surface/render.fixture.tsx"],
       "@loupe/ui/listen": ["../ui/src/announcer/announcer.fixture.ts"],
       "@loupe/ui/jsdom-gaps": ["../ui/src/surface/jsdom-gaps.fixture.ts"],
+      "@loupe/ui/contrast": ["../ui/src/contrast.fixture.ts"],
       "@loupe/patterns": ["../patterns/src/index.ts"],
       "@loupe/patterns/launcher": ["../patterns/src/launcher/launcher.tsx"],
       "@loupe/patterns/stylesheet": ["../patterns/src/stylesheet.ts"],
