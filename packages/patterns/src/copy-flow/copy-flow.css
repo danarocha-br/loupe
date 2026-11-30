@@ -16,7 +16,7 @@
   transition: background-color var(--duration-fold) var(--ease-out), color var(--duration-fold) var(--ease-out);
 }
 [data-copy-split] button { height: 40px; color: inherit; }
-[data-copy-split] [data-copy] { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-inset); font: var(--font-action); white-space: nowrap; }
+[data-copy-split] [data-copy] { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-md); font: var(--font-action); white-space: nowrap; }
 [data-copy-rule] { flex: none; width: 1px; height: 20px; background: var(--on-primary-rule); }
 [data-copy-split] [data-copy-details] { flex: none; display: grid; place-items: center; width: 41px; background: var(--on-primary-wash); }
 /* Hover belongs to the ink button: the green and amber states are read, not pressed again. */
@@ -36,27 +36,27 @@
 [data-copy-split][data-state="failed"] [data-copy-details] { background: var(--warn-wash); }
 
 /* The details: a title, a designer and the copy, 12px apart, the copy as wide as the fields. */
-[data-copy-form] { display: flex; flex-direction: column; gap: var(--space-card); }
+[data-copy-form] { display: flex; flex-direction: column; gap: var(--space-xl); }
 [data-copy-submit] { width: 100%; }
 
 /* A refused copy: an amber badge level with its heading, why under it, then the text 15px down. */
-[data-not-copied] { display: flex; gap: var(--space-row); }
+[data-not-copied] { display: flex; gap: var(--space-lg); }
 [data-not-copied-badge] {
   flex: none; display: grid; place-items: center; width: 24px; height: 24px;
   border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg);
 }
 /* Body at 600, untracked. */
 [data-not-copied-why] h3 { padding-top: 1px; font: var(--font-body); font-weight: 600; letter-spacing: 0; color: var(--warn-fg); }
-[data-not-copied-why] p { margin-top: var(--space-hair); font: var(--font-caption); color: var(--warn-muted); }
+[data-not-copied-why] p { margin-top: var(--space-2xs); font: var(--font-caption); color: var(--warn-muted); }
 [data-not-copied] + [data-field] { margin-top: 15px; }
 /* Select all at 112px beside Try again; alone, Try again across. */
-[data-copy-actions] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-inset); margin-top: var(--space-gutter); }
+[data-copy-actions] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-md); margin-top: var(--space-2xl); }
 [data-copy-actions][data-alone] { grid-template-columns: minmax(0, 1fr); }
 
 /* The toast: a dark well 10px over the footer, rising into place. */
 [data-copy-toast] {
-  position: absolute; left: var(--space-inset); right: var(--space-inset); bottom: calc(100% + var(--space-row)); z-index: 1;
-  display: flex; align-items: flex-start; gap: var(--space-row); min-height: 50px; padding: var(--space-inset) var(--space-card) 9px;
+  position: absolute; left: var(--space-md); right: var(--space-md); bottom: calc(100% + var(--space-lg)); z-index: 1;
+  display: flex; align-items: flex-start; gap: var(--space-lg); min-height: 50px; padding: var(--space-md) var(--space-xl) 9px;
   border-radius: var(--radius-status); background: var(--toast); color: var(--on-toast); box-shadow: inset 0 0 0 1px var(--toast-edge), var(--toast-shadow);
   animation: loupe-toast-in var(--duration-toast) var(--ease-out);
 }
@@ -64,7 +64,7 @@
   flex: none; margin-top: 5px; display: grid; place-items: center; width: 24px; height: 24px;
   border-radius: var(--radius-pill); background: var(--copied-badge); color: var(--on-toast);
 }
-[data-toast-what] { min-width: 0; display: flex; flex-direction: column; gap: var(--space-hair); }
+[data-toast-what] { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
 /* Control at 600; the title cut short before its closing quote. */
 [data-toast-line] { display: flex; min-width: 0; font: var(--font-control); font-weight: 600; white-space: nowrap; }
 [data-toast-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

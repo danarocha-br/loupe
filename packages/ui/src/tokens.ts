@@ -470,18 +470,18 @@ export const font = (style: TypeStyle) => `${style.weight} ${size(style.size)}/$
 
 /** Space steps in px, per DESIGN.md's `spacing`: 1, 2, 4, 6, 8, 10, 12, 14 and 16. */
 export const SPACE = {
-  hairline: 1,
-  hair: 2,
+  "3xs": 1,
+  "2xs": 2,
   xs: 4,
   /** Between the sheet's cards, and from its edges. */
-  sheet: 6,
-  inset: 8,
-  row: 10,
+  sm: 6,
+  md: 8,
+  lg: 10,
   /** A card's text from its top. */
-  card: 12,
+  xl: 12,
   /** A card's text from its left edge. */
-  gutter: 14,
-  hero: 16,
+  "2xl": 14,
+  "3xl": 16,
 } as const;
 
 /** Corner radii in px, per DESIGN.md's `rounded`. A pill is any height, fully round. */

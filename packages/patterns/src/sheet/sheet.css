@@ -9,7 +9,7 @@
    its width is the column's, which the view measures and sets.
    Its text is the panel's base: Body in `--ink`; paragraphs keep their last word company, headings balance instead. */
 [data-sheet] {
-  position: fixed; top: var(--space-inset); right: 0; bottom: var(--space-inset); z-index: 2147483647;
+  position: fixed; top: var(--space-md); right: 0; bottom: var(--space-md); z-index: 2147483647;
   display: flex; flex-direction: column; overflow: hidden; background: var(--ground);
   border-radius: var(--radius-sheet) 0 0 var(--radius-sheet); box-shadow: 0 0 0 1px var(--edge), 0 8px 24px var(--edge);
   font: var(--font-body); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty;
@@ -31,7 +31,7 @@
 
 /* The middle scrolls between the header and the footer, its cards 6px apart and 6px in. */
 [data-sheet-middle] {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-sheet); padding: var(--space-sheet);
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm);
   scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
 }
 /* Cards keep their height and the middle scrolls: a card that clips its overflow would otherwise shrink to nothing. */

@@ -10,8 +10,8 @@
 
 /* A row on its hairline, its text 14px in: the delta in a column of its own, what changed over what it reaches. */
 [data-change] {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "key what" "key where"; column-gap: var(--space-row);
-  width: 100%; padding: var(--space-inset) var(--space-gutter); border-top: 1px solid var(--rule); text-align: left;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "key what" "key where"; column-gap: var(--space-lg);
+  width: 100%; padding: var(--space-md) var(--space-2xl); border-top: 1px solid var(--rule); text-align: left;
 }
 @media (hover: hover) { [data-change]:not(:disabled):hover { background: var(--hover); } }
 [data-change]:focus-visible { outline-offset: -2px; }

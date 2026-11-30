@@ -14,28 +14,28 @@
    A chip never narrows past its longest word, so a label breaks only between words ("Of f" did):
    on a crowded row, what shows now drops under the options, and options that still don't fit wrap
    onto rows of their own, each row shared out. A word wider than the row still breaks, in its chip. */
-[data-flag-foot] { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-inset); }
+[data-flag-foot] { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
 [data-flag] [data-chip-group] { flex: 1 1 auto; flex-wrap: wrap; }
 [data-flag] [data-chip] { flex: 1 1 0; min-width: auto; max-width: 100%; }
 [data-flag] [data-chip] [data-part="label"] { overflow-wrap: break-word; }
-[data-flag-state] { margin-left: auto; padding-bottom: var(--space-sheet); font: var(--font-meta); color: var(--muted); white-space: nowrap; }
+[data-flag-state] { margin-left: auto; padding-bottom: var(--space-sm); font: var(--font-meta); color: var(--muted); white-space: nowrap; }
 [data-flag][data-previewing] [data-flag-state] { color: var(--ink); }
 
 /* Previews off: one line in a well, the chevron at its right; opened, why and the fix, 8px apart. */
-[data-flags-off] { padding: var(--space-inset) var(--space-card); border-radius: var(--radius-well); background: var(--well); }
-[data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-inset); min-height: 24px; font-weight: 500; }
+[data-flags-off] { padding: var(--space-md) var(--space-xl); border-radius: var(--radius-well); background: var(--well); }
+[data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-md); min-height: 24px; font-weight: 500; }
 [data-flags-off] [data-fold-chevron] { margin-left: auto; color: var(--muted); }
-[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-inset); padding-top: var(--space-inset); }
+[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); }
 [data-flags-reason] { font: var(--font-paragraph); color: var(--muted); }
 
 /* A write the dev server refused: an amber well, its dot level with the first line. */
 [data-flags-error] {
-  display: flex; gap: var(--space-row); padding: var(--space-row) var(--space-card); border-radius: var(--radius-well);
+  display: flex; gap: var(--space-lg); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well);
   background: var(--warn-bg); color: var(--warn-fg); font: var(--font-caption);
 }
 [data-flags-error] [data-dot] { margin-top: 5px; }
 
 /* How long a preview lasts: on a hairline, 10px under the flags, the clock level with the first line. */
-[data-flags-lasts] { display: flex; gap: var(--space-inset); padding-top: var(--space-row); border-top: 1px solid var(--rule); font: var(--font-caption); color: var(--muted); }
+[data-flags-lasts] { display: flex; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font: var(--font-caption); color: var(--muted); }
 [data-flags-lasts] [data-icon] { margin-top: 1px; }
 [data-flags-clear] { align-self: flex-start; }

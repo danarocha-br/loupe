@@ -179,7 +179,7 @@ describe("Row's CSS", () => {
   });
 
   it("runs an item edge to edge in a list card, its text 14px in, what is under its line 2px apart", () => {
-    expect(body).toMatch(/\[data-row="item"\] \{ --row-gap: var\(--space-hair\); padding: var\(--space-inset\) var\(--space-gutter\); \}/);
+    expect(body).toMatch(/\[data-row="item"\] \{ --row-gap: var\(--space-2xs\); padding: var\(--space-md\) var\(--space-2xl\); \}/);
   });
 
   it("keeps the glyph column a fixed 20px, so the names line up across rows", () => {

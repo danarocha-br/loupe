@@ -11,14 +11,14 @@
  */
 
 [data-popover] {
-  box-sizing: border-box; width: calc(var(--popover-anchor-width) - 2 * var(--space-inset)); max-width: none;
-  overflow: visible; padding: var(--space-gutter); border: 0;
+  box-sizing: border-box; width: calc(var(--popover-anchor-width) - 2 * var(--space-md)); max-width: none;
+  overflow: visible; padding: var(--space-2xl); border: 0;
   border-radius: var(--radius-card); background: var(--card); color: inherit; box-shadow: var(--popover-shadow);
 }
 
 /* The caret, on its foot, pointing down at what opened it; on its head if it flipped below. */
-[data-popover-caret] { position: absolute; bottom: -11px; right: var(--space-hero); display: block; }
-[data-caret="center"] [data-popover-caret] { right: auto; left: calc(50% - var(--space-inset)); }
+[data-popover-caret] { position: absolute; bottom: -11px; right: var(--space-3xl); display: block; }
+[data-caret="center"] [data-popover-caret] { right: auto; left: calc(50% - var(--space-md)); }
 [data-popover][data-side="bottom"] [data-popover-caret] { top: -11px; bottom: auto; transform: rotate(180deg); }
 [data-caret-fill] { fill: var(--card); }
 [data-caret-edge] { fill: none; stroke: var(--popover-edge); }

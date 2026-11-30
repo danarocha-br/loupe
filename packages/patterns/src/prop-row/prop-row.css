@@ -5,7 +5,7 @@
  */
 
 /* The head and the change line under it sit tight; the control sits apart (the Row's gap). */
-[data-prop-head] { display: flex; flex-direction: column; gap: var(--space-hair); min-width: 0; }
+[data-prop-head] { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
 
 /* A value that is the component's default (in the option style), or not set: muted; on the row's line it takes the line's mono. */
 [data-value] { color: var(--muted); font-weight: 400; }
@@ -22,12 +22,12 @@
 [data-prop-current] { font: var(--font-mono); line-height: 1.3333; color: var(--ink); }
 [data-prop-lead] { margin-right: var(--space-xs); font: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; }
 [data-prop-explain] { font: var(--font-caption); color: var(--muted); }
-[data-prop-refusal] { display: flex; align-items: center; gap: var(--space-sheet); font: var(--font-caption); color: var(--muted); }
+[data-prop-refusal] { display: flex; align-items: center; gap: var(--space-sm); font: var(--font-caption); color: var(--muted); }
 
 /* The holding notice of a State prop: a well, its two values in mono, Reset on the card's white. */
-[data-prop-held] { padding: var(--space-row) var(--space-card); border-radius: var(--radius-well); background: var(--well); font: var(--font-caption); line-height: 1.5; }
+[data-prop-held] { padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well); background: var(--well); font: var(--font-caption); line-height: 1.5; }
 [data-prop-held] code { font: var(--font-mono); font-weight: 600; color: var(--ink); }
-[data-prop-held] [data-prop-reset] { margin-top: var(--space-inset); background: var(--card); }
+[data-prop-held] [data-prop-reset] { margin-top: var(--space-md); background: var(--card); }
 @media (hover: hover) { [data-prop-held] [data-prop-reset]:not(:disabled):hover { background: var(--sunk-hover); } }
 
 /* "1 of 4 keeps its own value": a navy link that selects them. */
