@@ -3,17 +3,17 @@
    (`shell/frames.css`), so it stands on the ground and the primitives as a pattern does.
    Values from the tokens. */
 .wb-note-text { display: flex; flex-direction: column; gap: var(--space-xs); }
-.wb-note-text p { font: var(--font-paragraph); color: var(--muted); }
+.wb-note-text p { font: var(--font-small); color: var(--muted); }
 .wb-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font: var(--font-title); color: var(--ink); }
 .wb-fold-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; font: var(--font-title); color: var(--ink); }
 .wb-fold-row [data-chevron] { color: var(--muted); }
 .wb-fold-small { justify-content: flex-start; gap: 6px; min-height: 28px; font: var(--font-control); color: var(--muted); }
 .wb-fold-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-label); color: var(--faint); }
 .wb-fold-line .wb-fold-row { font: var(--font-control); }
-.wb-fold-body { padding: 4px 0 4px 12px; font: var(--font-paragraph); color: var(--muted); }
+.wb-fold-body { padding: 4px 0 4px 12px; font: var(--font-small); color: var(--muted); }
 .wb-footer { padding: 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow); }
 .wb-mark { display: inline-flex; align-items: center; gap: 6px; font: var(--font-control); color: var(--ink); }
-.wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge); font: var(--font-caption); }
+.wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge); font: var(--font-small); }
 .wb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; color: var(--ink); }
 .wb-muted { color: var(--muted); }
 .wb-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px 8px; border-radius: var(--radius-well); background: var(--well); }

@@ -26,16 +26,16 @@
 [data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-md); min-height: 24px; font-weight: 500; }
 [data-flags-off] [data-chevron] { margin-left: auto; color: var(--muted); }
 [data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); }
-[data-flags-reason] { font: var(--font-paragraph); color: var(--muted); }
+[data-flags-reason] { font: var(--font-small); color: var(--muted); }
 
 /* A write the dev server refused: an amber well, its dot level with the first line. */
 [data-flags-error] {
   display: flex; gap: var(--space-lg); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well);
-  background: var(--warn-bg); color: var(--warn-fg); font: var(--font-caption);
+  background: var(--warn-bg); color: var(--warn-fg); font: var(--font-small);
 }
 [data-flags-error] [data-dot] { margin-top: 5px; }
 
 /* How long a preview lasts: on a hairline, 10px under the flags, the clock level with the first line. */
-[data-flags-lasts] { display: flex; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font: var(--font-caption); color: var(--muted); }
+[data-flags-lasts] { display: flex; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font: var(--font-small); color: var(--muted); }
 [data-flags-lasts] [data-icon] { margin-top: 1px; }
 [data-flags-clear] { align-self: flex-start; }

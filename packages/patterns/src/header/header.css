@@ -34,7 +34,7 @@
 [data-strip] {
   flex: none; margin: var(--space-sm) var(--space-sm) 0; padding: var(--space-md) var(--space-2xl);
   border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge);
-  font: var(--font-caption);
+  font: var(--font-small);
 }
 
 /* Forced colours drop the shadow that edges the card: it keeps a border they draw. */

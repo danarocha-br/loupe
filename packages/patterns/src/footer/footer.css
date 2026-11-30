@@ -17,7 +17,7 @@
 /* The tally: the count at the left, Reset all at the right; the undo offer wraps to a line of its own. */
 [data-footer-tally] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); min-height: 24px; }
 [data-footer-count] { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-sm); }
-[data-footer-figure] { font: var(--font-figure); letter-spacing: var(--tracking-figure); color: var(--ink); font-variant-numeric: tabular-nums; }
+[data-footer-figure] { font: var(--font-figure); color: var(--ink); font-variant-numeric: tabular-nums; }
 /* Body at 500. */
 [data-footer-word] { font: var(--font-body); font-weight: 500; color: var(--muted); white-space: nowrap; }
 [data-footer-held] {
@@ -27,7 +27,7 @@
 [data-footer-reset] { height: 24px; padding: 0 var(--space-md) 0 var(--space-sm); gap: 5px; color: var(--muted); }
 
 /* What a reset dropped, cut short at the line's end, then its Undo: Control at 600, underlined. */
-[data-footer-undo] { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-caption); color: var(--muted); }
+[data-footer-undo] { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-small); color: var(--muted); }
 /* Empty, it stays a live region, out of the layout but not out of the accessibility tree. */
 [data-footer-undo]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [data-footer-undo-what] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

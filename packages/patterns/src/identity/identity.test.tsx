@@ -106,6 +106,6 @@ describe("Identity", () => {
 describe("Identity's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    for (const step of ["headline", "annotation", "mono-small", "caption"]) expect(CSS).toContain(`var(--font-${step})`);
+    for (const step of ["headline", "annotation", "mono-small", "small"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 });

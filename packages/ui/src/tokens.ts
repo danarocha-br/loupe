@@ -400,62 +400,70 @@ export interface TypeStyle {
   size: number;
   /** Line height in px; written as its ratio to the size, so it scales with it. */
   lineHeight: number;
-  /** Letter spacing, in em. */
+  /** Letter spacing, in em: a retiring step's alone, since the scale sets none. */
   tracking?: string;
   /** Tabular figures: a counted or keyed number. */
   tabular?: boolean;
-  /** Set in capitals. */
+  /** Set in capitals: a retiring step's alone, since the scale sets none. */
   uppercase?: boolean;
 }
 
-/** The type scale, per DESIGN.md "Typography": Figure … Annotation, then two single-use steps. */
+/**
+ * The type scale, per DESIGN.md "Typography": twelve steps, then the five in `RETIRING_STEPS`
+ * that wait for their last consumer. One line height per size, 400 to read, 500 for names and
+ * controls, 600 for the headline alone; no tracking, no capitals, and nothing under 11px.
+ */
 export const TYPE = {
-  /** The footer's change count. */
-  figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tracking: "-0.02em", tabular: true },
-  /** "What do you want to change?" at the list's start. Balanced. */
-  hero: { family: "sans", weight: 600, size: 20, lineHeight: 26, tracking: "-0.02em" },
   /** The selected Instance's visible name, in full. Balanced. */
-  headline: { family: "sans", weight: 600, size: 17, lineHeight: 22, tracking: "-0.015em" },
-  /** Card titles, prop names, the scope's name. */
-  title: { family: "sans", weight: 500, size: 14, lineHeight: 18, tracking: "-0.01em" },
-  /** The base text. */
+  headline: { family: "sans", weight: 600, size: 17, lineHeight: 22 },
+  /** Card and section titles, the scope's name, "Inspect only · 6". */
+  title: { family: "sans", weight: 500, size: 14, lineHeight: 18 },
+  /** The base text: hints, checkbox rows, a text field's value. */
   body: { family: "sans", weight: 400, size: 13, lineHeight: 18 },
-  /** Explanatory paragraphs: anything that wraps sits on at least a 1.4 line height. */
-  paragraph: { family: "sans", weight: 400, size: 13, lineHeight: 19 },
-  /** Buttons, Widen, the count toggle. */
-  control: { family: "sans", weight: 500, size: 12, lineHeight: 16 },
-  /** Copy Proposal and the primary button: Control stepped up to 13px and 600. */
-  action: { family: "sans", weight: 600, size: 13, lineHeight: 17 },
-  /** Option chips. */
-  option: { family: "sans", weight: 400, size: 12, lineHeight: 16 },
-  /** Under a control: a field's hint or error, a refused copy's reason. */
-  caption: { family: "sans", weight: 400, size: 12, lineHeight: 17 },
-  /** Field labels, the "Inside" label. */
-  label: { family: "sans", weight: 500, size: 11, lineHeight: 14 },
-  /** The counts beside card titles. */
-  meta: { family: "sans", weight: 400, size: 11, lineHeight: 14, tabular: true },
-  /** A tag's words: "State prop", "On the server", "Not visible now". */
-  tag: { family: "sans", weight: 400, size: 11, lineHeight: 16 },
-  /** The number inside a delta; the 9px step is the delta's alone. */
-  delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
-  /** Call sites, change lines, values: what an engineer would paste. */
-  mono: { family: "mono", weight: 400, size: 12, lineHeight: 18 },
-  monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
-  /** A component's count on its row in "On this page": "×7". */
-  count: { family: "mono", weight: 600, size: 13, lineHeight: 18, tabular: true },
-  /** A key on the keyboard: Esc, Alt. */
-  key: { family: "mono", weight: 500, size: 11, lineHeight: 14 },
-  /** A tag that quotes why, in mono: "set by the library". */
-  tagMono: { family: "mono", weight: 400, size: 10, lineHeight: 16, tracking: "0.02em" },
-  /** The status chip, the held chip, the "picked" tag: 10px mono at 500, not recased. */
-  chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
-  /** The page after the wordmark, the "app" tag on a chip. */
-  annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
+  /** Buttons 36px high (Copy Proposal, the primary button), a toast's title. */
+  bodyStrong: { family: "sans", weight: 500, size: 13, lineHeight: 18 },
+  /** Buttons 28px high, Widen, the count toggle. */
+  control: { family: "sans", weight: 500, size: 12, lineHeight: 17 },
+  /** Option chips, a field's hint or error, a refused copy's reason, every explanatory paragraph. */
+  small: { family: "sans", weight: 400, size: 12, lineHeight: 17 },
+  /** Field labels, the "Inside" label, status chips. */
+  label: { family: "sans", weight: 500, size: 11, lineHeight: 16 },
+  /** Counts beside titles, legend labels, a tag's words. */
+  meta: { family: "sans", weight: 400, size: 11, lineHeight: 16 },
   /** A text field on a touch screen: 16px or more, so the browser doesn't zoom in on focus. */
   fieldTouch: { family: "sans", weight: 400, size: 16, lineHeight: 22 },
-  /** The Proposal's text in a refused copy. */
-  proposalText: { family: "mono", weight: 400, size: 10, lineHeight: 15 },
+  /** Prop, flag and call-site names, in mono. */
+  codeName: { family: "mono", weight: 500, size: 13, lineHeight: 18 },
+  /** Call sites, change lines, values, a component's ×N: what an engineer would paste. */
+  mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
+  /** file:line, keys, a reason tag, "picked", a chip's count, the Proposal's text. */
+  monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
+  /** Retiring: the footer's change count. */
+  figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
+  /** Retiring: "What do you want to change?" at the list's start. Balanced. */
+  hero: { family: "sans", weight: 600, size: 20, lineHeight: 26 },
+  /** Retiring: the number inside a delta, 9px. */
+  delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
+  /** Retiring: the page after the wordmark and beside the component's name, the "app" tag on a chip. */
+  annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
+  /** Retiring: the held chip in the footer, 10px mono at 500. */
+  chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
 } as const satisfies Record<string, TypeStyle>;
+
+/**
+ * The type steps leaving while the panel's redesign lands, each mapped to the step its
+ * consumers move onto (`null` for one only dropped). Each still has a consumer, which moves
+ * with its own part; the rules on the scale (no tracking, no capitals, the 11px floor) exempt
+ * these alone (`typography.test.ts`), and DESIGN.md's "Retiring steps" list is this list
+ * (`design-md.test.ts`). A step leaves `TYPE` and this list in the same change.
+ */
+export const RETIRING_STEPS = {
+  figure: "title",
+  hero: null,
+  delta: "label",
+  annotation: null,
+  chip: ["label", "monoSmall"],
+} as const satisfies Partial<Record<keyof typeof TYPE, string | readonly [string, string, ...string[]] | null>>;
 
 export type TypeRole = keyof typeof TYPE;
 

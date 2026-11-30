@@ -195,6 +195,6 @@ describe("ChipGroup's CSS", () => {
   it("takes its values from the tokens: no px font sizes, no literal colours", () => {
     expect(CSS).not.toMatch(/font(-size)?: *\d/);
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(CSS).toContain("var(--font-option)");
+    expect(CSS).toContain("var(--font-small)");
   });
 });

@@ -72,7 +72,7 @@ describe("Tag's CSS", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|\[data-tag\]/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px/i);
-    for (const step of ["tag", "tag-mono", "chip"]) expect(body).toContain(`var(--font-${step})`);
+    for (const step of ["meta", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-tag-look="${look}"]`);
   });
 

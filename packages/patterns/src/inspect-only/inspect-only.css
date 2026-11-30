@@ -19,13 +19,13 @@
 [data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-chevron] { color: var(--muted); }
 
 /* The title on one line, its props after it while folded, in 12px, muted. */
-[data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); letter-spacing: var(--tracking-title); }
+[data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); }
 /* Its line height the title's, as it sits on the title's line. */
-[data-inspect-fold-names] { font: var(--font-option); line-height: inherit; letter-spacing: 0; color: var(--muted); }
+[data-inspect-fold-names] { font: var(--font-small); line-height: inherit; color: var(--muted); }
 
 /* Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. */
-[data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-caption); color: var(--muted); }
+[data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-small); color: var(--muted); }
 [data-inspect-fold-rows] { display: flex; flex-direction: column; padding: 0 var(--space-2xl) var(--space-md) 42px; }
 [data-inspect-fold-empty] { color: var(--muted); }
 [data-inspect-fold-injected] { padding: 0 var(--space-2xl) var(--space-xl) 42px; }
-[data-inspect-fold-injected] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-option); line-height: inherit; color: var(--muted); }
+[data-inspect-fold-injected] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-small); line-height: inherit; color: var(--muted); }

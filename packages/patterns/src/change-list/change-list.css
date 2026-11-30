@@ -19,4 +19,4 @@
 
 /* What it changes, from and to, in 12px mono; what it reaches under it, 12px, muted. */
 [data-change-what] { grid-area: what; font: var(--font-mono); overflow-wrap: anywhere; }
-[data-change-where] { grid-area: where; min-width: 0; overflow-wrap: break-word; font: var(--font-option); color: var(--muted); }
+[data-change-where] { grid-area: where; min-width: 0; overflow-wrap: break-word; font: var(--font-small); color: var(--muted); }

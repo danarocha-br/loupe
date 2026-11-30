@@ -34,14 +34,14 @@
 [data-group-row] [data-fold-trigger][data-open] [data-group-bar] { height: 6px; margin-top: 5px; }
 
 /* Its count, 13px mono at 600; the chevron faint, in ink once open. */
-[data-group-count] { grid-area: n; margin-top: var(--space-sm); text-align: right; font: var(--font-count); font-variant-numeric: tabular-nums; color: var(--ink); }
+[data-group-count] { grid-area: n; margin-top: var(--space-sm); text-align: right; font: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 [data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; justify-self: end; margin-top: var(--space-md); color: var(--icon-faint); }
 [data-group-row] [data-fold-trigger][data-open] > [data-chevron] { color: var(--ink); }
 
 /* Under the name, only what is exceptional: 12px, muted; Instances changed in ink at 500, Source changed and Not generated yet in amber. */
 [data-group-notes] {
   grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-lg); margin-top: var(--space-sm);
-  font: var(--font-option); color: var(--muted); font-variant-numeric: tabular-nums;
+  font: var(--font-small); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 [data-group-notes]:empty { display: none; }
 [data-group-notes] span { display: inline-flex; align-items: center; gap: var(--space-sm); }

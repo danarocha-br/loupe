@@ -15,13 +15,13 @@
 [data-button][data-look="soft"] { gap: var(--space-sm); height: 30px; padding: 0 var(--space-xl); background: var(--sunk); color: var(--ink); font: var(--font-control); }
 [data-button][data-look="soft"][data-size="small"] { gap: 5px; height: 26px; padding: 0 11px; }
 /* Large steps its words up to 13px, at 500: the popovers' actions beside the primary. */
-[data-button][data-look="soft"][data-size="large"] { gap: var(--space-md); height: 40px; padding: 0 var(--space-3xl); font: var(--font-action); font-weight: 500; }
+[data-button][data-look="soft"][data-size="large"] { gap: var(--space-md); height: 40px; padding: 0 var(--space-3xl); font: var(--font-body-strong); }
 @media (hover: hover) { [data-button][data-look="soft"]:not(:disabled):hover { background: var(--sunk-hover); } }
 
 /* Primary: the dark one, 40px; hover brightens it in light and dims it in dark. */
 [data-button][data-look="primary"] {
   gap: var(--space-md); height: 40px; padding: 0 18px 0 var(--space-3xl); background: var(--primary); color: var(--on-primary);
-  font: var(--font-action); box-shadow: var(--primary-shadow);
+  font: var(--font-body-strong); box-shadow: var(--primary-shadow);
 }
 @media (hover: hover) {
   [data-button][data-look="primary"]:not(:disabled):hover { filter: brightness(1.3); }

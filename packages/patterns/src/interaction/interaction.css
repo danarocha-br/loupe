@@ -6,4 +6,4 @@
  */
 
 [data-interaction-list] { list-style: none; margin: 0; padding: 0; }
-[data-interaction-seen] { font: var(--font-caption); color: var(--muted); }
+[data-interaction-seen] { font: var(--font-small); color: var(--muted); }

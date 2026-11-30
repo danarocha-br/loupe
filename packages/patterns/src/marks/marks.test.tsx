@@ -77,7 +77,7 @@ describe("Marks", () => {
 describe("Marks' CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-chip)");
+    expect(CSS).toContain("var(--font-label)");
     expect(CSS).toContain("var(--radius-pill)");
   });
 });

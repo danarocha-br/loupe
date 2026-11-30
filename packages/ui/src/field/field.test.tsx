@@ -238,7 +238,7 @@ describe("Field's CSS", () => {
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(CSS).not.toMatch(/\d+ms|999px|border-radius: *\d/);
     expect(CSS).not.toMatch(/(gap|padding)[^;]*\b(4|6|8|10|12|16)px/);
-    for (const step of ["label", "body", "caption", "proposal-text"]) expect(CSS).toContain(`var(--font-${step})`);
+    for (const step of ["label", "body", "small", "mono-small"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 
   it("keeps an outline forced colours draw wherever focus is a ring of box-shadows", () => {

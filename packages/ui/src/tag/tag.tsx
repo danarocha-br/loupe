@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `plain`: a `sunk` pill, 11px muted. `reason`: why, quoted in 10px mono, its detail in
+ * `plain`: a `sunk` pill, 11px muted. `reason`: why, quoted in 11px mono, its detail in
  * the title. `picked`: chosen, in the accent's wash. `amber`: out of date. `ring`: held
  * aside, a pencil ring. `dashed`: not there now. `empty`: nothing written, dashed in ink.
  */

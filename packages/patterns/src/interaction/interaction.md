@@ -17,7 +17,7 @@ The components seen on this page that have no Instance mounted now, such as a me
 | --- | --- |
 | `data-interaction` | A `list` Card. |
 | `data-interaction-list` | Its rows, each a Row `item` (ui/row/): a hairline above, 8px by 14px, the name and the line under it 2px apart. |
-| `data-interaction-seen` | The line under the name, 12px muted (`--font-caption`). |
+| `data-interaction-seen` | The line under the name, 12px muted (`--font-small`). |
 
 ## ARIA and keys
 

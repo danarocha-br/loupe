@@ -16,5 +16,5 @@
 @media (hover: hover) { [data-command-copy]:hover { background: var(--sunk-hover); } }
 
 /* What to do when the clipboard refuses it: 12px, muted, 6px under the well; nothing while it is empty. */
-[data-command-refused] { font: var(--font-caption); color: var(--muted); }
+[data-command-refused] { font: var(--font-small); color: var(--muted); }
 [data-command-refused]:not(:empty) { margin-top: var(--space-sm); }

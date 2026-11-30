@@ -227,62 +227,32 @@ colors:
   map-hue-5: "#A462D0"
   map-hue-6: "#C456A9"
 typography:
-  field-touch:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "16px"
-    fontWeight: 400
-    lineHeight: "22px"
-  figure:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: "24px"
-    letterSpacing: "-0.02em"
-    fontFeature: "\"tnum\""
-  hero:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: "26px"
-    letterSpacing: "-0.02em"
   headline:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "17px"
     fontWeight: 600
     lineHeight: "22px"
-    letterSpacing: "-0.015em"
   title:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "14px"
     fontWeight: 500
     lineHeight: "18px"
-    letterSpacing: "-0.01em"
   body:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: "18px"
-  paragraph:
+  body-strong:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "13px"
-    fontWeight: 400
-    lineHeight: "19px"
+    fontWeight: 500
+    lineHeight: "18px"
   control:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "12px"
     fontWeight: 500
-    lineHeight: "16px"
-  action:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "13px"
-    fontWeight: 600
     lineHeight: "17px"
-  option:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: "16px"
-  caption:
+  small:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "12px"
     fontWeight: 400
@@ -291,67 +261,60 @@ typography:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "11px"
     fontWeight: 500
-    lineHeight: "14px"
+    lineHeight: "16px"
   meta:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "11px"
     fontWeight: 400
-    lineHeight: "14px"
-    fontFeature: "\"tnum\""
-  tag:
+    lineHeight: "16px"
+  field-touch:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: "22px"
+  code-name:
+    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: "18px"
+  mono:
+    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "17px"
+  mono-small:
+    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "11px"
     fontWeight: 400
     lineHeight: "16px"
+  figure:
+    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "24px"
+    fontFeature: "\"tnum\""
+  hero:
+    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "26px"
   delta:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "9px"
     fontWeight: 700
     lineHeight: 1
     fontFeature: "\"tnum\""
-  mono:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: "18px"
-  mono-small:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "11px"
-    fontWeight: 400
-    lineHeight: "16px"
-  count:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "13px"
-    fontWeight: 600
-    lineHeight: "18px"
-    fontFeature: "\"tnum\""
-  key:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "11px"
-    fontWeight: 500
-    lineHeight: "14px"
-  tag-mono:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "10px"
-    fontWeight: 400
-    lineHeight: "16px"
-    letterSpacing: "0.02em"
-  chip:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "10px"
-    fontWeight: 500
-    lineHeight: "14px"
   annotation:
     fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
     fontWeight: 400
     lineHeight: "14px"
     letterSpacing: "0.04em"
-  proposal-text:
+  chip:
     fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
-    fontWeight: 400
-    lineHeight: "15px"
+    fontWeight: 500
+    lineHeight: "14px"
   page-pick:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "11px"
@@ -489,7 +452,7 @@ components:
   option-chip:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.muted}"
-    typography: "{typography.option}"
+    typography: "{typography.small}"
     rounded: "{rounded.chip}"
     padding: "4px 10px"
     height: "26px"
@@ -744,25 +707,32 @@ The panel's redesign retires these names, each onto the role its consumers move 
 **Body Font:** the system sans stack (`system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif`)
 **Mono Font:** the system mono stack (`ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace`)
 
-**Character:** The panel lives in a shadow root inside a dev build and cannot load a web font, so it speaks in the operating system's own voice: on a Mac, SF Pro and SF Mono. The wordmark is the one drawn piece of type, an SVG in `currentColor`. Hierarchy comes from a few steps of size and weight and slightly tight tracking on names.
+**Character:** The panel lives in a shadow root inside a dev build and cannot load a web font, so it speaks in the operating system's own voice: on a Mac, SF Pro and SF Mono. The wordmark is the one drawn piece of type, an SVG in `currentColor`. Hierarchy comes from a few steps of size and weight, never from tracking or capitals.
 
 ### Hierarchy
-- **Figure** (600, 20px/24px, -0.02em, tabular): the footer's change count. **Hero** (600, 20px/26px, -0.02em, balanced): "What do you want to change?" at the list's start.
-- **Headline** (600, 17px/22px, -0.015em, balanced): the selected Instance's visible name, in full.
-- **Title** (500, 14px/18px, -0.01em): card titles, prop names, the scope's name and "Inspect only · 6".
-- **Body** (400, 13px/18px): the base text, a component's name (500, muted in the identity), list rows (500), text fields, the copy popover's fields. Explanatory paragraphs run 13px/19px in muted, and any 12px sentence that can wrap runs 12px/17px: nothing that wraps to three lines sits under a 1.4 line height.
-- **Control** (500, 12px/16px): buttons, Widen, the count toggle. **Action** (600, 13px/17px) is Control stepped up, for Copy Proposal and the primary button; the popovers' other actions step up to 13px at 500. The footer's Undo is a 600 12px link, underlined at 3px.
-- **Option** (400, 12px/16px): option chips; the chip that shows now at 500.
-- **Label** (500, 11px/14px) and **Meta** (400, 11px/14px, tabular, faint): field labels, the "Inside" label, and the counts beside card titles. **Tag** (400, 11px/16px): a tag's words.
-- **Delta** (700, 9px/1, tabular): the number inside a delta. The 9px step is the delta's alone.
-- **Mono** (400, 12px) and **Mono Small** (400, 11px): call sites, change lines, the change list, values in Inspect only, a row's counts at a scope (`"outline" 1 · "ghost" 3`), never recased since they quote values. A component's count in the list is **Count** (600, 13px/18px mono, tabular).
-- **Annotation** (400, 10px/14px, 0.04em, uppercase mono): the page after the wordmark ("/ Billing") and beside the component's name, and the "app" tag on a chip (500). The status chip, the held chip, the "picked" tag and a chip's count are 10px mono 500, not recased (**Chip**, 500 10px/14px). A reason tag is **Tag Mono** (400, 10px/16px, 0.02em). A key in running text is **Key** (500, 11px/14px mono). The Proposal's text in a refused copy is 10px/15px mono.
+Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px.
+- **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
+- **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): buttons 36px high (Copy Proposal, the primary button, Cancel, Undo), a toast's title.
+- **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips in both states, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
+- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated). **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted).
+- **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
+- **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
+- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line, keys (Esc, Alt), a reason tag, "picked", a chip's count and the Proposal's text in a refused copy.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
+
+### Retiring steps
+Five steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Hero** (600, 20px/26px, balanced), the list's start; **Delta** (700, 9px/1, tabular), the number inside a delta; **Annotation** (400, 10px/14px mono, 0.04em, capitals), the page after the wordmark and beside the component's name, and the "app" tag on a chip; **Chip** (500, 10px/14px mono), the footer's held chip.
+- `figure` → `title`
+- `hero`: dropped
+- `delta` → `label`
+- `annotation`: dropped
+- `chip` → `label` `mono-small`
 
 ### Named Rules
 **The Mono Is Evidence Rule.** Mono is for what an engineer would paste (values, call sites, commands, flag keys) and for small annotations. Names a designer reads on screen stay in sans.
 
-**The Tabular Figures Rule.** Every counted or keyed number (the footer's count, ×N, Instance counts, delta numbers, a chip's count, "Reaches 4 of 4", the size tag on the page) uses `font-variant-numeric: tabular-nums`.
+**The Tabular Figures Rule.** Every counted or keyed number (the footer's count, ×N, Instance counts, delta numbers, a chip's count, "Reaches 4 of 4", the size tag on the page) uses `font-variant-numeric: tabular-nums`, set where it is drawn: it is a rule on the number, not a step.
 
 **The Reader's Size Rule.** Every size here is in px at the browser's default 16px text, and follows the reader's own default: the host registers `--loupe-px` as a length worth its `medium` over 16, and each font size is a multiple of it (`size()` in the tokens; `typography.test.ts` refuses a bare px). `rem` can't do it inside the shadow root, where it reads the app's root size. Where the browser can't register a property, the sizes stay as written.
 
@@ -829,7 +799,7 @@ On the page, a solid outline is the one Instance in hand and a dashed one is the
 
 The toolbar is built in four layers (ADR 0003). Each imports only from the layers before it. The first two, with the surface they draw in, are `@loupe/ui` (`packages/ui`, ADR 0010), a private workspace package: Loupe's design system, iterated on apart from the toolbar and shipped inside `@danarocha/loupe`'s `dist/ui`, never published on its own. The third is `@loupe/patterns` (`packages/patterns`, ADR 0012), the Toolbar's product layer on that system, private and shipped the same way, in `dist/patterns`. The views stay in this package.
 
-1. **Tokens.** The system's are `packages/ui/src/tokens.ts` (`@loupe/ui/tokens`), one typed module: colour by role and theme (from private ramps that never reach the host), type, space, radius, height, opacity, shadow and motion. The Toolbar's own are `packages/patterns/src/tokens.ts` (`@loupe/patterns/tokens`, ADR 0011, 0012): the page's marks (their colours, their tags' shadows and the pick tag's type) and the map's hues, named values the patterns draw from that no other product would. Both are declared on the host as custom properties, in the `tokens` layer (`--ink`, `--space-sm`, `--radius-chip`, `--font-option`, `--duration-settle`, …, then the Toolbar's `--map-hue-*` and `--page-*`, `--page-pick-font` among them, given to `stylesheet()` as `PATTERN_PROPERTIES`); the page's marks' colours, shadows and type once, for both panel themes, since they sit on the app. The tests read the modules, and `design-md.test.ts` holds this file's front matter to them.
+1. **Tokens.** The system's are `packages/ui/src/tokens.ts` (`@loupe/ui/tokens`), one typed module: colour by role and theme (from private ramps that never reach the host), type, space, radius, height, opacity, shadow and motion. The Toolbar's own are `packages/patterns/src/tokens.ts` (`@loupe/patterns/tokens`, ADR 0011, 0012): the page's marks (their colours, their tags' shadows and the pick tag's type) and the map's hues, named values the patterns draw from that no other product would. Both are declared on the host as custom properties, in the `tokens` layer (`--ink`, `--space-sm`, `--radius-chip`, `--font-small`, `--duration-settle`, …, then the Toolbar's `--map-hue-*` and `--page-*`, `--page-pick-font` among them, given to `stylesheet()` as `PATTERN_PROPERTIES`); the page's marks' colours, shadows and type once, for both panel themes, since they sit on the app. The tests read the modules, and `design-md.test.ts` holds this file's front matter to them.
 2. **Primitives.** `packages/ui/src/<primitive>/` (`@loupe/ui`), one folder each: the component, its `.css`, its tests and a `.md` of its states, ARIA and keys. A primitive knows no domain word (Instance, Override, Scope, Proposal). It is built on UI SDK (`@ui-sdk/react`, pinned) for keyboard, focus, selection and the ARIA that goes with them, behind Loupe's own interface: a parent with child parts for a group (ChipGroup and Chip, Fold and its trigger and panel, Popover and its panel, Card and its head, Row and its line, name, value and action), plain props for a single control (Button, Toggle, Switch, Field) or mark (Tag, Dot, Delta, Kbd). So far: ChipGroup, Fold, Button, Toggle, Switch, Field and Popover, the marks Tag, Dot, Delta and Kbd, which UI SDK has no part for and need none, the Announcer, which has none under it either: UI SDK’s announcer writes into the host’s document (ADR 0008), the surfaces Card (`plain`, `list` and `divided`) and Row (`inset`, `ruled`, `pair` and `item`, with a 20px glyph column), which need none, and Icon, the Toolbar's icons, so that a pattern can draw them.
 3. **Patterns.** `packages/patterns/src/<pattern>/` (`@loupe/patterns`), one folder each, as a primitive has: primitives composed, taking their own contract's types. The contract is `packages/patterns/src/view.ts` (ADR 0012), which the package's main entry exports: every View, Words and Item type a pattern can be given, in one place, importing nothing; it declares its own `Scope`, `ScopeTarget`, `SelectMode`, `FlagValue` and `OptionValue`. `panelView()` is the adapter: `panel-view/types.ts` keeps its input and what no pattern draws, and imports the rest from the contract, so a runtime type that stops fitting fails to compile at `panelView()`, never in a pattern. A pattern draws the data and the words `panelView()` decided (`InspectorWords` for the Inspector's) and builds none; it makes no write: its callbacks do, in the view. So far the Inspector's (Identity, ScopeSection, PropRow, the Legend, InspectOnly, NoGroup and the InstanceNote, words in `InspectorWords`; Identity draws one `IdentityView`, the Inspector's or a gone Instance's), the list's (StartCard, HeldForReview, ChangeList, OnThisPage, PageMap, GroupRow, SiteCard and AppearsOnInteraction, words in `ListWords`), the Notice and its CommandLine (words in `CommandWords`), FlagsCard and FlagRow (`FlagsCardView`, from the flags store), the panel's chrome (PanelHeader and its StatusStrip, words in `HeaderWords`; PanelFooter, in `FooterWords`; and Copy Proposal's CopySplit, DetailsForm, NotCopied and CopyToast, in `CopyWords`), the shell around it (LauncherPill, the collapsed pill and its Goo, in `LauncherWords`; and the Sheet, in `SheetWords`), the page's marks (PageOutline, ChangeOutline and PickTag, in `OutlineWords`), and the Marks they share (a change's delta, the status chip, a tag in `panelView()`'s words, a name that breaks between its words, a held record's values, a title that leads with a dot, a card head's count, a component's hue, and `hovering()`, which outlines what a row names). The page map draws boxes the view measured: a pattern never reads the page. A pattern's copy and its writes are the view's: CommandLine's Copy calls the view's `onCopy`, the flags card's previews ask the store through the view, and Copy Proposal's state machine (the copy, its timers, which half opened the popover, focus going back, what is announced) is the view's, which draws through those parts. So is everything that moves the shell: the pill's pointer, drag, docking maths and settle timer (`launcher.tsx`, `launcher-place.ts`), the column and the drawer's wait for its own `transitionend` (`dock.ts`, `index.tsx`), and the page's boxes, measured and placed (`highlight.tsx`). The patterns draw from attributes (`data-dragging`, `data-settling`, `data-leaving`, `data-closing`, `data-quiet`), and their CSS times each move. The pill is an entry of its own, `@loupe/patterns/launcher`, and `STYLESHEET` another, `@loupe/patterns/stylesheet`, so the collapsed Toolbar loads no other pattern.
 4. **Views.** The panel, the list, the Inspector. They render only what `panelView()` decides, words included. What they share lives in the Toolbar's store (`toolbar-store.ts`, one per Toolbar, on `useSyncExternalStore`): the selection and its tool, Hide marks, the Instances a row names and the component a row or the map points at. A view reads the slice it draws with `useToolbar(selector)` and passes it to its patterns as props, with the store's writes, whose identities never change, as their callbacks: so a row's hover renders the outlines and the two rows whose light changes, not the list. The shell's open and close, the peek, the pill's drag and the page's boxes stay in the components that own them. `compiled.test.ts` fails when React Compiler skips the views whose memoising this depends on (`ToolbarBody`, `ToolbarOpen`, `Panel` and its parts, `Highlight`). Each call of `panelView()` is given the view the last one returned and hands back that view's own objects wherever nothing in them changed (`panel-view/share.ts`), so a scope switch or a change elsewhere on the page re-renders only the rows whose data changed (`scope-render.test.tsx`).
@@ -930,7 +900,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/600) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (10px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
+- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
@@ -938,7 +908,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
 - **Notice card:** a card with a dot and a title (alert orange for a failure, amber for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with a warning glyph (one per reason once the contract names it), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
-- **Tags and chips:** `sunk` pills, 11px muted; status chips 10px mono; stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
+- **Tags and chips:** `sunk` pills, 11px muted; status chips 11px at 500 (Label); stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
 - **Dots:** 8px (6px small): alert orange for failures, amber for warnings, a pencil ring for held for review; in Feature flags, lilac while a flag is previewing and a hollow ring while it isn't. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
 - **Held chip:** in the footer, "1 held" in 10px mono on amber with a 6px amber dot: State props held open, which the Proposal shows as states.
 

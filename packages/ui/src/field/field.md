@@ -27,10 +27,10 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 | --- | --- | --- |
 | `data-look="filled"` | the field | A 36px `sunk` box on a 1px `stroke` ring, 10px corners, `--font-body`. Focused, it turns `card` with a 1.5px `focus` ring and the `focus-wash` (none in dark). |
 | `data-look="outline"` | the field | The `card` on a 1px `stroke` border, 12px corners, at least 36px and as tall as its text. Focused, a `focus` border and the `focus-wash` (none in dark). |
-| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `nest` fill with a `popover-edge` ring, its 10px mono text fading out at its foot. Focused, a 1.5px inset `focus` ring. |
+| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `nest` fill with a `popover-edge` ring, its 11px mono text (`--font-mono-small`) fading out at its foot. Focused, a 1.5px inset `focus` ring. |
 | `data-invalid` (UI SDK's) | the field | A filled box's ring, an outline's border, turn `alert`. |
 
-The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-caption` in `muted`, an error `--font-caption` in `warn-fg`.
+The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-small` in `muted`, an error `--font-small` in `warn-fg`.
 
 Each focus ring is box-shadows beside a transparent 2px outline: forced colours drop the shadows and draw the outline (`Highlight`), and a filled box keeps a `CanvasText` edge. On a touch screen the filled and outline text is 16px or more, so iOS doesn't zoom in on focus.
 

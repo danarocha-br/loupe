@@ -30,9 +30,9 @@
 [data-row-line] { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-sm); min-height: var(--row-line); flex-shrink: 0; }
 /* A delta before the name: its triangle overhangs, so the name keeps its place. */
 [data-row-line] [data-delta] { margin: -1px -2px -1px -3px; }
-[data-row-name] { flex: none; display: flex; align-items: baseline; gap: var(--space-sm); max-width: 100%; font: var(--font-title); letter-spacing: var(--tracking-title); }
-[data-row-name][data-mono] { font: var(--font-mono); font-weight: 500; letter-spacing: 0; }
-[data-row-code] { font: var(--font-mono-small); letter-spacing: 0; color: var(--faint); }
+[data-row-name] { flex: none; display: flex; align-items: baseline; gap: var(--space-sm); max-width: 100%; font: var(--font-title); }
+[data-row-name][data-mono] { font: var(--font-mono); font-weight: 500; }
+[data-row-code] { font: var(--font-mono-small); color: var(--faint); }
 [data-row-value] { flex: 1 1 auto; min-width: 0; text-align: right; font: var(--font-mono-small); color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 [data-row-action] { display: inline-flex; flex: none; align-items: center; gap: var(--space-md); margin-left: auto; }
 
@@ -51,6 +51,6 @@
 /* A pair: name and value in two mono columns, tight, the code name left to the tooltip. */
 [data-row="pair"] { --row-gap: var(--space-2xs); padding: var(--space-sm) 0; }
 [data-row="pair"] [data-row-line] { display: grid; grid-template-columns: minmax(96px, 38%) minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-md); min-height: 24px; }
-[data-row="pair"] [data-row-name] { min-width: 0; font: var(--font-mono); letter-spacing: 0; color: var(--muted); overflow-wrap: normal; }
+[data-row="pair"] [data-row-name] { min-width: 0; font: var(--font-mono); color: var(--muted); overflow-wrap: normal; }
 [data-row="pair"] [data-row-code] { display: none; }
 [data-row="pair"] [data-row-value] { text-align: left; font: var(--font-mono); color: var(--ink); }

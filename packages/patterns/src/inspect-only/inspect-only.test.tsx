@@ -69,6 +69,7 @@ describe("InspectOnly", () => {
 describe("InspectOnly's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--tracking-title)");
+    expect(CSS).toContain("var(--font-title)");
+    expect(CSS).not.toContain("letter-spacing");
   });
 });

@@ -11,8 +11,8 @@ A few words that qualify what they sit beside, as a pill: "State prop" on a prop
 
 - `look`, `plain` by default:
   - `plain`: a `sunk` pill, 11px/16px sans, `muted`.
-  - `reason`: why, quoted: 10px/16px mono, 0.02em, with a help cursor; more in its `title`.
-  - `picked`: chosen: a 16px pill in `accent-wash`, `accent-text`, 10px mono at 500.
+  - `reason`: why, quoted: 11px/16px mono (`--font-mono-small`), with a help cursor; more in its `title`.
+  - `picked`: chosen: a 16px pill in `accent-wash`, `accent-text`, 11px mono (`--font-mono-small`).
   - `amber`: out of date: `warn-bg`, `warn-fg`.
   - `ring`: held aside: no fill, a 1px `held` pencil ring.
   - `dashed`: not there now: no fill, a 1px dashed `rule-strong` edge.

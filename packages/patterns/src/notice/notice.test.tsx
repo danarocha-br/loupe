@@ -75,6 +75,6 @@ describe("InstanceNote", () => {
 describe("Notice's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-paragraph)");
+    expect(CSS).toContain("var(--font-small)");
   });
 });

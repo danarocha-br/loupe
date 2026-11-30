@@ -23,7 +23,7 @@
 /* The whole name, however long: the headline is the one place it is read in full. */
 [data-identity-name] {
   min-width: 0; margin: var(--space-md) 0 0 var(--space-xs); overflow-wrap: anywhere; text-wrap: balance; outline-offset: 4px;
-  font: var(--font-headline); letter-spacing: var(--tracking-headline); color: var(--ink);
+  font: var(--font-headline); color: var(--ink);
 }
 
 /* Where it is written: the file in muted mono, its line set apart in `line-faint`. */
@@ -35,7 +35,7 @@
 [data-identity-line] { color: var(--line-faint); }
 
 /* Once it is gone: what it says, as a paragraph. */
-[data-identity-note] { margin: 0; padding: var(--space-sm) 0 0 var(--space-xs); font: var(--font-paragraph); color: var(--muted); }
+[data-identity-note] { margin: 0; padding: var(--space-sm) 0 0 var(--space-xs); font: var(--font-small); color: var(--muted); }
 
 /* The exceptions, and the actions that can act: each a wrapping line 10px under what is above. */
 [data-identity-tags], [data-identity-actions] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding: var(--space-lg) 0 0 var(--space-xs); }
@@ -44,7 +44,7 @@
 /* Not generated yet: an amber well with the command that would read it. */
 [data-identity-warn] {
   display: flex; gap: var(--space-lg); margin: var(--space-lg) 0 0 var(--space-xs); padding: var(--space-lg) var(--space-xl);
-  border-radius: var(--radius-well); background: var(--warn-bg); color: var(--warn-fg); font: var(--font-caption);
+  border-radius: var(--radius-well); background: var(--warn-bg); color: var(--warn-fg); font: var(--font-small);
 }
 [data-identity-warn] [data-dot] { margin-top: 5px; }
 [data-identity-command] { font: var(--font-mono); line-height: inherit; white-space: pre-wrap; }
@@ -54,11 +54,11 @@
   position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr);
   margin: var(--space-lg) calc(-1 * var(--space-2xl)) 0 calc(-1 * var(--space-lg)); padding: var(--space-lg) var(--space-2xl) 9px; background: var(--nest);
 }
-[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-label); line-height: 1.4545; letter-spacing: 0.01em; color: var(--faint); }
+[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-label); line-height: 1.4545; color: var(--faint); }
 [data-identity-inside] ol { list-style: none; margin: 0; padding: 0; }
 [data-identity-inside] li { display: flex; align-items: flex-start; min-height: 20px; }
 [data-identity-inside] svg { flex: none; margin: -2px 2px 0 3px; color: var(--tree); }
-[data-identity-inside] button { min-height: 20px; font: var(--font-option); line-height: 1.6667; color: var(--faint); text-align: left; overflow-wrap: anywhere; }
+[data-identity-inside] button { min-height: 20px; font: var(--font-small); line-height: 1.6667; color: var(--faint); text-align: left; overflow-wrap: anywhere; }
 [data-identity-inside] li:nth-last-child(2) button { color: var(--tree-ink); }
 [data-identity-inside] li:last-child button { color: var(--ink); font-weight: 500; }
 @media (hover: hover) { [data-identity-inside] button:hover { text-decoration: underline; text-underline-offset: 3px; } }
