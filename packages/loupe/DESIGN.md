@@ -9,7 +9,6 @@ colors:
   sunk: "#F5F5F3"
   sunk-hover: "#ECECE9"
   ink: "#0A0A0A"
-  on-ink: "#FFFFFF"
   muted: "#5E5E5E"
   faint: "#6E6E6E"
   icon-faint: "#8A8A8A"
@@ -70,6 +69,46 @@ colors:
   warn-rule: "rgba(122, 75, 0, 0.2)"
   warn-wash: "rgba(122, 75, 0, 0.1)"
   kbd: "rgba(10, 10, 10, 0.08)"
+  tile: "#FFFFFF"
+  raised: "#FFFFFF"
+  nest: "#F7F7F5"
+  field: "#FFFFFF"
+  mixed: "#E6E5E1"
+  mixed-edge: "#1B222029"
+  track: "#E6E5E1"
+  sketch: "#E6E5E1"
+  thumb: "#FFFFFF"
+  unlit: "#E6E5E1"
+  ink-soft: "#3F3F3F"
+  icon: "#4A4A4A"
+  tool: "#5E5E5E"
+  default: "#7A7A7A"
+  stroke: "#88837C"
+  grid: "#1B222029"
+  select-text: "#1F6FB5"
+  select-wash: "#6CC5EE1A"
+  select-edge: "#6CC5EE73"
+  focus: "#1F7AC7"
+  focus-wash: "#1F7AC726"
+  chosen: "#1B2220"
+  on-chosen: "#FFFFFF"
+  on-chosen-muted: "#A3AAA7"
+  inverse: "#1B2220"
+  on-inverse: "#FFFFFF"
+  on-inverse-muted: "#A3AAA7"
+  logo: "#1B2220"
+  on-logo: "#FFFFFF"
+  changed: "#B26B12"
+  changed-text: "#8A5300"
+  changed-wash: "#E7A6600F"
+  changed-wash-strong: "#E7A66029"
+  error: "#C9372C"
+  error-wash: "#E5534B14"
+  ok: "#27917E"
+  on-ok: "#F2F2F2"
+  ok-text: "#0E7C6B"
+  ok-wash: "#46EDD51F"
+  idle: "#7A7A7A"
   ground-dark: "#0E1110"
   card-dark: "#181C1B"
   well-dark: "#1F2423"
@@ -77,7 +116,6 @@ colors:
   sunk-dark: "#242928"
   sunk-hover-dark: "#2E3432"
   ink-dark: "#ECEDEA"
-  on-ink-dark: "#0E1110"
   muted-dark: "#A4AAA7"
   faint-dark: "#8B918E"
   icon-faint-dark: "#7F8683"
@@ -138,6 +176,46 @@ colors:
   warn-rule-dark: "rgba(229, 181, 103, 0.24)"
   warn-wash-dark: "rgba(229, 181, 103, 0.12)"
   kbd-dark: "rgba(255, 255, 255, 0.14)"
+  tile-dark: "#262626"
+  raised-dark: "#2B2B2B"
+  nest-dark: "#202020"
+  field-dark: "#161616"
+  mixed-dark: "#3A3A3A"
+  mixed-edge-dark: "#FFFFFF24"
+  track-dark: "#333333"
+  sketch-dark: "#333333"
+  thumb-dark: "#1C1C1C"
+  unlit-dark: "#333333"
+  ink-soft-dark: "#C8C8C8"
+  icon-dark: "#C8C8C8"
+  tool-dark: "#C8C8C8"
+  default-dark: "#7A7A7A"
+  stroke-dark: "#7A7A7A"
+  grid-dark: "#FFFFFF1F"
+  select-text-dark: "#6CC5EE"
+  select-wash-dark: "#6CC5EE1A"
+  select-edge-dark: "#6CC5EE73"
+  focus-dark: "#2A8BD0"
+  focus-wash-dark: "transparent"
+  chosen-dark: "#F2F2F2"
+  on-chosen-dark: "#141414"
+  on-chosen-muted-dark: "#5E5E5E"
+  inverse-dark: "#F2F2F2"
+  on-inverse-dark: "#141414"
+  on-inverse-muted-dark: "#5E5E5E"
+  logo-dark: "#F2F2F2"
+  on-logo-dark: "#141414"
+  changed-dark: "#E7A660"
+  changed-text-dark: "#E7A660"
+  changed-wash-dark: "#E7A6600F"
+  changed-wash-strong-dark: "#E7A66029"
+  error-dark: "#E5534B"
+  error-wash-dark: "#E5534B14"
+  ok-dark: "#141414"
+  on-ok-dark: "#F2F2F2"
+  ok-text-dark: "#46EDD5"
+  ok-wash-dark: "#46EDD51F"
+  idle-dark: "#A8A8A8"
   page-ink: "#FE4437"
   page-line: "#FE9992"
   page-fill: "rgba(254, 68, 55, 0.12)"
@@ -299,6 +377,23 @@ rounded:
   card: "18px"
   sheet: "24px"
   pill: "999px"
+  2xs: "2px"
+  xs: "4px"
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "12px"
+  2xl: "14px"
+  3xl: "22px"
+  full: "999px"
+height:
+  sm: "20px"
+  md: "28px"
+  lg: "36px"
+  xl: "48px"
+opacity:
+  hidden: 0.6
+  inert: 0.4
 spacing:
   hairline: "1px"
   hair: "2px"
@@ -513,55 +608,96 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 
 ## Colors
 
-A grey ground, white cards, near-black ink; salmon for what shows now, coral for what is in hand, lilac for what was revised, navy for a link that moves the selection.
+Neutral greys carry the panel: a ground, cards and tiles on it, ink for what is read first. Colour is kept for meaning, one hue each: blue is the selection and focus, amber a change, red a failure, teal what went right. An ink fill means chosen, or the one main action. Each role is a custom property on the host named for what it means (`ink` is `--ink`), in both themes, and the front matter lists each twice (`ink`, `ink-dark`).
 
-### Accents
-- **Shows-now Salmon** (`shown`, edge `shown-edge`, text `on-shown`): the chip whose value shows now, the status strip under the header, and Hold open while it holds. Always with its 1px `shown-edge` ring. `on-shown` on it is 14:1 (9.9:1 dark).
-- **Coral** (`accent`, dark `accent-dark`): the focus ring on every focusable element, a focused field's edge, a ticked checkbox, the scope meter's included dots and an armed start tile. 3.4:1 on the card (6.1:1 dark), so it marks, it is never text. **Coral Text** (`accent-text`) on **Coral Wash** (`accent-wash`) is the "picked" tag (5.8:1). `focus-glow` is the soft ring round a focused field; `select` is text selection.
-- **Revision Lilac** (`revision-line`, `revision-text`): the delta's stroke and its number (7.4:1), and the dot of a flag that is previewing. Nothing else.
-- **Link Navy** (`link`, `link-wash`, `link-edge`): Widen and Narrow, and the "keep their own values" link: actions that move the selection somewhere else. 9.2:1 on the card.
+These are the redesign's roles. The names under "Retiring" still draw beside them, each until its consumers move onto its successor.
 
-### Neutral
-- **Ground** (`ground` / `ground-dark`): the sheet behind the cards, and the back button.
-- **Card** (`card` / `card-dark`): every card, the header and footer, the copy popover, site cards, start tiles, text fields, and the delta's fill.
-- **Well** (`well`) and **Hover** (`hover`), the same value in light: a well inside a card (a command, a notice, the flags' off fold), and hover on rows, an open group, the members' fold, the "Inside" band, the page map and the Proposal's text.
-- **Sunk** (`sunk`) and **Sunk Hover** (`sunk-hover`): soft pill buttons, tags, status chips, option chips at rest, the theme button and the copy popover's fields; and their hover.
-- **Ink** (`ink`): all primary text. **Muted** (`muted`): secondary text, values, option labels at rest. **Faint** (`faint`): counts, annotations, hints, the legend, a left-out Instance. Faint is held at 4.5:1 on every surface it sits on (5.1:1 card, 4.75:1 well and hover, 4.67:1 sunk; `tokens.test.ts`).
-- **Icon Faint** (`icon-faint`, 3.45:1): the chevrons of list rows and site cards. **Line Faint** (`line-faint`): the line number after a call site's file, set apart. **Tree** and **Tree Ink** (`tree`, `tree-ink`): the "Inside" tree's elbows and the parent's name.
-- **Rule** (`rule`): hairlines between rows and the page map's bar track. **Rule Strong** (`rule-strong`): the scrollbar, a meter's empty dots, the dashed tag. **Field Edge** (`field-edge`): the 3:1 edge of anything found by its outline: text fields, the copy popover's fields, an unticked checkbox and the ring on the app's own value. **Hairline**, **Divider** and **Edge**: the chip's inner ring, the header's tool divider, the sheet's outline against the product. **Tools Wash** (`tools-wash`): the select tools' pill. **Map Dot** (`map-dot`): the page map's dotted grid. `kbd`: a key's wash.
-- **Primary** (`primary`, `on-primary`): the Copy Proposal split button and the popovers' main action. Ink in light, the warm off-white in dark. `on-primary-rule` and `on-primary-wash` draw the split's rule and its chevron half.
-- **Band** (`band`, `on-band`): only the collapsed pill with the L, while the panel is hidden. `on-ink` is declared in both themes and nothing draws it.
-- **Pencil** (`held`): held for review (Suspended): the hollow ring and the held tag. Applies to nothing on the page.
+### System words
+The roles never name a domain word. Where one stands for the glossary's, it maps like this:
 
-### Status
-- **Supported Green** (`ok-bg`, `ok-fg`, 7.1:1): the "Supported" chip beside the component's name, with its check.
-- **Copied Green** (`copied-bg`, `copied-fg`, `copied-edge`, `copied-rule`; badge `copied-badge`): the split button for 2.5 seconds after a copy, and the toast's badge.
-- **Toast** (`toast`, `on-toast`, `toast-muted`, `toast-edge`): the dark slab that says what was copied.
-- **Switch Teal** (`switch-on`) against **Switch Off** (`switch-off`): a true/false prop's switch, both at 3:1 on the card. `on-check` is a ticked box's tick.
-- **Alert Orange** (`alert`): failures: a dot beside the sentence that says what failed, and the ring of a title field left empty.
-- **Notice Amber** (`warn-fg`, `warn-bg`, `warn-dot`, `warn-muted`, `warn-edge`, `warn-rule`, `warn-wash`): out of date and warnings (stale tags, the warn strip, "Not generated yet"), the footer's "held" chip for State props held open, and a copy that didn't land: the "Not copied" button and its popover.
+| role | in the glossary |
+|---|---|
+| `changed`, with `-text`, `-wash` and `-wash-strong` | an Override, a State prop held open, a Flag preview, or the app's own value |
+| `ok`, with `ok-text` and `ok-wash` | Supported, and a copy that landed |
+| `idle` | a Suspended Override, or one whose Instance is gone |
+| `chosen` | the value that shows now, or a control that is on |
+| `select` | what is in hand: an armed tile, the preview outlines |
+
+### Ramps
+Every role takes its value from one of seven ramps, private constants in `@loupe/ui/tokens` (`RAMPS`, read by its tests) that never reach the host, so no part can write a step. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
+
+### Surfaces
+- **Ground** (`ground`): the window's ground behind the cards.
+- **Card** (`card`): a content card: the Inspector, the list, notices, flags, the page map, the hint. **Tile** (`tile`): a chrome tile: the header's tiles, the footer, start tiles, popovers. **Raised** (`raised`): a surface standing on a card: a call-site card, a secondary button.
+- **Sunk** (`sunk`): a control set into a card: an option chip, Discard, a tag, an instance chip, a thumbnail's well, and the neutral reasons ("Not generated yet", "out of date").
+- **Hover** (`hover`): whatever the pointer is on, a row or a control. **Nest** (`nest`): a block nested inside a card, the "Inside" tree.
+- **Well** (`well`): read-only text to copy: the command, the Proposal box. **Field** (`field`): a text field's ground. **Kbd** (`kbd`): a key cap.
+- **Mixed** (`mixed`, ringed in `mixed-edge`): "On some", a value that differs across Instances, on its chip and in the legend.
+- **Track** (`track`): the empty part of a meter. **Sketch** (`sketch`): the drawn page inside a start tile's thumbnail. **Unlit** (`unlit`): the page map's blocks for what isn't lit, each found by its `stroke` ring, since the fill alone barely leaves the card. **Thumb** (`thumb`): a switch's thumb while it is off.
+
+### Text
+- **Ink** (`ink`): names, values, everything read first.
+- **Ink Soft** (`ink-soft`): titles, headings and status words: quieter than ink, louder than muted.
+- **Muted** (`muted`): secondary text, labels, an option at rest, explanations.
+- **Faint** (`faint`): counts, meta, file:line, notes, the legend, left-out rows, a change line's old value, "picked". The quietest text, still at text's floor on every ground it sits on.
+
+### Icons and small marks
+- **Icon** (`icon`): a part's glyph: section and prop icons, the back arrow, a status chip's icon. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.
+- **Tool** (`tool`): a control drawn as a bare glyph: dock, close, theme, undo, Hide marks' eye, a group's chevron.
+- **Default** (`default`): the dot that marks the code's default value.
+
+### Lines and edges
+- **Rule** (`rule`): a line between rows or sections. **Hairline** (`hairline`): the soft ring of a chip, a well, a tag or a thumbnail block. **Edge** (`edge`): the outline of what floats over the page or the panel: the window, the pill, a popover. A ring is always one of these, never a lift.
+- **Stroke** (`stroke`): the line or fill a part is found by: a field's ring, an unticked box, a switch's off track, an empty reach dot, a dashed tag, an unlit block's ring, the scrollbar.
+- **Tree** (`tree`): the "Inside" tree's connectors and elbows. **Grid** (`grid`): the page map's dotted grid.
+
+### Selection and focus
+- **Select** (`select`): what is in hand: an armed tile's outline, the preview outlines, the Widen icon, the picking hint's dot. **Select Text** (`select-text`): an action that moves the selection: Widen, Narrow, "keep their own values". **Select Wash** (`select-wash`) and **Select Edge** (`select-edge`): the selection's ground and ring: the Widen chip, and selected text.
+- **Focus** (`focus`): the keyboard's focus ring and a focused field's edge, at a mark's floor on every ground it can sit on, the `primary` and `inverse` slabs included. **Focus Wash** (`focus-wash`): the glow round a focused field, in light only.
+
+### Ink fills
+- **Chosen** (`chosen`, `on-chosen`, `on-chosen-muted`): the value that shows now, or a control that is on: the chosen chip with its count, the legend's "Shows now", a ticked box, a switch that is on, Hide marks while on.
+- **Primary** (`primary`, `on-primary`): the one main action in a view: the copy button, a popover's main button. `on-primary-rule` and `on-primary-wash` draw the split button's separator and its chevron half while open.
+- **Inverse** (`inverse`, `on-inverse`, `on-inverse-muted`): ink turned over, speaking over the panel: the toast, the undo bar, a change's number badge.
+- **Logo** (`logo`, `on-logo`): the Loupe mark, on the pill and in the header.
+
+In dark the fills turn over: near-white with near-black on it.
+
+### Changed and status
+- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it.
+- **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
+- **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
+- **Idle** (`idle`): an Override that isn't applying now: the hollow ring, the ring tag.
+
+### Opacity
+Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), a hidden component's swatch, decoration only; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.
 
 ### On the page
 - **Page Ink** (`page-ink`), **Page Line** (`page-line`) and **Page Fill** (`page-fill`): the outlines over the host product, fixed values in both panel themes because they sit on the app, not on the panel. The selected Instance's outline is solid `page-ink`, haloed in `page-halo`, and its size tag is `page-ink` with **Page On Ink** (`page-on-ink`) figures, the band's near-black; the other Instances a selection or a change reaches are dashed `page-line`; left-out and hovered Instances are dashed **Page Hover** (`page-hover`) grey. `page-on-ink` on `page-ink` is 4.7:1, past AA for the tag's 11px text; the white it replaced was 3.4:1 (PER-245, 2026-11-24).
 - **Picking** (a select tool armed), after the browser's element picker: what a click would select gets a solid `page-ink` outline washed with `page-fill`. Select one outlines the Instance under the pointer; Select multiple outlines every Instance from its call site, a left-out one dashed grey. A **Page Band** (`page-band`) pill names the component on the hovered Instance's top-left ("Button"), with a detail in `page-on-band-muted`: "4 from this call site" in Select multiple, "Inspect only" when no Override can reach it. It goes below the outline when there is no room above, and slides sideways to stay clear of the page's edge and the panel's column.
 - **Map hues** (`map-hue-0` … `map-hue-6`): seven named values, one per component in the order "On this page" lists them, repeating after seven. Categories, not roles, so they are the same in either theme.
 
+
 ### Departures from the boards
-Where the Paper boards draw lighter, the code keeps the contrast:
-- **The off switch at 3:1.** `switch-off` is a warm taupe, `#938B7F` (3.4:1 on the card; `#6A726F`, 3.5:1, dark).
-- **Field edges at 3:1.** `field-edge` (`#8F8A83`, 3.4:1 on the card, 3.1:1 on sunk) on text fields, the copy popover's fields, unticked boxes and the app's-value ring.
-- **Faint text at 4.5:1** on the card, well, hover and sunk.
-- **"Not generated yet" stays visible on a list row.** No board draws it, but it is the one verdict a row keeps in words, because its tooltip says what to run.
+Where Paper's two pages ("Light direction · Every flow" and "Dark direction · Every flow") draw a value under its floor, the tokens move it, and each line names the floor that forced it:
+- **Faint.** Light's is `#686868`, not `#6E6E6E`, to hold text's floor on `hover`. Dark's is `#989898`: Paper's `#7A7A7A` and the light greys left in dark (`#6E6E6E`, `#5E5E5E`) fall under it.
+- **One `stroke` per theme** (light `#88837C`, dark `#7A7A7A`) for Paper's four (the field ring, the checkbox, the not-reached ring, the switch track), at a control's floor on every ground it sits on.
+- **The dark switch off** is a `#1C1C1C` `thumb` on the `stroke` track, where Paper's grey knob sits on a track too faint to find.
+- **Light `changed` is `#B26B12` for every mark.** Paper's `#C98A12` dot falls under a mark's floor on the changed wash. Dark keeps one amber, `#E7A660`, for marks and words.
+- **Dark `error` is never set as words:** it holds a mark's floor on its wash, not text's, so "Failed to fetch" is `ink`.
+- **Light `on-primary-rule` is white at 0.18**, since Paper's near-black rule can't be seen on the fill, and dark's `on-primary-wash` is near-black at 0.12, not a solid.
+- **Dark `hover` is `#303030`**, not `#2A2A2A`, so a pointed chip still differs from `sunk`.
+- **Greys a step or two apart merge.** Light: `well` = `nest` = `ground`, `kbd` = `hover`, `sketch` = `track` = `mixed`, and every translucent line is `pine-24` at 0.08. Dark: `field` = `well`, `raised` = `sunk`, `tool` = `icon` = `ink-soft`, one `ink`, one `muted`, and `rule` = `hairline` = `edge`, white at 0.07.
 
 ### Named Rules
-**The Salmon Means Now Rule.** A salmon fill always means "this is what shows now": the chosen chip, a hold that is holding, a strip about what is happening. It never marks an error or a brand.
+**The One Hue, One Meaning Rule.** Blue is the selection and focus, amber a change, red a failure, teal what went right; an ink fill is what's chosen or the main action. Each hued ramp stands at least 15° of OKLCH hue from the others (`tokens.test.ts`), and every map hue stands apart from all of them.
 
-**The Coral Is Never a Failure Rule.** Coral marks what is in hand: focus, a tick, the selection on the page. Failures are alert orange, warnings and holds amber, so a coral mark is never read as "wrong".
+**The Marks Are Fixed, Tags Follow the Theme Rule.** A mark is a line Loupe draws on the app, so it keeps one value whatever the panel's theme. A tag is Loupe's words, panel on the page, so it draws in the panel's roles and follows its theme.
 
-**The Lilac Is a Number Rule.** Lilac belongs to the delta. A change is numbered in lilac wherever it appears in the panel; nothing else is lilac, and no number is drawn on the page.
+**The Every Floor Is a Test Rule.** Text holds 4.5:1 on every ground it sits on; marks, controls and focus hold 3:1. The pair table in `@loupe/ui`'s `tokens.test.ts` holds each role to its floor on each of its grounds, in both themes, a translucent one laid over what it sits on first. The prose quotes no ratio: the numbers are the test's.
 
 ### Retiring
-The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
+The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. They still draw today, beside the roles above, and keep their values in the front matter. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
 
 - `sunk-hover` → `hover`
 - `line-faint` → `faint`
@@ -599,7 +735,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `copied-badge` → `ok`
 - `popover-edge` → `edge`
 - `text-select` → `select-wash`
-- `on-ink`: dropped
 - `shown-edge`: dropped
 - `accent-wash`: dropped
 - `revision-line`: dropped
@@ -661,36 +796,49 @@ Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an a
 
 ## Elevation & Depth
 
-Three levels: the sheet stands off the product, the cards stand on the sheet, and the copy popover and toast float over the footer. Every card carries the same soft lift, a 1px ring and two shadows; what is inside a card is separated by hairlines and washes, not by more depth.
+Three levels: the window floats over the page, cards and tiles stand in it, and popovers and the bars float over the window's parts. Light lifts each level with a soft shadow; dark lifts only what floats and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
 
-### Shadow Vocabulary
-- **Sheet** (`0 0 0 1px edge, 0 8px 24px edge`): the docked sheet.
-- **Overlay** (`overlay-shadow`: `0 12px 36px rgba(27,34,32,0.22), 0 2px 6px rgba(27,34,32,0.1)`): the sheet when it overlays a narrow viewport.
-- **Card** (`shadow`: `0 0 0 1px rgba(27,34,32,0.05), 0 1px 2px rgba(27,34,32,0.06), 0 4px 12px rgba(27,34,32,0.04)`): every card, the header and the footer.
-- **Tile** (`tile-shadow`, an inset ring and a 1px drop) and **Site** (`site-shadow`): start tiles and call-site cards at rest. **Raised** (`raised-shadow`): either one under the pointer, and the select tool in use.
-- **Primary** (`primary-shadow`): a 1px inner highlight on top and a 1px drop, on the split button and the popovers' main action.
-- **Popover** (`popover-shadow`: a 1px ring, `0 16px 40px`, `0 2px 6px`): the copy popover. **Toast** (`toast-shadow`: `0 8px 24px`): the copied toast.
-Dark replaces each with a white ring and darker drops.
+### Lifts
+Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
+- **Card** (`lift-card`): cards, call-site cards, start tiles and the hint. In light a faint ring and a 1px drop; in dark, none.
+- **Popover** (`lift-popover`): the popovers, standing on the footer. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
+- **Window** (`lift-window`): what floats over the page, the sheet and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
+- **Bar** (`lift-bar`): the toast and the undo bar, in light only.
+- **Thumb** (`lift-thumb`): the switch's thumb, in light only.
+
+A ring is drawn by `edge` or `hairline`, never by a lift. Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`, `overlay-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
-**The One Card Deep Rule.** A card never sits on a card. Inside one, a well or the hover wash sets a part apart (a command, the "Inside" band, the members' fold), and the only things lifted inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
+**The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
 
 ## Shapes
 
-Soft corners in steps: the sheet's left corners at 24px; cards, the header, the footer and the copy popover at 18px; start tiles, the status strip and the toast at 14px; wells, text fields, notices, call-site cards and the page map at 12px; the popover's fields at 10px; option chips and the page outline at 8px; a checkbox and a key at 5px; the size tag and the map's blocks at 4px; the 3px edge in its hue that marks an open row of "On this page" at 2px on its outer side. Every button, tag, status chip and tool is a full pill, and so are a row's usage bar and a call site's dots.
+Two rules set every corner, from one scale:
+- **Concentric corners.** What touches the window's corners takes the window's radius less its 8px padding: 22 − 8 = 14. What is nested in a corner takes its parent's radius less the padding between them: the 20px logo tile, 8 inside a header tile, gets 14 − 8 = 6; a start tile's thumbnail, 4 in, gets 14 − 4 = 10; a popover's r10 buttons, 12 in, sit in its 22.
+- **A control's corner follows its height:** h20 is `sm`, h28 `md`, h36 `lg`. Round things are `full`, and a round control inside a rounded one is the one exception to concentric, as circles always are.
 
-Three shapes carry meaning and appear nowhere else:
-- **The delta**: a triangle, 22 × 20px, card-filled with a 1.25px lilac stroke and its number at the base. Dashed and empty, it is a State prop held on one Instance, which the Proposal shows as a state, not a numbered change. It stays in the panel and the Proposal; the page carries no numbers.
-- **The switch**: a 42 × 22px pill on a 1.5px `switch-off` edge, whose thumb is the filled half it sits in, rounded on its outer side, with a 16px hole through its middle where the card shows.
-- **The collapsed pill**: a 44 × 32px stadium in `band` with Loupe's L, rigid. Docked, it parks clean, 6px off its side; only while it glues to a side does a liquid neck join it to the window's edge.
+`RADIUS` (`--radius-<step>`):
+- `2xs` 2: the open row's edge bar, the usage bar, square swatches.
+- `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
+- `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
+- `md` 8: h28 parts: option chips, Widen, Held open, Copy, Keep and Discard, the well's copy button, the Hide-marks tile; and the page's outline.
+- `lg` 10: h36 parts: text fields, the Proposal box, the command well, every button with words, a start tile's thumbnail well.
+- `xl` 12: parts nested in a card: the pointed list row, call-site cards.
+- `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
+- `3xl` 22: the window, all round; the popovers; the peek's glass and stage.
+- `full` 999: round things only: the icon-only copy button, Undo, the peek hint, the split copy pill and its chevron, the switch's track and thumb, every dot, the launcher pill.
 
-On the page, a solid outline is the one Instance in hand and a dashed coral one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
+`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, Widen, Held open, small buttons, the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, buttons with words, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
+
+The older radii (`edge`, `swatch`, `page-tag`, `checkbox`, `chip`, `ring`, `field`, `well`, `tile`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
+
+On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
 
 ## Layers
 
 The toolbar is built in four layers (ADR 0003). Each imports only from the layers before it. The first two, with the surface they draw in, are `@loupe/ui` (`packages/ui`, ADR 0010), a private workspace package: Loupe's design system, iterated on apart from the toolbar and shipped inside `@danarocha/loupe`'s `dist/ui`, never published on its own. The third is `@loupe/patterns` (`packages/patterns`, ADR 0012), the Toolbar's product layer on that system, private and shipped the same way, in `dist/patterns`. The views stay in this package.
 
-1. **Tokens.** The system's are `packages/ui/src/tokens.ts` (`@loupe/ui/tokens`), one typed module: colour by role and theme, type, space, radius, shadow and motion. The Toolbar's own are `packages/patterns/src/tokens.ts` (`@loupe/patterns/tokens`, ADR 0011, 0012): the page's marks (their colours, their tags' shadows and the pick tag's type) and the map's hues, named values the patterns draw from that no other product would. Both are declared on the host as custom properties, in the `tokens` layer (`--ink`, `--space-sheet`, `--radius-chip`, `--font-option`, `--duration-settle`, …, then the Toolbar's `--map-hue-*` and `--page-*`, `--page-pick-font` among them, given to `stylesheet()` as `PATTERN_PROPERTIES`); the page's marks' colours, shadows and type once, for both panel themes, since they sit on the app. The tests read the modules, and `design-md.test.ts` holds this file's front matter to them.
+1. **Tokens.** The system's are `packages/ui/src/tokens.ts` (`@loupe/ui/tokens`), one typed module: colour by role and theme (from private ramps that never reach the host), type, space, radius, height, opacity, shadow and motion. The Toolbar's own are `packages/patterns/src/tokens.ts` (`@loupe/patterns/tokens`, ADR 0011, 0012): the page's marks (their colours, their tags' shadows and the pick tag's type) and the map's hues, named values the patterns draw from that no other product would. Both are declared on the host as custom properties, in the `tokens` layer (`--ink`, `--space-sheet`, `--radius-chip`, `--font-option`, `--duration-settle`, …, then the Toolbar's `--map-hue-*` and `--page-*`, `--page-pick-font` among them, given to `stylesheet()` as `PATTERN_PROPERTIES`); the page's marks' colours, shadows and type once, for both panel themes, since they sit on the app. The tests read the modules, and `design-md.test.ts` holds this file's front matter to them.
 2. **Primitives.** `packages/ui/src/<primitive>/` (`@loupe/ui`), one folder each: the component, its `.css`, its tests and a `.md` of its states, ARIA and keys. A primitive knows no domain word (Instance, Override, Scope, Proposal). It is built on UI SDK (`@ui-sdk/react`, pinned) for keyboard, focus, selection and the ARIA that goes with them, behind Loupe's own interface: a parent with child parts for a group (ChipGroup and Chip, Fold and its trigger and panel, Popover and its panel, Card and its head, Row and its line, name, value and action), plain props for a single control (Button, Toggle, Switch, Field) or mark (Tag, Dot, Delta, Kbd). So far: ChipGroup, Fold, Button, Toggle, Switch, Field and Popover, the marks Tag, Dot, Delta and Kbd, which UI SDK has no part for and need none, the Announcer, which has none under it either: UI SDK’s announcer writes into the host’s document (ADR 0008), the surfaces Card (`plain`, `list` and `divided`) and Row (`inset`, `ruled`, `pair` and `item`, with a 20px glyph column), which need none, and Icon, the Toolbar's icons, so that a pattern can draw them.
 3. **Patterns.** `packages/patterns/src/<pattern>/` (`@loupe/patterns`), one folder each, as a primitive has: primitives composed, taking their own contract's types. The contract is `packages/patterns/src/view.ts` (ADR 0012), which the package's main entry exports: every View, Words and Item type a pattern can be given, in one place, importing nothing; it declares its own `Scope`, `ScopeTarget`, `SelectMode`, `FlagValue` and `OptionValue`. `panelView()` is the adapter: `panel-view/types.ts` keeps its input and what no pattern draws, and imports the rest from the contract, so a runtime type that stops fitting fails to compile at `panelView()`, never in a pattern. A pattern draws the data and the words `panelView()` decided (`InspectorWords` for the Inspector's) and builds none; it makes no write: its callbacks do, in the view. So far the Inspector's (Identity, ScopeSection, PropRow, the Legend, InspectOnly, NoGroup and the InstanceNote, words in `InspectorWords`; Identity draws one `IdentityView`, the Inspector's or a gone Instance's), the list's (StartCard, HeldForReview, ChangeList, OnThisPage, PageMap, GroupRow, SiteCard and AppearsOnInteraction, words in `ListWords`), the Notice and its CommandLine (words in `CommandWords`), FlagsCard and FlagRow (`FlagsCardView`, from the flags store), the panel's chrome (PanelHeader and its StatusStrip, words in `HeaderWords`; PanelFooter, in `FooterWords`; and Copy Proposal's CopySplit, DetailsForm, NotCopied and CopyToast, in `CopyWords`), the shell around it (LauncherPill, the collapsed pill and its Goo, in `LauncherWords`; and the Sheet, in `SheetWords`), the page's marks (PageOutline, ChangeOutline and PickTag, in `OutlineWords`), and the Marks they share (a change's delta, the status chip, a tag in `panelView()`'s words, a name that breaks between its words, a held record's values, a title that leads with a dot, a card head's count, a component's hue, and `hovering()`, which outlines what a row names). The page map draws boxes the view measured: a pattern never reads the page. A pattern's copy and its writes are the view's: CommandLine's Copy calls the view's `onCopy`, the flags card's previews ask the store through the view, and Copy Proposal's state machine (the copy, its timers, which half opened the popover, focus going back, what is announced) is the view's, which draws through those parts. So is everything that moves the shell: the pill's pointer, drag, docking maths and settle timer (`launcher.tsx`, `launcher-place.ts`), the column and the drawer's wait for its own `transitionend` (`dock.ts`, `index.tsx`), and the page's boxes, measured and placed (`highlight.tsx`). The patterns draw from attributes (`data-dragging`, `data-settling`, `data-leaving`, `data-closing`, `data-quiet`), and their CSS times each move. The pill is an entry of its own, `@loupe/patterns/launcher`, and `STYLESHEET` another, `@loupe/patterns/stylesheet`, so the collapsed Toolbar loads no other pattern.
 4. **Views.** The panel, the list, the Inspector. They render only what `panelView()` decides, words included. What they share lives in the Toolbar's store (`toolbar-store.ts`, one per Toolbar, on `useSyncExternalStore`): the selection and its tool, Hide marks, the Instances a row names and the component a row or the map points at. A view reads the slice it draws with `useToolbar(selector)` and passes it to its patterns as props, with the store's writes, whose identities never change, as their callbacks: so a row's hover renders the outlines and the two rows whose light changes, not the list. The shell's open and close, the peek, the pill's drag and the page's boxes stay in the components that own them. `compiled.test.ts` fails when React Compiler skips the views whose memoising this depends on (`ToolbarBody`, `ToolbarOpen`, `Panel` and its parts, `Highlight`). Each call of `panelView()` is given the view the last one returned and hands back that view's own objects wherever nothing in them changed (`panel-view/share.ts`), so a scope switch or a change elsewhere on the page re-renders only the rows whose data changed (`scope-render.test.tsx`).

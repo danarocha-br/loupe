@@ -1,6 +1,6 @@
 // The design system's tokens: every value its primitives draw from, by role (ADR 0003,
-// 0010, 0011). Colour and shadow come per theme, light and dark; type, space, radius and
-// motion are one scale each. The surface's ground declares them on the host as custom
+// 0010, 0011). Colour and shadow come per theme, light and dark, the colours from private
+// ramps; type, space, radius, height, opacity and motion are one scale each. The surface's ground declares them on the host as custom
 // properties (`hostDeclarations`, surface/ground.ts). Their contrast, names and hues are
 // held beside them (tokens.test.ts), and Loupe's type tests read them here. A product's own named values (Loupe's page marks and map hues) are the
 // product's: it declares them through `stylesheet(patterns, properties)`. Loupe's DESIGN.md
@@ -8,6 +8,36 @@
 // this module and Loupe's own.
 
 export type Theme = "light" | "dark";
+
+/**
+ * The ramps: every colour a role takes, as private steps named by hue and step, where a
+ * step's number is its OKLCH lightness in percent (`grey[52]` is L 0.52). Roles point at
+ * them and only roles reach the host, so no component can write a ramp step. Exported for
+ * the token tests alone (hue separation, and that no step is declared on the host).
+ * `stone` is light's warm surfaces and lines, `pine` light's ink fill; both are neutrals,
+ * under 0.02 of chroma. The hued families sit at least 15° of OKLCH hue apart: one hue,
+ * one meaning.
+ */
+export const RAMPS = {
+  grey: {
+    100: "#FFFFFF", 96: "#F2F2F2", 84: "#C8C8C8", 74: "#A8A8A8", 69: "#989898", 62: "#878787", 57: "#7A7A7A",
+    52: "#686868", 49: "#5E5E5E", 41: "#4A4A4A", 37: "#3F3F3F", 35: "#3A3A3A", 32: "#333333", 31: "#303030",
+    29: "#2B2B2B", 27: "#262626", 26: "#232323", 24: "#202020", 23: "#1C1C1C", 20: "#161616", 19: "#141414",
+    14: "#0A0A0A",
+  },
+  stone: { 98: "#F7F7F5", 96: "#F3F3F0", 94: "#ECECE9", 92: "#E6E5E1", 81: "#C4C2BD", 61: "#88837C" },
+  pine: { 73: "#A3AAA7", 24: "#1B2220" },
+  blue: { 78: "#6CC5EE", 62: "#2A8BD0", 57: "#1F7AC7", 53: "#1F6FB5" },
+  amber: { 77: "#E7A660", 59: "#B26B12", 49: "#8A5300" },
+  red: { 64: "#E5534B", 56: "#C9372C" },
+  teal: { 86: "#46EDD5", 59: "#27917E", 53: "#0E7C6B" },
+} as const;
+
+const { grey, stone, pine, blue, amber, red, teal } = RAMPS;
+
+/** A ramp step at an alpha, as `#RRGGBBAA`: `alpha(pine[24], 0.08)` is `#1B222014`. */
+const alpha = (step: string, opacity: number) =>
+  `${step}${Math.round(opacity * 255).toString(16).padStart(2, "0").toUpperCase()}`;
 
 /** Colour by role, light. Each key is its custom property's name: `ink` is `--ink`. */
 const LIGHT_COLOR = {
@@ -17,7 +47,6 @@ const LIGHT_COLOR = {
   "sunk-hover": "#ECECE9",
   hover: "#F7F7F5",
   ink: "#0A0A0A",
-  "on-ink": "#FFFFFF",
   muted: "#5E5E5E",
   faint: "#6E6E6E",
   "icon-faint": "#8A8A8A",
@@ -79,6 +108,47 @@ const LIGHT_COLOR = {
   "popover-edge": "rgba(27, 34, 32, 0.08)",
   "text-select": "rgba(1, 72, 134, 0.12)",
   "band-hover": "#2E3835",
+  // The redesign's roles, beside the old ones until their consumers move (the panel's redesign, slice 1.1).
+  tile: grey[100],
+  raised: grey[100],
+  nest: stone[98],
+  field: grey[100],
+  mixed: stone[92],
+  "mixed-edge": alpha(pine[24], 0.16),
+  track: stone[92],
+  sketch: stone[92],
+  thumb: grey[100],
+  unlit: stone[92],
+  "ink-soft": grey[37],
+  icon: grey[41],
+  tool: grey[49],
+  default: grey[57],
+  stroke: stone[61],
+  grid: alpha(pine[24], 0.16),
+  "select-text": blue[53],
+  "select-wash": alpha(blue[78], 0.1),
+  "select-edge": alpha(blue[78], 0.45),
+  focus: blue[57],
+  "focus-wash": alpha(blue[57], 0.15),
+  chosen: pine[24],
+  "on-chosen": grey[100],
+  "on-chosen-muted": pine[73],
+  inverse: pine[24],
+  "on-inverse": grey[100],
+  "on-inverse-muted": pine[73],
+  logo: pine[24],
+  "on-logo": grey[100],
+  changed: amber[59],
+  "changed-text": amber[49],
+  "changed-wash": alpha(amber[77], 0.06),
+  "changed-wash-strong": alpha(amber[77], 0.16),
+  error: red[56],
+  "error-wash": alpha(red[64], 0.08),
+  ok: teal[59],
+  "on-ok": grey[96],
+  "ok-text": teal[53],
+  "ok-wash": alpha(teal[86], 0.12),
+  idle: grey[57],
 } as const;
 
 export type ColorRole = keyof typeof LIGHT_COLOR;
@@ -93,7 +163,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "sunk-hover": "#2E3432",
     hover: "#1F2423",
     ink: "#ECEDEA",
-    "on-ink": "#0E1110",
     muted: "#A4AAA7",
     faint: "#8B918E",
     "icon-faint": "#7F8683",
@@ -155,6 +224,48 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "popover-edge": "rgba(255, 255, 255, 0.1)",
     "text-select": "rgba(141, 194, 245, 0.24)",
     "band-hover": "#35403C",
+    tile: grey[27],
+    raised: grey[29],
+    nest: grey[24],
+    field: grey[20],
+    mixed: grey[35],
+    "mixed-edge": alpha(grey[100], 0.14),
+    track: grey[32],
+    sketch: grey[32],
+    thumb: grey[23],
+    unlit: grey[32],
+    "ink-soft": grey[84],
+    icon: grey[84],
+    tool: grey[84],
+    default: grey[57],
+    stroke: grey[57],
+    grid: alpha(grey[100], 0.12),
+    "select-text": blue[78],
+    "select-wash": alpha(blue[78], 0.1),
+    "select-edge": alpha(blue[78], 0.45),
+    focus: blue[62],
+    /** No glow in dark, as the boards draw it. */
+    "focus-wash": "transparent",
+    chosen: grey[96],
+    "on-chosen": grey[19],
+    "on-chosen-muted": grey[49],
+    inverse: grey[96],
+    "on-inverse": grey[19],
+    "on-inverse-muted": grey[49],
+    logo: grey[96],
+    "on-logo": grey[19],
+    changed: amber[77],
+    "changed-text": amber[77],
+    "changed-wash": alpha(amber[77], 0.06),
+    "changed-wash-strong": alpha(amber[77], 0.16),
+    error: red[64],
+    "error-wash": alpha(red[64], 0.08),
+    /** No green in dark: the inverted toast's badge is near-black. */
+    ok: grey[19],
+    "on-ok": grey[96],
+    "ok-text": teal[86],
+    "ok-wash": alpha(teal[86], 0.12),
+    idle: grey[74],
   },
 };
 
@@ -203,7 +314,6 @@ export const RETIRING = {
   "copied-badge": "ok",
   "popover-edge": "edge",
   "text-select": "select-wash",
-  "on-ink": null,
   "shown-edge": null,
   "accent-wash": null,
   "revision-line": null,
@@ -232,6 +342,18 @@ const LIGHT_SHADOW = {
   "overlay-shadow": "0 12px 36px rgba(27, 34, 32, 0.22), 0 2px 6px rgba(27, 34, 32, 0.1)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
   "launcher-edge": "none",
+  // The redesign's lifts, beside the old ones until their consumers move. A ring is drawn by
+  // `edge` or `hairline`, never by a lift; keys, hovers and the armed tile take none.
+  /** A card, a call-site card, a start tile and the hint: in light only, since dark separates parts by fill. */
+  "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
+  /** A popover, standing on the footer. */
+  "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
+  /** What floats over the page: the sheet and the pill. */
+  "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,
+  /** The inverted bars: the toast and the undo bar. */
+  "lift-bar": `0 8px 24px ${alpha(pine[24], 0.28)}`,
+  /** The switch's thumb. */
+  "lift-thumb": `0 1px 2px ${alpha(pine[24], 0.25)}`,
 } as const;
 
 export type ShadowRole = keyof typeof LIGHT_SHADOW;
@@ -249,6 +371,12 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
     "overlay-shadow": "0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
     "launcher-edge": "drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35))",
+    "lift-card": "none",
+    /** Always downward, a ring inside and one deep drop. */
+    "lift-popover": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 16px 40px #0000008C`,
+    "lift-window": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 24px 60px #00000073`,
+    "lift-bar": "none",
+    "lift-thumb": "none",
   },
 };
 
@@ -383,6 +511,47 @@ export const RADIUS = {
   sheet: 24,
   /** Every button, tag, status chip and tool. */
   pill: 999,
+  // The redesign's steps, beside the old names until their consumers move. A control's
+  // corner follows its height; what touches a corner takes its parent's radius less the
+  // padding between them.
+  /** The open row's edge bar, the usage bar, square swatches. */
+  "2xs": 2,
+  /** The checkbox, the map's lit blocks, thumbnail blocks, the size tag on the page. */
+  xs: 4,
+  /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
+  sm: 6,
+  /** h28 parts: option chips, Widen, small buttons; the page's outline. */
+  md: 8,
+  /** h36 parts: text fields, wells, buttons with words. */
+  lg: 10,
+  /** Parts nested in a card: the pointed list row, call-site cards. */
+  xl: 12,
+  /** Everything in the window's corners: cards, header tiles, the footer, the bars, start tiles. */
+  "2xl": 14,
+  /** The window, the popovers, the peek's glass. */
+  "3xl": 22,
+  /** Round things only: dots, the switch, round buttons, the launcher pill. */
+  full: 999,
+} as const;
+
+/** Control heights in px: a control's corner follows its height (`sm` → `RADIUS.sm`, and so on). */
+export const HEIGHT = {
+  /** Tags, status chips, keys, the logo tile, the change badge. */
+  sm: 20,
+  /** Option chips, Widen, Held open, small buttons, the split's chevron. */
+  md: 28,
+  /** Header tiles, text fields, the command well, buttons with words, Undo. */
+  lg: 36,
+  /** The footer, the toast, the undo bar. */
+  xl: 48,
+} as const;
+
+/** Opacities, by why a thing is faded. */
+export const OPACITY = {
+  /** A hidden component's swatch: decoration, never text. */
+  hidden: 0.6,
+  /** The list under the Reset all confirm, only while it is `inert`: faded text fails contrast otherwise. */
+  inert: 0.4,
 } as const;
 
 /** Durations in ms, by what moves. */
@@ -456,7 +625,7 @@ export const TYPE_PROPERTIES: Record<string, string> = {
 /**
  * The host's custom properties for one theme: its colours and shadows. The light block
  * also carries what doesn't change with the theme (`--space-*`, `--radius-*`,
- * `--duration-*`, `--ease-*`, `--font-*`, `--tracking-*`): the dark block only overrides
+ * `--height-*`, `--opacity-*`, `--duration-*`, `--ease-*`, `--font-*`, `--tracking-*`): the dark block only overrides
  * the themed ones. A consumer's own properties follow the light block's (surface/ground.ts).
  */
 export function hostDeclarations(theme: Theme): string {
@@ -465,6 +634,8 @@ export function hostDeclarations(theme: Theme): string {
   const scales = declare({
     ...prefixed("space", SPACE, "px"),
     ...prefixed("radius", RADIUS, "px"),
+    ...prefixed("height", HEIGHT, "px"),
+    ...prefixed("opacity", OPACITY),
     ...prefixed("duration", DURATION, "ms"),
     ...prefixed("ease", EASE),
     ...TYPE_PROPERTIES,
