@@ -138,6 +138,9 @@ describe("loading meta/ for an Instance with no Adapter", () => {
     // Every row shares the reason, so the fold says it once rather than on each row.
     expect(within(shadow() as unknown as HTMLElement).getAllByText("UNVERIFIED")).toHaveLength(1);
     expect(shadow().querySelector("[data-prop=children]")?.textContent).not.toContain("UNVERIFIED");
+    // Said once in words, what it means after it, and on no row's tooltip.
+    expect(shadow().querySelector("[data-inspect-fold-why]")?.textContent).toBe("UNVERIFIED Its options couldn’t be confirmed from the code.");
+    expect(shadow().querySelector("[data-prop=children] [data-row-name]")?.getAttribute("title")).toBe("children");
     expect(warn.mock.calls).toEqual([["[loupe] Couldn't read meta/ for Card: Error: restarting"]]);
     warn.mockRestore();
   });

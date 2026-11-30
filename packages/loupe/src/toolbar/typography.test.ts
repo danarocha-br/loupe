@@ -14,7 +14,7 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
 
   it("keeps mono for evidence and tabular figures for counted numbers", () => {
     const mono = steps.filter(([, style]) => style.family === "mono").map(([role]) => role);
-    expect(mono.sort()).toEqual(["annotation", "chip", "count", "key", "mono", "monoSmall", "proposalText", "tagMono"]);
+    expect(mono.sort()).toEqual(["annotation", "chip", "count", "key", "mono", "monoSmall", "proposalText"]);
     const tabular = steps.filter(([, style]) => "tabular" in style && style.tabular).map(([role]) => role);
     expect(tabular.sort()).toEqual(["count", "delta", "figure", "meta"]);
   });
@@ -44,7 +44,6 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
       expect(CSS, role).toContain(`--${name}: ${(style as { tracking: string }).tracking};`);
     }
     // The primitives read it: a literal `letter-spacing: 0.02em` in their CSS would drift from the token.
-    expect(CSS).toContain("letter-spacing: var(--tracking-tag-mono)");
     expect(CSS).toContain("letter-spacing: var(--tracking-annotation)");
   });
 

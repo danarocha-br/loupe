@@ -448,9 +448,7 @@ export const TYPE = {
   count: { family: "mono", weight: 600, size: 13, lineHeight: 18, tabular: true },
   /** A key on the keyboard: Esc, Alt. */
   key: { family: "mono", weight: 500, size: 11, lineHeight: 14 },
-  /** A tag that quotes why, in mono: "set by the library". */
-  tagMono: { family: "mono", weight: 400, size: 10, lineHeight: 16, tracking: "0.02em" },
-  /** The status chip, the held chip, the "picked" tag: 10px mono at 500, not recased. */
+  /** The status chip and the held chip: 10px mono at 500, not recased. */
   chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
   /** The page after the wordmark, the "app" tag on a chip. */
   annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },

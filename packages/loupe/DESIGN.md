@@ -332,12 +332,6 @@ typography:
     fontSize: "11px"
     fontWeight: 500
     lineHeight: "14px"
-  tag-mono:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "10px"
-    fontWeight: 400
-    lineHeight: "16px"
-    letterSpacing: "0.02em"
   chip:
     fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
@@ -759,7 +753,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - **Label** (500, 11px/14px) and **Meta** (400, 11px/14px, tabular, faint): field labels, the "Inside" label, and the counts beside card titles. **Tag** (400, 11px/16px): a tag's words.
 - **Delta** (700, 9px/1, tabular): the number inside a delta. The 9px step is the delta's alone.
 - **Mono** (400, 12px) and **Mono Small** (400, 11px): call sites, change lines, the change list, values in Inspect only, a row's counts at a scope (`"outline" 1 · "ghost" 3`), never recased since they quote values. A component's count in the list is **Count** (600, 13px/18px mono, tabular).
-- **Annotation** (400, 10px/14px, 0.04em, uppercase mono): the page after the wordmark ("/ Billing") and beside the component's name, and the "app" tag on a chip (500). The status chip, the held chip, the "picked" tag and a chip's count are 10px mono 500, not recased (**Chip**, 500 10px/14px). A reason tag is **Tag Mono** (400, 10px/16px, 0.02em). A key in running text is **Key** (500, 11px/14px mono). The Proposal's text in a refused copy is 10px/15px mono.
+- **Annotation** (400, 10px/14px, 0.04em, uppercase mono): the page after the wordmark ("/ Billing") and beside the component's name, and the "app" tag on a chip (500). The status chip, the held chip and a chip's count are 10px mono 500, not recased (**Chip**, 500 10px/14px). A prop's reason and "picked" are **Mono Small** (400, 11px/16px), faint, as words, not tags. A key in running text is **Key** (500, 11px/14px mono). The Proposal's text in a refused copy is 10px/15px mono.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
@@ -888,12 +882,12 @@ Once the Instance is gone it keeps its component and call site, under a "Not on 
 ### Scope (Select multiple)
 A section of the Inspector card under the identity: a layers icon and the scope's name ("All in MemberRowMenu"), and at the right a meter, one 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Under it, "Reaches **4 of 4** · 3 more on this page" in faint with the count in ink. Then on one line: Widen (or Narrow), Reset this scope only while the scope holds a change, and at the right "4 Instances" with a chevron that opens them.
 
-Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance with a 16px checkbox (1.5px `stroke`, coral when ticked), its visible name, and the picked one at 500 with a "picked" tag. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
+Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance with a 16px checkbox (1.5px `stroke`, coral when ticked), its visible name, and the picked one at 500, followed by "picked" in faint mono. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
 - **Glyph:** an 18px icon in ink, in the row's 20px glyph column, for what the prop does: a size, a variant (tone, intent, colour, theme, kind), an off state (disabled, hidden, read-only), focus, label text, a state, or anything else.
-- **Head:** the delta (when overridden; an empty dashed one for a held State prop), the prop's name as written in code, in the title style, with its label in the tooltip (`children`, "Text"), a "State prop" tag, then on the right its value (11px mono, muted) when no control shows it, its counts at a scope, a reason tag, and Reset.
+- **Head:** the delta (when overridden; an empty dashed one for a held State prop), the prop's name as written in code, in the title style, with its label in the tooltip (`children`, "Text"), a "State prop" tag, then on the right its value (11px mono, muted) when no control shows it, its counts at a scope, its reason in faint mono (what the reason means is the line under the row, or else the name's tooltip), and Reset.
 - **Change line:** 2px under the head, `"ghost" → "outline"` in 11px mono, the arrow faint, the new value in ink at 600, then "· from All on page" only when the value comes from a wider scope than the one in view.
 - **Chips:** 13px under the head, the options wrap in a row 6px apart, each a 26px `sunk` chip with an 8px corner and a hairline ring, 12px muted. Three marks, so a designer never has to guess: the chip that shows now is salmon with its ring, at 500; the app's own value, once overridden, gets a 1px `stroke` ring, ink text and an "APP" tag; the design system's default, when the metadata knows it, a 4px faint dot after its label. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now, App's value (only while an Override is in view at This instance), Default.

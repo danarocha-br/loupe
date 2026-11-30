@@ -18,7 +18,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 ## Interface
 
 - `members`: its `name` and `nameTitle`, `reach` (its `lead`, `countText`, `moreText`, and `included` of `page` for the meter), `widen` (where the selection can move: `{ scope, text, title }`), `reset`, `instancesText`, `members`, `sites` (at the page), `server` and `outUnmounted`.
-- `selected`: the Instance in hand, read at 500 and tagged "picked". `words`: `untick`, `picked`, `resetScope`, `serverRendered`, `leftOutUnmounted`. `nameLang`: the app's language, for the names it wrote.
+- `selected`: the Instance in hand, read at 500 and followed by "picked", a faint mono word (Marks' `Meta` `mono`). `words`: `untick`, `picked`, `resetScope`, `serverRendered`, `leftOutUnmounted`. `nameLang`: the app's language, for the names it wrote.
 - `onScope(scope)`, `onReset(target)`, `onToggle(action, ids)`, `onHover(ids)`.
 - `ScopeMoveButton` (`move`, `onScope`): Widen or Narrow, also drawn by the view where Select multiple can't group an Instance.
 

@@ -10,7 +10,7 @@ The view keys it by the Instance, so another selection starts folded or open afr
 
 ## Interface
 
-- `inspect`: `panelView()`'s `InspectOnlyView`: `title` ("Inspect only · 6"), `names` (said after the title while folded, its " · " included), `meta` ("Overrides off"), `open` (how it first draws), `shared` (`{ reason, title }`, the one reason every prop shares), `rows`, `empty` ("None"), `injected` (`{ summary, rows }`, the library's props).
+- `inspect`: `panelView()`'s `InspectOnlyView`: `title` ("Inspect only · 6"), `names` (said after the title while folded, its " · " included), `meta` ("Overrides off"), `open` (how it first draws), `shared` (`{ reason, title }`, the one reason every prop shares and what it means), `rows`, `empty` ("None"), `injected` (`{ summary, rows }`, the library's props).
 - `row(item)`: a prop's row, the view's, so its writes stay the view's: a PropRow `pair`.
 
 ## States
@@ -20,14 +20,14 @@ The view keys it by the Instance, so another selection starts folded or open afr
 | `data-inspect-fold` | The fold, clipped to the card. |
 | Its trigger | A row 44px at least, padded 12px by 14px: the eye in the 20px glyph column, the title, Marks' `Meta`, the chevron (muted); the hover wash under the pointer; its focus ring 2px inside. |
 | `data-inspect-fold-title`, `data-inspect-fold-names` | The title in `--font-title`, on one line, ellipsed; the names after it in 12px, muted. |
-| `data-inspect-fold-why` | The shared reason: its Tag `reason`, then what it means, 12px muted, 42px in. |
+| `data-inspect-fold-why` | The shared reason in Marks' `Meta` `mono`, then what it means, 12px muted, 42px in. |
 | `data-inspect-fold-rows` | The rows, 42px in. `data-inspect-fold-empty`: "None", muted. |
 | `data-inspect-fold-injected` | The library's props, a Fold of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
 
 ## ARIA and keys
 
 - The row is Fold's trigger, a button with `aria-expanded`; its eye is hidden. The library's fold is a second.
-- The shared reason's tag carries what it means in its tooltip, and says it after it too.
+- The shared reason and what it means are words, read in order: no tooltip holds them. Its rows' tooltips then keep only their labels.
 - Tab reaches the row, the rows' controls, then the library's fold. Enter or Space opens and closes.
 
 ## Tests

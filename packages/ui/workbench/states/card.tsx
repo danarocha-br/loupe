@@ -33,7 +33,6 @@ export function CardStates() {
           <Row glyph={<HalfCircleIcon size={18} />}>
             <RowLine>
               <RowName code="accessibilityLabelWhenCollapsed">A much longer label that wraps between its words</RowName>
-              <Tag look="reason">set by the library</Tag>
               <RowValue>"ghost"</RowValue>
             </RowLine>
           </Row>

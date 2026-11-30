@@ -37,18 +37,29 @@ function glyphOf(row: PropRow): PropGlyph {
   return "other";
 }
 
+/**
+ * A row's tooltip: its label, and then what its reason means, unless a line under the row
+ * or under Inspect only says it (`meaning` null). A label that only repeats the name goes.
+ */
+export function rowTitle(row: Pick<PropItem, "name" | "label">, meaning: string | null): string {
+  if (meaning === null) return row.label;
+  return row.label === row.name ? meaning : `${row.label}\n${meaning}`;
+}
+
 /** What every row says the same way at any scope. */
 function common(row: PropRow, overridden: boolean) {
+  const explanation = row.name === "children" && row.reason ? (EXPLAIN[row.reason] ?? null) : null;
+  const meaning = row.reason && explanation === null ? (REASON_TITLES[row.reason] ?? null) : null;
   return {
     name: row.name,
     glyph: glyphOf(row),
     label: row.label,
+    title: rowTitle(row, meaning),
     dot: row.editable ? (overridden ? "on" : "off") : null,
     overridden,
     state: row.state === true,
     reason: row.reason ?? null,
-    reasonTitle: row.reason ? (REASON_TITLES[row.reason] ?? null) : null,
-    explanation: row.name === "children" && row.reason ? (EXPLAIN[row.reason] ?? null) : null,
+    explanation,
   } satisfies Partial<PropItem>;
 }
 

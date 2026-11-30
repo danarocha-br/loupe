@@ -1,6 +1,6 @@
 # Marks
 
-The small marks the Inspector's patterns and the list share: a change's delta, an Instance's row of them, a held State prop's empty delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title, and a component's hue. Primitives composed (Delta, Dot, Tag, the check icon); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
+The small marks the Inspector's patterns and the list share: a change's delta, an Instance's row of them, a held State prop's empty delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Delta, Dot, Tag, the check icon); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
 
 ```tsx
 <Keys keys={body.keys} words={inspectorWords} />
@@ -10,6 +10,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 <HeldValues values={item.values} />
 <DotTitle tone="amber">{notice.title}</DotTitle>
 <Meta>{body.summary}</Meta>
+<Meta mono>{item.reason}</Meta>
 <li data-hue={group.hue}>…</li>
 <button {...hovering(onHover, change.reached)}>…</button>
 ```
@@ -22,7 +23,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
 - `DotTitle`: `tone` (a Dot tone: `alert`, `amber`, `ring`…) and its words, which may be a heading.
-- `Meta`: its words, the count at the right of a card's head.
+- `Meta`: its words, the count at the right of a card's head. `mono`: a word that says why or which, in small mono: a prop's reason ("FUNCTION", "set by the library"), the member that is "picked". Plain text, never a tag, so nothing it says hides in a tooltip.
 - `hovering(onHover, ids)`: `onMouseOver` and `onFocus` call `onHover(ids)`; `onMouseLeave` and `onBlur` call it with none. `onMouseOver`, not `onMouseEnter`: React drops an enter that comes straight from an App Router page.
 - `[data-hue]`: no component. `data-hue="0"` to `"6"` sets `--hue` to that map hue (`--map-hue-0` …), for a component's row, its call sites' dots and its blocks on the page map.
 
@@ -34,7 +35,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 | `data-status` | A 16px pill in 10px mono at 500 (`--font-chip`): `sunk` and muted; `supported` green; `not-generated` amber; `plain` for a status with no kind. A transparent outline forced colours draw. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
 | `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
-| `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. |
+| `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
 | `data-hue` | `--hue`, one of the seven map hues, for what is drawn in it. |
 
 Held values are a list, its items read in order. A numbered delta is an `img` named for what it numbers ("Change 2"), never a bare number; an empty one is hidden. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
