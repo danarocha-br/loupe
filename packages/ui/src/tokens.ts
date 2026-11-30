@@ -1,8 +1,8 @@
 // The design system's tokens: every value its primitives draw from, by role (ADR 0003,
 // 0010, 0011). Colour and shadow come per theme, light and dark; type, space, radius and
 // motion are one scale each. The surface's ground declares them on the host as custom
-// properties (`hostDeclarations`, surface/ground.ts), and Loupe's contrast and type tests
-// read them here. A product's own named values (Loupe's page marks and map hues) are the
+// properties (`hostDeclarations`, surface/ground.ts). Their contrast, names and hues are
+// held beside them (tokens.test.ts), and Loupe's type tests read them here. A product's own named values (Loupe's page marks and map hues) are the
 // product's: it declares them through `stylesheet(patterns, properties)`. Loupe's DESIGN.md
 // front matter is written by hand and its design-md.test.ts fails when it disagrees with
 // this module and Loupe's own.
@@ -157,6 +157,68 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "band-hover": "#35403C",
   },
 };
+
+/**
+ * The colour roles leaving while the panel's redesign lands, each mapped to the role its
+ * consumers move onto, or `null` for one only dropped. `accent` splits: its focus uses
+ * move to `focus`, the rest to `select`. Every rule test exempts a name here and holds the
+ * others to the rule (`tokens.test.ts`), and DESIGN.md's "Retiring" list is this list
+ * (`design-md.test.ts`). A name leaves `COLOR` and this list in the same change; once the
+ * last one leaves, so does `RETIRING`.
+ */
+export const RETIRING = {
+  "sunk-hover": "hover",
+  "line-faint": "faint",
+  "tree-ink": "icon",
+  "rule-strong": "stroke",
+  divider: "hairline",
+  band: "logo",
+  "on-band": "on-logo",
+  shown: "chosen",
+  "on-shown": "on-chosen",
+  accent: ["focus", "select"],
+  "accent-text": "faint",
+  link: "select-text",
+  "link-wash": "select-wash",
+  "link-edge": "select-edge",
+  "ok-bg": "ok-wash",
+  "ok-fg": "ok-text",
+  "switch-off": "stroke",
+  "switch-on": "chosen",
+  held: "idle",
+  alert: "error",
+  "warn-fg": "changed-text",
+  "warn-bg": "changed-wash-strong",
+  "warn-dot": "changed",
+  "warn-wash": "changed-wash",
+  "warn-muted": "muted",
+  "warn-edge": "error",
+  "focus-glow": "focus-wash",
+  "field-edge": "stroke",
+  "map-dot": "grid",
+  "on-check": "on-chosen",
+  toast: "inverse",
+  "on-toast": "on-inverse",
+  "toast-muted": "on-inverse-muted",
+  "copied-badge": "ok",
+  "popover-edge": "edge",
+  "text-select": "select-wash",
+  "on-ink": null,
+  "shown-edge": null,
+  "accent-wash": null,
+  "revision-line": null,
+  "revision-text": null,
+  "tools-wash": null,
+  "warn-rule": null,
+  "toast-edge": null,
+  "band-hover": null,
+  "copied-bg": null,
+  "copied-fg": null,
+  "copied-edge": null,
+  "copied-rule": null,
+} as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
+
+export type RetiringRole = keyof typeof RETIRING;
 
 /** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
 const LIGHT_SHADOW = {

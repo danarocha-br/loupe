@@ -1,22 +1,176 @@
-// What forced colours (Windows High Contrast) keep of the toolbar's focus (accessibility
-// review 2026-11-23). They drop box-shadows, so a field whose focus is a ring and a glow
-// would show none: each keeps a transparent outline on focus, which forced colours draw.
+// What forced colours (Windows High Contrast) keep of the toolbar, family by family (accessibility
+// review 2026-11-23). They drop backgrounds and box-shadows and redraw borders,
+// outlines, text, fill and stroke in system colours, so each family says what it draws in
+// them. A family's row moves with the primitive or pattern that draws it.
 
 import { describe, expect, it } from "vitest";
 import { STYLESHEET as CSS } from "./surface/index.js";
 
+interface Rule {
+  selector: string;
+  body: string;
+}
+
 /** Every rule as selector and body, at any depth of `@media` and `@layer`. */
-function rules(css: string): { selector: string; body: string }[] {
-  const found: { selector: string; body: string }[] = [];
+function rules(css: string): Rule[] {
+  const found: Rule[] = [];
   for (const match of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
     found.push({ selector: (match[1] as string).trim(), body: match[2] as string });
   }
   return found;
 }
 
-describe("focus under forced colours", () => {
-  const all = rules(CSS);
+const QUERY = "@media (forced-colors: active)";
 
+/** The stylesheet split in two: the rules inside its `@media (forced-colors: active)` blocks, and the CSS outside them. */
+function splitForced(css: string): { forced: Rule[]; outside: string } {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const forced: Rule[] = [];
+  let outside = "";
+  let from = 0;
+  for (let at = plain.indexOf(QUERY); at !== -1; at = plain.indexOf(QUERY, from)) {
+    // The block runs to the brace that closes the one after the query.
+    const open = plain.indexOf("{", at);
+    let depth = 0;
+    let end = open;
+    for (let i = open; i < plain.length; i++) {
+      if (plain[i] === "{") depth++;
+      if (plain[i] === "}" && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    forced.push(...rules(plain.slice(open + 1, end)));
+    outside += plain.slice(from, at);
+    from = end + 1;
+  }
+  return { forced, outside: outside + plain.slice(from) };
+}
+
+const all = rules(CSS);
+const { forced, outside } = splitForced(CSS);
+/** The rules that hold whether or not forced colours are on. */
+const always = rules(outside);
+
+/**
+ * What a family draws in forced colours: a selector (one of a rule's list is enough) and what
+ * its body holds. `forced` rules sit in a `@media (forced-colors: active)` block; `always`
+ * rules hold in every mode, a border or an outline that forced colours redraw.
+ */
+interface Draws {
+  selector: string;
+  body: RegExp;
+  in: "forced" | "always";
+}
+
+const FILL = /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/;
+
+/**
+ * The families, over today's rules. `chosen` … `idle and left-out rows` are the redesign's
+ * families; the rest are today's rules no family covers yet, and each joins one when the
+ * primitive or pattern that draws it moves.
+ */
+const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
+  chosen: {
+    what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it",
+    draws: [
+      { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
+      { selector: '[data-look="chips"] [data-chip][data-checked][data-dotted]::after', body: /background: HighlightText/, in: "forced" },
+      { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
+      { selector: '[data-scope-members] input[type="checkbox"]:checked', body: /forced-color-adjust: none;[^}]*background: Highlight/, in: "forced" },
+      { selector: '[data-scope-members] input[type="checkbox"]:checked::after', body: /border-color: HighlightText/, in: "forced" },
+      { selector: "[data-switch-thumb][data-checked]", body: /background: Highlight/, in: "forced" },
+    ],
+  },
+  focus: {
+    what: "every focus ring: an outline, Highlight where a part sets its own",
+    draws: [
+      { selector: ":focus-visible", body: /outline: 2px solid/, in: "always" },
+      { selector: '[data-look="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
+      { selector: "[data-field-control]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
+      { selector: "[data-launcher]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
+    ],
+  },
+  "stroke, on controls": {
+    what: "a chip's ring, a filled field's edge, the switch's track and its thumb off",
+    draws: [
+      { selector: '[data-look="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
+      { selector: '[data-look="filled"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
+      { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 1.5px ButtonText/, in: "forced" },
+      { selector: "[data-switch-thumb]", body: /forced-color-adjust: none;[^}]*background: ButtonText/, in: "forced" },
+      { selector: "[data-switch-thumb]::after", body: /background: Canvas/, in: "forced" },
+    ],
+  },
+  "stroke, on marks": {
+    what: "the empty reach dot, the dashed tag: CanvasText",
+    draws: [
+      { selector: '[data-dot="hollow"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-look="chips"] [data-chip][data-tagged]:not([data-checked])', body: /outline: 1px dashed CanvasText/, in: "forced" },
+    ],
+  },
+  "changed, error and ok marks": {
+    what: "changed, failure and number marks, dots and glyphs: CanvasText; the words carry the meaning",
+    draws: [
+      ...["alert", "amber", "lilac"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
+      { selector: '[data-look="chips"] [data-chip][data-dotted]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: "[data-legend-mark]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: "[data-scope-meter] i[data-in]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: "[data-delta]", body: /forced-color-adjust: none/, in: "forced" },
+      { selector: "[data-delta] path", body: /fill: Canvas;[^}]*stroke: CanvasText/, in: "forced" },
+      { selector: "[data-delta-n]", body: /color: CanvasText/, in: "forced" },
+    ],
+  },
+  "idle and left-out rows": {
+    what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
+    draws: [
+      { selector: '[data-dot="ring"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" },
+      { selector: '[data-ring="hover"]', body: /border-color: GrayText/, in: "forced" },
+    ],
+  },
+  "tags and keys": {
+    what: "a tag's pill and a key's box: an outline, drawn once the fill goes",
+    draws: [
+      { selector: "[data-tag-look]", body: /outline: 1px solid transparent/, in: "always" },
+      { selector: "[data-kbd]", body: /outline: 1px solid transparent/, in: "always" },
+    ],
+  },
+  buttons: {
+    what: "a soft or primary button: a ButtonText border, once the fill goes",
+    draws: ['[data-button][data-look="soft"]', '[data-button][data-look="primary"]'].map(
+      (selector): Draws => ({ selector, body: /border: 1px solid ButtonText/, in: "forced" }),
+    ),
+  },
+  surfaces: {
+    what: "the sheet, header, footer, popover and the page's tags: a transparent border forced colours draw",
+    draws: ["[data-sheet]", "[data-header]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
+      (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
+    ),
+  },
+  "the pick": {
+    what: "the picked Instance's outline on the page: no wash, the outline alone",
+    draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],
+  },
+  logo: {
+    what: "the collapsed pill: ButtonFace on ButtonText",
+    draws: [
+      { selector: "[data-launcher]", body: /forced-color-adjust: none;[^}]*color: ButtonFace/, in: "forced" },
+      { selector: "[data-launcher-goo] rect", body: /fill: ButtonText/, in: "forced" },
+    ],
+  },
+};
+
+/** A rule names `selector` when it is the rule's selector or one of its list. */
+const named = (rule: Rule, selector: string) => rule.selector.split(",").some((one) => one.trim() === selector);
+
+describe("the families under forced colours", () => {
+  it.each(Object.entries(FAMILIES))("draws %s as it should", (_, { what, draws }) => {
+    const missing = draws.filter(({ selector, body, in: where }) => !(where === "forced" ? forced : always).some((rule) => named(rule, selector) && body.test(rule.body)));
+    expect(missing.map(({ selector, body }) => `${selector} ${body}`), what).toEqual([]);
+  });
+});
+
+describe("focus under forced colours", () => {
   it("keeps an outline forced colours draw on every field that trades its outline for a ring", () => {
     // Every text field is Field's (ui/field): it drops the outline once, and each look draws its own ring.
     const fields = all.filter((rule) => /outline: none/.test(rule.body) && /(input|textarea|\.text|\[data-field-control\])\s*$/.test(rule.selector));
@@ -37,51 +191,11 @@ describe("focus under forced colours", () => {
   });
 });
 
-/** The rules inside the stylesheet's `@media (forced-colors: active)` blocks. */
-function forcedRules(css: string): { selector: string; body: string }[] {
-  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const found: { selector: string; body: string }[] = [];
-  for (let at = plain.indexOf("@media (forced-colors: active)"); at !== -1; at = plain.indexOf("@media (forced-colors: active)", at + 1)) {
-    // The block runs to the brace that closes the one after the query.
-    let depth = 0;
-    let end = plain.indexOf("{", at);
-    for (let i = end; i < plain.length; i++) {
-      if (plain[i] === "{") depth++;
-      if (plain[i] === "}" && --depth === 0) {
-        end = i;
-        break;
-      }
-    }
-    found.push(...rules(plain.slice(plain.indexOf("{", at) + 1, end)));
-  }
-  return found;
-}
-
-describe("marks under forced colours (Dot, Tag, Kbd, Delta)", () => {
-  // Forced colours drop backgrounds and box-shadows and redraw borders, outlines, text, fill and stroke in system colours.
-  const all = rules(CSS);
-  const forced = forcedRules(CSS);
+describe("marks under forced colours (Dot, Tag, Kbd)", () => {
   const of = (attribute: string) => all.filter((rule) => rule.selector.includes(attribute));
 
-  it("draws a filled dot in CanvasText, and a hollow or ringed one with a border they keep", () => {
-    for (const tone of ["alert", "amber", "lilac"]) {
-      const rule = forced.find((r) => r.selector.split(",").some((s) => s.trim() === `[data-dot="${tone}"]`));
-      expect(rule?.body, tone).toMatch(/forced-color-adjust: none;[^}]*background: CanvasText/);
-    }
-    for (const tone of ["hollow", "ring"]) expect(all.find((rule) => rule.selector === `[data-dot="${tone}"]`)?.body, tone).toMatch(/border: [\d.]+px solid/);
-    expect(of("[data-dot").filter((rule) => /box-shadow/.test(rule.body))).toEqual([]);
-  });
-
-  it("keeps a tag's pill and a key's box: an outline, which forced colours draw once the fill goes", () => {
-    for (const element of ["[data-tag-look]", "[data-kbd]"]) {
-      expect(all.find((rule) => rule.selector === element)?.body, element).toMatch(/outline: 1px solid transparent/);
-      expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
-    }
-  });
-
-  it("draws a delta's triangle and number in system colours", () => {
-    expect(forced.find((rule) => rule.selector === "[data-delta] path")?.body).toMatch(/fill: Canvas;[^}]*stroke: CanvasText/);
-    expect(forced.find((rule) => rule.selector === "[data-delta-n]")?.body).toMatch(/color: CanvasText/);
+  it("draws no mark with a box-shadow, which forced colours drop", () => {
+    for (const element of ["[data-dot", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
   });
 
   it("leaves none of the views' old dot, tag, key or delta classes behind", () => {

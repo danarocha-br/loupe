@@ -77,6 +77,7 @@ colors:
   sunk-dark: "#242928"
   sunk-hover-dark: "#2E3432"
   ink-dark: "#ECEDEA"
+  on-ink-dark: "#0E1110"
   muted-dark: "#A4AAA7"
   faint-dark: "#8B918E"
   icon-faint-dark: "#7F8683"
@@ -86,13 +87,22 @@ colors:
   rule-dark: "#2C3230"
   rule-strong-dark: "#4A514E"
   field-edge-dark: "#646C69"
+  edge-dark: "rgba(255, 255, 255, 0.06)"
+  hairline-dark: "rgba(255, 255, 255, 0.07)"
+  divider-dark: "rgba(255, 255, 255, 0.12)"
   tools-wash-dark: "#242928"
+  map-dot-dark: "rgba(255, 255, 255, 0.14)"
   shown-dark: "#5A2A20"
   on-shown-dark: "#FFE6DD"
   shown-edge-dark: "#8C3F31"
   accent-dark: "#FF6A5C"
   accent-text-dark: "#FF9A8F"
+  accent-wash-dark: "rgba(255, 106, 92, 0.14)"
+  focus-glow-dark: "rgba(255, 106, 92, 0.3)"
+  select-dark: "rgba(255, 106, 92, 0.3)"
   link-dark: "#8DC2F5"
+  link-wash-dark: "rgba(141, 194, 245, 0.08)"
+  link-edge-dark: "rgba(141, 194, 245, 0.24)"
   revision-line-dark: "#A99FF2"
   revision-text-dark: "#BDB5FF"
   ok-bg-dark: "#143A25"
@@ -102,19 +112,32 @@ colors:
   on-check-dark: "#0E1110"
   primary-dark: "#F6F3EF"
   on-primary-dark: "#1B2220"
+  on-primary-rule-dark: "rgba(27, 34, 32, 0.18)"
+  on-primary-wash-dark: "rgba(27, 34, 32, 0.08)"
   copied-bg-dark: "#143A25"
   copied-fg-dark: "#93E2AC"
+  copied-edge-dark: "rgba(147, 226, 172, 0.16)"
+  copied-rule-dark: "rgba(147, 226, 172, 0.24)"
   copied-badge-dark: "#2FA58F"
   toast-dark: "#2E3432"
   on-toast-dark: "#F6F3EF"
+  toast-muted-dark: "#A3AAA7"
+  toast-edge-dark: "rgba(255, 255, 255, 0.08)"
+  popover-edge-dark: "rgba(255, 255, 255, 0.1)"
+  text-select-dark: "rgba(141, 194, 245, 0.24)"
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
+  on-band-dark: "#F0F0F0"
   held-dark: "#6B737C"
   alert-dark: "#F0904A"
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
   warn-dot-dark: "#D9963B"
   warn-muted-dark: "#C9A56A"
+  warn-edge-dark: "rgba(217, 150, 59, 0.4)"
+  warn-rule-dark: "rgba(229, 181, 103, 0.24)"
+  warn-wash-dark: "rgba(229, 181, 103, 0.12)"
+  kbd-dark: "rgba(255, 255, 255, 0.14)"
   page-ink: "#FE4437"
   page-line: "#FE9992"
   page-fill: "rgba(254, 68, 55, 0.12)"
@@ -503,7 +526,7 @@ A grey ground, white cards, near-black ink; salmon for what shows now, coral for
 - **Card** (`card` / `card-dark`): every card, the header and footer, the copy popover, site cards, start tiles, text fields, and the delta's fill.
 - **Well** (`well`) and **Hover** (`hover`), the same value in light: a well inside a card (a command, a notice, the flags' off fold), and hover on rows, an open group, the members' fold, the "Inside" band, the page map and the Proposal's text.
 - **Sunk** (`sunk`) and **Sunk Hover** (`sunk-hover`): soft pill buttons, tags, status chips, option chips at rest, the theme button and the copy popover's fields; and their hover.
-- **Ink** (`ink`): all primary text. **Muted** (`muted`): secondary text, values, option labels at rest. **Faint** (`faint`): counts, annotations, hints, the legend, a left-out Instance. Faint is held at 4.5:1 on every surface it sits on (5.1:1 card, 4.75:1 well and hover, 4.67:1 sunk; `colors.test.ts`).
+- **Ink** (`ink`): all primary text. **Muted** (`muted`): secondary text, values, option labels at rest. **Faint** (`faint`): counts, annotations, hints, the legend, a left-out Instance. Faint is held at 4.5:1 on every surface it sits on (5.1:1 card, 4.75:1 well and hover, 4.67:1 sunk; `tokens.test.ts`).
 - **Icon Faint** (`icon-faint`, 3.45:1): the chevrons of list rows and site cards. **Line Faint** (`line-faint`): the line number after a call site's file, set apart. **Tree** and **Tree Ink** (`tree`, `tree-ink`): the "Inside" tree's elbows and the parent's name.
 - **Rule** (`rule`): hairlines between rows and the page map's bar track. **Rule Strong** (`rule-strong`): the scrollbar, a meter's empty dots, the dashed tag. **Field Edge** (`field-edge`): the 3:1 edge of anything found by its outline: text fields, the copy popover's fields, an unticked checkbox and the ring on the app's own value. **Hairline**, **Divider** and **Edge**: the chip's inner ring, the header's tool divider, the sheet's outline against the product. **Tools Wash** (`tools-wash`): the select tools' pill. **Map Dot** (`map-dot`): the page map's dotted grid. `kbd`: a key's wash.
 - **Primary** (`primary`, `on-primary`): the Copy Proposal split button and the popovers' main action. Ink in light, the warm off-white in dark. `on-primary-rule` and `on-primary-wash` draw the split's rule and its chevron half.
@@ -536,6 +559,59 @@ Where the Paper boards draw lighter, the code keeps the contrast:
 **The Coral Is Never a Failure Rule.** Coral marks what is in hand: focus, a tick, the selection on the page. Failures are alert orange, warnings and holds amber, so a coral mark is never read as "wrong".
 
 **The Lilac Is a Number Rule.** Lilac belongs to the delta. A change is numbered in lilac wherever it appears in the panel; nothing else is lilac, and no number is drawn on the page.
+
+### Retiring
+The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
+
+- `sunk-hover` → `hover`
+- `line-faint` → `faint`
+- `tree-ink` → `icon`
+- `rule-strong` → `stroke`
+- `divider` → `hairline`
+- `band` → `logo`
+- `on-band` → `on-logo`
+- `shown` → `chosen`
+- `on-shown` → `on-chosen`
+- `accent` → `focus` (its focus uses), `select` (the rest)
+- `accent-text` → `faint`
+- `link` → `select-text`
+- `link-wash` → `select-wash`
+- `link-edge` → `select-edge`
+- `ok-bg` → `ok-wash`
+- `ok-fg` → `ok-text`
+- `switch-off` → `stroke`
+- `switch-on` → `chosen`
+- `held` → `idle`
+- `alert` → `error`
+- `warn-fg` → `changed-text`
+- `warn-bg` → `changed-wash-strong`
+- `warn-dot` → `changed`
+- `warn-wash` → `changed-wash`
+- `warn-muted` → `muted`
+- `warn-edge` → `error`
+- `focus-glow` → `focus-wash`
+- `field-edge` → `stroke`
+- `map-dot` → `grid`
+- `on-check` → `on-chosen`
+- `toast` → `inverse`
+- `on-toast` → `on-inverse`
+- `toast-muted` → `on-inverse-muted`
+- `copied-badge` → `ok`
+- `popover-edge` → `edge`
+- `text-select` → `select-wash`
+- `on-ink`: dropped
+- `shown-edge`: dropped
+- `accent-wash`: dropped
+- `revision-line`: dropped
+- `revision-text`: dropped
+- `tools-wash`: dropped
+- `warn-rule`: dropped
+- `toast-edge`: dropped
+- `band-hover`: dropped
+- `copied-bg`: dropped
+- `copied-fg`: dropped
+- `copied-edge`: dropped
+- `copied-rule`: dropped
 
 ## Typography
 
@@ -621,7 +697,7 @@ The toolbar is built in four layers (ADR 0003). Each imports only from the layer
 
 **The import rule.**
 - `@loupe/ui` imports nothing from Loupe: only itself, React and UI SDK, and in its tests their tools. Its tests draw in its own surface's test host (`@loupe/ui/testing`). `packages/ui/src/boundary.test.ts` holds it.
-- Nothing in Loupe imports UI SDK, nor reaches into `packages/ui` by a path: only through `@loupe/ui`'s entries (`@loupe/ui`, `/tokens`, `/surface`, `/announcer`, and for tests `/testing`, `/listen`, `/jsdom-gaps`), which no shipped module of Loupe imports. The pin of UI SDK is `@loupe/ui`'s, repeated in `@danarocha/loupe`'s dependencies because `dist/ui` imports it.
+- Nothing in Loupe imports UI SDK, nor reaches into `packages/ui` by a path: only through `@loupe/ui`'s entries (`@loupe/ui`, `/tokens`, `/surface`, `/announcer`, and for tests `/testing`, `/listen`, `/jsdom-gaps`, `/contrast`), which no shipped module of Loupe imports. The pin of UI SDK is `@loupe/ui`'s, repeated in `@danarocha/loupe`'s dependencies because `dist/ui` imports it.
 - `@loupe/patterns` imports only `@loupe/ui`'s entries, React and itself, and nothing from Loupe; a pattern only `@loupe/ui` (the primitives and the tokens), other patterns, the Toolbar's tokens (`tokens.ts`) and the contract (`view.ts`): nothing from `panel-view`, not even a type, and not UI SDK, `runtime/`, a view or the Toolbar's store. Its tests draw in the package's test host (`@loupe/patterns/testing`, `@loupe/ui/testing` under `STYLESHEET`) with sample data in the contract's types (`samples.ts`, which the workbench draws too, words and all, and `dist` leaves out), whose words are spelled out (`WORDS`): no pattern, test, sample or `.md` names a `*_WORDS` constant, and `panel-view/samples.test.ts` holds each sample bundle equal to panel-view's own. `packages/patterns/src/boundary.test.ts` holds it.
 - Nothing in Loupe reaches into `packages/patterns` by a path: only through its entries (`@loupe/patterns`, `/launcher`, `/stylesheet`, `/tokens`, and for tests `/testing`). panel-view takes from it only the contract's types and its tokens, never a pattern.
 - `src/toolbar/layers.test.ts` fails when any of Loupe's side breaks.
@@ -771,7 +847,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.
 - **Do** put values, call sites and commands in system mono, and everything a designer reads in system sans.
 - **Do** use tabular figures for every count and delta number.
-- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`colors.test.ts`); draw outlines and tags on the page, and the map's blocks, with their fixed named values.
+- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and the map's blocks, with their fixed named values.
 - **Do** copy in one click from Copy Proposal's main half, and keep the title and designer behind the chevron.
 - **Do** let a value, a name or a prop wrap rather than cut it short; component and prop names break only where their words meet (`AlertDialog·Content`). Keep an ellipsis to a call site's names, a copied title in the toast, and folds that open on the rest.
 - **Do** give every fold a chevron that turns as it opens.
