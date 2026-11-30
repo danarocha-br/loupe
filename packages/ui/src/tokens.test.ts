@@ -73,11 +73,12 @@ const PAIRS: readonly Pair[] = [
 ];
 
 /**
- * Roles held to no floor: lines and washes that separate or tint, never found on their own,
- * and fills found by their ring or by what sits on them (`track`, `sketch`, `unlit`).
- * `select` is today's selection wash; once it is repurposed as what's in hand, it leaves this
- * list for the pair table. `mixed` leaves it once `ink` and `muted` take their values and
- * their rows on it.
+ * Roles held to no floor here: lines and washes that separate or tint, never found on their
+ * own, and three grounds no role in this table is drawn on. `track` is a ground for the map's
+ * hues alone, held in `@loupe/patterns`' tokens test; an `unlit` block is found by its `stroke`
+ * ring, held on the card above; `sketch` carries nothing. `select` is today's selection wash;
+ * once it is repurposed as what's in hand, it leaves this list for the pair table. `mixed`
+ * leaves it once `ink` and `muted` take their values and their rows on it.
  */
 const DECORATION: readonly string[] = [
   "rule",

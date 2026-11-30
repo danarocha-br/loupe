@@ -610,7 +610,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 
 Neutral greys carry the panel: a ground, cards and tiles on it, ink for what is read first. Colour is kept for meaning, one hue each: blue is the selection and focus, amber a change, red a failure, teal what went right. An ink fill means chosen, or the one main action. Each role is a custom property on the host named for what it means (`ink` is `--ink`), in both themes, and the front matter lists each twice (`ink`, `ink-dark`).
 
-These are the redesign's roles. The names under "Retiring" still draw beside them, each until its consumers move onto its successor.
+These are the redesign's roles, and the values below are the ones they take. The names under "Retiring" still draw beside them, each until its consumers move onto its successor. Nineteen roles keep a name from before (`ground`, `card`, `sunk`, `well`, `kbd`, `ink`, `muted`, `faint`, `icon-faint`, `rule`, `hairline`, `edge`, `tree`, `primary`, `on-primary`, `on-primary-rule`, `on-primary-wash`, `select` and `hover`): until the panel moves onto the palette they still hold their earlier values, which the front matter lists, and `select` and `hover` their earlier meanings (the selection's wash, and a block's ground).
 
 ### System words
 The roles never name a domain word. Where one stands for the glossary's, it maps like this:
@@ -624,7 +624,7 @@ The roles never name a domain word. Where one stands for the glossary's, it maps
 | `select` | what is in hand: an armed tile, the preview outlines |
 
 ### Ramps
-Every role takes its value from one of seven ramps, private constants in `@loupe/ui/tokens` (`RAMPS`, read by its tests) that never reach the host, so no part can write a step. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
+The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, read by its tests alone) that never reach the host, so no part can write a step: the new roles already, the kept names once they move. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
 
 ### Surfaces
 - **Ground** (`ground`): the window's ground behind the cards.
@@ -647,7 +647,7 @@ Every role takes its value from one of seven ramps, private constants in `@loupe
 - **Default** (`default`): the dot that marks the code's default value.
 
 ### Lines and edges
-- **Rule** (`rule`): a line between rows or sections. **Hairline** (`hairline`): the soft ring of a chip, a well, a tag or a thumbnail block. **Edge** (`edge`): the outline of what floats over the page or the panel: the window, the pill, a popover. A ring is always one of these, never a lift.
+- **Rule** (`rule`): a line between rows or sections. **Hairline** (`hairline`): the soft ring of a chip, a well, a tag or a thumbnail block. **Edge** (`edge`): the outline of what floats over the page or the panel: the window, the pill, a popover.
 - **Stroke** (`stroke`): the line or fill a part is found by: a field's ring, an unticked box, a switch's off track, an empty reach dot, a dashed tag, an unlit block's ring, the scrollbar.
 - **Tree** (`tree`): the "Inside" tree's connectors and elbows. **Grid** (`grid`): the page map's dotted grid.
 
@@ -673,7 +673,7 @@ In dark the fills turn over: near-white with near-black on it.
 Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), a hidden component's swatch, decoration only; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.
 
 ### On the page
-- **Page Ink** (`page-ink`), **Page Line** (`page-line`) and **Page Fill** (`page-fill`): the outlines over the host product, fixed values in both panel themes because they sit on the app, not on the panel. The selected Instance's outline is solid `page-ink`, haloed in `page-halo`, and its size tag is `page-ink` with **Page On Ink** (`page-on-ink`) figures, the band's near-black; the other Instances a selection or a change reaches are dashed `page-line`; left-out and hovered Instances are dashed **Page Hover** (`page-hover`) grey. `page-on-ink` on `page-ink` is 4.7:1, past AA for the tag's 11px text; the white it replaced was 3.4:1 (PER-245, 2026-11-24).
+- **Page Ink** (`page-ink`), **Page Line** (`page-line`) and **Page Fill** (`page-fill`): the outlines over the host product, fixed values in both panel themes because they sit on the app, not on the panel. The selected Instance's outline is solid `page-ink`, haloed in `page-halo`, and its size tag is `page-ink` with **Page On Ink** (`page-on-ink`) figures, the band's near-black; the other Instances a selection or a change reaches are dashed `page-line`; left-out and hovered Instances are dashed **Page Hover** (`page-hover`) grey. `page-on-ink` on `page-ink` holds text's floor for the tag's 11px figures, where the white it replaced did not (PER-245, 2026-11-24).
 - **Picking** (a select tool armed), after the browser's element picker: what a click would select gets a solid `page-ink` outline washed with `page-fill`. Select one outlines the Instance under the pointer; Select multiple outlines every Instance from its call site, a left-out one dashed grey. A **Page Band** (`page-band`) pill names the component on the hovered Instance's top-left ("Button"), with a detail in `page-on-band-muted`: "4 from this call site" in Select multiple, "Inspect only" when no Override can reach it. It goes below the outline when there is no room above, and slides sideways to stay clear of the page's edge and the panel's column.
 - **Map hues** (`map-hue-0` … `map-hue-6`): seven named values, one per component in the order "On this page" lists them, repeating after seven. Categories, not roles, so they are the same in either theme.
 
@@ -800,13 +800,13 @@ Three levels: the window floats over the page, cards and tiles stand in it, and 
 
 ### Lifts
 Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
-- **Card** (`lift-card`): cards, call-site cards, start tiles and the hint. In light a faint ring and a 1px drop; in dark, none.
+- **Card** (`lift-card`): what stands in the window: cards, header tiles, the footer, start tiles, call-site cards, a secondary button and the hint. In light a faint ring and a 1px drop; in dark, none.
 - **Popover** (`lift-popover`): the popovers, standing on the footer. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
 - **Window** (`lift-window`): what floats over the page, the sheet and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A ring is drawn by `edge` or `hairline`, never by a lift. Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`, `overlay-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`, `overlay-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.

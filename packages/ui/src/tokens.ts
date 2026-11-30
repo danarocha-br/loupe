@@ -1,6 +1,6 @@
 // The design system's tokens: every value its primitives draw from, by role (ADR 0003,
-// 0010, 0011). Colour and shadow come per theme, light and dark, the colours from private
-// ramps; type, space, radius, height, opacity and motion are one scale each. The surface's ground declares them on the host as custom
+// 0010, 0011). Colour and shadow come per theme, light and dark, the redesign's colours from
+// ramps that never reach the host; type, space, radius, height, opacity and motion are one scale each. The surface's ground declares them on the host as custom
 // properties (`hostDeclarations`, surface/ground.ts). Their contrast, names and hues are
 // held beside them (tokens.test.ts), and Loupe's type tests read them here. A product's own named values (Loupe's page marks and map hues) are the
 // product's: it declares them through `stylesheet(patterns, properties)`. Loupe's DESIGN.md
@@ -10,10 +10,11 @@
 export type Theme = "light" | "dark";
 
 /**
- * The ramps: every colour a role takes, as private steps named by hue and step, where a
- * step's number is its OKLCH lightness in percent (`grey[52]` is L 0.52). Roles point at
- * them and only roles reach the host, so no component can write a ramp step. Exported for
- * the token tests alone (hue separation, and that no step is declared on the host).
+ * The ramps: the panel's palette, as steps named by hue and step, where a step's number is
+ * its OKLCH lightness in percent (`grey[52]` is L 0.52). The redesign's roles point at them,
+ * and so will the kept names once they take the palette's values (the steps only those use
+ * wait for them). Only roles reach the host, so no component can write a ramp step. Exported
+ * for the token tests alone (hue separation, and that no step is declared on the host).
  * `stone` is light's warm surfaces and lines, `pine` light's ink fill; both are neutrals,
  * under 0.02 of chroma. The hued families sit at least 15° of OKLCH hue apart: one hue,
  * one meaning.
@@ -108,7 +109,7 @@ const LIGHT_COLOR = {
   "popover-edge": "rgba(27, 34, 32, 0.08)",
   "text-select": "rgba(1, 72, 134, 0.12)",
   "band-hover": "#2E3835",
-  // The redesign's roles, beside the old ones until their consumers move (the panel's redesign, slice 1.1).
+  // The redesign's roles, beside the old ones until their consumers move.
   tile: grey[100],
   raised: grey[100],
   nest: stone[98],
@@ -342,9 +343,13 @@ const LIGHT_SHADOW = {
   "overlay-shadow": "0 12px 36px rgba(27, 34, 32, 0.22), 0 2px 6px rgba(27, 34, 32, 0.1)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
   "launcher-edge": "none",
-  // The redesign's lifts, beside the old ones until their consumers move. A ring is drawn by
-  // `edge` or `hairline`, never by a lift; keys, hovers and the armed tile take none.
-  /** A card, a call-site card, a start tile and the hint: in light only, since dark separates parts by fill. */
+  // The redesign's lifts, beside the old ones until their consumers move. A lift may carry a
+  // faint ring of its own; a part's ring without a lift (a chip's, a well's, a tag's) is drawn
+  // by `edge` or `hairline`. Keys, hovers and the armed tile take none.
+  /**
+   * What stands in the window: cards, header tiles, the footer, start tiles, call-site cards,
+   * a secondary button and the hint. In light only, since dark separates parts by fill.
+   */
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
   /** A popover, standing on the footer. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
@@ -534,7 +539,10 @@ export const RADIUS = {
   full: 999,
 } as const;
 
-/** Control heights in px: a control's corner follows its height (`sm` → `RADIUS.sm`, and so on). */
+/**
+ * Control heights in px. A control's corner follows its height: h20 takes `RADIUS.sm`, h28
+ * `md`, h36 `lg`; the h48 bars sit in the window's corners, so they take `2xl`.
+ */
 export const HEIGHT = {
   /** Tags, status chips, keys, the logo tile, the change badge. */
   sm: 20,
