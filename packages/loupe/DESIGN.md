@@ -28,7 +28,6 @@ colors:
   accent: "#FE4437"
   accent-text: "#B3261B"
   accent-wash: "rgba(254, 68, 55, 0.1)"
-  focus-glow: "rgba(254, 68, 55, 0.18)"
   select: "#1F7AC7"
   link: "#014886"
   link-wash: "rgba(1, 72, 134, 0.06)"
@@ -133,7 +132,6 @@ colors:
   accent-dark: "#FF6A5C"
   accent-text-dark: "#FF9A8F"
   accent-wash-dark: "rgba(255, 106, 92, 0.14)"
-  focus-glow-dark: "rgba(255, 106, 92, 0.3)"
   select-dark: "#6CC5EE"
   link-dark: "#8DC2F5"
   link-wash-dark: "rgba(141, 194, 245, 0.08)"
@@ -596,7 +594,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 **Key Characteristics:**
 - A grey ground with white cards on it: a header card, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in salmon.
-- Coral is the working accent: focus, ticked boxes, the scope meter, and the outlines on the page.
+- Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - Lilac is kept for one thing: the numbered delta that ties a change to the Proposal.
 - Copy Proposal is a split button: one click copies, the chevron opens the details.
 - System sans for words, system mono for evidence and small annotations.
@@ -721,7 +719,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `warn-wash` → `changed-wash`
 - `warn-muted` → `muted`
 - `warn-edge` → `error`
-- `focus-glow` → `focus-wash`
 - `map-dot` → `grid`
 - `on-check` → `on-chosen`
 - `toast` → `inverse`
@@ -871,7 +868,7 @@ With nothing selected, the first card asks "What do you want to change?" in the 
 Soft pills, with the dark primary kept for the one exit.
 - **Shape:** full pill, 30px tall (26px small), `sunk` fill, no border, 12px/500.
 - **Primary:** `primary` fill, `on-primary` text, 40px tall, 13px/600, the primary shadow. Hover brightens in light (1.3) and dims in dark (0.92).
-- **Hover / Focus:** hover fills `sunk-hover`; focus is a 2px coral outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity.
+- **Hover / Focus:** hover fills `sunk-hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity.
 - **Back:** a 28px round button on the ground colour, a left chevron only.
 - **Reset:** a small pill with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
 - **Hold open:** a small pill in the identity at a scope wider than the Instance, a toggle: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
@@ -899,7 +896,7 @@ The Inspector's core: one row per prop, on hairlines.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now, App's value (only while an Override is in view at This instance), Default.
 - **Keyboard:** a row of chips is one radio group (ChipGroup) and one Tab stop; the arrow keys move through it, and Space or Enter chooses. Choosing as focus moved would write an Override to every Instance in scope on each press.
 - **Long values** wrap inside their chip; nothing is cut short.
-- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge coral with a 3px `focus-glow` ring; an overridden field keeps a `shown-edge` border.
+- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge `focus` blue with a 3px `focus-wash` ring (light only); an overridden field keeps a `shown-edge` border.
 - **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
 
 ### Switches
@@ -932,7 +929,7 @@ The list's main card: "On this page" with its count ("5 components · 12 Instanc
 A split button filling the footer beside the theme button (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/600) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
-- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px coral ring and the glow. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
+- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
 - **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (10px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
@@ -983,7 +980,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 
 ### Do:
 - **Do** mark every change with its numbered delta, the same number on its row, in the identity, in the change list and in the Proposal; keep numbers off the page.
-- **Do** keep salmon for what shows now, coral for what is in hand and focus, lilac for the delta, navy for links that move the selection.
+- **Do** keep salmon for what shows now, coral for what is in hand and the collapsed pill's focus, blue for every other focus, lilac for the delta, navy for links that move the selection.
 - **Do** put the selection in one Inspector card: identity, scope, one row per prop with a glyph, the legend, switch rows, Inspect only, on hairlines.
 - **Do** choose the scope with the header's select tools, and keep Widen and Narrow in the scope section.
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.

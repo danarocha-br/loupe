@@ -16,24 +16,24 @@
 [data-field-control] { display: block; width: 100%; margin: 0; border: 0; color: var(--ink); outline: none; }
 [data-field-control]::placeholder { color: var(--faint); }
 
-/* Filled: a `sunk` box, 36px, on a `stroke` ring; focused, the card with the ring and its glow. */
+/* Filled: a `sunk` box, 36px, on a `stroke` ring; focused, the card with a `focus` ring and its wash. */
 [data-look="filled"] [data-field-control] {
   height: 36px; padding: 0 var(--space-xl); border-radius: var(--radius-field);
   background: var(--sunk); box-shadow: inset 0 0 0 1px var(--stroke); font: var(--font-body);
 }
 [data-look="filled"] [data-field-control]:focus {
-  background: var(--card); box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 3px var(--focus-glow);
+  background: var(--card); box-shadow: inset 0 0 0 1.5px var(--focus), 0 0 0 3px var(--focus-wash);
   outline: 2px solid transparent; outline-offset: 1px;
 }
 [data-look="filled"][data-invalid] [data-field-control] { box-shadow: inset 0 0 0 1.5px var(--alert); }
 
-/* Outline: the card on a `stroke` border, as tall as its text; focused, an `accent` border and the glow. */
+/* Outline: the card on a `stroke` border, as tall as its text; focused, a `focus` border and its wash. */
 [data-look="outline"] [data-field-control] {
   min-height: 36px; padding: var(--space-md) var(--space-xl); resize: none; overflow: hidden;
   border: 1px solid var(--stroke); border-radius: var(--radius-well); background: var(--card); font: var(--font-body);
 }
 [data-look="outline"] [data-field-control]:focus {
-  border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-glow);
+  border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-wash);
   outline: 2px solid transparent; outline-offset: 1px;
 }
 [data-look="outline"][data-invalid] [data-field-control] { border-color: var(--alert); }
@@ -53,7 +53,7 @@
 }
 [data-look="well"] [data-field-control]::selection { background: var(--select-wash); }
 [data-look="well"] [data-field-control]:focus-visible {
-  box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: var(--radius-well);
+  box-shadow: inset 0 0 0 1.5px var(--focus); border-radius: var(--radius-well);
   outline: 2px solid transparent; outline-offset: -2px;
 }
 
