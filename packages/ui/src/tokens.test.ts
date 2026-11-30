@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast, hueGap, solid } from "./contrast.fixture.js";
 import * as tokens from "./tokens.js";
-import { COLOR, type ColorRole, RETIRING, SHADOW, type Theme } from "./tokens.js";
+import { COLOR, type ColorRole, hostDeclarations, RETIRING, SHADOW, type Theme } from "./tokens.js";
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 const ROLES = Object.keys(COLOR.light) as ColorRole[];
@@ -98,7 +98,11 @@ describe("the tokens' names", () => {
   });
 });
 
-/** The private ramps, once the module has them: by hue, each step its hex. */
+/**
+ * The ramps, once the module has them: by hue, each step its hex. `tokens.ts` exports `RAMPS`
+ * for these tests, and keeps it off the host: only roles become custom properties, so no
+ * component can write a ramp step.
+ */
 const RAMPS = (tokens as Record<string, unknown>).RAMPS as Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
 /** The hued families: one hue, one meaning. Grey, stone and pine are neutrals. */
 const HUED = ["red", "amber", "teal", "blue"];
@@ -116,5 +120,14 @@ describe("one hue, one meaning", () => {
       ),
     );
     expect(close).toEqual([]);
+  });
+});
+
+describe("the ramps stay off the host", () => {
+  it.skipIf(RAMPS === undefined)("declares no ramp step as a custom property, in either theme", () => {
+    const ramps = RAMPS as NonNullable<typeof RAMPS>;
+    const steps = Object.entries(ramps).flatMap(([family, scale]) => Object.keys(scale).map((step) => `--${family}-${step}:`));
+    const declared = THEMES.flatMap((theme) => steps.filter((step) => hostDeclarations(theme).includes(step)).map((step) => `${theme} ${step}`));
+    expect(declared).toEqual([]);
   });
 });
