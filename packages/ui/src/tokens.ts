@@ -1,8 +1,8 @@
 // The design system's tokens: every value its primitives draw from, by role (ADR 0003,
 // 0010, 0011). Colour and shadow come per theme, light and dark; type, space, radius and
 // motion are one scale each. The surface's ground declares them on the host as custom
-// properties (`hostDeclarations`, surface/ground.ts), and Loupe's contrast and type tests
-// read them here. A product's own named values (Loupe's page marks and map hues) are the
+// properties (`hostDeclarations`, surface/ground.ts). Their contrast, names and hues are
+// held beside them (tokens.test.ts), and Loupe's type tests read them here. A product's own named values (Loupe's page marks and map hues) are the
 // product's: it declares them through `stylesheet(patterns, properties)`. Loupe's DESIGN.md
 // front matter is written by hand and its design-md.test.ts fails when it disagrees with
 // this module and Loupe's own.
@@ -216,7 +216,7 @@ export const RETIRING = {
   "copied-fg": null,
   "copied-edge": null,
   "copied-rule": null,
-} as const satisfies Partial<Record<ColorRole, string | readonly [string, ...string[]] | null>>;
+} as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
 
 export type RetiringRole = keyof typeof RETIRING;
 

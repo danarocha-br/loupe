@@ -8,7 +8,7 @@
 // - Nothing in Loupe reaches into `packages/ui` or `packages/patterns` by a path: only through
 //   their entries, the same lists in their `package.json`, the tsconfigs and `vite.config.ts`.
 // - No shipped module imports a test-only entry, one whose target is a `.fixture`
-//   (`@loupe/ui/testing`, `/listen`, `/jsdom-gaps`, `@loupe/patterns/testing`): `isTestEntry`,
+//   (`@loupe/ui/testing`, `/listen`, `/jsdom-gaps`, `/contrast`, `@loupe/patterns/testing`): `isTestEntry`,
 //   as the build decides it.
 // - No pattern, sample, test or `.md` of the patterns names a `*_WORDS` constant: they spell
 //   their words out, and `panel-view/samples.test.ts` holds them equal (ADR 0012).

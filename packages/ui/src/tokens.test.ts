@@ -1,10 +1,12 @@
 // The tokens' own rules, beside the values, so a value that breaks one fails where it is
-// written (ticket 14): the contrast floors as one table of pairs, the coverage that puts
-// every role in that table, among the decoration or in `RETIRING`, the names, and the
-// hues. A retiring name (`RETIRING`) is exempt from every rule but the dark value.
+// written: the contrast floors as one table of pairs, the coverage that puts every role in
+// that table, among the decoration or in `RETIRING`, the names, and the hues. A retiring
+// name (`RETIRING`) is exempt from coverage and the names' rules; the dark value holds it,
+// and so do its rows in the pair table while it has any, so today's floors stay in force
+// until it leaves.
 
 import { describe, expect, it } from "vitest";
-import { contrast, hueGap, over, parse, type Rgba } from "./contrast.fixture.js";
+import { contrast, hueGap, solid } from "./contrast.fixture.js";
 import * as tokens from "./tokens.js";
 import { COLOR, type ColorRole, RETIRING, SHADOW, type Theme } from "./tokens.js";
 
@@ -38,31 +40,12 @@ const PAIRS: readonly Pair[] = [
   { role: "switch-on", on: ["card"], floor: 3 },
 ];
 
-/** Roles held to no floor: lines and washes that separate or tint, never found on their own. */
-const DECORATION: readonly string[] = ["rule", "hairline", "edge", "tree", "on-primary-rule", "on-primary-wash", "select"];
-
 /**
- * What a translucent role is laid over before it is measured: a wash on the card unless
- * named here, as the palette's scripts lay them (ticket 09).
+ * Roles held to no floor: lines and washes that separate or tint, never found on their own.
+ * `select` is today's selection wash; once it is repurposed as what's in hand, it leaves this
+ * list for the pair table.
  */
-const BASE: Readonly<Record<string, string>> = {
-  "changed-wash-strong": "changed-wash",
-  "mixed-edge": "mixed",
-  "on-primary-rule": "primary",
-  "on-primary-wash": "primary",
-  hairline: "sunk",
-  edge: "ground",
-  "select-edge": "select-wash",
-};
-
-/** A role as it draws, opaque: a translucent one laid over what it sits on. */
-function solid(theme: Theme, role: string, seen: readonly string[] = []): Rgba {
-  const value = parse((COLOR[theme] as Record<string, string>)[role] as string);
-  if (value.a === 1) return value;
-  const base = BASE[role] ?? "card";
-  if (seen.includes(role) || base === role) throw new Error(`${role} is laid over itself: ${[...seen, role].join(" → ")}`);
-  return over(value, solid(theme, base, [...seen, role]));
-}
+const DECORATION: readonly string[] = ["rule", "hairline", "edge", "tree", "on-primary-rule", "on-primary-wash", "select"];
 
 describe("the contrast floors", () => {
   it("names a role in every row, on grounds that are roles", () => {
@@ -73,7 +56,7 @@ describe("the contrast floors", () => {
   it.each(THEMES)("holds every pair to its floor, %s", (theme) => {
     const failing = PAIRS.flatMap(({ role, on, floor }) =>
       on
-        .map((ground) => ({ ground, ratio: contrast((COLOR[theme] as Record<string, string>)[role] as string, solid(theme, ground)) }))
+        .map((ground) => ({ ground, ratio: contrast((COLOR[theme] as Readonly<Record<string, string>>)[role] as string, solid(theme, ground)) }))
         .filter(({ ratio }) => ratio < floor)
         .map(({ ground, ratio }) => `${role} on ${ground}: ${ratio.toFixed(2)} < ${floor}`),
     );
@@ -91,16 +74,16 @@ describe("the contrast floors", () => {
   });
 });
 
-/** Words a role's name never holds (ticket 02): a hue, a domain word, or a part outside the grammar. */
+/** What a role's name never holds: a hue or a domain word anywhere in it, or a part outside the grammar. */
 const HUES = ["blue", "red", "amber", "teal", "green", "coral", "salmon", "lilac", "navy", "pine", "stone", "grey", "gray", "pencil", "violet", "purple", "orange"];
 const DOMAIN = ["instance", "override", "scope", "proposal", "supported", "suspended"];
 const PARTS = ["fg", "bg", "dot", "2"];
 
 describe("the tokens' names", () => {
   it("names a role by what it means: no hue, no domain word, no -fg, -bg, -dot or -2, but on a retiring name", () => {
-    const banned = [...HUES, ...DOMAIN, ...PARTS];
     const names = [...ROLES, ...Object.keys(SHADOW.light)].filter((name) => !retiring(name));
-    expect(names.filter((name) => name.split("-").some((word) => banned.includes(word)))).toEqual([]);
+    const breaks = (name: string) => [...HUES, ...DOMAIN].some((word) => name.includes(word)) || name.split("-").some((part) => PARTS.includes(part));
+    expect(names.filter(breaks)).toEqual([]);
   });
 
   it("gives every role and every shadow a dark value", () => {
@@ -115,9 +98,9 @@ describe("the tokens' names", () => {
   });
 });
 
-/** The private ramps, once the module has them (ticket 09): by hue, each step its hex. */
+/** The private ramps, once the module has them: by hue, each step its hex. */
 const RAMPS = (tokens as Record<string, unknown>).RAMPS as Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
-/** The hued families: one hue, one meaning (ticket 02, rule 7). Grey, stone and pine are neutrals. */
+/** The hued families: one hue, one meaning. Grey, stone and pine are neutrals. */
 const HUED = ["red", "amber", "teal", "blue"];
 
 describe("one hue, one meaning", () => {

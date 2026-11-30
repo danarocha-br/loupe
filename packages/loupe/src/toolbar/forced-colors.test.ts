@@ -1,5 +1,5 @@
-// What forced colours (Windows High Contrast) keep of the toolbar, family by family (ticket 14,
-// accessibility review 2026-11-23). They drop backgrounds and box-shadows and redraw borders,
+// What forced colours (Windows High Contrast) keep of the toolbar, family by family (accessibility
+// review 2026-11-23). They drop backgrounds and box-shadows and redraw borders,
 // outlines, text, fill and stroke in system colours, so each family says what it draws in
 // them. A family's row moves with the primitive or pattern that draws it.
 
@@ -20,28 +20,37 @@ function rules(css: string): Rule[] {
   return found;
 }
 
-/** The rules inside the stylesheet's `@media (forced-colors: active)` blocks. */
-function forcedRules(css: string): Rule[] {
+const QUERY = "@media (forced-colors: active)";
+
+/** The stylesheet split in two: the rules inside its `@media (forced-colors: active)` blocks, and the CSS outside them. */
+function splitForced(css: string): { forced: Rule[]; outside: string } {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const found: Rule[] = [];
-  for (let at = plain.indexOf("@media (forced-colors: active)"); at !== -1; at = plain.indexOf("@media (forced-colors: active)", at + 1)) {
+  const forced: Rule[] = [];
+  let outside = "";
+  let from = 0;
+  for (let at = plain.indexOf(QUERY); at !== -1; at = plain.indexOf(QUERY, from)) {
     // The block runs to the brace that closes the one after the query.
+    const open = plain.indexOf("{", at);
     let depth = 0;
-    let end = plain.indexOf("{", at);
-    for (let i = end; i < plain.length; i++) {
+    let end = open;
+    for (let i = open; i < plain.length; i++) {
       if (plain[i] === "{") depth++;
       if (plain[i] === "}" && --depth === 0) {
         end = i;
         break;
       }
     }
-    found.push(...rules(plain.slice(plain.indexOf("{", at) + 1, end)));
+    forced.push(...rules(plain.slice(open + 1, end)));
+    outside += plain.slice(from, at);
+    from = end + 1;
   }
-  return found;
+  return { forced, outside: outside + plain.slice(from) };
 }
 
 const all = rules(CSS);
-const forced = forcedRules(CSS);
+const { forced, outside } = splitForced(CSS);
+/** The rules that hold whether or not forced colours are on. */
+const always = rules(outside);
 
 /**
  * What a family draws in forced colours: a selector (one of a rule's list is enough) and what
@@ -56,7 +65,11 @@ interface Draws {
 
 const FILL = /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/;
 
-/** The families, over today's rules. */
+/**
+ * The families, over today's rules. `chosen` … `idle and left-out rows` are the redesign's
+ * families; the rest are today's rules no family covers yet, and each joins one when the
+ * primitive or pattern that draws it moves.
+ */
 const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   chosen: {
     what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it",
@@ -95,18 +108,19 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-look="chips"] [data-chip][data-tagged]:not([data-checked])', body: /outline: 1px dashed CanvasText/, in: "forced" },
     ],
   },
-  marks: {
+  "changed, error and ok marks": {
     what: "changed, failure and number marks, dots and glyphs: CanvasText; the words carry the meaning",
     draws: [
       ...["alert", "amber", "lilac"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
       { selector: '[data-look="chips"] [data-chip][data-dotted]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: "[data-legend-mark]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: "[data-scope-meter] i[data-in]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: "[data-delta]", body: /forced-color-adjust: none/, in: "forced" },
       { selector: "[data-delta] path", body: /fill: Canvas;[^}]*stroke: CanvasText/, in: "forced" },
       { selector: "[data-delta-n]", body: /color: CanvasText/, in: "forced" },
     ],
   },
-  "idle and left out": {
+  "idle and left-out rows": {
     what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
       { selector: '[data-dot="ring"]', body: /border: [\d.]+px solid/, in: "always" },
@@ -123,7 +137,9 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   },
   buttons: {
     what: "a soft or primary button: a ButtonText border, once the fill goes",
-    draws: [{ selector: '[data-button][data-look="soft"]', body: /border: 1px solid ButtonText/, in: "forced" }],
+    draws: ['[data-button][data-look="soft"]', '[data-button][data-look="primary"]'].map(
+      (selector): Draws => ({ selector, body: /border: 1px solid ButtonText/, in: "forced" }),
+    ),
   },
   surfaces: {
     what: "the sheet, header, footer, popover and the page's tags: a transparent border forced colours draw",
@@ -144,11 +160,12 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   },
 };
 
-const named = (rule: Rule, selector: string) => rule.selector === selector || rule.selector.split(",").some((one) => one.trim() === selector);
+/** A rule names `selector` when it is the rule's selector or one of its list. */
+const named = (rule: Rule, selector: string) => rule.selector.split(",").some((one) => one.trim() === selector);
 
 describe("the families under forced colours", () => {
   it.each(Object.entries(FAMILIES))("draws %s as it should", (_, { what, draws }) => {
-    const missing = draws.filter(({ selector, body, in: where }) => !(where === "forced" ? forced : all).some((rule) => named(rule, selector) && body.test(rule.body)));
+    const missing = draws.filter(({ selector, body, in: where }) => !(where === "forced" ? forced : always).some((rule) => named(rule, selector) && body.test(rule.body)));
     expect(missing.map(({ selector, body }) => `${selector} ${body}`), what).toEqual([]);
   });
 });

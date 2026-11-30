@@ -29,7 +29,7 @@ const isShippedUiEntry = (specifier: string) => {
   const target = uiEntries[specifier];
   return target !== undefined && target.startsWith("./src/") && !/\.fixture\.tsx?$/.test(target);
 };
-/** One only tests may import: a `.fixture` (`@loupe/ui/testing`, `/listen`, `/jsdom-gaps`). */
+/** One only tests may import: a `.fixture` (`@loupe/ui/testing`, `/listen`, `/jsdom-gaps`, `/contrast`). */
 const isTestUiEntry = (specifier: string) => /\.fixture\.tsx?$/.test(uiEntries[specifier] ?? "");
 
 /** Every module under `dir` but this file, whose examples break the rule on purpose. */

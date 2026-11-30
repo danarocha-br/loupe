@@ -1,6 +1,11 @@
 // Colour maths for the token tests (`@loupe/ui/contrast`, never shipped): WCAG 2 contrast,
-// compositing a translucent value onto its ground, and OKLCH hue. The same maths as the
-// palette's scripts (ticket 09), so a test and the swatch sheet measure a pair alike.
+// compositing a translucent value onto its ground, a role as it draws, and OKLCH hue. The
+// palette's swatch sheet measured with the same formulas but rounded a composited colour to
+// 8 bits and laid a translucent foreground over the card, not over the ground it was measured
+// on; this lays it where it draws and doesn't round, so the two agree within 0.05
+// (contrast.test.ts).
+
+import { COLOR, type Theme } from "./tokens.js";
 
 /** A colour as sRGB channels and alpha, each 0 … 1. */
 export interface Rgba {
@@ -13,7 +18,7 @@ export interface Rgba {
 /** `#RRGGBB`, `#RRGGBBAA`, `rgb(…)`, `rgba(…)` or `transparent`, as the tokens write them. */
 export function parse(value: string): Rgba {
   if (value === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
-  const functional = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(value);
+  const functional = /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*(?:,\s*(\d*\.?\d+)\s*)?\)$/.exec(value);
   if (functional) {
     const [, r = "0", g = "0", b = "0", a = "1"] = functional;
     return { r: Number(r) / 255, g: Number(g) / 255, b: Number(b) / 255, a: Number(a) };
@@ -50,6 +55,32 @@ export function contrast(foreground: string | Rgba, ground: string | Rgba): numb
   if (base.a < 1) throw new Error("contrast() needs an opaque ground: lay it over what it sits on first");
   const [high, low] = [luminance(over(foreground, base)), luminance(base)].sort((x, y) => y - x) as [number, number];
   return (high + 0.05) / (low + 0.05);
+}
+
+/**
+ * What a translucent role is laid over before it is measured: the card, unless named here,
+ * as the palette's scripts lay them. Some name roles still to come, so their rows need no
+ * change here when they land.
+ */
+export const LAID_OVER: Readonly<Record<string, string>> = {
+  "changed-wash-strong": "changed-wash",
+  "mixed-edge": "mixed",
+  "on-primary-rule": "primary",
+  "on-primary-wash": "primary",
+  hairline: "sunk",
+  edge: "ground",
+  "select-edge": "select-wash",
+};
+
+/** A role as it draws in `theme`, opaque: a translucent one laid over what it sits on (`LAID_OVER`). */
+export function solid(theme: Theme, role: string, seen: readonly string[] = []): Rgba {
+  const written = (COLOR[theme] as Readonly<Record<string, string>>)[role];
+  if (written === undefined) throw new Error(`No role ${role} in the tokens`);
+  const value = parse(written);
+  if (value.a === 1) return value;
+  const base = LAID_OVER[role] ?? "card";
+  if (base === role || seen.includes(role)) throw new Error(`${role} is laid over itself: ${[...seen, role].join(" → ")}`);
+  return over(value, solid(theme, base, [...seen, role]));
 }
 
 /** OKLCH lightness (0 … 1), chroma and hue in degrees (0 … 360). Alpha is ignored. */

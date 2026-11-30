@@ -1,4 +1,4 @@
-// The token tests' colour maths measures as the palette's swatch sheet did (ticket 09), whose
+// The token tests' colour maths measures as the redesign's palette swatch sheet did, whose
 // scripts round a composited ground to 8 bits: within 0.05 of the ratios it reported.
 
 import { describe, expect, it } from "vitest";

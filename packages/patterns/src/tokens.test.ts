@@ -1,25 +1,19 @@
-// The Toolbar's own values held to their floors, beside them (ticket 14): the page's tags'
+// The Toolbar's own values held to their floors, beside them: the page's tags'
 // text on their fills, and the page map's hues. A hue is a category drawn in either theme, so
 // each is held in both: 3:1 on every ground a block or a swatch sits on, so its ring in its
 // hue is a boundary, and at least 23° of OKLCH hue from every state hue, so a category never
 // reads as a selection, a change, a failure or Supported.
 
-import { contrast, hueGap, over, parse } from "@loupe/ui/contrast";
+import { contrast, hueGap, solid } from "@loupe/ui/contrast";
 import { COLOR, type Theme } from "@loupe/ui/tokens";
 import { describe, expect, it } from "vitest";
 import { MAP_HUES, PAGE } from "./tokens.js";
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 
-/** A themed role as it draws, opaque: a translucent one laid over the card. */
-const role = (theme: Theme, name: string) => {
-  const value = parse((COLOR[theme] as Record<string, string>)[name] as string);
-  return value.a === 1 ? value : over(value, COLOR[theme].card);
-};
-
 /**
  * The grounds a map hue sits on, held at 3:1, and the state hues it keeps 23° from. Their
- * rows land with ticket 09's hues, which today's don't meet: `card`, `tile`, `sunk` and
+ * rows land with the redesign's new hues, which today's don't meet: `card`, `tile`, `sunk` and
  * `track`; `select`, `changed`, `error` and `ok-text`.
  */
 const MAP_GROUNDS: readonly string[] = [];
@@ -43,7 +37,7 @@ describe("the page map's hues", () => {
 
   it.each(THEMES)("draws every hue at 3:1 on every ground it sits on, %s", (theme) => {
     const failing = MAP_HUES.flatMap((hue, index) =>
-      MAP_GROUNDS.map((ground) => ({ ground, ratio: contrast(hue, role(theme, ground)) }))
+      MAP_GROUNDS.map((ground) => ({ ground, ratio: contrast(hue, solid(theme, ground)) }))
         .filter(({ ratio }) => ratio < 3)
         .map(({ ground, ratio }) => `map-hue-${index} on ${ground}: ${ratio.toFixed(2)}`),
     );
@@ -52,7 +46,7 @@ describe("the page map's hues", () => {
 
   it.each(THEMES)("keeps every hue 23° from every state hue, %s", (theme) => {
     const close = MAP_HUES.flatMap((hue, index) =>
-      STATE_HUES.map((state) => ({ state, gap: hueGap(hue, role(theme, state)) }))
+      STATE_HUES.map((state) => ({ state, gap: hueGap(hue, solid(theme, state)) }))
         .filter(({ gap }) => gap < 23)
         .map(({ state, gap }) => `map-hue-${index} ~ ${state}: ${gap.toFixed(1)}°`),
     );
