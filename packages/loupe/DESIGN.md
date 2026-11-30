@@ -648,7 +648,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Tree** (`tree`): the "Inside" tree's connectors and elbows. **Grid** (`grid`): the page map's dotted grid.
 
 ### Selection and focus
-- **Select** (`select`): what is in hand: an armed tile's outline, the preview outlines, the Widen icon, the picking hint's dot. **Select Text** (`select-text`): an action that moves the selection: Widen, Narrow, "keep their own values". **Select Wash** (`select-wash`) and **Select Edge** (`select-edge`): the selection's ground and ring: the Widen chip, and selected text.
+- **Select** (`select`): what is in hand: an armed tile's outline, the preview outlines, the Widen and Narrow arrows, the picking hint's dot. **Select Text** (`select-text`): an action that moves the selection: Widen, Narrow, "keep their own values". **Select Wash** (`select-wash`) and **Select Edge** (`select-edge`): the selection's ground and ring: the Widen chip, and selected text.
 - **Focus** (`focus`): the keyboard's focus ring and a focused field's edge, at a mark's floor on every ground it can sit on, the `primary` and `inverse` slabs included. **Focus Wash** (`focus-wash`): the glow round a focused field, in light only.
 
 ### Ink fills
@@ -875,7 +875,7 @@ Soft pills, with the dark primary kept for the one exit.
 - **Back:** a 28px round button on the ground colour, the arrow only.
 - **Reset:** a small pill with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
 - **Hold open:** a small pill in the identity at a scope wider than the Instance, a toggle: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
-- **Widen / Narrow:** a 28px navy pill, `link-wash` with a `link-edge` ring and the widen icon: "Widen to All on page · 7", "Narrow to All in MemberRowMenu".
+- **Widen / Narrow:** a 28px navy pill, `link-wash` with a `link-edge` ring and its arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu".
 - **Theme:** a 40px round `sunk` button in the footer with a hairline ring and a half-filled circle; pressed in dark.
 
 ### Identity
@@ -940,7 +940,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`).
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
 - **Notice card:** a card with a dot and a title (alert orange for a failure, amber for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
-- **Note:** inside the Inspector, an info icon, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with the info icon as its glyph, so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
+- **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with a warning glyph (one per reason once the contract names it), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and chips:** `sunk` pills, 11px muted; status chips 10px mono; stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
 - **Dots:** 8px (6px small): alert orange for failures, amber for warnings, a pencil ring for held for review; in Feature flags, lilac while a flag is previewing and a hollow ring while it isn't. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
 - **Held chip:** in the footer, "1 held" in 10px mono on amber with a 6px amber dot: State props held open, which the Proposal shows as states.
