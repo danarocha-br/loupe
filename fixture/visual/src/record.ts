@@ -522,7 +522,9 @@ async function pillEdges(r: Recorder, url: string, theme: "light" | "dark"): Pro
 
 /**
  * Keyboard focus, from real key presses, so `:focus-visible` matches: Alt+Shift+L to the pill,
- * then, with the sheet open, to the list's heading, and Tab from there to the first row.
+ * then, with the sheet open, to the list's heading, and Tab from there to the first row; then,
+ * with a change made, Tab to Copy Proposal's ⌃ and Enter, so its details open with the Title
+ * field focused by the keys.
  */
 async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `focus/${theme}`;
@@ -554,6 +556,23 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
         const row = await button(page, "Button ×7");
         for (let i = 0; i < 60 && !(await row.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
         if (!(await row.evaluate((el) => el.matches(":focus-visible")))) throw new Error('Tab never brought keyboard focus to the "Button ×7" row');
+      },
+    ],
+    [
+      "details",
+      async () => {
+        // A change, as 08-changed makes it, so the ⌃ takes a press once the footer has counted it.
+        await inspectFirst(page);
+        await click(page.locator('[data-loupe-toolbar] [data-prop] [role="radio"][aria-checked="false"]').first());
+        await until(page, () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-copy-details]:not([disabled])") != null, "the ⌃ enabled");
+        // Focus in the Toolbar, by its keys if the Inspector didn't keep it there, then Tab to the ⌃.
+        const inside = () => page.evaluate(() => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.activeElement != null);
+        if (!(await inside())) await page.keyboard.press("Alt+Shift+KeyL");
+        const chevron = inToolbar(page, "[data-copy-details]");
+        for (let i = 0; i < 120 && !(await chevron.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
+        if (!(await chevron.evaluate((el) => el.matches(":focus-visible")))) throw new Error("Tab never brought keyboard focus to Copy Proposal's ⌃");
+        await page.keyboard.press("Enter");
+        await focused(page, '[data-copy-form] input[name="title"]');
       },
     ],
   ]);
