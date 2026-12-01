@@ -24,10 +24,11 @@ The list's main card (DESIGN.md "On this page"): "On this page · most used firs
 | Attribute | Draws |
 | --- | --- |
 | `data-on-this-page` | A `list` Card whose parts sit flush (no gap) and whose last row reaches its foot; the head centred, with nothing under it. |
-| `data-on-this-page-map` | The map's place: out of the list's flow (`position: absolute`), over the sheet's middle, placed against the anchor the Sheet names (`--sheet-middle`), 8px in as a card is. A card of its own with a popover's lift. Nothing while the map draws nothing. |
+| `data-on-this-page` | Also an anchor (`--on-this-page`): the map's place takes its sides from the card, never from the middle's scrollbar. |
+| `data-on-this-page-map` | The map's place: out of the list's flow (`position: absolute`), over the sheet's middle, its top or bottom placed against the anchor the Sheet names (`--sheet-middle`), 8px in as a card is. A card of its own with a popover's lift. A wheel over it scrolls neither it nor the page under the sheet (`overscroll-behavior: contain`). Nothing while the map draws nothing. |
 | `data-map="top"` | At the middle's top, over whatever is there (the start's tiles at scroll-top). |
 | `data-map="bottom"` | At the middle's bottom, over the footer's edge. |
-| `data-map="hidden"` | At the top, see-through (`opacity: 0`) and let through by the pointer, but still in the Tab order and read by a screen reader. Each change fades over `DURATION.map` (140ms). |
+| `data-map="hidden"` | See-through (`opacity: 0`) and let through by the pointer, but still in the Tab order and read by a screen reader. It fades out where it was over `DURATION.map` (140ms), and only then goes back to the top to wait; shown, it is in its place at once and fades in. |
 | `data-on-this-page-rows` | The rows' list, no bullets. |
 
 ## ARIA and keys

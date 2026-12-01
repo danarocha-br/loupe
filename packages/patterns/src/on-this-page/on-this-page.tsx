@@ -39,8 +39,8 @@ export type OnThisPageProps = {
   onPresence?(presence: ListPresence): void;
 };
 
-/** The part of a row `target` is in, or null outside every row: the list's own gaps count as no row. */
-function inRow(list: Element, target: EventTarget): Element | null {
+/** The part of a row `target` is, the element itself, or null outside every row: the list's own gaps count as no row. */
+function rowPart(list: Element, target: EventTarget): Element | null {
   if (!(target instanceof Element) || target === list || !list.contains(target)) return null;
   return target;
 }
@@ -56,11 +56,11 @@ export function OnThisPage({ words, summary, map, pageMap, children, headingRef,
   };
   const byKeyboard = () => !pressed.current;
   const onRowPointer = (event: MouseEvent<HTMLUListElement>) => {
-    const at = inRow(event.currentTarget, event.target);
+    const at = rowPart(event.currentTarget, event.target);
     if (at) say("pointer", at);
   };
   const onRowFocus = (event: FocusEvent<HTMLUListElement>) => {
-    const at = inRow(event.currentTarget, event.target);
+    const at = rowPart(event.currentTarget, event.target);
     if (at && byKeyboard()) say("focus", at);
   };
   // Focus that leaves for the map, or for another row, says so as it lands there.

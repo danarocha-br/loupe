@@ -158,6 +158,6 @@ describe("OnThisPage's CSS", () => {
     for (const rule of places) {
       expect(Object.keys(rule.declares).filter((property) => ["position", "display", "visibility", "height", "margin"].some((p) => property.startsWith(p)))).toEqual([]);
     }
-    expect(places[1]?.declares).toEqual({ opacity: "0", "pointer-events": "none" });
+    expect(places[1]?.declares).toMatchObject({ opacity: "0", "pointer-events": "none" });
   });
 });

@@ -158,7 +158,7 @@ describe("when the map draws over the middle", () => {
   afterEach(() => vi.useRealTimers());
 
   function drawList() {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
     const screen = renderInSurface(<MapList />);
     const card = screen.shadow.querySelector<HTMLElement>("[data-on-this-page]") as HTMLElement;
     const place = () => card.dataset.map;
@@ -191,6 +191,21 @@ describe("when the map draws over the middle", () => {
     const { place, row } = drawList();
     act(() => row.focus());
     expect(place()).toBe("top");
+  });
+
+  it("moves to the bottom a frame later when the scroll that focus brings leaves the row under the top", () => {
+    const { screen, place, row, wait } = drawList();
+    const card = screen.shadow.querySelector("[data-on-this-page]") as HTMLElement;
+    (card.parentElement as HTMLElement).getBoundingClientRect = () => MIDDLE;
+    (screen.shadow.querySelector("[data-on-this-page-map]") as HTMLElement).getBoundingClientRect = () => rect(108, 122);
+    // In sight as focus lands; the browser then scrolls it up to the middle's top edge, under where the map is.
+    let at = rect(400, 40);
+    row.getBoundingClientRect = () => at;
+    act(() => row.focus());
+    expect(place()).toBe("top");
+    at = rect(110, 40);
+    wait(16);
+    expect(place()).toBe("bottom");
   });
 
   it("shows once the pointer has rested on a row, and stays while the pointer is in the map", () => {

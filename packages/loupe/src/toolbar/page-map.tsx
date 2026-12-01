@@ -112,12 +112,18 @@ export function useMapPlace(
   map: RefObject<HTMLElement | null>,
 ): { place: MapPlace; onPresence(presence: ListPresence): void } {
   const [place, setPlace] = useState<MapPlace>("hidden");
-  // What timers and events read between renders: where pointer and focus are, and the place drawn.
-  const now = useRef<{ pointer: ListPresence["at"]; focus: ListPresence["at"]; place: MapPlace; timer?: ReturnType<typeof setTimeout> }>({ pointer: null, focus: null, place: "hidden" });
-  useEffect(() => () => clearTimeout(now.current.timer), []);
+  // What timers and events read between renders: where pointer and focus are, the place drawn, and what is pending.
+  const seen = useRef<{ pointer: ListPresence["at"]; focus: ListPresence["at"]; place: MapPlace; timer?: ReturnType<typeof setTimeout>; frame?: number }>({ pointer: null, focus: null, place: "hidden" });
+  useEffect(
+    () => () => {
+      clearTimeout(seen.current.timer);
+      if (seen.current.frame !== undefined) cancelAnimationFrame(seen.current.frame);
+    },
+    [],
+  );
   const onPresence = useCallback(
     ({ by, at }: ListPresence) => {
-      const state = now.current;
+      const state = seen.current;
       state[by] = at;
       clearTimeout(state.timer);
       const go = (next: MapPlace) => {
@@ -133,7 +139,20 @@ export function useMapPlace(
         const reach = drawn ? (state.place === "bottom" ? box.bottom - drawn.top : drawn.bottom - box.top) : 0;
         go(placeFor(part.getBoundingClientRect(), state.place, box, reach));
       };
-      if (state.focus !== null) return show(state.focus);
+      if (state.focus !== null) {
+        show(state.focus);
+        // Focus scrolls what it lands on into view as it lands: place the map again a frame later,
+        // where the scroll left it, so what has focus is never under the map.
+        const part = state.focus;
+        if (part instanceof Element && typeof requestAnimationFrame === "function") {
+          if (state.frame !== undefined) cancelAnimationFrame(state.frame);
+          state.frame = requestAnimationFrame(() => {
+            state.frame = undefined;
+            if (state.focus === part) show(part);
+          });
+        }
+        return;
+      }
       // The map takes the pointer only while it is shown: it stays where it is.
       if (state.pointer === "map") return;
       if (state.pointer !== null) {

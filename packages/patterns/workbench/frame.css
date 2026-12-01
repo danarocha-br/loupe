@@ -14,8 +14,8 @@
 .wb-stage-sheet { height: 360px; }
 .wb-stage-page { height: 248px; background: var(--card); }
 /* A stage that stands in for the sheet's middle: it scrolls, on the sheet's grey, its cards 8px in and 8px apart,
-   and it is the anchor the page map takes its place from, scoped to it, so each stage's map finds its own. */
-.wb-stage-list { height: 264px; anchor-scope: --sheet-middle; background: var(--ground); }
+   and it is the anchor the page map takes its place from, scoped to it with the card's, so each stage's map finds its own. */
+.wb-stage-list { height: 264px; anchor-scope: all; background: var(--ground); }
 .wb-middle {
   anchor-name: --sheet-middle; height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md);
 }
