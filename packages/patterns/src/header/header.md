@@ -31,14 +31,14 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
 
 | Attribute | Draws |
 | --- | --- |
-| `data-header` | The card: 40px high, 4px under the sheet's top and 6px in from its sides, 14px of text inset, `--radius-card`. |
+| `data-header` | The card: 40px high, at the sheet's top, in its 8px padding, 14px of text inset, `--radius-card`. |
 | `data-header-brand`, the wordmark's `data-wordmark` | The wordmark at the left, 8px before the page. |
 | `data-header-page` | Annotation capitals in `--faint`, 4px down onto the wordmark's baseline, cut short at its end. |
 | `data-header-tools` | The tools at the right, 2px apart. |
 | `data-select-tools` | The select tools in a pill of `--tools-wash`, 2px inside it. |
 | `data-select-tool` with `data-checked` or `data-armed` | The tool lifted out of the wash: `--card`, `--primary`, `--raised-shadow`. |
 | `data-header-divider` | A 1px × 16px rule between the select tools and Hide marks. |
-| `data-strip-region`, `data-strip` | The strip 6px under the header: a `--shown` well, `--radius-status`, Small. |
+| `data-strip-region`, `data-strip` | The strip 8px under the header: a `--shown` well, `--radius-status`, Small. |
 
 Under forced colours the card keeps a transparent border, which they draw.
 

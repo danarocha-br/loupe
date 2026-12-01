@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 // Sheet, by role, inside a real shadow root (ADR 0003): a region named Loupe, its header,
 // the middle that scrolls and its footer, in that order; what the view says it is doing
-// (over the page, peeking, closing) as attributes; and inert while it closes.
+// (docked or floating, peeking, closing) as attributes; and inert while it closes.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
-import { SHEET_WIDTH, WORDS } from "../samples.js";
+import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
 import { Sheet, type SheetProps } from "./sheet.js";
 import CSS from "./sheet.css?inline";
 
@@ -15,10 +15,10 @@ afterEach(cleanup);
 function sheet(props: Partial<SheetProps> = {}) {
   return (
     <Sheet
-      docked
+      mode="docked"
       peeking={false}
       closing={false}
-      width={SHEET_WIDTH}
+      width={SHEET_OUTER_WIDTH}
       words={WORDS.sheet}
       header={<header>The header</header>}
       footer={<footer>The footer</footer>}
@@ -36,7 +36,7 @@ describe("Sheet", () => {
     const region = screen.getByRole("region", { name: "Loupe" });
     expect([...region.children].map((child) => child.textContent)).toEqual(["The header", "A cardAnother card", "The footer"]);
     expect(region.children[1]?.hasAttribute("data-sheet-middle")).toBe(true);
-    expect(region.style.width).toBe(`${SHEET_WIDTH}px`);
+    expect(region.style.width).toBe("360px");
   });
 
   it("hands the view its middle, which scrolls", () => {
@@ -49,10 +49,12 @@ describe("Sheet", () => {
   it("says through attributes what the view is doing, and nothing it isn't", () => {
     const screen = renderInSurface(sheet());
     const region = screen.getByRole("region", { name: "Loupe" });
-    for (const state of ["overlay", "peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(false);
+    expect(region.getAttribute("data-mode")).toBe("docked");
+    for (const state of ["peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(false);
     expect(region.hasAttribute("inert")).toBe(false);
-    screen.rerender(sheet({ docked: false, peeking: true, closing: true }));
-    for (const state of ["overlay", "peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(true);
+    screen.rerender(sheet({ mode: "floating", peeking: true, closing: true }));
+    expect(region.getAttribute("data-mode")).toBe("floating");
+    for (const state of ["peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(true);
   });
 
   it("takes nothing while it closes: inert, so focus and a click can't land in a drawer on its way out", () => {
@@ -61,11 +63,11 @@ describe("Sheet", () => {
     expect(region?.hasAttribute("inert")).toBe(true);
   });
 
-  it("has no axe violations, docked and over the page", async () => {
+  it("has no axe violations, docked and floating", async () => {
     const screen = renderInSurface(sheet());
     expect(await axeViolations(screen.host)).toEqual([]);
     cleanup();
-    const over = renderInSurface(sheet({ docked: false }), { theme: "dark" });
+    const over = renderInSurface(sheet({ mode: "floating" }), { theme: "dark" });
     expect(await axeViolations(over.host)).toEqual([]);
   });
 });
@@ -75,6 +77,12 @@ describe("Sheet's CSS", () => {
     expectPatternCss(CSS);
     // The panel's base text, and the drawer's curves (tokens.ts TYPE, DURATION and EASE).
     for (const value of ["var(--font-body)", "var(--duration-open) var(--ease-drawer)", "var(--duration-close) var(--ease-land)"]) expect(CSS).toContain(value);
+  });
+
+  it("stands 8px in from the window's top, right and bottom, 8px inside, in either mode; floating, it hugs its content in the target's corners and lift", () => {
+    expect(CSS).toMatch(/\[data-sheet\] \{[^}]*top: var\(--space-md\); right: var\(--space-md\); bottom: var\(--space-md\);[^}]*padding: var\(--space-md\);/);
+    const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
+    for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(floating).toContain(value);
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

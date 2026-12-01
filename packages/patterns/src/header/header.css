@@ -7,10 +7,10 @@
  * the stylesheet's `patterns` layer.
  */
 
-/* The header card: 40px high, 4px under the sheet's top and 6px in from its sides. */
+/* The header card: 40px high, at the top of the sheet, in its padding. */
 [data-header] {
   flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
-  height: 40px; margin: var(--space-xs) var(--space-sm) 0; padding: 0 var(--space-md) 0 var(--space-2xl);
+  height: 40px; padding: 0 var(--space-md) 0 var(--space-2xl);
   border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
 }
 [data-header-brand] { display: flex; align-items: center; gap: var(--space-md); min-width: 0; color: var(--ink); }
@@ -29,10 +29,10 @@
 [data-select-tool][data-checked], [data-select-tool][data-armed] { background: var(--card); color: var(--primary); box-shadow: var(--raised-shadow); }
 [data-header-divider] { flex: none; width: 1px; height: 16px; margin: 0 var(--space-2xs) 0 11px; border-radius: var(--radius-pill); background: var(--divider); }
 
-/* The strip: a salmon well 6px under the header, in Small. */
+/* The strip: a salmon well 8px under the header, in Small. */
 [data-strip-region] { flex: none; }
 [data-strip] {
-  flex: none; margin: var(--space-sm) var(--space-sm) 0; padding: var(--space-md) var(--space-2xl);
+  flex: none; margin-top: var(--space-md); padding: var(--space-md) var(--space-2xl);
   border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge);
   font: var(--font-small);
 }

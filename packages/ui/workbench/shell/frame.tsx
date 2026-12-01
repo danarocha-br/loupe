@@ -2,7 +2,19 @@
 // with what to try, and a glyph for the icon-only buttons, which the Toolbar's tools draw
 // their own icons for.
 
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
+import type { Theme } from "../../src/surface/index.js";
+
+/** The theme the page's states are drawn in, light or dark: each is drawn once in each. */
+export const FrameTheme = createContext<Theme>("light");
+
+/**
+ * The theme this state is drawn in. For what must differ between the two drawings: a
+ * landmark's name, which axe would otherwise find twice on the page.
+ */
+export function useFrameTheme(): Theme {
+  return useContext(FrameTheme);
+}
 
 /** One state, or a few side by side, under a line that says what to try. */
 export function Frame({ title, children }: { title: string; children: ReactNode }) {

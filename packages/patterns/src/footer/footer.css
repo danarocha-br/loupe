@@ -7,10 +7,10 @@
  * Values from the tokens. In the stylesheet's `patterns` layer.
  */
 
-/* The footer card: 6px in from the sheet's sides and foot, its tally 10px over its actions. */
+/* The footer card: at the foot of the sheet, in its padding, its tally 10px over its actions. */
 [data-footer] {
   position: relative; flex: none; display: flex; flex-direction: column; gap: var(--space-lg);
-  margin: 0 var(--space-sm) var(--space-sm); padding: var(--space-2xl);
+  padding: var(--space-2xl);
   border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
 }
 

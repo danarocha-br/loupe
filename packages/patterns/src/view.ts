@@ -553,6 +553,12 @@ export type LauncherWords = {
 /** The sheet's name: the panel is a region of the page called this. */
 export type SheetWords = { label: string };
 
+/**
+ * Where the sheet stands: docked beside the page, in a column the page makes room for, or
+ * floating over the page, which keeps its whole width.
+ */
+export type SheetMode = "docked" | "floating";
+
 /** The page's marks' words (DESIGN.md "On the page"): the selected Instance's size tag, and what leads the pick tag's detail. */
 export type OutlineWords = { size(name: string, width: number, height: number): string; detailLead: string };
 

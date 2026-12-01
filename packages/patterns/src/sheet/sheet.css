@@ -1,37 +1,45 @@
 /*
- * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-overlay]`,
+ * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-mode]`,
  * `[data-peek]`, `[data-closing]`), and its part, `[data-sheet-middle]`. Values from the
  * tokens. In the stylesheet's `patterns` layer. The drawer's curves are the ones it was
  * tuned with (2026-11-22).
  */
 
-/* A grey sheet in the column the page makes room for (dock.ts), 8px in from its top and foot, white cards on it;
-   its width is the column's, which the view measures and sets.
+/* A grey sheet 8px in from the window's top, right and bottom, white cards on it, 8px in and 8px apart; its width is
+   the view's, which it sets. Docked, it runs the window's height, in the column the page makes room for (dock.ts).
    Its text is the panel's base: Body in `--ink`; paragraphs keep their last word company, headings balance instead. */
 [data-sheet] {
-  position: fixed; top: var(--space-md); right: 0; bottom: var(--space-md); z-index: 2147483647;
-  display: flex; flex-direction: column; overflow: hidden; background: var(--ground);
+  position: fixed; top: var(--space-md); right: var(--space-md); bottom: var(--space-md); z-index: 2147483647;
+  display: flex; flex-direction: column; overflow: hidden; padding: var(--space-md); background: var(--ground);
   border-radius: var(--radius-sheet) 0 0 var(--radius-sheet); box-shadow: 0 0 0 1px var(--edge), 0 8px 24px var(--edge);
   font: var(--font-body); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty;
   transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer);
 }
-/* The drawer: it slides out of the window's right edge as the pill tucks away, and back into it on Hide, quicker. */
-@starting-style { [data-sheet] { translate: calc(100% + 8px) 0; } }
-[data-sheet][data-closing] { translate: calc(100% + 8px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
+/* The drawer: it slides out of the window's right edge as the pill tucks away, and back into it on Hide, quicker;
+   past its 8px inset and its shadow, so nothing of it shows at the edge. */
+@starting-style { [data-sheet] { translate: calc(100% + 16px) 0; } }
+[data-sheet][data-closing] { translate: calc(100% + 16px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
 @media (prefers-reduced-motion: reduce) {
   [data-sheet] { transition: opacity var(--duration-fade) var(--ease-out); }
   @starting-style { [data-sheet] { translate: none; opacity: 0; } }
   [data-sheet][data-closing] { translate: none; opacity: 0; transition: opacity var(--duration-fade) var(--ease-out); }
 }
 
-/* Over the page, where the window is too narrow for a column: it lifts off what it covers. */
-[data-sheet][data-overlay] { box-shadow: 0 0 0 1px var(--edge), var(--overlay-shadow); }
+/* Floating over the page: it hugs its content, up to the window's height less its margins, and the middle scrolls
+   past that. A window of its own, its four corners round and lifted off what it covers. */
+[data-sheet][data-mode="floating"] {
+  bottom: auto; max-height: calc(100% - 2 * var(--space-md));
+  border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
+}
+[data-sheet][data-mode="floating"] > [data-sheet-middle] { flex: 0 1 auto; }
 /* Alt held: see through to what runs under the column, such as an app's own dialog. */
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
 
-/* The middle scrolls between the header and the footer, its cards 6px apart and 6px in. */
+/* The middle scrolls between the header and the footer, its cards 8px apart and 8px in. It runs to the sheet's sides,
+   so its scrollbar is at the sheet's edge and a card's ring isn't clipped; its own padding keeps the cards 8px in. */
 [data-sheet-middle] {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm);
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md);
+  margin: 0 calc(-1 * var(--space-md)); padding: var(--space-md);
   scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
 }
 /* Cards keep their height and the middle scrolls: a card that clips its overflow would otherwise shrink to nothing. */

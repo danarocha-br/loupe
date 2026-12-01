@@ -2,7 +2,7 @@
 // The collapsed pill costs the page little (2026-11-23, candidate 7 of the
 // architecture review): the open panel is a module of its own (`open.tsx`) that
 // loads on the first open, or earlier, on idle or with the pointer over the pill;
-// whether the panel was left open is kept in this browser; and the trackers the
+// whether the panel was left open, and docked or floating, is kept in this browser; and the trackers the
 // Proposal reads start on the first open, or the first change, not at mount.
 //
 // Each test loads the Toolbar afresh (`vi.resetModules()`), so each starts with the
@@ -15,6 +15,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoupeDebug } from "../runtime/debug.js";
 import { resetLoupe } from "../runtime/slot.js";
+import { DOCK_KEY } from "./dock.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { HOST_ATTRIBUTE } from "./styles.js";
 import { PANEL_FAILED } from "./panel-view/chrome.js";
@@ -376,5 +377,70 @@ describe("open or closed, kept in this browser", () => {
     } finally {
       read.mockRestore();
     }
+  });
+});
+
+describe("docked or floating, kept in this browser", () => {
+  /** The window's width, as a resize leaves it: jsdom's is 1024. */
+  const resizeTo = (width: number) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    act(() => window.dispatchEvent(new Event("resize")));
+  };
+  afterEach(() => resizeTo(1024));
+  const margin = () => document.documentElement.style.marginRight;
+
+  it("docks on a first visit, in a column of 376px, 416px from a 1600px window", async () => {
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("docked");
+    expect((panel() as HTMLElement).style.width).toBe("360px");
+    expect(margin()).toBe("376px");
+    resizeTo(1600);
+    await settle();
+    expect((panel() as HTMLElement).style.width).toBe("400px");
+    expect(margin()).toBe("416px");
+    expect(localStorage.getItem(DOCK_KEY)).toBeNull();
+  });
+
+  it("floats over the page once it was left floating, on every load, and takes no column", async () => {
+    localStorage.setItem(DOCK_KEY, "floating");
+    localStorage.setItem(OPEN_KEY, "open");
+    await mount();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect(margin()).toBe("");
+
+    await reload();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect(margin()).toBe("");
+    expect(localStorage.getItem(DOCK_KEY)).toBe("floating");
+  });
+
+  it("floats under 720px whatever was kept, keeps what was kept, and docks again as the window widens", async () => {
+    localStorage.setItem(DOCK_KEY, "docked");
+    resizeTo(700);
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect(margin()).toBe("");
+    expect(localStorage.getItem(DOCK_KEY)).toBe("docked");
+
+    resizeTo(1024);
+    await settle();
+    expect(panel()?.getAttribute("data-mode")).toBe("docked");
+    expect(margin()).toBe("376px");
+    expect(localStorage.getItem(DOCK_KEY)).toBe("docked");
+  });
+
+  it("narrows under 360px to the window less its margins", async () => {
+    resizeTo(320);
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect((panel() as HTMLElement).style.width).toBe("304px");
   });
 });

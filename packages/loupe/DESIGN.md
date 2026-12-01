@@ -356,9 +356,13 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "24px 0 0 24px"
-    width: "344px"
+    width: "360px"
   panel-wide:
-    width: "384px"
+    width: "400px"
+  panel-floating:
+    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.3xl}"
+    width: "360px"
   header:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.card}"
@@ -538,7 +542,7 @@ The Loupe panel is an inspector, drawn after Paper's boards "Redraw · Inspector
 
 Every change still carries a number, in a small lilac delta, as a drawing numbers its revisions: on its row, in the change list, and as the change's id in the copied Proposal. The page itself stays the product's (2026-11-20): coral outlines show what is selected and, for a moment, what a change reached, then step back so the change can be judged as it will ship.
 
-It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and never covers the product: the page reflows to leave a column, and the sheet sits in it. Light and dark are both first-class, with every colour a role-named token on the shadow host.
+It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and by default never covers the product: the page reflows to leave a column, and the sheet sits in it. It floats over the page only when asked to, or where the window is too narrow for a column. Light and dark are both first-class, with every colour a role-named token on the shadow host.
 
 **Key Characteristics:**
 - A grey ground with white cards on it: a header card, the content, a footer card.
@@ -724,12 +728,12 @@ Four steps still draw a part that leaves or moves onto the scale in its own chan
 
 ## Layout
 
-While the panel is open the page gives it a column on the right by taking a matching right margin on the document root (360px, 400px from a 1600px viewport), so the product reflows beside it the way it would beside DevTools. The sheet is 16px narrower than its column (344px, 384px): it runs to the window's right edge, 8px from the top and bottom, with its two left corners rounded at 24px. Below two column widths of viewport (under 720px) the page keeps the whole viewport and the sheet overlays it; under 360px the column narrows to the viewport, so at 320px the sheet is 304px and nothing of it is off-screen.
+The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's top, right and bottom, and always on the right, in one of two modes, kept in this browser (`loupe:dock`, beside `loupe:open`), docked on a first visit. **Docked**, it runs the window's height, and while the panel is open the page gives it a column of 376px (416px) by taking a matching right margin on the document root, so the product reflows beside it the way it would beside DevTools; the sheet's two left corners are rounded at 24px. **Floating**, it stands over the page, which keeps its whole width, and hugs its content up to the window's height less 16px, its four corners rounded at 22px and lifted by `lift-window`. Under two sheet widths of viewport (720px) the sheet floats whatever was kept, and what was kept stays as it was; under 360px it narrows to the viewport less its margins, so at 320px the sheet is 304px and nothing of it is off-screen.
 
 The sheet is three parts on the grey ground, top to bottom:
-- **The header card** (40px, 4px from the top, 6px from the sides, 18px corners): the wordmark and, while nothing is selected, the page ("/ Billing"); on the right the two select tools in their own pill, a short divider, then Hide marks and Hide, all 30px round tools.
-- **The middle**, scrolling: cards in one column, 6px apart, 6px from the sheet's edges.
-- **The footer card**, pinned, 6px from the sides and bottom: the change count as a figure with its word ("2 changes"), a "1 held" chip for the State props held open, and Reset all at the right; the undo offer on its own line when there is one; then light or dark (a 40px round button) and the Copy Proposal split button filling the rest.
+- **The header card** (40px, in the sheet's 8px padding, 18px corners): the wordmark and, while nothing is selected, the page ("/ Billing"); on the right the two select tools in their own pill, a short divider, then Hide marks and Hide, all 30px round tools.
+- **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
+- **The footer card**, pinned, in the sheet's 8px padding: the change count as a figure with its word ("2 changes"), a "1 held" chip for the State props held open, and Reset all at the right; the undo offer on its own line when there is one; then light or dark (a 40px round button) and the Copy Proposal split button filling the rest.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -751,7 +755,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`, `overlay-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -925,7 +929,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Preview by keyboard:** focus on a change row, a component row, a block of the page map, a call-site card or dot, a member or the "keep" link outlines what it reaches, as the pointer does.
 - **Hover** styles apply only where a pointer can hover, so a tap never leaves one stuck.
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
-- **Narrow windows:** under 360px the column narrows to the viewport, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
+- **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
 - **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now, the switch and a ticked box are drawn in `Highlight`; the app's value takes a dashed outline; dots, the meter and the legend's marks are drawn in `CanvasText`; tags and keys keep their pill and box as an outline, a delta is drawn in `CanvasText` on `Canvas`, and so is a badge, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
 - **Reduced motion:** the switch's thumb and the chevrons move to their place without travelling there; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
