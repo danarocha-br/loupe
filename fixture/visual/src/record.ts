@@ -364,6 +364,15 @@ async function focused(page: Page, selector: string): Promise<void> {
   );
 }
 
+/** Presses Tab until `target` has focus, then checks the keys put it there (`:focus-visible`). */
+async function tabTo(page: Page, target: ElementHandle<Element> | Locator, what: string): Promise<void> {
+  const handle: ElementHandle<Element> | null = "elementHandle" in target ? await target.elementHandle() : target;
+  if (!handle) throw new Error(`nothing to Tab to: ${what}`);
+  const has = (selector: string) => handle.evaluate((el, selector) => el.matches(selector), selector);
+  for (let i = 0; i < 120 && !(await has(":focus")); i++) await page.keyboard.press("Tab");
+  if (!(await has(":focus-visible"))) throw new Error(`Tab never brought keyboard focus to ${what}`);
+}
+
 /** Waits for the Toolbar to draw a button whose label or text starts with `label`, moving the clock on for it. */
 async function hasButton(page: Page, label: string): Promise<void> {
   const drawn = (label: string) =>
@@ -553,9 +562,7 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
     [
       "row",
       async () => {
-        const row = await button(page, "Button ×7");
-        for (let i = 0; i < 60 && !(await row.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
-        if (!(await row.evaluate((el) => el.matches(":focus-visible")))) throw new Error('Tab never brought keyboard focus to the "Button ×7" row');
+        await tabTo(page, await button(page, "Button ×7"), 'the "Button ×7" row');
       },
     ],
     [
@@ -568,9 +575,7 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
         // Focus in the Toolbar, by its keys if the Inspector didn't keep it there, then Tab to the ⌃.
         const inside = () => page.evaluate(() => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.activeElement != null);
         if (!(await inside())) await page.keyboard.press("Alt+Shift+KeyL");
-        const chevron = inToolbar(page, "[data-copy-details]");
-        for (let i = 0; i < 120 && !(await chevron.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
-        if (!(await chevron.evaluate((el) => el.matches(":focus-visible")))) throw new Error("Tab never brought keyboard focus to Copy Proposal's ⌃");
+        await tabTo(page, inToolbar(page, "[data-copy-details]"), "Copy Proposal's ⌃");
         await page.keyboard.press("Enter");
         await focused(page, '[data-copy-form] input[name="title"]');
       },

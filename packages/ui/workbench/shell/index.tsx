@@ -56,7 +56,7 @@ export type WorkbenchOptions = {
   folder: string;
   /** What this browser keeps the reader's settings under: `loupe-ui-workbench`. */
   storage: string;
-  /** The width in px a frame takes unless it names its own: the patterns' the sheet's inner width. None, and a frame fills its column. */
+  /** The width in px a frame takes unless it names its own: for the patterns, the sheet's inner width. Without it, a frame fills its column. */
   frameWidth?: number;
 };
 

@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Switch } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
-/** One switch the frame keeps, starting in the state the frame names: a click, Space or Enter turns it. */
-function Kept({ initial, label }: { initial: boolean; label: string }) {
+/** One switch the frame keeps, starting in the state the frame names: a click, Space or Enter turns it, unless it is disabled. */
+function Kept({ initial, label, disabled }: { initial: boolean; label: string; disabled?: boolean }) {
   const [checked, setChecked] = useState(initial);
   return (
     <label className="wb-switch-row">
       <span>{label}</span>
-      <Switch label={label} checked={checked} onCheckedChange={setChecked} />
+      <Switch label={label} checked={checked} disabled={disabled} onCheckedChange={setChecked} />
     </label>
   );
 }
@@ -24,16 +24,10 @@ export function SwitchStates() {
         <Kept initial label="on" />
       </Frame>
       <Frame title="Disabled, off">
-        <label className="wb-switch-row">
-          <span>disabled, off</span>
-          <Switch label="disabled, off" checked={false} disabled onCheckedChange={() => {}} />
-        </label>
+        <Kept initial={false} label="disabled, off" disabled />
       </Frame>
       <Frame title="Disabled, on">
-        <label className="wb-switch-row">
-          <span>disabled, on</span>
-          <Switch label="disabled, on" checked disabled onCheckedChange={() => {}} />
-        </label>
+        <Kept initial label="disabled, on" disabled />
       </Frame>
     </States>
   );

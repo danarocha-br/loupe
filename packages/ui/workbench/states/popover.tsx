@@ -51,14 +51,18 @@ export function PopoverStates() {
 /**
  * A popover open from the first draw, over its footer, its caret at the end: nothing closes it.
  * Drawn without the focus move an opening makes: it holds nothing to focus, so the box takes
- * it as it opens, and lets it go, so the page's frames don't fight for it and neither theme
- * draws a ring the other lacks.
+ * it as it opens and hands it straight back to what had it (nothing, as the page loads), so
+ * the reader keeps their place, the page's frames don't fight for it, and neither theme draws
+ * a ring the other lacks.
  */
 function OpenAtFirst() {
   const footer = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const letGo = (event: FocusEvent<HTMLDivElement>) => {
-    if (event.target instanceof HTMLElement && event.target.matches("[data-popover]")) event.target.blur();
+    if (!(event.target instanceof HTMLElement && event.target.matches("[data-popover]"))) return;
+    const from = event.relatedTarget;
+    if (from instanceof HTMLElement) from.focus({ preventScroll: true });
+    else event.target.blur();
   };
   return (
     <Frame title="Open: over what opened it, as wide as it less 8px a side, its caret at the end">
