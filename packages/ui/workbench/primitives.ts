@@ -4,6 +4,7 @@
 
 import ANNOUNCER_MD from "../src/announcer/announcer.md?raw";
 import BADGE_MD from "../src/badge/badge.md?raw";
+import BAR_MD from "../src/bar/bar.md?raw";
 import BUTTON_MD from "../src/button/button.md?raw";
 import CARD_MD from "../src/card/card.md?raw";
 import CHECKBOX_MD from "../src/checkbox/checkbox.md?raw";
@@ -22,6 +23,7 @@ import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
 import { AnnouncerStates } from "./states/announcer.js";
 import { BadgeStates } from "./states/badge.js";
+import { BarStates } from "./states/bar.js";
 import { ButtonStates } from "./states/button.js";
 import { CardStates } from "./states/card.js";
 import { CheckboxStates } from "./states/checkbox.js";
@@ -58,6 +60,7 @@ export const PRIMITIVES: Page[] = [
   { id: "kbd", name: "Kbd", doc: KBD_MD, States: KbdStates },
   { id: "card", name: "Card", doc: CARD_MD, States: CardStates, bare: true },
   { id: "row", name: "Row", doc: ROW_MD, States: RowStates, bare: true },
+  { id: "bar", name: "Bar", doc: BAR_MD, States: BarStates },
   { id: "icon", name: "Icon", doc: ICON_MD, States: IconStates },
   { id: "announcer", name: "Announcer", doc: ANNOUNCER_MD, States: AnnouncerStates },
 ];
