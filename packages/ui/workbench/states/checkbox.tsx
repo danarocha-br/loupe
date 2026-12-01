@@ -25,10 +25,12 @@ export function CheckboxStates() {
       <Frame title="Mixed: some in, some out; a click ticks it">
         <Kept initial="mixed">Mixed</Kept>
       </Frame>
-      <Frame title="Disabled, unchecked and checked">
+      <Frame title="Disabled, unchecked: only the box fades">
         <Checkbox checked={false} disabled onCheckedChange={() => {}}>
           Disabled, unchecked
         </Checkbox>
+      </Frame>
+      <Frame title="Disabled, checked">
         <Checkbox checked disabled onCheckedChange={() => {}}>
           Disabled, checked
         </Checkbox>

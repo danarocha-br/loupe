@@ -13,7 +13,7 @@ Ticked, not, or mixed: a row that puts something in or leaves it out, such as on
 - `checked`: `true`, `false` or `"mixed"`. The caller keeps it: nothing ticks until the caller passes the new value, so the box shows what the app shows. Only the caller sets `mixed`.
 - `onCheckedChange(checked)`: a click on the box or its words, or Space, asks for the other value: `true` from unticked or mixed, `false` from ticked. It never asks for `mixed`.
 - `children`: the words beside the box, which name it. Any content: a name, a count, a tag.
-- `disabled`, `title`, `className`, and any `data-*` attribute, all on the label, the row.
+- `disabled`, `className`, and any `data-*` attribute, all on the label, the row.
 
 ## Parts
 

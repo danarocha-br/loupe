@@ -19,15 +19,14 @@ export type CheckboxProps = {
   /** The words beside the box, which name it. */
   children: ReactNode;
   disabled?: boolean;
-  title?: string;
   className?: string;
 } & DataAttributes;
 
 const toSdk = (checked: CheckboxChecked): CheckedState => (checked === "mixed" ? "indeterminate" : checked);
 
-export function Checkbox({ checked, onCheckedChange, children, disabled, title, className, ...data }: CheckboxProps) {
+export function Checkbox({ checked, onCheckedChange, children, disabled, className, ...data }: CheckboxProps) {
   return (
-    <label {...data} data-checkbox="" data-disabled={disabled ? "" : undefined} title={title} className={className}>
+    <label {...data} data-checkbox="" data-disabled={disabled ? "" : undefined} className={className}>
       <SdkCheckbox
         checked={toSdk(checked)}
         // A press never asks for mixed: only the caller sets it.
@@ -36,7 +35,7 @@ export function Checkbox({ checked, onCheckedChange, children, disabled, title, 
         data-checkbox-box=""
       >
         <CheckboxIndicator data-checkbox-tick="">
-          {(state: { indeterminate: boolean }) => (state.indeterminate ? <span data-checkbox-dash="" aria-hidden="true" /> : <CheckIcon size={12} />)}
+          {(state) => (state.indeterminate ? <span data-checkbox-dash="" aria-hidden="true" /> : <CheckIcon size={12} />)}
         </CheckboxIndicator>
       </SdkCheckbox>
       <span data-checkbox-text="">{children}</span>
