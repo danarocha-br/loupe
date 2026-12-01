@@ -1,6 +1,6 @@
 /*
- * Popover (ADR 0003). Written against its own part, `[data-popover]`, and UI SDK's
- * `[data-side]`. Values from the tokens. In the stylesheet's `primitives` layer.
+ * Popover (ADR 0003). Written against its own part, `[data-popover]`. Values from the
+ * tokens. In the stylesheet's `primitives` layer.
  *
  * UI SDK places it (`position: fixed`, `left`, `top`) in the top layer. Its width is its
  * anchor's, which the panel writes as `--popover-anchor-width` before UI SDK first measures

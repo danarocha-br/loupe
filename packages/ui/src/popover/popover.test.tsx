@@ -57,6 +57,9 @@ describe("Popover", () => {
     // In place, beside what opened it, and in the top layer.
     expect(dialog.parentElement).toBe(screen.getByRole("button", { name: "Details" }).parentElement?.parentElement);
     expect(dialog.getAttribute("popover")).toBe("manual");
+    // Nothing hangs off it: no caret part, no caret attribute.
+    expect(dialog.querySelector("[data-popover-caret], svg")).toBeNull();
+    expect(dialog.hasAttribute("data-caret")).toBe(false);
   });
 
   it("focuses the first thing in it without selecting a field's text", async () => {
@@ -283,7 +286,7 @@ describe("Popover's CSS", () => {
       .split("{")
       .map((chunk) => chunk.split("}").pop()?.trim() ?? "")
       .filter((selector) => selector && !selector.startsWith("@"));
-    expect(selectors.length).toBeGreaterThan(0);
+    expect(selectors.length).toBeGreaterThan(1);
     for (const selector of selectors) {
       expect(selector, selector).not.toMatch(/(^|[\s>+~,(])\.[a-z]/i);
       expect(selector, selector).not.toMatch(/aria-/);

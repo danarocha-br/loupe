@@ -28,7 +28,7 @@ A non-modal box over what opened it: Copy Proposal's details and its refusal. It
 | Attribute | Set by | Draws |
 | --- | --- | --- |
 | `data-popover` | Popover | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`. The browser's own `[popover]` frame, fill and scrolling are undone. |
-| `data-side` | UI SDK | `top` normally; `bottom` when it flipped. |
+| `data-side` | UI SDK | `top` normally; `bottom` when it flipped. Only places it: nothing is drawn against it. |
 | `data-open` | UI SDK | While open. |
 
 Under forced colours, which drop the lift, the box keeps a 1px border they draw.
