@@ -425,8 +425,12 @@ export type SiteItem = {
 /** The app's value as a row shows it: written, the metadata's default, or not set. */
 export type ValueText = { kind: "set" | "default" | "unset"; text: string };
 
-/** A prop's glyph on its row, by what the prop does. */
-export type PropGlyph = "size" | "variant" | "off" | "focus" | "text" | "state" | "other";
+/**
+ * A prop's glyph on its row, by what the prop does: its size, its variant, its colour, an off
+ * state, focus, label text, a State prop, a true/false prop, its alignment, the side it opens
+ * on, whether it draws over the page, a class name or a style, or anything else.
+ */
+export type PropGlyph = "size" | "variant" | "colour" | "off" | "focus" | "text" | "state" | "toggle" | "align" | "side" | "layer" | "code" | "other";
 
 export type PropItem = {
   name: string;
@@ -516,6 +520,8 @@ export type FlagsCardView = {
 /** One flag: its key, what it does, its options as one radio group, and what shows now. */
 export type FlagRowView = {
   key: string;
+  /** `toggle` for a flag that is on or off, `tag` for one with other options. */
+  glyph: "toggle" | "tag";
   previewing: boolean;
   description: string | null;
   /** "No options declared: offered as on and off." */
@@ -554,5 +560,11 @@ export type OutlineWords = { size(name: string, width: number, height: number): 
  */
 export type HeldItem = { target: ScopeTarget; label: string; full: string; why: string; values: string[] };
 
-/** Why nothing on an Instance can change here, said once: its title and its body. */
-export type InstanceNoteView = { title: string; body: string };
+/**
+ * Why nothing on an Instance can change here, said once: its glyph, by the reason (rendered on
+ * the server, no Adapter, or another), its title and its body.
+ */
+export type InstanceNoteView = { glyph: InstanceNoteGlyph; title: string; body: string };
+
+/** An Instance note's glyph, by its reason. */
+export type InstanceNoteGlyph = "server" | "no-adapter" | "other";

@@ -2,9 +2,9 @@
  * FlagsCard and FlagRow (ADR 0003): written against `[data-flags]` and its parts
  * (`[data-flags-muted]`, `[data-flags-off]`, `[data-flags-why]`, `[data-flags-reason]`,
  * `[data-flags-error]`, `[data-flags-lasts]`, `[data-flags-clear]`), and `[data-flag]`
- * (`[data-previewing]`) with `[data-flag-foot]` and `[data-flag-state]`. Each flag is a Row
- * `ruled` (ui/row/), its options a ChipGroup. Values from the tokens. In the stylesheet's
- * `patterns` layer.
+ * (`[data-flag-glyph]`, `[data-previewing]`) with `[data-flag-foot]` and `[data-flag-state]`.
+ * Each flag is a Row `ruled` (ui/row/) with its glyph, its options a ChipGroup. Values from
+ * the tokens. In the stylesheet's `patterns` layer.
  */
 
 /* What says more about a flag or the card, muted at 400 wherever it stands. */
@@ -20,6 +20,9 @@
 [data-flag] [data-chip] [data-part="label"] { overflow-wrap: break-word; }
 [data-flag-state] { margin-left: auto; padding-bottom: var(--space-sm); font: var(--font-meta); color: var(--muted); white-space: nowrap; }
 [data-flag][data-previewing] [data-flag-state] { color: var(--ink); }
+
+/* A tag's hole is filled in `changed` while its flag is previewed. */
+[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle { fill: var(--changed); }
 
 /* Previews off: one line in a well, the chevron at its right; opened, why and the fix, 8px apart. */
 [data-flags-off] { padding: var(--space-md) var(--space-xl); border-radius: var(--radius-well); background: var(--well); }

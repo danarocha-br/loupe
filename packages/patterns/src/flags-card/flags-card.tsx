@@ -7,7 +7,7 @@
 // and a clear go out through its callbacks, which ask the flags store, in the view; `busy`
 // is the view's while a write is out. See flags-card.md.
 
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { CommandWords, FlagRowView, FlagsCardView, FlagValue } from "../view.js";
 import {
   Button,
@@ -26,6 +26,8 @@ import {
   RowAction,
   RowLine,
   RowName,
+  TagIcon,
+  ToggleIcon,
 } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
 import { Meta } from "../marks/marks.js";
@@ -107,10 +109,22 @@ export type FlagRowProps = {
   onClear(from: HTMLElement): void;
 };
 
-/** One flag: its key, Clear while previewed, what it does, and its options as one radio group. */
+/** A flag's glyph, as `panelView()` decided it: a toggle for on or off, a tag for other options. */
+const FLAG_GLYPHS: Record<FlagRowView["glyph"], ReactNode> = {
+  toggle: <ToggleIcon size={18} />,
+  tag: <TagIcon size={18} />,
+};
+
+/** One flag: its glyph, its key, Clear while previewed, what it does, and its options as one radio group. */
 export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
   return (
-    <Row look="ruled" data-flag={row.key} data-previewing={row.previewing ? "" : undefined}>
+    <Row
+      look="ruled"
+      glyph={FLAG_GLYPHS[row.glyph]}
+      data-flag={row.key}
+      data-flag-glyph={row.glyph}
+      data-previewing={row.previewing ? "" : undefined}
+    >
       <RowLine>
         <Dot tone={row.previewing ? "lilac" : "hollow"} small />
         <RowName mono>{row.key}</RowName>

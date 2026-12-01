@@ -20,6 +20,7 @@ import type {
   InspectorWords,
   InspectOnlyView,
   InstanceItem,
+  InstanceNoteView,
   LauncherWords,
   ListWords,
   MembersView,
@@ -295,7 +296,7 @@ export const OPEN: PropItem = {
 
 /** At a scope: the members differ, and one keeps its own value. */
 export const TONE_AT_SCOPE: PropItem = {
-  ...base("tone", "variant"),
+  ...base("tone", "colour"),
   counts: "2 neutral · 2 danger",
   source: "from the app",
   control: options("tone", ["neutral", "danger"], "", { scope: "group", counts: { neutral: 2, danger: 2 } }),
@@ -312,6 +313,21 @@ export const TYPE_INSPECT_ONLY: PropItem = {
 };
 
 export const PROP_ITEMS: readonly PropItem[] = [VARIANT, SIZE, CHILDREN, DISABLED, OPEN];
+
+/** A row that shows only its value: one for each glyph `PROP_ITEMS` doesn't draw. */
+const shown = (name: string, glyph: PropItem["glyph"], text: string): PropItem => ({ ...base(name, glyph), value: { kind: "set", text } });
+
+/** Every other glyph, a row each: colour, focus, a true/false prop, alignment, side, layer, code and anything else. */
+export const GLYPH_ITEMS: readonly PropItem[] = [
+  shown("tone", "colour", '"danger"'),
+  shown("autoFocus", "focus", "false"),
+  shown("loop", "toggle", "true"),
+  shown("align", "align", '"start"'),
+  shown("side", "side", '"bottom"'),
+  shown("modal", "layer", "true"),
+  shown("className", "code", '"w-full"'),
+  shown("type", "other", '"button"'),
+];
 
 const SUPPORTED: StatusTag = { kind: "supported", text: "Supported" };
 const NOT_VISIBLE: Tag = { kind: "not-visible", text: "Not visible now" };
@@ -684,10 +700,29 @@ export const OVERRIDES_OFF_NOTICE: NoticeView = {
 };
 
 /** An Instance no Adapter renders: why nothing on it can change. */
-export const NOTE = {
+export const NOTE: InstanceNoteView = {
+  glyph: "no-adapter",
   title: "Inspect only · No Adapter",
   body: "No Adapter renders this Instance, so it is inspect-only: `loupe generate` writes Adapters only for components with a prop that can be Editable.",
 };
+
+/** Rendered by a Server Component: its props show, nothing changes them. */
+export const NOTE_SERVER: InstanceNoteView = {
+  glyph: "server",
+  title: "On the server",
+  body: "Rendered by a Server Component, so Loupe can show its props but can’t change them.",
+};
+
+
+/** The call site spreads props: a reason with no glyph of its own, so the warning, as for Overrides off, no prop metadata or no Editable prop. */
+export const NOTE_SPREADS: InstanceNoteView = {
+  glyph: "other",
+  title: "Props spread here",
+  body: "This call site spreads props, so library props can’t be separated from the app’s here.",
+};
+
+/** Every Instance note, one per glyph. */
+export const NOTES: readonly InstanceNoteView[] = [NOTE_SERVER, NOTE, NOTE_SPREADS];
 
 /** The Button's Inspect only, folded: its props named after the title, and the library's two. */
 export const INSPECT_ONLY: InspectOnlyView = {
@@ -742,6 +777,7 @@ export const FLAGS: FlagsCardView = {
   rows: [
     {
       key: "beta-banner",
+      glyph: "toggle",
       previewing: false,
       description: null,
       note: "No options declared: offered as on and off.",
@@ -755,6 +791,7 @@ export const FLAGS: FlagsCardView = {
     },
     {
       key: "plan-tier",
+      glyph: "tag",
       previewing: true,
       description: "Which plan the workspace is on.",
       note: null,
@@ -780,6 +817,7 @@ export const FLAGS_CROWDED: FlagsCardView = {
   rows: [
     {
       key: "region",
+      glyph: "tag",
       previewing: true,
       description: "Where the workspace's data lives.",
       note: null,
@@ -792,6 +830,44 @@ export const FLAGS_CROWDED: FlagsCardView = {
       checked: 2,
       state: "Previewing Asia Pacific",
       clear: "Clear",
+    },
+  ],
+  error: null,
+};
+
+/** A toggle previewed and a tag not: each flag glyph the other way from `FLAGS`. */
+export const FLAGS_GLYPHS: FlagsCardView = {
+  ...FLAGS,
+  meta: "2 declared · 1 previewing",
+  rows: [
+    {
+      key: "beta-banner",
+      glyph: "toggle",
+      previewing: true,
+      description: null,
+      note: "No options declared: offered as on and off.",
+      options: [
+        { label: "Off", value: false },
+        { label: "On", value: true },
+      ],
+      checked: 1,
+      state: "Previewing On",
+      clear: "Clear",
+    },
+    {
+      key: "plan-tier",
+      glyph: "tag",
+      previewing: false,
+      description: "Which plan the workspace is on.",
+      note: null,
+      options: [
+        { label: "Free", value: "free" },
+        { label: "Pro", value: "pro" },
+        { label: "Team", value: "team" },
+      ],
+      checked: null,
+      state: "App decides",
+      clear: null,
     },
   ],
   error: null,

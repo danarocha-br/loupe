@@ -2,12 +2,14 @@
 // since the last `loupe generate`, components on the page it has never read, a Product
 // layer in another format, one that went missing, and Overrides off. Regeneration stays
 // explicit (PER-100 §5), so each notice names the command and runs nothing. Amber for
-// what may be out of date, red for what stops Loupe working.
+// what may be out of date, red for what stops Loupe working. And an Instance note's glyph,
+// by its reason.
 
 import { formatNotice, missingLayerAdvice } from "../../format-notice.js";
 import type { LayerStatus } from "../../layer-status.js";
+import type { NoteKind } from "../../runtime/inspect.js";
 import { plural } from "../format.js";
-import type { NoticeView } from "@loupe/patterns";
+import type { InstanceNoteGlyph, NoticeView } from "@loupe/patterns";
 import { OVERRIDES_OFF_TITLE, overridesOffBanner } from "./words.js";
 
 const RUN_BELOW = "Run the command below from the repo root.";
@@ -98,4 +100,15 @@ export function noticesSaid(layer: NoticeView | null, overridesOff: NoticeView |
 
 function staleCount(status: LayerStatus): number {
   return status.stale.reduce((sum, module) => sum + module.components.length, 0);
+}
+
+/**
+ * An Instance note's glyph, by its reason: rendered on the server and no Adapter each draw their
+ * own; any other reason (Overrides off, props spread, no prop metadata, no Editable prop) the
+ * warning.
+ */
+export function noteGlyph(kind: NoteKind | "no-editable"): InstanceNoteGlyph {
+  if (kind === "server") return "server";
+  if (kind === "unadapted") return "no-adapter";
+  return "other";
 }

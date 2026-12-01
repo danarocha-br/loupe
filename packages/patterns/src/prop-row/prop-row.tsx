@@ -11,13 +11,17 @@
 import { type ReactNode, useState } from "react";
 import type { Control, InspectorWords, PropGlyph, PropItem, ValueText, Write } from "../view.js";
 import {
+  AlignIcon,
+  BracesIcon,
   Button,
   Chip,
   ChipGroup,
   CircleSlashIcon,
+  DropIcon,
   Field,
   FocusIcon,
   HalfCircleIcon,
+  LayerIcon,
   LockIcon,
   ResetIcon,
   ResizeIcon,
@@ -27,7 +31,9 @@ import {
   type RowLook,
   RowName,
   RowValue,
+  SideIcon,
   SlidersIcon,
+  StateIcon,
   Switch,
   Tag,
   ToggleIcon,
@@ -40,10 +46,16 @@ import { Breakable, ChangeKey, HeldKey, Meta } from "../marks/marks.js";
 const GLYPHS: Record<PropGlyph, ReactNode> = {
   size: <ResizeIcon size={18} />,
   variant: <HalfCircleIcon size={18} />,
+  colour: <DropIcon size={18} />,
   off: <CircleSlashIcon size={18} />,
   focus: <FocusIcon size={18} />,
   text: <TypeIcon size={18} />,
-  state: <ToggleIcon size={18} />,
+  state: <StateIcon size={18} />,
+  toggle: <ToggleIcon size={18} />,
+  align: <AlignIcon size={18} />,
+  side: <SideIcon size={18} />,
+  layer: <LayerIcon size={18} />,
+  code: <BracesIcon size={18} />,
   other: <SlidersIcon size={18} />,
 };
 

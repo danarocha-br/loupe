@@ -5,12 +5,27 @@
 // the holding notice; and who keeps their own value.
 
 import { userEvent } from "@testing-library/user-event";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PropItem } from "../view.js";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import {
+  AlignIcon,
+  BracesIcon,
+  CircleSlashIcon,
+  DropIcon,
+  FocusIcon,
+  HalfCircleIcon,
+  LayerIcon,
+  ResizeIcon,
+  SideIcon,
+  SlidersIcon,
+  StateIcon,
+  ToggleIcon,
+  TypeIcon,
+} from "@loupe/ui";
+import type { PropGlyph, PropItem } from "../view.js";
+import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { CHILDREN, DISABLED, OPEN, PROP_ITEMS, SIZE, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
+import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
 import { PropRow, type PropRowProps } from "./prop-row.js";
 import CSS from "./prop-row.css?inline";
 
@@ -24,7 +39,37 @@ function draw(item: PropItem, props: Partial<PropRowProps> = {}) {
   return { screen, ...calls };
 }
 
+/** What each kind draws, at 18. */
+const EXPECTED: Record<PropGlyph, ReactNode> = {
+  size: <ResizeIcon size={18} />,
+  variant: <HalfCircleIcon size={18} />,
+  colour: <DropIcon size={18} />,
+  off: <CircleSlashIcon size={18} />,
+  focus: <FocusIcon size={18} />,
+  text: <TypeIcon size={18} />,
+  state: <StateIcon size={18} />,
+  toggle: <ToggleIcon size={18} />,
+  align: <AlignIcon size={18} />,
+  side: <SideIcon size={18} />,
+  layer: <LayerIcon size={18} />,
+  code: <BracesIcon size={18} />,
+  other: <SlidersIcon size={18} />,
+};
+
 describe("PropRow", () => {
+  it("draws the glyph `panelView()` decided, each kind its own", () => {
+    const items = [...PROP_ITEMS, ...GLYPH_ITEMS];
+    expect(new Set(items.map((item) => item.glyph))).toEqual(new Set(Object.keys(EXPECTED)));
+    const drawn = items.map((item) => {
+      const one = draw(item).screen;
+      const glyph = one.shadow.querySelector("[data-row-glyph]")?.innerHTML;
+      one.unmount();
+      return [item.glyph, glyph];
+    });
+    expect(drawn).toEqual(items.map((item) => [item.glyph, glyphMarkup(EXPECTED[item.glyph])]));
+    expect(new Set(drawn.map(([, glyph]) => glyph)).size).toBe(items.length);
+  });
+
   it("reads its line in order: the change's delta, the name, then Reset; its glyph hidden", () => {
     const { screen } = draw(VARIANT);
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=variant]") as HTMLElement;

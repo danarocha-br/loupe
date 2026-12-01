@@ -7,7 +7,7 @@ import type { PropRow } from "../../runtime/inspect.js";
 import { textScopeRefusal } from "../../runtime/label-text.js";
 import { STATE_SCOPE_REASON } from "../../runtime/state.js";
 import type { Scope, Source } from "../../runtime/store.js";
-import { appValue, formatCurrent } from "../format.js";
+import { appValue, formatCurrent, isOnOff } from "../format.js";
 import type { Reads } from "./reads.js";
 import { type Counted, isSuspended, keepingOwn, type ScopeLabels, type ScopeView, valueCounts } from "./scopes.js";
 import type { Control, PropGlyph, PropItem, Write } from "@loupe/patterns";
@@ -24,16 +24,32 @@ export type Editing = {
   keyAt: Partial<Record<Scope, number | null>>;
 };
 
-/** A prop's glyph, by what it does: its size, its look, an off state, focus, label text, a state, or anything else. */
-function glyphOf(row: PropRow): PropGlyph {
+/**
+ * A prop's glyph, by what it does. A State prop is a state, whatever its name. Otherwise its
+ * name decides, by its words (`sideOffset` is side, `onInteractOutside` isn't), the first rule
+ * that matches: a class name or a style, a size, a colour (tone, colour, theme), a variant,
+ * focus, an off state, the side it opens on, its alignment, whether it draws over the page,
+ * label text, then any other true/false prop; anything else is `other`.
+ */
+export function glyphOf(row: Pick<PropRow, "name" | "text" | "state" | "options">): PropGlyph {
+  if (row.state === true) return "state";
   const name = row.name.toLowerCase();
-  if (name.endsWith("size")) return "size";
-  if (/variant|tone|intent|appearance|colou?r|theme|kind/.test(name)) return "variant";
+  // camelCase, kebab-case or snake_case, in lower-case words.
+  const words = row.name.split(/(?<=[a-z0-9])(?=[A-Z])|[-_]/).map((word) => word.toLowerCase());
+  const has = (...any: string[]) => words.some((word) => any.includes(word));
+  const last = words.at(-1) ?? "";
+  // `fontStyle` with options is a choice, not a style object.
+  if (name === "class" || name.endsWith("classname") || (last === "style" && !row.options)) return "code";
+  if (last === "size") return "size";
+  if (has("tone", "color", "colour", "theme")) return "colour";
+  if (has("variant", "intent", "appearance", "kind")) return "variant";
   if (name.includes("focus")) return "focus";
   if (/disabled|hidden|readonly/.test(name)) return "off";
+  if (has("side", "placement", "position")) return "side";
+  if (has("align", "alignment", "justify")) return "align";
+  if (has("modal", "overlay")) return "layer";
   if (row.text === true || name === "children") return "text";
-  const options = row.options ?? [];
-  if (row.state === true || (options.length === 2 && options.includes(true) && options.includes(false))) return "state";
+  if (isOnOff(row.options ?? [])) return "toggle";
   return "other";
 }
 

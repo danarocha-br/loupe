@@ -7,6 +7,7 @@ import type { PropRow } from "../../runtime/inspect.js";
 import type { Scope } from "../../runtime/store.js";
 import { formatCurrent } from "../format.js";
 import type { Keys } from "./keys.js";
+import { noteGlyph } from "./notices.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
 import { type Editing, instanceProp, scopeProp } from "./rows.js";
@@ -118,9 +119,9 @@ export function inspectorBody(
   const verdict = instanceVerdict(inspection, adapted, page);
   // "No Editable prop" is the one Inspect only reason with no runtime note: the Toolbar says it.
   const note: InspectorBody["note"] = noteKind
-    ? { kind: noteKind, title: NOTES[noteKind].title, body: NOTES[noteKind].text(page.status) }
+    ? { kind: noteKind, glyph: noteGlyph(noteKind), title: NOTES[noteKind].title, body: NOTES[noteKind].text(page.status) }
     : !verdict.supported && verdict.reason === "no-editable"
-      ? { kind: "no-editable", title: NO_EDITABLE_NOTE.title, body: NO_EDITABLE_NOTE.text }
+      ? { kind: "no-editable", glyph: noteGlyph("no-editable"), title: NO_EDITABLE_NOTE.title, body: NO_EDITABLE_NOTE.text }
       : null;
   const hold = editing ? holdOf(inspection.rows, editing) : null;
   const tags: Tag[] = [];

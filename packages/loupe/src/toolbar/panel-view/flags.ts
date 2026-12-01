@@ -6,7 +6,7 @@ import type { FlagOption } from "../flags-preview.js";
 import { PREVIEW_HOURS } from "../flags-lifetime.js";
 import type { FlagsView } from "../flags-store.js";
 import { sameFlagValue } from "../flags-value.js";
-import { formatCurrent } from "../format.js";
+import { formatCurrent, isOnOff } from "../format.js";
 import type { FlagRowView, FlagsCardView } from "@loupe/patterns";
 
 /** A flag with no declared options is offered as on and off. */
@@ -79,6 +79,7 @@ function flagRow(
   const shown = options[at];
   return {
     key,
+    glyph: isOnOff(options.map((option) => option.value)) ? "toggle" : "tag",
     previewing,
     description,
     note,
