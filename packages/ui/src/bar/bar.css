@@ -1,0 +1,43 @@
+/*
+ * Bar (ADR 0003): a line on an inverse slab, written against `[data-bar]` with
+ * `[data-with-detail]` and `[data-with-action]`, and its parts `[data-bar-lead]`,
+ * `[data-bar-text]`, `[data-bar-title]`, `[data-bar-detail]`, `[data-bar-action]` and
+ * `[data-bar-ok]`. Values from the tokens. In the stylesheet's `primitives` layer.
+ */
+
+/*
+ * At least 48 tall (`height-xl`), in the window's corners (`2xl`). A min, not a size: at a
+ * larger default text size or in a narrow window the words wrap and the bar grows, never
+ * clipped. The border is the transparent one forced colours draw, so the padding gives its
+ * 1px back: a two-line bar, or a 36px action, stands exactly 48.
+ */
+[data-bar] {
+  display: flex; align-items: center; gap: var(--space-xl);
+  box-sizing: border-box; min-height: var(--height-xl);
+  padding: calc(var(--space-sm) - 1px) calc(var(--space-2xl) - 1px);
+  border: 1px solid transparent; border-radius: var(--radius-2xl);
+  background: var(--inverse); color: var(--on-inverse); box-shadow: var(--lift-bar);
+  overflow-wrap: anywhere;
+}
+/* An action sits 6px from the bar's end, as far as from its top and bottom. */
+[data-bar][data-with-action] { padding-inline-end: calc(var(--space-sm) - 1px); }
+
+[data-bar-lead] { flex: none; display: inline-flex; }
+[data-bar-text] { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); }
+/* One line reads as a title; over a detail it steps down to Body Strong, so both fit the 48. */
+[data-bar-title] { font: var(--font-title); }
+[data-bar][data-with-detail] [data-bar-title] { font: var(--font-body-strong); }
+[data-bar-detail] { font: var(--font-small); color: var(--on-inverse-muted); }
+[data-bar-action] { flex: none; display: inline-flex; }
+
+/* The lead for something that went right: a round `ok` badge, 28 across, its tick in `on-ok`. */
+[data-bar-ok] {
+  display: grid; place-items: center; width: var(--height-md); height: var(--height-md);
+  border-radius: var(--radius-full); background: var(--ok); color: var(--on-ok);
+}
+
+/* Forced colours: the slab is Canvas with its words in CanvasText, and its transparent border is drawn round it. */
+@media (forced-colors: active) {
+  [data-bar] { background: Canvas; color: CanvasText; border: 1px solid transparent; }
+  [data-bar-detail] { color: CanvasText; }
+}

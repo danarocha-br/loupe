@@ -4,6 +4,7 @@
 
 import ANNOUNCER_CSS from "./announcer/announcer.css?inline";
 import BADGE_CSS from "./badge/badge.css?inline";
+import BAR_CSS from "./bar/bar.css?inline";
 import BUTTON_CSS from "./button/button.css?inline";
 import CARD_CSS from "./card/card.css?inline";
 import CHECKBOX_CSS from "./checkbox/checkbox.css?inline";
@@ -22,4 +23,4 @@ import TAG_CSS from "./tag/tag.css?inline";
 import TOGGLE_CSS from "./toggle/toggle.css?inline";
 
 /** Every primitive's CSS, in order. */
-export const PRIMITIVES_CSS: string = [ANNOUNCER_CSS, ICON_CSS, CARD_CSS, ROW_CSS, BUTTON_CSS, TOGGLE_CSS, CHIP_GROUP_CSS, FOLD_CSS, SWITCH_CSS, CHECKBOX_CSS, FIELD_CSS, POPOVER_CSS, TAG_CSS, DOT_CSS, SWATCH_CSS, BADGE_CSS, DELTA_CSS, KBD_CSS].join("\n");
+export const PRIMITIVES_CSS: string = [ANNOUNCER_CSS, ICON_CSS, CARD_CSS, ROW_CSS, BUTTON_CSS, TOGGLE_CSS, CHIP_GROUP_CSS, FOLD_CSS, SWITCH_CSS, CHECKBOX_CSS, FIELD_CSS, POPOVER_CSS, TAG_CSS, DOT_CSS, SWATCH_CSS, BADGE_CSS, DELTA_CSS, KBD_CSS, BAR_CSS].join("\n");

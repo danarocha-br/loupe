@@ -132,11 +132,14 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "inverse slabs": {
-    what: "a change's badge: Canvas, its number CanvasText, and a transparent border forced colours draw round it; disabled, GrayText",
+    what: "a change's badge and the bars: Canvas, their words CanvasText, and a transparent border forced colours draw round them; a disabled badge, GrayText",
     draws: [
       { selector: "[data-badge]", body: /border: 1px solid transparent/, in: "always" },
       { selector: "[data-badge]", body: /background: Canvas;[^}]*color: CanvasText;[^}]*border: 1px solid transparent/, in: "forced" },
       { selector: "[data-badge][data-disabled]", body: /border-color: GrayText;[^}]*color: GrayText/, in: "forced" },
+      { selector: "[data-bar]", body: /border: 1px solid transparent/, in: "always" },
+      { selector: "[data-bar]", body: /background: Canvas;[^}]*color: CanvasText;[^}]*border: 1px solid transparent/, in: "forced" },
+      { selector: "[data-bar-detail]", body: /color: CanvasText/, in: "forced" },
     ],
   },
   "idle and left-out rows": {
