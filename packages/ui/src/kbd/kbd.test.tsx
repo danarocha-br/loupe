@@ -44,10 +44,18 @@ describe("Kbd's CSS", () => {
 
   it("names its attribute, and takes its type, colour, height, padding and corners from the tokens", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]|(^|\s)kbd\s*\{/im);
-    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|padding:[^;]*\d+px|height: *\d/i);
+    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|padding[\w-]*:[^;}]*\d+px|(?<!line-)height: *\d/i);
     // One look for every key: h20, an h20's `sm` corners, `sm` padding, `ink` mono on the `kbd` ground.
-    for (const token of ["var(--font-mono-small)", "var(--height-sm)", "var(--radius-sm)", "var(--space-sm)", "var(--kbd)", "var(--ink)"]) {
-      expect(body).toContain(token);
+    const key = body.match(/\[data-kbd\] \{([^}]*)\}/)?.[1] ?? "";
+    for (const declaration of [
+      "min-height: var(--height-sm)",
+      "padding: 0 var(--space-sm)",
+      "border-radius: var(--radius-sm)",
+      "background: var(--kbd)",
+      "color: var(--ink)",
+      "font: var(--font-mono-small)",
+    ]) {
+      expect(key).toContain(declaration);
     }
   });
 

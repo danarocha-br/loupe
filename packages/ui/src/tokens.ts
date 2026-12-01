@@ -492,7 +492,7 @@ export const RADIUS = {
   swatch: 3,
   /** The size tag on the page, the map's blocks. */
   "page-tag": 4,
-  /** A checkbox, a key. */
+  /** The start card's preview chip. */
   checkbox: 5,
   /** Option chips. */
   chip: 8,
