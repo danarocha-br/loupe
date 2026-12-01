@@ -11,7 +11,7 @@
 /*
  * A tile: `tile`'s fill in the window's corners (`2xl`) and the card's lift, 4px round its
  * thumbnail. Nothing is drawn under the pointer and nothing lifts, armed or not. Its ring is
- * `::after`'s border, since the chip's focus ring is its own outline and a box-shadow is
+ * `::after`'s border, since the tile's focus ring is its own outline and a box-shadow is
  * dropped by forced colours.
  */
 [data-start-tool] {
@@ -36,8 +36,8 @@
   content: ""; position: absolute; inset: -3px; border: 1.5px solid var(--select); border-radius: var(--radius-md);
 }
 [data-preview-chip="dashed"]::after { border-style: dashed; }
-/* Icon's pointer at 14, its outline in `ink-soft` and its body filled in the blocks' `sketch`. */
-[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--ink-soft); }
+/* Icon's pointer at 14, its outline in `icon` and its body filled in the blocks' `sketch`. */
+[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--icon); }
 [data-preview-pointer] path { fill: var(--sketch); }
 
 /* Its name 6px under the thumbnail, then a faint hint 2px under it: both 6px in from the thumbnail's sides, the hint 4px above the tile's padding. */
