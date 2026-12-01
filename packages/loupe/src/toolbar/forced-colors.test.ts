@@ -133,6 +133,14 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       ...['[data-swatch="fill"]', '[data-swatch="half"]'].map((selector): Draws => ({ selector, body: /forced-color-adjust: none;[^}]*color: CanvasText/, in: "forced" })),
     ],
   },
+  "inverse slabs": {
+    what: "a change's badge: Canvas, its number CanvasText, and a transparent border forced colours draw round it; disabled, GrayText",
+    draws: [
+      { selector: "[data-badge]", body: /border: 1px solid transparent/, in: "always" },
+      { selector: "[data-badge]", body: /background: Canvas;[^}]*color: CanvasText;[^}]*border: 1px solid transparent/, in: "forced" },
+      { selector: "[data-badge][data-disabled]", body: /border-color: GrayText;[^}]*color: GrayText/, in: "forced" },
+    ],
+  },
   "idle and left-out rows": {
     what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
@@ -204,11 +212,11 @@ describe("focus under forced colours", () => {
   });
 });
 
-describe("marks under forced colours (Dot, Swatch, Tag, Kbd)", () => {
+describe("marks under forced colours (Dot, Swatch, Badge, Tag, Kbd)", () => {
   const of = (attribute: string) => all.filter((rule) => rule.selector.includes(attribute));
 
   it("draws no mark with a box-shadow, which forced colours drop", () => {
-    for (const element of ["[data-dot", "[data-swatch", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
+    for (const element of ["[data-dot", "[data-swatch", "[data-badge", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
   });
 
   it("leaves none of the views' old dot, tag, key or delta classes behind", () => {

@@ -6,6 +6,7 @@
 // (Loupe's `src/toolbar/layers.test.ts`).
 
 export { type Announce, type AnnounceOptions, Announcer, type Politeness, useAnnounce, useAnnounceChange } from "./announcer/announcer.js";
+export { Badge, type BadgeProps } from "./badge/badge.js";
 export { Button, type ButtonLook, type ButtonProps, type ButtonSize, lookAttributes } from "./button/button.js";
 export { Card, CardHead, type CardHeadProps, type CardLook, type CardProps } from "./card/card.js";
 export { Checkbox, type CheckboxChecked, type CheckboxProps } from "./checkbox/checkbox.js";
