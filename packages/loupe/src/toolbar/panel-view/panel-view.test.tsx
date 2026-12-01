@@ -389,6 +389,7 @@ describe("the Inspector", () => {
     const body = inspector(view(menuItem()));
     expect(body.note).toEqual({
       kind: "no-meta",
+      glyph: "other",
       title: "No prop metadata",
       body: "This Adapter was made without prop metadata, so its props are inspect-only. Pass the metadata to `createAdapter` as `{ props }`, as the Product layer’s Adapters do.",
     });

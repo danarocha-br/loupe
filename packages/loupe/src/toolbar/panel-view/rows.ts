@@ -24,16 +24,27 @@ export type Editing = {
   keyAt: Partial<Record<Scope, number | null>>;
 };
 
-/** A prop's glyph, by what it does: its size, its look, an off state, focus, label text, a state, or anything else. */
-function glyphOf(row: PropRow): PropGlyph {
+/**
+ * A prop's glyph, by what it does, read from its name: the first rule that matches decides. A
+ * class name or a style, a size, a colour (tone, colour, theme), a variant, focus, an off state,
+ * the side it opens on, its alignment, whether it draws over the page, label text, a State prop,
+ * then any other true/false prop; anything else is `other`.
+ */
+export function glyphOf(row: Pick<PropRow, "name" | "text" | "state" | "options">): PropGlyph {
   const name = row.name.toLowerCase();
+  if (name === "class" || name.endsWith("classname") || name.endsWith("style")) return "code";
   if (name.endsWith("size")) return "size";
-  if (/variant|tone|intent|appearance|colou?r|theme|kind/.test(name)) return "variant";
+  if (/tone|colou?r|theme/.test(name)) return "colour";
+  if (/variant|intent|appearance|kind/.test(name)) return "variant";
   if (name.includes("focus")) return "focus";
   if (/disabled|hidden|readonly/.test(name)) return "off";
+  if (/side|placement|position/.test(name)) return "side";
+  if (/align|justify/.test(name)) return "align";
+  if (/modal|overlay/.test(name)) return "layer";
   if (row.text === true || name === "children") return "text";
+  if (row.state === true) return "state";
   const options = row.options ?? [];
-  if (row.state === true || (options.length === 2 && options.includes(true) && options.includes(false))) return "state";
+  if (options.length === 2 && options.includes(true) && options.includes(false)) return "toggle";
   return "other";
 }
 

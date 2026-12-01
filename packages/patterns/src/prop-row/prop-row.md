@@ -19,6 +19,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 
 - `item`: `panelView()`'s `PropItem`. `words`: `panelView()`'s `InspectorWords`. It draws both and builds no word of its own.
 - `look`: `inset` (the Inspector's card, with the prop's glyph, by `item.glyph`, in the glyph column) or `pair` (Inspect only: name and value side by side, no glyph).
+- `item.glyph` draws, by the kind `panelView()` decided: `size` a square with a diagonal arrow, `variant` a half-filled ring, `colour` a drop, `off` a circle struck through, `focus` brackets round a ring, `text` a T, `state` a square with three lines, `toggle` a pill with its knob, `align` an edge with two bars, `side` a square with a band, `layer` a square within a square, `code` braces, `other` sliders. The map is `prop-row`'s, so the glyphs know no Loupe word.
 - `onSet(write, value)`: a chip chosen, or a switch turned. `onText(write, text)`: label text as typed, after `oneLine`. `oneLine(text)`: the view's rule for one line (a line break becomes a space); the field shows its result too, so a pasted break never waits in the field for a blur. `onReset(write)`: Reset pressed. `onSelect(id)`: "1 of 4 keeps its own value" pressed. `onHover(ids)`: those Instances outlined while the pointer or focus is on the note; `[]` clears.
 
 ## What it draws, in order

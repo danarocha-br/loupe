@@ -4,10 +4,12 @@
 // said under the flags, and, while previews are off, one disclosure that says why.
 
 import { userEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TagIcon, ToggleIcon } from "@loupe/ui";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { FLAGS, FLAGS_CROWDED, FLAGS_OFF, WORDS } from "../samples.js";
+import { FLAGS, FLAGS_CROWDED, FLAGS_GLYPHS, FLAGS_OFF, WORDS } from "../samples.js";
 import { FlagsCard } from "./flags-card.js";
 import CSS from "./flags-card.css?inline";
 
@@ -35,6 +37,18 @@ describe("FlagsCard", () => {
     expect([...banner.querySelectorAll('[aria-checked="true"]')]).toHaveLength(0);
     expect(screen.getByText("App decides")).toBeTruthy();
     expect(screen.getByText("No options declared: offered as on and off.")).toBeTruthy();
+  });
+
+  it("draws each flag's glyph, hidden: a toggle for on or off, a tag for other options", () => {
+    for (const flags of [FLAGS, FLAGS_GLYPHS]) {
+      const { screen } = draw(flags);
+      const drawn = flags.rows.map((row) => {
+        const glyph = screen.shadow.querySelector(`[data-flag="${row.key}"] > [data-row-glyph]`);
+        return [row.key, glyph?.getAttribute("aria-hidden"), glyph?.innerHTML];
+      });
+      screen.unmount();
+      expect(drawn).toEqual(flags.rows.map((row) => [row.key, "true", markup(row.glyph === "tag" ? <TagIcon size={18} /> : <ToggleIcon size={18} />)]));
+    }
   });
 
   it("previews an option, clears one flag, and clears them all, through its callbacks", async () => {
@@ -95,9 +109,26 @@ describe("FlagsCard", () => {
   });
 });
 
+/** The markup a glyph draws, to tell which one a row holds. */
+function markup(glyph: ReactNode): string {
+  const screen = renderInSurface(<span data-expected="">{glyph}</span>);
+  return screen.shadow.querySelector("[data-expected]")?.innerHTML ?? "";
+}
+
 describe("FlagsCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
+  });
+
+  it("fills a tag's hole in `changed` while its flag is previewed, and only a tag's", () => {
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.append(style);
+    const fills = [...(style.sheet?.cssRules ?? [])]
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue("fill") !== "")
+      .map((rule) => [rule.selectorText, rule.style.getPropertyValue("fill")]);
+    style.remove();
+    expect(fills).toEqual([['[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle', "var(--changed)"]]);
   });
 
   // jsdom lays nothing out, so the rules are read. A group sized to its content let each chip

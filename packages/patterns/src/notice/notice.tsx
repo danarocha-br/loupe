@@ -8,8 +8,9 @@
 // Both draw `panelView()`'s words and build none; the copy is the view's (`onCopy`). The
 // panel says each notice through its live regions, so the card carries no role. See notice.md.
 
-import type { CommandWords, InstanceNoteView, NoticeView } from "../view.js";
-import { Card, CardHead, Row, RowLine, RowValue, WarningIcon } from "@loupe/ui";
+import type { ReactNode } from "react";
+import type { CommandWords, InstanceNoteGlyph, InstanceNoteView, NoticeView } from "../view.js";
+import { Card, CardHead, CardOffIcon, CircleSlashIcon, Row, RowLine, RowValue, ServerIcon, WarningIcon } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
 import { DotTitle, Meta } from "../marks/marks.js";
 
@@ -51,15 +52,23 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
   );
 }
 
+/** An Instance note's glyph by its reason, as `panelView()` decided it; a reason with none of its own draws the warning. */
+const NOTE_GLYPHS: Record<InstanceNoteGlyph, ReactNode> = {
+  server: <ServerIcon size={18} />,
+  "no-adapter": <CardOffIcon size={18} />,
+  "overrides-off": <CircleSlashIcon size={18} />,
+  other: <WarningIcon size={18} />,
+};
+
 export type InstanceNoteProps = {
-  /** Why nothing on the Instance can change: its kind's title, and the sentence. */
+  /** Why nothing on the Instance can change: its reason's glyph, its kind's title, and the sentence. */
   note: InstanceNoteView;
 };
 
-/** An Instance's note: a row with the warning glyph (one per reason once the contract names it), its title over its paragraph, read as a note. */
+/** An Instance's note: a row with its reason's glyph, its title over its paragraph, read as a note. */
 export function InstanceNote({ note }: InstanceNoteProps) {
   return (
-    <Row glyph={<WarningIcon size={18} />} role="note" data-instance-note="">
+    <Row glyph={NOTE_GLYPHS[note.glyph]} role="note" data-instance-note="">
       <div data-instance-note-text="">
         <h3>{note.title}</h3>
         <p>{note.body}</p>

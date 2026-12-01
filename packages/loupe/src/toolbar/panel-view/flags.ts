@@ -79,6 +79,7 @@ function flagRow(
   const shown = options[at];
   return {
     key,
+    glyph: isOnOff(options) ? "toggle" : "tag",
     previewing,
     description,
     note,
@@ -87,4 +88,10 @@ function flagRow(
     state: previewing ? `Previewing ${shown?.label ?? formatCurrent(value)}` : "App decides",
     clear: previewing ? "Clear" : null,
   };
+}
+
+/** A flag that is on or off: its two options are true and false. */
+function isOnOff(options: FlagOption[]): boolean {
+  const values = options.map((option) => option.value);
+  return values.length === 2 && values.includes(true) && values.includes(false);
 }

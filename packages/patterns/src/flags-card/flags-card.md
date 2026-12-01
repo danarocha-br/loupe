@@ -20,7 +20,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 ## Interface
 
 - `flags`: `panelView()`'s `FlagsCardView` (`flagsCard(view)`): `title`, `meta`, `loading`, `off` (`{ title, why, reason, fix }`), `empty`, `rows`, `error`, `lasts`, `clearAll` (`{ label, enabled }`).
-- Each row, `panelView()`'s `FlagRowView`: `key`, `previewing`, `description`, `note`, `options` (`{ label, value }`), `checked` (its place in `options`, null while the app decides), `state`, `clear`.
+- Each row, `panelView()`'s `FlagRowView`: `key`, `glyph` (`toggle` for a flag that is on or off, `tag` for one with other options), `previewing`, `description`, `note`, `options` (`{ label, value }`), `checked` (its place in `options`, null while the app decides), `state`, `clear`.
 - `busy`: a write is out; Clear and Clear flag previews are off meanwhile. The options stay on: disabling the one with focus would drop the keyboard.
 - `onPreview(key, value)`, `onClear(key, from)`, `onClearAll(from)`: `from` is the button, so the view can move focus on.
 - `ref`: the card, for the view's focus. `words` and `onCopy`: the fix's command, as CommandLine takes them.
@@ -30,7 +30,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | Attribute | Draws |
 | --- | --- |
 | `data-flags` | Card `plain`; its head the title and Marks' `Meta`. |
-| `data-flag` (its key), `data-previewing` | A Row `ruled`: a lilac dot while previewed (hollow otherwise), the key in mono, Clear at the right. |
+| `data-flag` (its key), `data-flag-glyph`, `data-previewing` | A Row `ruled`: its glyph in the glyph column (a toggle, or a tag whose hole is `changed` while previewed), a lilac dot while previewed (hollow otherwise), the key in mono, Clear at the right. |
 | `data-flag-foot`, `data-flag-state` | The options sharing the row's width on one line, what shows now at the right, 11px muted (ink while previewed), level with their foot. |
 | `data-flags-muted` | What says more, muted at 400. |
 | `data-flags-off`, `data-flags-why`, `data-flags-reason` | A well, 12px corners: an amber dot, "Flag previews are off · why", the chevron; opened, why (Small, 12px on 17px, muted) and the fix, 8px apart. |
@@ -41,7 +41,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 ## ARIA and keys
 
 - A flag's options are a radio group named by its key, one Tab stop; arrows move between them. Nothing is checked while the app decides.
-- Clear and Clear flag previews are buttons named by their words; their icons are hidden.
+- Clear and Clear flag previews are buttons named by their words; their icons, and each flag's glyph, are hidden.
 - Previews off is a Fold: a button with `aria-expanded`.
 - A refused write is shown under the flags and said, assertively, by the view.
 

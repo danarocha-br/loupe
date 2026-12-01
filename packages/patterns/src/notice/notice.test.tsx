@@ -4,10 +4,13 @@
 // the command with Copy; an Instance's note, a row read as a note.
 
 import { userEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CardOffIcon, CircleSlashIcon, ServerIcon, WarningIcon } from "@loupe/ui";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
+import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTES, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
+import type { InstanceNoteGlyph } from "../view.js";
 import { InstanceNote, Notice } from "./notice.js";
 import CSS from "./notice.css?inline";
 
@@ -70,7 +73,30 @@ describe("InstanceNote", () => {
     expect(note.querySelector("[data-row-glyph]")?.getAttribute("aria-hidden")).toBe("true");
     expect(await axeViolations(screen.host)).toEqual([]);
   });
+
+  it("draws its reason's glyph, and the warning for a reason with none of its own", () => {
+    const expected: Record<InstanceNoteGlyph, ReactNode> = {
+      server: <ServerIcon size={18} />,
+      "no-adapter": <CardOffIcon size={18} />,
+      "overrides-off": <CircleSlashIcon size={18} />,
+      other: <WarningIcon size={18} />,
+    };
+    expect(NOTES.map((note) => note.glyph).sort()).toEqual(Object.keys(expected).sort());
+    const drawn = NOTES.map((note) => {
+      const screen = renderInSurface(<InstanceNote note={note} />);
+      const glyph = screen.getByRole("note").querySelector("[data-row-glyph]")?.innerHTML;
+      screen.unmount();
+      return [note.glyph, glyph];
+    });
+    expect(drawn).toEqual(NOTES.map((note) => [note.glyph, markup(expected[note.glyph])]));
+  });
 });
+
+/** The markup a glyph draws, to tell which one a row holds. */
+function markup(glyph: ReactNode): string {
+  const screen = renderInSurface(<span data-expected="">{glyph}</span>);
+  return screen.shadow.querySelector("[data-expected]")?.innerHTML ?? "";
+}
 
 describe("Notice's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
