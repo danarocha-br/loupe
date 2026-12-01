@@ -31,6 +31,8 @@ The list's main card (DESIGN.md "On this page"): "On this page · most used firs
 | `data-map="hidden"` | See-through (`opacity: 0`) and let through by the pointer, but still in the Tab order and read by a screen reader. It fades out where it was over `DURATION.map` (140ms), and only then goes back to the top to wait; shown, it is in its place at once and fades in. |
 | `data-on-this-page-rows` | The rows' list, no bullets. |
 
+Where CSS anchor positioning is missing (`@supports not (anchor-name: …)`), the Sheet makes its middle the containing block instead, and the map's place sits 8px in from the middle's sides and top, or from its foot. It is still over the middle, never over the header or in the list's flow, but it scrolls with the middle's content rather than staying at its top.
+
 ## ARIA and keys
 
 - The title is the list's level-2 heading (`data-view-heading`, which the Toolbar finds it by), focusable from script (`tabIndex={-1}`): focus lands on it as the list opens. Its name says the rows' order. Focus that lands on it by keyboard draws the ground's `:focus-visible` ring, as the Inspector's heading does; a click that opens the list draws none.
@@ -40,4 +42,4 @@ The list's main card (DESIGN.md "On this page"): "On this page · most used firs
 
 ## Tests
 
-`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, and axe, hidden and shown.
+`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, its fallback without anchor positioning, and axe, hidden and shown.

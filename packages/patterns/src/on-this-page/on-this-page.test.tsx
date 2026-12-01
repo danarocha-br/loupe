@@ -16,6 +16,7 @@ import { LIST_BOXES, LIST_GROUPS, LIST_SUMMARY, WORDS } from "../samples.js";
 import type { MapPlace } from "../view.js";
 import { type ListPresence, OnThisPage } from "./on-this-page.js";
 import CSS from "./on-this-page.css?inline";
+import SHEET_CSS from "../sheet/sheet.css?inline";
 
 afterEach(cleanup);
 
@@ -159,5 +160,41 @@ describe("OnThisPage's CSS", () => {
       expect(Object.keys(rule.declares).filter((property) => ["position", "display", "visibility", "height", "margin"].some((p) => property.startsWith(p)))).toEqual([]);
     }
     expect(places[1]?.declares).toMatchObject({ opacity: "0", "pointer-events": "none" });
+  });
+
+  it("falls back, where CSS anchor positioning is missing, to the middle itself: over it, never over the header", () => {
+    /** What a CSS string declares inside its `@supports not (anchor-name: …)` blocks, by selector. */
+    const fallback = (css: string) => {
+      const style = document.createElement("style");
+      style.textContent = css;
+      document.head.append(style);
+      const found: Record<string, Record<string, string>> = {};
+      for (const rule of [...(style.sheet?.cssRules ?? [])]) {
+        // jsdom parses `@supports` but has no `CSSSupportsRule` global: read the rule by its shape.
+        const supports = rule as CSSRule & { conditionText?: string; cssRules?: CSSRuleList };
+        if (!supports.cssRules || !/^not \(anchor-name: *--[a-z-]+\)$/.test(supports.conditionText ?? "")) continue;
+        for (const inner of [...supports.cssRules]) {
+          if (!(inner instanceof CSSStyleRule)) continue;
+          const declares: Record<string, string> = {};
+          for (let i = 0; i < inner.style.length; i++) {
+            const property = inner.style[i] as string;
+            declares[property] = inner.style.getPropertyValue(property);
+          }
+          found[inner.selectorText] = declares;
+        }
+      }
+      style.remove();
+      return found;
+    };
+    // The middle is the map's containing block there alone: with anchors, it must not be one, or the map would scroll with it.
+    expect(fallback(SHEET_CSS)).toEqual({ "[data-sheet-middle]": { position: "relative" } });
+    expect(styleRules(SHEET_CSS).filter((rule) => rule.selector === "[data-sheet-middle]").map((rule) => rule.declares.position)).not.toContain("relative");
+    // The map, 8px in from the middle's sides and top, or from its foot, by nothing an older browser drops.
+    const map = fallback(CSS);
+    expect(map).toEqual({
+      "[data-on-this-page-map]": { top: "var(--space-md)", left: "var(--space-md)", right: "var(--space-md)" },
+      '[data-on-this-page][data-map="bottom"] > [data-on-this-page-map]': { top: "auto", bottom: "var(--space-md)" },
+    });
+    expect(JSON.stringify(map)).not.toMatch(/anchor\(/);
   });
 });

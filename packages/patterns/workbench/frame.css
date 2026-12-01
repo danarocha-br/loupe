@@ -20,3 +20,7 @@
   anchor-name: --sheet-middle; height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md);
 }
 .wb-middle > * { flex: none; }
+/* Where CSS anchor positioning is missing, the stage's middle is the containing block of the map, as the sheet's is. */
+@supports not (anchor-name: --sheet-middle) {
+  .wb-middle { position: relative; }
+}

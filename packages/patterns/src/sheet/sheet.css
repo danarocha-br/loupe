@@ -45,6 +45,10 @@
 }
 /* Cards keep their height and the middle scrolls: a card that clips its overflow would otherwise shrink to nothing. */
 [data-sheet-middle] > * { flex: none; }
+/* Where CSS anchor positioning is missing, the middle is the containing block of what draws over it instead. */
+@supports not (anchor-name: --sheet-middle) {
+  [data-sheet-middle] { position: relative; }
+}
 
 /* Forced colours drop the shadow that edges the sheet: it keeps a border they draw. */
 @media (forced-colors: active) {

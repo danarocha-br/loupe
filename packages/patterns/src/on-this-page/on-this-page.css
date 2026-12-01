@@ -39,3 +39,14 @@
 }
 /* Nothing has a box: no map, and no empty card where it would be. */
 [data-on-this-page-map]:empty { display: none; }
+
+/*
+ * Where CSS anchor positioning is missing, the map is placed against the middle itself, which
+ * the Sheet makes its containing block there (sheet.css): 8px in from its sides and its top, over
+ * the start's tiles, or from its foot. Still over the middle, never over the header or in the
+ * list's flow; it scrolls with the middle's content rather than staying at its top.
+ */
+@supports not (anchor-name: --on-this-page) {
+  [data-on-this-page-map] { top: var(--space-md); left: var(--space-md); right: var(--space-md); }
+  [data-on-this-page][data-map="bottom"] > [data-on-this-page-map] { top: auto; bottom: var(--space-md); }
+}
