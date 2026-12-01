@@ -21,7 +21,7 @@ export function ScopeSectionStates() {
           <ScopeSection members={MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
         </Card>
       </Frame>
-      <Frame title="ScopeSection: at All on page, by call site">
+      <Frame title="ScopeSection: at All on page, by call site, one partly left out">
         <Card look="divided">
           <ScopeSection members={PAGE_MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
         </Card>

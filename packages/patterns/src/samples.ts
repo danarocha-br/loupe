@@ -410,23 +410,23 @@ export const MEMBERS: MembersView = {
   reset: { target: { scope: "group", anchor: "app/billing/member-row-menu.tsx:37" }, enabled: true },
 };
 
-/** The page's scope: its Instances by call site, one server-rendered. */
+/** The page's scope: its Instances by call site, one server-rendered; MemberRowMenu's call site mixed, Dani left out. */
 export const PAGE_MEMBERS: MembersView = {
   ...MEMBERS,
   scope: "page",
   name: "All on page",
-  instancesText: "6 Instances",
+  instancesText: "7 Instances",
   widen: { scope: "group", text: "Narrow to All in MemberRowMenu · 4", title: "All in MemberRowMenu · 4" },
-  reach: { lead: "Reaches", included: 6, total: 6, page: 7, moreText: null, countText: "6 of 6" },
-  members: [...MEMBERS.members.slice(0, 3), member("eva", "Invite"), member("fia", "Cancel"), member("gil", "Save")],
+  reach: { lead: "Reaches", included: 6, total: 7, page: 7, moreText: null, countText: "6 of 7" },
+  members: [...MEMBERS.members, member("eva", "Invite"), member("fia", "Cancel"), member("gil", "Save")],
   sites: [
     {
       anchor: "app/billing/member-row-menu.tsx:37",
       label: "member-row-menu.tsx:37",
-      count: 3,
-      allIn: true,
-      members: MEMBERS.members.slice(0, 3),
-      toggle: { action: "exclude", ids: MEMBERS.members.slice(0, 3).map((one) => one.id) },
+      count: 4,
+      allIn: "mixed",
+      members: MEMBERS.members,
+      toggle: { action: "include", ids: ["dani"] },
     },
     {
       anchor: "app/billing/invite-form.tsx:12",

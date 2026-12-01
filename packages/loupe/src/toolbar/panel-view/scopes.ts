@@ -203,15 +203,19 @@ export function membersView(
       bySite.set(anchor, [...(bySite.get(anchor) ?? []), member]);
     }
     sites = [...bySite].map(([anchor, siteMembers]) => {
-      const allIn = siteMembers.every((member) => !member.out);
+      const out = siteMembers.filter((member) => member.out).length;
+      const allIn = out === 0 ? true : out === siteMembers.length ? false : "mixed";
       return {
         anchor,
         label: siteLabel(anchor),
         count: siteMembers.length,
         allIn,
         members: siteMembers,
-        // All in: the box leaves every one out. Otherwise it brings back the ones left out.
-        toggle: { action: allIn ? "exclude" : "include", ids: siteMembers.filter((member) => member.out !== allIn).map((member) => member.id) },
+        // All in: the box leaves every one out. Otherwise, mixed or none in, it brings back the ones left out.
+        toggle:
+          allIn === true
+            ? { action: "exclude", ids: siteMembers.map((member) => member.id) }
+            : { action: "include", ids: siteMembers.filter((member) => member.out).map((member) => member.id) },
       };
     });
   }

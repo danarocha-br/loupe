@@ -683,6 +683,16 @@ describe("group and page scopes", () => {
       toggle: { action: "include", ids: [MENU] },
     });
     expect(inspector(view(MENU)).chips).toEqual(["Left out of All on page"]);
+
+    // Some of a call site left out: its box is mixed, and brings back only those.
+    act(() => {
+      loupe.exclude(row("ana"), "page");
+    });
+    shown = view(BIA, "page");
+    expect(inspector(shown).members?.sites?.find((entry) => entry.anchor === members("Button", 1))).toMatchObject({
+      allIn: "mixed",
+      toggle: { action: "include", ids: [row("ana")] },
+    });
   });
 
   it("offers a State prop at This instance only", () => {

@@ -77,8 +77,6 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
       { selector: '[data-look="chips"] [data-chip][data-checked][data-dotted]::after', body: /background: HighlightText/, in: "forced" },
       { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
-      { selector: '[data-scope-members] input[type="checkbox"]:checked', body: /forced-color-adjust: none;[^}]*background: Highlight/, in: "forced" },
-      { selector: '[data-scope-members] input[type="checkbox"]:checked::after', body: /border-color: HighlightText/, in: "forced" },
       { selector: "[data-checkbox-box][data-checked]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-checkbox-box][data-indeterminate]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-switch-thumb][data-checked]", body: /background: Highlight/, in: "forced" },

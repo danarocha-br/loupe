@@ -164,7 +164,10 @@ const escape = async () => {
   act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
   await settle();
 };
-const member = (id: string) => shadow().querySelector<HTMLInputElement>(`input[data-member="${id}"]`) as HTMLInputElement;
+/** An Instance's box in the scope section, by role inside its Checkbox row. */
+const member = (id: string) => shadow().querySelector<HTMLElement>(`[data-member="${id}"] [role="checkbox"]`) as HTMLElement;
+/** A call site's box at All on page. */
+const siteBox = (anchor: string) => shadow().querySelector<HTMLElement>(`[data-site="${anchor}"] [role="checkbox"]`) as HTMLElement;
 const ringKinds = () => [...shadow().querySelectorAll<HTMLElement>("[data-ring]")].map((ring) => ring.dataset.ring);
 const variants = () => ["ana", "bia", "caio", "dani"].map((name) => pageButton(name).dataset.variant);
 
@@ -384,7 +387,7 @@ describe("the Toolbar", () => {
     expect(ringKinds()).toEqual(["member"]);
     await leave(member(ANA).closest("li") as HTMLElement);
     await clickInPanel(scopeButton("page"));
-    const menuSite = shadow().querySelector(`input[data-site="${MENU}"]`)?.closest("label") as HTMLElement;
+    const menuSite = siteBox(MENU).closest("label") as HTMLElement;
     await fromPage(menuSite);
     expect(ringKinds()).toEqual(["member"]);
   });
@@ -570,7 +573,7 @@ describe("group and page scopes", () => {
     await backToList();
     await select(ANA);
     expect(selectTool("Select multiple").getAttribute("aria-checked")).toBe("true");
-    expect(member(BIA).checked).toBe(true);
+    expect(member(BIA).getAttribute("aria-checked")).toBe("true");
   });
 
   it("says the selection's scope as it moves, with how far it reaches, and the reach as a box changes it", async () => {
@@ -637,7 +640,7 @@ describe("group and page scopes", () => {
     await clickInPanel(selectTool("Select multiple"));
     await clickInPanel(pill("variant", '"default"'));
     await clickInPanel(member(BIA));
-    expect(member(BIA).checked).toBe(false);
+    expect(member(BIA).getAttribute("aria-checked")).toBe("false");
     expect(variants()).toEqual(["default", "ghost", "default", "default"]);
     expect(ringKinds().filter((kind) => kind === "out")).toHaveLength(1);
     // Hovering the left-out row rings it alone, still dashed.
@@ -698,7 +701,15 @@ describe("group and page scopes", () => {
     await clickInPanel(selectTool("Select multiple"));
     await clickInPanel(scopeButton("page"));
     expect(ringKinds()).toHaveLength(5);
-    await clickInPanel(shadow().querySelector(`input[data-site="${MENU}"]`) as HTMLInputElement);
+    expect(siteBox(MENU).getAttribute("aria-checked")).toBe("true");
+    // One of a call site left out: its box is mixed, and ticks it all back in.
+    const buttons = members("Button", 1);
+    await clickInPanel(member(BIA));
+    expect(siteBox(buttons).getAttribute("aria-checked")).toBe("mixed");
+    await clickInPanel(siteBox(buttons));
+    expect(siteBox(buttons).getAttribute("aria-checked")).toBe("true");
+    await clickInPanel(siteBox(MENU));
+    expect(siteBox(MENU).getAttribute("aria-checked")).toBe("false");
     expect(loupe.records()[0]?.excluded).toEqual([MENU]);
     await clickInPanel(pill("variant", '"default"'));
     expect(loupe.props(MENU).overrides).toEqual({});

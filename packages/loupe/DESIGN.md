@@ -36,7 +36,6 @@ colors:
   ok-fg: "#01563F"
   switch-off: "#938B7F"
   switch-on: "#27917E"
-  on-check: "#FFFFFF"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
@@ -138,7 +137,6 @@ colors:
   ok-fg-dark: "#93E2AC"
   switch-off-dark: "#6A726F"
   switch-on-dark: "#2FA58F"
-  on-check-dark: "#0E1110"
   primary-dark: "#F2F2F2"
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
@@ -675,7 +673,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `warn-muted` → `muted`
 - `warn-edge` → `error`
 - `map-dot` → `grid`
-- `on-check` → `on-chosen`
 - `toast` → `inverse`
 - `on-toast` → `on-inverse`
 - `toast-muted` → `on-inverse-muted`
@@ -848,7 +845,7 @@ Once the Instance is gone it keeps its component and call site, under a "Not on 
 ### Scope (Select multiple)
 A section of the Inspector card under the identity: a layers icon and the scope's name ("All in MemberRowMenu"), and at the right a meter, one 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Under it, "Reaches **4 of 4** · 3 more on this page" in faint with the count in ink. Then on one line: Widen (or Narrow), Reset this scope only while the scope holds a change, and at the right "4 Instances" with a chevron that opens them.
 
-Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance with a 16px checkbox (1.5px `stroke`, coral when ticked), its visible name, and the picked one at 500, followed by "picked" in faint mono. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
+Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance on a Checkbox (16px, a 1.5px `stroke` border, `chosen` when ticked), its visible name, and the picked one at 500, followed by "picked" in faint mono. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out, mixed while some of it is out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
