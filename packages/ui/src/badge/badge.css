@@ -1,0 +1,22 @@
+/*
+ * Badge (ADR 0003): a change's number on a 20px `inverse` slab, written against
+ * `[data-badge]` and `[data-disabled]`. Values from the tokens. In the stylesheet's
+ * `primitives` layer.
+ */
+
+/* At least 20 × 20, `sm` corners. A min, not a size: at a larger default text size the number's line grows, and the slab with it. */
+[data-badge] {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; vertical-align: middle;
+  box-sizing: border-box; min-width: var(--height-sm); min-height: var(--height-sm); padding: 0 1px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: var(--inverse); color: var(--on-inverse);
+  font: var(--font-label); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* Disabled: hollow, a `stroke` ring round a `faint` number, which still reads on the card. */
+[data-badge][data-disabled] { border-color: var(--stroke); background: transparent; color: var(--faint); }
+
+/* Forced colours: the slab is Canvas with its number in CanvasText, and its transparent border is drawn round it; disabled, the ring and the number go GrayText. */
+@media (forced-colors: active) {
+  [data-badge] { background: Canvas; color: CanvasText; border: 1px solid transparent; }
+  [data-badge][data-disabled] { border-color: GrayText; color: GrayText; }
+}

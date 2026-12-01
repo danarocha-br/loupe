@@ -3,6 +3,7 @@
 // no entry here, so a new primitive comes with its workbench page.
 
 import ANNOUNCER_MD from "../src/announcer/announcer.md?raw";
+import BADGE_MD from "../src/badge/badge.md?raw";
 import BUTTON_MD from "../src/button/button.md?raw";
 import CARD_MD from "../src/card/card.md?raw";
 import CHECKBOX_MD from "../src/checkbox/checkbox.md?raw";
@@ -20,6 +21,7 @@ import SWITCH_MD from "../src/switch/switch.md?raw";
 import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
 import { AnnouncerStates } from "./states/announcer.js";
+import { BadgeStates } from "./states/badge.js";
 import { ButtonStates } from "./states/button.js";
 import { CardStates } from "./states/card.js";
 import { CheckboxStates } from "./states/checkbox.js";
@@ -51,6 +53,7 @@ export const PRIMITIVES: Page[] = [
   { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },
   { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
   { id: "swatch", name: "Swatch", doc: SWATCH_MD, States: SwatchStates },
+  { id: "badge", name: "Badge", doc: BADGE_MD, States: BadgeStates },
   { id: "delta", name: "Delta", doc: DELTA_MD, States: DeltaStates },
   { id: "kbd", name: "Kbd", doc: KBD_MD, States: KbdStates },
   { id: "card", name: "Card", doc: CARD_MD, States: CardStates, bare: true },
