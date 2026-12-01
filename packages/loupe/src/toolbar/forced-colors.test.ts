@@ -121,6 +121,16 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-delta-n]", body: /color: CanvasText/, in: "forced" },
     ],
   },
+  swatches: {
+    what: "a swatch keeps its look's shape: filled, a dashed border, a solid border, half filled, all in currentColor, which is CanvasText",
+    draws: [
+      { selector: '[data-swatch="fill"]', body: /background: currentColor/, in: "always" },
+      { selector: '[data-swatch="dashed"]', body: /border: [\d.]+px dashed currentColor/, in: "always" },
+      { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
+      { selector: '[data-swatch="half"]', body: /border: [\d.]+px solid currentColor;[^}]*linear-gradient\(to right, currentColor 50%, transparent 50%\)/, in: "always" },
+      ...['[data-swatch="fill"]', '[data-swatch="half"]'].map((selector): Draws => ({ selector, body: /forced-color-adjust: none;[^}]*color: CanvasText/, in: "forced" })),
+    ],
+  },
   "idle and left-out rows": {
     what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
@@ -192,11 +202,11 @@ describe("focus under forced colours", () => {
   });
 });
 
-describe("marks under forced colours (Dot, Tag, Kbd)", () => {
+describe("marks under forced colours (Dot, Swatch, Tag, Kbd)", () => {
   const of = (attribute: string) => all.filter((rule) => rule.selector.includes(attribute));
 
   it("draws no mark with a box-shadow, which forced colours drop", () => {
-    for (const element of ["[data-dot", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
+    for (const element of ["[data-dot", "[data-swatch", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
   });
 
   it("leaves none of the views' old dot, tag, key or delta classes behind", () => {

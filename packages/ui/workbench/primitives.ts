@@ -14,6 +14,7 @@ import ICON_MD from "../src/icon/icon.md?raw";
 import KBD_MD from "../src/kbd/kbd.md?raw";
 import POPOVER_MD from "../src/popover/popover.md?raw";
 import ROW_MD from "../src/row/row.md?raw";
+import SWATCH_MD from "../src/swatch/swatch.md?raw";
 import SWITCH_MD from "../src/switch/switch.md?raw";
 import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
@@ -29,6 +30,7 @@ import { IconStates } from "./states/icon.js";
 import { KbdStates } from "./states/kbd.js";
 import { PopoverStates } from "./states/popover.js";
 import { RowStates } from "./states/row.js";
+import { SwatchStates } from "./states/swatch.js";
 import { SwitchStates } from "./states/switch.js";
 import { TagStates } from "./states/tag.js";
 import { ToggleStates } from "./states/toggle.js";
@@ -45,6 +47,7 @@ export const PRIMITIVES: Page[] = [
   { id: "popover", name: "Popover", doc: POPOVER_MD, States: PopoverStates },
   { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },
   { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
+  { id: "swatch", name: "Swatch", doc: SWATCH_MD, States: SwatchStates },
   { id: "delta", name: "Delta", doc: DELTA_MD, States: DeltaStates },
   { id: "kbd", name: "Kbd", doc: KBD_MD, States: KbdStates },
   { id: "card", name: "Card", doc: CARD_MD, States: CardStates, bare: true },
