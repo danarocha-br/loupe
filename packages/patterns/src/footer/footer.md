@@ -32,7 +32,7 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). Its tally: how m
 
 | Attribute | Draws |
 | --- | --- |
-| `data-footer` | The card: 6px in from the sheet's sides and foot, 14px inside, its tally 10px over its actions, `--radius-card`. |
+| `data-footer` | The card: at the sheet's foot, in its 8px padding, 14px inside, its tally 10px over its actions, `--radius-card`. |
 | `data-footer-tally` | The count at the left, Reset all at the right, at least 24px high; the undo offer wraps to a line of its own. |
 | `data-footer-count`, `data-footer-figure`, `data-footer-word` | The figure in Figure, then its word in Body at 500, `--muted`. |
 | `data-footer-held` | The held chip: an amber pill, 20px high, its dot then its words in Chip. |

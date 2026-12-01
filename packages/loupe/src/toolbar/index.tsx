@@ -15,7 +15,7 @@
 
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { columnWidthFor, releaseColumn, reserveColumn, useColumn } from "./dock.js";
+import { columnWidthFor, releaseColumn, reserveColumn, storedDock, useColumn } from "./dock.js";
 import { Launcher } from "./launcher.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { useFocusShortcut } from "./shortcut.js";
@@ -112,6 +112,8 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   // one store for this Toolbar, kept while the panel is closed and opened again.
   const [store] = useState(createToolbarStore);
   const [hidden, setHidden] = useState(() => !storedOpen());
+  // Docked or floating, as it was left in this browser (`loupe:dock`): docked on a first visit.
+  const [dock] = useState(storedDock);
   // A handle and its drawer: opening tucks the pill into its side while the panel slides
   // out of its own; closing slides the panel back out of the window, and once it has gone
   // the page takes its column back and the pill slides out of its side again.
@@ -134,7 +136,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   const open = () => {
     focusSwap.current = focusIsHere();
     // Before the panel renders: the page map measures the page as it will be beside it.
-    reserveColumn(columnWidthFor(window.innerWidth));
+    reserveColumn(columnWidthFor(window.innerWidth, dock));
     keepOpen(true);
     setHidden(false);
     if (!animates()) return;
@@ -176,7 +178,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
     closeTimer.current = setTimeout(finish, CLOSE_MS + 80);
   };
   const [theme, toggleTheme] = useTheme(host, "[data-sheet]");
-  const column = useColumn(!hidden);
+  const column = useColumn(!hidden, dock);
   useEffect(() => {
     if (!hidden || !focusSwap.current) return;
     focusSwap.current = false;

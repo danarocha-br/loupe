@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The Sheet's workbench page, by keyboard: Hide makes the sheet inert while it closes, so
 // focus moves to Open, which stands in for the pill; Open gives it back to the sheet's Hide.
+// The page's sheets are named apart, by their state and their theme.
 
 import { cleanup, renderInSurface } from "@loupe/ui/testing";
 import { userEvent } from "@testing-library/user-event";
@@ -14,9 +15,10 @@ describe("the Sheet's workbench page", () => {
   it("moves focus to Open as the sheet closes, and back to Hide as it opens", async () => {
     const user = userEvent.setup();
     const screen = renderInSurface(<SheetStates />, { stylesheet: STYLESHEET });
-    const region = screen.getByRole("region", { name: "Loupe" });
-    const hide = screen.getByRole("button", { name: "Hide panel" });
-    hide.focus();
+    const region = screen.getByRole("region", { name: "Loupe, light" });
+    expect(screen.getByRole("region", { name: "Loupe, floating, light" })).not.toBeNull();
+    const hide = () => screen.getAllByRole("button", { name: "Hide panel" })[0];
+    hide()?.focus();
     await user.keyboard("{Enter}");
     const open = screen.getByRole("button", { name: "Open" });
     expect(region.hasAttribute("inert")).toBe(true);
@@ -24,6 +26,6 @@ describe("the Sheet's workbench page", () => {
     await user.keyboard("{Enter}");
     expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
     expect(region.hasAttribute("inert")).toBe(false);
-    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Hide panel" }));
+    expect(screen.shadow.activeElement).toBe(hide());
   });
 });

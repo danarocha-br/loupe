@@ -958,7 +958,7 @@ export const PILL_IN_STAGE = {
   free: { edge: "free", dragging: false, settling: false, leaving: false, at: { x: 138, y: 28 }, gaps: { left: 162, right: 162, top: 52, bottom: 52 } },
 } as const satisfies Record<string, Omit<LauncherPillProps, "words">>;
 
-/** The sheet's width in the column the page makes room for: 360px, less 8px either side. */
+/** What stands in the sheet is this wide: the sheet's 360px, less its 8px padding either side. */
 export const SHEET_WIDTH = 344;
 
 /** An Instance's box on the page, stood off by 3px: a 32px menu button. */

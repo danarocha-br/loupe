@@ -1,24 +1,40 @@
-// The panel's column (critique 2026-11-19, P0): while the panel is open, the page
-// gives it a column on the right, so the panel never covers the product it
-// inspects. The page reflows into what is left, as it would beside DevTools. A
-// viewport too narrow for both overlays the panel instead.
+// The panel's place (critique 2026-11-19, P0): docked, the page gives the panel a column
+// on the right, so the panel never covers the product it inspects, and the page reflows
+// into what is left, as it would beside DevTools. Floating, the panel sits over the page,
+// which keeps its whole width: for a page that breaks when narrowed, or a layout seen at
+// its real width. Docked is the default, and a viewport too narrow for both floats it.
 //
-// The column is the root's right margin, set inline while the panel is open and
-// put back as it was when it closes. The Proposal's viewport is the width the
-// page is laid out at, so it reads `pageWidth()`.
+// The column is the root's right margin, set inline while the panel is open and docked,
+// and put back as it was when it closes. The Proposal's viewport is the width the page
+// is laid out at, so it reads `pageWidth()`.
 
+import type { SheetMode } from "@loupe/patterns";
 import { useEffect, useLayoutEffect, useState } from "react";
 
-/** The panel's width, and from `WIDE` on a little more. */
+/** The sheet's width, and from `WIDE` on a little more. */
 const WIDTH = 360;
 const WIDE_WIDTH = 400;
 const WIDE = 1600;
-/** Below this many panel widths, the page keeps the whole viewport and the panel overlays it. */
-const ROOM = 2;
+/** Under two sheet widths of viewport, the page keeps the whole viewport and the sheet floats over it. */
+const NARROW = WIDTH * 2;
+/** The sheet stands this far in from the window's top, right and bottom, in both modes (sheet.css). */
+export const SHEET_INSET = 8;
+
+/** Where the panel was left, docked or floating, is kept in this browser, beside `loupe:open`. */
+export const DOCK_KEY = "loupe:dock";
+
+/** The mode as it was left in this browser: docked on a first visit, or where storage can't be read. */
+export function storedDock(): SheetMode {
+  try {
+    return localStorage.getItem(DOCK_KEY) === "floating" ? "floating" : "docked";
+  } catch {
+    return "docked";
+  }
+}
 
 let reserved = 0;
 
-/** The column the page gives the panel now, in CSS pixels: 0 while it overlays or is hidden. */
+/** The column the page gives the panel now, in CSS pixels: 0 while it floats or is hidden. */
 export function reservedWidth(): number {
   return reserved;
 }
@@ -28,15 +44,21 @@ export function pageWidth(): number {
   return typeof window === "undefined" ? 0 : Math.max(0, window.innerWidth - reserved);
 }
 
-export type Column = { width: number; docked: boolean };
+/**
+ * The sheet's place in a viewport: its mode, its width, and the column the page gives it
+ * (0 while it floats).
+ */
+export type Column = { mode: SheetMode; width: number; column: number };
 
 /**
- * The panel's width for a viewport, and whether the page makes room for it. Never
- * wider than the viewport: at 320px (WCAG 1.4.10) it overlays the whole width.
+ * The sheet's place for a viewport and the mode it was left in. Under `NARROW` it floats
+ * whatever the preference says, which is left as it was. Never wider than the viewport
+ * less its margins: at 320px (WCAG 1.4.10) nothing of it is off-screen.
  */
-export function columnFor(viewport: number): Column {
-  const width = Math.min(viewport >= WIDE ? WIDE_WIDTH : WIDTH, viewport);
-  return { width, docked: viewport >= width * ROOM };
+export function columnFor(viewport: number, preference: SheetMode = "docked"): Column {
+  const width = Math.max(0, Math.min(viewport >= WIDE ? WIDE_WIDTH : WIDTH, viewport - SHEET_INSET * 2));
+  const mode = viewport >= NARROW ? preference : "floating";
+  return { mode, width, column: mode === "docked" ? width + SHEET_INSET * 2 : 0 };
 }
 
 /** Puts the root's right margin back as it was; null while nothing is reserved. */
@@ -69,29 +91,28 @@ export function releaseColumn(): void {
   reserved = 0;
 }
 
-/** The column a viewport this wide gives the panel: 0 where the panel overlays it. */
-export function columnWidthFor(viewport: number): number {
-  const column = columnFor(viewport);
-  return column.docked ? column.width : 0;
+/** The column a viewport this wide gives the panel in this mode: 0 where it floats. */
+export function columnWidthFor(viewport: number, preference: SheetMode = "docked"): number {
+  return columnFor(viewport, preference).column;
 }
 
 /**
- * Reserves the column while `open`; returns the panel's width and whether it is docked.
- * In a layout effect, so the page has its new width before the frame is painted.
+ * Reserves the column while `open` and docked; returns the sheet's place. In a layout
+ * effect, so the page has its new width before the frame is painted.
  */
-export function useColumn(open: boolean): Column {
+export function useColumn(open: boolean, preference: SheetMode): Column {
   const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
   useEffect(() => {
     const resize = () => setViewport(window.innerWidth);
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const column = columnFor(viewport);
-  const margin = open && column.docked ? column.width : 0;
+  const place = columnFor(viewport, preference);
+  const margin = open ? place.column : 0;
   useLayoutEffect(() => {
     if (margin === 0) return;
     reserveColumn(margin);
     return releaseColumn;
   }, [margin]);
-  return column;
+  return place;
 }

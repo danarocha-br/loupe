@@ -323,7 +323,6 @@ const LIGHT_SHADOW = {
   "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(27, 34, 32, 0.25)",
   "popover-shadow": "0 0 0 1px rgba(27, 34, 32, 0.08), 0 16px 40px rgba(27, 34, 32, 0.18), 0 2px 6px rgba(27, 34, 32, 0.08)",
   "toast-shadow": "0 8px 24px rgba(27, 34, 32, 0.28)",
-  "overlay-shadow": "0 12px 36px rgba(27, 34, 32, 0.22), 0 2px 6px rgba(27, 34, 32, 0.1)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
   "launcher-edge": "none",
   // The redesign's lifts, beside the old ones until their consumers move. A lift may carry a
@@ -356,7 +355,6 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
     "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.4)",
     "popover-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3)",
     "toast-shadow": "0 8px 24px rgba(0, 0, 0, 0.5)",
-    "overlay-shadow": "0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
     "launcher-edge": "drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35))",
     "lift-card": "none",

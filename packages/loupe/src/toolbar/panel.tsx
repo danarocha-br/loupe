@@ -91,9 +91,6 @@ type PanelProps = {
   onTheme(): void;
 };
 
-/** The sheet stands this far inside its column, as its pattern sets it (sheet.css). */
-const PANEL_INSET = 8;
-
 /**
  * The control focus had in the panel as this render began, or null. Read while rendering,
  * before React swaps the view: once the row that had focus is gone, nothing after the
@@ -197,10 +194,10 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
   useStripAnnouncement(stripText(strip), marksHidden);
   return (
     <Sheet
-      docked={column.docked}
+      mode={column.mode}
       peeking={peeking}
       closing={closing === true}
-      width={column.width - PANEL_INSET * 2}
+      width={column.width}
       words={SHEET_WORDS}
       middleRef={middle}
       header={
@@ -255,8 +252,8 @@ function useStripAnnouncement(text: string, marksHidden: boolean): void {
  * or goes, a dialog that is no Instance included.
  */
 function useCoveredDialog(column: Column, _version: number): boolean {
-  if (typeof document === "undefined" || !column.docked) return false;
-  const edge = window.innerWidth - column.width;
+  if (typeof document === "undefined" || column.mode !== "docked") return false;
+  const edge = window.innerWidth - column.column;
   return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((dialog) => {
     const rect = dialog.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.right > edge;
