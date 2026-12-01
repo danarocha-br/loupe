@@ -19,11 +19,11 @@ The list's start, with nothing selected (DESIGN.md "Start"): the two select tool
 | --- | --- |
 | `data-start` | A plain Card holding the tiles. |
 | `data-start-tools` | Two tiles in two equal columns, 8px apart. |
-| `data-start-tool` | A tile: `card`, 14px corners, the tile shadow, padded 4px 4px 12px; raised under the pointer. |
-| `data-checked` | The mode: a 1px `stroke` ring. |
-| `data-armed` | Waiting for a click: a 1.5px coral ring, raised. |
-| `data-tool-preview`, `data-preview-chip`, `data-preview-pointer` | A 56px `sunk` well, 10px corners: three 28 × 16px controls and a pointer; the middle one ringed in coral 3px off (`ringed`), and for Select multiple the other two dashed (`dashed`). |
-| `data-tool-name`, `data-tool-hint` | The tool's name, 13px at 600; its hint, 11px on a 15px line, faint. |
+| `data-start-tool` | A tile: `tile`, `2xl` corners, the card's lift, padded 4px, its words 6px below the thumbnail. Under the pointer its fill turns `hover`; it never lifts. |
+| `data-checked` | The mode, in every theme: a 1px `stroke` ring (`::after`'s border). Under forced colours, 2px in `ButtonText`. |
+| `data-armed` | Waiting for a click: a 1.5px `select` ring, no lift. Under forced colours, 2px in `Highlight`. |
+| `data-tool-preview`, `data-preview-chip`, `data-preview-pointer` | A 56px `sunk` well, `lg` corners: three 28 × 16px `sketch` blocks (`xs` corners, a `hairline` ring) and a filled pointer; the middle block ringed in `select` 3px off (`ringed`), and for Select multiple the other two dashed (`dashed`). |
+| `data-tool-name`, `data-tool-hint` | The tool's name, Body Strong; its hint, Meta, faint. |
 
 ## ARIA and keys
 
