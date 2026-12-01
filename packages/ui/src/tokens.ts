@@ -371,10 +371,20 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   },
 };
 
-/** The two system stacks: a shadow root can't load a web font. */
+/**
+ * The family Geist Mono is registered under on the host's document (`registerFonts()`, in
+ * `surface/fonts/`), named so no host's own Geist Mono ("Geist Mono", "GeistMono") ever meets it.
+ */
+export const MONO_FACE = "__loupe-Geist Mono";
+
+/**
+ * Sans is the system's. Mono is Geist Mono, the face the panel registers on the document,
+ * which a shadow root draws in; the system's mono stands behind it for a glyph the face lacks
+ * (⌥, ⌘) and for the pill, which never registers it.
+ */
 export const FONT = {
   sans: `system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif`,
-  mono: `ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace`,
+  mono: `"${MONO_FACE}", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace`,
 } as const;
 
 /**

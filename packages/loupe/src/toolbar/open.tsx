@@ -8,6 +8,8 @@
 //
 // The trackers the Proposal reads (`tracker.ts`, `numbers.ts`) start on the first open
 // here, unless the first change made through `__loupe` started them already (`start.ts`).
+// The mono's face (`@loupe/ui/fonts`) is the panel's too: `loadPanel()` registers it as the
+// module loads, so the pill never carries its bytes.
 
 import { useEffect, useMemo, useRef } from "react";
 import type { LayerStatus } from "../layer-status.js";
@@ -27,6 +29,7 @@ import { startTrackers } from "./start.js";
 import { scopeOf, useToolbar, useToolbarStore } from "./toolbar-store.js";
 
 export { collectProposal, collectProposalText } from "./proposal.js";
+export { registerFonts } from "@loupe/ui/fonts";
 
 export type ToolbarOpenProps = {
   host: Element;

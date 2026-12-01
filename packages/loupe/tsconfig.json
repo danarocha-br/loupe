@@ -14,6 +14,7 @@
       "@loupe/ui": ["../ui/src/index.ts"],
       "@loupe/ui/announcer": ["../ui/src/announcer/announcer.tsx"],
       "@loupe/ui/surface": ["../ui/src/surface/index.tsx"],
+      "@loupe/ui/fonts": ["../ui/src/surface/fonts/index.ts"],
       "@loupe/ui/tokens": ["../ui/src/tokens.ts"],
       "@loupe/ui/testing": ["../ui/src/surface/render.fixture.tsx"],
       "@loupe/ui/listen": ["../ui/src/announcer/announcer.fixture.ts"],

@@ -269,17 +269,17 @@ typography:
     fontWeight: 400
     lineHeight: "22px"
   code-name:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "13px"
     fontWeight: 500
     lineHeight: "18px"
   mono:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "17px"
   mono-small:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "11px"
     fontWeight: 400
     lineHeight: "16px"
@@ -301,13 +301,13 @@ typography:
     lineHeight: 1
     fontFeature: "\"tnum\""
   annotation:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
     fontWeight: 400
     lineHeight: "14px"
     letterSpacing: "0.04em"
   chip:
-    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
+    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
     fontWeight: 500
     lineHeight: "14px"
@@ -545,7 +545,7 @@ The Loupe panel is an inspector, drawn after Paper's boards "Redraw · Inspector
 
 Every change still carries a number, in a small lilac delta, as a drawing numbers its revisions: on its row, in the change list, and as the change's id in the copied Proposal. The page itself stays the product's (2026-11-20): coral outlines show what is selected and, for a moment, what a change reached, then step back so the change can be judged as it will ship.
 
-It is a dev tool inside someone else's product, so it stays a guest. It uses system faces only, keeps every style inside its shadow root, and never covers the product: the page reflows to leave a column, and the sheet sits in it. Light and dark are both first-class, with every colour a role-named token on the shadow host.
+It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and never covers the product: the page reflows to leave a column, and the sheet sits in it. Light and dark are both first-class, with every colour a role-named token on the shadow host.
 
 **Key Characteristics:**
 - A grey ground with white cards on it: a header card, the content, a footer card.
@@ -553,7 +553,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It uses sys
 - Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - Lilac is kept for one thing: the numbered delta that ties a change to the Proposal.
 - Copy Proposal is a split button: one click copies, the chevron opens the details.
-- System sans for words, system mono for evidence and small annotations.
+- System sans for words, Geist Mono for evidence and small annotations.
 - Motion only where something lands: a switch's thumb, a fold's chevron, the copy toast, a change's outlines fading in and stepping back.
 
 ## Colors
@@ -696,9 +696,11 @@ The panel's redesign retires these names, each onto the role its consumers move 
 ## Typography
 
 **Body Font:** the system sans stack (`system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif`)
-**Mono Font:** the system mono stack (`ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace`)
+**Mono Font:** Geist Mono, then the system mono stack (`"__loupe-Geist Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace`)
 
-**Character:** The panel lives in a shadow root inside a dev build and cannot load a web font, so it speaks in the operating system's own voice: on a Mac, SF Pro and SF Mono. The wordmark is the one drawn piece of type, an SVG in `currentColor`. Hierarchy comes from a few steps of size and weight, never from tracking or capitals.
+**Character:** Words speak in the operating system's own voice, its sans (on a Mac, SF Pro); evidence speaks in Geist Mono, the one face Loupe brings. The wordmark is the one drawn piece of type, an SVG in `currentColor`. Hierarchy comes from a few steps of size and weight, never from tracking or capitals.
+
+**The mono's face.** A shadow root can't declare a face, but it draws in one its document holds. So Geist Mono is registered on the host's document with the Font Loading API, from bytes inlined in `@loupe/ui`'s surface (`@loupe/ui/fonts`, `registerFonts()`, an entry beside the surface's own, since the pill imports the surface), and Loupe calls it: no fetch, so a host's CSP never blocks it, and no `<style>` on the host's page. It is registered once, as the panel's module loads (on idle, with the pointer over the pill, or on the first open), never by the collapsed pill, which draws no mono and never carries the bytes. Its family is `__loupe-Geist Mono`, a name no host declares, so a host's own Geist Mono (`next/font`'s "Geist Mono", the `geist` package's "GeistMono") never meets Loupe's. The face is one variable woff2 of about 9 KB, cut by `scripts/subset-geist-mono.sh` from the `geist` package: weights 400 to 600 (700 would draw as 600), ASCII and the punctuation and arrows the Toolbar draws, and no layout features, so `->` and `...` stay literal. A glyph it lacks (⌥, ⌘, an accented letter in a value) and a mono before it is registered fall through to the system's mono. Its advance is 0.6em, every step sets its line height, and it is registered with its ascent and descent trimmed to a 1.2em content area (95.4% over 24.5%, where Geist 1.9's own make 1.3em), with the baseline where it was: a line that mixes it with the sans, and every box, keep the size the system's mono gave them. A face whose bytes the browser refuses leaves the document, and the system's mono draws. Geist is SIL OFL 1.1: `OFL.txt` with its copyright ships beside the face in `dist`.
 
 ### Hierarchy
 Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a start tile's name and a refused copy's title, a chosen option chip at 500, and Meta on a 15px line for the toast's subline and a start tile's hint.
@@ -797,7 +799,7 @@ The toolbar is built in four layers (ADR 0003). Each imports only from the layer
 
 **The import rule.**
 - `@loupe/ui` imports nothing from Loupe: only itself, React and UI SDK, and in its tests their tools. Its tests draw in its own surface's test host (`@loupe/ui/testing`). `packages/ui/src/boundary.test.ts` holds it.
-- Nothing in Loupe imports UI SDK, nor reaches into `packages/ui` by a path: only through `@loupe/ui`'s entries (`@loupe/ui`, `/tokens`, `/surface`, `/announcer`, and for tests `/testing`, `/listen`, `/jsdom-gaps`, `/contrast`), which no shipped module of Loupe imports. The pin of UI SDK is `@loupe/ui`'s, repeated in `@danarocha/loupe`'s dependencies because `dist/ui` imports it.
+- Nothing in Loupe imports UI SDK, nor reaches into `packages/ui` by a path: only through `@loupe/ui`'s entries (`@loupe/ui`, `/tokens`, `/surface`, `/fonts`, `/announcer`, and for tests `/testing`, `/listen`, `/jsdom-gaps`, `/contrast`), which no shipped module of Loupe imports. The pin of UI SDK is `@loupe/ui`'s, repeated in `@danarocha/loupe`'s dependencies because `dist/ui` imports it.
 - `@loupe/patterns` imports only `@loupe/ui`'s entries, React and itself, and nothing from Loupe; a pattern only `@loupe/ui` (the primitives and the tokens), other patterns, the Toolbar's tokens (`tokens.ts`) and the contract (`view.ts`): nothing from `panel-view`, not even a type, and not UI SDK, `runtime/`, a view or the Toolbar's store. Its tests draw in the package's test host (`@loupe/patterns/testing`, `@loupe/ui/testing` under `STYLESHEET`) with sample data in the contract's types (`samples.ts`, which the workbench draws too, words and all, and `dist` leaves out), whose words are spelled out (`WORDS`): no pattern, test, sample or `.md` names a `*_WORDS` constant, and `panel-view/samples.test.ts` holds each sample bundle equal to panel-view's own. `packages/patterns/src/boundary.test.ts` holds it.
 - Nothing in Loupe reaches into `packages/patterns` by a path: only through its entries (`@loupe/patterns`, `/launcher`, `/stylesheet`, `/tokens`, and for tests `/testing`). panel-view takes from it only the contract's types and its tokens, never a pattern.
 - `src/toolbar/layers.test.ts` fails when any of Loupe's side breaks.
@@ -945,7 +947,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Do** put the selection in one Inspector card: identity, scope, one row per prop with a glyph, the legend, switch rows, Inspect only, on hairlines.
 - **Do** choose the scope with the header's select tools, and keep Widen and Narrow in the scope section.
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.
-- **Do** put values, call sites and commands in system mono, and everything a designer reads in system sans.
+- **Do** put values, call sites and commands in mono, and everything a designer reads in system sans.
 - **Do** use tabular figures for every count and delta number.
 - **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and the map's blocks, with their fixed named values.
 - **Do** copy in one click from Copy Proposal's main half, and keep the title and designer behind the chevron.
@@ -959,6 +961,6 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Don't** nest a card inside a card; set a part apart with a well or the nest wash.
 - **Don't** put a status chip on every row; only the exceptions get one.
 - **Don't** make copying modal or ask before a one-click copy.
-- **Don't** load a web font into the shadow root or reach for a display face; the system stacks are the type system.
+- **Don't** reach for a display face, or load a face but through `@loupe/ui/fonts`: the system's sans and Geist Mono are the type system.
 - **Don't** let any panel style reach the host page, or any host style reach the panel.
 - **Don't** cover the product: no layout that hides the inspected page while the column fits.

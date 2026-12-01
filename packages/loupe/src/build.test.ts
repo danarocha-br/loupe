@@ -165,6 +165,11 @@ describe("dist", () => {
     for (const strings of ["ui/styles.js", "ui/chip-group/chip-group.css.js", "patterns/stylesheet.js", "patterns/styles.js", "patterns/footer/footer.css.js"]) expect(pill).toContain(strings);
     expect(pill).toContain("patterns/launcher/launcher.js");
     for (const file of pill) expect(read(file), file).not.toMatch(/from\s*"@ui-sdk\//);
+    // The mono's face is the panel's: its bytes load with `open.js`, which registers it.
+    for (const face of ["ui/surface/fonts/index.js", "ui/surface/fonts/geist-mono.js"]) {
+      expect(pill, face).not.toContain(face);
+      expect(closure("toolbar/open.js", staticImports), face).toContain(face);
+    }
     expect(read("toolbar/start.js")).toMatch(/\bimport\(\s*"\.\/open\.js"\s*\)/);
     expect(closure("toolbar/index.js")).toContain("toolbar/panel.js");
   });
@@ -239,6 +244,14 @@ describe("@loupe/ui and @loupe/patterns, inside dist", () => {
       // dist/ui is copied as it is; dist/patterns' imports of @loupe/ui point at dist/ui.
       expect(read(`${folder}/${file}`), file).toBe(folder === "ui" ? built : pointIntoDist(built, `${folder}/${file}`));
     }
+  });
+
+  it("ships Geist Mono's licence, with its copyright, beside the face in dist/ui", () => {
+    const licence = read("ui/surface/fonts/OFL.txt");
+    expect(licence).toMatch(/^Copyright \d{4} The Geist Project Authors/m);
+    expect(licence).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    expect(filesUnder("ui/surface/fonts").sort()).toEqual(["ui/surface/fonts/OFL.txt", "ui/surface/fonts/geist-mono.d.ts", "ui/surface/fonts/geist-mono.js", "ui/surface/fonts/index.d.ts", "ui/surface/fonts/index.js"]);
+    expect(read("toolbar/open.js")).toContain('from "../ui/surface/fonts/index.js"');
   });
 
   it("is reached by relative paths: nothing in dist names either package, nor its folder", () => {

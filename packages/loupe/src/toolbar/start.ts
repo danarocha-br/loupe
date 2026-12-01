@@ -41,10 +41,17 @@ type PanelModule = typeof import("./open.js");
 let loading: Promise<PanelModule> | null = null;
 let loaded: PanelModule | null = null;
 
-/** The open panel's module: loaded once, on the first call; every call after gets the same. */
+/**
+ * The open panel's module: loaded once, on the first call; every call after gets the same.
+ * As it loads, on idle, with the pointer over the pill or on the first open, it registers the
+ * mono's face on the document, ahead of the panel's first draw: the pill alone never does.
+ */
 export function loadPanel(): Promise<PanelModule> {
   loading ??= import("./open.js").then(
-    (panel) => (loaded = panel),
+    (panel) => {
+      panel.registerFonts();
+      return (loaded = panel);
+    },
     (error: unknown) => {
       // A failed load (the dev server restarting) is tried again on the next call.
       loading = null;
