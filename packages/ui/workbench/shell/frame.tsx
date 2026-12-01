@@ -3,7 +3,7 @@
 // their own icons for.
 
 import { createContext, type ReactNode, useContext } from "react";
-import type { Theme } from "../../src/tokens.js";
+import type { Theme } from "../../src/surface/index.js";
 
 /** The theme the page's states are drawn in, light or dark: each is drawn once in each. */
 export const FrameTheme = createContext<Theme>("light");

@@ -15,7 +15,7 @@
 
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { columnWidthFor, releaseColumn, reserveColumn, storedDock, useColumn } from "./dock.js";
+import { columnFor, releaseColumn, reserveColumn, storedDock, useColumn } from "./dock.js";
 import { Launcher } from "./launcher.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { useFocusShortcut } from "./shortcut.js";
@@ -136,7 +136,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   const open = () => {
     focusSwap.current = focusIsHere();
     // Before the panel renders: the page map measures the page as it will be beside it.
-    reserveColumn(columnWidthFor(window.innerWidth, dock));
+    reserveColumn(columnFor(window.innerWidth, dock).columnWidth);
     keepOpen(true);
     setHidden(false);
     if (!animates()) return;

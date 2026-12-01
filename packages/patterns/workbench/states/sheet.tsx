@@ -1,8 +1,7 @@
 import { Button, Card, CardHead } from "@loupe/ui";
 import { Frame, States, useFrameTheme } from "@loupe/ui/workbench";
 import { useEffect, useRef, useState } from "react";
-import { PanelFooter, PanelHeader, Sheet, StatusStrip, type StatusStripProps } from "../../src/index.js";
-import type { SheetMode } from "../../src/view.js";
+import { PanelFooter, PanelHeader, Sheet, type SheetMode, StatusStrip, type StatusStripProps } from "../../src/index.js";
 import { FOOTER_EMPTY, HEADER_PAGE, SHEET_WIDTH, WORDS } from "../../src/samples.js";
 
 /**

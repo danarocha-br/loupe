@@ -364,6 +364,10 @@ components:
     width: "360px"
   panel-wide:
     width: "400px"
+  panel-floating:
+    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.3xl}"
+    width: "360px"
   header:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.card}"
@@ -543,7 +547,7 @@ The Loupe panel is an inspector, drawn after Paper's boards "Redraw · Inspector
 
 Every change still carries a number, in a small lilac delta, as a drawing numbers its revisions: on its row, in the change list, and as the change's id in the copied Proposal. The page itself stays the product's (2026-11-20): coral outlines show what is selected and, for a moment, what a change reached, then step back so the change can be judged as it will ship.
 
-It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and never covers the product: the page reflows to leave a column, and the sheet sits in it. Light and dark are both first-class, with every colour a role-named token on the shadow host.
+It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and by default never covers the product: the page reflows to leave a column, and the sheet sits in it. It floats over the page only when asked to, or where the window is too narrow for a column. Light and dark are both first-class, with every colour a role-named token on the shadow host.
 
 **Key Characteristics:**
 - A grey ground with white cards on it: a header card, the content, a footer card.

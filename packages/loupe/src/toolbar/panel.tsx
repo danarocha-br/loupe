@@ -18,7 +18,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
-import type { Column } from "./dock.js";
+import { type Column, SHEET_INSET } from "./dock.js";
 import { CopyFlow } from "./copy-flow.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
@@ -247,13 +247,15 @@ function useStripAnnouncement(text: string, marksHidden: boolean): void {
 }
 
 /**
- * Whether a dialog of the app's, fixed to the viewport, reaches under the docked panel.
+ * Whether a dialog of the app's, fixed to the viewport, reaches under the panel: past the
+ * sheet's left edge, docked or floating. A floating sheet's foot isn't read, so a dialog
+ * low on the page beside a short sheet counts too.
  * Read on every redraw, and the page's `version` makes one each time an element comes
  * or goes, a dialog that is no Instance included.
  */
 function useCoveredDialog(column: Column, _version: number): boolean {
-  if (typeof document === "undefined" || column.mode !== "docked") return false;
-  const edge = window.innerWidth - column.column;
+  if (typeof document === "undefined") return false;
+  const edge = window.innerWidth - SHEET_INSET - column.width;
   return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((dialog) => {
     const rect = dialog.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.right > edge;

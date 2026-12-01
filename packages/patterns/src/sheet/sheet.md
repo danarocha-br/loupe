@@ -33,8 +33,8 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 
 | Attribute | Draws |
 | --- | --- |
-| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`) on `--duration-open` and `--ease-drawer`. |
-| `data-mode="docked"` | Docked: the window's height, its left corners `--radius-sheet`, edged by `--edge`. |
+| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its left corners `--radius-sheet`, edged by `--edge`. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`) on `--duration-open` and `--ease-drawer`. |
+| `data-mode="docked"` | Docked: the sheet as it is, the window's height. |
 | `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that; four `--radius-3xl` corners and the `--lift-window` lift. |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
 | `data-closing` | Hide pressed: out of the right edge on `--duration-close` and `--ease-land`, no pointer. |

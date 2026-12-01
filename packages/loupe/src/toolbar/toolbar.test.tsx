@@ -15,6 +15,7 @@ import { disableOverrides, onRegistryChange } from "../runtime/registry.js";
 import { resetLoupe } from "../runtime/slot.js";
 import { LINGER, tagPlace } from "./highlight.js";
 import Toolbar from "./index.js";
+import { DOCK_KEY } from "./dock.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { ANA, BIA, Button, CONFIRM, DIALOG, GROUP, members, MENU, Page, site } from "./members.fixture.js";
 import { loadPanel } from "./start.js";
@@ -48,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   // The offer has no timer (undo.ts): one test's must not reach the next.
   act(() => dismissUndo());
+  localStorage.removeItem(DOCK_KEY);
   act(() => root.unmount());
   container.remove();
   for (const host of document.querySelectorAll(`[${HOST_ATTRIBUTE}]`)) host.remove();
@@ -188,6 +190,28 @@ describe("the Toolbar", () => {
     await settle();
     await settle();
     expect(strip()).not.toContain("runs under the panel");
+  });
+
+  it("says a dialog runs under the panel while it floats too, and not one clear of the sheet", async () => {
+    localStorage.setItem(DOCK_KEY, "floating");
+    await mount();
+    expect(shadow().querySelector("[data-sheet]")?.getAttribute("data-mode")).toBe("floating");
+    const strip = () => shadow().querySelector("[data-sheet]")?.textContent ?? "";
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    // Clear of the sheet: it ends 8px short of the sheet's left edge, 8px in from the window's right.
+    dialog.getBoundingClientRect = () => new DOMRect(100, 100, window.innerWidth - 8 - 360 - 8 - 100, 200);
+    act(() => document.body.append(dialog));
+    await settle();
+    await settle();
+    expect(strip()).not.toContain("runs under the panel");
+    dialog.getBoundingClientRect = () => new DOMRect(window.innerWidth - 300, 100, 300, 200);
+    act(() => dialog.remove());
+    act(() => document.body.append(dialog));
+    await settle();
+    await settle();
+    expect(strip()).toContain("A dialog on the page runs under the panel");
+    act(() => dialog.remove());
   });
 
   it("redraws the list as a menu mounts and unmounts", async () => {

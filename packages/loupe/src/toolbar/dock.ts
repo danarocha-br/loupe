@@ -45,20 +45,20 @@ export function pageWidth(): number {
 }
 
 /**
- * The sheet's place in a viewport: its mode, its width, and the column the page gives it
- * (0 while it floats).
+ * The sheet's place in a viewport: its mode, its width, and the width of the column the
+ * page gives it (0 while it floats).
  */
-export type Column = { mode: SheetMode; width: number; column: number };
+export type Column = { mode: SheetMode; width: number; columnWidth: number };
 
 /**
  * The sheet's place for a viewport and the mode it was left in. Under `NARROW` it floats
  * whatever the preference says, which is left as it was. Never wider than the viewport
  * less its margins: at 320px (WCAG 1.4.10) nothing of it is off-screen.
  */
-export function columnFor(viewport: number, preference: SheetMode = "docked"): Column {
+export function columnFor(viewport: number, preference: SheetMode): Column {
   const width = Math.max(0, Math.min(viewport >= WIDE ? WIDE_WIDTH : WIDTH, viewport - SHEET_INSET * 2));
   const mode = viewport >= NARROW ? preference : "floating";
-  return { mode, width, column: mode === "docked" ? width + SHEET_INSET * 2 : 0 };
+  return { mode, width, columnWidth: mode === "docked" ? width + SHEET_INSET * 2 : 0 };
 }
 
 /** Puts the root's right margin back as it was; null while nothing is reserved. */
@@ -91,11 +91,6 @@ export function releaseColumn(): void {
   reserved = 0;
 }
 
-/** The column a viewport this wide gives the panel in this mode: 0 where it floats. */
-export function columnWidthFor(viewport: number, preference: SheetMode = "docked"): number {
-  return columnFor(viewport, preference).column;
-}
-
 /**
  * Reserves the column while `open` and docked; returns the sheet's place. In a layout
  * effect, so the page has its new width before the frame is painted.
@@ -107,12 +102,12 @@ export function useColumn(open: boolean, preference: SheetMode): Column {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const place = columnFor(viewport, preference);
-  const margin = open ? place.column : 0;
+  const column = columnFor(viewport, preference);
+  const margin = open ? column.columnWidth : 0;
   useLayoutEffect(() => {
     if (margin === 0) return;
     reserveColumn(margin);
     return releaseColumn;
   }, [margin]);
-  return place;
+  return column;
 }
