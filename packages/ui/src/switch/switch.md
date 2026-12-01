@@ -23,7 +23,7 @@ True or false: a prop row's switch, at the right edge in place of chips. It is a
 
 The track is 22px tall and its target 24px: a `::before` a pixel taller above and below, so a press just outside the drawn track still turns it.
 
-Under reduced motion the thumb still moves to its place, without travelling there. Under forced colours, which drop backgrounds and shadows, the two states differ by shape and not by colour alone: off is a `Canvas` track edged in `ButtonText` with a `ButtonText` thumb at the start; on is a `Highlight` track with a `HighlightText` thumb at the end. Focus is the stylesheet's `:focus-visible` ring.
+Under reduced motion the thumb still moves to its place, without travelling there, and the track changes colour at once. Under forced colours, which drop backgrounds and shadows, the two states differ by shape and not by colour alone: off is a `Canvas` track edged in `ButtonText` with a `ButtonText` thumb at the start; on is a `Highlight` track with a `HighlightText` thumb at the end. Focus is the stylesheet's `:focus-visible` ring.
 
 UI SDK renders a hidden native checkbox beside the switch, for forms. It is absolutely positioned, 1px, and takes no room in a row.
 

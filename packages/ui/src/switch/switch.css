@@ -11,7 +11,7 @@
 [data-switch] {
   --switch-width: 36px;
   --switch-height: 22px;
-  --switch-thumb: 18px;
+  --switch-thumb-size: 18px;
   --switch-inset: var(--space-2xs);
   position: relative; flex: none; display: block; width: var(--switch-width); height: var(--switch-height); padding: 0;
   border: 0; border-radius: var(--radius-full); background: var(--stroke);
@@ -21,18 +21,18 @@
 [data-switch][data-checked] { background: var(--chosen); }
 [data-switch][data-disabled] { cursor: default; opacity: 0.45; }
 
-/* The track is 22 tall and its target 24: a pseudo-element a pixel taller above and below. */
-[data-switch]::before { content: ""; position: absolute; inset: -1px 0; }
+/* The track is 22 tall and its target 24: a pseudo-element reaching a pixel past the track above and below. */
+[data-switch]::before { content: ""; position: absolute; inset: calc((24px - var(--switch-height)) / -2) 0; }
 
 [data-switch-thumb] {
-  position: absolute; top: var(--switch-inset); left: var(--switch-inset); width: var(--switch-thumb); height: var(--switch-thumb);
+  position: absolute; top: var(--switch-inset); left: var(--switch-inset); width: var(--switch-thumb-size); height: var(--switch-thumb-size);
   border-radius: var(--radius-full); background: var(--thumb); box-shadow: var(--lift-thumb);
   transition:
     transform var(--duration-toast) var(--ease-thumb),
     background-color var(--duration-fold) var(--ease-out);
 }
 [data-switch-thumb][data-checked] {
-  transform: translateX(calc(var(--switch-width) - var(--switch-thumb) - 2 * var(--switch-inset)));
+  transform: translateX(calc(var(--switch-width) - var(--switch-thumb-size) - 2 * var(--switch-inset)));
   background: var(--on-chosen);
 }
 

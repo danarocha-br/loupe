@@ -24,9 +24,8 @@ interface Pair {
   floor: 4.5 | 3;
 }
 
-/** The pairs: the palette's roles, on the grounds each is drawn on. */
+/** The pairs: the palette's roles, the names kept from before among them, on the grounds each is drawn on. */
 const PAIRS: readonly Pair[] = [
-  // The palette's roles, the names kept from before among them, on the grounds each is drawn on.
   // Text, 4.5:1.
   {
     role: "ink",
