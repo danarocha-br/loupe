@@ -492,7 +492,7 @@ export const RADIUS = {
   swatch: 3,
   /** The size tag on the page, the map's blocks. */
   "page-tag": 4,
-  /** The start card's preview chip. */
+  /** Nothing draws it now. */
   checkbox: 5,
   /** Option chips. */
   chip: 8,
@@ -502,7 +502,7 @@ export const RADIUS = {
   field: 10,
   /** Wells, text fields, notices, call-site cards, the page map. */
   well: 12,
-  /** Start tiles. */
+  /** Nothing draws it now. */
   tile: 14,
   /** The status strip, the toast. */
   status: 14,

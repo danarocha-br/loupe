@@ -10,16 +10,14 @@
 [data-start-tools] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
 /*
  * A tile: `tile`'s fill in the window's corners (`2xl`) and the card's lift, 4px round its
- * thumbnail and 6px from it to its words. Under the pointer its fill changes, and nothing
- * lifts, not when it is armed either. Its ring is `::after`'s border, since the chip's focus
- * ring is its own outline and a box-shadow is dropped by forced colours.
+ * thumbnail. Nothing is drawn under the pointer and nothing lifts, armed or not. Its ring is
+ * `::after`'s border, since the chip's focus ring is its own outline and a box-shadow is
+ * dropped by forced colours.
  */
 [data-start-tool] {
-  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-sm); padding: var(--space-xs);
-  border-radius: var(--radius-2xl); background: var(--tile); color: var(--ink); text-align: left;
-  box-shadow: var(--lift-card); transition: background-color var(--duration-hover) var(--ease-out);
+  position: relative; display: flex; flex-direction: column; align-items: stretch; padding: var(--space-xs);
+  border-radius: var(--radius-2xl); background: var(--tile); color: var(--ink); text-align: left; box-shadow: var(--lift-card);
 }
-@media (hover: hover) { [data-start-tool]:hover { background: var(--hover); } }
 [data-start-tool]::after {
   content: ""; position: absolute; inset: 0; border: 1px solid transparent; border-radius: inherit; pointer-events: none;
 }
@@ -42,10 +40,10 @@
 [data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--ink-soft); }
 [data-preview-pointer] path { fill: var(--sketch); }
 
-/* Its name, then a faint hint, 6px in from the tile's sides and 4px above its foot. */
-[data-tool-name], [data-tool-hint] { margin: 0 var(--space-sm); }
-[data-tool-name] { font: var(--font-body-strong); }
-[data-tool-hint] { font: var(--font-meta); color: var(--faint); }
+/* Its name 6px under the thumbnail, then a faint hint 2px under it: both 6px in from the thumbnail's sides, the hint 4px above the tile's padding. */
+[data-tool-name], [data-tool-hint] { margin-inline: var(--space-sm); }
+[data-tool-name] { margin-top: var(--space-sm); font: var(--font-body-strong); }
+[data-tool-hint] { margin-top: var(--space-2xs); font: var(--font-meta); color: var(--faint); }
 [data-tool-hint]:last-child { margin-bottom: var(--space-xs); }
 
 /*
