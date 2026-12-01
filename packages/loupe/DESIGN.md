@@ -427,8 +427,8 @@ components:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn-fg}"
   copy-popover:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.card}"
+    backgroundColor: "{colors.tile}"
+    rounded: "{rounded.3xl}"
     padding: "14px"
   popover-field:
     backgroundColor: "{colors.sunk}"
@@ -894,8 +894,8 @@ The list's main card: "On this page · most used first", the list's heading, wit
 A split button filling the footer beside the theme button (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
-- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
+- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile`-white with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
+- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused).
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status

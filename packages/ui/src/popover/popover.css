@@ -1,7 +1,6 @@
 /*
- * Popover (ADR 0003). Written against its own parts, `[data-popover]`, `[data-caret]`
- * and `[data-popover-caret]`, and UI SDK's `[data-side]`. Values from the tokens. In the
- * stylesheet's `primitives` layer.
+ * Popover (ADR 0003). Written against its own part, `[data-popover]`, and UI SDK's
+ * `[data-side]`. Values from the tokens. In the stylesheet's `primitives` layer.
  *
  * UI SDK places it (`position: fixed`, `left`, `top`) in the top layer. Its width is its
  * anchor's, which the panel writes as `--popover-anchor-width` before UI SDK first measures
@@ -10,18 +9,16 @@
  * undone here.
  */
 
+/*
+ * The box stands on the footer, 8px in from each side: the window's corners (`3xl`), the
+ * tile's ground, and the popover's lift, whose ring is the `edge` (a ring of its own, so
+ * no second one is drawn).
+ */
 [data-popover] {
   box-sizing: border-box; width: calc(var(--popover-anchor-width) - 2 * var(--space-md)); max-width: none;
   overflow: visible; padding: var(--space-2xl); border: 0;
-  border-radius: var(--radius-card); background: var(--card); color: inherit; box-shadow: var(--popover-shadow);
+  border-radius: var(--radius-3xl); background: var(--tile); color: inherit; box-shadow: var(--lift-popover);
 }
-
-/* The caret, on its foot, pointing down at what opened it; on its head if it flipped below. */
-[data-popover-caret] { position: absolute; bottom: -11px; right: var(--space-3xl); display: block; }
-[data-caret="center"] [data-popover-caret] { right: auto; left: calc(50% - var(--space-md)); }
-[data-popover][data-side="bottom"] [data-popover-caret] { top: -11px; bottom: auto; transform: rotate(180deg); }
-[data-caret-fill] { fill: var(--card); }
-[data-caret-edge] { fill: none; stroke: var(--popover-edge); }
 
 /* Forced colours drop the shadow that edges it: the box keeps a border they draw. */
 @media (forced-colors: active) {

@@ -1,10 +1,10 @@
 # Popover
 
-A non-modal box over what opened it, pointing at it with a caret: Copy Proposal's details and its refusal. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal and a panel that owns its place, its caret and focus.
+A non-modal box over what opened it: Copy Proposal's details and its refusal. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal and a panel that owns its place and focus.
 
 ```tsx
 <Popover open={open} onOpenChange={(next) => !next && setOpen(false)} inside={split}>
-  <PopoverPanel label="Copy with details" anchor={footer} returnFocus={chevron} initialFocus={title} caret="end">
+  <PopoverPanel label="Copy with details" anchor={footer} returnFocus={chevron} initialFocus={title}>
     …
   </PopoverPanel>
 </Popover>
@@ -18,23 +18,20 @@ A non-modal box over what opened it, pointing at it with a caret: Copy Proposal'
 
 `PopoverPanel`, the box, mounted only while open:
 - `label`: the dialog's name.
-- `anchor`: the element it stands over: 10px above it, as wide as it less 8px a side, centred. If there's no room above, it flips below and its caret turns over. It is read on each open, with its width, and the box mounts only once both are known, so UI SDK places it right the first time. UI SDK places a box as it mounts and next on its following frame, which a throttled tab may not run for a second. Mounted before its anchor, the box stood at the window's corner until then. Sized by UI SDK's `--anchor-width`, which UI SDK writes only after that first measure, it stood off-centre. The panel writes the width as `--popover-anchor-width` instead, and a `ResizeObserver` keeps it current while the box is open. The width is the anchor's layout width (its computed border-box width), not its client rect: a zoom or a transform around them both would otherwise scale the box twice.
+- `anchor`: the element it stands over: 10px above it, as wide as it less 8px a side, centred. If there's no room above, it flips below. It is read on each open, with its width, and the box mounts only once both are known, so UI SDK places it right the first time. UI SDK places a box as it mounts and next on its following frame, which a throttled tab may not run for a second. Mounted before its anchor, the box stood at the window's corner until then. Sized by UI SDK's `--anchor-width`, which UI SDK writes only after that first measure, it stood off-centre. The panel writes the width as `--popover-anchor-width` instead, and a `ResizeObserver` keeps it current while the box is open. The width is the anchor's layout width (its computed border-box width), not its client rect: a zoom or a transform around them both would otherwise scale the box twice.
 - `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so keep it apart from state that closing clears (Copy Proposal keeps which half a refusal came from beside the refusal).
 - `initialFocus`: focused as it opens; without it, the first focusable element inside, else the box. Either way a text field's value isn't selected, as UI SDK's own initial focus would (it is set to `none`, and the panel focuses). Opened by touch, a field still takes focus and the keyboard comes up, as the hand-written popover did.
-- `caret`: `center` (the default) or `end`.
 - `className` and `data-*` pass to the box.
 
 ## States
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
-| `data-popover` | Popover | The `card` box, 14px in, 18px corners, the popover shadow. The browser's own `[popover]` frame, fill and scrolling are undone, so the caret can hang below it. |
-| `data-caret="end"` | Popover | The caret 16px in from its right edge, under the chevron. |
-| `data-caret="center"` | Popover | The caret just right of its middle. |
-| `data-side` | UI SDK | `top` normally; `bottom` when it flipped, with the caret on its head. |
+| `data-popover` | Popover | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`. The browser's own `[popover]` frame, fill and scrolling are undone. |
+| `data-side` | UI SDK | `top` normally; `bottom` when it flipped. |
 | `data-open` | UI SDK | While open. |
 
-The caret is a 22×12 `card` triangle with a `popover-edge` stroke on its two sides. Under forced colours the box keeps a 1px border they draw.
+Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 
 ## ARIA and keys
 

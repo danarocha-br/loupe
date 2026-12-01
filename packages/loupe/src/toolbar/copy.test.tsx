@@ -338,8 +338,6 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
 
     expect(copy().textContent).toBe("Not copied");
     expect(shadow().querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("failed");
-    // From the button, the caret sits under the popover's middle; from the details, near its end, at the chevron.
-    expect(popover()?.getAttribute("data-caret")).toBe("center");
     expect(popover()).toBe(screen().getByRole("dialog", { name: "Couldn’t copy automatically" }));
     expect(shadow().activeElement).toBe(button("Try again"));
     expect(within(popover() as HTMLElement).getByRole("heading").textContent).toBe("Couldn’t copy automatically");
@@ -383,7 +381,6 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
     act(() => button("Copy with these details")?.click());
     await until(() => popover() !== null && within(popover() as HTMLElement).queryByRole("heading") !== null);
 
-    expect(popover()?.getAttribute("data-caret")).toBe("end");
     // The details closed and the refusal opened: focus is on its Try again, not back on the chevron.
     expect(shadow().activeElement).toBe(button("Try again"));
     expect(within(popover() as HTMLElement).getByText(`${BLOCKED} Your Proposal is below.`)).toBeDefined();

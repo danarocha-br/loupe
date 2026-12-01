@@ -8,7 +8,7 @@ import { act, useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
-import { Popover, type PopoverCaret, PopoverPanel } from "./popover.js";
+import { Popover, PopoverPanel } from "./popover.js";
 import CSS from "./popover.css?inline";
 
 afterEach(cleanup);
@@ -16,7 +16,7 @@ afterEach(cleanup);
 const setup = () => userEvent.setup({ document });
 
 /** A footer, its toggle and the popover over it, as Copy Proposal draws them. */
-function Harness({ focusTitle = false, caret, onOpenChange = () => {} }: { focusTitle?: boolean; caret?: PopoverCaret; onOpenChange?(open: boolean): void }) {
+function Harness({ focusTitle = false, onOpenChange = () => {} }: { focusTitle?: boolean; onOpenChange?(open: boolean): void }) {
   const [open, setOpen] = useState(false);
   const footer = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -34,7 +34,7 @@ function Harness({ focusTitle = false, caret, onOpenChange = () => {} }: { focus
         </button>
       </div>
       <Popover open={open} onOpenChange={change} inside={toggle}>
-        <PopoverPanel label="Copy with details" anchor={footer} returnFocus={toggle} initialFocus={focusTitle ? title : undefined} caret={caret}>
+        <PopoverPanel label="Copy with details" anchor={footer} returnFocus={toggle} initialFocus={focusTitle ? title : undefined}>
           <button type="button">First</button>
           <input ref={title} aria-label="Title" defaultValue="A suggested title" />
           <button type="button" onClick={() => change(false)}>
@@ -175,17 +175,6 @@ describe("Popover", () => {
     expect(screen.shadow.activeElement).toBe(toggle);
   });
 
-  it("draws its caret where the caller says, under its middle by default", async () => {
-    const user = setup();
-    const screen = renderInSurface(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Details" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.getAttribute("data-caret")).toBe("center");
-    expect(dialog.querySelector("[data-popover-caret]")?.getAttribute("aria-hidden")).toBe("true");
-    screen.rerender(<Harness caret="end" />);
-    expect(screen.getByRole("dialog").getAttribute("data-caret")).toBe("end");
-  });
-
   it("has its anchor and its width when UI SDK first measures it, as it opens", async () => {
     // UI SDK places the box as it mounts, and again only on its next frame, which a
     // throttled tab may not run for a second. It measures the box first and only then
@@ -228,7 +217,7 @@ describe("Popover", () => {
             Details
           </button>
           <Popover open={open} onOpenChange={setOpen} inside={toggle}>
-            <PopoverPanel label="Copy with details" anchor={anchor} returnFocus={toggle} caret="end">
+            <PopoverPanel label="Copy with details" anchor={anchor} returnFocus={toggle}>
               <button type="button">First</button>
             </PopoverPanel>
           </Popover>
@@ -294,7 +283,7 @@ describe("Popover's CSS", () => {
       .split("{")
       .map((chunk) => chunk.split("}").pop()?.trim() ?? "")
       .filter((selector) => selector && !selector.startsWith("@"));
-    expect(selectors.length).toBeGreaterThan(5);
+    expect(selectors.length).toBeGreaterThan(0);
     for (const selector of selectors) {
       expect(selector, selector).not.toMatch(/(^|[\s>+~,(])\.[a-z]/i);
       expect(selector, selector).not.toMatch(/aria-/);
@@ -302,9 +291,11 @@ describe("Popover's CSS", () => {
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(CSS).not.toMatch(/\d+ms|border-radius: *\d/);
     expect(CSS).not.toMatch(/(gap|padding)[^;]*\b\d+px/);
-    expect(CSS).toContain("var(--radius-card)");
-    expect(CSS).toContain("var(--popover-shadow)");
-    // The browser's `[popover]` would scroll it, and clip the caret.
+    expect(CSS).toContain("var(--radius-3xl)");
+    expect(CSS).toContain("var(--tile)");
+    expect(CSS).toContain("var(--lift-popover)");
+    expect(CSS).not.toMatch(/caret/);
+    // The browser's `[popover]` would scroll it, and clip its content's focus rings.
     expect(CSS).toContain("overflow: visible");
   });
 });
