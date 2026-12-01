@@ -58,6 +58,8 @@ describe("ScopeSection", () => {
     const boxes = screen.getAllByRole("checkbox");
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true, true, false]);
     expect(screen.getByRole("checkbox", { name: "Remove Caio picked" })).toBeTruthy();
+    // "picked" is a faint mono word beside the name, not a tag.
+    expect(screen.getByText(WORDS.inspector.picked).getAttribute("data-meta")).toBe("mono");
     const dani = screen.getByRole("checkbox", { name: "Remove Dani Left out" });
     await user.click(dani);
     expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);

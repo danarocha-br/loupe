@@ -2,9 +2,10 @@
 // list share. A change's delta and an Instance's row of them, a held State prop's empty
 // delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only
 // between its words, a held record's values, a card title that leads with a dot, and the
-// count beside a card's title. Primitives composed: Delta, Dot, Tag and the check icon. A
-// component's hue is CSS alone (`[data-hue]`). And `hovering()`, the handlers that outline
-// what a row names on the page while it is pointed at or focused. See marks.md.
+// count or word beside a title or a name. Primitives composed: Delta, Dot, Tag and the
+// check icon. A component's hue is CSS alone (`[data-hue]`). And `hovering()`, the
+// handlers that outline what a row names on the page while it is pointed at or focused.
+// See marks.md.
 
 import { Fragment, type ReactNode } from "react";
 import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";
@@ -90,9 +91,12 @@ export function HeldValues({ values }: { values: readonly string[] }) {
   );
 }
 
-/** What counts a card's title, at the head's right: "9 components · 43 Instances", "2 · apply to nothing". */
-export function Meta({ children }: { children: ReactNode }) {
-  return <span data-meta="">{children}</span>;
+/**
+ * What counts a card's title, at the head's right: "9 components · 43 Instances", "2 · apply to nothing".
+ * `mono`: a word that says why or which, in small mono: a prop's reason ("FUNCTION"), the member that is "picked".
+ */
+export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }) {
+  return <span data-meta={mono ? "mono" : ""}>{children}</span>;
 }
 
 /** A card's title that leads with a dot: the notice's tone, the held record's ring. Its words may be a heading. */

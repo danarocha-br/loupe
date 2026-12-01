@@ -194,7 +194,7 @@ export type InspectOnlyView = {
   meta: string | null;
   /** Open as it first draws: nothing else on the Instance can change. */
   open: boolean;
-  /** The one reason every prop shares, said once under the row; its rows then carry none. */
+  /** The one reason every prop shares, said once under the row with what it means; its rows then carry none. */
   shared: { reason: string; title: string | null } | null;
   rows: PropItem[];
   /** Said in place of the rows when it has none. */
@@ -432,9 +432,14 @@ export type PropItem = {
   glyph: PropGlyph;
   /**
    * What the prop is called in words: `Text` for label text, otherwise its name. The row shows
-   * `name`, as written in code, with this in its tooltip; a text field is described by it.
+   * `name`, as written in code; a text field is described by this.
    */
   label: string;
+  /**
+   * The row's tooltip, on its name: `label`, and what `reason` means where no line under the
+   * row says it ("A function, such as an event handler: there is no value to try.").
+   */
+  title: string;
   /** The Override dot, on an Editable row only. */
   dot: "on" | "off" | null;
   overridden: boolean;
@@ -445,9 +450,9 @@ export type PropItem = {
   value: ValueText | null;
   /** At a group or page scope, how the members' values differ: "SAME ON ALL 4". */
   counts: string | null;
+  /** Why it has no control, a word at the row's right: "FUNCTION", "set by the library". */
   reason: string | null;
-  /** What the reason means, for its tooltip. */
-  reasonTitle: string | null;
+  /** A line under the row that says what its reason means. */
   explanation: string | null;
   /** The number of the change whose value this row shows; null when the app's value shows. */
   key: number | null;
