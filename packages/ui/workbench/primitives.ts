@@ -5,6 +5,7 @@
 import ANNOUNCER_MD from "../src/announcer/announcer.md?raw";
 import BUTTON_MD from "../src/button/button.md?raw";
 import CARD_MD from "../src/card/card.md?raw";
+import CHECKBOX_MD from "../src/checkbox/checkbox.md?raw";
 import CHIP_GROUP_MD from "../src/chip-group/chip-group.md?raw";
 import DELTA_MD from "../src/delta/delta.md?raw";
 import DOT_MD from "../src/dot/dot.md?raw";
@@ -21,6 +22,7 @@ import TOGGLE_MD from "../src/toggle/toggle.md?raw";
 import { AnnouncerStates } from "./states/announcer.js";
 import { ButtonStates } from "./states/button.js";
 import { CardStates } from "./states/card.js";
+import { CheckboxStates } from "./states/checkbox.js";
 import { ChipGroupStates } from "./states/chip-group.js";
 import { DeltaStates } from "./states/delta.js";
 import { DotStates } from "./states/dot.js";
@@ -43,6 +45,7 @@ export const PRIMITIVES: Page[] = [
   { id: "button", name: "Button", doc: BUTTON_MD, States: ButtonStates },
   { id: "toggle", name: "Toggle", doc: TOGGLE_MD, States: ToggleStates },
   { id: "switch", name: "Switch", doc: SWITCH_MD, States: SwitchStates },
+  { id: "checkbox", name: "Checkbox", doc: CHECKBOX_MD, States: CheckboxStates },
   { id: "field", name: "Field", doc: FIELD_MD, States: FieldStates },
   { id: "popover", name: "Popover", doc: POPOVER_MD, States: PopoverStates },
   { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },

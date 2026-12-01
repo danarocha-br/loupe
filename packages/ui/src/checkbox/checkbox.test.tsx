@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+// Checkbox, by role, inside a real shadow root (ADR 0003): a checkbox named by the words its
+// label wraps, that says whether it's ticked, not or mixed, asks the caller for the other
+// value on a click on the row or Space, and draws its state through UI SDK's attributes.
+
+import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
+import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
+import { Checkbox, type CheckboxChecked } from "./checkbox.js";
+import CSS from "./checkbox.css?inline";
+
+afterEach(cleanup);
+
+const setup = () => userEvent.setup({ document });
+
+function Kept({ initial = false, onCheckedChange = () => {} }: { initial?: CheckboxChecked; onCheckedChange?(checked: boolean): void }) {
+  const [checked, setChecked] = useState<CheckboxChecked>(initial);
+  return (
+    <Checkbox
+      checked={checked}
+      onCheckedChange={(next) => {
+        onCheckedChange(next);
+        setChecked(next);
+      }}
+    >
+      Primary button <span>· 4</span>
+    </Checkbox>
+  );
+}
+
+describe("Checkbox", () => {
+  it("is a checkbox named by the words beside it, that says ticked, not or mixed", () => {
+    for (const [checked, aria] of [[true, "true"], [false, "false"], ["mixed", "mixed"]] as const) {
+      const screen = renderInSurface(<Kept initial={checked} />);
+      expect(screen.getByRole("checkbox", { name: "Primary button · 4" }).getAttribute("aria-checked")).toBe(aria);
+      screen.unmount();
+    }
+  });
+
+  it("ticks on a click on the box, on its words and on Space, focus staying on it", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(<Kept onCheckedChange={asked} />);
+    const box = screen.getByRole("checkbox");
+    await user.click(box);
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByText("Primary button", { exact: false }));
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    box.focus();
+    await user.keyboard(" ");
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    expect(screen.shadow.activeElement).toBe(box);
+    expect(asked.mock.calls).toEqual([[true], [false], [true]]);
+  });
+
+  it("asks for true from mixed, and never for mixed", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(<Kept initial="mixed" onCheckedChange={asked} />);
+    await user.click(screen.getByRole("checkbox"));
+    expect(asked.mock.calls).toEqual([[true]]);
+  });
+
+  it("leaves Enter alone, as a checkbox does", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(<Kept onCheckedChange={asked} />);
+    screen.getByRole("checkbox").focus();
+    await user.keyboard("{Enter}");
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("follows the caller: nothing ticks until the caller passes the new value", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(
+      <Checkbox checked={false} onCheckedChange={asked}>
+        Primary button
+      </Checkbox>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Primary button" });
+    await user.click(box);
+    expect(asked).toHaveBeenCalledWith(true);
+    expect(box.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("asks nothing while disabled, ticked or not", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(
+      <>
+        <Checkbox checked={false} disabled onCheckedChange={asked}>
+          Off
+        </Checkbox>
+        <Checkbox checked disabled onCheckedChange={asked}>
+          On
+        </Checkbox>
+      </>,
+    );
+    for (const name of ["Off", "On"]) {
+      const box = screen.getByRole("checkbox", { name });
+      expect(box).toHaveProperty("disabled", true);
+      await user.click(screen.getByText(name));
+    }
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("draws its state through attributes: the tick while ticked, the dash while mixed, and passes data attributes to the row", () => {
+    const screen = renderInSurface(
+      <>
+        <Checkbox checked onCheckedChange={() => {}} data-member="a">
+          Ticked
+        </Checkbox>
+        <Checkbox checked="mixed" onCheckedChange={() => {}}>
+          Mixed
+        </Checkbox>
+        <Checkbox checked={false} disabled onCheckedChange={() => {}}>
+          Not
+        </Checkbox>
+      </>,
+    );
+    const ticked = screen.getByRole("checkbox", { name: "Ticked" });
+    expect(ticked.closest("label")?.getAttribute("data-member")).toBe("a");
+    expect(ticked.hasAttribute("data-checked")).toBe(true);
+    expect(ticked.querySelector("[data-checkbox-tick] [data-icon]")).not.toBeNull();
+    const mixed = screen.getByRole("checkbox", { name: "Mixed" });
+    expect(mixed.hasAttribute("data-indeterminate")).toBe(true);
+    expect(mixed.querySelector("[data-checkbox-tick] [data-checkbox-dash]")).not.toBeNull();
+    expect(mixed.querySelector("[data-icon]")).toBeNull();
+    const not = screen.getByRole("checkbox", { name: "Not" });
+    expect(not.hasAttribute("data-unchecked")).toBe(true);
+    expect(not.querySelector("[data-checkbox-tick]")).toBeNull();
+    expect(not.closest("label")?.hasAttribute("data-disabled")).toBe(true);
+  });
+
+  it("passes axe, ticked, not, mixed and disabled", async () => {
+    const screen = renderInSurface(
+      <>
+        {([true, false, "mixed"] as const).map((checked) => (
+          <Checkbox key={String(checked)} checked={checked} onCheckedChange={() => {}}>
+            {String(checked)}
+          </Checkbox>
+        ))}
+        <Checkbox checked={false} disabled onCheckedChange={() => {}}>
+          disabled off
+        </Checkbox>
+        <Checkbox checked disabled onCheckedChange={() => {}}>
+          disabled on
+        </Checkbox>
+      </>,
+    );
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+});
+
+describe("Checkbox's CSS", () => {
+  const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("sits in the primitives layer of the stylesheet the surface adopts", () => {
+    const at = STYLESHEET.indexOf(CSS);
+    expect(at).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));
+    expect(at).toBeLessThan(STYLESHEET.indexOf("@layer patterns"));
+  });
+
+  it("names states, not Loupe's classes or ARIA, and takes its colours, corners and space from the tokens", () => {
+    expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
+    expect(body).not.toMatch(/aria-/);
+    expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d/i);
+    expect(body).toContain("[data-checked]");
+    expect(body).toContain("[data-indeterminate]");
+    expect(body).toContain("border-radius: var(--radius-xs)");
+  });
+
+  it("draws unticked as a `stroke` border, ticked and mixed `chosen` with `on-chosen` inside, never with a box-shadow", () => {
+    expect(body).not.toMatch(/box-shadow/);
+    expect(body).toMatch(/\[data-checkbox-box\] \{[^}]*border: 1\.5px solid var\(--stroke\)[^}]*color: var\(--on-chosen\)/);
+    expect(body).toMatch(/\[data-checkbox-box\]\[data-checked\], \[data-checkbox-box\]\[data-indeterminate\] \{ border-color: var\(--chosen\); background: var\(--chosen\); \}/);
+  });
+
+  it("draws ticked and mixed in Highlight under forced colours", () => {
+    const forced = body.slice(body.indexOf("@media (forced-colors: active)"));
+    expect(forced).toMatch(/\[data-checkbox-box\]\[data-checked\], \[data-checkbox-box\]\[data-indeterminate\] \{ forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; \}/);
+  });
+});

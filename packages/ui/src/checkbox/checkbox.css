@@ -1,0 +1,34 @@
+/*
+ * Checkbox (ADR 0003). Written against UI SDK's `[data-checked]` and `[data-indeterminate]` on
+ * the box and its tick, and the checkbox's own parts: `[data-checkbox]` (the label, the row
+ * that is the target), `[data-checkbox-box]`, `[data-checkbox-tick]`, `[data-checkbox-dash]`
+ * and `[data-checkbox-text]`. Values from the tokens. In the stylesheet's `primitives` layer.
+ */
+
+/* The label wraps the box and its words; the box sits on the first line, the words wrap beside it. */
+[data-checkbox] {
+  position: relative; display: flex; align-items: flex-start; gap: var(--space-xl); min-width: 0;
+  font: var(--font-body); color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+[data-checkbox][data-disabled] { cursor: default; }
+[data-checkbox-text] { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* A 16px box, its corners `xs`: a `stroke` border unticked, a border so forced colours keep it. */
+[data-checkbox-box] {
+  --checkbox-size: calc(var(--loupe-px) * 16);
+  flex: none; display: grid; place-items: center; width: var(--checkbox-size); height: var(--checkbox-size);
+  margin-block: calc((1lh - var(--checkbox-size)) / 2); padding: 0;
+  border: 1.5px solid var(--stroke); border-radius: var(--radius-xs); background: transparent; color: var(--on-chosen);
+  cursor: inherit;
+}
+[data-checkbox-box][data-disabled] { opacity: 0.45; }
+
+/* Ticked or mixed: `chosen`, the tick or the dash in `on-chosen`. */
+[data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { border-color: var(--chosen); background: var(--chosen); }
+[data-checkbox-tick] { display: grid; place-items: center; }
+[data-checkbox-dash] { display: block; width: calc(var(--loupe-px) * 8); height: 1.5px; border-radius: var(--radius-2xs); background: currentColor; }
+
+/* Forced colours drop backgrounds: ticked and mixed draw in Highlight, the tick and the dash in HighlightText. */
+@media (forced-colors: active) {
+  [data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}
