@@ -16,10 +16,24 @@ export function useFrameTheme(): Theme {
   return useContext(FrameTheme);
 }
 
-/** One state, or a few side by side, under a line that says what to try. */
-export function Frame({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * The width a frame takes unless it names its own: a workbench's (`WorkbenchOptions.frameWidth`),
+ * or none, so it fills its column.
+ */
+export const FrameWidth = createContext<number | undefined>(undefined);
+
+/**
+ * A frame's width: a number of px, or `"fluid"` to fill its column whatever the workbench's
+ * default. In px, so it holds at a 20px text size, as a window does; never wider than its column.
+ */
+export type FrameWidthValue = number | "fluid";
+
+/** One state, or a few side by side, under a line that says what to try, at the workbench's width or its own. */
+export function Frame({ title, width, children }: { title: string; width?: FrameWidthValue; children: ReactNode }) {
+  const fallback = useContext(FrameWidth);
+  const px = width === "fluid" ? undefined : (width ?? fallback);
   return (
-    <section className="wb-row">
+    <section className="wb-row" style={px === undefined ? undefined : { width: `${px}px`, maxWidth: "100%" }}>
       <h3>{title}</h3>
       {children}
     </section>

@@ -14,13 +14,13 @@ import { createRoot } from "react-dom/client";
 import { Card } from "../../src/index.js";
 import { registerFonts } from "../../src/surface/fonts/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
-import { FrameTheme } from "./frame.js";
+import { FrameTheme, FrameWidth } from "./frame.js";
 import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
 import { Markdown } from "./markdown.js";
 import PAGE_CSS from "./workbench.css?inline";
 
-export { Frame, Glyph, States, useFrameTheme } from "./frame.js";
+export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the ground, the card or bare
@@ -56,6 +56,8 @@ export type WorkbenchOptions = {
   folder: string;
   /** What this browser keeps the reader's settings under: `loupe-ui-workbench`. */
   storage: string;
+  /** The width in px a frame takes unless it names its own: for the patterns, the sheet's inner width. Without it, a frame fills its column. */
+  frameWidth?: number;
 };
 
 const THEMES: Theme[] = ["light", "dark"];
@@ -149,24 +151,26 @@ function MediaState({ name, query, how }: (typeof MEDIA)[number]) {
 }
 
 /** One page in one theme, inside a surface of its own. */
-function ThemeFrame({ page, theme, textSize, stylesheet }: { page: Page; theme: Theme; textSize: number; stylesheet: string }) {
+function ThemeFrame({ page, theme, textSize, stylesheet, frameWidth }: { page: Page; theme: Theme; textSize: number; stylesheet: string; frameWidth: number | undefined }) {
   const { States, bare, name } = page;
   return (
     <figure className="wb-frame">
       <figcaption>{theme === "light" ? "Light" : "Dark"}</figcaption>
       <Surface stylesheet={stylesheet} theme={theme} textSize={textSize === 16 ? undefined : textSize} label={`${name}, ${theme}`}>
         <FrameTheme value={theme}>
-          <div className="wb-ground">
-            {bare ? (
-              <section className="wb-bare">
-                <States />
-              </section>
-            ) : (
-              <Card className="wb-card">
-                <States />
-              </Card>
-            )}
-          </div>
+          <FrameWidth value={frameWidth}>
+            <div className="wb-ground">
+              {bare ? (
+                <section className="wb-bare">
+                  <States />
+                </section>
+              ) : (
+                <Card className="wb-card">
+                  <States />
+                </Card>
+              )}
+            </div>
+          </FrameWidth>
         </FrameTheme>
       </Surface>
     </figure>
@@ -186,7 +190,7 @@ function PageView({ page, textSize, doc, single, options }: { page: Page; textSi
       <div className="wb-split" data-doc={doc || undefined}>
         <div className="wb-frames">
           {THEMES.map((theme) => (
-            <ThemeFrame key={theme} page={page} theme={theme} textSize={textSize} stylesheet={options.stylesheet} />
+            <ThemeFrame key={theme} page={page} theme={theme} textSize={textSize} stylesheet={options.stylesheet} frameWidth={options.frameWidth} />
           ))}
         </div>
         {doc && (
