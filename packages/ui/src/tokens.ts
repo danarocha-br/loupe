@@ -430,7 +430,7 @@ export const TYPE = {
   codeName: { family: "mono", weight: 500, size: 13, lineHeight: 18 },
   /** Call sites, change lines, values, a component's ×N: what an engineer would paste. */
   mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
-  /** file:line, keys, a chip's count, the Proposal's text. */
+  /** file:line, keys, a prop's reason, "picked", the Proposal's text. */
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
   /** Retiring: the footer's change count. */
   figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
@@ -438,7 +438,7 @@ export const TYPE = {
   hero: { family: "sans", weight: 600, size: 20, lineHeight: 26 },
   /** Retiring: the number inside a delta, 9px. */
   delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
-  /** Retiring: the page after the wordmark and beside the component's name, the "app" tag on a chip. */
+  /** Retiring: the page after the wordmark and beside the component's name, the "app" tag on a chip, a chip's count. */
   annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
   /** Retiring: the held chip in the footer, 10px mono at 500. */
   chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
@@ -457,7 +457,7 @@ export const RETIRING_STEPS = {
   delta: "label",
   annotation: null,
   chip: ["label", "monoSmall"],
-} as const satisfies Partial<Record<keyof typeof TYPE, string | readonly [string, string, ...string[]] | null>>;
+} as const satisfies Partial<Record<TypeRole, TypeRole | readonly [TypeRole, TypeRole, ...TypeRole[]] | null>>;
 
 export type TypeRole = keyof typeof TYPE;
 

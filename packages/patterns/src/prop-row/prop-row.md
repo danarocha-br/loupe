@@ -35,7 +35,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 | `data-prop` | The prop's name: the row, for the view's and the tests' queries. |
 | `data-overridden` | Overridden at this scope: a text field's edge turns `shown-edge`. |
 | `data-prop-head`, `data-prop-change`, `data-prop-arrow`, `data-prop-to`, `data-prop-source` | The head and the change line: mono 11px, the arrow faint, the new value in ink at 600. |
-| `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: caption text; the held notice in a `well`; the keeping note in navy, underlined. |
+| `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: Small text; the held notice in a `well`; the keeping note in navy, underlined. |
 | `data-value` | A value that is the component's default (with its tooltip) or not set: muted. |
 
 Every control is named by the prop's name as the row shows it, so the name a voice command says reaches it. The chips are a radio group named by the prop, one Tab stop: arrow keys move, Space or Enter chooses (manual activation, so a scope is never written on each key). A chip's marks, "the app’s value" and "the design system’s default", are part of its name. The switch is named by the prop. The field is named by the prop (`children`) and described by its label (`Text`), both hidden (Field's `labelHidden` and `hintHidden`): the row shows the name, with the label in its tooltip. A held value the app pushes back on is announced as it lands.

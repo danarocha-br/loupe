@@ -28,7 +28,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 | Attribute | Draws |
 | --- | --- |
 | `data-copy-split` | A 40px ink pill across the footer's actions, its colours easing over `--duration-fold`. Off, it fades to 0.45 as one. |
-| `data-copy`, `data-copy-rule`, `data-copy-details` | The main half (its icon and Action words), a 1px rule, the 41px chevron in a wash. Under a pointer, idle only, each half washes. |
+| `data-copy`, `data-copy-rule`, `data-copy-details` | The main half (its icon and Body Strong words), a 1px rule, the 41px chevron in a wash. Under a pointer, idle only, each half washes. |
 | `data-state="copied"` | Green: `--copied-bg`, its edge and rule; the chevron's wash goes. |
 | `data-state="failed"` | Amber: `--warn-bg`, its edge, rule and wash. |
 | `data-copy-form`, `data-copy-submit` | The title, the designer and the copy, 12px apart; the copy as wide as the fields. |

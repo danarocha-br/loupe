@@ -54,7 +54,7 @@
   position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr);
   margin: var(--space-lg) calc(-1 * var(--space-2xl)) 0 calc(-1 * var(--space-lg)); padding: var(--space-lg) var(--space-2xl) 9px; background: var(--nest);
 }
-[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-label); line-height: 1.4545; color: var(--faint); }
+[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-label); color: var(--faint); }
 [data-identity-inside] ol { list-style: none; margin: 0; padding: 0; }
 [data-identity-inside] li { display: flex; align-items: flex-start; min-height: 20px; }
 [data-identity-inside] svg { flex: none; margin: -2px 2px 0 3px; color: var(--tree); }

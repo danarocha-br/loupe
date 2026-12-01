@@ -7,7 +7,7 @@
 /* The head and the change line under it sit tight; the control sits apart (the Row's gap). */
 [data-prop-head] { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
 
-/* A value that is the component's default (in the option style), or not set: muted; on the row's line it takes the line's mono. */
+/* A value that is the component's default (in Small), or not set: muted; on the row's line it takes the line's mono. */
 [data-value] { color: var(--muted); font-weight: 400; }
 [data-value="default"] { font: var(--font-small); }
 [data-row-value] [data-value] { font: inherit; }

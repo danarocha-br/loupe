@@ -3,7 +3,7 @@
  * tokens. In the stylesheet's `primitives` layer.
  */
 
-/* A key: mono at 500, on the `kbd` wash, a key's corners. The transparent outline is what forced colours draw once they drop the wash. */
+/* A key: 11px mono, on the `kbd` wash, a key's corners. The transparent outline is what forced colours draw once they drop the wash. */
 [data-kbd] {
   padding: var(--space-3xs) 5px; border-radius: var(--radius-checkbox); outline: 1px solid transparent; outline-offset: -1px;
   background: var(--kbd); font: var(--font-mono-small); white-space: nowrap;

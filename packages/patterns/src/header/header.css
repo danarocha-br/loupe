@@ -29,7 +29,7 @@
 [data-select-tool][data-checked], [data-select-tool][data-armed] { background: var(--card); color: var(--primary); box-shadow: var(--raised-shadow); }
 [data-header-divider] { flex: none; width: 1px; height: 16px; margin: 0 var(--space-2xs) 0 11px; border-radius: var(--radius-pill); background: var(--divider); }
 
-/* The strip: a salmon well 6px under the header, in Caption. */
+/* The strip: a salmon well 6px under the header, in Small. */
 [data-strip-region] { flex: none; }
 [data-strip] {
   flex: none; margin: var(--space-sm) var(--space-sm) 0; padding: var(--space-md) var(--space-2xl);

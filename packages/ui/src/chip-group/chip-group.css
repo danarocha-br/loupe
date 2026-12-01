@@ -37,7 +37,7 @@
 [data-look="chips"] [data-chip][data-dotted]::after {
   content: ""; flex: none; order: 2; width: 4px; height: 4px; border-radius: 2px; background: var(--faint);
 }
-[data-look="chips"] [data-part="count"] { flex: none; order: 3; font: var(--font-mono-small); font-variant-numeric: tabular-nums; color: var(--faint); }
+[data-look="chips"] [data-part="count"] { flex: none; order: 3; font: var(--font-annotation); font-variant-numeric: tabular-nums; color: var(--faint); }
 [data-look="chips"] [data-chip][data-checked] [data-part="count"] { color: inherit; }
 
 /* Forced colours drop backgrounds and box-shadows: the checked chip, the ring and the dot in system colours. */
