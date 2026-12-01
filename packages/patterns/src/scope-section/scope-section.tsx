@@ -2,13 +2,14 @@
 // reaches. The scope's name and a meter, a dot for each of the component's Instances on
 // the page; how far it reaches in words; Widen (or Narrow), Reset this scope while it holds
 // a change, and its Instances folded behind their count, each with a box to leave it out.
-// A page scope groups them by call site, so one box leaves a whole call site out.
+// A page scope groups them by call site, so one box leaves a whole call site out, mixed
+// while some of it is out. Each box is `@loupe/ui`'s Checkbox, its row the target.
 //
 // It draws `MembersView` in the Inspector's words, and builds none: a box, Widen and Reset
 // go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
+import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
@@ -50,21 +51,21 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
     const picked = member.id === selected;
     return (
       <li key={member.id} {...hovering(onHover, [member.id])}>
-        <label>
-          <input
-            type="checkbox"
-            data-member={member.id}
-            checked={!member.out}
-            disabled={members.suspended}
-            onChange={() => onToggle(member.toggle, [member.id])}
-          />
-          {/* By name only: the key that tells Instances apart is for engineers, in the tooltip. */}
-          <span data-scope-who="" data-out={member.out ? "" : undefined} data-picked={picked ? "" : undefined} title={member.id} dir="auto" lang={member.name ? nameLang : undefined}>
-            {member.name ?? member.label}
+        <Checkbox
+          data-member={member.id}
+          checked={!member.out}
+          disabled={members.suspended}
+          onCheckedChange={() => onToggle(member.toggle, [member.id])}
+        >
+          <span data-scope-row="">
+            {/* By name only: the key that tells Instances apart is for engineers, in the tooltip. */}
+            <span data-scope-who="" data-out={member.out ? "" : undefined} data-picked={picked ? "" : undefined} title={member.id} dir="auto" lang={member.name ? nameLang : undefined}>
+              {member.name ?? member.label}
+            </span>
+            {member.tag && <TagChip tag={member.tag} />}
+            {picked && <Meta mono>{words.picked}</Meta>}
           </span>
-          {member.tag && <TagChip tag={member.tag} />}
-          {picked && <Meta mono>{words.picked}</Meta>}
-        </label>
+        </Checkbox>
       </li>
     );
   };
@@ -114,21 +115,18 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
               const ids = site.members.map((member) => member.id);
               return (
                 <fieldset key={site.anchor} data-scope-site="">
-                  <legend>
-                    <label onMouseOver={() => onHover(ids)} onMouseLeave={() => onHover([])}>
-                      <input
-                        type="checkbox"
-                        data-site={site.anchor}
-                        checked={site.allIn}
-                        disabled={members.suspended}
-                        onFocus={() => onHover(ids)}
-                        onBlur={() => onHover([])}
-                        onChange={() => onToggle(site.toggle.action, site.toggle.ids)}
-                      />
+                  {/* The pointer or focus on the site's box outlines its Instances: focus events bubble to the legend. */}
+                  <legend {...hovering(onHover, ids)}>
+                    <Checkbox
+                      data-site={site.anchor}
+                      checked={site.allIn}
+                      disabled={members.suspended}
+                      onCheckedChange={() => onToggle(site.toggle.action, site.toggle.ids)}
+                    >
                       <span data-scope-who="" title={site.anchor}>
                         {site.label} <span data-scope-count-of="">· {site.count}</span>
                       </span>
-                    </label>
+                    </Checkbox>
                   </legend>
                   <ul data-scope-list="">{site.members.map(memberItem)}</ul>
                 </fieldset>

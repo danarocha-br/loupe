@@ -170,7 +170,7 @@ export function keepingOwn(view: ScopeView, prop: string, reads: Reads): string[
 
 /**
  * Who a group or page change reaches, with a box to leave each one out. A page
- * scope groups them by call site, so one box leaves a whole call site out.
+ * scope groups them by call site, so one box leaves a whole call site out, mixed while some of it is out.
  */
 export function membersView(
   view: ScopeView,
@@ -203,15 +203,19 @@ export function membersView(
       bySite.set(anchor, [...(bySite.get(anchor) ?? []), member]);
     }
     sites = [...bySite].map(([anchor, siteMembers]) => {
-      const allIn = siteMembers.every((member) => !member.out);
+      const leftOut = siteMembers.filter((member) => member.out).length;
+      const allIn = leftOut === 0 ? true : leftOut === siteMembers.length ? false : "mixed";
       return {
         anchor,
         label: siteLabel(anchor),
         count: siteMembers.length,
         allIn,
         members: siteMembers,
-        // All in: the box leaves every one out. Otherwise it brings back the ones left out.
-        toggle: { action: allIn ? "exclude" : "include", ids: siteMembers.filter((member) => member.out !== allIn).map((member) => member.id) },
+        // All in: the box leaves every one out. Otherwise, mixed or none in, it brings back the ones left out.
+        toggle:
+          allIn === true
+            ? { action: "exclude", ids: siteMembers.map((member) => member.id) }
+            : { action: "include", ids: siteMembers.filter((member) => member.out).map((member) => member.id) },
       };
     });
   }

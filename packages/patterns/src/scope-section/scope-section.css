@@ -29,12 +29,14 @@
 [data-scope-move] { height: 28px; padding: 0 11px 0 9px; background: var(--link-wash); box-shadow: inset 0 0 0 1px var(--link-edge); color: var(--link); }
 @media (hover: hover) { [data-scope-move]:hover { background: var(--link-edge); } }
 
-/* Its Instances, opened: on the nest wash, a box to leave each one out. */
+/* Its Instances, opened: on the nest wash, a Checkbox to leave each one out. */
 [data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0 var(--space-lg); border-top: 1px solid var(--rule); background: var(--nest); }
 [data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md); font: var(--font-meta); color: var(--faint); }
 [data-scope-list] { list-style: none; margin: 0; padding: 0; }
-[data-scope-list] > li, [data-scope-site] legend > label { display: flex; align-items: center; gap: var(--space-xl); min-height: 32px; padding: 0 var(--space-2xl); }
-[data-scope-members] label { display: flex; align-items: center; gap: var(--space-xl); flex: 1; min-width: 0; cursor: pointer; }
+[data-scope-list] > li, [data-scope-site] legend { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2xl); }
+/* Each row is a Checkbox, the whole row its target; its words the name, then a tag and "picked" at the right. */
+[data-scope-members] [data-checkbox] { flex: 1; }
+[data-scope-row] { display: flex; align-items: center; gap: var(--space-xl); }
 [data-scope-who] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body); color: var(--ink); }
 [data-scope-who][data-picked] { font-weight: 500; }
 [data-scope-who][data-out] { color: var(--faint); text-decoration: line-through; }
@@ -42,23 +44,12 @@
 [data-scope-server] { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
 [data-scope-out] { font: var(--font-mono); line-height: inherit; color: var(--muted); }
 
-/* A 16px box on a 1.5px `stroke`, coral when ticked. */
-[data-scope-members] input[type="checkbox"] {
-  appearance: none; flex: none; display: grid; place-content: center; width: 16px; height: 16px; margin: 0;
-  border: 1.5px solid var(--stroke); border-radius: var(--radius-checkbox); cursor: pointer;
-}
-[data-scope-members] input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent); }
-[data-scope-members] input[type="checkbox"]:checked::after { content: ""; width: 8px; height: 4px; margin-top: -2px; border: solid var(--on-check); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-[data-scope-members] input:disabled { opacity: 0.45; cursor: default; }
-
 /* At All on page, by call site: one box for the whole site, its Instances set in under it. */
 [data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
-[data-scope-site] legend { width: 100%; padding: 0; }
+[data-scope-site] legend { width: 100%; }
 [data-scope-site] [data-scope-list] > li { padding-left: 42px; }
 
-/* Forced colours drop backgrounds and box-shadows: a ticked box and a reached dot keep their state in system colours. */
+/* Forced colours drop backgrounds and box-shadows: a reached dot keeps its state in a system colour. */
 @media (forced-colors: active) {
-  [data-scope-members] input[type="checkbox"]:checked { forced-color-adjust: none; background: Highlight; border-color: Highlight; }
-  [data-scope-members] input[type="checkbox"]:checked::after { border-color: HighlightText; }
   [data-scope-meter] i[data-in] { forced-color-adjust: none; background: CanvasText; }
 }

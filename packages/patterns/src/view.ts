@@ -415,9 +415,10 @@ export type SiteItem = {
   anchor: string;
   label: string;
   count: number;
-  allIn: boolean;
+  /** Every member in, none, or `"mixed"`: some left out, as a call site can be. */
+  allIn: boolean | "mixed";
   members: MemberItem[];
-  /** What the site's box does: every member whose state differs goes the same way. */
+  /** What the site's box does: all in, it leaves every member out; mixed or none in, it brings back the ones left out. */
   toggle: { action: "include" | "exclude"; ids: string[] };
 };
 

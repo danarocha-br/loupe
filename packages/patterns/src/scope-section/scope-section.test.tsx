@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // ScopeSection, by role, inside a real shadow root (ADR 0003): the scope named as a
 // heading, how far it reaches in words, Widen or Narrow, Reset this scope while it can,
-// and its Instances folded behind their count, each a checkbox; at the page, a fieldset
-// per call site whose box leaves the whole site out.
+// and its Instances folded behind their count, each a Checkbox whose row is the target; at
+// the page, a fieldset per call site whose box leaves the whole site out, mixed while some
+// of it is out.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ describe("ScopeSection", () => {
     expect(count.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(WORDS.inspector.untick)).toBeTruthy();
     const boxes = screen.getAllByRole("checkbox");
-    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true, true, false]);
+    expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true", "true", "false"]);
     expect(screen.getByRole("checkbox", { name: "Remove Caio picked" })).toBeTruthy();
     // "picked" is a faint mono word beside the name, not a tag.
     expect(screen.getByText(WORDS.inspector.picked).getAttribute("data-meta")).toBe("mono");
@@ -65,6 +66,20 @@ describe("ScopeSection", () => {
     expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);
     await user.hover(dani.closest("li") as HTMLElement);
     expect(onHover).toHaveBeenLastCalledWith(["dani"]);
+  });
+
+  it("takes a click anywhere on a row's words, as its box would", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onToggle } = draw(MEMBERS);
+    await user.click(screen.getByText("Remove Ana"));
+    expect(onToggle).toHaveBeenCalledWith("exclude", ["ana"]);
+    await user.click(screen.getByText(WORDS.inspector.picked));
+    expect(onToggle).toHaveBeenLastCalledWith("exclude", [SELECTED]);
+  });
+
+  it("disables every box while the scope is suspended", () => {
+    const { screen } = draw({ ...MEMBERS, suspended: true });
+    expect(screen.getAllByRole("checkbox").every((box) => box.hasAttribute("disabled"))).toBe(true);
   });
 
   it("stays folded while every Instance is in, and opens from its count", async () => {
@@ -80,15 +95,35 @@ describe("ScopeSection", () => {
 
   it("groups the page's Instances by call site, one box leaving the whole site out, and lists the server's apart", async () => {
     const user = userEvent.setup({ document });
-    const { screen, onToggle } = draw(PAGE_MEMBERS);
+    const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
     expect(screen.getByRole("button", { name: "Narrow to All in MemberRowMenu · 4" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reset this scope" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "6 Instances" }));
+    expect(screen.getByRole("button", { name: "Reset this scope" })).toBeTruthy();
+    // Dani is left out, so the list is open.
+    expect(screen.getByRole("button", { name: "6 Instances" }).getAttribute("aria-expanded")).toBe("true");
     const sites = screen.getAllByRole("group");
-    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 3", "invite-form.tsx:12 · 3"]);
-    await user.click(screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 3" }));
-    expect(onToggle).toHaveBeenCalledWith("exclude", ["eva", "fia", "gil"]);
+    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 4", "invite-form.tsx:12 · 2"]);
+    const invite = screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 2" });
+    expect(invite.getAttribute("aria-checked")).toBe("true");
+    await user.click(invite);
+    expect(onToggle).toHaveBeenCalledWith("exclude", ["eva", "fia"]);
+    await user.hover(screen.getByText("invite-form.tsx:12"));
+    expect(onHover).toHaveBeenLastCalledWith(["eva", "fia"]);
     expect(screen.getByRole("list", { name: "Server-rendered" }).textContent).toBe("Footer Button" + "On the server");
+  });
+
+  it("marks a call site with some Instances left out as mixed, and its box brings them back", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
+    const menu = screen.getByRole("checkbox", { name: "member-row-menu.tsx:37 · 4" });
+    expect(menu.getAttribute("aria-checked")).toBe("mixed");
+    // The row's words are the target, as the box is.
+    await user.click(screen.getByText("member-row-menu.tsx:37"));
+    expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);
+    // Focus on the site's box outlines its Instances; leaving clears them.
+    menu.focus();
+    expect(onHover).toHaveBeenLastCalledWith(MEMBERS.members.map((one) => one.id));
+    menu.blur();
+    expect(onHover).toHaveBeenLastCalledWith([]);
   });
 
   it("passes axe, folded and open, at a call site and at the page", async () => {
