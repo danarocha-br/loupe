@@ -1,14 +1,14 @@
 import { Frame, States } from "@loupe/ui/workbench";
 import { useLayoutEffect, useRef, useState } from "react";
-import { type GroupItem, GroupRow, type MapPlace, OnThisPage, PageMap, StartCard } from "../../src/index.js";
-import { LIST_BOXES, LIST_GROUPS, LIST_SUMMARY, WORDS } from "../../src/samples.js";
+import { ChangeList, type GroupItem, GroupRow, type MapPlace, OnThisPage, PageMap, StartCard } from "../../src/index.js";
+import { CHANGES, LIST_BOXES, LIST_GROUPS, LIST_SUMMARY, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /**
- * OnThisPage in a stage that stands in for the sheet's middle (`.wb-stage-middle`, the anchor
- * the map takes its place from), under the start's tiles, as the list draws it. `map` is passed
- * as the view would decide it; `scrolled` scrolls the stage to its end first, so a row lies
- * under the top. Point at a row or a block to light the other.
+ * OnThisPage in a stage that stands in for the sheet's middle (`.wb-middle`, the anchor the map
+ * takes its place from), between the start's tiles and the changes, as the list draws it. `map`
+ * is passed as the view would decide it; `scrolled` scrolls the stage until the rows reach its
+ * top first, so a row lies under the top. Point at a row or a block to light the other.
  */
 function Stage({ map, scrolled = false }: { map: MapPlace; scrolled?: boolean }) {
   const { say, Said } = useSaid();
@@ -16,7 +16,9 @@ function Stage({ map, scrolled = false }: { map: MapPlace; scrolled?: boolean })
   const point = (group: GroupItem | null) => setLit(group?.component ?? null);
   const middle = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (scrolled && middle.current) middle.current.scrollTop = middle.current.scrollHeight;
+    const stage = middle.current;
+    const rows = stage?.querySelector("[data-on-this-page-rows]");
+    if (scrolled && stage && rows) stage.scrollTop += rows.getBoundingClientRect().top - stage.getBoundingClientRect().top - 8;
   }, [scrolled]);
   return (
     <>
@@ -42,6 +44,7 @@ function Stage({ map, scrolled = false }: { map: MapPlace; scrolled?: boolean })
               />
             ))}
           </OnThisPage>
+          <ChangeList changes={CHANGES} words={WORDS.list} onSelect={(id) => say(`select ${id}`)} onHover={() => {}} />
         </div>
       </div>
       <Said />
