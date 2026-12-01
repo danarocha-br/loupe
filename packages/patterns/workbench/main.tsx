@@ -5,6 +5,7 @@
 // (`src/boundary.test.ts`).
 
 import { mountWorkbench } from "@loupe/ui/workbench";
+import { SHEET_WIDTH } from "../src/samples.js";
 import { PATTERNS } from "./patterns.js";
 import { WORKBENCH_STYLESHEET } from "./stylesheet.js";
 
@@ -16,6 +17,8 @@ const draw = mountWorkbench({
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/patterns/src/",
   storage: "loupe-patterns-workbench",
+  // A pattern's frame is as wide as what stands in the sheet, so it draws as it does in the Toolbar; a stage that stands in for the window names its own.
+  frameWidth: SHEET_WIDTH,
 });
 
 // An edit of a pattern's states or its sample data draws them again in place, the reader's settings and the page's state kept.

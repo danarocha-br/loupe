@@ -16,7 +16,7 @@ describe("the Sheet's workbench page", () => {
     const user = userEvent.setup();
     const screen = renderInSurface(<SheetStates />, { stylesheet: STYLESHEET });
     const region = screen.getByRole("region", { name: "Loupe, light" });
-    expect(screen.getByRole("region", { name: "Loupe, floating, light" })).not.toBeNull();
+    for (const name of ["over the page", "floating", "hidden"]) expect(screen.getByRole("region", { name: `Loupe, ${name}, light` })).not.toBeNull();
     const hide = () => screen.getAllByRole("button", { name: "Hide panel" })[0];
     hide()?.focus();
     await user.keyboard("{Enter}");
