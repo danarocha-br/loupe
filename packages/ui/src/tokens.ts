@@ -527,7 +527,7 @@ export const HEIGHT = {
   sm: 20,
   /** Option chips, md buttons (Widen, Held open, Discard, a tool), the split's chevron. */
   md: 28,
-  /** Header tiles, text fields, the command well, buttons with words, Undo. */
+  /** Header tiles, text fields, the command well, lg buttons (the primary, secondary, Undo). */
   lg: 36,
   /** The footer, the toast, the undo bar. */
   xl: 48,

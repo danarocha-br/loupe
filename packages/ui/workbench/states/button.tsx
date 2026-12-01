@@ -54,13 +54,13 @@ export function ButtonStates() {
             <Glyph />
             <span className="sr-only">Back</span>
           </Button>
-          <Button look="primary" iconOnly round size="lg" title="Copy Proposal">
+          <Button look="primary" iconOnly round size="lg" title="Copy">
             <Glyph />
-            <span className="sr-only">Copy Proposal</span>
+            <span className="sr-only">Copy</span>
           </Button>
         </div>
       </Frame>
-      <Frame title="Tool: a bare glyph in its 28px box">
+      <Frame title="Tool: a bare glyph in its 28px box at md, 36px at lg">
         <div className="wb-line">
           <Button look="tool" iconOnly title="Hide the panel">
             <Glyph />
@@ -69,6 +69,10 @@ export function ButtonStates() {
           <Button look="tool" iconOnly title="Reset all">
             <Glyph />
             <span className="sr-only">Reset all</span>
+          </Button>
+          <Button look="tool" iconOnly size="lg" title="Hide the panel">
+            <Glyph />
+            <span className="sr-only">Hide panel</span>
           </Button>
         </div>
       </Frame>

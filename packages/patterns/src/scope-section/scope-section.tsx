@@ -32,7 +32,7 @@ export type ScopeSectionProps = {
   onHover(ids: string[]): void;
 };
 
-/** Moves the selection to another scope: "Widen to All on page · 7", a soft navy pill; its arrows out to the page, in to a call site. */
+/** Moves the selection to another scope: "Widen to All on page · 7", in Button's `select` look; its arrows out to the page, in to a call site. */
 export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(scope: Scope): void }) {
   return (
     <Button look="select" data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>

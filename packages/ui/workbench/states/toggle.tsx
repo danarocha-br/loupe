@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Toggle } from "../../src/index.js";
 import { Frame, Glyph, States } from "../shell/frame.js";
 
-/** Toggle pressed, unpressed and unmarked: a tool, a soft pill, and one whose pressed shows elsewhere. */
+/** Toggle pressed, unpressed and unmarked: a tool, a soft toggle, and one whose pressed shows elsewhere. */
 export function ToggleStates() {
   const [pressed, setPressed] = useState(false);
   const [held, setHeld] = useState(true);
   const [dark, setDark] = useState(false);
   return (
     <States>
-      <Frame title="A tool, a soft pill, and one whose pressed shows elsewhere">
+      <Frame title="A tool, a soft toggle, and one whose pressed shows elsewhere">
         <div className="wb-line">
           <Toggle look="tool" iconOnly pressed={pressed} onPressedChange={setPressed} title="Hide marks">
             <Glyph />

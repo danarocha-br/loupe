@@ -3,7 +3,7 @@
 The Toolbar's glyphs, redrawn from Paper's two pages to one rule, so a header tool, a prop's glyph and a chip's tick share one weight. Each takes its colour from the button, row or line it sits in (`currentColor`), in light, dark and forced colours.
 
 ```tsx
-<Button size="small"><ResetIcon size={14} />Reset</Button>
+<Button><ResetIcon size={14} />Reset</Button>
 <Row glyph={<ResizeIcon size={18} />}>…</Row>
 <ChevronIcon size={12} direction="up" />
 ```

@@ -371,7 +371,7 @@ components:
     padding: "14px"
   tool:
     textColor: "{colors.tool}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     size: "28px"
   tool-hover:
     backgroundColor: "{colors.hover}"
@@ -780,13 +780,13 @@ Two rules set every corner, from one scale:
 - `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
 - `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the Hide-marks tile; and the page's outline.
-- `lg` 10: h36 parts: text fields, the Proposal box, the command well, every button with words, a start tile's thumbnail well.
+- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), a start tile's thumbnail well.
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
 - `3xl` 22: the window, all round; the popovers; the peek's glass and stage.
 - `full` 999: round things only: the icon-only copy button, Undo, the peek hint, the split copy pill and its chevron, the switch's track and thumb, every dot, the launcher pill.
 
-`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, buttons with words, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
+`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
 The older radii (`edge`, `swatch`, `page-tag`, `chip`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 

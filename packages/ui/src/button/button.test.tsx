@@ -99,7 +99,10 @@ describe("Button", () => {
         <Button>Soft</Button>
         <Button look="select">Widen</Button>
         <Button look="secondary">Cancel</Button>
-        <Button look="primary" size="md">Primary</Button>
+        <Button look="primary">Primary</Button>
+        <Button look="primary" size="md">
+          Small primary
+        </Button>
         <Button round size="lg">
           Undo
         </Button>
@@ -115,7 +118,8 @@ describe("Button", () => {
     expect(look("Soft")).toEqual(["soft", "md", false, false]);
     expect(look("Widen")).toEqual(["select", "md", false, false]);
     expect(look("Cancel")).toEqual(["secondary", "lg", false, false]);
-    expect(look("Primary")).toEqual(["primary", "md", false, false]);
+    expect(look("Primary")).toEqual(["primary", "lg", false, false]);
+    expect(look("Small primary")).toEqual(["primary", "md", false, false]);
     expect(look("Undo")).toEqual(["soft", "lg", true, false]);
     expect(look("Hide panel")).toEqual(["tool", "md", false, true]);
   });

@@ -160,8 +160,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   },
   buttons: {
     what: "a button with a fill or a ring (every look but the tool): a ButtonText border, once they go",
-    draws: ["primary", "secondary", "soft", "select"].map((look) => `[data-button][data-look="${look}"]`).map(
-      (selector): Draws => ({ selector, body: /border: 1px solid ButtonText/, in: "forced" }),
+    draws: ["primary", "secondary", "soft", "select"].map(
+      (look): Draws => ({ selector: `[data-button][data-look="${look}"]`, body: /border: 1px solid ButtonText/, in: "forced" }),
     ),
   },
   surfaces: {
