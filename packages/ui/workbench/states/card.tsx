@@ -16,7 +16,7 @@ export function CardStates() {
               <Delta n={2} label="Change 2" />
               <RowName code="size">Size</RowName>
               <RowAction>
-                <Button size="small">
+                <Button>
                   <ResetIcon size={14} />
                   Reset
                 </Button>
@@ -96,7 +96,7 @@ export function CardStates() {
               <Dot tone="lilac" small />
               <RowName mono>showBetaFeature</RowName>
               <RowAction>
-                <Button size="small">
+                <Button>
                   <ResetIcon size={14} />
                   Clear
                 </Button>

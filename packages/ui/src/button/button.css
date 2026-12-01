@@ -1,44 +1,54 @@
 /*
  * Button (ADR 0003), and the look Toggle shares. Written against attributes: the look's
- * own, `[data-button]`, `[data-look]`, `[data-size]` and `[data-icon-only]`, and the
- * browser's `:disabled`. Values from the tokens. In the stylesheet's `primitives` layer.
+ * own, `[data-button]`, `[data-look]`, `[data-size]`, `[data-round]` and `[data-icon-only]`,
+ * and the browser's `:disabled`. Values from the tokens. In the stylesheet's `primitives` layer.
  */
 
 [data-button] {
   display: inline-flex; align-items: center; justify-content: center; flex: none; white-space: nowrap;
-  border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
 }
 [data-button]:disabled { cursor: default; opacity: 0.45; }
 
-/* Soft: the pill, `sunk`, 30px, 12px/500 (26px small, 40px large). */
-[data-button][data-look="soft"] { gap: var(--space-sm); height: 30px; padding: 0 var(--space-xl); background: var(--sunk); color: var(--ink); font: var(--font-control); }
-[data-button][data-look="soft"][data-size="small"] { gap: 5px; height: 26px; padding: 0 11px; }
-/* Large steps its words up to 13px, at 500: the popovers' actions beside the primary. */
-[data-button][data-look="soft"][data-size="large"] { gap: var(--space-md); height: 40px; padding: 0 var(--space-3xl); font: var(--font-body-strong); }
-@media (hover: hover) { [data-button][data-look="soft"]:not(:disabled):hover { background: var(--sunk-hover); } }
+/* A height, and the corner and words that follow it: 28px at Control, 36px at Body Strong. */
+[data-button][data-size="md"] { gap: var(--space-xs); height: var(--height-md); padding: 0 var(--space-lg); border-radius: var(--radius-md); font: var(--font-control); }
+[data-button][data-size="lg"] { gap: var(--space-md); height: var(--height-lg); padding: 0 var(--space-3xl); border-radius: var(--radius-lg); font: var(--font-body-strong); }
 
-/* Primary: the dark one, 40px; hover brightens it in light and dims it in dark. */
-[data-button][data-look="primary"] {
-  gap: var(--space-md); height: 40px; padding: 0 18px 0 var(--space-3xl); background: var(--primary); color: var(--on-primary);
-  font: var(--font-body-strong); box-shadow: var(--primary-shadow);
-}
+/* Round at any width; icon only, square. */
+[data-button][data-round] { border-radius: var(--radius-full); }
+[data-button][data-icon-only] { padding: 0; }
+[data-button][data-icon-only][data-size="md"] { width: var(--height-md); }
+[data-button][data-icon-only][data-size="lg"] { width: var(--height-lg); }
+
+/* Primary: the ink fill. Hover brightens it in light and dims it in dark. */
+[data-button][data-look="primary"] { background: var(--primary); color: var(--on-primary); }
 @media (hover: hover) {
   [data-button][data-look="primary"]:not(:disabled):hover { filter: brightness(1.3); }
   :host([data-loupe-theme="dark"]) [data-button][data-look="primary"]:not(:disabled):hover { filter: brightness(0.92); }
 }
 
-/* Tool: the header's round icon, muted at rest; hover fills it `sunk` with a `primary` icon. */
-[data-button][data-look="tool"] { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--muted); }
-@media (hover: hover) { [data-button][data-look="tool"]:not(:disabled):hover { background: var(--sunk); color: var(--primary); } }
+/* Secondary: raised, with the card's lift in light and an `edge` ring in dark, where nothing lifts. */
+[data-button][data-look="secondary"] { background: var(--raised); color: var(--ink); box-shadow: var(--lift-card); }
+:host([data-loupe-theme="dark"]) [data-button][data-look="secondary"] { box-shadow: inset 0 0 0 1px var(--edge); }
 
-/* Icon only: round, its width its height. */
-[data-button][data-icon-only] { padding: 0; }
-[data-button][data-icon-only][data-size="small"] { width: 26px; }
-[data-button][data-icon-only][data-size="medium"] { width: 30px; }
-[data-button][data-icon-only][data-size="large"] { width: 40px; }
+/* Soft: a `sunk` fill. */
+[data-button][data-look="soft"] { background: var(--sunk); color: var(--ink); }
 
-/* Forced colours drop the fills: a pill keeps its edge in the system's button colour. */
+/* Select: the selection's wash, ring and words. */
+[data-button][data-look="select"] { background: var(--select-wash); color: var(--select-text); box-shadow: inset 0 0 0 1px var(--select-edge); }
+
+/* Tool: a bare glyph in its box, `tool` at rest. */
+[data-button][data-look="tool"] { color: var(--tool); }
+
+/* Hover fills `hover`; the select look lays its wash twice. */
+@media (hover: hover) {
+  [data-button][data-look="secondary"]:not(:disabled):hover, [data-button][data-look="soft"]:not(:disabled):hover { background: var(--hover); }
+  [data-button][data-look="select"]:not(:disabled):hover { background-image: linear-gradient(var(--select-wash), var(--select-wash)); }
+  [data-button][data-look="tool"]:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+}
+
+/* Forced colours drop the fills and rings: a button with either keeps its edge in the system's button colour. */
 @media (forced-colors: active) {
-  [data-button][data-look="soft"], [data-button][data-look="primary"] { border: 1px solid ButtonText; }
+  [data-button][data-look="primary"], [data-button][data-look="secondary"], [data-button][data-look="soft"], [data-button][data-look="select"] { border: 1px solid ButtonText; }
 }

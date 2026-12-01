@@ -24,8 +24,8 @@ import {
   Wordmark,
 } from "@loupe/ui";
 
-/** The select tools are chips of a radio group drawn as Button's round tool. */
-const TOOL_LOOK = lookAttributes({ look: "tool", iconOnly: true });
+/** The select tools are chips of a radio group drawn as Button's tool, round in their round wash. */
+const TOOL_LOOK = lookAttributes({ look: "tool", round: true, iconOnly: true });
 
 /** The two select tools: the scope each opens a selection at, and its icon. */
 const SELECT_TOOLS: { mode: SelectMode; scope: Scope; icon: ReactNode }[] = [
@@ -79,11 +79,11 @@ export function PanelHeader({ page, mode, armed, marksHidden, words, onTool, onM
           ))}
         </ChipGroup>
         <span data-header-divider="" aria-hidden="true" />
-        <Toggle look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
+        <Toggle look="tool" round iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
           {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
           <span className="sr-only">{words.marks.label}</span>
         </Toggle>
-        <Button look="tool" iconOnly onClick={onHide} title={words.hide.title}>
+        <Button look="tool" round iconOnly onClick={onHide} title={words.hide.title}>
           <CloseIcon size={18} />
           <span className="sr-only">{words.hide.label}</span>
         </Button>

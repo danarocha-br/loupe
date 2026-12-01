@@ -22,7 +22,7 @@ A command for the reader to run, with Copy (DESIGN.md "Notices and status", PER-
 | `data-command-block` | The well and what is said under it. |
 | `data-command` | A well 38px at least, 12px corners, padded 4px and 12px at its left: 12px mono on a 16px line, Copy at the right. |
 | `data-command-text` | The command, `white-space: pre-wrap`. |
-| `data-command-copy` | Copy on the card's white, 28px tall, `sunk-hover` under the pointer: "Copy", "Copied" for 2 seconds, or "Copy failed" until the next try. |
+| `data-command-copy` | Copy on the card's white, a `md` Button, 28px tall, `sunk-hover` under the pointer: "Copy", "Copied" for 2 seconds, or "Copy failed" until the next try. |
 | `data-command-refused` | 12px, muted, 6px under the well; nothing while empty. |
 
 ## ARIA and keys

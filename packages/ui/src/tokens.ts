@@ -67,7 +67,6 @@ const LIGHT_COLOR = {
   "shown-edge": "#FFA8A2",
   accent: "#FE4437",
   link: "#014886",
-  "link-wash": "rgba(1, 72, 134, 0.06)",
   "link-edge": "rgba(1, 72, 134, 0.16)",
   "revision-line": "#8276CF",
   "revision-text": "#4F43B8",
@@ -176,7 +175,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "shown-edge": "#8C3F31",
     accent: "#FF6A5C",
     link: "#8DC2F5",
-    "link-wash": "rgba(141, 194, 245, 0.08)",
     "link-edge": "rgba(141, 194, 245, 0.24)",
     "revision-line": "#A99FF2",
     "revision-text": "#BDB5FF",
@@ -275,7 +273,6 @@ export const RETIRING = {
   "on-shown": "on-chosen",
   accent: ["focus", "select"],
   link: "select-text",
-  "link-wash": "select-wash",
   "link-edge": "select-edge",
   "ok-bg": "ok-wash",
   "ok-fg": "ok-text",
@@ -313,7 +310,6 @@ const LIGHT_SHADOW = {
   shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",
   "site-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.05)",
   "raised-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.14)",
-  "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(27, 34, 32, 0.25)",
   "popover-shadow": "0 0 0 1px rgba(27, 34, 32, 0.08), 0 16px 40px rgba(27, 34, 32, 0.18), 0 2px 6px rgba(27, 34, 32, 0.08)",
   "toast-shadow": "0 8px 24px rgba(27, 34, 32, 0.28)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
@@ -344,7 +340,6 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
     shadow: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
     "site-shadow": "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3)",
     "raised-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4)",
-    "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.4)",
     "popover-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3)",
     "toast-shadow": "0 8px 24px rgba(0, 0, 0, 0.5)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
@@ -498,7 +493,7 @@ export const RADIUS = {
   card: 18,
   /** The sheet's left corners. */
   sheet: 24,
-  /** Every button, tag, status chip and tool. */
+  /** Tags, status chips and the split copy, until they move onto the scale. */
   pill: 999,
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the
@@ -509,9 +504,9 @@ export const RADIUS = {
   xs: 4,
   /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
   sm: 6,
-  /** h28 parts: option chips, Widen, small buttons; the page's outline. */
+  /** h28 parts: option chips, md buttons (Widen, Discard, a tool), the page's outline. */
   md: 8,
-  /** h36 parts: text fields, wells, buttons with words. */
+  /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo). */
   lg: 10,
   /** Parts nested in a card: the pointed list row, call-site cards. */
   xl: 12,
@@ -530,7 +525,7 @@ export const RADIUS = {
 export const HEIGHT = {
   /** Tags, status chips, keys, the logo tile, the change badge. */
   sm: 20,
-  /** Option chips, Widen, Held open, small buttons, the split's chevron. */
+  /** Option chips, md buttons (Widen, Held open, Discard, a tool), the split's chevron. */
   md: 28,
   /** Header tiles, text fields, the command well, buttons with words, Undo. */
   lg: 36,

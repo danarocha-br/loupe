@@ -25,10 +25,6 @@
 [data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 28px; margin-left: auto; font: var(--font-control); color: var(--ink); }
 [data-scope-count] [data-chevron] { color: var(--muted); }
 
-/* Widen or Narrow: a soft Button in navy, 28px. Its background is this pattern's, so its hover is too. */
-[data-scope-move] { height: 28px; padding: 0 11px 0 9px; background: var(--link-wash); box-shadow: inset 0 0 0 1px var(--link-edge); color: var(--link); }
-@media (hover: hover) { [data-scope-move]:hover { background: var(--link-edge); } }
-
 /* Its Instances, opened: on the nest wash, a Checkbox to leave each one out. */
 [data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0 var(--space-lg); border-top: 1px solid var(--rule); background: var(--nest); }
 [data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md); font: var(--font-meta); color: var(--faint); }

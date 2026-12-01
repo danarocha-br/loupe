@@ -26,11 +26,11 @@ export type ToggleProps = NativeProps &
     children: ReactNode;
   } & DataAttributes;
 
-export function Toggle({ look, size, iconOnly, pressed, onPressedChange, marksPressed = true, disabled, className, children, ...rest }: ToggleProps) {
+export function Toggle({ look, size, round, iconOnly, pressed, onPressedChange, marksPressed = true, disabled, className, children, ...rest }: ToggleProps) {
   return (
     <SdkToggle
       {...rest}
-      {...lookAttributes({ look, size, iconOnly })}
+      {...lookAttributes({ look, size, round, iconOnly })}
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
       pressed={pressed}

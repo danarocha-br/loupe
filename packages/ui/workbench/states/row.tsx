@@ -13,7 +13,7 @@ export function RowStates() {
             <RowLine>
               <RowName code="children">Label</RowName>
               <RowAction>
-                <Button size="small">
+                <Button>
                   <ResetIcon size={14} />
                   Reset
                 </Button>

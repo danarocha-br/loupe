@@ -32,7 +32,7 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
 | Attribute | Draws |
 | --- | --- |
 | `data-identity` | The block, padded 10px over Back and 10px to its left; `data-inside` when Inside closes it, flush at its foot. |
-| `data-identity-title`, `data-identity-lead`, `data-identity-back`, `data-identity-component`, `data-identity-page` | The title line: a 28px round Back on the ground colour, the component muted at 500, the page in the annotation style; the verdict and deltas at the right. |
+| `data-identity-title`, `data-identity-lead`, `data-identity-back`, `data-identity-component`, `data-identity-page` | The title line: a 28px round Back on the ground colour (a `md` Button, `iconOnly` and `round`), the component muted at 500, the page in the annotation style; the verdict and deltas at the right. |
 | `data-identity-name` | The headline, 17px at 600, balanced, in full however long. |
 | `data-identity-where`, `data-identity-line` | 11px mono, muted, the line in `line-faint`. |
 | `data-identity-tags`, `data-identity-held`, `data-identity-warn`, `data-identity-actions`, `data-identity-note` | The exceptions, each 10px under what is above. |

@@ -159,8 +159,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   buttons: {
-    what: "a soft or primary button: a ButtonText border, once the fill goes",
-    draws: ['[data-button][data-look="soft"]', '[data-button][data-look="primary"]'].map(
+    what: "a button with a fill or a ring (every look but the tool): a ButtonText border, once they go",
+    draws: ["primary", "secondary", "soft", "select"].map((look) => `[data-button][data-look="${look}"]`).map(
       (selector): Draws => ({ selector, body: /border: 1px solid ButtonText/, in: "forced" }),
     ),
   },

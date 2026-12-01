@@ -36,7 +36,7 @@ describe("Row", () => {
           <Tag>State prop</Tag>
           <RowValue>"ghost"</RowValue>
           <RowAction>
-            <Button size="small">Reset</Button>
+            <Button>Reset</Button>
           </RowAction>
         </RowLine>
         <p>Under the line</p>

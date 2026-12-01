@@ -36,7 +36,7 @@ export function HeldForReview({ items, meta, words, onDiscard }: HeldForReviewPr
             <div data-held-target="">
               <span>{item.label}</span>
               {/* Named by what it drops, in full: each record's Discard would read the same. */}
-              <Button size="small" aria-label={words.held.discardName(item.full)} onClick={() => onDiscard(item.target)}>
+              <Button aria-label={words.held.discardName(item.full)} onClick={() => onDiscard(item.target)}>
                 {words.held.discard}
               </Button>
             </div>

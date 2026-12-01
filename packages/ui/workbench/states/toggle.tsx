@@ -15,10 +15,10 @@ export function ToggleStates() {
             <Glyph />
             <span className="sr-only">Hide marks</span>
           </Toggle>
-          <Toggle size="small" pressed={held} onPressedChange={setHeld}>
+          <Toggle pressed={held} onPressedChange={setHeld}>
             Hold open
           </Toggle>
-          <Toggle size="large" iconOnly marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
+          <Toggle size="lg" iconOnly round marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
             <Glyph />
             <span className="sr-only">Dark theme</span>
           </Toggle>
@@ -36,10 +36,10 @@ export function ToggleStates() {
             <Glyph />
             <span className="sr-only">Not pressed</span>
           </Toggle>
-          <Toggle size="small" pressed onPressedChange={() => {}}>
+          <Toggle pressed onPressedChange={() => {}}>
             Pressed
           </Toggle>
-          <Toggle size="small" pressed={false} onPressedChange={() => {}}>
+          <Toggle pressed={false} onPressedChange={() => {}}>
             Not pressed
           </Toggle>
         </div>

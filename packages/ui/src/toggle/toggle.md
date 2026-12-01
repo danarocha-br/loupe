@@ -13,7 +13,7 @@ A button that stays pressed: Hide marks in the header, Hold open at a scope, lig
 
 - `pressed`: pressed now. The caller keeps it: nothing changes until the caller passes the new value.
 - `onPressedChange(pressed)`: a press asks for the other state.
-- `look`, `size`, `iconOnly`: Button's (`button.md`).
+- `look`, `size`, `round`, `iconOnly`: Button's (`button.md`).
 - `marksPressed`: whether the button itself shows it's pressed, `true` by default. The theme toggle passes `false`: the whole panel turning dark says it.
 - `disabled`, `ref`, `title`, `aria-*`, `data-*` and the other button props pass through.
 
