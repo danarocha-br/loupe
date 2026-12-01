@@ -4,16 +4,17 @@
  */
 
 /*
- * Every card: the card's white, 18px corners, the card's lift, and its text 14px from its
+ * Every card: the card's white, 14px corners, since it touches the window's corners, the
+ * card's lift (in light; dark sets a card apart by its fill alone), and its text 14px from its
  * left edge, 12px from its top and 14px from its foot. A 1px transparent outline inside its
- * edge, invisible here, is drawn by forced colours, which drop the fill and the shadow, so
+ * edge, invisible here, is drawn by forced colours, which drop the fill and the lift, so
  * the card keeps its edge. Its words are the body's, in ink, wherever it is drawn.
  */
 [data-card] {
   display: flex; flex-direction: column; gap: var(--space-lg);
   padding: var(--space-xl) var(--space-2xl) var(--space-2xl);
-  border-radius: var(--radius-card); outline: 1px solid transparent; outline-offset: -1px;
-  background: var(--card); box-shadow: var(--shadow); color: var(--ink); font: var(--font-body);
+  border-radius: var(--radius-2xl); outline: 1px solid transparent; outline-offset: -1px;
+  background: var(--card); box-shadow: var(--lift-card); color: var(--ink); font: var(--font-body);
 }
 
 /* Its title at the left, what counts it at the right, on one baseline. */

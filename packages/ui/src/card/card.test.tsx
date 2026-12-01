@@ -87,12 +87,12 @@ describe("Card's CSS", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|role=/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px|(padding|gap|margin)[a-z-]*: *[^;]*\b\d+px/i);
-    expect(body).toMatch(/\[data-card\] \{[^}]*border-radius: var\(--radius-card\)/);
-    expect(body).toMatch(/\[data-card\] \{[^}]*box-shadow: var\(--shadow\)/);
+    expect(body).toMatch(/\[data-card\] \{[^}]*border-radius: var\(--radius-2xl\)/);
+    expect(body).toMatch(/\[data-card\] \{[^}]*box-shadow: var\(--lift-card\)/);
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-card="${look}"]`);
   });
 
-  it("keeps an edge forced colours draw once they drop the fill and the shadow", () => {
+  it("keeps an edge forced colours draw once they drop the fill and the lift", () => {
     expect(body).toMatch(/\[data-card\] \{[^}]*outline: 1px solid transparent/);
   });
 });

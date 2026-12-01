@@ -371,7 +371,7 @@ components:
   card:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
+    rounded: "{rounded.2xl}"
     padding: "12px 14px 14px"
   footer:
     backgroundColor: "{colors.card}"

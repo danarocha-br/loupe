@@ -1,6 +1,6 @@
 # Card
 
-The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with 18px corners and the card's lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with 14px corners and the card's lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
 
 ```tsx
 <Card look="list">
@@ -34,10 +34,10 @@ CardHead takes `className`, `data-*` and its children: the title at the left and
 
 | Attribute | Draws |
 | --- | --- |
-| `data-card` | The look above. Every look has 18px corners (`--radius-card`), the `card` fill, the `shadow`, ink text in the body style, and a 1px outline inside its edge, transparent. |
+| `data-card` | The look above. Every look has 14px corners (`--radius-2xl`, as everything in the window's corners has), the `card` fill, the `lift-card` lift (a faint ring and a 1px drop in light, none in dark, where the fill alone sets a card apart), ink text in the body style, and a 1px outline inside its edge, transparent. |
 | `data-card-head` | A flex row on one baseline, its ends apart. |
 
-Under forced colours the fill and shadow drop, and the transparent outline is drawn in `CanvasText`, so every card keeps its edge.
+Under forced colours the fill and the lift drop, and the transparent outline is drawn in `CanvasText`, so every card keeps its edge.
 
 ## ARIA and keys
 
