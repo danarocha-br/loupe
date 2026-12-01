@@ -1,6 +1,6 @@
 # PageMap
 
-The page map in "On this page" (DESIGN.md "On this page", ADR 0006): every component on screen as a tinted block where it sits, fit into a dotted well over the rows, which are its legend. Point to find, click to inspect.
+The page map in "On this page" (DESIGN.md "On this page", ADR 0006): every component on screen as a tinted block where it sits, fit into a dotted well; the rows are its legend. Point to find, click to inspect. OnThisPage draws it over the sheet's middle, out of the list's flow, while a row or the map is pointed at or focused: where and when is the view's (OnThisPage's `map`).
 
 ```tsx
 <PageMap

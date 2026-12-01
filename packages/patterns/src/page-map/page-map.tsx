@@ -1,6 +1,7 @@
 // PageMap (ADR 0003, ADR 0006, DESIGN.md "On this page"): every component on screen as a
-// tinted block where it sits, fit into a dotted well over the rows of "On this page": the
-// rows are its legend. Point to find, click to inspect. Nothing is drawn while nothing has
+// tinted block where it sits, fit into a dotted well, drawn over the middle of "On this
+// page" while a row or the map is pointed at or focused (OnThisPage places it): the rows are
+// its legend. Point to find, click to inspect. Nothing is drawn while nothing has
 // a box (an Instance that isn't mounted, or a page with no layout).
 //
 // It draws the boxes the view measured on the page (`boxes`) and the words `panelView()`
