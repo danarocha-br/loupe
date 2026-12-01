@@ -961,6 +961,9 @@ export const PILL_IN_STAGE = {
 /** What stands in the sheet is this wide: the sheet's 360px, less its 8px padding either side. */
 export const SHEET_WIDTH = 344;
 
+/** The sheet's own width, as the view sets it: what stands in it, plus its 8px padding either side. */
+export const SHEET_OUTER_WIDTH = SHEET_WIDTH + 16;
+
 /** An Instance's box on the page, stood off by 3px: a 32px menu button. */
 const box = (top: number, left = 24, width = 38, height = 38): OutlineBox => ({ top, left, width, height });
 

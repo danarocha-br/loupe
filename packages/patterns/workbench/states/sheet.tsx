@@ -2,11 +2,11 @@ import { Button, Card, CardHead } from "@loupe/ui";
 import { Frame, States, useFrameTheme } from "@loupe/ui/workbench";
 import { useEffect, useRef, useState } from "react";
 import { PanelFooter, PanelHeader, Sheet, type SheetMode, StatusStrip, type StatusStripProps } from "../../src/index.js";
-import { FOOTER_EMPTY, HEADER_PAGE, SHEET_WIDTH, WORDS } from "../../src/samples.js";
+import { FOOTER_EMPTY, HEADER_PAGE, SHEET_OUTER_WIDTH, WORDS } from "../../src/samples.js";
 
 /**
- * The Sheet, in stages that stand in for the window, as the Panel draws it: its header and
- * footer stay in every one. Docked, it runs the stage's height; Peek sees through it, Float
+ * The Sheet, in stages that stand in for the window, as the Panel draws it, at its own width
+ * (360): its header and footer stay in every one. Docked, it runs the stage's height; Peek sees through it, Float
  * puts it over the page, and Hide closes it. Open stands in for the pill: while the sheet
  * closes it takes the focus Hide had (the sheet is inert then), and opening gives it back to
  * Hide. Floating, drawn as it is, it hugs its content.
@@ -83,7 +83,7 @@ function SampleSheet({ mode, peeking, closing, label, onHide, strip }: SampleShe
       mode={mode}
       peeking={peeking}
       closing={closing}
-      width={SHEET_WIDTH - 40}
+      width={SHEET_OUTER_WIDTH}
       words={{ ...WORDS.sheet, label }}
       header={
         <>

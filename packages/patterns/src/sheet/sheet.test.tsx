@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
-import { SHEET_WIDTH, WORDS } from "../samples.js";
+import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
 import { Sheet, type SheetProps } from "./sheet.js";
 import CSS from "./sheet.css?inline";
 
@@ -18,7 +18,7 @@ function sheet(props: Partial<SheetProps> = {}) {
       mode="docked"
       peeking={false}
       closing={false}
-      width={SHEET_WIDTH}
+      width={SHEET_OUTER_WIDTH}
       words={WORDS.sheet}
       header={<header>The header</header>}
       footer={<footer>The footer</footer>}
@@ -36,7 +36,7 @@ describe("Sheet", () => {
     const region = screen.getByRole("region", { name: "Loupe" });
     expect([...region.children].map((child) => child.textContent)).toEqual(["The header", "A cardAnother card", "The footer"]);
     expect(region.children[1]?.hasAttribute("data-sheet-middle")).toBe(true);
-    expect(region.style.width).toBe(`${SHEET_WIDTH}px`);
+    expect(region.style.width).toBe("360px");
   });
 
   it("hands the view its middle, which scrolls", () => {
