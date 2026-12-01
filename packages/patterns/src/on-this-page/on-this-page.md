@@ -26,7 +26,7 @@ The list's main card (DESIGN.md "On this page"): "On this page · most used firs
 ## ARIA and keys
 
 - The title is the list's level-2 heading (`data-view-heading`, which the Toolbar finds it by), focusable from script (`tabIndex={-1}`): focus lands on it as the list opens. Its name says the rows' order. Focus that lands on it by keyboard draws the ground's `:focus-visible` ring, as the Inspector's heading does; a click that opens the list draws none.
-- The list's other cards are headed at level 2 too, a flat outline. The notices, Held for review and the start's tiles sit above it, a Shift+Tab away.
+- The list's other cards are headed at level 2 too, the notices' included, a flat outline. The start's tiles are one Shift+Tab above it, and the notices and Held for review above them.
 - The rows are a list named "Components on this page". No keys of its own.
 
 ## Tests

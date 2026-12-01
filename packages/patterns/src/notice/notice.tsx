@@ -26,7 +26,10 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
   return (
     <Card data-notice={notice.kind} data-testid={`${notice.kind}-notice`}>
       <CardHead>
-        <DotTitle tone={notice.tone}>{notice.title}</DotTitle>
+        <DotTitle tone={notice.tone}>
+          {/* A level-2 heading, as every list card's title is: the list's outline is flat. */}
+          <h2>{notice.title}</h2>
+        </DotTitle>
         {notice.meta && <Meta>{notice.meta}</Meta>}
       </CardHead>
       <p data-notice-body="">{notice.body}</p>

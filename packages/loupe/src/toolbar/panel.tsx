@@ -60,7 +60,7 @@ import {
   StatusStrip,
 } from "@loupe/patterns";
 import { copyToClipboard } from "./clipboard.js";
-import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, VIEW_HEADING } from "./focus-return.js";
+import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
 import { PageMapView } from "./page-map.js";
 import type { SelectMode } from "./picker.js";
 import { type ToolbarStore, useToolbar, useToolbarStore } from "./toolbar-store.js";
@@ -354,7 +354,7 @@ function ComponentList({
  */
 function focusHeading(from: HTMLElement) {
   const root = from.getRootNode();
-  if (root instanceof ShadowRoot) root.querySelector<HTMLElement>(VIEW_HEADING)?.focus();
+  if (root instanceof ShadowRoot) focusViewHeading(root);
 }
 
 /**

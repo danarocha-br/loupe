@@ -13,6 +13,7 @@ import { devMount } from "../mount.js";
 import { debugOf, type LoupeDebug } from "../runtime/debug.js";
 import { disableOverrides, onRegistryChange } from "../runtime/registry.js";
 import { resetLoupe } from "../runtime/slot.js";
+import { VIEW_HEADING } from "./focus-return.js";
 import { LINGER, tagPlace } from "./highlight.js";
 import Toolbar from "./index.js";
 import { OPEN_KEY } from "./launcher-place.js";
@@ -141,7 +142,7 @@ const scopeButton = (scope: string) => shadow().querySelector<HTMLButtonElement>
 /** The panel, for Testing Library's role queries. */
 const screen = () => within(shadow() as unknown as HTMLElement);
 /** The view's heading, where focus goes: the list's On this page, or the Instance's name. The list's other cards are level-2 headings too. */
-const viewHeading = () => shadow().querySelector<HTMLElement>("[data-view-heading]") as HTMLElement;
+const viewHeading = () => shadow().querySelector<HTMLElement>(VIEW_HEADING) as HTMLElement;
 /** The list's heading, which says the rows' order. */
 const listHeading = () => screen().getByRole("heading", { level: 2, name: "On this page · most used first" });
 /** A header select tool: a radio in the "Select" group, checked for the mode. */
@@ -1417,22 +1418,21 @@ describe("the list: its order, its headings and focus", () => {
     act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
     await settle();
     expect(cards()).toEqual(["notice", "start", "on this page", "changes", "interaction", "flags"]);
-  });
-
-  it("heads the list with On this page, which says the rows' order, and every other card at the same level", async () => {
-    await mount();
-    act(() => {
-      loupe.set(ANA, "variant", "default");
-    });
-    await settle();
-    // A flat outline: no level-1 or level-3 heading, and On this page's is the view's.
+    // A flat outline: every card with a title heads it at level 2, the notice's too, and On this page's is the view's.
     expect(screen().queryAllByRole("heading", { level: 1 })).toEqual([]);
     expect(screen().queryAllByRole("heading", { level: 3 })).toEqual([]);
     expect(screen().getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      "Overrides are off",
       "On this page · most used first",
       "Changes",
+      "Appears on interaction",
       "Feature flags",
     ]);
+    expect(viewHeading()).toBe(listHeading());
+  });
+
+  it("heads the list with On this page, which says the rows' order, the start being its tiles alone", async () => {
+    await mount();
     expect(viewHeading()).toBe(listHeading());
     // The start is the tiles alone, its group still named.
     expect(within(shadow().querySelector("[data-start]") as HTMLElement).queryByRole("heading")).toBeNull();
