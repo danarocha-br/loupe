@@ -42,15 +42,17 @@ describe("Kbd's CSS", () => {
     expect(at).toBeLessThan(STYLESHEET.indexOf("@layer patterns"));
   });
 
-  it("names its attribute, and takes its type, colour and corners from the tokens", () => {
+  it("names its attribute, and takes its type, colour, height, padding and corners from the tokens", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]|(^|\s)kbd\s*\{/im);
-    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d/i);
-    expect(body).toContain("var(--font-mono-small)");
-    expect(body).toContain("var(--radius-checkbox)");
+    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|padding:[^;]*\d+px|height: *\d/i);
+    // One look for every key: h20, an h20's `sm` corners, `sm` padding, `ink` mono on the `kbd` ground.
+    for (const token of ["var(--font-mono-small)", "var(--height-sm)", "var(--radius-sm)", "var(--space-sm)", "var(--kbd)", "var(--ink)"]) {
+      expect(body).toContain(token);
+    }
   });
 
-  it("keeps its box under forced colours: a transparent outline they draw", () => {
+  it("keeps its box under forced colours: a transparent outline they draw, and no lift", () => {
     expect(body).toMatch(/outline: 1px solid transparent/);
-    expect(body).not.toMatch(/box-shadow/);
+    expect(body).not.toMatch(/box-shadow|--lift/);
   });
 });
