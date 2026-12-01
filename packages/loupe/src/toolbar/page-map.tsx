@@ -79,9 +79,9 @@ export function PageMapView({ debug, groups, lit, onPoint, onSelect }: Props) {
 /** A band of the middle, top to bottom, in the window's pixels. */
 type Band = { top: number; bottom: number };
 
-/** The band the map covers at `place`: as tall as it is, at the middle's top or its bottom. */
-function bandOf(place: "top" | "bottom", middle: DOMRect, height: number): Band {
-  return place === "top" ? { top: middle.top, bottom: middle.top + height } : { top: middle.bottom - height, bottom: middle.bottom };
+/** The band the map covers at `place`: from the middle's top or bottom edge, as far as it reaches (its inset and its height). */
+function bandOf(place: "top" | "bottom", middle: DOMRect, reach: number): Band {
+  return place === "top" ? { top: middle.top, bottom: middle.top + reach } : { top: middle.bottom - reach, bottom: middle.bottom };
 }
 
 /**
@@ -89,9 +89,9 @@ function bandOf(place: "top" | "bottom", middle: DOMRect, height: number): Band 
  * that leaves the part in sight, so it doesn't jump as the pointer moves down the rows; else at
  * the middle's top, or at its bottom when the part lies under the top.
  */
-export function placeFor(part: Band, current: MapPlace, middle: DOMRect, height: number): MapPlace {
+export function placeFor(part: Band, current: MapPlace, middle: DOMRect, reach: number): MapPlace {
   const covers = (place: "top" | "bottom") => {
-    const band = bandOf(place, middle, height);
+    const band = bandOf(place, middle, reach);
     return part.top < band.bottom && part.bottom > band.top;
   };
   if (current !== "hidden" && !covers(current)) return current;
@@ -127,7 +127,11 @@ export function useMapPlace(
       // Shown for a part of a row, placed where that part stays in sight; for the map itself, where it is.
       const show = (part: ListPresence["at"]) => {
         if (!(part instanceof Element) || !middle.current) return go(state.place === "hidden" ? "top" : state.place);
-        go(placeFor(part.getBoundingClientRect(), state.place, middle.current.getBoundingClientRect(), map.current?.getBoundingClientRect().height ?? 0));
+        const box = middle.current.getBoundingClientRect();
+        // How far into the middle the map reaches from its edge: its inset and its height, as it is drawn now.
+        const drawn = map.current?.getBoundingClientRect();
+        const reach = drawn ? (state.place === "bottom" ? box.bottom - drawn.top : drawn.bottom - box.top) : 0;
+        go(placeFor(part.getBoundingClientRect(), state.place, box, reach));
       };
       if (state.focus !== null) return show(state.focus);
       // The map takes the pointer only while it is shown: it stays where it is.

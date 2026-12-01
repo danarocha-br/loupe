@@ -119,22 +119,22 @@ function rect(top: number, height: number): DOMRect {
   return { top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
 }
 
-/** The middle runs from 100 to 700 on the window, and the map is 130px tall: its top band is 100–230, its bottom 570–700. */
+/** The middle runs from 100 to 700 on the window, and the map reaches 130px into it from either edge: its top band is 100–230, its bottom 570–700. */
 const MIDDLE = rect(100, 600);
-const MAP_HEIGHT = 130;
+const MAP_REACH = 130;
 
 describe("where the map draws over the middle", () => {
   it("draws at the top, or at the bottom when the row lies under the top", () => {
-    expect(placeFor(rect(400, 40), "hidden", MIDDLE, MAP_HEIGHT)).toBe("top");
-    expect(placeFor(rect(200, 40), "hidden", MIDDLE, MAP_HEIGHT)).toBe("bottom");
-    expect(placeFor(rect(80, 40), "hidden", MIDDLE, MAP_HEIGHT)).toBe("bottom");
+    expect(placeFor(rect(400, 40), "hidden", MIDDLE, MAP_REACH)).toBe("top");
+    expect(placeFor(rect(200, 40), "hidden", MIDDLE, MAP_REACH)).toBe("bottom");
+    expect(placeFor(rect(80, 40), "hidden", MIDDLE, MAP_REACH)).toBe("bottom");
   });
 
   it("stays where it is while the row stays in sight, so it doesn't jump as the pointer moves down the rows", () => {
-    expect(placeFor(rect(240, 40), "bottom", MIDDLE, MAP_HEIGHT)).toBe("bottom");
-    expect(placeFor(rect(600, 40), "bottom", MIDDLE, MAP_HEIGHT)).toBe("top");
-    expect(placeFor(rect(600, 40), "top", MIDDLE, MAP_HEIGHT)).toBe("top");
-    expect(placeFor(rect(150, 40), "top", MIDDLE, MAP_HEIGHT)).toBe("bottom");
+    expect(placeFor(rect(240, 40), "bottom", MIDDLE, MAP_REACH)).toBe("bottom");
+    expect(placeFor(rect(600, 40), "bottom", MIDDLE, MAP_REACH)).toBe("top");
+    expect(placeFor(rect(600, 40), "top", MIDDLE, MAP_REACH)).toBe("top");
+    expect(placeFor(rect(150, 40), "top", MIDDLE, MAP_REACH)).toBe("bottom");
   });
 });
 
