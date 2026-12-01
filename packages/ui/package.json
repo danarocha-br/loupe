@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./announcer": "./src/announcer/announcer.tsx",
     "./surface": "./src/surface/index.tsx",
+    "./fonts": "./src/surface/fonts/index.ts",
     "./tokens": "./src/tokens.ts",
     "./testing": "./src/surface/render.fixture.tsx",
     "./listen": "./src/announcer/announcer.fixture.ts",

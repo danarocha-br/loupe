@@ -6,11 +6,11 @@
 // Vitest loads this file too (`vitest.config.ts`), so a `.css?inline` import and React
 // Compiler behave the same in tests as in `dist`.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
-import { defineConfig, type PluginOption, type UserConfig } from "vite";
+import { defineConfig, type Plugin, type PluginOption, type UserConfig } from "vite";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const src = join(root, "src");
@@ -46,10 +46,26 @@ export function reactCompiler(): PluginOption {
 
 const isBare = (id: string) => !id.startsWith(".") && !id.startsWith("\0") && !isAbsolute(id);
 
+/** The licences the build ships beside what they license, by their path in `src` and in `dist`. */
+export const LICENCES = ["surface/fonts/OFL.txt"] as const;
+
+/**
+ * Ships each licence in `LICENCES` as it is: Geist Mono's, which SIL OFL 1.1 §2 has travel
+ * with every copy of the face. Here, not in the build's script, so the watch's output has it too.
+ */
+function licences(): Plugin {
+  return {
+    name: "loupe-ui:licences",
+    generateBundle() {
+      for (const file of LICENCES) this.emitFile({ type: "asset", fileName: file, source: readFileSync(join(src, file), "utf8") });
+    },
+  };
+}
+
 export function config(entry: Record<string, string>, outDir: string): UserConfig {
   return {
     root,
-    plugins: [reactCompiler()],
+    plugins: [reactCompiler(), licences()],
     oxc: { include: /\.[cm]?tsx?$/, jsx: { runtime: "automatic" } },
     build: {
       outDir,

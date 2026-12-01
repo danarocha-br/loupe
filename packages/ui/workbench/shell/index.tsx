@@ -12,6 +12,7 @@
 import { type ComponentType, StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Card } from "../../src/index.js";
+import { registerFonts } from "../../src/surface/fonts/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
@@ -275,6 +276,8 @@ export function Workbench(options: WorkbenchOptions) {
  * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
  */
 export function mountWorkbench(options: WorkbenchOptions): (next: Partial<WorkbenchOptions>) => void {
+  // The mono's face, as the Toolbar's panel registers it: every surface on the page draws in it.
+  registerFonts();
   const style = document.createElement("style");
   style.textContent = PAGE_CSS;
   document.head.append(style);

@@ -1,8 +1,9 @@
 // The ground every layer stands on: the stylesheet's `tokens` layer (ADR 0003, 0010). The
 // host's custom properties from the tokens, light by default and dark under
 // `data-loupe-theme="dark"`, and the elements' defaults, each rule with its reason. It lives
-// in a shadow root, so the app's CSS can't reach it and none of it reaches the app. System
-// faces only: a shadow root can't load a web font.
+// in a shadow root, so the app's CSS can't reach it and none of it reaches the app. It
+// declares no face: a shadow root can't, and the mono's is registered on the document
+// (`fonts/`).
 
 import { declare, hostDeclarations } from "../tokens.js";
 

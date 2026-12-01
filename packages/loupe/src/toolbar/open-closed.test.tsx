@@ -168,6 +168,43 @@ describe("the collapsed pill", () => {
     expect(panel()).toBeNull();
   });
 
+  it("registers the mono's face as the panel's module loads, once, and never with the pill alone", async () => {
+    // jsdom has no Font Loading API: the page gets one, which keeps the faces it is given.
+    const faces: { family: string; weight?: string }[] = [];
+    vi.stubGlobal(
+      "FontFace",
+      class {
+        weight: string | undefined;
+        loaded = Promise.resolve();
+        constructor(
+          readonly family: string,
+          _source: Uint8Array,
+          descriptors: FontFaceDescriptors,
+        ) {
+          this.weight = descriptors.weight;
+        }
+      },
+    );
+    Object.defineProperty(document, "fonts", { configurable: true, value: { add: (face: (typeof faces)[number]) => faces.push(face), [Symbol.iterator]: () => faces[Symbol.iterator]() } });
+    try {
+      await mount();
+      expect(pill()).not.toBeNull();
+      expect(faces).toEqual([]);
+      act(() => idle.forEach((run) => run()));
+      await until(loaded);
+      expect(faces.map(({ family, weight }) => ({ family, weight }))).toEqual([{ family: "__loupe-Geist Mono", weight: "400 600" }]);
+      // Opened, then the panel's module loaded afresh, as a Fast Refresh runs it: still the one face.
+      await click(pill() as HTMLButtonElement);
+      await until(() => heading() !== null);
+      vi.resetModules();
+      const fresh: typeof start = await import("./start.js");
+      await fresh.loadPanel();
+      expect(faces).toHaveLength(1);
+    } finally {
+      delete (document as { fonts?: unknown }).fonts;
+    }
+  });
+
   it("starts the trackers on the first change made through __loupe with the panel closed", async () => {
     await mount();
     const [row] = debugOf().list("Button");
