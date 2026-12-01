@@ -22,13 +22,13 @@ export type CheckboxProps = {
   className?: string;
 } & DataAttributes;
 
-const toSdk = (checked: CheckboxChecked): CheckedState => (checked === "mixed" ? "indeterminate" : checked);
+const toSdkChecked = (checked: CheckboxChecked): CheckedState => (checked === "mixed" ? "indeterminate" : checked);
 
 export function Checkbox({ checked, onCheckedChange, children, disabled, className, ...data }: CheckboxProps) {
   return (
     <label {...data} data-checkbox="" data-disabled={disabled ? "" : undefined} className={className}>
       <SdkCheckbox
-        checked={toSdk(checked)}
+        checked={toSdkChecked(checked)}
         // A press never asks for mixed: only the caller sets it.
         onCheckedChange={(next) => typeof next === "boolean" && onCheckedChange(next)}
         disabled={disabled}
