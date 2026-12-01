@@ -3,42 +3,52 @@
  * the switch and its thumb, and the switch's own parts, `[data-switch]` and
  * `[data-switch-thumb]`. Values from the tokens. In the stylesheet's `primitives` layer.
  *
- * A pill on a taupe edge; the thumb is the filled half it sits in, a round hole through
- * it: taupe on the left off, teal on the right on. Each at 3:1 on the card.
+ * A 36 × 22 `full` track: `stroke` off, `chosen` on, each at 3:1 on the card. The thumb is
+ * a round 18, `2xs` in from the track's edge, with the `thumb` lift: `thumb` off, `on-chosen`
+ * on. It slides from one end to the other.
  */
 
 [data-switch] {
+  --switch-width: 36px;
   --switch-height: 22px;
-  position: relative; flex: none; display: block; width: 42px; height: var(--switch-height); padding: 0; overflow: hidden;
-  border: 0; border-radius: var(--radius-pill); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--switch-off);
+  --switch-thumb: 18px;
+  --switch-inset: var(--space-2xs);
+  position: relative; flex: none; display: block; width: var(--switch-width); height: var(--switch-height); padding: 0;
+  border: 0; border-radius: var(--radius-full); background: var(--stroke);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-fold) var(--ease-out);
 }
+[data-switch][data-checked] { background: var(--chosen); }
 [data-switch][data-disabled] { cursor: default; opacity: 0.45; }
 
-/* The half it's on, with its outer corners round; it slides across with them, its colour following. */
+/* The track is 22 tall and its target 24: a pseudo-element a pixel taller above and below. */
+[data-switch]::before { content: ""; position: absolute; inset: -1px 0; }
+
 [data-switch-thumb] {
-  position: absolute; inset: 0 auto 0 0; width: 50%;
-  border-radius: calc(var(--switch-height) / 2) 0 0 calc(var(--switch-height) / 2); background: var(--switch-off);
+  position: absolute; top: var(--switch-inset); left: var(--switch-inset); width: var(--switch-thumb); height: var(--switch-thumb);
+  border-radius: var(--radius-full); background: var(--thumb); box-shadow: var(--lift-thumb);
   transition:
     transform var(--duration-toast) var(--ease-thumb),
-    border-radius var(--duration-toast) var(--ease-thumb),
     background-color var(--duration-fold) var(--ease-out);
 }
-[data-switch-thumb]::after { content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; border-radius: 50%; background: var(--card); }
 [data-switch-thumb][data-checked] {
-  transform: translateX(calc(100% + 6px));
-  border-radius: 0 calc(var(--switch-height) / 2) calc(var(--switch-height) / 2) 0; background: var(--switch-on);
+  transform: translateX(calc(var(--switch-width) - var(--switch-thumb) - 2 * var(--switch-inset)));
+  background: var(--on-chosen);
 }
 
 /* Under reduced motion the thumb still moves to its place, without travelling there. */
 @media (prefers-reduced-motion: reduce) {
-  [data-switch-thumb] { transition: none; }
+  [data-switch], [data-switch-thumb] { transition: none; }
 }
 
-/* Forced colours drop backgrounds and box-shadows: the edge, the thumb and its hole in system colours, on in Highlight. */
+/*
+ * Forced colours drop backgrounds and box-shadows, and colour alone must not say on from off:
+ * off is a `Canvas` track edged in `ButtonText` with a `ButtonText` thumb at the start;
+ * on is a `Highlight` track with a `HighlightText` thumb at the end.
+ */
 @media (forced-colors: active) {
-  [data-switch] { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1.5px ButtonText; }
-  [data-switch-thumb] { forced-color-adjust: none; background: ButtonText; }
-  [data-switch-thumb]::after { forced-color-adjust: none; background: Canvas; }
-  [data-switch-thumb][data-checked] { background: Highlight; }
+  [data-switch] { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 2px ButtonText; }
+  [data-switch][data-checked] { background: Highlight; box-shadow: inset 0 0 0 2px Highlight; }
+  [data-switch-thumb] { forced-color-adjust: none; background: ButtonText; box-shadow: none; }
+  [data-switch-thumb][data-checked] { background: HighlightText; }
 }
