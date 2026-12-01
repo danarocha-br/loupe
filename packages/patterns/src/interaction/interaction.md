@@ -16,6 +16,7 @@ The components seen on this page that have no Instance mounted now, such as a me
 | Attribute | Draws |
 | --- | --- |
 | `data-interaction` | A `list` Card. |
+| `data-interaction-swatch` | A Swatch `dashed` in the Row's glyph column, before the name, in `faint`: a component seen but not mounted has no hue. |
 | `data-interaction-list` | Its rows, each a Row `item` (ui/row/): a hairline above, 8px by 14px, the name and the line under it 2px apart. |
 | `data-interaction-seen` | The line under the name, 12px muted (`--font-small`). |
 

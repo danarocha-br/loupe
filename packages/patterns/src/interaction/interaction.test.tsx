@@ -22,6 +22,16 @@ describe("AppearsOnInteraction", () => {
     );
   });
 
+  it("marks each with a dashed square, hidden from assistive technology", () => {
+    const screen = renderInSurface(<AppearsOnInteraction components={INTERACTION} words={WORDS.list} />);
+    const swatches = [...screen.shadow.querySelectorAll("[data-interaction-swatch]")];
+    expect(swatches).toHaveLength(INTERACTION.length);
+    for (const swatch of swatches) {
+      expect(swatch.getAttribute("data-swatch")).toBe("dashed");
+      expect(swatch.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
   it("draws nothing while nothing is seen", () => {
     const screen = renderInSurface(<AppearsOnInteraction components={[]} words={WORDS.list} />);
     expect(screen.queryByRole("heading")).toBeNull();

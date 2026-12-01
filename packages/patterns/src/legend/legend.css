@@ -10,11 +10,13 @@
 }
 [data-legend] > span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
-/* Each mark as the chips draw it: a 10px swatch of what shows now, a ring for the app's value, a 4px dot for the default. */
-[data-legend-mark] { flex: none; width: 10px; height: 10px; border-radius: var(--radius-swatch); }
-[data-legend-mark="shown"] { background: var(--shown); }
-[data-legend-mark="app"] { box-shadow: inset 0 0 0 1px var(--stroke); }
-[data-legend-mark="default"] { width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-edge); background: var(--faint); }
+/*
+ * Each mark as Swatch draws it, in the colour it stands for: a filled square in `chosen` for what shows now, a dashed one in
+ * `changed` for the app's value, and a 4px dot in `faint` for the default. The squares keep their shapes under forced colours.
+ */
+[data-legend-mark="shown"] { color: var(--chosen); }
+[data-legend-mark="app"] { color: var(--changed); }
+[data-legend-mark="default"] { flex: none; width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-edge); background: var(--faint); }
 
-/* Forced colours drop the fill and the ring: each mark is drawn in the text's colour. */
-@media (forced-colors: active) { [data-legend-mark] { forced-color-adjust: none; background: CanvasText; } }
+/* Forced colours drop the dot's fill: it is drawn in the text's colour. */
+@media (forced-colors: active) { [data-legend-mark="default"] { forced-color-adjust: none; background: CanvasText; } }

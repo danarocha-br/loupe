@@ -18,6 +18,8 @@ describe("Legend", () => {
     const legend = screen.shadow.querySelector("[data-legend]") as HTMLElement;
     expect(legend.textContent).toBe("Shows now" + "App’s value" + "Default");
     expect([...legend.querySelectorAll("[data-legend-mark]")].map((mark) => mark.getAttribute("data-legend-mark"))).toEqual(["shown", "app", "default"]);
+    expect(legend.querySelector('[data-legend-mark="shown"]')?.getAttribute("data-swatch")).toBe("fill");
+    expect(legend.querySelector('[data-legend-mark="app"]')?.getAttribute("data-swatch")).toBe("dashed");
     cleanup();
     const without = renderInSurface(<Legend words={WORDS.inspector} app={false} />);
     expect(without.shadow.querySelector("[data-legend]")?.textContent).toBe("Shows now" + "Default");
@@ -34,7 +36,9 @@ describe("Legend", () => {
 describe("Legend's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--radius-swatch)");
+    expect(CSS).toContain("var(--chosen)");
+    expect(CSS).toContain("var(--changed)");
+    expect(CSS).not.toContain("var(--shown)");
     expect(CSS).toMatch(/@media \(forced-colors: active\)/);
   });
 });

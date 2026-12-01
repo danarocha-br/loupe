@@ -5,7 +5,7 @@
 // It draws `panelView()`'s component names and `ListWords`, and builds none. See interaction.md.
 
 import type { ListWords } from "../view.js";
-import { Card, CardHead, Row } from "@loupe/ui";
+import { Card, CardHead, Row, Swatch } from "@loupe/ui";
 import { Meta } from "../marks/marks.js";
 
 export type AppearsOnInteractionProps = {
@@ -23,7 +23,7 @@ export function AppearsOnInteraction({ components, words }: AppearsOnInteraction
       </CardHead>
       <ul data-interaction-list="" aria-label={words.interaction.title}>
         {components.map((component) => (
-          <Row key={component} as="li" look="item">
+          <Row key={component} as="li" look="item" glyph={<Swatch look="dashed" data-interaction-swatch="" />}>
             {component}
             <span data-interaction-seen="">{words.interaction.seen}</span>
           </Row>

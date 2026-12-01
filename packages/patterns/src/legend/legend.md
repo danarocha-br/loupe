@@ -1,6 +1,6 @@
 # Legend
 
-What a chip's marks mean, said once, on a row of its own under the Inspector's option rows (DESIGN.md "Property rows"): the salmon swatch of what shows now, the ring of the app's value once an Override replaces it, and the dot of the design system's default.
+What a chip's marks mean, said once, on a row of its own under the Inspector's option rows (DESIGN.md "Property rows"): the filled square of what shows now, the dashed one of the app's value once an Override replaces it, and the dot of the design system's default.
 
 ```tsx
 {legend && <Legend words={inspectorWords} app={someChipRingsTheAppsValue} />}
@@ -16,11 +16,11 @@ What a chip's marks mean, said once, on a row of its own under the Inspector's o
 | Attribute | Draws |
 | --- | --- |
 | `data-legend` | A row 34px at least, its words 42px in (under the rows' names), 11px faint, wrapping 2px by 8px. |
-| `data-legend-mark="shown"` | A 10px swatch in `shown`, 3px corners. |
-| `data-legend-mark="app"` | A 10px swatch ringed in `stroke`. |
+| `data-legend-mark="shown"` | A Swatch `fill`, in `chosen`. |
+| `data-legend-mark="app"` | A Swatch `dashed`, in `changed`. |
 | `data-legend-mark="default"` | A 4px dot in `faint`, 2px corners. |
 
-Under forced colours each mark is drawn in `CanvasText`.
+Under forced colours each square keeps its own shape (the Swatch's: filled, dashed border), and the dot is drawn in `CanvasText`.
 
 ## ARIA and keys
 
