@@ -8,15 +8,15 @@
 // go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, Tag } from "@loupe/ui";
-import { Breakable, hovering, TagChip } from "../marks/marks.js";
+import { ArrowsInIcon, ArrowsOutIcon, Button, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
+import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
 export const METER_MAX = 12;
 
 export type ScopeSectionProps = {
   members: MembersView;
-  /** The Instance in hand: its row reads at 500 with a "picked" tag. */
+  /** The Instance in hand: its row reads at 500, followed by "picked". */
   selected: string;
   words: InspectorWords;
   /** The app's language, for the names it wrote. */
@@ -63,7 +63,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
             {member.name ?? member.label}
           </span>
           {member.tag && <TagChip tag={member.tag} />}
-          {picked && <Tag look="picked">{words.picked}</Tag>}
+          {picked && <Meta mono>{words.picked}</Meta>}
         </label>
       </li>
     );

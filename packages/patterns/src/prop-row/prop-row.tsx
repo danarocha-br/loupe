@@ -34,7 +34,7 @@ import {
   TypeIcon,
   useAnnounceChange,
 } from "@loupe/ui";
-import { Breakable, ChangeKey, HeldKey } from "../marks/marks.js";
+import { Breakable, ChangeKey, HeldKey, Meta } from "../marks/marks.js";
 
 /** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
 const GLYPHS: Record<PropGlyph, ReactNode> = {
@@ -143,8 +143,8 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       <div data-prop-head="">
         <RowLine>
           {item.key !== null ? <ChangeKey n={item.key} words={words} /> : item.dot === "on" ? <HeldKey words={words} /> : null}
-          {/* The prop's name as written in code, its label in the tooltip; the name wraps between its words. */}
-          <RowName title={item.label}>
+          {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name wraps between its words. */}
+          <RowName title={item.title}>
             <Breakable text={item.name} />
           </RowName>
           {/* Label text left empty sits beside the name at This instance, and after the counts at a scope. */}
@@ -157,11 +157,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
           )}
           {item.counts !== null && (!toggle || mixed) && <RowValue data-testid="counts">{item.counts}</RowValue>}
           {item.empty && item.counts !== null && <EmptyTag words={words} />}
-          {item.reason && (
-            <Tag look="reason" title={item.reasonTitle ?? undefined}>
-              {item.reason}
-            </Tag>
-          )}
+          {item.reason && <Meta mono>{item.reason}</Meta>}
           {/* The switch shows true or false itself; no word repeats it. */}
           {((reset && !reset.inNotice) || toggle) && (
             <RowAction>

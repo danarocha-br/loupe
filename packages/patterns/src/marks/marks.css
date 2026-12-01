@@ -28,6 +28,9 @@
 /* What counts a card's title: 11px, faint, tabular figures, on one line. */
 [data-meta] { font: var(--font-meta); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* A word that says why or which (a prop's reason, "picked"): 11px mono, faint. */
+[data-meta="mono"] { font: var(--font-mono-small); }
+
 /*
  * A component's hue, one of the map's seven by its place in the list (`GroupItem.hue`): set
  * as `--hue` on its row, whose bar, edge and dots take it, and on its blocks on the map.

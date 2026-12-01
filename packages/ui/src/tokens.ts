@@ -66,8 +66,6 @@ const LIGHT_COLOR = {
   "on-shown": "#0A0A0A",
   "shown-edge": "#FFA8A2",
   accent: "#FE4437",
-  "accent-text": "#B3261B",
-  "accent-wash": "rgba(254, 68, 55, 0.1)",
   link: "#014886",
   "link-wash": "rgba(1, 72, 134, 0.06)",
   "link-edge": "rgba(1, 72, 134, 0.16)",
@@ -86,7 +84,6 @@ const LIGHT_COLOR = {
   "warn-dot": "#C98A12",
   select: blue[57],
   kbd: stone[94],
-  "focus-glow": "rgba(254, 68, 55, 0.18)",
   "tools-wash": "#EFEFEC",
   "map-dot": "rgba(27, 34, 32, 0.16)",
   "on-check": "#FFFFFF",
@@ -181,8 +178,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "on-shown": "#FFE6DD",
     "shown-edge": "#8C3F31",
     accent: "#FF6A5C",
-    "accent-text": "#FF9A8F",
-    "accent-wash": "rgba(255, 106, 92, 0.14)",
     link: "#8DC2F5",
     "link-wash": "rgba(141, 194, 245, 0.08)",
     "link-edge": "rgba(141, 194, 245, 0.24)",
@@ -201,7 +196,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "warn-dot": "#D9963B",
     select: blue[78],
     kbd: grey[32],
-    "focus-glow": "rgba(255, 106, 92, 0.3)",
     "tools-wash": "#242928",
     "map-dot": "rgba(255, 255, 255, 0.14)",
     "on-check": "#0E1110",
@@ -286,7 +280,6 @@ export const RETIRING = {
   shown: "chosen",
   "on-shown": "on-chosen",
   accent: ["focus", "select"],
-  "accent-text": "faint",
   link: "select-text",
   "link-wash": "select-wash",
   "link-edge": "select-edge",
@@ -302,7 +295,6 @@ export const RETIRING = {
   "warn-wash": "changed-wash",
   "warn-muted": "muted",
   "warn-edge": "error",
-  "focus-glow": "focus-wash",
   "map-dot": "grid",
   "on-check": "on-chosen",
   toast: "inverse",
@@ -311,7 +303,6 @@ export const RETIRING = {
   "copied-badge": "ok",
   "popover-edge": "edge",
   "shown-edge": null,
-  "accent-wash": null,
   "revision-line": null,
   "revision-text": null,
   "tools-wash": null,
@@ -448,9 +439,7 @@ export const TYPE = {
   count: { family: "mono", weight: 600, size: 13, lineHeight: 18, tabular: true },
   /** A key on the keyboard: Esc, Alt. */
   key: { family: "mono", weight: 500, size: 11, lineHeight: 14 },
-  /** A tag that quotes why, in mono: "set by the library". */
-  tagMono: { family: "mono", weight: 400, size: 10, lineHeight: 16, tracking: "0.02em" },
-  /** The status chip, the held chip, the "picked" tag: 10px mono at 500, not recased. */
+  /** The status chip and the held chip: 10px mono at 500, not recased. */
   chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
   /** The page after the wordmark, the "app" tag on a chip. */
   annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
