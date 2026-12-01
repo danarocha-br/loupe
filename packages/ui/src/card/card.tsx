@@ -7,7 +7,7 @@ import type { ReactNode, Ref } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `plain`: padded, its parts 10px apart. `list`: no side padding, so the rows in it run
+ * `plain`: padded, its parts 6px apart. `list`: no side padding, so the rows in it run
  * edge to edge; its head keeps the text's 14px. `divided`: no padding at all, each part
  * after the first on a 1px hairline.
  */

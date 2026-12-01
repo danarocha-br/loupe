@@ -15,8 +15,8 @@ The surface the sheet's content stands on: the start card, the notices, the chan
 ## Interface
 
 - `look`, `plain` by default:
-  - `plain`: padded 12px on top, 14px at the sides and foot, its parts 10px apart.
-  - `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 12px on top, 6px at its foot, its parts 4px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
+  - `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart.
+  - `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 14px on top, 12px at its foot, its parts 6px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
   - `divided`: no padding, its parts flush and each after the first on a 1px `rule` hairline. Each part pads itself (a Row's `inset` look, the identity).
 - `ref`: the card's element, for a view that moves focus within it (Feature flags finds the next control once one is disabled).
 - `className` and any `data-*` attribute (a view's `data-testid`).
