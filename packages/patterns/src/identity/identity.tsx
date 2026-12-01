@@ -50,7 +50,7 @@ export function Identity({ identity, words, onBack, nameLang, heading, actions, 
         {status && <StatusChip status={status} check />}
         <Keys keys={keys} words={words} />
       </div>
-      <h2 data-identity-name="" tabIndex={-1} ref={heading} title={nameTitle} dir="auto" lang={identity.ownName ? nameLang : undefined}>
+      <h2 data-identity-name="" data-view-heading="" tabIndex={-1} ref={heading} title={nameTitle} dir="auto" lang={identity.ownName ? nameLang : undefined}>
         {name}
       </h2>
       {where && (

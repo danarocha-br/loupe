@@ -53,7 +53,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
   return (
     <Card data-flags="" ref={ref}>
       <CardHead>
-        <h3>{flags.title}</h3>
+        <h2>{flags.title}</h2>
         {flags.meta && <Meta>{flags.meta}</Meta>}
       </CardHead>
       {flags.loading && <div data-flags-muted="">{flags.loading}</div>}

@@ -38,7 +38,7 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
 | `data-identity-tags`, `data-identity-held`, `data-identity-warn`, `data-identity-actions`, `data-identity-note` | The exceptions, each 10px under what is above. |
 | `data-identity-inside` | Inside, edge to edge in the nest wash: a 42px label column, each Instance a step in with an elbow, the parent in `tree-ink`, the Instance itself in ink at 500. |
 
-The headline is the view's one level-2 heading, `tabindex="-1"` so focus can land on it; `dir="auto"` and the app's `lang` for a name the app wrote. Back is named "All components", its key (Esc) in its tooltip. The deltas are images named "Change n". Inside's Instances are buttons in an ordered list.
+The headline is the view's level-2 heading (`data-view-heading`, which the Toolbar finds it by), `tabindex="-1"` so focus can land on it; `dir="auto"` and the app's `lang` for a name the app wrote. Back is named "All components", its key (Esc) in its tooltip. The deltas are images named "Change n". Inside's Instances are buttons in an ordered list.
 
 ## Keys
 

@@ -29,6 +29,7 @@ An Instance's note is not a card (One Card Deep): a row of the Inspector's card,
 ## ARIA and keys
 
 - A notice's card carries no role and no `aria-live`: the cards come and go with the view, so the panel says what they say through its live regions (`view.said`), a missing or other-format layer as an alert.
+- A notice's title is a level-2 heading, as every list card's is (the outline is flat), drawn in the dot's title's type rather than the ground's heading.
 - `data-testid` is `<kind>-notice`, for the views' tests.
 - The note's row is `role="note"`; its glyph is hidden; its title is a level-3 heading.
 - The only control is the command's Copy.

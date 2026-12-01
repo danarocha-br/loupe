@@ -4,7 +4,7 @@ import { type SelectMode, StartCard } from "../../src/index.js";
 import { WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** StartCard: the guided start, its mode checked; pressed again, armed. */
+/** StartCard: the list's start, the two tiles alone, its mode checked; pressed again, armed. */
 export function StartCardStates() {
   const { say, Said } = useSaid();
   const [mode, setMode] = useState<SelectMode>("one");

@@ -243,11 +243,14 @@ export type CommandWords = {
  * page"): decided by `panelView()`, so a pattern builds none.
  */
 export type ListWords = {
-  /** The guided start: its question, the line under it, and the name of its two tiles' group. */
-  start: { title: string; body: string; tools: string };
+  /** The start: the name of its two tiles' group. */
+  start: { tools: string };
   /** Each select tool: its name, what it does in a few words, and its tooltip. */
   tools: Record<SelectMode, { label: string; hint: string; title: string }>;
-  /** "On this page": its title, its rows' list, the page map's toolbar, and what an inspect-only row's name says after the component's. */
+  /**
+   * "On this page": its title, the list's heading, which says the rows' order too ("On this page · most used first"); its
+   * rows' list; the page map's toolbar; and what an inspect-only row's name says after the component's.
+   */
   onPage: { title: string; rows: string; map: string; inspectOnly: string };
   /** "Held for review": its title, the button that drops a held record, and that button's name, what it drops after "Discard". */
   held: { title: string; discard: string; discardName(label: string): string };

@@ -208,8 +208,10 @@ describe("focus under forced colours", () => {
   it("hides no focus outright: a rule for focus that drops the ring keeps an outline forced colours draw", () => {
     const hidden = all.filter((rule) => /:focus(-visible)?$/.test(rule.selector) && /outline: none/.test(rule.body));
     expect(hidden.map((rule) => rule.selector)).toEqual([]);
-    // The list's heading draws the ground's ring, as every heading focus lands on does.
-    expect(all.filter((rule) => /h2:focus/.test(rule.selector))).toEqual([]);
+    // The view's heading, On this page's in the list, draws the ground's ring, as every heading focus lands on does:
+    // forced colours draw its outline.
+    expect(all.filter((rule) => /(h2|\[data-view-heading\]|\[data-on-this-page\][^,]*):focus/.test(rule.selector))).toEqual([]);
+    expect(all.find((rule) => rule.selector === ":focus-visible")?.body).toMatch(/outline: 2px solid/);
   });
 });
 

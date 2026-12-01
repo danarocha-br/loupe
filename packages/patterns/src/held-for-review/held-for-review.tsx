@@ -26,7 +26,7 @@ export function HeldForReview({ items, meta, words, onDiscard }: HeldForReviewPr
     <Card look="list" data-held-for-review="">
       <CardHead>
         <DotTitle tone="ring">
-          <h3>{words.held.title}</h3>
+          <h2>{words.held.title}</h2>
         </DotTitle>
         <Meta>{meta}</Meta>
       </CardHead>

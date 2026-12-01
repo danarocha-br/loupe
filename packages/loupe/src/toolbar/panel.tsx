@@ -60,7 +60,7 @@ import {
   StatusStrip,
 } from "@loupe/patterns";
 import { copyToClipboard } from "./clipboard.js";
-import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf } from "./focus-return.js";
+import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
 import { PageMapView } from "./page-map.js";
 import type { SelectMode } from "./picker.js";
 import { type ToolbarStore, useToolbar, useToolbarStore } from "./toolbar-store.js";
@@ -314,12 +314,12 @@ function ComponentList({
   // One component pointed at, on the map or on its row, lights both. It goes with the list,
   // as the list's own state did: back from an Instance, nothing is lit.
   useEffect(() => () => store.clearLight(), [store]);
+  // Notices first, then what is held for review, the start's tiles, and the list's heading, On
+  // this page, where focus lands; then the changes, what appears on interaction, and the flags.
   return (
     <>
-      <StartCard words={LIST_WORDS} mode={mode} armed={picking} onTool={onTool} headingRef={heading} />
       {notices}
       {body.notGenerated && <Notice notice={body.notGenerated} words={COMMAND_WORDS} onCopy={copyToClipboard} />}
-      <ChangeList changes={body.changes} words={LIST_WORDS} onSelect={(id) => store.select(id)} onHover={store.hover} />
       <HeldForReview
         items={body.suspended}
         meta={body.suspendedMeta}
@@ -330,11 +330,18 @@ function ComponentList({
           heading.current?.focus();
         }}
       />
-      <OnThisPage words={LIST_WORDS} summary={body.summary} map={<LitPageMap debug={debug} groups={body.groups} store={store} />}>
+      <StartCard words={LIST_WORDS} mode={mode} armed={picking} onTool={onTool} />
+      <OnThisPage
+        words={LIST_WORDS}
+        summary={body.summary}
+        headingRef={heading}
+        map={<LitPageMap debug={debug} groups={body.groups} store={store} />}
+      >
         {body.groups.map((group) => (
           <LitGroupRow key={group.component} group={group} store={store} />
         ))}
       </OnThisPage>
+      <ChangeList changes={body.changes} words={LIST_WORDS} onSelect={(id) => store.select(id)} onHover={store.hover} />
       <AppearsOnInteraction components={body.interaction} words={LIST_WORDS} />
       <FlagsCard />
     </>
@@ -347,7 +354,7 @@ function ComponentList({
  */
 function focusHeading(from: HTMLElement) {
   const root = from.getRootNode();
-  if (root instanceof ShadowRoot) root.querySelector<HTMLElement>("h2")?.focus();
+  if (root instanceof ShadowRoot) focusViewHeading(root);
 }
 
 /**

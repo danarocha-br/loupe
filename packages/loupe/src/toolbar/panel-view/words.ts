@@ -100,8 +100,6 @@ export const unmountedTag = (suspended: boolean): Tag => (suspended ? TAGS.suspe
 
 /** Sentences the panel shows whatever is on the page. */
 export const TEXT = {
-  startTitle: "What do you want to change?",
-  startBody: "Pick it right on the page, or start from what this page uses most.",
   seenNotMounted: "Seen on this page, not mounted now. Select its menu or dialog and press Hold open to inspect it.",
   notOnPage: "Not on the page now",
   showsWhenMounted: "It shows here again when it mounts. To keep a menu or dialog open, select it and press Hold open.",
@@ -142,7 +140,7 @@ export const INSPECTOR_WORDS: InspectorWords = {
 
 /** The list's patterns' words (the patterns' contract, `ListWords`). */
 export const LIST_WORDS: ListWords = {
-  start: { title: TEXT.startTitle, body: TEXT.startBody, tools: "Start selecting" },
+  start: { tools: "Start selecting" },
   tools: {
     one: {
       label: "Select one",
@@ -155,7 +153,7 @@ export const LIST_WORDS: ListWords = {
       title: "Select multiple: click an Instance on the page to change every one from the same call site (Esc cancels)",
     },
   },
-  onPage: { title: "On this page", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
+  onPage: { title: "On this page · most used first", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
   held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
   interaction: { title: "Appears on interaction", meta: "Not on screen yet", seen: TEXT.seenNotMounted },
   changes: { title: "Changes", meta: "numbered as in the Proposal" },
@@ -275,8 +273,9 @@ export function pageName(route: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function listSummary(components: number, instances: number): string {
-  return `${plural(components, "component")} · ${plural(instances, "Instance")}`;
+/** On this page's count: its components alone, since each row counts its own Instances. */
+export function listSummary(components: number): string {
+  return plural(components, "component");
 }
 
 export const timesText = (count: number) => `×${count}`;

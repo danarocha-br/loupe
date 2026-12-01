@@ -124,7 +124,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
     notGenerated: notGeneratedNotice(notGenerated, page.command),
     suspended,
     suspendedMeta: suspendedMeta(suspended.length),
-    summary: listSummary(page.groups.length, page.instanceCount),
+    summary: listSummary(page.groups.length),
     changes: changeItems(keys, page, reads),
     groups,
     interaction: page.interaction,

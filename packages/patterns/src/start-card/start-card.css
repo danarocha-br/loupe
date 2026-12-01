@@ -1,18 +1,13 @@
 /*
- * StartCard (ADR 0003): the guided start, written against `[data-start]` and its parts
+ * StartCard (ADR 0003): the list's start, written against `[data-start]` and its parts
  * (`[data-start-tools]`, `[data-start-tool]`, `[data-tool-preview]`, `[data-preview-chip]`,
  * `[data-preview-pointer]`, `[data-tool-name]`, `[data-tool-hint]`), with ChipGroup's
  * `[data-checked]` for the mode and `[data-armed]` while a tool waits for a click. Values
  * from the tokens. In the stylesheet's `patterns` layer.
  */
 
-/* A plain card, its text 16px from its top, its parts set apart by their own margins. */
-[data-card][data-start] { gap: 0; padding-top: var(--space-3xl); }
-[data-start] h2 { font: var(--font-hero); color: var(--ink); text-wrap: balance; }
-[data-start] > p { margin-top: var(--space-sm); font: var(--font-small); color: var(--muted); }
-
-/* The two select tools as tiles, side by side, 8px apart, 14px under the line. */
-[data-start-tools] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-top: var(--space-2xl); }
+/* A plain card holding the two select tools as tiles, side by side, 8px apart. */
+[data-start-tools] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
 [data-start-tool] {
   display: flex; flex-direction: column; align-items: stretch; padding: var(--space-xs) var(--space-xs) var(--space-xl);
   border-radius: var(--radius-tile); background: var(--card); color: var(--ink); text-align: left;

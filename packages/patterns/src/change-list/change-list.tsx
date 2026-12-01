@@ -24,7 +24,7 @@ export function ChangeList({ changes, words, onSelect, onHover }: ChangeListProp
   return (
     <Card look="list" data-change-list="">
       <CardHead>
-        <h3>{words.changes.title}</h3>
+        <h2>{words.changes.title}</h2>
         <Meta>{words.changes.meta}</Meta>
       </CardHead>
       <ol data-change-items="" aria-label={words.changes.title}>

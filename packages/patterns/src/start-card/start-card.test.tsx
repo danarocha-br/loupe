@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// StartCard, by role, inside a real shadow root (ADR 0003): the view's level-2 heading, and
-// the two select tools as a radio group of tiles, the mode checked, armed a state only the
+// StartCard, by role, inside a real shadow root (ADR 0003): no heading, the list's being On
+// this page's, and the two select tools as a radio group of tiles, the mode checked, armed a state only the
 // look carries; Space or Enter chooses (ChipGroup), and the checked tile pressed again
 // chooses again, so a view can stop picking.
 
 import { userEvent } from "@testing-library/user-event";
-import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SelectMode } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
@@ -18,20 +17,16 @@ afterEach(cleanup);
 
 function draw(mode: SelectMode = "one", armed = false) {
   const onTool = vi.fn();
-  const heading = createRef<HTMLHeadingElement>();
-  const screen = renderInSurface(<StartCard words={WORDS.list} mode={mode} armed={armed} onTool={onTool} headingRef={heading} />);
+  const screen = renderInSurface(<StartCard words={WORDS.list} mode={mode} armed={armed} onTool={onTool} />);
   const tile = (name: string) => screen.getByRole("radio", { name: new RegExp(`^${name}`) });
-  return { screen, onTool, heading, tile };
+  return { screen, onTool, tile };
 }
 
 describe("StartCard", () => {
-  it("asks what to change in the view's one level-2 heading, which takes focus", () => {
-    const { screen, heading } = draw();
-    const h2 = screen.getByRole("heading", { level: 2 });
-    expect(h2.textContent).toBe("What do you want to change?");
-    expect(heading.current).toBe(h2);
-    expect(h2.tabIndex).toBe(-1);
-    expect(screen.getByText(WORDS.list.start.body)).toBeTruthy();
+  it("is the two tiles alone: no heading and no line, the list's heading being On this page's", () => {
+    const { screen } = draw();
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.shadow.querySelector("[data-start] p")).toBeNull();
   });
 
   it("draws the select tools as a named radio group of tiles, each saying what it does", () => {
@@ -76,8 +71,5 @@ describe("StartCard", () => {
 describe("StartCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    // Focus that lands on the heading by keyboard draws the ground's ring, as the Inspector's
-    // heading does: Alt+Shift+L, Show and Back land here, and a heading with no ring looks as if nothing happened.
-    expect(CSS).not.toMatch(/h2:focus/);
   });
 });

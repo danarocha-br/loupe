@@ -1,13 +1,12 @@
-// StartCard (ADR 0003, DESIGN.md "Start"): the list's first card, with nothing selected.
-// "What do you want to change?" in the hero style, a line under it, and the two select
-// tools again as tiles side by side, each showing what its tool does: three small controls
-// and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed.
+// StartCard (ADR 0003, DESIGN.md "Start"): the list's start, with nothing selected: the two
+// select tools again as tiles side by side, each showing what its tool does: three small
+// controls and a pointer, the middle one ringed in coral, and for Select multiple the other
+// two dashed. It has no heading: the list's is On this page's, under it.
 //
 // The tiles are the header's radio group again (ChipGroup): the mode is the checked tile,
 // and armed, a state of the page, only rings it. It draws `ListWords` and builds none:
 // choosing goes out through `onTool`. See start-card.md.
 
-import type { Ref } from "react";
 import type { ListWords, SelectMode } from "../view.js";
 import { Card, Chip, ChipGroup, PointerIcon } from "@loupe/ui";
 
@@ -22,8 +21,6 @@ export type StartCardProps = {
   armed: boolean;
   /** A tile chosen, or the checked one pressed again. */
   onTool(mode: SelectMode): void;
-  /** The view's heading, where focus goes as the list opens. */
-  headingRef?: Ref<HTMLHeadingElement>;
 };
 
 /** What each select tool does, drawn small: three controls, one ringed or every one from a call site. */
@@ -41,14 +38,9 @@ export function ToolPreview({ mode }: { mode: SelectMode }) {
   );
 }
 
-export function StartCard({ words, mode, armed, onTool, headingRef }: StartCardProps) {
+export function StartCard({ words, mode, armed, onTool }: StartCardProps) {
   return (
     <Card data-start="">
-      {/* Each view has one level-2 heading, its own: focus finds it as the view's `h2`. */}
-      <h2 tabIndex={-1} ref={headingRef}>
-        {words.start.title}
-      </h2>
-      <p>{words.start.body}</p>
       <ChipGroup look="bare" data-start-tools="" label={words.start.tools} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
         {MODES.map((tool) => (
           <Chip key={tool} value={tool} data-start-tool="" data-armed={armed && mode === tool ? "" : undefined} title={words.tools[tool].title}>

@@ -92,7 +92,7 @@ describe("the list", () => {
       ["Button", "×5", "Supported"],
       ["Dialog", "×1", "Supported"],
     ]);
-    expect(body.summary).toBe("2 components · 6 Instances");
+    expect(body.summary).toBe("2 components");
     expect(group(body, "Button")?.outlineIds).toEqual([row("ana"), row("bia"), row("caio"), row("dani"), MENU]);
   });
 

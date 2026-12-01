@@ -2,6 +2,21 @@
 // work"): back to the control that opened a view, once Back or Esc returns to the list,
 // and to a neighbour when the focused control goes from the view it is in. The list is
 // drawn again when it comes back, so a control is kept by what names it, not by its node.
+// Where no control can take it, focus lands on the view's heading.
+
+/**
+ * The view's heading, where focus lands as a view opens: the list's On this page, the Inspector's
+ * or Gone's Instance. Each view has one; the list's other cards are level-2 headings too, so it is
+ * found by its attribute, never as the first `h2`.
+ */
+export const VIEW_HEADING = "[data-view-heading]";
+
+/** Moves focus to the view's heading in `root`, the Toolbar's shadow root; false while no view is drawn. */
+export function focusViewHeading(root: ParentNode | null | undefined): boolean {
+  const heading = root?.querySelector<HTMLElement>(VIEW_HEADING);
+  heading?.focus();
+  return heading != null;
+}
 
 /** A control of the list, by the attributes that name it: never its words, which are the app's and change with an edit. */
 export type Place = { tag: string; keys: [string, string][] };
