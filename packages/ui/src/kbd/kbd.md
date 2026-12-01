@@ -15,9 +15,9 @@ A key named in running text: the status strip's "**Esc** cancels" and "hold **Al
 
 | Attribute | Draws |
 | --- | --- |
-| `data-kbd` | 11px/16px mono (`--font-mono-small`), 1px by 5px of padding, a key's 5px corners (`--radius-checkbox`), on the `kbd` wash. Its colour is the text's around it. |
+| `data-kbd` | One look for every key, Esc and Alt alike: 20px high (`--height-sm`), an h20's 6px corners (`--radius-sm`), 6px of padding at each side (`--space-sm`), 11px/16px mono (`--font-mono-small`) in `ink` on the `kbd` ground, and no lift. It is a min height, not a height: at a larger default text size the key grows with its line rather than spill its letters. It sits on the middle of the line it is in. |
 
-Under forced colours the wash drops; a 1px outline inside its edge, transparent otherwise, is drawn in `CanvasText`, so the key keeps its box.
+Under forced colours the ground drops; a 1px outline inside its edge, transparent otherwise, is drawn in `CanvasText`, so the key keeps its box.
 
 ## ARIA and keys
 

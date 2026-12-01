@@ -507,6 +507,13 @@ components:
     textColor: "{colors.on-shown}"
     rounded: "{rounded.status}"
     padding: "8px 14px"
+  kbd:
+    backgroundColor: "{colors.kbd}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono-small}"
+    rounded: "{rounded.sm}"
+    padding: "0 6px"
+    height: "20px"
   warn:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn-fg}"
@@ -892,7 +899,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
-- **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`).
+- **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
 - **Notice card:** a card with a dot and a title (alert orange for a failure, amber for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).

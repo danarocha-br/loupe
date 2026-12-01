@@ -3,8 +3,14 @@
  * tokens. In the stylesheet's `primitives` layer.
  */
 
-/* A key: 11px mono, on the `kbd` wash, a key's corners. The transparent outline is what forced colours draw once they drop the wash. */
+/*
+ * A key: one look for every key, 20px high with an h20's `sm` corners, `ink` mono on the `kbd` ground, no lift.
+ * A min height, not a height: at a larger default text size its line grows, and the key with it. The transparent
+ * outline is what forced colours draw once they drop the ground.
+ */
 [data-kbd] {
-  padding: var(--space-3xs) 5px; border-radius: var(--radius-checkbox); outline: 1px solid transparent; outline-offset: -1px;
-  background: var(--kbd); font: var(--font-mono-small); white-space: nowrap;
+  display: inline-flex; align-items: center; vertical-align: middle;
+  box-sizing: border-box; min-height: var(--height-sm); padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm); outline: 1px solid transparent; outline-offset: -1px;
+  background: var(--kbd); color: var(--ink); font: var(--font-mono-small); white-space: nowrap;
 }
