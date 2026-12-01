@@ -7,25 +7,25 @@
 /* The head and the change line under it sit tight; the control sits apart (the Row's gap). */
 [data-prop-head] { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
 
-/* A value that is the component's default (in the option style), or not set: muted; on the row's line it takes the line's mono. */
+/* A value that is the component's default (in Small), or not set: muted; on the row's line it takes the line's mono. */
 [data-value] { color: var(--muted); font-weight: 400; }
-[data-value="default"] { font: var(--font-option); }
+[data-value="default"] { font: var(--font-small); }
 [data-row-value] [data-value] { font: inherit; }
 
 /* The change line: `"ghost" → "outline"`, the arrow faint, the new value in ink at 600, then where it comes from. */
 [data-prop-change] { font: var(--font-mono-small); color: var(--muted); overflow-wrap: anywhere; }
-[data-prop-arrow] { font: var(--font-tag); color: var(--faint); }
+[data-prop-arrow] { font: var(--font-meta); color: var(--faint); }
 [data-prop-to] { color: var(--ink); font-weight: 600; }
-[data-prop-source] { font: var(--font-tag); color: var(--muted); }
+[data-prop-source] { font: var(--font-meta); color: var(--muted); }
 
 /* Under the control: the app's own value, why the prop can change no further here, and the lock on a refused one. */
 [data-prop-current] { font: var(--font-mono); line-height: 1.3333; color: var(--ink); }
 [data-prop-lead] { margin-right: var(--space-xs); font: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; }
-[data-prop-explain] { font: var(--font-caption); color: var(--muted); }
-[data-prop-refusal] { display: flex; align-items: center; gap: var(--space-sm); font: var(--font-caption); color: var(--muted); }
+[data-prop-explain] { font: var(--font-small); color: var(--muted); }
+[data-prop-refusal] { display: flex; align-items: center; gap: var(--space-sm); font: var(--font-small); color: var(--muted); }
 
 /* The holding notice of a State prop: a well, its two values in mono, Reset on the card's white. */
-[data-prop-held] { padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well); background: var(--well); font: var(--font-caption); line-height: 1.5; }
+[data-prop-held] { padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well); background: var(--well); font: var(--font-small); line-height: 1.5; }
 [data-prop-held] code { font: var(--font-mono); font-weight: 600; color: var(--ink); }
 [data-prop-held] [data-prop-reset] { margin-top: var(--space-md); background: var(--card); }
 @media (hover: hover) { [data-prop-held] [data-prop-reset]:not(:disabled):hover { background: var(--sunk-hover); } }

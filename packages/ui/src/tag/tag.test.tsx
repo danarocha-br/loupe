@@ -73,7 +73,7 @@ describe("Tag's CSS", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|\[data-tag\]/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px/i);
-    expect(body).toContain("var(--font-tag)");
+    expect(body).toContain("var(--font-meta)");
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-tag-look="${look}"]`);
   });
 

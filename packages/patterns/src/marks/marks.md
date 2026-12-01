@@ -32,7 +32,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 | Attribute | Draws |
 | --- | --- |
 | `data-keys` | Deltas side by side, 2px apart, never shrinking in a line. |
-| `data-status` | A 16px pill in 10px mono at 500 (`--font-chip`): `sunk` and muted; `supported` green; `not-generated` amber; `plain` for a status with no kind. A transparent outline forced colours draw. |
+| `data-status` | A pill in 11px sans at 500 (`--font-label`), 16px high, or its line's height at a larger default text size: `sunk` and muted; `supported` green; `not-generated` amber; `plain` for a status with no kind. A transparent outline forced colours draw. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
 | `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |

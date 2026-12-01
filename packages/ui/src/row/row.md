@@ -30,7 +30,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
   - `role`: the view's, when the row is more than a line (an Instance's note is a `note`).
   - `className` and any `data-*` attribute (`data-prop`, `data-flag`, a test's `data-testid`).
 - `RowLine`: the line. A flex row that wraps, its parts 6px apart, at least 20px tall. A delta placed in it overhangs by its triangle so the name keeps its place.
-- `RowName`: the name, in the title style (14px/500, `-0.01em`). `code` puts the name as written in code after it, 11px mono `faint`. `mono` sets the name itself in mono at 500 (a flag's key). `title` for more on hover.
+- `RowName`: the name, in the title style (14px/500). `code` puts the name as written in code after it, 11px mono `faint`. `mono` sets the name itself in mono at 500 (a flag's key). `title` for more on hover.
 - `RowValue`: the value, 11px mono `muted`, taking the line's free space and set at its right; figures tabular. `title` for more on hover.
 - `RowAction`: what acts on the row, at the line's right edge, its parts 8px apart: a reset, a switch, a Clear.
 

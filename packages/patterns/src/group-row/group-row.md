@@ -30,7 +30,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 | `data-inspect-only` | The bar at 55%; an eye after the name, and "inspect only" for assistive technology. |
 | `data-group-name` | 13px at 500, breaking only between its words. |
 | `data-group-bar` | A 4px bar on `rule`, its share in its hue; 6px open. |
-| `data-group-count` | 13px mono at 600 (`--font-count`), tabular, ink. The chevron is `icon-faint`, ink once open. |
+| `data-group-count` | 12px mono (`--font-mono`), tabular, ink. The chevron is `icon-faint`, ink once open. |
 | `data-group-notes`, `data-note` | 12px muted, 2px by 10px apart: `not-generated` in `changed-text`, `overrides` in ink at 500, `stale` in amber after an amber dot. Hidden while empty. |
 | `data-group-sites`, `data-group-sites-head` | Opened: "3 call sites · pick one to inspect" in meta, faint, over the cards, 6px apart, padded 10px 14px 12px. |
 | `data-group-unmounted`, `data-group-site` | An unmounted Instance: its change numbers, its call site and key in 11px mono, its tags, 32px at least; what it holds under it (Marks' `HeldValues`). |

@@ -18,7 +18,7 @@ The list's first card, with nothing selected (DESIGN.md "Start"): "What do you w
 
 | Attribute | Draws |
 | --- | --- |
-| `data-start` | A plain Card, its parts set apart by their own margins, 16px from its top. The heading in the hero style, balanced; the line under it 6px down in the paragraph style, muted. |
+| `data-start` | A plain Card, its parts set apart by their own margins, 16px from its top. The heading in the hero style, balanced; the line under it 6px down in Small, muted. |
 | `data-start-tools` | Two tiles in two equal columns, 8px apart, 14px under the line. |
 | `data-start-tool` | A tile: `card`, 14px corners, the tile shadow, padded 4px 4px 12px; raised under the pointer. |
 | `data-checked` | The mode: a 1px `stroke` ring. |

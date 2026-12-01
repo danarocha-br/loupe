@@ -9,7 +9,7 @@
 [data-scope-head] { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-2xl); }
 [data-scope-title] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 20px; }
 [data-scope-lead] { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
-[data-scope-title] h3 { min-width: 0; overflow-wrap: anywhere; font: var(--font-title); letter-spacing: var(--tracking-title); }
+[data-scope-title] h3 { min-width: 0; overflow-wrap: anywhere; font: var(--font-title); }
 
 /* The meter: an 8px dot for each of the component's Instances on the page, coral for those it reaches. */
 [data-scope-meter] { display: flex; flex: none; gap: var(--space-xs); }

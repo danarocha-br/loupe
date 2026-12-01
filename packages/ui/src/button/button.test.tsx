@@ -166,6 +166,6 @@ describe("Button's CSS", () => {
     // Spacing that has a step on the scale takes it: 6, 8, 12 and 16px.
     expect(CSS).not.toMatch(/(gap|padding)[^;]*\b(6|8|12|16)px/);
     expect(CSS).toContain("var(--font-control)");
-    expect(CSS).toContain("var(--font-action)");
+    expect(CSS).toContain("var(--font-body-strong)");
   });
 });

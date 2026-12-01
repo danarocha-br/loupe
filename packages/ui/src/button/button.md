@@ -32,7 +32,7 @@ Every state is an attribute, and `button.css` styles the attributes:
 | `data-look` | `data-size` | Draws |
 | --- | --- | --- |
 | `soft` | `small` · `medium` · `large` | A `sunk` pill, `--font-control` (12px/500; large steps up to 13px at 500); hover `sunk-hover`. |
-| `primary` | `large` | The `primary` fill, `on-primary` text, `--font-action` (13px/600), the primary shadow; hover brightens it in light (1.3) and dims it in dark (0.92). |
+| `primary` | `large` | The `primary` fill, `on-primary` text, `--font-body-strong` (13px/500), the primary shadow; hover brightens it in light (1.3) and dims it in dark (0.92). |
 | `tool` | `medium` | A 30px round muted icon; hover fills it `sunk` with a `primary` icon. |
 
 `data-icon-only` makes it round at its size. `:disabled` (the browser's) drops it to 45% opacity; `data-pending` (UI SDK's) never shows, since a press is never left pending. Focus is the stylesheet's `:focus-visible` ring. Under forced colours a soft or primary pill keeps a `ButtonText` edge.

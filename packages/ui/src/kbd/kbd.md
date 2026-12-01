@@ -15,7 +15,7 @@ A key named in running text: the status strip's "**Esc** cancels" and "hold **Al
 
 | Attribute | Draws |
 | --- | --- |
-| `data-kbd` | 11px/14px mono at 500, 1px by 5px of padding, a key's 5px corners (`--radius-checkbox`), on the `kbd` wash. Its colour is the text's around it. |
+| `data-kbd` | 11px/16px mono (`--font-mono-small`), 1px by 5px of padding, a key's 5px corners (`--radius-checkbox`), on the `kbd` wash. Its colour is the text's around it. |
 
 Under forced colours the wash drops; a 1px outline inside its edge, transparent otherwise, is drawn in `CanvasText`, so the key keeps its box.
 

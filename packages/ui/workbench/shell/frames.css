@@ -9,7 +9,7 @@
 .wb-states { display: flex; flex-direction: column; gap: 16px; }
 .wb-row { display: flex; flex-direction: column; gap: 8px; }
 .wb-row > h3 { font: var(--font-label); color: var(--muted); }
-.wb-ground [data-card] h3 { font: var(--font-title); letter-spacing: var(--tracking-title); }
+.wb-ground [data-card] h3 { font: var(--font-title); }
 .wb-list { list-style: none; margin: 0; padding: 0; }
 .wb-pairs { padding: 0 var(--space-2xl) var(--space-md) 42px; }
 .wb-note { font: var(--font-meta); color: var(--faint); }

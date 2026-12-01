@@ -4,7 +4,7 @@
 // in a shadow root, so the app's CSS can't reach it and none of it reaches the app. System
 // faces only: a shadow root can't load a web font.
 
-import { declare, FONT, hostDeclarations, size } from "../tokens.js";
+import { declare, hostDeclarations } from "../tokens.js";
 
 /** On the host: `light` or `dark`. Loupe's own name, so an app's `[data-theme]` CSS never matches it. */
 export const THEME_ATTRIBUTE = "data-loupe-theme";
@@ -14,8 +14,6 @@ export const SWITCHING_ATTRIBUTE = "data-loupe-switching";
 
 /** On the host once the text-size unit is registered (`registerTextScale()`): sizes then follow the reader's default. */
 export const SCALE_ATTRIBUTE = "data-loupe-scale";
-
-const { sans: SANS } = FONT;
 
 /** A consumer's own custom properties, by name without the `--`: the same in either theme. */
 export type HostProperties = Readonly<Record<string, string>>;
@@ -49,7 +47,7 @@ export const ground = (properties: HostProperties = {}): string => {
 p { margin: 0; }
 h2, h3 { margin: 0; }
 /* A heading's default, in the tokens layer: a primitive's or a pattern's own rule for its heading wins over it. */
-h3 { font: 500 ${size(14)}/1.2857 ${SANS}; letter-spacing: -0.01em; color: var(--ink); }
+h3 { font: var(--font-title); color: var(--ink); }
 /* A button is bare until a primitive or a pattern draws it, and takes its text from where it sits. */
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; opacity: 0.45; }

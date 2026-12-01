@@ -38,7 +38,7 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
 | `data-select-tools` | The select tools in a pill of `--tools-wash`, 2px inside it. |
 | `data-select-tool` with `data-checked` or `data-armed` | The tool lifted out of the wash: `--card`, `--primary`, `--raised-shadow`. |
 | `data-header-divider` | A 1px × 16px rule between the select tools and Hide marks. |
-| `data-strip-region`, `data-strip` | The strip 6px under the header: a `--shown` well, `--radius-status`, Caption. |
+| `data-strip-region`, `data-strip` | The strip 6px under the header: a `--shown` well, `--radius-status`, Small. |
 
 Under forced colours the card keeps a transparent border, which they draw.
 

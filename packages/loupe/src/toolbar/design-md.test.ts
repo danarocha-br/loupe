@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
+import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, RETIRING, RETIRING_STEPS, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
 import { MAP_HUES, PAGE, PAGE_TYPE } from "@loupe/patterns/tokens";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
@@ -111,11 +111,12 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
 });
 
 /**
- * DESIGN.md's "Retiring" list (Colors), as `RETIRING` writes it: `- \`old\` → \`new\``, a
- * split's successors one after another, or `- \`old\`: dropped`.
+ * One of DESIGN.md's retiring lists, under its heading ("Retiring" in Colors, "Retiring steps" in
+ * Typography), as `RETIRING` writes it: `- \`old\` → \`new\``, a split's successors one after
+ * another, or `- \`old\`: dropped`.
  */
-function retiringList(text: string): Record<string, string | string[] | null> {
-  const [, body = ""] = /^### Retiring$([\s\S]*?)^#/m.exec(text) ?? [];
+function retiringList(text: string, heading: string): Record<string, string | string[] | null> {
+  const [, body = ""] = new RegExp(`^### ${heading}$([\\s\\S]*?)^#`, "m").exec(text) ?? [];
   const list: Record<string, string | string[] | null> = {};
   for (const line of body.split("\n").filter((row) => row.startsWith("- `"))) {
     const [name = "", ...successors] = [...line.matchAll(/`([^`]+)`/g)].map(([, word]) => word as string);
@@ -127,6 +128,19 @@ function retiringList(text: string): Record<string, string | string[] | null> {
 describe("DESIGN.md's Colors", () => {
   it("lists every name leaving, each onto its successor, as RETIRING does", () => {
     const expected = Object.fromEntries(Object.entries(RETIRING).map(([name, successor]) => [name, typeof successor === "string" || successor === null ? successor : [...successor]]));
-    expect(retiringList(markdown)).toEqual(expected);
+    expect(retiringList(markdown, "Retiring")).toEqual(expected);
+  });
+});
+
+describe("DESIGN.md's Typography", () => {
+  it("lists every step leaving, each onto its successors, as RETIRING_STEPS does, in the names the front matter writes", () => {
+    const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    const expected = Object.fromEntries(
+      Object.entries(RETIRING_STEPS).map(([name, successor]) => [
+        kebab(name),
+        successor === null ? null : typeof successor === "string" ? kebab(successor) : successor.map(kebab),
+      ]),
+    );
+    expect(retiringList(markdown, "Retiring steps")).toEqual(expected);
   });
 });

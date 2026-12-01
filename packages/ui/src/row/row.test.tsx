@@ -174,7 +174,7 @@ describe("Row's CSS", () => {
     expect(body).not.toMatch(/aria-|role=/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius|letter-spacing: *-|(padding|gap)[a-z-]*: *[^;]*\b\d+px/i);
     for (const step of ["title", "mono", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
-    expect(body).toContain("letter-spacing: var(--tracking-title)");
+    expect(body).not.toContain("letter-spacing");
     for (const look of LOOKS.filter((look) => look !== "inset")) expect(body).toContain(`[data-row="${look}"]`);
   });
 

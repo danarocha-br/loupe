@@ -11,7 +11,7 @@
 [data-tag-look] {
   display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; padding: var(--space-3xs) var(--space-md);
   border-radius: var(--radius-pill); outline: 1px solid transparent; outline-offset: -1px;
-  background: var(--sunk); color: var(--muted); font: var(--font-tag); white-space: nowrap;
+  background: var(--sunk); color: var(--muted); font: var(--font-meta); white-space: nowrap;
 }
 
 /* Out of date: amber. */

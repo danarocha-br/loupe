@@ -45,7 +45,7 @@ describe("Kbd's CSS", () => {
   it("names its attribute, and takes its type, colour and corners from the tokens", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]|(^|\s)kbd\s*\{/im);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d/i);
-    expect(body).toContain("var(--font-key)");
+    expect(body).toContain("var(--font-mono-small)");
     expect(body).toContain("var(--radius-checkbox)");
   });
 

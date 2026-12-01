@@ -8,12 +8,13 @@
 [data-keys] { display: inline-flex; gap: var(--space-2xs); flex: none; }
 
 /*
- * A status chip: 16px, a full pill, 10px mono at 500; green for Supported, amber for not
- * generated. Its transparent outline is drawn by forced colours, which drop the fill.
+ * A status chip: a full pill, 11px sans at 500 (Label), at least 16px high, so it grows with its
+ * line at a larger default text size rather than spill its words; green for Supported, amber for
+ * not generated. Its transparent outline is drawn by forced colours, which drop the fill.
  */
 [data-status] {
-  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; height: 16px; padding: 0 7px 0 6px;
-  border-radius: var(--radius-pill); background: var(--sunk); font: var(--font-chip); color: var(--muted); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; min-height: 16px; padding: 0 7px 0 6px;
+  border-radius: var(--radius-pill); background: var(--sunk); font: var(--font-label); color: var(--muted); white-space: nowrap;
   outline: 1px solid transparent; outline-offset: -1px;
 }
 [data-status="supported"] { background: var(--ok-bg); color: var(--ok-fg); }

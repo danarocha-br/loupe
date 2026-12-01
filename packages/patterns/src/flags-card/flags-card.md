@@ -33,7 +33,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | `data-flag` (its key), `data-previewing` | A Row `ruled`: a lilac dot while previewed (hollow otherwise), the key in mono, Clear at the right. |
 | `data-flag-foot`, `data-flag-state` | The options sharing the row's width on one line, what shows now at the right, 11px muted (ink while previewed), level with their foot. |
 | `data-flags-muted` | What says more, muted at 400. |
-| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A well, 12px corners: an amber dot, "Flag previews are off · why", the chevron; opened, why (13px on 19px, muted) and the fix, 8px apart. |
+| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A well, 12px corners: an amber dot, "Flag previews are off · why", the chevron; opened, why (Small, 12px on 17px, muted) and the fix, 8px apart. |
 | `data-flags-error` | An amber well, 12px on 17px, its dot level with the first line. |
 | `data-flags-lasts` | On a hairline, 10px down: the clock, then how long a preview lasts, 12px muted. |
 | `data-flags-clear` | Clear flag previews, at the left. |
