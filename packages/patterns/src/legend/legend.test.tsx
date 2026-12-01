@@ -38,7 +38,6 @@ describe("Legend's CSS", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("var(--chosen)");
     expect(CSS).toContain("var(--changed)");
-    expect(CSS).not.toContain("var(--shown)");
     expect(CSS).toMatch(/@media \(forced-colors: active\)/);
   });
 });

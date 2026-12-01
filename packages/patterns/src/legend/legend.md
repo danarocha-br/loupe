@@ -28,4 +28,4 @@ Hidden from assistive technology: each chip says its own marks, in words, in its
 
 ## Tests
 
-`legend.test.tsx`: the marks and their words, the app's value only when asked, hidden, and axe.
+`legend.test.tsx`: the marks, their Swatch looks and their words, the app's value only when asked, hidden, and axe.

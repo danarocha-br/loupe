@@ -18,5 +18,11 @@
 [data-legend-mark="app"] { color: var(--changed); }
 [data-legend-mark="default"] { flex: none; width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-edge); background: var(--faint); }
 
-/* Forced colours drop the dot's fill: it is drawn in the text's colour. */
-@media (forced-colors: active) { [data-legend-mark="default"] { forced-color-adjust: none; background: CanvasText; } }
+/*
+ * Forced colours: the dot's fill is dropped, so it is drawn in the text's colour. The filled square opts out of forced colours
+ * (Swatch's rule), so the hue set above would draw as it is: it takes `CanvasText` back here, in the later layer.
+ */
+@media (forced-colors: active) {
+  [data-legend-mark="shown"] { color: CanvasText; }
+  [data-legend-mark="default"] { forced-color-adjust: none; background: CanvasText; }
+}
