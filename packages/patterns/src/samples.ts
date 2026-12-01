@@ -711,14 +711,8 @@ export const NOTE_SERVER: InstanceNoteView = {
   body: "Rendered by a Server Component, so Loupe can show its props but can’t change them.",
 };
 
-/** Overrides off while the page and the inspection disagree: everything is inspect-only. */
-export const NOTE_OVERRIDES_OFF: InstanceNoteView = {
-  glyph: "overrides-off",
-  title: "Overrides are off",
-  body: "Overrides are off, everything is inspect-only: this React build isn’t supported (React reported no fiber while an Adapter rendered.).",
-};
 
-/** A reason with no glyph of its own: the call site spreads props. */
+/** The call site spreads props: a reason with no glyph of its own, so the warning, as for Overrides off, no prop metadata or no Editable prop. */
 export const NOTE_SPREADS: InstanceNoteView = {
   glyph: "other",
   title: "Props spread here",
@@ -726,7 +720,7 @@ export const NOTE_SPREADS: InstanceNoteView = {
 };
 
 /** Every Instance note, one per glyph. */
-export const NOTES: readonly InstanceNoteView[] = [NOTE_SERVER, NOTE, NOTE_OVERRIDES_OFF, NOTE_SPREADS];
+export const NOTES: readonly InstanceNoteView[] = [NOTE_SERVER, NOTE, NOTE_SPREADS];
 
 /** The Button's Inspect only, folded: its props named after the title, and the library's two. */
 export const INSPECT_ONLY: InspectOnlyView = {

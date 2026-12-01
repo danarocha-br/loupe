@@ -103,13 +103,12 @@ function staleCount(status: LayerStatus): number {
 }
 
 /**
- * An Instance note's glyph, by its reason: rendered on the server, no Adapter, and Overrides off
- * each draw their own; any other reason (props spread, no prop metadata, no Editable prop) the
+ * An Instance note's glyph, by its reason: rendered on the server and no Adapter each draw their
+ * own; any other reason (Overrides off, props spread, no prop metadata, no Editable prop) the
  * warning.
  */
 export function noteGlyph(kind: NoteKind | "no-editable"): InstanceNoteGlyph {
   if (kind === "server") return "server";
   if (kind === "unadapted") return "no-adapter";
-  if (kind === "overrides-off") return "overrides-off";
   return "other";
 }

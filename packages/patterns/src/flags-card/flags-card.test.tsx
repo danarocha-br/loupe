@@ -4,10 +4,9 @@
 // said under the flags, and, while previews are off, one disclosure that says why.
 
 import { userEvent } from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TagIcon, ToggleIcon } from "@loupe/ui";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
 import { FLAGS, FLAGS_CROWDED, FLAGS_GLYPHS, FLAGS_OFF, WORDS } from "../samples.js";
 import { FlagsCard } from "./flags-card.js";
@@ -47,7 +46,7 @@ describe("FlagsCard", () => {
         return [row.key, glyph?.getAttribute("aria-hidden"), glyph?.innerHTML];
       });
       screen.unmount();
-      expect(drawn).toEqual(flags.rows.map((row) => [row.key, "true", markup(row.glyph === "tag" ? <TagIcon size={18} /> : <ToggleIcon size={18} />)]));
+      expect(drawn).toEqual(flags.rows.map((row) => [row.key, "true", glyphMarkup(row.glyph === "tag" ? <TagIcon size={18} /> : <ToggleIcon size={18} />)]));
     }
   });
 
@@ -108,12 +107,6 @@ describe("FlagsCard", () => {
     expect(await axeViolations(off.host)).toEqual([]);
   });
 });
-
-/** The markup a glyph draws, to tell which one a row holds. */
-function markup(glyph: ReactNode): string {
-  const screen = renderInSurface(<span data-expected="">{glyph}</span>);
-  return screen.shadow.querySelector("[data-expected]")?.innerHTML ?? "";
-}
 
 describe("FlagsCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {

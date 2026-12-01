@@ -6,7 +6,7 @@ import type { FlagOption } from "../flags-preview.js";
 import { PREVIEW_HOURS } from "../flags-lifetime.js";
 import type { FlagsView } from "../flags-store.js";
 import { sameFlagValue } from "../flags-value.js";
-import { formatCurrent } from "../format.js";
+import { formatCurrent, isOnOff } from "../format.js";
 import type { FlagRowView, FlagsCardView } from "@loupe/patterns";
 
 /** A flag with no declared options is offered as on and off. */
@@ -79,7 +79,7 @@ function flagRow(
   const shown = options[at];
   return {
     key,
-    glyph: isOnOff(options) ? "toggle" : "tag",
+    glyph: isOnOff(options.map((option) => option.value)) ? "toggle" : "tag",
     previewing,
     description,
     note,
@@ -88,10 +88,4 @@ function flagRow(
     state: previewing ? `Previewing ${shown?.label ?? formatCurrent(value)}` : "App decides",
     clear: previewing ? "Clear" : null,
   };
-}
-
-/** A flag that is on or off: its two options are true and false. */
-function isOnOff(options: FlagOption[]): boolean {
-  const values = options.map((option) => option.value);
-  return values.length === 2 && values.includes(true) && values.includes(false);
 }

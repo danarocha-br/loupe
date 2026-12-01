@@ -14,7 +14,7 @@ An Instance's note is not a card (One Card Deep): a row of the Inspector's card,
 - `Notice`:
   - `notice`: `panelView()`'s `NoticeView`: `kind`, `tone` (`alert` or `amber`), `title`, `meta`, `body`, `rows` (`{ key, text, value, valueTitle }`, `key` telling the lines apart, a value at the line's right with its tooltip), `command`.
   - `words` and `onCopy`: the command's, as CommandLine takes them.
-- `InstanceNote`: `note`, `panelView()`'s `{ glyph, title, body }`. `glyph` is its reason's: `server` (a server), `no-adapter` (a card struck through), `overrides-off` (a circle struck through), and `other`, for a reason with no glyph of its own, the warning.
+- `InstanceNote`: `note`, `panelView()`'s `{ glyph, title, body }`. `glyph` is its reason's: `server` (a server), `no-adapter` (a card struck through), and `other`, for a reason with no glyph of its own (Overrides off, props spread, no prop metadata, no Editable prop), the warning.
 
 ## States
 

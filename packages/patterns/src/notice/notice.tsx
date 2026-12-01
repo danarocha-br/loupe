@@ -10,7 +10,7 @@
 
 import type { ReactNode } from "react";
 import type { CommandWords, InstanceNoteGlyph, InstanceNoteView, NoticeView } from "../view.js";
-import { Card, CardHead, CardOffIcon, CircleSlashIcon, Row, RowLine, RowValue, ServerIcon, WarningIcon } from "@loupe/ui";
+import { Card, CardHead, CardOffIcon, Row, RowLine, RowValue, ServerIcon, WarningIcon } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
 import { DotTitle, Meta } from "../marks/marks.js";
 
@@ -56,7 +56,6 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
 const NOTE_GLYPHS: Record<InstanceNoteGlyph, ReactNode> = {
   server: <ServerIcon size={18} />,
   "no-adapter": <CardOffIcon size={18} />,
-  "overrides-off": <CircleSlashIcon size={18} />,
   other: <WarningIcon size={18} />,
 };
 

@@ -51,3 +51,8 @@ export function appValue(row: { set: boolean; value: unknown; default?: DefaultV
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
+
+/** A set of values that is just true and false: a prop or a flag that is on or off. */
+export function isOnOff(values: readonly unknown[]): boolean {
+  return values.length === 2 && values.includes(true) && values.includes(false);
+}

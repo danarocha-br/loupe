@@ -23,7 +23,7 @@ import {
   TypeIcon,
 } from "@loupe/ui";
 import type { PropGlyph, PropItem } from "../view.js";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
 import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
 import { PropRow, type PropRowProps } from "./prop-row.js";
@@ -37,12 +37,6 @@ function draw(item: PropItem, props: Partial<PropRowProps> = {}) {
   const calls = { onSet: vi.fn(), onText: vi.fn(), onReset: vi.fn(), onSelect: vi.fn(), onHover: vi.fn() };
   const screen = renderInSurface(<PropRow item={item} words={WORDS.inspector} {...calls} {...props} />);
   return { screen, ...calls };
-}
-
-/** The markup a glyph draws, to tell which one a row holds. */
-function markup(glyph: ReactNode): string {
-  const screen = renderInSurface(<span data-expected="">{glyph}</span>);
-  return screen.shadow.querySelector("[data-expected]")?.innerHTML ?? "";
 }
 
 /** What each kind draws, at 18. */
@@ -72,7 +66,7 @@ describe("PropRow", () => {
       one.unmount();
       return [item.glyph, glyph];
     });
-    expect(drawn).toEqual(items.map((item) => [item.glyph, markup(EXPECTED[item.glyph])]));
+    expect(drawn).toEqual(items.map((item) => [item.glyph, glyphMarkup(EXPECTED[item.glyph])]));
     expect(new Set(drawn.map(([, glyph]) => glyph)).size).toBe(items.length);
   });
 

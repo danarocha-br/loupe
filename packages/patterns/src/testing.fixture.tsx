@@ -15,3 +15,11 @@ export * from "./samples.js";
 export function renderInSurface(ui: ReactNode, { theme = "light" }: { theme?: Theme } = {}): Rendered {
   return renderInSystem(ui, { theme, stylesheet: STYLESHEET });
 }
+
+/** The markup a glyph draws, to tell which one a pattern drew: glyphs carry no name of their own. */
+export function glyphMarkup(glyph: ReactNode): string {
+  const screen = renderInSurface(<span data-glyph-markup="">{glyph}</span>);
+  const markup = screen.shadow.querySelector("[data-glyph-markup]")?.innerHTML ?? "";
+  screen.unmount();
+  return markup;
+}

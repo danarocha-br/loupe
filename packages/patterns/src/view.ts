@@ -561,9 +561,9 @@ export type HeldItem = { target: ScopeTarget; label: string; full: string; why: 
 
 /**
  * Why nothing on an Instance can change here, said once: its glyph, by the reason (rendered on
- * the server, no Adapter, Overrides off, or another), its title and its body.
+ * the server, no Adapter, or another), its title and its body.
  */
 export type InstanceNoteView = { glyph: InstanceNoteGlyph; title: string; body: string };
 
 /** An Instance note's glyph, by its reason. */
-export type InstanceNoteGlyph = "server" | "no-adapter" | "overrides-off" | "other";
+export type InstanceNoteGlyph = "server" | "no-adapter" | "other";

@@ -6,8 +6,8 @@
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CardOffIcon, CircleSlashIcon, ServerIcon, WarningIcon } from "@loupe/ui";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { CardOffIcon, ServerIcon, WarningIcon } from "@loupe/ui";
+import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
 import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTES, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
 import type { InstanceNoteGlyph } from "../view.js";
@@ -78,7 +78,6 @@ describe("InstanceNote", () => {
     const expected: Record<InstanceNoteGlyph, ReactNode> = {
       server: <ServerIcon size={18} />,
       "no-adapter": <CardOffIcon size={18} />,
-      "overrides-off": <CircleSlashIcon size={18} />,
       other: <WarningIcon size={18} />,
     };
     expect(NOTES.map((note) => note.glyph).sort()).toEqual(Object.keys(expected).sort());
@@ -88,15 +87,9 @@ describe("InstanceNote", () => {
       screen.unmount();
       return [note.glyph, glyph];
     });
-    expect(drawn).toEqual(NOTES.map((note) => [note.glyph, markup(expected[note.glyph])]));
+    expect(drawn).toEqual(NOTES.map((note) => [note.glyph, glyphMarkup(expected[note.glyph])]));
   });
 });
-
-/** The markup a glyph draws, to tell which one a row holds. */
-function markup(glyph: ReactNode): string {
-  const screen = renderInSurface(<span data-expected="">{glyph}</span>);
-  return screen.shadow.querySelector("[data-expected]")?.innerHTML ?? "";
-}
 
 describe("Notice's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
