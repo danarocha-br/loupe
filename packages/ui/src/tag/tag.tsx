@@ -6,23 +6,20 @@ import type { ReactNode } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `plain`: a `sunk` pill, 11px muted. `reason`: why, quoted in 11px mono, its detail in
- * the title. `picked`: chosen, in the accent's wash. `amber`: out of date. `ring`: held
- * aside, a pencil ring. `dashed`: not there now. `empty`: nothing written, dashed in ink.
+ * `plain`: a `sunk` pill, 11px muted. `amber`: out of date. `ring`: held aside, a pencil
+ * ring. `dashed`: not there now. `empty`: nothing written, dashed in ink.
  */
-export type TagLook = "plain" | "reason" | "picked" | "amber" | "ring" | "dashed" | "empty";
+export type TagLook = "plain" | "amber" | "ring" | "dashed" | "empty";
 
 export type TagProps = {
   look?: TagLook;
-  /** More than the words say, on hover. Never the only place something is said. */
-  title?: string;
   className?: string;
   children: ReactNode;
 } & DataAttributes;
 
-export function Tag({ look = "plain", title, className, children, ...rest }: TagProps) {
+export function Tag({ look = "plain", className, children, ...rest }: TagProps) {
   return (
-    <span {...rest} data-tag-look={look} title={title} className={className}>
+    <span {...rest} data-tag-look={look} className={className}>
       {children}
     </span>
   );

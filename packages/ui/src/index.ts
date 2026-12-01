@@ -17,6 +17,7 @@ export * from "./icon/icon.js";
 export { Kbd, type KbdProps } from "./kbd/kbd.js";
 export { Popover, type PopoverCaret, PopoverPanel, type PopoverPanelProps, type PopoverProps } from "./popover/popover.js";
 export { Row, RowAction, RowLine, type RowLook, RowName, type RowNameProps, type RowProps, RowValue } from "./row/row.js";
+export { Swatch, type SwatchLook, type SwatchProps } from "./swatch/swatch.js";
 export { Switch, type SwitchProps } from "./switch/switch.js";
 export { Tag, type TagLook, type TagProps } from "./tag/tag.js";
 export { Toggle, type ToggleProps } from "./toggle/toggle.js";

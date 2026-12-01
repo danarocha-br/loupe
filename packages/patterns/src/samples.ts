@@ -187,6 +187,7 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   name,
   glyph,
   label: name,
+  title: name,
   dot: "off",
   overridden: false,
   state: false,
@@ -194,7 +195,6 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   value: null,
   counts: null,
   reason: null,
-  reasonTitle: null,
   explanation: null,
   key: null,
   change: null,
@@ -263,6 +263,7 @@ export const DISABLED: PropItem = {
 export const CHILDREN: PropItem = {
   ...base("children", "text"),
   label: "Text",
+  title: "Text",
   dot: "on",
   overridden: true,
   empty: true,
@@ -306,8 +307,8 @@ export const TYPE_INSPECT_ONLY: PropItem = {
   ...base("type", "other"),
   dot: null,
   value: { kind: "default", text: '"button"' },
+  title: "The library sets it on every Button.",
   reason: "set by the library",
-  reasonTitle: "The library sets it on every Button.",
 };
 
 export const PROP_ITEMS: readonly PropItem[] = [VARIANT, SIZE, CHILDREN, DISABLED, OPEN];
@@ -693,7 +694,7 @@ export const INSPECT_ONLY: InspectOnlyView = {
   meta: null,
   open: false,
   shared: null,
-  rows: [TYPE_INSPECT_ONLY, { ...TYPE_INSPECT_ONLY, name: "onClick", label: "onClick", reason: "FUNCTION", reasonTitle: "A function, such as an event handler: there is no value to try." }],
+  rows: [TYPE_INSPECT_ONLY, { ...TYPE_INSPECT_ONLY, name: "onClick", label: "onClick", title: "A function, such as an event handler: there is no value to try.", reason: "FUNCTION" }],
   empty: "None",
   injected: {
     summary: "2 set by the library",
@@ -710,7 +711,7 @@ export const INSPECT_ONLY_SHARED: InspectOnlyView = {
   meta: "Overrides off",
   open: true,
   shared: { reason: "OPEN TEXT", title: "Any text fits here, so there is no set of options to choose from." },
-  rows: INSPECT_ONLY.rows.map((row) => ({ ...row, reason: null })),
+  rows: INSPECT_ONLY.rows.map((row) => ({ ...row, reason: null, title: row.label })),
   injected: null,
 };
 

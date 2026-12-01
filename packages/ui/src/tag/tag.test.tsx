@@ -10,7 +10,7 @@ import CSS from "./tag.css?inline";
 
 afterEach(cleanup);
 
-const LOOKS: TagLook[] = ["plain", "reason", "picked", "amber", "ring", "dashed", "empty"];
+const LOOKS: TagLook[] = ["plain", "amber", "ring", "dashed", "empty"];
 
 describe("Tag", () => {
   it("is its words, read in place in the row it qualifies", () => {
@@ -27,11 +27,11 @@ describe("Tag", () => {
     expect(tag.tabIndex).toBe(-1);
   });
 
-  it("draws its look through an attribute, keeps its title, and passes data-* through", () => {
+  it("draws its look through an attribute, has no tooltip, and passes data-* through", () => {
     const screen = renderInSurface(
       <>
         {LOOKS.map((look) => (
-          <Tag key={look} look={look} title={`${look} title`} data-testid={look}>
+          <Tag key={look} look={look} data-testid={look}>
             {look}
           </Tag>
         ))}
@@ -39,7 +39,8 @@ describe("Tag", () => {
     );
     for (const look of LOOKS) {
       const tag = screen.getByTestId(look);
-      expect([tag.getAttribute("data-tag-look"), tag.title, tag.textContent]).toEqual([look, `${look} title`, look]);
+      // A tag is never focusable, so a tooltip on it would reach neither a keyboard nor a touch screen.
+      expect([tag.getAttribute("data-tag-look"), tag.hasAttribute("title"), tag.textContent]).toEqual([look, false, look]);
     }
     // A Tag carries its look, never a bare `data-tag`, which a page mark or a pattern might mistake for its own.
     expect(screen.shadow.querySelector("[data-tag]")).toBeNull();
@@ -72,7 +73,7 @@ describe("Tag's CSS", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|\[data-tag\]/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px/i);
-    for (const step of ["meta", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
+    expect(body).toContain("var(--font-meta)");
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-tag-look="${look}"]`);
   });
 

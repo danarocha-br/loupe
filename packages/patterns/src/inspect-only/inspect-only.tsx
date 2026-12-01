@@ -8,7 +8,7 @@
 
 import { type ReactNode, useState } from "react";
 import type { InspectOnlyView, PropItem } from "../view.js";
-import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Row, RowLine, RowName, RowValue, Tag } from "@loupe/ui";
+import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Row, RowLine, RowName, RowValue } from "@loupe/ui";
 import { Meta } from "../marks/marks.js";
 
 export type InspectOnlyProps = {
@@ -36,10 +36,7 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
         <FoldPanel>
           {inspect.shared && (
             <p data-inspect-fold-why="">
-              <Tag look="reason" title={inspect.shared.title ?? undefined}>
-                {inspect.shared.reason}
-              </Tag>{" "}
-              {inspect.shared.title}
+              <Meta mono>{inspect.shared.reason}</Meta> {inspect.shared.title}
             </p>
           )}
           <div data-inspect-fold-rows="">{inspect.rows.length === 0 ? <div data-inspect-fold-empty="">{inspect.empty}</div> : inspect.rows.map(row)}</div>

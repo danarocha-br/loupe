@@ -8,11 +8,12 @@
 [data-keys] { display: inline-flex; gap: var(--space-2xs); flex: none; }
 
 /*
- * A status chip: 16px, a full pill, 11px sans at 500 (Label); green for Supported, amber for not
- * generated. Its transparent outline is drawn by forced colours, which drop the fill.
+ * A status chip: a full pill, 11px sans at 500 (Label), at least 16px high, so it grows with its
+ * line at a larger default text size rather than spill its words; green for Supported, amber for
+ * not generated. Its transparent outline is drawn by forced colours, which drop the fill.
  */
 [data-status] {
-  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; height: 16px; padding: 0 7px 0 6px;
+  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; min-height: 16px; padding: 0 7px 0 6px;
   border-radius: var(--radius-pill); background: var(--sunk); font: var(--font-label); color: var(--muted); white-space: nowrap;
   outline: 1px solid transparent; outline-offset: -1px;
 }
@@ -27,6 +28,9 @@
 
 /* What counts a card's title: 11px, faint, tabular figures, on one line. */
 [data-meta] { font: var(--font-meta); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A word that says why or which (a prop's reason, "picked"): 11px mono, faint. */
+[data-meta="mono"] { font: var(--font-mono-small); }
 
 /*
  * A component's hue, one of the map's seven by its place in the list (`GroupItem.hue`): set

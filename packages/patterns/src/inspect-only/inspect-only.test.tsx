@@ -44,8 +44,9 @@ describe("InspectOnly", () => {
   it("opens by itself when nothing else can change, and says the one shared reason once", () => {
     const screen = renderInSurface(<InspectOnly inspect={INSPECT_ONLY_SHARED} row={row} />);
     expect(screen.getByRole("button", { name: /^Inspect only · 2/ }).getAttribute("aria-expanded")).toBe("true");
+    // The reason and what it means are words, read in order: a faint mono word, never a tag with a tooltip.
     const why = screen.getByText("OPEN TEXT");
-    expect(why.getAttribute("title")).toBe(INSPECT_ONLY_SHARED.shared?.title);
+    expect([why.getAttribute("data-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-look")]).toEqual(["mono", false, false]);
     expect(why.closest("p")?.textContent).toBe(`OPEN TEXT ${INSPECT_ONLY_SHARED.shared?.title}`);
     expect(screen.getByText("Overrides off").hasAttribute("data-meta")).toBe(true);
   });

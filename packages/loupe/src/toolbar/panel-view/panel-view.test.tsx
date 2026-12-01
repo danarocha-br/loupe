@@ -320,13 +320,14 @@ describe("the Inspector", () => {
       callSite: { text: "members.tsx:11 · use 1 of 2" },
       notGenerated: null,
     });
-    expect(prop(body, "onClick").reason).toBe("FUNCTION");
-    expect(prop(body, "render").reason).toBe("STRUCTURAL");
+    // The reason is a word on the row; what it means, which no line under the row says, is the row's tooltip.
+    expect(prop(body, "onClick")).toMatchObject({ reason: "FUNCTION", title: "A function, such as an event handler: there is no value to try." });
+    expect(prop(body, "render")).toMatchObject({ reason: "STRUCTURAL", title: "It changes which element renders, not how it looks." });
     // Injected by "the library": one collapsed line, not a row.
     expect(prop(body, "aria-expanded")).toBeUndefined();
     expect(body.inspectFold.injected).toEqual({ summary: "1 set by the library", rows: [{ name: "aria-expanded", value: "false" }] });
-    expect(prop(body, "children")).toMatchObject({ name: "children", label: "Text", control: { kind: "text", value: "bia" } });
-    expect(prop(body, "variant")).toMatchObject({ name: "variant", label: "variant" });
+    expect(prop(body, "children")).toMatchObject({ name: "children", label: "Text", title: "Text", control: { kind: "text", value: "bia" } });
+    expect(prop(body, "variant")).toMatchObject({ name: "variant", label: "variant", title: "variant" });
     expect(body.note).toBeNull();
     // The identity block: its component, the page, the verdict, its visible name as the app's own words, and where it is written.
     expect(body.identity).toMatchObject({
@@ -533,7 +534,8 @@ describe("the Inspector", () => {
   ])("shows text a call site writes as %s inspect-only, tagged %s, with no field", (children, reason, explanation) => {
     act(() => root.render(<Button {...(site(1, [], children) as object)}>{"Remover"}</Button>));
     const body = inspector(view(loupe.list()[0]?.id as string));
-    expect(body.inspectOnly.find((item) => item.name === "children")).toMatchObject({ label: "Text", reason, explanation, control: null });
+    // The line under the row says what the reason means, so the tooltip keeps only the label.
+    expect(body.inspectOnly.find((item) => item.name === "children")).toMatchObject({ label: "Text", title: "Text", reason, explanation, control: null });
     expect(body.editable.some((item) => item.name === "children")).toBe(false);
   });
 });

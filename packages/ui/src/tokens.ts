@@ -66,8 +66,6 @@ const LIGHT_COLOR = {
   "on-shown": "#0A0A0A",
   "shown-edge": "#FFA8A2",
   accent: "#FE4437",
-  "accent-text": "#B3261B",
-  "accent-wash": "rgba(254, 68, 55, 0.1)",
   link: "#014886",
   "link-wash": "rgba(1, 72, 134, 0.06)",
   "link-edge": "rgba(1, 72, 134, 0.16)",
@@ -180,8 +178,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "on-shown": "#FFE6DD",
     "shown-edge": "#8C3F31",
     accent: "#FF6A5C",
-    "accent-text": "#FF9A8F",
-    "accent-wash": "rgba(255, 106, 92, 0.14)",
     link: "#8DC2F5",
     "link-wash": "rgba(141, 194, 245, 0.08)",
     "link-edge": "rgba(141, 194, 245, 0.24)",
@@ -284,7 +280,6 @@ export const RETIRING = {
   shown: "chosen",
   "on-shown": "on-chosen",
   accent: ["focus", "select"],
-  "accent-text": "faint",
   link: "select-text",
   "link-wash": "select-wash",
   "link-edge": "select-edge",
@@ -308,7 +303,6 @@ export const RETIRING = {
   "copied-badge": "ok",
   "popover-edge": "edge",
   "shown-edge": null,
-  "accent-wash": null,
   "revision-line": null,
   "revision-text": null,
   "tools-wash": null,
@@ -436,7 +430,7 @@ export const TYPE = {
   codeName: { family: "mono", weight: 500, size: 13, lineHeight: 18 },
   /** Call sites, change lines, values, a component's ×N: what an engineer would paste. */
   mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
-  /** file:line, keys, a reason tag, "picked", a chip's count, the Proposal's text. */
+  /** file:line, keys, a chip's count, the Proposal's text. */
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
   /** Retiring: the footer's change count. */
   figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },

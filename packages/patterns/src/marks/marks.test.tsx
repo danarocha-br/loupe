@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // Marks, by role, inside a real shadow root (ADR 0003): a change's delta named as the
 // change it numbers, an empty one hidden, a verdict in words, a tag in its kind's look,
-// and a name that breaks only between its words.
+// a name that breaks only between its words, and a word beside a title or a name.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { MAP_HUES } from "../tokens.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { Breakable, ChangeKey, HeldKey, Keys, StatusChip, TagChip } from "./marks.js";
+import { Breakable, ChangeKey, HeldKey, Keys, Meta, StatusChip, TagChip } from "./marks.js";
 import CSS from "./marks.css?inline";
 import { WORDS } from "../samples.js";
 
@@ -72,6 +72,19 @@ describe("Marks", () => {
     const heading = screen.getByRole("heading", { level: 2 });
     expect([heading.textContent, heading.innerHTML]).toEqual(["AlertDialogContent", "Alert<wbr>Dialog<wbr>Content"]);
   });
+
+  it("sets a count, or a word in mono, beside what it qualifies, read where it stands with no tooltip", async () => {
+    const screen = renderInSurface(
+      <p>
+        type <Meta mono>set by the library</Meta> · <Meta>2 · apply to nothing</Meta>
+      </p>,
+    );
+    const word = screen.getByText("set by the library");
+    expect([word.tagName, word.getAttribute("data-meta"), word.hasAttribute("title")]).toEqual(["SPAN", "mono", false]);
+    expect(screen.getByText("2 · apply to nothing").getAttribute("data-meta")).toBe("");
+    expect(screen.shadow.querySelector("p")?.textContent).toBe("type set by the library · 2 · apply to nothing");
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
 });
 
 describe("Marks' CSS", () => {
@@ -79,6 +92,7 @@ describe("Marks' CSS", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("var(--font-label)");
     expect(CSS).toContain("var(--radius-pill)");
+    expect(CSS).toMatch(/\[data-meta="mono"\] \{[^}]*font: var\(--font-mono-small\)/);
   });
 });
 

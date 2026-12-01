@@ -14,12 +14,6 @@
   background: var(--sunk); color: var(--muted); font: var(--font-meta); white-space: nowrap;
 }
 
-/* Why, quoted: mono, tracked, with more in its title. */
-[data-tag-look="reason"] { font: var(--font-mono-small); cursor: help; }
-
-/* Chosen: 16px, in the accent's wash. */
-[data-tag-look="picked"] { height: 16px; padding-block: 0; background: var(--accent-wash); color: var(--accent-text); font: var(--font-mono-small); }
-
 /* Out of date: amber. */
 [data-tag-look="amber"] { background: var(--warn-bg); color: var(--warn-fg); }
 
