@@ -371,8 +371,8 @@ components:
   card:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
-    padding: "12px 14px 14px"
+    rounded: "{rounded.2xl}"
+    padding: "14px 14px 12px"
   footer:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.card}"
@@ -746,7 +746,7 @@ A salmon status strip appears under the header for transient states: a select to
 
 Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Every card with a title heads it at level 2, the notices' too, a flat outline (the start's tiles have none); On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
-Every card's text starts 14px from its left edge, 12px from its top. In the Inspector a row is a 20px glyph column and the content 8px after it, padded 14px; the legend, the "Inside" tree and Inspect only's rows all start 42px in, on the names' edge. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
+Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart. In the Inspector a row is a 20px glyph column and the content 8px after it, padded 14px; the legend, the "Inside" tree and Inspect only's rows all start 42px in, on the names' edge. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
 Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
 

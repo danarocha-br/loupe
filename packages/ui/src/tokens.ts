@@ -506,7 +506,7 @@ export const RADIUS = {
   tile: 14,
   /** The status strip, the toast. */
   status: 14,
-  /** Cards, the header, the footer, the copy popover. */
+  /** The header, the footer, the copy popover. */
   card: 18,
   /** The sheet's left corners. */
   sheet: 24,

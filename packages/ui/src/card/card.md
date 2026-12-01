@@ -1,6 +1,6 @@
 # Card
 
-The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with 18px corners and the card's lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
 
 ```tsx
 <Card look="list">
@@ -15,8 +15,8 @@ The surface the sheet's content stands on: the start card, the notices, the chan
 ## Interface
 
 - `look`, `plain` by default:
-  - `plain`: padded 12px on top, 14px at the sides and foot, its parts 10px apart.
-  - `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 12px on top, 6px at its foot, its parts 4px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
+  - `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart.
+  - `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 14px on top, 12px at its foot, its parts 6px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
   - `divided`: no padding, its parts flush and each after the first on a 1px `rule` hairline. Each part pads itself (a Row's `inset` look, the identity).
 - `ref`: the card's element, for a view that moves focus within it (Feature flags finds the next control once one is disabled).
 - `className` and any `data-*` attribute (a view's `data-testid`).
@@ -34,10 +34,10 @@ CardHead takes `className`, `data-*` and its children: the title at the left and
 
 | Attribute | Draws |
 | --- | --- |
-| `data-card` | The look above. Every look has 18px corners (`--radius-card`), the `card` fill, the `shadow`, ink text in the body style, and a 1px outline inside its edge, transparent. |
+| `data-card` | The look above. Every look has `2xl` corners (14, as everything in the window's corners has), the `card` fill, the `card` lift (light only; dark sets a card apart by its fill), ink text in the body style, and a 1px outline inside its edge, transparent. |
 | `data-card-head` | A flex row on one baseline, its ends apart. |
 
-Under forced colours the fill and shadow drop, and the transparent outline is drawn in `CanvasText`, so every card keeps its edge.
+Under forced colours the fill and the lift drop, and the transparent outline is drawn in `CanvasText`, so every card keeps its edge.
 
 ## ARIA and keys
 

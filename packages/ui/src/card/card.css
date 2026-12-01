@@ -4,23 +4,24 @@
  */
 
 /*
- * Every card: the card's white, 18px corners, the card's lift, and its text 14px from its
- * left edge, 12px from its top and 14px from its foot. A 1px transparent outline inside its
- * edge, invisible here, is drawn by forced colours, which drop the fill and the shadow, so
+ * Every card: the card's white, in the window's corners (`2xl`), the card's lift (light
+ * only; dark sets a card apart by its fill), and its text 14px from its left edge and its
+ * top and 12px from its foot, its parts 6px apart. A 1px transparent outline inside its
+ * edge, invisible here, is drawn by forced colours, which drop the fill and the lift, so
  * the card keeps its edge. Its words are the body's, in ink, wherever it is drawn.
  */
 [data-card] {
-  display: flex; flex-direction: column; gap: var(--space-lg);
-  padding: var(--space-xl) var(--space-2xl) var(--space-2xl);
-  border-radius: var(--radius-card); outline: 1px solid transparent; outline-offset: -1px;
-  background: var(--card); box-shadow: var(--shadow); color: var(--ink); font: var(--font-body);
+  display: flex; flex-direction: column; gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-2xl) var(--space-xl);
+  border-radius: var(--radius-2xl); outline: 1px solid transparent; outline-offset: -1px;
+  background: var(--card); box-shadow: var(--lift-card); color: var(--ink); font: var(--font-body);
 }
 
 /* Its title at the left, what counts it at the right, on one baseline. */
 [data-card-head] { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-xl); }
 
 /* Rows run edge to edge: no side padding, so their hover and hairlines reach both edges; the head keeps the text's 14px. */
-[data-card="list"] { gap: var(--space-xs); padding: var(--space-xl) 0 var(--space-sm); overflow: hidden; }
+[data-card="list"] { padding: var(--space-2xl) 0 var(--space-xl); overflow: hidden; }
 [data-card="list"] > [data-card-head] { padding: 0 var(--space-2xl) var(--space-xs); }
 
 /* Parts on hairlines: no padding, each part padding itself, and a 1px rule between them. */
