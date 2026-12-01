@@ -14,8 +14,8 @@
 # - packages/ui/src/surface/fonts/OFL.txt, the font's copyright and its licence,
 #   which `@loupe/ui`'s build ships beside it (SIL OFL 1.1 §2).
 #
-# Needs npm, and Python 3 with fontTools and brotli:
-#   python3 -m pip install "fonttools[woff]==4.60.1"
+# Needs npm, and Python 3 with these fontTools and brotli, since the woff2's bytes depend on both:
+#   python3 -m pip install "fonttools==4.60.1" "brotli==1.2.1"
 # PYTHON names another interpreter (a virtualenv's).
 set -euo pipefail
 
@@ -23,6 +23,9 @@ VERSION="1.9.2"
 # npm's own record of the tarball (`npm view geist@1.9.2 dist.integrity`).
 INTEGRITY="sha512-UU1x2q5Khob0+i4csFvXk1Ki4DePdu7xISuXyEcj1tzQMg64oN7Kbuy4e5z5QhcUWbbvOMJNs3ZxYQqpsEMV3w=="
 WEIGHTS="400:600"
+# The tools that write the woff2: another version of either writes other bytes.
+FONTTOOLS="4.60.1"
+BROTLI="1.2.1"
 # ASCII, then what the Toolbar draws beyond it: NBSP § · × – — ‘ ’ “ ” … › ← ↑ → ↓ ⇧ − ≠.
 UNICODES="U+0020-007E,U+00A0,U+00A7,U+00B7,U+00D7,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+203A,U+2190-2193,U+21E7,U+2212,U+2260"
 
@@ -36,8 +39,9 @@ python="${PYTHON:-python3}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-"$python" -c "import fontTools, brotli" 2>/dev/null || {
-  echo "Needs fontTools and brotli: $python -m pip install \"fonttools[woff]==4.60.1\"" >&2
+"$python" -I -c 'import sys, fontTools, brotli; sys.exit(fontTools.version != sys.argv[1] or brotli.__version__ != sys.argv[2])' \
+  "$FONTTOOLS" "$BROTLI" 2>/dev/null || {
+  echo "Needs fontTools $FONTTOOLS and brotli $BROTLI: $python -m pip install \"fonttools==$FONTTOOLS\" \"brotli==$BROTLI\"" >&2
   exit 1
 }
 

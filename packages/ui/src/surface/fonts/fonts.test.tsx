@@ -14,23 +14,33 @@ import { MONO_WEIGHTS, registerFonts } from "./index.js";
 
 /** A `FontFace` as the browser makes one: it keeps what it was given. */
 class FakeFontFace {
-  readonly loaded = Promise.resolve(this);
+  readonly loaded: Promise<this>;
   constructor(
     readonly family: string,
     readonly source: Uint8Array,
     readonly descriptors: FontFaceDescriptors,
-  ) {}
+    refused = false,
+  ) {
+    this.loaded = refused ? Promise.reject(new DOMException("refused", "SyntaxError")) : Promise.resolve(this);
+  }
 }
 
-/** A document's `fonts`, a set of faces. Chromium gives a family back quoted when it has a space. */
-function fontHost(quoted = false) {
+/**
+ * A document's `fonts`, a set of faces. Chromium gives a family back quoted when it has a space;
+ * a face whose bytes it refuses still goes in, and its `loaded` rejects later.
+ */
+function fontHost({ quoted = false, refused = false } = {}) {
   const faces: FakeFontFace[] = [];
   class Face extends FakeFontFace {
     constructor(family: string, source: Uint8Array, descriptors: FontFaceDescriptors) {
-      super(quoted ? `"${family}"` : family, source, descriptors);
+      super(quoted ? `"${family}"` : family, source, descriptors, refused);
     }
   }
-  const fonts = { add: (face: FakeFontFace) => faces.push(face), [Symbol.iterator]: () => faces[Symbol.iterator]() };
+  const fonts = {
+    add: (face: FakeFontFace) => faces.push(face),
+    delete: (face: FakeFontFace) => faces.splice(faces.indexOf(face), 1).length > 0,
+    [Symbol.iterator]: () => faces[Symbol.iterator](),
+  };
   const doc = { defaultView: { FontFace: Face }, fonts } as unknown as Document;
   return { doc, faces, Face };
 }
@@ -50,7 +60,7 @@ describe("registerFonts", () => {
     expect(face?.descriptors).toEqual({
       weight: "400 600",
       style: "normal",
-      ascentOverride: "95.5%",
+      ascentOverride: "95.4%",
       descentOverride: "24.5%",
       lineGapOverride: "0%",
     });
@@ -62,7 +72,7 @@ describe("registerFonts", () => {
   });
 
   it("finds its face again when the browser gives its family back quoted", () => {
-    const { doc, faces } = fontHost(true);
+    const { doc, faces } = fontHost({ quoted: true });
     registerFonts(doc);
     registerFonts(doc);
     expect(faces).toHaveLength(1);
@@ -106,6 +116,23 @@ describe("registerFonts", () => {
       },
       fonts: { add() {}, [Symbol.iterator]: () => [][Symbol.iterator]() },
     } as unknown as Document;
+    expect(registerFonts(doc)).toBe(false);
+  });
+
+  it("takes a face whose bytes the browser refuses off the document, so the next call tries again", async () => {
+    const { doc, faces } = fontHost({ refused: true });
+    expect(registerFonts(doc)).toBe(true);
+    expect(faces).toHaveLength(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(faces).toEqual([]);
+    expect(registerFonts(doc)).toBe(true);
+    expect(faces).toHaveLength(1);
+  });
+
+  it("never throws, even at a document whose faces it can't read: the panel opens without its face", () => {
+    const doc = { defaultView: { FontFace: FakeFontFace }, fonts: { add() {} } } as unknown as Document;
+    expect(() => registerFonts(doc)).not.toThrow();
     expect(registerFonts(doc)).toBe(false);
   });
 });

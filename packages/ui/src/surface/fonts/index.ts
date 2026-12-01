@@ -20,12 +20,14 @@ export const MONO_WEIGHTS = "400 600";
 /**
  * The face's vertical metrics, trimmed to a 1.2em content area. Geist 1.9's own, 1005 over 295,
  * make a 1.3em one, so a line that sets the mono beside the sans grows a pixel, and an inline
- * mono's box with it. 955 over 245 takes 50 units off each side: the baseline sits where it did
- * in every explicit line height, and the boxes keep the system mono's sizes.
+ * mono's box with it. 954 over 245 takes about 50 units off each side, so the baseline sits where
+ * it did in every explicit line height; 954 rather than 955, since the browser rounds the ascent
+ * and the descent each to a pixel, and at 11px 955 crosses the half and grows a Kbd a pixel.
+ * With these, every box keeps the size the system's mono gave it.
  */
-export const MONO_METRICS = { ascentOverride: "95.5%", descentOverride: "24.5%", lineGapOverride: "0%" } as const;
+export const MONO_METRICS = { ascentOverride: "95.4%", descentOverride: "24.5%", lineGapOverride: "0%" } as const;
 
-type FontHost = Window & { FontFace?: typeof FontFace };
+type FontWindow = Window & { FontFace?: typeof FontFace };
 
 /** A face's family as the browser gives it back, which may be quoted. */
 const family = (face: FontFace) => face.family.replace(/^(["'])(.*)\1$/, "$2");
@@ -34,16 +36,18 @@ const family = (face: FontFace) => face.family.replace(/^(["'])(.*)\1$/, "$2");
  * Registers Geist Mono on `doc` as `MONO_FACE`, once: a second call, a second surface or a Fast
  * Refresh finds it there and adds nothing. True once it is there, by this call or an earlier
  * one; false where the browser has no Font Loading API (jsdom), and the mono stays the system's.
+ * It never throws: the panel loads it on its way to opening, and a face never stops the panel.
  */
 export function registerFonts(doc: Document = document): boolean {
-  const View = doc.defaultView as FontHost | null;
+  const View = doc.defaultView as FontWindow | null;
   const fonts = (doc as Document & { fonts?: FontFaceSet }).fonts;
   if (typeof View?.FontFace !== "function" || typeof fonts?.add !== "function") return false;
-  for (const face of fonts) if (family(face) === MONO_FACE) return true;
   try {
+    for (const face of fonts) if (family(face) === MONO_FACE) return true;
     const face = new View.FontFace(MONO_FACE, bytes(GEIST_MONO_WOFF2), { weight: MONO_WEIGHTS, style: "normal", ...MONO_METRICS });
-    // Bytes the browser refuses: the system's mono draws, and nothing reaches the host's console.
-    face.loaded.catch(() => {});
+    // Bytes the browser refuses: the system's mono draws, nothing reaches the host's console,
+    // and the face leaves the document, so the next call tries again.
+    face.loaded.catch(() => fonts.delete(face));
     fonts.add(face);
     return true;
   } catch {
