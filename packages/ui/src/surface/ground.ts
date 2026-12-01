@@ -48,7 +48,7 @@ export const ground = (properties: HostProperties = {}): string => {
 p { margin: 0; }
 h2, h3 { margin: 0; }
 /* A heading's default, in the tokens layer: a primitive's or a pattern's own rule for its heading wins over it. */
-h3 { font: var(--font-title); color: var(--ink); }
+h2, h3 { font: var(--font-title); color: var(--ink); }
 /* A button is bare until a primitive or a pattern draws it, and takes its text from where it sits. */
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; opacity: 0.45; }

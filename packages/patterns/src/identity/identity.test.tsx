@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Identity, by role, inside a real shadow root (ADR 0003): Back, the component and its
-// page, the verdict and deltas; the name as the one level-2 heading, which takes focus;
+// page, the verdict and deltas; the name as the view's level-2 heading, which takes focus;
 // where it is written; only the exceptions; the view's actions in their place; and the
 // Instances it is inside, each a button that selects it.
 
@@ -30,7 +30,7 @@ describe("Identity", () => {
     expect(screen.getByText("Supported").getAttribute("data-status")).toBe("supported");
     expect(screen.getAllByRole("img").map((delta) => delta.getAttribute("aria-label"))).toEqual(["Change 1", "Change 2", "Change 3"]);
     const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
-    expect([name.getAttribute("dir"), name.getAttribute("lang"), name.tabIndex]).toEqual(["auto", "pt-BR", -1]);
+    expect([name.getAttribute("dir"), name.getAttribute("lang"), name.tabIndex, name.hasAttribute("data-view-heading")]).toEqual(["auto", "pt-BR", -1, true]);
     expect(heading.current).toBe(name);
   });
 

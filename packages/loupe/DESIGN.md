@@ -287,11 +287,6 @@ typography:
     fontWeight: 600
     lineHeight: "24px"
     fontFeature: "\"tnum\""
-  hero:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: "26px"
   delta:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "9px"
@@ -712,9 +707,8 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Retiring steps
-Five steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Hero** (600, 20px/26px, balanced), the list's start; **Delta** (700, 9px/1, tabular), the number inside a delta; **Annotation** (400, 10px/14px mono, 0.04em, capitals), the page after the wordmark and beside the component's name, the "app" tag on a chip and a chip's count; **Chip** (500, 10px/14px mono), the footer's held chip.
+Four steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Delta** (700, 9px/1, tabular), the number inside a delta; **Annotation** (400, 10px/14px mono, 0.04em, capitals), the page after the wordmark and beside the component's name, the "app" tag on a chip and a chip's count; **Chip** (500, 10px/14px mono), the footer's held chip.
 - `figure` → `title`
-- `hero`: dropped
 - `delta` → `label`
 - `annotation`: dropped
 - `chip` → `label` `mono-small`
@@ -739,7 +733,7 @@ The sheet is three parts on the grey ground, top to bottom:
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
-Inside the middle, with nothing selected: the start card, the notices, the change list, held for review, "On this page", "Appears on interaction" and Feature flags. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
+Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Each card's title is a level-2 heading, a flat outline; On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
 Every card's text starts 14px from its left edge, 12px from its top. In the Inspector a row is a 20px glyph column and the content 8px after it, padded 14px; the legend, the "Inside" tree and Inspect only's rows all start 42px in, on the names' edge. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
@@ -822,7 +816,7 @@ The scope of a change, chosen the way Figma selects.
 - **Leaving a selection**, as in Figma: Esc, or a pointer click on the page outside every selected Instance (at Select multiple, outside every one it reaches), goes back to the list. Loupe only listens: the key and the click still reach the app, never stopped or delayed. Esc stays the app's while it has a menu or dialog open, a text field's while one has focus, a select tool's while one is armed (Esc then stops picking first), and the copy popover's while it is open. A click in the panel, or one from the keyboard, never counts.
 
 ### Start
-With nothing selected, the first card asks "What do you want to change?" in the hero style, "Pick it right on the page, or start from what this page uses most." under it, and the two select tools again as tiles side by side. Each tile shows what its tool does: a 56px sunk preview of three small controls and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed; then its name (13px/600) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring, and armed, a 1.5px coral one.
+With nothing selected, the list starts with the two select tools again as tiles side by side, under the notices and what is held for review and over On this page, whose heading is the list's. Each tile shows what its tool does: a 56px sunk preview of three small controls and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed; then its name (13px/600) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring, and armed, a 1.5px coral one.
 
 ### Buttons
 Soft pills, with the dark primary kept for the one exit.
@@ -878,7 +872,7 @@ After an element picker's outlines (the designer's reference, 2026-11-20). The s
 To judge the page with nothing on it, before any change has landed too. The eye in the header takes off the page the selection's outlines and tag and a change's outlines, even in the moment they show. The selection, the panel and its deltas stay, so editing goes on. What follows the pointer still shows: a hovered row's outline and, while a select tool is armed, the pick's preview and tag. Pressed, the tool is filled `sunk` with the struck-through eye, and the strip says "Outlines are hidden on the page". Pressed again, the outlines come back. Kept until the page reloads, never stored.
 
 ### On this page
-The list's main card: "On this page" with its count ("5 components · 12 Instances"), the page map, then one row per component, most used first.
+The list's main card: "On this page · most used first", the list's heading, with its count ("5 components"; each row counts its own Instances), the page map, then one row per component, most used first.
 - **Page map:** a 108px well (nest wash, a dotted grid, a hairline ring, 12px corners) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits, tinted with its component's hue (an 18% fill, a 1.5px edge). Pointing at a block or its row lights that component's blocks and fades the rest to 22%, and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box.
   - **Keyboard:** the blocks are one Tab stop (a roving tabindex, in a toolbar named "Page map"), so the list below is what Tab goes through and the map is a shortcut into it. The arrow keys move between blocks in the order a page reads, top to bottom and left to right (Right and Down forward, Left and Up back; Home and End to the ends; none past an end; a key with a modifier is the browser's). The blocks are in the DOM in that order too, as a screen reader's virtual cursor reads them, each stacked over every block larger than it. Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
   - **Name:** each block is named for its own Instance, "Inspect Button 2 of 7, Actions for Bruno Lima": the component, its place among that component's mounted Instances, and what it shows on screen (its call site where it shows no name). The name is the button's content, not an `aria-label`, so the Instance's own words keep the app's `lang` and `dir="auto"`.

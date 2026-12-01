@@ -22,7 +22,7 @@ function draw(flags = FLAGS, busy = false) {
 describe("FlagsCard", () => {
   it("draws each flag's options as a radio group named by its key, with what shows now", () => {
     const { screen } = draw();
-    expect(screen.getByRole("heading", { level: 3, name: "Feature flags" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Feature flags" })).toBeTruthy();
     expect(screen.getByText("3 declared · 1 previewing").hasAttribute("data-meta")).toBe(true);
     const tier = screen.getByRole("radiogroup", { name: "plan-tier" });
     expect([...tier.querySelectorAll('[role="radio"]')].map((radio) => [radio.textContent, radio.getAttribute("aria-checked")])).toEqual([

@@ -201,7 +201,7 @@ describe("Alt+Shift+L, open", () => {
     await mount("open");
     act(() => before().focus());
     shortcut();
-    expect(inLoupe()).toBe(screen().getByRole("heading", { level: 2 }));
+    expect(inLoupe()).toBe(screen().getByRole("heading", { level: 2, name: "On this page · most used first" }));
     shortcut();
     expect(document.activeElement).toBe(before());
   });
@@ -211,7 +211,7 @@ describe("Alt+Shift+L, open", () => {
     act(() => screen().getAllByRole("radio")[0]?.focus());
     expect(inLoupe()?.getAttribute("role")).toBe("radio");
     shortcut();
-    expect(inLoupe()).toBe(screen().getByRole("heading", { level: 2 }));
+    expect(inLoupe()).toBe(screen().getByRole("heading", { level: 2, name: "On this page · most used first" }));
   });
 
   it("takes Esc before the selection does, which goes on the Esc after", async () => {

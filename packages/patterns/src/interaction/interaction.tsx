@@ -18,7 +18,7 @@ export function AppearsOnInteraction({ components, words }: AppearsOnInteraction
   return (
     <Card look="list" data-interaction="">
       <CardHead>
-        <h3>{words.interaction.title}</h3>
+        <h2>{words.interaction.title}</h2>
         <Meta>{words.interaction.meta}</Meta>
       </CardHead>
       <ul data-interaction-list="" aria-label={words.interaction.title}>

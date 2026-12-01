@@ -21,7 +21,7 @@ function draw(changes = CHANGES) {
 describe("ChangeList", () => {
   it("lists each change as a button: its delta, what it changes, what it reaches", () => {
     const { screen } = draw();
-    expect(screen.getByRole("heading", { level: 3, name: "Changes" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Changes" })).toBeTruthy();
     expect(screen.getByText("numbered as in the Proposal").hasAttribute("data-meta")).toBe(true);
     const list = screen.getByRole("list", { name: "Changes" });
     expect(list.tagName).toBe("OL");

@@ -100,9 +100,9 @@ export const WORDS: {
     resetInstance: "Reset this Instance",
   },
   list: {
-    start: { title: "What do you want to change?", body: "Pick it right on the page, or start from what this page uses most.", tools: "Start selecting" },
+    start: { tools: "Start selecting" },
     tools: TOOLS,
-    onPage: { title: "On this page", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
+    onPage: { title: "On this page · most used first", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
     held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
     interaction: {
       title: "Appears on interaction",
@@ -580,8 +580,8 @@ export const NOT_GENERATED_GROUP: GroupItem = {
   mapTitle: "PlanBadge ×2",
 };
 
-/** The card's count: "2 components · 7 Instances". */
-export const LIST_SUMMARY = "2 components · 7 Instances";
+/** The card's count, its components alone: "2 components". */
+export const LIST_SUMMARY = "2 components";
 
 /** Every component on /billing, most used first. */
 export const LIST_GROUPS: readonly GroupItem[] = [BUTTON_GROUP, MENU_ITEM_GROUP];

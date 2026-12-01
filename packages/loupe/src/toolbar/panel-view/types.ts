@@ -103,7 +103,7 @@ export type ListBody = {
   suspended: HeldItem[];
   /** "2 · apply to nothing". */
   suspendedMeta: string;
-  /** "9 components · 43 Instances". */
+  /** "9 components". */
   summary: string;
   /** Every numbered change, as the Proposal will list it: the page's key. */
   changes: ChangeItem[];

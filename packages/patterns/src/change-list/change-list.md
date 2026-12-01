@@ -27,7 +27,7 @@ A row is the button itself, so its hover and focus reach the card's edges. Row d
 
 ## ARIA and keys
 
-- The list is an `ol` named by the card's title, "Changes". Each delta is an image named "Change n".
+- The title is a level-2 heading, as every list card's is. The list is an `ol` named by the card's title, "Changes". Each delta is an image named "Change n".
 - Each row is a button named by its delta, what it changes and what it reaches. Pointing or focusing outlines what it reaches; leaving clears it (Marks' `hovering`).
 - Tab reaches each row that is on; Enter or Space selects.
 

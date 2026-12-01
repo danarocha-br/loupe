@@ -92,7 +92,7 @@ export function HeldValues({ values }: { values: readonly string[] }) {
 }
 
 /**
- * What counts a card's title, at the head's right: "9 components · 43 Instances", "2 · apply to nothing".
+ * What counts a card's title, at the head's right: "9 components", "2 · apply to nothing".
  * `mono`: a word that says why or which, in small mono: a prop's reason ("FUNCTION"), the member that is "picked".
  */
 export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }) {

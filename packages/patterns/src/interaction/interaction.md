@@ -21,7 +21,7 @@ The components seen on this page that have no Instance mounted now, such as a me
 
 ## ARIA and keys
 
-The title is a level-3 heading; the rows are a list named by it. No keys: nothing here is a control.
+The title is a level-2 heading, as every list card's is; the rows are a list named by it. No keys: nothing here is a control.
 
 ## Tests
 

@@ -107,7 +107,7 @@ describe("the peek", () => {
     altDown();
     key("keydown", { key: "Shift", code: "ShiftLeft", altKey: true, shiftKey: true });
     key("keydown", { key: "Ò", code: "KeyL", altKey: true, shiftKey: true });
-    expect(screen().getByRole("heading", { level: 2 })).toBe(host().shadowRoot?.activeElement);
+    expect(screen().getByRole("heading", { level: 2, name: "On this page · most used first" })).toBe(host().shadowRoot?.activeElement);
     wait(PEEK_DELAY * 5);
     expect(peeking()).toBe(false);
     key("keyup", { key: "Ò", code: "KeyL", altKey: true, shiftKey: true });

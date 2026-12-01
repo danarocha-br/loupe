@@ -441,8 +441,6 @@ export const TYPE = {
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
   /** Retiring: the footer's change count. */
   figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
-  /** Retiring: "What do you want to change?" at the list's start. Balanced. */
-  hero: { family: "sans", weight: 600, size: 20, lineHeight: 26 },
   /** Retiring: the number inside a delta, 9px. */
   delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
   /** Retiring: the page after the wordmark and beside the component's name, the "app" tag on a chip, a chip's count. */
@@ -460,7 +458,6 @@ export const TYPE = {
  */
 export const RETIRING_STEPS = {
   figure: "title",
-  hero: null,
   delta: "label",
   annotation: null,
   chip: ["label", "monoSmall"],

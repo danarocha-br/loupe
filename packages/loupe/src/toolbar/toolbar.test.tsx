@@ -140,8 +140,10 @@ const type = async (field: HTMLTextAreaElement, text: string) => {
 const scopeButton = (scope: string) => shadow().querySelector<HTMLButtonElement>(`[data-scope=${scope}]`) as HTMLButtonElement;
 /** The panel, for Testing Library's role queries. */
 const screen = () => within(shadow() as unknown as HTMLElement);
-/** The view's heading: each view has one level-2 heading, its own, where focus goes. */
-const viewHeading = () => screen().getByRole("heading", { level: 2 });
+/** The view's heading, where focus goes: the list's On this page, or the Instance's name. The list's other cards are level-2 headings too. */
+const viewHeading = () => shadow().querySelector<HTMLElement>("[data-view-heading]") as HTMLElement;
+/** The list's heading, which says the rows' order. */
+const listHeading = () => screen().getByRole("heading", { level: 2, name: "On this page · most used first" });
 /** A header select tool: a radio in the "Select" group, checked for the mode. */
 const selectTool = (name: "Select one" | "Select multiple") =>
   within(screen().getByRole("radiogroup", { name: "Select" })).getByRole("radio", { name });
@@ -1124,15 +1126,17 @@ describe("held for review", () => {
     await mount(() => {}, { confirmTotal: 4 });
     act(() => pageButton("Abrir").click());
     await settle();
-    const review = screen().getByRole("heading", { level: 3, name: "Held for review" }).closest("[data-card]") as HTMLElement;
+    const review = screen().getByRole("heading", { level: 2, name: "Held for review" }).closest("[data-card]") as HTMLElement;
     expect(review.textContent).toContain("Code changed here");
+    // Above the start's tiles and the list's heading: one Shift+Tab up from where focus lands.
+    expect(review.compareDocumentPosition(startTile("Select one")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const held = loupe.records();
     // Named by the record it drops in full, its call site's path included, after the word it shows.
     const discard = within(review).getByRole("button", { name: `Discard ${CONFIRM}` });
     expect(discard.textContent).toBe("Discard");
     await clickInPanel(discard);
     expect(loupe.records()).toEqual([]);
-    expect(screen().queryByRole("heading", { level: 3, name: "Held for review" })).toBeNull();
+    expect(screen().queryByRole("heading", { level: 2, name: "Held for review" })).toBeNull();
 
     // Discard asks nothing either: the footer offers the held record back, still held.
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Discarded 1 held OverrideUndo");
@@ -1155,7 +1159,7 @@ describe("keyboard focus (review 2026-11-20)", () => {
     const back = panelButton("All components");
     focusIn(back);
     await clickInPanel(back);
-    expect(panelText()).toContain("What do you want to change?");
+    expect(panelText()).toContain("On this page · most used first");
     // The list comes back with its rows folded: focus is on the row Bia's dot was in, an Enter from it.
     expect(shadow().activeElement).toBe(componentTrigger("Button"));
   });
@@ -1177,7 +1181,7 @@ describe("keyboard focus (review 2026-11-20)", () => {
     await clickInPanel(change());
     expect(shadow().activeElement).toBe(viewHeading());
     await escape();
-    expect(panelText()).toContain("What do you want to change?");
+    expect(panelText()).toContain("On this page · most used first");
     expect(shadow().activeElement).toBe(change());
   });
 
@@ -1203,7 +1207,7 @@ describe("keyboard focus (review 2026-11-20)", () => {
       pageButton("caio").click();
     });
     await settle();
-    expect(panelText()).not.toContain("What do you want to change?");
+    expect(panelText()).not.toContain("On this page · most used first");
     focusIn(panelButton("All components"));
     await backToList();
     expect(shadow().activeElement).toBe(viewHeading());
@@ -1384,6 +1388,74 @@ describe("LoupeMount", () => {
   });
 });
 
+describe("the list: its order, its headings and focus", () => {
+  /** Each card in the middle, by what it is. */
+  const cards = () =>
+    [...shadow().querySelectorAll<HTMLElement>("[data-card]")].map((card) => {
+      for (const [attribute, name] of [
+        ["data-notice", "notice"],
+        ["data-held-for-review", "held"],
+        ["data-start", "start"],
+        ["data-on-this-page", "on this page"],
+        ["data-change-list", "changes"],
+        ["data-interaction", "interaction"],
+        ["data-flags", "flags"],
+      ] as const)
+        if (card.hasAttribute(attribute)) return name;
+      return card.getAttribute("data-card");
+    });
+
+  it("draws the notices, the start's tiles, On this page, the changes, what appears on interaction and the flags, in that order", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    // The menu opened and closed: its items are seen, not mounted now.
+    act(() => pageButton("Menu").click());
+    await settle();
+    act(() => pageButton("Menu").click());
+    act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
+    await settle();
+    expect(cards()).toEqual(["notice", "start", "on this page", "changes", "interaction", "flags"]);
+  });
+
+  it("heads the list with On this page, which says the rows' order, and every other card at the same level", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    await settle();
+    // A flat outline: no level-1 or level-3 heading, and On this page's is the view's.
+    expect(screen().queryAllByRole("heading", { level: 1 })).toEqual([]);
+    expect(screen().queryAllByRole("heading", { level: 3 })).toEqual([]);
+    expect(screen().getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      "On this page · most used first",
+      "Changes",
+      "Feature flags",
+    ]);
+    expect(viewHeading()).toBe(listHeading());
+    // The start is the tiles alone, its group still named.
+    expect(within(shadow().querySelector("[data-start]") as HTMLElement).queryByRole("heading")).toBeNull();
+    expect(screen().getByRole("radiogroup", { name: "Start selecting" })).toBeTruthy();
+  });
+
+  it("lands focus on On this page as the list opens, back from a selection made on the page", async () => {
+    await mount();
+    await clickInPanel(selectTool("Select one"));
+    act(() => {
+      pageButton("caio").dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+      pageButton("caio").click();
+    });
+    await settle();
+    act(() => panelButton("All components").focus());
+    await backToList();
+    // A selection made on the page: no control of the list made it, so focus lands on the list's heading.
+    expect(shadow().activeElement).toBe(listHeading());
+    // The tiles sit above it, a Shift+Tab away: before it in the document, after the notices and what is held.
+    expect(startTile("Select one").compareDocumentPosition(listHeading()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe("On this page: the page map over its rows", () => {
   beforeEach(() => {
     // jsdom lays nothing out: every Instance a box, so the map has something to draw.
@@ -1391,7 +1463,7 @@ describe("On this page: the page map over its rows", () => {
   });
 
   /** The card "On this page" heads. */
-  const section = () => screen().getByRole("heading", { level: 3, name: "On this page" }).closest("[data-card]") as HTMLElement;
+  const section = () => listHeading().closest("[data-card]") as HTMLElement;
   const map = () => screen().queryByRole("toolbar", { name: "Page map" });
   const blocks = () => within(map() as HTMLElement).getAllByRole("button");
   const buttonBlocks = () => blocks().filter((block) => block.textContent?.startsWith("Inspect Button "));
@@ -1401,7 +1473,8 @@ describe("On this page: the page map over its rows", () => {
     await mount();
     expect(screen().getAllByRole("toolbar", { name: "Page map" })).toHaveLength(1);
     expect(within(section()).getByRole("toolbar", { name: "Page map" })).toBe(map());
-    expect(within(section()).getByRole("heading", { level: 3 }).parentElement?.textContent).toMatch(/^On this page\d+ components · \d+ Instances$/);
+    // The count is the components alone: each row counts its own Instances.
+    expect(listHeading().parentElement?.textContent).toMatch(/^On this page · most used first\d+ components?$/);
     expect(within(section()).getByRole("list", { name: "Components on this page" })).toBeTruthy();
     expect(buttonBlocks()).toHaveLength(5);
     // A block and its row share their component's hue.

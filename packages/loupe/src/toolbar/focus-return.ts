@@ -3,6 +3,13 @@
 // and to a neighbour when the focused control goes from the view it is in. The list is
 // drawn again when it comes back, so a control is kept by what names it, not by its node.
 
+/**
+ * The view's heading, where focus lands as a view opens: the list's On this page, the Inspector's
+ * or Gone's Instance. Each view has one; the list's other cards are level-2 headings too, so it is
+ * found by its attribute, never as the first `h2`.
+ */
+export const VIEW_HEADING = "[data-view-heading]";
+
 /** A control of the list, by the attributes that name it: never its words, which are the app's and change with an edit. */
 export type Place = { tag: string; keys: [string, string][] };
 

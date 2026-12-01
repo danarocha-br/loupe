@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// HeldForReview, by role, inside a real shadow root (ADR 0003): a level-3 heading after its
+// HeldForReview, by role, inside a real shadow root (ADR 0003): a level-2 heading after its
 // hollow ring, its count, and a list item per held record with what it names, Discard, why
 // it is held and what it would set; Discard goes out through its callback.
 
@@ -22,7 +22,7 @@ function draw(items = HELD) {
 describe("HeldForReview", () => {
   it("heads its card after a hollow ring, with its count", () => {
     const { screen } = draw();
-    const heading = screen.getByRole("heading", { level: 3, name: "Held for review" });
+    const heading = screen.getByRole("heading", { level: 2, name: "Held for review" });
     expect(heading.previousElementSibling?.hasAttribute("data-dot")).toBe(true);
     expect(screen.getByText(HELD_META)).toBeTruthy();
   });

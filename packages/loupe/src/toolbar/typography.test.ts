@@ -48,13 +48,13 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
   });
 
   it("matches what the stylesheet writes for each step it sets as a shorthand", () => {
-    // Hero and a touch field set size and line height apart, not as `font:`. Code Name lands before its
+    // A touch field sets size and line height apart, not as `font:`. Code Name lands before its
     // first consumer, the prop names, which move onto it with the row. A primitive's real CSS file reads
     // the step's custom property, which the host declares from the module.
     for (const [role, style] of steps) {
       const property = Object.keys(TYPE_PROPERTIES).find((name) => TYPE_PROPERTIES[name] === font(style));
       expect(CSS, role).toContain(`--${property}: ${font(style)};`);
-      if (role === "hero" || role === "fieldTouch" || role === "codeName") continue;
+      if (role === "fieldTouch" || role === "codeName") continue;
       expect(CSS.includes(`font: ${font(style)}`) || CSS.includes(`font: var(--${property})`), role).toBe(true);
     }
   });

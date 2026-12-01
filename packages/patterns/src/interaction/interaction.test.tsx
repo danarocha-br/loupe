@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// AppearsOnInteraction, by role, inside a real shadow root (ADR 0003): a level-3 heading and
+// AppearsOnInteraction, by role, inside a real shadow root (ADR 0003): a level-2 heading and
 // its count, and a list named by it with an item per component, each a Row item.
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe("AppearsOnInteraction", () => {
   it("lists each component seen but not mounted, with how to get it on screen", () => {
     const screen = renderInSurface(<AppearsOnInteraction components={INTERACTION} words={WORDS.list} />);
-    expect(screen.getByRole("heading", { level: 3 }).parentElement?.textContent).toBe("Appears on interaction" + "Not on screen yet");
+    expect(screen.getByRole("heading", { level: 2 }).parentElement?.textContent).toBe("Appears on interaction" + "Not on screen yet");
     const items = screen.getAllByRole("listitem");
     expect(screen.getByRole("list", { name: "Appears on interaction" })).toBeTruthy();
     expect(items.map((item) => [item.getAttribute("data-row"), item.textContent])).toEqual(
