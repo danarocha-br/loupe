@@ -20,9 +20,9 @@ A short line spoken over the panel, on an `inverse` slab: what just happened, an
 
 | Attribute | Draws |
 | --- | --- |
-| `data-bar` | At least 48 tall (`height-xl`), `2xl` corners, `on-inverse` on `inverse` with the `bar` lift (light only; dark separates by fill). 14 in from its start and 6 from its top and bottom, less the 1px of its transparent border; the parts 12 apart (`xl`). The title alone is in the Title step (500 14/18). A min, not a size: at a larger default text size or in a narrow window the words wrap and the bar grows; nothing is clipped. |
+| `data-bar` | At least 48 tall (`height-xl`), `2xl` corners, `on-inverse` on `inverse` with the `bar` lift (light only; dark separates by fill). 14 in from its start and at least 6 from its top and bottom, less the 1px of its transparent border; the parts 12 apart (`xl`). The title alone is in the Title step (500 14/18). A min, not a size: at a larger default text size or in a narrow window the words wrap and the bar grows; nothing is clipped. |
 | `data-with-detail` | The title steps down to Body Strong (500 13/18) over the detail in Small (400 12/17), `on-inverse-muted`, 1px apart (`3xs`): two lines that stand exactly 48. |
-| `data-with-action` | The action sits 6 from the bar's end, as far as from its top and bottom: a 36px round button fills the 48. |
+| `data-with-action` | The action sits 6 from the bar's end, as far as from its top and bottom: an action up to 36 tall stands inside the 48, and the round Undo (36) fills it. A taller one grows the bar. |
 | `data-bar-ok` | `BarOk`: 28 across (`height-md`), round, `ok` with a 14px tick in `on-ok`. In dark, `ok` is the ink of the inverted ground. |
 
 Under forced colours the slab is `Canvas` with its words in `CanvasText`, the detail too, and its transparent border is drawn round it, so it keeps its edge; the lift and the `ok` fill drop, and the tick is drawn in `CanvasText`.

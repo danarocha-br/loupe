@@ -11,12 +11,12 @@ export function BarStates() {
       <Frame title="With a detail: the title steps down to fit two lines in the 48">
         <Bar title="Copied “Button variant in MemberRowMenu”" detail="Paste it into your coding agent." />
       </Frame>
-      <Frame title="With a round action: a tick lead (hidden from a screen reader) and Undo, which Tab reaches">
+      <Frame title="With a round action: a tick lead (hidden from a screen reader) and Undo, which Tab reaches; the bar stays 48">
         <Bar
           lead={<CheckIcon size={16} />}
           title="Reset 3 Overrides"
           action={
-            <Button size="large" onClick={() => {}}>
+            <Button onClick={() => {}}>
               Undo
             </Button>
           }

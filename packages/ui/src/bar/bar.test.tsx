@@ -54,7 +54,7 @@ describe("Bar", () => {
         lead={<CheckIcon size={16} />}
         title="Reset 3 Overrides"
         action={
-          <Button size="large" onClick={onUndo}>
+          <Button onClick={onUndo}>
             Undo
           </Button>
         }
@@ -92,7 +92,7 @@ describe("Bar", () => {
       <div>
         <Bar title="Reset 3 Overrides" />
         <Bar title="Copied “Button variant”" detail="Paste it into your coding agent." />
-        <Bar lead={<CheckIcon size={16} />} title="Reset 3 Overrides" action={<Button size="large">Undo</Button>} />
+        <Bar lead={<CheckIcon size={16} />} title="Reset 3 Overrides" action={<Button>Undo</Button>} />
         <Bar lead={<BarOk />} title="Copied “Button variant”" detail="Paste it into your coding agent." />
       </div>,
       { theme },
