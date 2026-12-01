@@ -410,15 +410,16 @@ export const MEMBERS: MembersView = {
   reset: { target: { scope: "group", anchor: "app/billing/member-row-menu.tsx:37" }, enabled: true },
 };
 
-/** The page's scope: its Instances by call site, one server-rendered; MemberRowMenu's call site mixed, Dani left out. */
+/** The page's scope: the page's seven Instances by call site, one server-rendered; MemberRowMenu's call site mixed, Dani left out. */
 export const PAGE_MEMBERS: MembersView = {
   ...MEMBERS,
   scope: "page",
   name: "All on page",
-  instancesText: "7 Instances",
+  instancesText: "6 Instances",
+  countText: "5 of 6 previewed",
   widen: { scope: "group", text: "Narrow to All in MemberRowMenu · 4", title: "All in MemberRowMenu · 4" },
-  reach: { lead: "Reaches", included: 6, total: 7, page: 7, moreText: null, countText: "6 of 7" },
-  members: [...MEMBERS.members, member("eva", "Invite"), member("fia", "Cancel"), member("gil", "Save")],
+  reach: { lead: "Reaches", included: 5, total: 6, page: 7, moreText: null, countText: "5 of 6" },
+  members: [...MEMBERS.members, member("eva", "Invite"), member("fia", "Cancel")],
   sites: [
     {
       anchor: "app/billing/member-row-menu.tsx:37",
@@ -431,14 +432,15 @@ export const PAGE_MEMBERS: MembersView = {
     {
       anchor: "app/billing/invite-form.tsx:12",
       label: "invite-form.tsx:12",
-      count: 3,
+      count: 2,
       allIn: true,
-      members: [member("eva", "Invite"), member("fia", "Cancel"), member("gil", "Save")],
-      toggle: { action: "exclude", ids: ["eva", "fia", "gil"] },
+      members: [member("eva", "Invite"), member("fia", "Cancel")],
+      toggle: { action: "exclude", ids: ["eva", "fia"] },
     },
   ],
   server: [{ id: "footer", label: "Footer Button", tag: ON_THE_SERVER }],
-  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: false },
+  // Dani left out at the page is the page scope's record, so it can be reset.
+  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true },
 };
 
 // ── The list ───────────────────────────────────────────────────────────────

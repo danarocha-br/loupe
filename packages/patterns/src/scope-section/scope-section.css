@@ -33,10 +33,10 @@
 [data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0 var(--space-lg); border-top: 1px solid var(--rule); background: var(--nest); }
 [data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md); font: var(--font-meta); color: var(--faint); }
 [data-scope-list] { list-style: none; margin: 0; padding: 0; }
-[data-scope-list] > li, [data-scope-site] legend > [data-checkbox] { display: flex; align-items: center; gap: var(--space-xl); min-height: 32px; padding: 0 var(--space-2xl); }
-/* Each row is a Checkbox: the whole row its target, its words the name, a tag and "picked" beside it. */
+[data-scope-list] > li, [data-scope-site] legend { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2xl); }
+/* Each row is a Checkbox, the whole row its target; its words the name, then a tag and "picked" at the right. */
 [data-scope-members] [data-checkbox] { flex: 1; }
-[data-scope-members] [data-checkbox-text] { display: flex; align-items: center; gap: var(--space-xl); }
+[data-scope-row] { display: flex; align-items: center; gap: var(--space-xl); }
 [data-scope-who] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body); color: var(--ink); }
 [data-scope-who][data-picked] { font-weight: 500; }
 [data-scope-who][data-out] { color: var(--faint); text-decoration: line-through; }
@@ -46,7 +46,7 @@
 
 /* At All on page, by call site: one box for the whole site, its Instances set in under it. */
 [data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
-[data-scope-site] legend { width: 100%; padding: 0; }
+[data-scope-site] legend { width: 100%; }
 [data-scope-site] [data-scope-list] > li { padding-left: 42px; }
 
 /* Forced colours drop backgrounds and box-shadows: a reached dot keeps its state in a system colour. */

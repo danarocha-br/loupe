@@ -97,17 +97,17 @@ describe("ScopeSection", () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
     expect(screen.getByRole("button", { name: "Narrow to All in MemberRowMenu · 4" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reset this scope" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Reset this scope" })).toBeTruthy();
     // Dani is left out, so the list is open.
-    expect(screen.getByRole("button", { name: "7 Instances" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "6 Instances" }).getAttribute("aria-expanded")).toBe("true");
     const sites = screen.getAllByRole("group");
-    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 4", "invite-form.tsx:12 · 3"]);
-    const invite = screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 3" });
+    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 4", "invite-form.tsx:12 · 2"]);
+    const invite = screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 2" });
     expect(invite.getAttribute("aria-checked")).toBe("true");
     await user.click(invite);
-    expect(onToggle).toHaveBeenCalledWith("exclude", ["eva", "fia", "gil"]);
+    expect(onToggle).toHaveBeenCalledWith("exclude", ["eva", "fia"]);
     await user.hover(screen.getByText("invite-form.tsx:12"));
-    expect(onHover).toHaveBeenLastCalledWith(["eva", "fia", "gil"]);
+    expect(onHover).toHaveBeenLastCalledWith(["eva", "fia"]);
     expect(screen.getByRole("list", { name: "Server-rendered" }).textContent).toBe("Footer Button" + "On the server");
   });
 

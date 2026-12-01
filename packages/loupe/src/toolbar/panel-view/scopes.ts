@@ -170,7 +170,7 @@ export function keepingOwn(view: ScopeView, prop: string, reads: Reads): string[
 
 /**
  * Who a group or page change reaches, with a box to leave each one out. A page
- * scope groups them by call site, so one box leaves a whole call site out.
+ * scope groups them by call site, so one box leaves a whole call site out, mixed while some of it is out.
  */
 export function membersView(
   view: ScopeView,
@@ -203,8 +203,8 @@ export function membersView(
       bySite.set(anchor, [...(bySite.get(anchor) ?? []), member]);
     }
     sites = [...bySite].map(([anchor, siteMembers]) => {
-      const out = siteMembers.filter((member) => member.out).length;
-      const allIn = out === 0 ? true : out === siteMembers.length ? false : "mixed";
+      const leftOut = siteMembers.filter((member) => member.out).length;
+      const allIn = leftOut === 0 ? true : leftOut === siteMembers.length ? false : "mixed";
       return {
         anchor,
         label: siteLabel(anchor),

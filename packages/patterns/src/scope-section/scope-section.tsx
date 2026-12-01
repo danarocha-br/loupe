@@ -57,12 +57,14 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
           disabled={members.suspended}
           onCheckedChange={() => onToggle(member.toggle, [member.id])}
         >
-          {/* By name only: the key that tells Instances apart is for engineers, in the tooltip. */}
-          <span data-scope-who="" data-out={member.out ? "" : undefined} data-picked={picked ? "" : undefined} title={member.id} dir="auto" lang={member.name ? nameLang : undefined}>
-            {member.name ?? member.label}
+          <span data-scope-row="">
+            {/* By name only: the key that tells Instances apart is for engineers, in the tooltip. */}
+            <span data-scope-who="" data-out={member.out ? "" : undefined} data-picked={picked ? "" : undefined} title={member.id} dir="auto" lang={member.name ? nameLang : undefined}>
+              {member.name ?? member.label}
+            </span>
+            {member.tag && <TagChip tag={member.tag} />}
+            {picked && <Meta mono>{words.picked}</Meta>}
           </span>
-          {member.tag && <TagChip tag={member.tag} />}
-          {picked && <Meta mono>{words.picked}</Meta>}
         </Checkbox>
       </li>
     );
