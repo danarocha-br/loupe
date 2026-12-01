@@ -562,8 +562,10 @@ export const OPACITY = {
 export const DURATION = {
   /** A colour or surface change under the pointer, a press. */
   hover: 120,
-  /** The page map's blocks. */
+  /** The page map's blocks, and the map's fade as it shows and goes. */
   map: 140,
+  /** How long the pointer rests on a row before the page map shows over the list. A delay, not a move: it holds under reduced motion. */
+  rest: 150,
   /** Reduced motion: a fade in place of a move. */
   fade: 150,
   /** A fold's chevron, a mark's entrance, a switch's colour, the pill's opacity. */
@@ -580,6 +582,8 @@ export const DURATION = {
   settle: 260,
   /** The drawer sliding out of the window's edge. */
   open: 300,
+  /** How long the page map stays once pointer and focus have left the rows and the map. A delay, not a move: it holds under reduced motion. */
+  linger: 300,
   /** The pill's liquid neck letting go of the window's edge. */
   release: 320,
   /** The page's marks fading once a change has shown what it reached. */

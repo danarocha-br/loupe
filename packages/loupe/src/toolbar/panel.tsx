@@ -61,7 +61,7 @@ import {
 } from "@loupe/patterns";
 import { copyToClipboard } from "./clipboard.js";
 import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
-import { PageMapView } from "./page-map.js";
+import { PageMapView, useMapPlace } from "./page-map.js";
 import type { SelectMode } from "./picker.js";
 import { type ToolbarStore, useToolbar, useToolbarStore } from "./toolbar-store.js";
 import { keepUndoWhile, offerUndo, recordsKey, takeUndo, type UndoOffer, useUndoOffer } from "./undo.js";
@@ -219,7 +219,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
       footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} />}
     >
       {body.kind === "list" ? (
-        <ComponentList debug={debug} body={body} notices={notices} heading={heading} onTool={onTool} mode={mode} picking={picking} />
+        <ComponentList debug={debug} body={body} notices={notices} heading={heading} middle={middle} onTool={onTool} mode={mode} picking={picking} />
       ) : body.kind === "gone" ? (
         <Gone debug={debug} body={body} notices={notices} heading={heading} />
       ) : (
@@ -305,11 +305,15 @@ function ComponentList({
   body,
   notices,
   heading,
+  middle,
   onTool,
   mode,
   picking,
-}: Part<ListBody> & Pick<PanelProps, "onTool" | "picking"> & { mode: SelectMode }) {
+}: Part<ListBody> & Pick<PanelProps, "onTool" | "picking"> & { mode: SelectMode; middle: RefObject<HTMLDivElement | null> }) {
   const store = useToolbarStore();
+  // The page map draws over the middle while a row or the map is pointed at or focused: when and where is decided here.
+  const mapPlace = useRef<HTMLDivElement>(null);
+  const { place, onPresence } = useMapPlace(middle, mapPlace);
   // One component pointed at, on the map or on its row, lights both. It goes with the list,
   // as the list's own state did: back from an Instance, nothing is lit.
   useEffect(() => () => store.clearLight(), [store]);
@@ -334,7 +338,10 @@ function ComponentList({
         words={LIST_WORDS}
         summary={body.summary}
         headingRef={heading}
-        map={<LitPageMap debug={debug} groups={body.groups} store={store} />}
+        map={place}
+        mapRef={mapPlace}
+        onPresence={onPresence}
+        pageMap={<LitPageMap debug={debug} groups={body.groups} store={store} />}
       >
         {body.groups.map((group) => (
           <LitGroupRow key={group.component} group={group} store={store} />

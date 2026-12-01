@@ -36,9 +36,10 @@
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
 
 /* The middle scrolls between the header and the footer, its cards 8px apart and 8px in. It runs to the sheet's sides,
-   so its scrollbar is at the sheet's edge and a card's ring isn't clipped; its own padding keeps the cards 8px in. */
+   so its scrollbar is at the sheet's edge and a card's ring isn't clipped; its own padding keeps the cards 8px in.
+   It is the anchor what draws over it takes its place from (`--sheet-middle`): the page map, out of the list's flow. */
 [data-sheet-middle] {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md);
+  anchor-name: --sheet-middle; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md);
   margin: 0 calc(-1 * var(--space-md)); padding: var(--space-md);
   scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
 }

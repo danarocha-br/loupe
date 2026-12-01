@@ -1,10 +1,32 @@
 /*
  * OnThisPage (ADR 0003): the list's main card, written against `[data-on-this-page]` and its
- * rows' list, `[data-on-this-page-rows]`. A `list` Card whose parts sit flush: the map takes
- * its own margins, and the last row reaches the card's foot. Values from the tokens. In the
- * stylesheet's `patterns` layer.
+ * parts, the map's place (`[data-on-this-page-map]`) and the rows' list
+ * (`[data-on-this-page-rows]`), with `[data-map]` for where the view puts the map. A `list`
+ * Card whose parts sit flush: the last row reaches the card's foot. Values from the tokens.
+ * In the stylesheet's `patterns` layer.
  */
 
 [data-card][data-on-this-page] { gap: 0; padding-bottom: 0; }
 [data-on-this-page] > [data-card-head] { align-items: center; padding-bottom: 0; }
 [data-on-this-page-rows] { list-style: none; margin: 0; padding: 0; }
+
+/*
+ * The map's place: over the middle, never in the list's flow, so the rows never move under the
+ * pointer. It is placed against the middle the Sheet names as an anchor (`--sheet-middle`), 8px
+ * in, as a card is: at its top, over whatever is there (the start's tiles at scroll-top), or at
+ * its bottom, over the footer's edge. A card of its own that floats, with a popover's lift.
+ * Hidden, it waits at the top, see-through and let through by the pointer, but still in the Tab
+ * order: it shows itself as it takes focus, as a skip link does. It fades as it comes and goes.
+ */
+[data-on-this-page-map] {
+  position: absolute; z-index: 1;
+  top: calc(anchor(--sheet-middle top) + var(--space-md));
+  left: calc(anchor(--sheet-middle left) + var(--space-md)); right: calc(anchor(--sheet-middle right) + var(--space-md));
+  padding-bottom: var(--space-xs); border-radius: var(--radius-card); outline: 1px solid transparent; outline-offset: -1px;
+  background: var(--card); box-shadow: var(--lift-popover);
+  transition: opacity var(--duration-map) var(--ease-out);
+}
+[data-on-this-page][data-map="bottom"] > [data-on-this-page-map] { top: auto; bottom: calc(anchor(--sheet-middle bottom) + var(--space-md)); }
+[data-on-this-page][data-map="hidden"] > [data-on-this-page-map] { opacity: 0; pointer-events: none; }
+/* Nothing has a box: no map, and no empty card where it would be. */
+[data-on-this-page-map]:empty { display: none; }

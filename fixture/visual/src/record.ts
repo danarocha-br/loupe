@@ -522,7 +522,8 @@ async function pillEdges(r: Recorder, url: string, theme: "light" | "dark"): Pro
 
 /**
  * Keyboard focus, from real key presses, so `:focus-visible` matches: Alt+Shift+L to the pill,
- * then, with the sheet open, to the list's heading, and Tab from there to the first row.
+ * then, with the sheet open, to the list's heading, and Tab from there through the page map's
+ * stop to the first row.
  */
 async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `focus/${theme}`;
@@ -551,6 +552,9 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
     [
       "row",
       async () => {
+        // From the list's heading, Tab reaches the page map's one stop first, which shows itself, then goes on into the rows.
+        await page.keyboard.press("Tab");
+        await focused(page, "[data-page-map] [data-map-block]");
         const row = await button(page, "Button ×7");
         for (let i = 0; i < 60 && !(await row.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
         if (!(await row.evaluate((el) => el.matches(":focus-visible")))) throw new Error('Tab never brought keyboard focus to the "Button ×7" row');

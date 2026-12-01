@@ -40,7 +40,7 @@ export { Legend, type LegendProps } from "./legend/legend.js";
 export { Breakable, ChangeKey, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, type Status, StatusChip, TagChip } from "./marks/marks.js";
 export { NoGroup, type NoGroupProps } from "./no-group/no-group.js";
 export { InstanceNote, type InstanceNoteProps, Notice, type NoticeProps } from "./notice/notice.js";
-export { OnThisPage, type OnThisPageProps } from "./on-this-page/on-this-page.js";
+export { type ListPresence, OnThisPage, type OnThisPageProps } from "./on-this-page/on-this-page.js";
 export {
   ChangeOutline,
   type ChangeOutlineProps,
