@@ -4,8 +4,8 @@
  */
 
 /*
- * Every card: the card's white, 14px corners, since it touches the window's corners, the
- * card's lift (in light; dark sets a card apart by its fill alone), and its text 14px from its
+ * Every card: the card's white, in the window's corners (`2xl`), the card's lift (light
+ * only; dark sets a card apart by its fill), and its text 14px from its
  * left edge, 12px from its top and 14px from its foot. A 1px transparent outline inside its
  * edge, invisible here, is drawn by forced colours, which drop the fill and the lift, so
  * the card keeps its edge. Its words are the body's, in ink, wherever it is drawn.
