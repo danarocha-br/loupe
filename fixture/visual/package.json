@@ -8,6 +8,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
