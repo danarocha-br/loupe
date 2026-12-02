@@ -263,7 +263,7 @@ const LIGHT_SHADOW = {
    * a secondary button and the hint. In light only, since dark separates parts by fill.
    */
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
-  /** A popover, standing on the footer. */
+  /** A popover, standing on the footer, and the page map while it floats over the middle. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
   /** What floats over the page: the sheet and the pill. */
   "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,

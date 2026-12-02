@@ -42,4 +42,4 @@ Where CSS anchor positioning is missing (`@supports not (anchor-name: …)`), th
 
 ## Tests
 
-`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, its fallback without anchor positioning, and axe, hidden and shown.
+`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, floated on the place's own ground, its fallback without anchor positioning, and axe, hidden and shown.
