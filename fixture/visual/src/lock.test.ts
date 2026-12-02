@@ -1,5 +1,6 @@
-// The machine's turn (`lock.ts`) and the proof that a server is the run's own (`processes.ts`),
-// on ports of their own, so a real run of the check on this machine doesn't meet them.
+// The machine's turn (`lock.ts`) and the proof that a server is the run's own (`processes.ts`,
+// and `servers.ts`' `start`), on ports of their own, so a real run of the check on this machine
+// doesn't meet them.
 // `pnpm --filter @fixture/visual test`.
 
 import assert from "node:assert/strict";
@@ -12,6 +13,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { acquire } from "./lock.ts";
 import { groupOf, listeners } from "./processes.ts";
+import { start } from "./servers.ts";
 
 const LOCK = fileURLToPath(new URL("./lock.ts", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "loupe-visual-lock-test-"));
@@ -106,4 +108,31 @@ test("a server's port is owned by the process group that started it, and no othe
   server.kill("SIGKILL");
   await exited(server);
   assert.deepEqual(listeners(port), []);
+});
+
+test("a server that loses its port to another between the probe and its bind is refused", async () => {
+  const port = await freePort();
+  const spawned = join(dir, "spawned");
+  // Another run's server: it binds the port once ours has been spawned, so after `start`'s probe.
+  const other = await child(
+    `import { existsSync } from "node:fs";
+     import { createServer } from "node:http";
+     console.log("waiting");
+     const timer = setInterval(() => {
+       if (!existsSync(${JSON.stringify(spawned)})) return;
+       clearInterval(timer);
+       createServer((request, response) => response.end("another tree")).listen(${port}, "127.0.0.1");
+     }, 10);`,
+  );
+  // Ours is still booting when the other answers, as Vite is before `--strictPort` makes it exit.
+  const ours = `require("node:fs").writeFileSync(${JSON.stringify(spawned)}, ""); setInterval(() => {}, 1000);`;
+  const started = start(process.execPath, ["-e", ours], dir, port, [""], 10_000);
+  // Stopped if it is wrongly accepted, so that failure still ends the run.
+  void started.then(
+    (server) => server.stop(),
+    () => {},
+  );
+  await assert.rejects(started, new RegExp(`port ${port} is served by pid ${other.pid} \\(`));
+  other.kill("SIGKILL");
+  await exited(other);
 });
