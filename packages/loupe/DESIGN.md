@@ -46,7 +46,6 @@ colors:
   held: "#8E959C"
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
-  warn-muted: "#8A6A2A"
   kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
@@ -132,7 +131,6 @@ colors:
   held-dark: "#6B737C"
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
-  warn-muted-dark: "#C9A56A"
   kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
@@ -410,6 +408,11 @@ components:
     backgroundColor: "{colors.tile}"
     rounded: "{rounded.3xl}"
     padding: "14px"
+  not-copied-badge:
+    backgroundColor: "{colors.error-wash}"
+    textColor: "{colors.error}"
+    rounded: "{rounded.full}"
+    size: "24px"
   copy-toast:
     backgroundColor: "{colors.toast}"
     textColor: "{colors.on-toast}"
@@ -647,7 +650,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `held` → `idle`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `warn-muted` → `muted`
 - `map-dot` → `grid`
 - `toast` → `inverse`
 - `on-toast` → `on-inverse`
@@ -851,14 +853,14 @@ The list's main card: "On this page · most used first", the list's heading, wit
 - **Opened:** "3 call sites · pick one to inspect", then a card per call site: its file and line in 11px/600 mono, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), and a dot per Instance in its hue. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
 
 ### Copy Proposal
-A round button at the end of the footer's row that opens into a split (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
+A round button at the end of the footer's row that opens into a split (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open, the refused card included.
 - **At rest:** the round 36px ink Button (`primary`, `lg`, round, icon only) with the copy icon. It copies in one click under the title given so far, or the suggested one.
-- **The split:** while the pointer is over it, focus is within it, or the details or a refusal stand (`data-open`, as the view decides), it opens into a 40px `primary` pill: its main half ("Copy", the copy icon, 13px/500), a 1px rule, then a 41px chevron half on the `on-primary-wash` that opens the details. Tab reaches the round button, which opens the split, and the next Tab reaches the chevron. The main half keeps one name in both drawings, its state's ("Copy Proposal", "Copied", "Not copied"); the split's "Copy" starts it. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the button fades to 45%.
+- **The split:** while the pointer is over it, focus is within it, or the details or the refused card stand (`data-open`, as the view decides), it opens into a 40px `primary` pill: its main half ("Copy", the copy icon, 13px/500), a 1px rule, then a 41px chevron half on the `on-primary-wash` that opens the details. Tab reaches the round button, which opens the split, and the next Tab reaches the chevron. The main half keeps one name in both drawings, its state's ("Copy Proposal", "Copied", "Not copied"); the split's "Copy" starts it. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the button fades to 45%.
 - **Its states:** it stays ink, round or split; only its glyph changes. A tick and "Copied" for 2.5 seconds after a copy, a warning and "Not copied" while a refusal stands. No green or amber button.
 - **Copied:** a toast stands over the footer for 4 seconds: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields on the `field` ground with a 1px `stroke` ring and 10px corners; focus draws a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px `error` ring and focus (while focus is in it, a 1.5px `focus` ring stands round the `error` one) and says "Give the Proposal a title: it heads the text your coding agent reads." under it in `ink`.
-- **Not copied:** a refused copy, from either half, shows the warning on the button, and a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono on `well` in an `edge` ring with 10px corners, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
-- **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
+- **Not copied:** a refused copy, from either half, shows the warning on the button, and a card at the top of the middle, before the notices, says why: a 24px badge with the warning in `error` on `error-wash`, "Couldn’t copy automatically" (13px/600, `ink`, level 3), the reason in `muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below.") and a "Not copied" tag. Then, when it was built, "Copy it by hand" over the Proposal's text in a 130px well (Field's `well`: 11px mono on `well` in an `edge` ring with 10px corners, fading out at its foot), **Try again** (secondary) and **Select all** (soft); and a × at its top right. Focus moves to its heading as it comes. It stands until a copy lands (Try again's or Copy's), or its × or Esc closes it, and focus goes back to Copy. The refusal is still said as an alert.
+- **Closing the details:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the chevron. The details are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
 - **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.

@@ -403,7 +403,7 @@ const inspector = (page: Page) => until(page, () => document.querySelector("[dat
 
 /**
  * The states the hand harness had no step for: Undo after a reset, the Alt peek, the copy
- * toast, and Gone (the selected Instance unmounted under the Inspector).
+ * toast, Gone (the selected Instance unmounted under the Inspector), and a refused copy's card.
  */
 async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `states/${theme}`;
@@ -481,6 +481,28 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
         await page.keyboard.press("Escape");
         await until(page, () => document.querySelector('[role="menu"]') === null, "Ana's menu closed");
         await page.waitForFunction(() => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.textContent?.includes("Not on the page now"), undefined, { polling: 100 });
+      },
+    ],
+    [
+      // Back to the list, then Copy Proposal with the clipboard refusing it: the card at the top
+      // of the middle, focus on its heading. Last, so the refusing clipboard is left to no other step.
+      "copy-refused",
+      async () => {
+        await press(page, "All components");
+        await hasButton(page, "Inspect DropdownMenu 1 of 6");
+        await page.evaluate(() => {
+          const refuse = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError"));
+          Object.assign(navigator.clipboard, { write: refuse, writeText: refuse });
+        });
+        await press(page, "Copy Proposal");
+        await until(
+          page,
+          () => {
+            const root = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
+            return root?.activeElement?.matches("[data-not-copied] h3") === true;
+          },
+          "the refused card, its heading focused",
+        );
       },
     ],
   ]);

@@ -352,8 +352,14 @@ export type CopyWords = {
   copyWith: string;
   /** Under the title field when the details' copy is pressed with none. */
   titleMissing: string;
-  /** A refused copy's popover: its name and heading. */
+  /** A refused copy's card, at the top of the middle: its heading. */
   notCopied: string;
+  /** The tag under its reason; the main half's `failed` names the button. */
+  notCopiedTag: string;
+  /** Over the Proposal's text in it: what to do with it. */
+  byHand: string;
+  /** Its ×'s name and tooltip. */
+  close: string;
   selectAll: string;
   retry: string;
   /** The Proposal's text in a refused copy, as its field is named. */
@@ -364,7 +370,7 @@ export type CopyWords = {
   quote: { open: string; close: string };
   /** What a screen reader hears once a copy lands: the toast's words. */
   copiedText(title: string): string;
-  /** Why a copy was refused, as the popover says it: with "Your Proposal is below." when it holds the text. */
+  /** Why a copy was refused, as the card says it: with "Your Proposal is below." when it holds the text. */
   notCopiedText(reason: string, withText: boolean): string;
 };
 

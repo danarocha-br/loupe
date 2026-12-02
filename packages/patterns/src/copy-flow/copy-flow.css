@@ -3,11 +3,13 @@
  * (the details or a refusal stand) and `[data-off]` (nothing to copy), with `[data-copy]`
  * (Button's primary look, its `[data-copy-words]`), `[data-copy-rule]` and
  * `[data-copy-details]`; the details' `[data-copy-form]` and `[data-copy-submit]`; a refused
- * copy's `[data-not-copied]` (`[data-not-copied-badge]`, `[data-not-copied-why]`) and
- * `[data-copy-actions]` (`[data-alone]`); and `[data-copy-toast]` with `[data-toast-badge]`,
+ * copy's card, `[data-not-copied]` (`[data-not-copied-head]`, `[data-not-copied-badge]`,
+ * `[data-not-copied-why]`, `[data-not-copied-tag]`, `[data-not-copied-text]`,
+ * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]` with `[data-toast-badge]`,
  * `[data-toast-what]`, `[data-toast-line]`, `[data-toast-title]` and `[data-toast-sub]`. The
  * copy button's state (`[data-state]`) changes its glyph alone, which the markup draws. The
- * popovers are Popover's (ui/popover/), their fields Field's (ui/field/). Values from the
+ * details' popover is Popover's (ui/popover/), the card Card's (ui/card/), the tag Tag's
+ * (ui/tag/), the fields Field's (ui/field/). Values from the
  * tokens. In the stylesheet's `patterns` layer.
  */
 
@@ -74,18 +76,27 @@
 [data-copy-form] { display: flex; flex-direction: column; gap: var(--space-xl); }
 [data-copy-submit] { width: 100%; }
 
-/* A refused copy: an amber badge level with its heading, why under it, then the text 15px down. */
-[data-not-copied] { display: flex; gap: var(--space-lg); }
+/*
+ * A refused copy: a card at the top of the middle, its × at its top right. A badge in the
+ * error's colours level with its heading, why and the "Not copied" tag under it; then "Copy
+ * it by hand" over the Proposal's text, and Try again with Select all at 112px beside it.
+ */
+[data-not-copied] { position: relative; }
+[data-not-copied-head] { display: flex; gap: var(--space-lg); padding-right: 28px; }
 [data-not-copied-badge] {
   flex: none; display: grid; place-items: center; width: 24px; height: 24px;
-  border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg);
+  border-radius: var(--radius-pill); background: var(--error-wash); color: var(--error);
 }
-/* Body at 600. */
-[data-not-copied-why] h3 { padding-top: 1px; font: var(--font-body); font-weight: 600; color: var(--warn-fg); }
-[data-not-copied-why] p { margin-top: var(--space-2xs); font: var(--font-small); color: var(--warn-muted); }
-[data-not-copied] + [data-field] { margin-top: 15px; }
-/* Select all at 112px beside Try again; alone, Try again across. */
-[data-copy-actions] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-md); margin-top: var(--space-2xl); }
+[data-not-copied-why] { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
+/* Body at 600. It takes focus as the card comes, ringed as the list's heading is when the keyboard brought it. */
+[data-not-copied-why] h3 { padding-top: 1px; font: var(--font-body); font-weight: 600; color: var(--ink); }
+[data-not-copied-why] p { font: var(--font-small); color: var(--muted); }
+[data-not-copied-tag] { margin-top: var(--space-2xs); }
+[data-not-copied-text] { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-md); }
+[data-not-copied-text] h4 { font: var(--font-small); font-weight: 500; color: var(--muted); }
+[data-not-copied-close] { position: absolute; top: var(--space-md); right: var(--space-md); }
+/* Try again across, Select all at 112px beside it once there is text to select. */
+[data-copy-actions] { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: var(--space-md); margin-top: var(--space-md); }
 [data-copy-actions][data-alone] { grid-template-columns: minmax(0, 1fr); }
 
 /* The toast: a dark well 10px over the footer, rising into place. */

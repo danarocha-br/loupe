@@ -1,18 +1,20 @@
 // Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a round
-// button that opens into a split while the pointer is over it, focus is within it, or a
-// popover of its stands. Its main half copies in one click, under the title given so far or
-// the suggested one; its chevron opens a small popover over the footer for a title and a
-// designer. Copied, the button shows a tick and a toast says what went; refused, it shows a
-// warning, and a popover says why, holds the Proposal's text to copy by hand, and tries again. The
-// popover stands over the footer, and focus goes back to what opened it: the chevron, or
-// the button a one-click copy came from.
-// It isn't modal: the page and the panel stay usable while it is open.
+// button that opens into a split while the pointer is over it, focus is within it, or the
+// details or the refused card stand. Its main half copies in one click, under the title given
+// so far or the suggested one; its chevron opens a small popover over the footer for a title
+// and a designer, and focus goes back to the chevron as it closes. Copied, the button shows a
+// tick and a toast says what went. Refused, it shows a warning, and a card at the top of the
+// middle, before the notices, says why, holds the Proposal's text to copy by hand, and tries
+// again: focus moves to its heading, and it stands until a copy lands or its × or Esc closes
+// it, when focus goes back to Copy.
+// Nothing here is modal: the page and the panel stay usable while the popover or the card stands.
 //
 // What it draws is the Copy flow's patterns' (patterns/copy-flow/), in panel-view's words
-// (`COPY_WORDS`). This keeps the state machine: running a copy, which half opened the
-// popover and where focus goes back, the timers, the form's text and what is announced.
+// (`COPY_WORDS`). This keeps the state machine: running a copy, where focus goes, the timers,
+// the form's text and what is announced. The panel holds it (`useCopyFlow`), since its two
+// places, the footer and the middle, are drawn apart.
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useEscape } from "./escape.js";
 import { type CopyDetails, CopyFailed, copyForm, copyProposal, formDetails, suggestTitle } from "./copy.js";
 import { COPY_WORDS } from "./panel-view/index.js";
@@ -28,27 +30,37 @@ type Failure = { reason: string; text: string; from: From };
 /** The last copy that landed; `at` tells two copies of the same title apart, so each restarts the timers. */
 type Landed = { title: string; at: number };
 
-/**
- * `nothingToCopy`, the tooltip that says so while there is nothing to copy, else null; `frame`,
- * the footer the popovers stand over.
- */
-export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | null; frame: RefObject<HTMLElement | null> }) {
+/** Copy Proposal's state, held by the panel for the footer's button and the middle's card. */
+export type CopyFlowState = ReturnType<typeof useCopyFlow>;
+
+/** Runs Copy Proposal: its copies, the details, a refusal's card, the timers, focus and what is said. */
+export function useCopyFlow() {
   const [details, setDetails] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  // Which half the last refusal came from. Kept apart from `failure`, which closing clears
-  // before the popover has handed focus back: it is where that focus goes.
-  const [failedFrom, setFailedFrom] = useState<From>("details");
   const [copied, setCopied] = useState<Landed | null>(null);
   const [toast, setToast] = useState<Landed | null>(null);
   const [busy, setBusy] = useState(false);
   // State lags a second click in the same frame; the ref doesn't.
   const running = useRef(false);
+  // Whether the details closed on a refusal of their copy, read after the render that closed
+  // them: focus then moves on to the card, not back to the chevron.
+  const refused = useRef(false);
   const split = useRef<HTMLDivElement>(null);
   const chevron = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const titleField = useRef<HTMLInputElement>(null);
-  const retry = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const cardHeading = useRef<HTMLHeadingElement>(null);
   const announce = useAnnounce();
+  // Where the details hand focus as they close: the chevron, or the card a refusal from them brought.
+  const detailsReturn = useMemo<RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        return refused.current ? cardHeading.current : chevron.current;
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (copied === null) return;
@@ -60,11 +72,27 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
     const timer = setTimeout(() => setToast(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
-  // The popover takes Escape itself (ui/popover) and hands focus back. Claiming its layer
-  // while it is up keeps the key from the selection beneath (escape.ts), so that stays.
-  useEscape("popover", details || failure !== null, () => {});
 
-  const halfFor = (from: From) => (from === "copy" ? main : chevron);
+  /** Takes the card away, and focus with it back to Copy. */
+  const closeCard = () => {
+    setFailure(null);
+    main.current?.focus();
+  };
+  /** The chevron: opens the details, or closes them and keeps focus on it. */
+  const toggleDetails = () => {
+    if (!details) {
+      refused.current = false;
+      return setDetails(true);
+    }
+    setDetails(false);
+    chevron.current?.focus();
+  };
+  // The popover takes Escape itself (ui/popover) and hands focus back; the card's Esc is this
+  // one's. Claimed while either stands (escape.ts), so the selection beneath keeps the key.
+  useEscape("popover", details || failure !== null, () => {
+    if (!details) closeCard();
+  });
+
   const run = (from: From, copyDetails: CopyDetails) => {
     if (running.current) return;
     running.current = true;
@@ -73,7 +101,10 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
       ({ title }) => {
         running.current = false;
         setBusy(false);
-        // Closing with focus inside hands it back to the half that opened the popover.
+        // Focus in the card, on Try again, goes back to Copy as the card goes; closing the
+        // details with focus inside hands it back to the chevron.
+        const box = card.current;
+        if (box?.contains(activeIn(box))) main.current?.focus();
         setFailure(null);
         setDetails(false);
         const landed = { title, at: Date.now() };
@@ -86,29 +117,37 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
         running.current = false;
         setBusy(false);
         console.warn("[loupe] Copy Proposal failed:", error);
+        refused.current = true;
         setDetails(false);
         setCopied(null);
         setToast(null);
-        setFailedFrom(from);
         const failed = {
           reason: error instanceof Error ? error.message : String(error),
           text: error instanceof CopyFailed ? error.proposal : "",
           from,
         };
         setFailure(failed);
-        // Focus goes to its Try again, which says nothing of why: the reason is said now.
+        // Focus moves to the card's heading, which says nothing of why: the reason is said now.
         announce(notCopiedText(failed), { politeness: "assertive" });
       },
     );
   };
-  const close = () => {
-    setDetails(false);
-    setFailure(null);
-  };
 
+  return { details, setDetails, toggleDetails, failure, copied, toast, busy, split, chevron, main, titleField, card, cardHeading, detailsReturn, run, closeCard };
+}
+
+/** What has focus in the document or shadow root a node is drawn in. */
+const activeIn = (node: Node) => (node.getRootNode() as Document | ShadowRoot).activeElement;
+
+/**
+ * The footer's part: the button, the details' popover and the toast. `nothingToCopy`, the
+ * tooltip that says so while there is nothing to copy, else null; `frame`, the footer the
+ * popover stands over.
+ */
+export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; nothingToCopy: string | null; frame: RefObject<HTMLElement | null> }) {
+  const { details, setDetails, toggleDetails, failure, copied, toast, busy, split, chevron, main, titleField, detailsReturn, run } = flow;
   // The warning stands while the refusal does, whichever half it came from.
   const state = failure !== null ? "failed" : copied !== null ? "copied" : "idle";
-  const detailsOpen = details || failure?.from === "details";
   return (
     <>
       <CopySplit
@@ -118,39 +157,16 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
         state={state}
         busy={busy}
         nothingToCopy={nothingToCopy}
-        expanded={detailsOpen}
+        expanded={details}
         open={details || failure !== null}
         words={COPY_WORDS}
         onCopy={() => run("copy", formDetails())}
-        onDetails={() => {
-          if (!details && !failure) return setDetails(true);
-          close();
-          chevron.current?.focus();
-        }}
+        onDetails={toggleDetails}
       />
       {/* A press on the split is its own: the chevron toggles, the main half copies again. */}
       <Popover open={details} onOpenChange={(open) => !open && setDetails(false)} inside={split}>
-        <PopoverPanel label={COPY_WORDS.details} anchor={frame} returnFocus={chevron} initialFocus={titleField}>
+        <PopoverPanel label={COPY_WORDS.details} anchor={frame} returnFocus={detailsReturn} initialFocus={titleField}>
           <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
-        </PopoverPanel>
-      </Popover>
-      <Popover open={failure !== null} onOpenChange={(open) => !open && setFailure(null)} inside={split}>
-        <PopoverPanel
-          label={COPY_WORDS.notCopied}
-          anchor={frame}
-          returnFocus={halfFor(failedFrom)}
-          initialFocus={retry}
-        >
-          {failure && (
-            <NotCopied
-              said={notCopiedText(failure)}
-              text={failure.text}
-              busy={busy}
-              words={COPY_WORDS}
-              retryRef={retry}
-              onRetry={() => run(failure.from, formDetails())}
-            />
-          )}
         </PopoverPanel>
       </Popover>
       {toast !== null && failure === null && !details && <CopyToast title={toast.title} words={COPY_WORDS} />}
@@ -158,7 +174,33 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
   );
 }
 
-/** Why a copy was refused, as the popover says it: with "Your Proposal is below." when it holds the text. */
+/**
+ * The middle's part: a refused copy's card, while it stands. Focus moves to its heading as it
+ * comes (from the details, they hand it there as they close); a refusal again leaves focus
+ * where it is, and says why.
+ */
+export function CopyRefused({ flow }: { flow: CopyFlowState }) {
+  const { failure, busy, card, cardHeading, run, closeCard } = flow;
+  const standing = failure !== null;
+  useEffect(() => {
+    if (standing) cardHeading.current?.focus();
+  }, [standing, cardHeading]);
+  if (failure === null) return null;
+  return (
+    <NotCopied
+      ref={card}
+      headingRef={cardHeading}
+      said={notCopiedText(failure)}
+      text={failure.text}
+      busy={busy}
+      words={COPY_WORDS}
+      onRetry={() => run(failure.from, formDetails())}
+      onClose={closeCard}
+    />
+  );
+}
+
+/** Why a copy was refused, as the card says it: with "Your Proposal is below." when it holds the text. */
 const notCopiedText = (failure: Failure) => COPY_WORDS.notCopiedText(failure.reason, failure.text !== "");
 
 /** The chevron's popover's state: a title, prefilled from the suggestion until edited, and an optional designer. */
