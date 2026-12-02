@@ -137,7 +137,8 @@ describe("DESIGN.md's Typography", () => {
     const expected = Object.fromEntries(
       Object.entries(RETIRING_STEPS).map(([name, successor]) => [
         kebab(name),
-        successor === null ? null : typeof successor === "string" ? kebab(successor) : successor.map(kebab),
+        // A step that leaves onto several names each.
+        successor === null ? null : Array.isArray(successor) ? successor.map(kebab) : kebab(successor),
       ]),
     );
     expect(retiringList(markdown, "Retiring steps")).toEqual(expected);

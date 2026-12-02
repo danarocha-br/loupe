@@ -26,8 +26,11 @@ export type CopySplitProps = {
   state: CopyState;
   /** A copy is out: said on the split, while the halves stay pressable. */
   busy: boolean;
-  /** Nothing to copy: both halves off. */
-  disabled: boolean;
+  /**
+   * Nothing to copy: both halves stay focusable but `aria-disabled`, and say this in their
+   * tooltip, "Nothing to copy yet"; null while there is something to copy.
+   */
+  nothingToCopy: string | null;
   /** The details, or a refusal from the chevron, stand open over the footer. */
   expanded: boolean;
   words: CopyWords;
@@ -41,10 +44,18 @@ export type CopySplitProps = {
   onDetails(): void;
 };
 
-export function CopySplit({ state, busy, disabled, expanded, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
+export function CopySplit({ state, busy, nothingToCopy, expanded, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
+  const off = nothingToCopy !== null;
   return (
-    <div ref={ref} data-copy-split="" data-state={state} aria-busy={busy || undefined}>
-      <button ref={mainRef} type="button" data-copy="" disabled={disabled} title={words.mainTitle} onClick={onCopy}>
+    <div ref={ref} data-copy-split="" data-state={state} data-off={off ? "" : undefined} aria-busy={busy || undefined}>
+      <button
+        ref={mainRef}
+        type="button"
+        data-copy=""
+        aria-disabled={off || undefined}
+        title={nothingToCopy ?? words.mainTitle}
+        onClick={off ? undefined : onCopy}
+      >
         {ICONS[state]}
         {words[state]}
       </button>
@@ -53,11 +64,11 @@ export function CopySplit({ state, busy, disabled, expanded, words, ref, mainRef
         ref={chevronRef}
         type="button"
         data-copy-details=""
-        disabled={disabled}
+        aria-disabled={off || undefined}
         aria-expanded={expanded}
         aria-haspopup="dialog"
-        title={words.detailsTitle}
-        onClick={onDetails}
+        title={nothingToCopy ?? words.detailsTitle}
+        onClick={off ? undefined : onDetails}
       >
         <ChevronIcon size={12} direction="up" />
         <span className="sr-only">{words.details}</span>

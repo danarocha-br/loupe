@@ -300,7 +300,7 @@ describe("the Toolbar", () => {
     expect(shadow().querySelector("[data-sheet]")).toBeNull();
   });
 
-  it("shows the Overrides-off banner and turns Reset all off when the React self-check fails", async () => {
+  it("shows the Overrides-off banner and hides Reset all when the React self-check fails", async () => {
     await mount();
     act(() => {
       loupe.set(ANA, "variant", "default");
@@ -308,7 +308,7 @@ describe("the Toolbar", () => {
     act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
     await settle();
     expect(screen().getByTestId("overrides-off-notice").textContent).toContain("Everything is inspect-only");
-    expect(panelButton("Reset all").disabled).toBe(true);
+    expect(panelButton("Reset all")).toBeUndefined();
   });
 
   it("Reset all drops every record, including one whose Instance isn't mounted", async () => {
@@ -328,19 +328,22 @@ describe("the Toolbar", () => {
     const before = loupe.records();
     await clickInPanel(panelButton("Reset all"));
     expect(loupe.records()).toEqual([]);
-    expect(panelText()).toContain("0 changes");
+    expect(shadow().querySelector("[data-footer-count]")?.textContent).toBe("No changes");
+    // Nothing is left to reset: ↺ goes, rather than standing off.
+    expect(panelButton("Reset all")).toBeUndefined();
 
     // It asked nothing, so the footer offers to put them back, and says what it dropped: the
     // offer, made with the count's change, is the one said.
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 2 OverridesUndo");
     expect(await saidTimes("Reset 2 Overrides"), JSON.stringify(heard)).toBe(1);
-    expect(heard.polite).not.toContain("0 changes");
+    expect(heard.polite).not.toContain("No changes");
     await clickInPanel(panelButton("Undo"));
     expect(loupe.records().map((record) => record.values)).toEqual(before.map((record) => record.values));
-    expect(panelText()).toContain("2 changes");
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
-    // The count says what Undo put back.
+    // The count says what Undo put back, in the words it shows.
+    expect(shadow().querySelector("[data-footer-count]")?.textContent).toBe("2 changes");
     expect(await saidTimes("2 changes")).toBe(1);
+    expect(panelButton("Reset all").title).toBe("Reset all…");
   });
 
   it("says a change made while the Undo offer is up, after Reset all has said its offer", async () => {
@@ -355,7 +358,7 @@ describe("the Toolbar", () => {
     // The offer is still up as the next change lands: the count says it.
     act(() => loupe.set(ANA, "variant", "outline"));
     expect(await saidTimes("1 change")).toBe(1);
-    expect(heard.polite).not.toContain("0 changes");
+    expect(heard.polite).not.toContain("No changes");
   });
 
   it("outlines every Instance a change reaches, a few pixels out, numbered in the panel", async () => {

@@ -27,8 +27,11 @@ type Failure = { reason: string; text: string; from: From };
 /** The last copy that landed; `at` tells two copies of the same title apart, so each restarts the timers. */
 type Landed = { title: string; at: number };
 
-/** `disabled` while there is nothing to copy; `frame`, the footer the popovers stand over. */
-export function CopyFlow({ disabled, frame }: { disabled: boolean; frame: RefObject<HTMLElement | null> }) {
+/**
+ * `nothingToCopy`, the tooltip that says so while there is nothing to copy, else null; `frame`,
+ * the footer the popovers stand over.
+ */
+export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | null; frame: RefObject<HTMLElement | null> }) {
   const [details, setDetails] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   // Which half the last refusal came from. Kept apart from `failure`, which closing clears
@@ -112,7 +115,7 @@ export function CopyFlow({ disabled, frame }: { disabled: boolean; frame: RefObj
         chevronRef={chevron}
         state={state}
         busy={busy}
-        disabled={disabled}
+        nothingToCopy={nothingToCopy}
         expanded={detailsOpen}
         words={COPY_WORDS}
         onCopy={() => run("copy", formDetails())}

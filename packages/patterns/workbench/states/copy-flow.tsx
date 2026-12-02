@@ -14,8 +14,15 @@ export function CopyFlowStates() {
   const [title, setTitle] = useState("");
   const [designer, setDesigner] = useState("");
   const [missing, setMissing] = useState(true);
-  const split = (state: CopyState, disabled = false) => (
-    <CopySplit state={state} busy={false} disabled={disabled} expanded={false} words={WORDS.copy} onCopy={() => say(`copy (${state})`)} onDetails={() => say("details")} />
+  const split = (state: CopyState, nothingToCopy = false) => (
+    <CopySplit
+      state={state}
+      busy={false}
+      nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
+      expanded={false} words={WORDS.copy}
+      onCopy={() => say(`copy (${state})`)}
+      onDetails={() => say("details")}
+    />
   );
   return (
     <States>

@@ -15,7 +15,7 @@ afterEach(cleanup);
 
 function split(props: Partial<CopySplitProps> = {}) {
   const calls = { onCopy: vi.fn(), onDetails: vi.fn() };
-  const screen = renderInSurface(<CopySplit state="idle" busy={false} disabled={false} expanded={false} words={WORDS.copy} {...calls} {...props} />);
+  const screen = renderInSurface(<CopySplit state="idle" busy={false} nothingToCopy={null} expanded={false} words={WORDS.copy} {...calls} {...props} />);
   return { screen, ...calls };
 }
 
@@ -38,15 +38,27 @@ describe("CopySplit", () => {
     const { screen } = split({ state: "copied", expanded: true });
     expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy with details" }).getAttribute("aria-expanded")).toBe("true");
-    screen.rerender(<CopySplit state="failed" busy={false} disabled={false} expanded={false} words={WORDS.copy} onCopy={() => {}} onDetails={() => {}} />);
+    screen.rerender(<CopySplit state="failed" busy={false} nothingToCopy={null} expanded={false} words={WORDS.copy} onCopy={() => {}} onDetails={() => {}} />);
     expect(screen.getByRole("button", { name: "Not copied" })).toBeTruthy();
     expect(screen.shadow.querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("failed");
   });
 
-  it("turns both halves off with nothing to copy, and says a copy out on the split", () => {
-    const { screen } = split({ disabled: true, busy: true });
-    for (const button of screen.getAllByRole("button")) expect((button as HTMLButtonElement).disabled).toBe(true);
+  it("keeps both halves focusable but off with nothing to copy, saying so, and says a copy out on the split", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onCopy, onDetails } = split({ nothingToCopy: WORDS.footer.nothingToCopy, busy: true });
+    const main = screen.getByRole("button", { name: "Copy Proposal", description: WORDS.footer.nothingToCopy });
+    const chevron = screen.getByRole("button", { name: "Copy with details", description: WORDS.footer.nothingToCopy });
+    for (const button of [main, chevron]) {
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+      await user.click(button);
+    }
+    expect(onCopy).not.toHaveBeenCalled();
+    expect(onDetails).not.toHaveBeenCalled();
+    main.focus();
+    expect(screen.shadow.activeElement).toBe(main);
     expect(screen.shadow.querySelector("[data-copy-split]")?.getAttribute("aria-busy")).toBe("true");
+    expect(await axeViolations(screen.host)).toEqual([]);
   });
 
   it("has no axe violations in any state", async () => {

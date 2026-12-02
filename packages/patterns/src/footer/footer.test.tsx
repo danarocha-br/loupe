@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// PanelFooter, by role, inside a real shadow root (ADR 0003): the count said once, the
-// held chip, Reset all and the undo offer after it, light or dark, and Copy Proposal in
-// its slot.
+// PanelFooter, by role, inside a real shadow root (ADR 0003): one row of light or dark, ↺
+// (Reset all), the count seen as it is said, and Copy Proposal in its slot; and the undo
+// offer after a reset.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -22,29 +22,29 @@ function draw(props: Partial<PanelFooterProps> = {}) {
 }
 
 describe("PanelFooter", () => {
-  it("says the count once, whole, and draws its figure, word and held chip for the eye", () => {
+  it("draws its count as the words it says, in one string", () => {
     const { screen } = draw();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
-    // Read by assistive technology, unlike everything else in the count.
-    expect(screen.getByText(FOOTER.countText).closest("[aria-hidden]")).toBeNull();
-    const figure = screen.getByText("2");
-    expect(figure.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByText("changes").getAttribute("aria-hidden")).toBe("true");
-    const held = screen.getByText("1 held");
-    expect(held.getAttribute("aria-hidden")).toBe("true");
-    expect(held.getAttribute("title")).toBe(FOOTER.states.title);
-    expect(held.querySelector("[data-dot]")?.getAttribute("data-dot")).toBe("changed");
+    const count = screen.getByText(FOOTER.countText);
+    expect(count.closest("[aria-hidden]")).toBeNull();
+    expect(count.hasAttribute("data-footer-count")).toBe(true);
+    // Seen and heard alike: no hidden copy of it, and nothing of it hidden.
+    expect(screen.shadow.querySelectorAll("[data-footer] .sr-only")).toHaveLength(2);
+    cleanup();
+    expect(draw({ footer: FOOTER_EMPTY }).screen.getByText("No changes")).toBeTruthy();
   });
 
-  it("resets all through its callback, and turns Reset all off with nothing to reset", async () => {
+  it("resets all from ↺, named Reset all, and hides ↺ with nothing to reset", async () => {
     const user = userEvent.setup({ document });
     const { screen, onResetAll } = draw();
-    await user.click(screen.getByRole("button", { name: "Reset all" }));
+    const reset = screen.getByRole("button", { name: "Reset all", description: WORDS.footer.resetAllTitle });
+    expect(reset.getAttribute("title")).toBe("Reset all…");
+    expect(reset.getAttribute("data-look")).toBe("tool");
+    await user.click(reset);
     expect(onResetAll).toHaveBeenCalledTimes(1);
     cleanup();
     const empty = draw({ footer: FOOTER_EMPTY }).screen;
-    expect((empty.getByRole("button", { name: "Reset all" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(empty.queryByText("1 held")).toBeNull();
+    expect(empty.queryByRole("button", { name: "Reset all" })).toBeNull();
   });
 
   it("offers Undo beside what a reset dropped, and draws nothing in its place without an offer", async () => {
@@ -72,10 +72,14 @@ describe("PanelFooter", () => {
     expect(dark.getAttribute("title")).toBe(WORDS.footer.theme.toLight);
   });
 
-  it("draws Copy Proposal in its slot, after the theme", () => {
+  it("draws one row, the theme, ↺, the count, then Copy Proposal, and Tabs through them in that order", () => {
     const { screen } = draw();
-    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(buttons.slice(-2)).toEqual(["Dark theme", "Copy Proposal"]);
+    const row = screen.shadow.querySelector("[data-footer-row]");
+    expect([...(row?.children ?? [])].map((part) => part.textContent)).toEqual(["Dark theme", "Reset all", FOOTER.countText, "Copy Proposal"]);
+    // Tab follows the document here: no stop is taken out of it or moved ahead.
+    const stops = screen.getAllByRole("button").filter((button) => button.tabIndex === 0 && !(button as HTMLButtonElement).disabled);
+    expect(stops.map((button) => button.textContent)).toEqual(["Dark theme", "Reset all", "Copy Proposal"]);
+    expect(screen.shadow.querySelector("[tabindex]:not([tabindex='0']):not([tabindex='-1'])")).toBeNull();
   });
 
   it("has no axe violations, with changes and an offer, and with nothing", async () => {
@@ -90,6 +94,6 @@ describe("PanelFooter", () => {
 describe("PanelFooter's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-figure)");
+    expect(CSS).toContain("var(--font-title)");
   });
 });

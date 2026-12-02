@@ -1,6 +1,6 @@
-// PanelFooter (ADR 0003, DESIGN.md "Layout", "Undo"): the panel's pinned footer card. Its tally:
-// how many changes the Proposal will list, the State props it shows held, Reset all, and
-// the undo offer after a reset. Under it, light or dark, and Copy Proposal in its slot.
+// PanelFooter (ADR 0003, DESIGN.md "Layout", "Undo"): the panel's pinned footer card. One row:
+// light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal
+// in its slot; and, after a reset, what it dropped and Undo.
 //
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: Reset all, Undo and the theme call back, and the view keeps the offer, moves
@@ -9,10 +9,10 @@
 
 import type { ReactNode, Ref } from "react";
 import type { FooterView, FooterWords } from "../view.js";
-import { Button, Dot, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
+import { Button, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
 
 export type PanelFooterProps = {
-  /** `panelView()`'s footer: the count and its words, the held chip, and what Reset all discards. */
+  /** `panelView()`'s footer: the count, and what Reset all discards. */
   footer: FooterView;
   words: FooterWords;
   /** What the last reset dropped, said beside its Undo; null while there is no offer. */
@@ -25,46 +25,24 @@ export type PanelFooterProps = {
   onResetAll(): void;
   onUndo(): void;
   onTheme(): void;
-  /** Copy Proposal, beside the theme. */
+  /** Copy Proposal, at the row's end. */
   copy: ReactNode;
 };
 
 export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undoRef, onResetAll, onUndo, onTheme, copy }: PanelFooterProps) {
   return (
     <footer ref={ref} data-footer="">
-      <div data-footer-tally="">
-        <span data-footer-count="">
-          {/* Said once, whole: the figure and its word are for the eye. */}
-          <span className="sr-only">{footer.countText}</span>
-          <span data-footer-figure="" aria-hidden="true">
-            {footer.changes.count}
-          </span>
-          <span data-footer-word="" aria-hidden="true">
-            {footer.changes.word}
-          </span>
-          {footer.states.chip && (
-            <span data-footer-held="" aria-hidden="true" title={footer.states.title}>
-              <Dot tone="changed" small />
-              {footer.states.chip}
-            </span>
-          )}
-        </span>
-        <Button data-footer-reset="" ref={resetAllRef} disabled={footer.resetAll.length === 0} onClick={onResetAll}>
-          <ResetIcon size={18} />
-          {words.resetAll}
-        </Button>
-        <span data-footer-undo="">
-          {undo !== null && (
-            <>
-              <span data-footer-undo-what="">{undo}</span>
-              <button type="button" data-footer-undo-button="" ref={undoRef} onClick={onUndo}>
-                {words.undo}
-              </button>
-            </>
-          )}
-        </span>
-      </div>
-      <div data-footer-act="">
+      <span data-footer-undo="">
+        {undo !== null && (
+          <>
+            <span data-footer-undo-what="">{undo}</span>
+            <button type="button" data-footer-undo-button="" ref={undoRef} onClick={onUndo}>
+              {words.undo}
+            </button>
+          </>
+        )}
+      </span>
+      <div data-footer-row="">
         {/* Pressed in dark, unmarked: the whole panel says it. */}
         <Toggle
           size="lg"
@@ -79,6 +57,15 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
           <HalfCircleIcon size={18} />
           <span className="sr-only">{words.theme.label}</span>
         </Toggle>
+        {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
+        {footer.resetAll.length > 0 && (
+          <Button look="tool" iconOnly data-footer-reset="" ref={resetAllRef} title={words.resetAllTitle} onClick={onResetAll}>
+            <ResetIcon size={18} />
+            <span className="sr-only">{words.resetAll}</span>
+          </Button>
+        )}
+        {/* The words seen are the words heard; the view says them as they change. */}
+        <span data-footer-count="">{footer.countText}</span>
         {copy}
       </div>
     </footer>

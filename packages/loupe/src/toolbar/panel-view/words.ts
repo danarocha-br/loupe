@@ -199,9 +199,13 @@ export function stripParts({ picking, mode, covered, marksHidden }: StripState):
 /** What the strip says as one line, each key by name: for the announcer, which says it as it changes. */
 export const stripText = (parts: readonly StripPart[] | null) => (parts ? parts.map((part) => (typeof part === "string" ? part : part.key)).join("") : "");
 
-/** The footer's words beside its count (the patterns' contract, `FooterWords`). */
+/** The footer's words around its count (the patterns' contract, `FooterWords`). */
 export const FOOTER_WORDS: FooterWords = {
   resetAll: "Reset all",
+  resetAllTitle: "Reset all…",
+  cancel: "Cancel",
+  noChanges: "No changes",
+  nothingToCopy: "Nothing to copy yet",
   undo: "Undo",
   offer: { reset: (count) => `Reset ${plural(count, "Override")}`, discard: (count) => `Discarded ${plural(count, "held Override")}` },
   theme: { label: "Dark theme", toLight: "Switch to light", toDark: "Switch to dark" },
@@ -378,16 +382,14 @@ function statesShown(count: number): string {
   return plural(count, "state shown", "states shown");
 }
 
-/** The footer's count: the numbered changes, and the states shown beside them: "2 changes · 1 state shown". */
+/**
+ * The footer's count, one string seen and heard: the numbered changes, then the State props
+ * held open beside them: "2 changes · 1 held open", "No changes".
+ */
 export function footerCount(changes: number, states: number): string {
-  return states > 0 ? `${plural(changes, "change")} · ${statesShown(states)}` : plural(changes, "change");
+  const count = changes > 0 ? plural(changes, "change") : FOOTER_WORDS.noChanges;
+  return states > 0 ? `${count} · ${states} held open` : count;
 }
-
-/** The footer's word after its big number. */
-export const changesWord = (count: number) => (count === 1 ? "change" : "changes");
-
-/** The footer's chip for the State props held open, as Paper draws it: "1 held". */
-export const heldChip = (count: number) => (count > 0 ? `${count} held` : null);
 
 /** What a held State prop shows: "open held at true". */
 export function stateDetail(prop: string, value: string): string {

@@ -15,10 +15,10 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
 
   it("keeps mono for evidence and tabular figures for counted numbers, a rule rather than a step", () => {
     const mono = steps.filter(([, style]) => style.family === "mono").map(([role]) => role);
-    expect(mono.sort()).toEqual(["chip", "codeName", "mono", "monoSmall"]);
-    // Only the retiring figure and delta still carry it; a counted number sets `tabular-nums` where it is drawn.
+    expect(mono.sort()).toEqual(["codeName", "mono", "monoSmall"]);
+    // Only the retiring delta still carries it; a counted number sets `tabular-nums` where it is drawn.
     const tabular = steps.filter(([, style]) => "tabular" in style && style.tabular).map(([role]) => role);
-    expect(tabular.sort()).toEqual(["delta", "figure"]);
+    expect(tabular.sort()).toEqual(["delta"]);
   });
 
   it("gives each size one line height, the headline alone 600, and nothing under 11px", () => {
@@ -33,7 +33,7 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     expect(kept.every(([, style]) => style.weight === 400 || style.weight === 500 || style.weight === 600)).toBe(true);
     expect(kept.filter(([, style]) => style.size < 11)).toEqual([]);
     // The retiring steps under the floor, until their last consumer leaves.
-    expect(steps.filter(([, style]) => style.size < 11).map(([role]) => role).sort()).toEqual(["chip", "delta"]);
+    expect(steps.filter(([, style]) => style.size < 11).map(([role]) => role).sort()).toEqual(["delta"]);
     // A paragraph, now Small, wraps on at least 1.4.
     expect(leading(TYPE.small)).toBeGreaterThanOrEqual(1.4);
   });

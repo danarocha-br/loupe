@@ -11,7 +11,7 @@ import { present, scopeView } from "./scopes.js";
 import { share } from "./share.js";
 import type { GoneBody, InspectorBody, ListBody, PanelInput, PanelView, SeenComponents } from "./types.js";
 import { layerNotice, noticesSaid, overridesOffNotice } from "./notices.js";
-import { changesWord, footerCount, heldChip, pageName } from "./words.js";
+import { footerCount, pageName } from "./words.js";
 
 export type * from "./types.js";
 export { LAUNCHER_WORDS, OUTLINE_WORDS, SHEET_WORDS } from "./chrome.js";
@@ -83,13 +83,11 @@ function decide(input: PanelInput): PanelView {
     announcements: noticesSaid(layer, overridesOff),
     footer: {
       countText: footerCount(changes.length, states.length),
-      hasOverrides: page.overrideCount > 0,
-      copyEnabled: page.records.length > 0,
       // `discard` takes a record's target, so it also drops a record whose Instance
       // isn't mounted, where `reset(id)` throws (PER-128).
       resetAll: page.overrideCount > 0 && page.status.overrides ? page.records.map((record) => record.target) : [],
-      changes: { count: changes.length, word: changesWord(changes.length) },
-      states: { chip: heldChip(states.length), title: states.map((state) => `${state.detail} · ${state.where}`).join("\n") },
+      confirm: null,
+      copyEnabled: page.records.length > 0,
     },
     body,
   };

@@ -388,7 +388,7 @@ export interface TypeStyle {
 }
 
 /**
- * The type scale, per DESIGN.md "Typography": twelve steps, then the three in `RETIRING_STEPS`
+ * The type scale, per DESIGN.md "Typography": twelve steps, then the ones in `RETIRING_STEPS`
  * that wait for their last consumer. One line height per size, 400 to read, 500 for names and
  * controls, 600 for the headline alone; no tracking, no capitals, and nothing under 11px.
  */
@@ -417,12 +417,8 @@ export const TYPE = {
   mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
   /** file:line, keys, a prop's reason, "picked", the Proposal's text. */
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
-  /** Retiring: the footer's change count. */
-  figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
   /** Retiring: the number inside a delta, 9px. */
   delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
-  /** Retiring: the held chip in the footer, 10px mono at 500. */
-  chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
 } as const satisfies Record<string, TypeStyle>;
 
 /**
@@ -434,9 +430,7 @@ export const TYPE = {
  * same change.
  */
 export const RETIRING_STEPS = {
-  figure: "title",
   delta: "label",
-  chip: ["label", "monoSmall"],
 } as const satisfies Partial<Record<TypeRole, TypeRole | readonly [TypeRole, TypeRole, ...TypeRole[]] | null>>;
 
 export type TypeRole = keyof typeof TYPE;

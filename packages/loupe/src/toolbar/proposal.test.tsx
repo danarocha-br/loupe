@@ -217,7 +217,7 @@ describe("the Proposal from the page", () => {
   it("has one copy action in the footer: Copy Proposal", async () => {
     act(() => loupe.set(instanceId(ROW, "ana"), "variant", "outline", "group"));
     await settle();
-    expect(footerButton("Copy Proposal")?.disabled).toBe(false);
+    expect(footerButton("Copy Proposal")?.hasAttribute("aria-disabled")).toBe(false);
     expect(footerButton("Copy as Markdown")).toBeUndefined();
   });
 
