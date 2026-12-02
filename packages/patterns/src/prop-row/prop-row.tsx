@@ -292,8 +292,8 @@ function ControlView({
           <Chip
             key={keyOf(option.value)}
             value={keyOf(option.value)}
-            tag={isApp ? words.appTag : undefined}
-            dot={option.isDefault}
+            appValue={isApp}
+            isDefault={option.isDefault}
             count={option.count}
             description={notes || undefined}
             // The exact value and its marks for a pointer; the chip wraps the value in full.

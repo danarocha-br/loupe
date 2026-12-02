@@ -75,7 +75,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it (its thumb)",
     draws: [
       { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
-      { selector: '[data-look="chips"] [data-chip][data-checked][data-dotted]::after', body: /background: HighlightText/, in: "forced" },
+      { selector: '[data-look="chips"] [data-chip][data-checked][data-default]::after', body: /background: HighlightText/, in: "forced" },
       { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
       { selector: "[data-checkbox-box][data-checked]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-checkbox-box][data-indeterminate]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
@@ -89,31 +89,33 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: ":focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: "[data-chip]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: '[data-look="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
+      { selector: '[data-look="bare"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
       { selector: "[data-field-control]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
       { selector: "[data-launcher]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
     ],
   },
   "stroke, on controls": {
-    what: "a chip's ring, a filled field's edge, the switch's track and its thumb off",
+    what: "a chip's ring, dotted for one on some Instances, a filled field's edge, the switch's track and its thumb off",
     draws: [
       { selector: '[data-look="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
+      { selector: '[data-look="chips"] [data-chip][data-mixed]:not([data-checked])', body: /border: 1px dotted ButtonText/, in: "forced" },
       { selector: '[data-look="filled"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
       { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 2px ButtonText/, in: "forced" },
       { selector: "[data-switch-thumb]", body: /forced-color-adjust: none;[^}]*background: ButtonText/, in: "forced" },
     ],
   },
   "stroke, on marks": {
-    what: "the empty reach dot, the dashed tag: CanvasText",
+    what: "the empty reach dot: CanvasText; the app's value: a dashed chip ring, apart from a plain one",
     draws: [
       { selector: '[data-dot="hollow"]', body: /border: [\d.]+px solid/, in: "always" },
-      { selector: '[data-look="chips"] [data-chip][data-tagged]:not([data-checked])', body: /outline: 1px dashed CanvasText/, in: "forced" },
+      { selector: '[data-look="chips"] [data-chip][data-app-value]:not([data-checked])', body: /border: 1px dashed ButtonText/, in: "forced" },
     ],
   },
   "changed, error and ok marks": {
     what: "changed, failure and number marks, dots and glyphs: CanvasText; the words carry the meaning",
     draws: [
       ...["alert", "amber", "lilac"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
-      { selector: '[data-look="chips"] [data-chip][data-dotted]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: '[data-look="chips"] [data-chip][data-default]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="shown"]', body: /color: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="default"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: "[data-scope-meter] i[data-in]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
@@ -130,6 +132,13 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
       { selector: '[data-swatch="half"]', body: /border: [\d.]+px solid currentColor;[^}]*linear-gradient\(to right, currentColor 50%, transparent 50%\)/, in: "always" },
       ...['[data-swatch="fill"]', '[data-swatch="half"]'].map((selector): Draws => ({ selector, body: /forced-color-adjust: none;[^}]*color: CanvasText/, in: "forced" })),
+    ],
+  },
+  "bare chips": {
+    what: "a select tool or a start tile, drawn by its caller: the checked one keeps a ButtonText outline inside its edge once its fill goes, Highlight while armed",
+    draws: [
+      { selector: '[data-look="bare"] [data-chip][data-checked]', body: /outline: 2px solid ButtonText;[^}]*outline-offset: -2px/, in: "forced" },
+      { selector: '[data-look="bare"] [data-chip][data-armed]', body: /outline-color: Highlight/, in: "forced" },
     ],
   },
   "inverse slabs": {

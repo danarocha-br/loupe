@@ -4,9 +4,10 @@ Choosing one value from a set, as chips. It is a radio group wherever it appears
 
 ```tsx
 <ChipGroup label="variant" value={checked} onChoose={(value) => write(value)}>
-  <Chip value="solid" tag="app" description="the app’s value">solid</Chip>
+  <Chip value="solid" appValue description="the app’s value">solid</Chip>
   <Chip value="ghost" count={3}>ghost</Chip>
-  <Chip value="link" dot description="the design system’s default">link</Chip>
+  <Chip value="link" isDefault description="the design system’s default">link</Chip>
+  <Chip value="text" mixed description="on some">text</Chip>
 </ChipGroup>
 ```
 
@@ -22,10 +23,11 @@ The group owns the keys, the tab stop and the ARIA. Each Chip's content is the c
   - `busy`: a choice is on its way. It is said on the group (`aria-busy`), and the chips stay usable, so focus is never dropped.
 - **`Chip`**
   - `value`: a string. A caller with other values keys them: by type and value (`string:ghost`), or by place in the list.
-  - `tag`: a short tag after the label, which also rings the chip ("app").
-  - `dot`: a dot after the label (the design system's default).
-  - `count`: a number after everything else (Instances showing this value at a scope).
-  - `description`: what the marks mean, read after the label by a screen reader. The tag is `aria-hidden`, so it isn't read twice.
+  - `appValue`: the app's own value under an Override: a dashed `changed` ring and `changed-text` words. The chip draws no word of its own, so the mark is said once, by `description`.
+  - `isDefault`: the design system's default: a dot after the label.
+  - `mixed`: a value some Instances hold and others don't ("on some"): the `mixed` fill in its `mixed-edge` ring.
+  - `count`: a number after everything else (Instances showing this value at a scope), in Mono Small.
+  - `description`: what the marks mean, read after the label by a screen reader. A mark is only seen, so each says what it means here.
   - Any `data-*` attribute passes through to the button (`data-option`, `data-scope`, `data-armed`).
 
 ## States
@@ -34,14 +36,17 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 
 | Attribute | Set by | Meaning |
 | --- | --- | --- |
-| `data-checked` / `data-unchecked` | UI SDK | The value that shows now (salmon, its ring, 500 weight). |
+| `data-checked` / `data-unchecked` | UI SDK | The value that shows now: `chosen` with `on-chosen` text, at the weight a plain chip has. |
 | `data-disabled` | UI SDK | Not used by any call site yet (45% opacity). |
-| `data-tagged` | Chip | The app's own value under an Override: a `stroke` ring, ink text and its tag. |
-| `data-dotted` | Chip | The design system's default: a 4px faint dot after the label. |
-| `[data-part="count"]` | Chip | The count, faint, inherits the colour when checked. |
+| `data-app-value` | Chip | The app's own value under an Override: a 1px dashed `changed` ring and `changed-text` words. Chosen wins. |
+| `data-default` | Chip | The design system's default: a 4px `default` dot after the label, `on-chosen-muted` once chosen. |
+| `data-mixed` | Chip | On some Instances: `mixed` fill, `mixed-edge` ring, `ink` words at Control's weight. Chosen wins. |
+| `[data-part="count"]` | Chip | The count in Mono Small: `faint`, `muted` on a mixed chip, `on-chosen-muted` once chosen. |
 | `:focus-visible` | the browser | A 2px `focus` outline, 1px off (UI SDK's radio has no focus attribute). |
 
-Under forced colours the checked chip is `Highlight` on `HighlightText`, the tag's ring a dashed `CanvasText` outline, the dot `CanvasText`, and focus a `Highlight` outline above the dashes.
+A chip is 28px (`md`) at Small, a `sunk` fill in a `hairline` ring; the ring is a border, so a dashed one can replace it.
+
+Under forced colours every chip keeps a solid `ButtonText` border, the checked chip is `Highlight` on `HighlightText`, the app's value a dashed border and a mixed chip a dotted one, so each stands apart from a plain chip and from chosen; the dot is `CanvasText`, and focus a `Highlight` outline above everything else. A `bare` chip is the caller's to draw, and its fill goes: the checked one keeps a 2px `ButtonText` outline inside its edge, `Highlight` while it carries `data-armed`.
 
 ## ARIA
 

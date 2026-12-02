@@ -1,8 +1,8 @@
 /*
  * ChipGroup (ADR 0003). Written against state attributes: UI SDK's `[data-checked]`
- * and `[data-disabled]` on each radio, and the chip's own marks, `[data-tagged]` and
- * `[data-dotted]`. Values come from the host's tokens (tokens.ts), never literals
- * that have a token. In the stylesheet's `primitives` layer (surface/).
+ * and `[data-disabled]` on each radio, and the chip's own marks, `[data-app-value]`,
+ * `[data-default]` and `[data-mixed]`. Values come from the host's tokens (tokens.ts),
+ * never literals that have a token. In the stylesheet's `primitives` layer (surface/).
  */
 
 [data-chip-group] { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -16,37 +16,60 @@
 /* Bare: the caller's class draws the chip, and its content lays out as the chip's own children. */
 [data-look="bare"] [data-part="label"] { display: contents; }
 
-/* The option chips: what shows now (checked) in salmon with its count, a tagged value ringed, a dotted one dotted. */
+/*
+ * The option chips, 28px (`md`) in `Small` at one weight in every state, so a press moves
+ * nothing: a plain chip is a `sunk` fill in a `hairline` ring, the one that shows now (checked)
+ * is `chosen`, the app's value is ringed dashed in `changed`, and "on some" is the `mixed` fill.
+ * The ring is a border, so a dashed one can replace it and forced colours redraw them all.
+ */
 [data-look="chips"] [data-chip] {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  min-width: 0; min-height: 26px; padding: var(--space-xs) var(--space-lg);
-  border: 0; border-radius: var(--radius-chip); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--hairline);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  min-width: 0; min-height: var(--height-md); padding: var(--space-xs) var(--space-lg);
+  border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--sunk);
   color: var(--muted); font: var(--font-small); text-align: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
 }
 @media (hover: hover) {
-  [data-look="chips"] [data-chip]:not([data-checked]):not([data-disabled]):hover { background: var(--sunk-hover); color: var(--ink); }
+  [data-look="chips"] [data-chip]:not([data-checked]):not([data-disabled]):hover { background: var(--hover); color: var(--ink); }
 }
-[data-look="chips"] [data-chip][data-checked] { background: var(--shown); color: var(--on-shown); font-weight: 500; box-shadow: inset 0 0 0 1px var(--shown-edge); }
+[data-look="chips"] [data-chip][data-checked] { border-color: transparent; background: var(--chosen); color: var(--on-chosen); }
 [data-look="chips"] [data-chip][data-disabled] { cursor: default; opacity: 0.45; }
 /* A long value wraps in its chip rather than losing its end: it is what the designer picks between. */
 [data-look="chips"] [data-part="label"] { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-[data-look="chips"] [data-chip][data-tagged]:not([data-checked]) { box-shadow: inset 0 0 0 1px var(--stroke); color: var(--ink); }
-[data-look="chips"] [data-part="tag"] { flex: none; font: var(--font-annotation); letter-spacing: var(--tracking-annotation); text-transform: uppercase; color: var(--faint); }
-[data-look="chips"] [data-chip][data-dotted]::after {
-  content: ""; flex: none; order: 2; width: 4px; height: 4px; border-radius: 2px; background: var(--faint);
-}
-[data-look="chips"] [data-part="count"] { flex: none; order: 3; font: var(--font-annotation); font-variant-numeric: tabular-nums; color: var(--faint); }
-[data-look="chips"] [data-chip][data-checked] [data-part="count"] { color: inherit; }
 
-/* Forced colours drop backgrounds and box-shadows: the checked chip, the ring and the dot in system colours. */
+/* The app's own value under an Override: a dashed `changed` ring and its text. Chosen wins. */
+[data-look="chips"] [data-chip][data-app-value]:not([data-checked]) { border: 1px dashed var(--changed); color: var(--changed-text); }
+
+/* Some Instances hold it and some don't: the `mixed` fill and its ring, in `Control`'s weight. Chosen wins. */
+[data-look="chips"] [data-chip][data-mixed]:not([data-checked]) { border-color: var(--mixed-edge); background: var(--mixed); color: var(--ink); font: var(--font-control); }
+
+/* The design system's default: a 4px dot after the label, `on-chosen-muted` once chosen. */
+[data-look="chips"] [data-chip][data-default]::after {
+  content: ""; flex: none; order: 2; width: 4px; height: 4px; border-radius: 2px; background: var(--default);
+}
+[data-look="chips"] [data-chip][data-default][data-checked]::after { background: var(--on-chosen-muted); }
+
+/* A count after everything else, in Mono Small: faint, `muted` on the mixed chip, `on-chosen-muted` once chosen. */
+[data-look="chips"] [data-part="count"] { flex: none; order: 3; font: var(--font-mono-small); font-variant-numeric: tabular-nums; color: var(--faint); }
+[data-look="chips"] [data-chip][data-mixed]:not([data-checked]) [data-part="count"] { color: var(--muted); }
+[data-look="chips"] [data-chip][data-checked] [data-part="count"] { color: var(--on-chosen-muted); }
+
+/*
+ * Forced colours drop backgrounds and box-shadows: every chip keeps a `ButtonText` ring, the checked one is
+ * `Highlight`, the app's value dashes it and "on some" dots it, so each stands apart from a plain chip and from
+ * chosen. A bare chip's checked state is drawn by its caller, with a fill that goes: it keeps a `ButtonText`
+ * outline inside its edge, `Highlight` while it is armed.
+ */
 @media (forced-colors: active) {
   [data-look="chips"] [data-chip] { border: 1px solid ButtonText; }
   [data-look="chips"] [data-chip][data-checked] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
-  [data-look="chips"] [data-chip][data-tagged]:not([data-checked]) { outline: 1px dashed CanvasText; outline-offset: -4px; }
-  [data-look="chips"] [data-chip][data-dotted]::after { forced-color-adjust: none; background: CanvasText; }
-  [data-look="chips"] [data-chip][data-checked][data-dotted]::after { background: HighlightText; }
-  /* Focus wins over the tagged ring's dashes. */
-  [data-look="chips"] [data-chip][data-chip]:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
+  [data-look="chips"] [data-chip][data-app-value]:not([data-checked]) { border: 1px dashed ButtonText; }
+  [data-look="chips"] [data-chip][data-mixed]:not([data-checked]) { border: 1px dotted ButtonText; }
+  [data-look="chips"] [data-chip][data-default]::after { forced-color-adjust: none; background: CanvasText; }
+  [data-look="chips"] [data-chip][data-checked][data-default]::after { background: HighlightText; }
+  [data-look="bare"] [data-chip][data-checked] { outline: 2px solid ButtonText; outline-offset: -2px; }
+  [data-look="bare"] [data-chip][data-armed] { outline-color: Highlight; }
+  /* Focus wins over the checked outline and the ring's dashes. */
+  [data-look="chips"] [data-chip][data-chip]:focus-visible, [data-look="bare"] [data-chip][data-chip]:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
 }
