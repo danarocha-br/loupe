@@ -74,9 +74,13 @@ function useSwitchHeight(sheet: RefObject<HTMLElement | null>, mode: SheetMode, 
       end.current = null;
       clearTimeout(timer);
       element.removeEventListener("transitionend", onEnd);
-      // Set to where it stands, the height's transition stops there.
-      if (hold) element.style.height = `${heightOf(element)}px`;
-      else element.style.removeProperty("height");
+      // Set to where it stands, the height's transition stops there. Held, `data-switching` stays, so the
+      // middle still fills the height and the footer slides out on the bottom edge.
+      if (hold) {
+        element.style.height = `${heightOf(element)}px`;
+        return;
+      }
+      element.style.removeProperty("height");
       element.removeAttribute("data-switching");
     };
   }, [sheet, mode, switching]);
@@ -90,6 +94,7 @@ function useSwitchHeight(sheet: RefObject<HTMLElement | null>, mode: SheetMode, 
       // Shown again before it had gone: its content sizes it again.
       held.current = false;
       element?.style.removeProperty("height");
+      element?.removeAttribute("data-switching");
     }
   }, [sheet, closing]);
   useEffect(() => () => end.current?.(false), []);

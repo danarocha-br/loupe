@@ -175,11 +175,12 @@ describe("Sheet's height as Float panel switches its mode", () => {
     screen.rerender(sheet({ switching: true, mode: "floating" }));
     element.style.height = "640px";
     screen.rerender(sheet({ switching: true, mode: "floating", closing: true }));
-    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["640px", false]);
+    // Still switching, so the middle fills the held height and the footer slides out on its bottom edge.
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["640px", true]);
     heightEnds(element);
     expect(element.style.height).toBe("640px");
     screen.rerender(sheet({ switching: true, mode: "floating" }));
-    expect(element.style.height).toBe("");
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
   });
 });
 

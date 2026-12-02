@@ -62,7 +62,10 @@ export function SheetStates() {
             onDock={() => setMode(mode === "docked" ? "floating" : "docked")}
             peeking={peeking}
             closing={closing}
-            label={`${WORDS.sheet.label}, ${theme}`} onHide={hide} strip={mode === "docked" ? WORDS.header.strip.marksHidden : WORDS.header.strip.covered} />
+            label={`${WORDS.sheet.label}, ${theme}`}
+            onHide={hide}
+            strip={mode === "docked" ? WORDS.header.strip.marksHidden : WORDS.header.strip.covered}
+          />
         </div>
       </Frame>
       <Frame title="Sheet: floating over the page, the strip saying what it covers" width="fluid">
@@ -108,7 +111,11 @@ function SampleSheet({ mode, switching, onDock = () => {}, peeking, closing, lab
       words={{ ...WORDS.sheet, label }}
       header={
         <>
-          <PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false}
+          <PanelHeader
+            view={HEADER_PAGE}
+            mode="one"
+            armed={false}
+            marksHidden={false}
             dock={{ floating: mode === "floating" }}
             words={WORDS.header}
             onTool={() => {}}

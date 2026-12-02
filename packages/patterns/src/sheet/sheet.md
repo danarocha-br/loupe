@@ -43,11 +43,11 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 | `data-closing` | Hide pressed: out of the right edge on `--duration-close` and `--ease-land`, no pointer. |
 | `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--rule-strong`. |
 
-Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once.
+Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
 
 ## The switch's height
 
-The pattern moves the height itself, measured rather than through `interpolate-size`, so every browser moves the same. On a change of `mode` with `switching`, it reads the height it stood at (the last mode's layout, or where a move under way has it, so a second press turns round from there), lets the new mode lay it out to read the target (the window's height less 16px, or its content's, up to that), sets the first, then the second, which `data-switching` transitions, and lets go to auto at the end. It never moves the height otherwise: not on a change of content (a pick, Back, a fold), not when the window crosses 720px, not under reduced motion, not on a first draw. Hide mid-move stops the height where it is, and the drawer slides out at it. The page's column isn't the pattern's: the view takes or gives it back in the press itself, so the page jumps in the click and the sheet is what moves. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
+The pattern moves the height itself, measured rather than through `interpolate-size`, so every browser moves the same. On a change of `mode` with `switching`, it reads the height it stood at (the last mode's layout, or where a move under way has it, so a second press turns round from there), lets the new mode lay it out to read the target (the window's height less 16px, or its content's, up to that), sets the first, then the second, which `data-switching` transitions, and lets go to auto at the end. It never moves the height otherwise: not on a change of content (a pick, Back, a fold), not when the window crosses 720px, not under reduced motion, not on a first draw. Hide mid-move stops the height where it is, and the drawer slides out at it, `data-switching` kept so the footer stays on its bottom edge. The page's column isn't the pattern's: the view takes or gives it back in the press itself, so the page jumps in the click and the sheet is what moves.
 
 ## ARIA and keys
 

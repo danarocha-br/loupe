@@ -110,7 +110,8 @@ export function releaseColumn(): void {
 
 /**
  * Takes the column, or gives it back, for the mode Float panel was just pressed to: in the
- * press itself, so the page jumps in the click and the sheet's height is what moves (plan 001).
+ * press itself, so the page jumps in the click and the sheet's height is what moves, and the
+ * page map never measures the page at the width it is leaving.
  */
 export function placeColumn(mode: SheetMode): void {
   const width = columnFor(window.innerWidth, mode).columnWidth;

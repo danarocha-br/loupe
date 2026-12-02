@@ -10,6 +10,9 @@ import { columnFor, DOCK_KEY, keepDock, type Place, placeColumn, pageWidth, rele
 afterEach(() => {
   document.documentElement.removeAttribute("style");
   localStorage.clear();
+  releaseColumn();
+  // jsdom's own width, should a test that moved it fail before putting it back.
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
 });
 
 describe("the sheet's place", () => {

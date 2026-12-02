@@ -36,7 +36,8 @@
 /* Float panel pressed while open: only the bottom edge moves, from the height it stood at to the new mode's, on the
    drawer's curve and time, the same both ways (sheet.tsx sets the two and lets go to auto at the end). The slide and the
    fade go on beside it. The middle fills the height meanwhile, so the footer rides the bottom edge. Hide mid-move keeps
-   the height transitionable for the pattern to stop it where it is. Reduced motion never sets `data-switching`. */
+   the height transitionable for the pattern to stop it where it is, and the sheet slides out at that height, the
+   footer still on its edge. Reduced motion never sets `data-switching`. */
 [data-sheet][data-switching] {
   transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), height var(--duration-open) var(--ease-drawer);
 }
