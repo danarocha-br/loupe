@@ -105,7 +105,11 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const pageHeight = Math.max(...all.map((b) => b.top + b.height)) + minTop;
   // Above the blocks larger than it, so a small block inside a large one stays on top to be pointed at. The
   // map is a stacking context of its own (page-map.css), so these ranks never reach what overlays it.
-  const stack = new Map([...blocks].sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height).map((b, at) => [b.id, at + 1]));
+  // Among blocks of one size, the lit ones are on top: components that render one element share its
+  // box, and an unlit block's fill is opaque, so one over a lit block would hide it.
+  const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
+  const raised = (b: (typeof blocks)[number]) => Number(b.group.component === lit);
+  const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || raised(a) - raised(b)).map((b, at) => [b.id, at + 1]));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
   // reads the blocks in the DOM's order, and the stacking is `z-index`'s.
   blocks.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);

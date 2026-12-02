@@ -33,7 +33,7 @@ Nothing is drawn while no Instance has a box.
 | --- | --- |
 | `data-page-map` | The map's card: 108px tall, `2xl` corners, `card` with a dotted grid every 12px in `grid`, the card's lift (light only) and a transparent outline that forced colours draw. A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. |
 | `data-map-fit` | The page's own shape (`--ratio`), as large as the card allows 8px in, centred. |
-| `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 5px: `unlit` with a 1.5px `stroke` ring, which is what it is found by. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. |
+| `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 5px: `unlit` with a 1.5px `stroke` ring, which is what it is found by. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. Among blocks of one size the lit ones are on top: components that render one element share its box, and an opaque unlit block would hide the lit one. |
 | `data-map-block[data-lit]` | A component pointed at: its blocks take its hue (`--hue`), a 35% fill and a solid 1.5px ring, over `DURATION.map` (140ms). The rest stay unlit. The toolbar says `data-lit` too, while any is lit. |
 | `data-map-name` | The block's name, visually hidden. |
 

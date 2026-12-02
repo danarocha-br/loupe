@@ -98,6 +98,23 @@ describe("PageMap", () => {
     expect(z(/Button 1 of 3/)).toBeGreaterThan(z(/Card 1 of 1/));
   });
 
+  it("puts the lit one of two blocks that share a box on top, a smaller block inside still over both", () => {
+    // The card renders the first button's element, as a wrapper does; a third Button sits inside them.
+    const shared = { left: 0, top: 90, width: 200, height: 100 };
+    const boxes = new Map([...MAP_BOXES, ["btn-1", shared], ["card-1", shared], ["btn-3", { left: 20, top: 120, width: 30, height: 20 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const z = (name: RegExp) => Number(block(name).style.zIndex);
+    for (const [lit, under] of [
+      [/Button 1 of 3/, /Card 1 of 1/],
+      [/Card 1 of 1/, /Button 1 of 3/],
+    ] as const) {
+      act(() => block(lit).focus());
+      expect(z(lit), String(lit)).toBeGreaterThan(z(under));
+      expect(z(/Button 3 of 3/), String(lit)).toBeGreaterThan(z(lit));
+    }
+  });
+
   it("names each block's Instance in data-map-block, for a view to find it again whatever its words", () => {
     const screen = renderInSurface(<Sheet />);
     expect(screen.getByRole("button", { name: /Button 2 of 3/ }).getAttribute("data-map-block")).toBe("btn-2");
