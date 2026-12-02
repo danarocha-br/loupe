@@ -58,13 +58,14 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     }
   });
 
-  it("tracks and recases nothing: no part sets letter spacing, a text transform or small capitals", () => {
-    // A step can't (TypeStyle has no field for any of them); this holds the parts' CSS to it.
-    expect(CSS.match(/letter-spacing\s*:/g) ?? []).toEqual([]);
+  it("tracks and recases nothing: no part sets letter spacing, a text transform or other capitals", () => {
+    // A step can't (TypeStyle has no field for any of them); this holds the parts' CSS to it, comments aside.
+    const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules.match(/letter-spacing\s*:/gi) ?? []).toEqual([]);
     // `none` resets one, so it may stand; any other value recases.
-    expect(CSS.match(/text-transform:\s*(?!none\b)[a-z]/g) ?? []).toEqual([]);
-    // Small capitals, however they are asked for: the variant, its OpenType features, or the `font` shorthand.
-    expect(CSS.match(/font-variant(-caps)?:[^;}]*caps|font-feature-settings:[^;}]*\b(smcp|c2sc)\b|font:[^;}]*small-caps/g) ?? []).toEqual([]);
+    expect(rules.match(/text-transform\s*:\s*(?!none\b)[a-z]/gi) ?? []).toEqual([]);
+    // Small, petite or unicase capitals, however they are asked for: the variant, its OpenType features, or the `font` shorthand.
+    expect(rules.match(/font-variant(-caps)?\s*:[^;}]*(caps|unicase)|font-feature-settings\s*:[^;}]*\b(smcp|c2sc|pcap|c2pc|unic)\b|font\s*:[^;}]*(small|petite)-caps/gi) ?? []).toEqual([]);
   });
 
   it("declares the page's own steps on the host, and the pick tag reads its step whole", () => {
