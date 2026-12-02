@@ -122,7 +122,11 @@ async function waitFor(url: string, child: ChildProcess, log: () => string, time
   throw new Error(`no answer from ${url} in ${timeoutMs / 1000}s:\n${log()}`);
 }
 
-async function start(command: string, args: string[], cwd: string, port: number, paths: string[], timeoutMs: number): Promise<Server> {
+/**
+ * Starts `command` as the server of `port`, resolved once every one of `paths` answers and the
+ * port is proved its own. Exported for its test, which gives it a port of the test's.
+ */
+export async function start(command: string, args: string[], cwd: string, port: number, paths: string[], timeoutMs: number): Promise<Server> {
   if (!(await free(port))) {
     const pids = listeners(port);
     const who = pids.length ? `by ${describe(pids)}` : "by a process this user can't see";
