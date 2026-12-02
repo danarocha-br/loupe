@@ -128,6 +128,9 @@ function Contents({
  * draws and whenever it or what it holds changes size. Focused, it keeps its stop, so focus
  * never falls out of the dialog when the list comes to fit; as focus leaves, it measures again.
  */
+/** Whether an element's content runs past its box: what makes it scroll. */
+const overflows = (element: HTMLElement) => element.scrollHeight > element.clientHeight;
+
 function Body({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
@@ -135,7 +138,7 @@ function Body({ labelledBy, children }: { labelledBy: string; children: ReactNod
     const element = body.current;
     if (!element) return;
     const focused = () => (element.getRootNode() as Document | ShadowRoot).activeElement === element;
-    const measure = () => setScrolls(element.scrollHeight > element.clientHeight || focused());
+    const measure = () => setScrolls(overflows(element) || focused());
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
@@ -150,7 +153,7 @@ function Body({ labelledBy, children }: { labelledBy: string; children: ReactNod
       tabIndex={scrolls ? 0 : undefined}
       role={scrolls ? "group" : undefined}
       aria-labelledby={scrolls ? labelledBy : undefined}
-      onBlur={(event) => setScrolls(event.currentTarget.scrollHeight > event.currentTarget.clientHeight)}
+      onBlur={(event) => setScrolls(overflows(event.currentTarget))}
     >
       {children}
     </div>
