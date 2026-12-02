@@ -166,6 +166,27 @@ describe("AlertDialog", () => {
     for (const region of regions) expect(inert(region)).toBe(false);
   });
 
+  it("makes what it lists a tab stop only while it scrolls", () => {
+    const tall = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.matches("[data-alert-dialog-body]") && this.querySelectorAll("li").length > 3 ? 400 : 0;
+    });
+    const draw = (count: number) => (
+      <AlertDialog static heading="Clear everything?" sentence="3 things go back to how they were." actions={<AlertDialogClose>Cancel</AlertDialogClose>}>
+        <ul>
+          {Array.from({ length: count }, (_, at) => (
+            <li key={at}>Line {at + 1}</li>
+          ))}
+        </ul>
+      </AlertDialog>
+    );
+    const screen = renderInSurface(draw(3));
+    const body = () => screen.shadow.querySelector<HTMLElement>("[data-alert-dialog-body]");
+    expect(body()?.hasAttribute("tabindex")).toBe(false);
+    screen.rerender(draw(12));
+    expect(body()?.getAttribute("tabindex")).toBe("0");
+    tall.mockRestore();
+  });
+
   it("stays open on a press outside", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);

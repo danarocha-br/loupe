@@ -46,7 +46,7 @@ A question that waits for its answer before anything else on the page can be use
 | `data-alert-dialog` | AlertDialog | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`: the popover's look. A column, 8px between its parts. The browser's own `[popover]` frame, fill and scrolling are undone; where it stands is left to the browser or the caller. |
 | `data-alert-dialog-heading` | AlertDialog | The question in Title type, `ink`. |
 | `data-alert-dialog-sentence` | AlertDialog | The sentence in Body type, `muted`. |
-| `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped. Drawn only with children. |
+| `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped, and while it scrolls it is a tab stop (`tabindex="0"`), so the keyboard can scroll it too and it draws the focus ring. Drawn only with children. |
 | `data-alert-dialog-actions` | AlertDialog | The answers at the box's end, 6px apart, wrapping on a narrow window. |
 | `data-alert-dialog-close` | AlertDialogClose | Marks an answer; Button's `data-look` and `data-size` draw it. |
 | `data-static` | AlertDialog | Drawn static. Nothing is drawn against it. |
@@ -60,7 +60,7 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 - **Always modal.** While it stands, everything else on the page is `inert`: inside the shadow root, everything beside the dialog's line of ancestors, and outside it, the host's own page, since UI SDK walks out through the shadow root to the body. UI SDK makes the page inert after the dialog's first paint, and restores it exactly as it closes. Scrolling is locked.
 - **Live regions stay live**, the surface's Announcer among them. UI SDK spares the document's live regions, but looks for them in the document alone, so the dialog passes it the ones in its own shadow root (`persistentElements`), read once as it opens. A live region keeps its ancestors live too: a caller keeps any out of what it means to block.
 - **No backdrop.** Nothing dims the page by default: the caller says what is out of reach, as it wants (a dimmed list keyed on `[inert]`).
-- **Focus** starts on the first Close part, the least destructive answer (Cancel). Opened by touch, the box itself takes it, so no on-screen keyboard comes up. Tab and Shift+Tab cycle among its answers.
+- **Focus** starts on the first Close part, the least destructive answer (Cancel). Opened by touch, the box itself takes it, so no on-screen keyboard comes up. Tab and Shift+Tab cycle among its answers, and through what it lists while that scrolls, where the arrow keys scroll it.
 - **Escape** closes it and returns focus to `returnFocus`, else to what had focus as it opened. A press outside does nothing. UI SDK takes the key at the document, after the window's capture: a caller with a window-level Escape of its own, which would act on the same key, holds it back while the dialog stands, as it does for Popover.
 - **An answer** closes it with its `value`, and focus goes to `returnFocus` read after the caller's closing render.
 

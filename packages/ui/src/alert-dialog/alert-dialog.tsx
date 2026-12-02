@@ -10,7 +10,7 @@ import {
   AlertDialog as SdkRoot,
   AlertDialogTitle as SdkTitle,
 } from "@ui-sdk/react/alert-dialog";
-import { createContext, type ReactNode, type RefObject, useContext, useId, useRef } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import { type LookProps, lookAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
 
@@ -116,9 +116,35 @@ function Contents({
       <Description id={`${id}-sentence`} data-alert-dialog-sentence="">
         {sentence}
       </Description>
-      {children != null && children !== false && <div data-alert-dialog-body="">{children}</div>}
+      {children != null && children !== false && <Body>{children}</Body>}
       <div data-alert-dialog-actions="">{actions}</div>
     </>
+  );
+}
+
+/**
+ * What it lists. A tab stop while it scrolls, so the keyboard can scroll it too; none while
+ * it fits, where a stop would hold nothing. Measured as it draws and whenever it or what it
+ * holds changes size.
+ */
+function Body({ children }: { children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const element = body.current;
+    if (!element) return;
+    const measure = () => setScrolls(element.scrollHeight > element.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const resize = new ResizeObserver(measure);
+    resize.observe(element);
+    for (const child of element.children) resize.observe(child);
+    return () => resize.disconnect();
+  }, [children]);
+  return (
+    <div ref={body} data-alert-dialog-body="" tabIndex={scrolls ? 0 : undefined}>
+      {children}
+    </div>
   );
 }
 
