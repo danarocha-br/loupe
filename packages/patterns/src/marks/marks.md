@@ -38,7 +38,7 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
 | `data-hue` | `--hue`, one of the seven map hues, for what is drawn in it. |
 
-Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. Nothing marks a State prop as held. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
+Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. A held State prop has no mark of its own: no change number, and no empty badge in its place. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
 
 | Tag kind | Look |
 | --- | --- |
