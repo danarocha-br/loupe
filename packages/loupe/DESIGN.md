@@ -34,8 +34,6 @@ colors:
   revision-text: "#4F43B8"
   ok-bg: "rgba(0, 180, 81, 0.2)"
   ok-fg: "#01563F"
-  switch-off: "#938B7F"
-  switch-on: "#27917E"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
@@ -135,8 +133,6 @@ colors:
   revision-text-dark: "#BDB5FF"
   ok-bg-dark: "#143A25"
   ok-fg-dark: "#93E2AC"
-  switch-off-dark: "#6A726F"
-  switch-on-dark: "#2FA58F"
   primary-dark: "#F2F2F2"
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
@@ -427,8 +423,8 @@ components:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn-fg}"
   copy-popover:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.card}"
+    backgroundColor: "{colors.tile}"
+    rounded: "{rounded.3xl}"
     padding: "14px"
   popover-field:
     backgroundColor: "{colors.sunk}"
@@ -456,12 +452,12 @@ components:
     backgroundColor: "{colors.shown}"
     textColor: "{colors.on-shown}"
   switch:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.pill}"
-    width: "42px"
+    backgroundColor: "{colors.stroke}"
+    rounded: "{rounded.full}"
+    width: "36px"
     height: "22px"
   switch-on:
-    backgroundColor: "{colors.switch-on}"
+    backgroundColor: "{colors.chosen}"
   delta:
     backgroundColor: "{colors.card}"
     textColor: "{colors.revision-text}"
@@ -668,8 +664,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `link-edge` → `select-edge`
 - `ok-bg` → `ok-wash`
 - `ok-fg` → `ok-text`
-- `switch-off` → `stroke`
-- `switch-on` → `chosen`
 - `held` → `idle`
 - `alert` → `error`
 - `warn-fg` → `changed-text`
@@ -865,7 +859,7 @@ The Inspector's core: one row per prop, on hairlines.
 - **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
 
 ### Switches
-A true/false prop is a row like the others, its switch at the right edge in place of chips (State props, such as a menu's `open`, come first). Off, the thumb is the `switch-off` taupe half on the left; on, the `switch-on` teal half on the right, sliding across over 180ms with its corners. The switch says true or false itself; at a scope whose Instances differ, their counts show beside the name. Space or Enter turns it.
+A true/false prop is a row like the others, its switch at the right edge in place of chips (State props, such as a menu's `open`, come first). A 36 × 22 `full` track with an 18px round thumb, `2xs` in from its edge, that casts the `thumb` lift. Off, the track is `stroke` and the thumb `thumb`, at the start; on, the track is `chosen` and the thumb `on-chosen`, slid to the end over 180ms. Its target is 24px tall. The switch says true or false itself; at a scope whose Instances differ, their counts show beside the name. Space or Enter turns it.
 
 ### Inspect only
 The props it shows but can't change here, folded to one 44px row with an eye glyph: "Inspect only · 6", naming them while closed, open by itself when nothing else can change. When one reason covers them all it is said once under the row, not tagged on every row. Open, each prop is a line of name (mono, muted) and value (mono, ink); what the library sets is folded once more ("3 set by the library").
@@ -894,8 +888,8 @@ The list's main card: "On this page · most used first", the list's heading, wit
 A split button filling the footer beside the theme button (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
-- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, card-white with 18px corners, the popover shadow and a caret pointing down at the chevron. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused). Its caret points at the half the copy came from.
+- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
+- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused).
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
@@ -938,8 +932,8 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now, the switch and a ticked box are drawn in `Highlight`; the app's value takes a dashed outline; dots, the meter and the legend's dot are drawn in `CanvasText`, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their pill and box as an outline, a delta is drawn in `CanvasText` on `Canvas`, and so is a badge, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
-- **Reduced motion:** the switch's thumb and the chevrons move to their place without travelling there; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
+- **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed outline; dots, the meter and the legend's dot are drawn in `CanvasText`, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their pill and box as an outline, a delta is drawn in `CanvasText` on `Canvas`, and so is a badge, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 
 ## Do's and Don'ts

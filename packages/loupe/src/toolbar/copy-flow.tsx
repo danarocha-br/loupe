@@ -3,7 +3,8 @@
 // suggested one; its chevron opens a small popover over the footer for a title and a
 // designer. Copied, the button turns green and a toast says what went; refused, a
 // popover says why, holds the Proposal's text to copy by hand, and tries again. The
-// popover points at what opened it: the chevron, or the button a one-click copy came from.
+// popover stands over the footer, and focus goes back to what opened it: the chevron, or
+// the button a one-click copy came from.
 // It isn't modal: the page and the panel stay usable while it is open.
 //
 // What it draws is the Copy flow's patterns' (patterns/copy-flow/), in panel-view's words
@@ -123,7 +124,7 @@ export function CopyFlow({ disabled, frame }: { disabled: boolean; frame: RefObj
       />
       {/* A press on the split is its own: the chevron toggles, the main half copies again. */}
       <Popover open={details} onOpenChange={(open) => !open && setDetails(false)} inside={split}>
-        <PopoverPanel label={COPY_WORDS.details} anchor={frame} returnFocus={chevron} initialFocus={titleField} caret="end">
+        <PopoverPanel label={COPY_WORDS.details} anchor={frame} returnFocus={chevron} initialFocus={titleField}>
           <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
         </PopoverPanel>
       </Popover>
@@ -133,7 +134,6 @@ export function CopyFlow({ disabled, frame }: { disabled: boolean; frame: RefObj
           anchor={frame}
           returnFocus={halfFor(failedFrom)}
           initialFocus={retry}
-          caret={failedFrom === "copy" ? "center" : "end"}
         >
           {failure && (
             <NotCopied

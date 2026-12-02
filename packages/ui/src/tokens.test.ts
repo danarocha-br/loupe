@@ -24,14 +24,8 @@ interface Pair {
   floor: 4.5 | 3;
 }
 
-/** The pairs: the retiring roles' rows while they draw, then the palette's roles. */
+/** The pairs: the palette's roles, the names kept from before among them, on the grounds each is drawn on. */
 const PAIRS: readonly Pair[] = [
-  // Retiring, each until its consumers move.
-  // A switch is its edge and its filled half, with the card showing through the hole: both states at 3:1 on the card.
-  { role: "switch-off", on: ["card"], floor: 3 },
-  { role: "switch-on", on: ["card"], floor: 3 },
-
-  // The palette's roles, the names kept from before among them, on the grounds each is drawn on.
   // Text, 4.5:1.
   {
     role: "ink",
