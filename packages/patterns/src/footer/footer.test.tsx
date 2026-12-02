@@ -22,21 +22,25 @@ function draw(props: Partial<PanelFooterProps> = {}) {
 }
 
 describe("PanelFooter", () => {
-  it("draws its count as the words it says, in one string", () => {
+  it("draws its count in its two parts, the words it says, and nothing hidden", () => {
     const { screen } = draw();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
-    const count = screen.getByText(FOOTER.countText);
+    const count = screen.shadow.querySelector("[data-footer-count]") as HTMLElement;
+    // Seen and heard alike: the parts read as the phrase the view says.
+    expect(count.textContent).toBe(FOOTER.countText);
+    expect(screen.getByText(FOOTER.count.changes).hasAttribute("data-footer-changes")).toBe(true);
+    expect(screen.getByText(FOOTER.count.heldOpen as string).hasAttribute("data-footer-held-open")).toBe(true);
+    // No hidden copy of it, and nothing of it hidden.
     expect(count.closest("[aria-hidden]")).toBeNull();
-    expect(count.hasAttribute("data-footer-count")).toBe(true);
-    // Seen and heard alike: no hidden copy of it, and nothing of it hidden.
-    expect(count.querySelector(".sr-only, [aria-hidden]")).toBeNull();
-    expect(count.children).toHaveLength(0);
+    expect(count.querySelector(".sr-only, [aria-hidden], [aria-label]")).toBeNull();
     expect(count.hasAttribute("aria-label")).toBe(false);
     // The footer's only hidden words name its glyph buttons.
     const hidden = [...screen.shadow.querySelectorAll("[data-footer] .sr-only")];
     expect(hidden.every((words) => words.closest("[data-footer-theme], [data-footer-reset]"))).toBe(true);
     cleanup();
-    expect(draw({ footer: FOOTER_EMPTY }).screen.getByText("No changes")).toBeTruthy();
+    const empty = draw({ footer: FOOTER_EMPTY }).screen;
+    expect(empty.shadow.querySelector("[data-footer-count]")?.textContent).toBe("No changes");
+    expect(empty.shadow.querySelector("[data-footer-held-open]")).toBeNull();
   });
 
   it("resets all from ↺, named Reset all, and hides ↺ with nothing to reset", async () => {

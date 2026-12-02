@@ -915,6 +915,7 @@ export const HEADER_INSTANCE_LONG: HeaderView = {
 
 /** The footer with two numbered changes and a State prop held open: Reset all reaches both records. */
 export const FOOTER: FooterView = {
+  count: { changes: "2 changes", heldOpen: "· 1 held open" },
   countText: "2 changes · 1 held open",
   resetAll: [
     { scope: "instance", id: ID },
@@ -926,6 +927,7 @@ export const FOOTER: FooterView = {
 
 /** The footer with nothing changed: nothing to reset, nothing to copy. */
 export const FOOTER_EMPTY: FooterView = {
+  count: { changes: "No changes", heldOpen: null },
   countText: "No changes",
   resetAll: [],
   confirm: null,

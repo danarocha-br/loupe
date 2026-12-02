@@ -9,7 +9,7 @@ import type { LastSeen } from "../../runtime/registry.js";
 import type { Props, Scope, ScopeTarget, Status, Suspension } from "../../runtime/store.js";
 import { formatCurrent, formatDefault, plural } from "../format.js";
 import type { StripState } from "./types.js";
-import type { CommandWords, CopyWords, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripPart, Tag, ValueText } from "@loupe/patterns";
+import type { CommandWords, CopyWords, FooterView, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripPart, Tag, ValueText } from "@loupe/patterns";
 
 export const NOT_SET = "not set";
 export const THIS_INSTANCE = "This instance";
@@ -383,13 +383,18 @@ function statesShown(count: number): string {
 }
 
 /**
- * The footer's count, one string seen and heard: the numbered changes, then the State props
- * held open beside them: "2 changes · 1 held open", "No changes".
+ * The footer's count in the parts it draws: the numbered changes ("2 changes", "No changes"),
+ * then the State props held open beside them, led by their "·" ("· 1 held open"), or null.
  */
-export function footerCount(changes: number, states: number): string {
-  const count = changes > 0 ? plural(changes, "change") : FOOTER_WORDS.noChanges;
-  return states > 0 ? `${count} · ${states} held open` : count;
+export function footerCount(changes: number, states: number): FooterView["count"] {
+  return {
+    changes: changes > 0 ? plural(changes, "change") : FOOTER_WORDS.noChanges,
+    heldOpen: states > 0 ? `· ${states} held open` : null,
+  };
 }
+
+/** The footer's count as one phrase, its parts as the footer draws them: what is seen is what is said. */
+export const footerCountText = (count: FooterView["count"]) => (count.heldOpen === null ? count.changes : `${count.changes} ${count.heldOpen}`);
 
 /** What a held State prop shows: "open held at true". */
 export function stateDetail(prop: string, value: string): string {

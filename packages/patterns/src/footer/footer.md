@@ -20,7 +20,7 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). One row: light o
 
 ## Interface
 
-- `footer`: `panelView()`'s `FooterView`: `countText` ("2 changes · 1 held open", "No changes"), `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (always null: Reset all acts at once) and `copyEnabled`, which the view reads for Copy Proposal.
+- `footer`: `panelView()`'s `FooterView`: `count`, the count's two parts as drawn (`changes`, "2 changes" or "No changes", and `heldOpen`, "· 1 held open" or null), `countText`, the same as one phrase, which the view says, `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (always null: Reset all acts at once) and `copyEnabled`, which the view reads for Copy Proposal.
 - `words`: `panelView()`'s `FooterWords`: ↺'s name and tooltip, Undo, the theme's name and tooltips, and the words the confirm and Copy Proposal take ("Cancel", "No changes", "Nothing to copy yet").
 - `undo`: what the last reset dropped, beside its Undo; null while there is no offer.
 - `theme`: `light` or `dark`; the theme toggle is pressed in dark.
@@ -38,17 +38,18 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). One row: light o
 | `data-footer-theme` | The theme: Toggle's `lg` round icon-only look in `--primary`, ringed by `--hairline`. |
 | `data-footer-reset` | ↺: Button's `tool` look, icon-only, 28px. Not drawn while there is nothing to reset. |
 | `data-footer-count` | The count in Title, `--ink`, tabular figures, filling what the row leaves. |
+| `data-footer-changes`, `data-footer-held-open` | Its two parts: the changes, then, a space after, the State props held open with their "·". Each takes the count's look. |
 
 Under forced colours the card keeps a transparent border, which they draw.
 
 ## ARIA and keys
 
 - A `footer` element: in the panel's `section` it closes that section, and only on its own (as the tests draw it) is it the `contentinfo` landmark.
-- The count is its own visible words, with no hidden copy: what is seen is what is heard. The view announces it once as it changes.
+- The count is its own visible words, with no hidden copy: its two parts read as `countText`, the phrase the view announces once as it changes.
 - ↺ is a button named "Reset all" by hidden text, its tooltip "Reset all…". With nothing to reset it isn't drawn, since an off glyph says nothing. When Reset all acts it goes, so the view moves focus to Undo; when Undo is taken, back to ↺, or to the view's heading while ↺ stays hidden.
 - Tab goes theme, ↺, then Copy Proposal (and its ⌃): the document's order.
 - The theme is a toggle button named "Dark theme" (`aria-pressed`); its tooltip says the theme a press switches to.
 
 ## Tests
 
-`footer.test.tsx`: the count drawn as the words it says, "No changes"; ↺ named Reset all, its tooltip and callback, and hidden with nothing to reset; the undo offer and Undo; the theme's pressed state and tooltips; the row's order and its Tab order; and axe.
+`footer.test.tsx`: the count drawn in its two parts as the phrase it says, "No changes" with no held-open part; ↺ named Reset all, its tooltip and callback, and hidden with nothing to reset; the undo offer and Undo; the theme's pressed state and tooltips; the row's order and its Tab order; and axe.

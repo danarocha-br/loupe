@@ -284,7 +284,13 @@ describe("the list", () => {
 
   it("counts the page's changes, and names every record Reset all discards", () => {
     render();
-    expect(view().footer).toEqual({ countText: "No changes", resetAll: [], confirm: null, copyEnabled: false });
+    expect(view().footer).toEqual({
+      count: { changes: "No changes", heldOpen: null },
+      countText: "No changes",
+      resetAll: [],
+      confirm: null,
+      copyEnabled: false,
+    });
     click("Menu");
     const item = menuItem();
     act(() => {
@@ -294,7 +300,7 @@ describe("the list", () => {
     click("Menu");
     const shown = view();
     expect(shown.header).toEqual({ kind: "page", name: "Home", route: "/" });
-    expect(shown.footer).toMatchObject({ countText: "2 changes", confirm: null, copyEnabled: true });
+    expect(shown.footer).toMatchObject({ count: { changes: "2 changes", heldOpen: null }, countText: "2 changes", confirm: null, copyEnabled: true });
     expect(shown.footer.resetAll).toEqual(
       expect.arrayContaining([
         { scope: "instance", id: item },
@@ -795,6 +801,7 @@ describe("the plot key and on-screen names (critique 2026-11-19)", () => {
     expect(listOf(view()).changes).toEqual([]);
     expect(shown.marks).toEqual([]);
     // The footer counts it apart, as held open.
+    expect(shown.footer.count).toEqual({ changes: "No changes", heldOpen: "· 1 held open" });
     expect(shown.footer.countText).toBe("No changes · 1 held open");
   });
 

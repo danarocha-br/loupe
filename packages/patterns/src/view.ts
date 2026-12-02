@@ -58,7 +58,13 @@ export type Tag = {
  * Reset all confirm, and whether Copy Proposal has anything to copy.
  */
 export type FooterView = {
-  /** "2 changes · 1 held open", or "No changes": the visible words, said once as they change. */
+  /**
+   * The count in its two parts, each drawn as decided: the numbered changes ("2 changes", "No
+   * changes"), then the State props held open with the "·" that leads them ("· 1 held open"),
+   * or null while none is.
+   */
+  count: { changes: string; heldOpen: string | null };
+  /** The count as one phrase, its parts as drawn: "2 changes · 1 held open". Said once as it changes. */
   countText: string;
   /** Every record "Reset all" discards; empty while there is nothing to reset, and ↺ is hidden. */
   resetAll: ScopeTarget[];
