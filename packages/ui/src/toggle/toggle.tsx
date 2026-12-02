@@ -1,11 +1,12 @@
 // Toggle: a button that stays pressed (ADR 0003). A native button with `aria-pressed`
 // on UI SDK's `toggle`, behind Loupe's own interface. It draws with Button's looks,
-// and marks the pressed state on top. See toggle.md.
+// and marks the pressed state on top, in one of two tones. See toggle.md.
 
 import { Toggle as SdkToggle } from "@ui-sdk/react/toggle";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { type LookProps, lookAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
+import { LockIcon } from "../icon/icon.js";
 
 
 type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "onChange" | "className" | "children" | "disabled" | "value" | "defaultValue">;
@@ -21,23 +22,30 @@ export type ToggleProps = NativeProps &
      * presses shows elsewhere: the theme toggle, which turns the whole panel dark.
      */
     marksPressed?: boolean;
+    /**
+     * What pressed draws in place of `chosen`. `changed`: it holds something changed,
+     * so it takes the strong changed wash, with a lock before its words (Hold open).
+     */
+    tone?: "changed";
     disabled?: boolean;
     className?: string;
     children: ReactNode;
   } & DataAttributes;
 
-export function Toggle({ look, size, round, iconOnly, pressed, onPressedChange, marksPressed = true, disabled, className, children, ...rest }: ToggleProps) {
+export function Toggle({ look, size, round, iconOnly, pressed, onPressedChange, marksPressed = true, tone, disabled, className, children, ...rest }: ToggleProps) {
   return (
     <SdkToggle
       {...rest}
       {...lookAttributes({ look, size, round, iconOnly })}
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
+      data-tone={tone}
       pressed={pressed}
       onPressedChange={(next) => onPressedChange(next)}
       disabled={disabled}
       className={className}
     >
+      {tone === "changed" && pressed && marksPressed && <LockIcon size={12} />}
       {children}
     </SdkToggle>
   );

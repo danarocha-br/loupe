@@ -86,6 +86,45 @@ describe("Toggle", () => {
     expect([theme.getAttribute("data-size"), theme.hasAttribute("data-icon-only"), theme.hasAttribute("data-unmarked")]).toEqual(["lg", true, true]);
   });
 
+  it("draws a lock before its words only while a `changed` toggle shows it's pressed, its name the same", async () => {
+    const user = setup();
+    function Hold({ marksPressed }: { marksPressed?: boolean }) {
+      const [held, setHeld] = useState(false);
+      return (
+        <Toggle tone="changed" marksPressed={marksPressed} pressed={held} onPressedChange={setHeld}>
+          Hold open
+        </Toggle>
+      );
+    }
+    const screen = renderInSurface(<Hold />);
+    const toggle = screen.getByRole("button", { name: "Hold open", pressed: false });
+    const lock = () => toggle.querySelector("[data-icon]");
+    expect([toggle.getAttribute("data-tone"), lock()]).toEqual(["changed", null]);
+    await user.click(toggle);
+    expect(screen.getByRole("button", { name: "Hold open", pressed: true })).toBe(toggle);
+    expect(toggle.firstElementChild).toBe(lock());
+    expect([lock()?.getAttribute("data-size"), lock()?.getAttribute("aria-hidden"), toggle.textContent]).toEqual(["12", "true", "Hold open"]);
+    expect(await axeViolations(screen.host)).toEqual([]);
+    await user.click(toggle);
+    expect(lock()).toBeNull();
+
+    cleanup();
+    const unmarked = renderInSurface(<Hold marksPressed={false} />);
+    const silent = unmarked.getByRole("button", { name: "Hold open" });
+    await user.click(silent);
+    expect([silent.getAttribute("aria-pressed"), silent.querySelector("[data-icon]")]).toEqual(["true", null]);
+  });
+
+  it("draws no tone and no lock unless asked", () => {
+    const screen = renderInSurface(
+      <Toggle pressed onPressedChange={() => {}}>
+        Hide marks
+      </Toggle>,
+    );
+    const toggle = screen.getByRole("button", { name: "Hide marks", pressed: true });
+    expect([toggle.hasAttribute("data-tone"), toggle.querySelector("[data-icon]")]).toEqual([false, null]);
+  });
+
   it("passes axe, pressed and not", async () => {
     const screen = renderInSurface(<Marks />);
     expect(await axeViolations(screen.host)).toEqual([]);
@@ -101,16 +140,37 @@ describe("Toggle's CSS", () => {
     expect(at).toBeLessThan(STYLESHEET.indexOf("@layer patterns"));
   });
 
-  it("draws pressed in Highlight under forced colours, over the looks' pressed fills", () => {
-    // jsdom has no cascade: weigh the selectors. Same layer, so the later rule wins a tie.
-    const weight = (selector: string) => (selector.match(/\[/g) ?? []).length;
-    const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
-    const forced = body.slice(body.indexOf("@media (forced-colors: active)"));
-    const pressedLooks = [...body.slice(0, body.indexOf("@media")).matchAll(/^(\[data-toggle\][^{]*)\{/gm)].map((match) => (match[1] as string).trim());
-    const forcedRule = forced.match(/(\[data-toggle\][^{]*)\{/)?.[1]?.trim() ?? "";
-    expect(pressedLooks.length).toBe(2);
-    for (const look of pressedLooks) expect(weight(forcedRule), `${forcedRule} vs ${look}`).toBeGreaterThanOrEqual(weight(look));
-    expect(forced).toContain("background: Highlight");
+  // jsdom has no cascade: read the rules, and weigh their selectors. Same layer, so the later rule wins a tie.
+  const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = (css: string) => [...css.matchAll(/^\s*(\[data-toggle\][^{]*)\{([^}]*)\}/gm)].map((match) => ({ selector: (match[1] as string).trim(), declarations: (match[2] as string).trim() }));
+  const rest = rules(body.slice(0, body.indexOf("@media")));
+  const forced = rules(body.slice(body.indexOf("@media (forced-colors: active)")));
+  /** Its attribute selectors and pseudo-classes: `:not()` weighs as what it holds. */
+  const weight = (selector: string) => (selector.match(/\[|:first-child/g) ?? []).length;
+  const onLock = (selector: string) => selector.includes("> [data-icon]");
+
+  it("draws pressed in `chosen` on every look, and the `changed` tone in its wash, only where pressed shows", () => {
+    expect(rest.map((rule) => rule.selector).filter((selector) => !selector.includes("[data-pressed]:not([data-unmarked])"))).toEqual([]);
+    expect(rest.map((rule) => rule.declarations)).toEqual([
+      "background: var(--chosen); color: var(--on-chosen); box-shadow: none;",
+      "background: var(--changed-wash-strong); color: var(--changed-text);",
+      "color: var(--changed);",
+    ]);
+    const [chosen, changed] = rest as [(typeof rest)[number], (typeof rest)[number]];
+    // The tone's wash draws over `chosen`, and `chosen` over the looks' hovers (two attributes, a pseudo-class and `:hover`).
+    expect(changed.selector).toContain('[data-tone="changed"]');
+    expect(weight(changed.selector)).toBeGreaterThanOrEqual(weight(chosen.selector));
+    expect(weight(chosen.selector)).toBeGreaterThanOrEqual(4);
+  });
+
+  it("draws pressed in Highlight under forced colours, over both tones, the lock in its text", () => {
+    const [fill, lock] = [forced.find((rule) => !onLock(rule.selector)), forced.find((rule) => onLock(rule.selector))];
+    expect(fill?.declarations).toContain("background: Highlight; color: HighlightText");
+    expect(lock?.declarations).toBe("color: inherit;");
+    for (const rule of rest) {
+      const over = (onLock(rule.selector) ? lock : fill) as (typeof forced)[number];
+      expect(weight(over.selector), `${over.selector} vs ${rule.selector}`).toBeGreaterThanOrEqual(weight(rule.selector));
+    }
   });
 
   it("names states, not Loupe's classes or ARIA", () => {

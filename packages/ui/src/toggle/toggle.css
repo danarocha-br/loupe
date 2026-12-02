@@ -1,15 +1,18 @@
 /*
  * Toggle (ADR 0003): Button's looks (button.css), and the pressed state on top, against
- * UI SDK's `[data-pressed]` and the toggle's own `[data-unmarked]`. In the `primitives` layer.
+ * UI SDK's `[data-pressed]` and the toggle's own `[data-unmarked]` and `[data-tone]`. In the
+ * `primitives` layer.
  */
 
-/* A soft toggle pressed holds something: salmon, with its ring (Hold open while it holds). */
-[data-toggle][data-look="soft"][data-pressed]:not([data-unmarked]) { background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge); }
+/* Pressed is on: `chosen`, whatever the look (Hide marks). As specific as the looks' hovers, and later, so it holds under the pointer. */
+[data-toggle][data-look][data-pressed]:not([data-unmarked]) { background: var(--chosen); color: var(--on-chosen); box-shadow: none; }
 
-/* A tool pressed is filled `sunk` with a `primary` icon (Hide marks). */
-[data-toggle][data-look="tool"][data-pressed]:not([data-unmarked]) { background: var(--sunk); color: var(--primary); }
+/* In the `changed` tone it holds something changed (Hold open): the strong changed wash and its words, and the lock drawn before them in `changed`. */
+[data-toggle][data-tone="changed"][data-pressed]:not([data-unmarked]) { background: var(--changed-wash-strong); color: var(--changed-text); }
+[data-toggle][data-tone="changed"][data-pressed]:not([data-unmarked]) > [data-icon]:first-child { color: var(--changed); }
 
-/* Forced colours drop the fills: pressed is the system's highlight. As specific as the looks' pressed rules, and later, so it wins. */
+/* Forced colours drop the fills: pressed is the system's highlight in either tone, the lock in its text. As specific as the rules above, and later, so these win. */
 @media (forced-colors: active) {
   [data-toggle][data-look][data-pressed]:not([data-unmarked]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  [data-toggle][data-tone][data-pressed]:not([data-unmarked]) > [data-icon]:first-child { color: inherit; }
 }
