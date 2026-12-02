@@ -15,6 +15,8 @@ import CSS from "./alert-dialog.css?inline";
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const setup = () => userEvent.setup({ document });
@@ -166,10 +168,24 @@ describe("AlertDialog", () => {
     for (const region of regions) expect(inert(region)).toBe(false);
   });
 
-  it("makes what it lists a tab stop only while it scrolls", () => {
-    const tall = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.matches("[data-alert-dialog-body]") && this.querySelectorAll("li").length > 3 ? 400 : 0;
+  it("makes what it lists a tab stop, a group named by the heading, only while it scrolls", () => {
+    // jsdom lays nothing out: the list is as tall as its lines say, the box 100px.
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.querySelectorAll("li").length * 30;
     });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    // A ResizeObserver this test can fire, as a browser would when the box changes size.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
     const draw = (count: number) => (
       <AlertDialog static heading="Clear everything?" sentence="3 things go back to how they were." actions={<AlertDialogClose>Cancel</AlertDialogClose>}>
         <ul>
@@ -180,11 +196,25 @@ describe("AlertDialog", () => {
       </AlertDialog>
     );
     const screen = renderInSurface(draw(3));
-    const body = () => screen.shadow.querySelector<HTMLElement>("[data-alert-dialog-body]");
-    expect(body()?.hasAttribute("tabindex")).toBe(false);
+    const body = () => screen.shadow.querySelector<HTMLElement>("[data-alert-dialog-body]")!;
+    expect(body().hasAttribute("tabindex")).toBe(false);
+    expect(screen.queryByRole("group", { name: "Clear everything?" })).toBeNull();
+    // More lines than the box holds.
     screen.rerender(draw(12));
-    expect(body()?.getAttribute("tabindex")).toBe("0");
-    tall.mockRestore();
+    expect(body().getAttribute("tabindex")).toBe("0");
+    expect(screen.getByRole("group", { name: "Clear everything?" })).toBe(body());
+    // The box grows to hold them: the observer measures again, and the stop goes.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    act(() => observers.forEach((measure) => measure()));
+    expect(body().hasAttribute("tabindex")).toBe(false);
+    // Shrunk again, and focused: coming to fit keeps the stop, so focus stays in the dialog.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    act(() => observers.forEach((measure) => measure()));
+    act(() => body().focus());
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    act(() => observers.forEach((measure) => measure()));
+    expect(body().getAttribute("tabindex")).toBe("0");
+    expect(screen.shadow.activeElement).toBe(body());
   });
 
   it("stays open on a press outside", async () => {

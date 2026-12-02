@@ -116,24 +116,26 @@ function Contents({
       <Description id={`${id}-sentence`} data-alert-dialog-sentence="">
         {sentence}
       </Description>
-      {children != null && children !== false && <Body>{children}</Body>}
+      {children != null && children !== false && <Body labelledBy={`${id}-heading`}>{children}</Body>}
       <div data-alert-dialog-actions="">{actions}</div>
     </>
   );
 }
 
 /**
- * What it lists. A tab stop while it scrolls, so the keyboard can scroll it too; none while
- * it fits, where a stop would hold nothing. Measured as it draws and whenever it or what it
- * holds changes size.
+ * What it lists. A tab stop while it scrolls, so the keyboard can scroll it too, named by the
+ * heading as a group; none while it fits, where a stop would hold nothing. Measured as it
+ * draws and whenever it or what it holds changes size. Focused, it keeps its stop, so focus
+ * never falls out of the dialog when the list comes to fit.
  */
-function Body({ children }: { children: ReactNode }) {
+function Body({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
   useLayoutEffect(() => {
     const element = body.current;
     if (!element) return;
-    const measure = () => setScrolls(element.scrollHeight > element.clientHeight);
+    const focused = () => (element.getRootNode() as Document | ShadowRoot).activeElement === element;
+    const measure = () => setScrolls(element.scrollHeight > element.clientHeight || focused());
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
@@ -142,7 +144,13 @@ function Body({ children }: { children: ReactNode }) {
     return () => resize.disconnect();
   }, [children]);
   return (
-    <div ref={body} data-alert-dialog-body="" tabIndex={scrolls ? 0 : undefined}>
+    <div
+      ref={body}
+      data-alert-dialog-body=""
+      tabIndex={scrolls ? 0 : undefined}
+      role={scrolls ? "group" : undefined}
+      aria-labelledby={scrolls ? labelledBy : undefined}
+    >
       {children}
     </div>
   );

@@ -46,7 +46,7 @@ A question that waits for its answer before anything else on the page can be use
 | `data-alert-dialog` | AlertDialog | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`: the popover's look. A column, 8px between its parts. The browser's own `[popover]` frame, fill and scrolling are undone; where it stands is left to the browser or the caller. |
 | `data-alert-dialog-heading` | AlertDialog | The question in Title type, `ink`. |
 | `data-alert-dialog-sentence` | AlertDialog | The sentence in Body type, `muted`. |
-| `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped, and while it scrolls it is a tab stop (`tabindex="0"`), so the keyboard can scroll it too and it draws the focus ring. Drawn only with children. |
+| `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped, and while it scrolls it is a tab stop (`tabindex="0"`), a `group` named by the heading, so the keyboard can scroll it too and it draws the surface's focus ring. Focused, it keeps the stop when it comes to fit, so focus never falls out of the dialog. Drawn only with children. |
 | `data-alert-dialog-actions` | AlertDialog | The answers at the box's end, 6px apart, wrapping on a narrow window. |
 | `data-alert-dialog-close` | AlertDialogClose | Marks an answer; Button's `data-look` and `data-size` draw it. |
 | `data-static` | AlertDialog | Drawn static. Nothing is drawn against it. |
