@@ -80,9 +80,9 @@ export function useCopyFlow() {
    * app's page may have been meant for the app, and focus stays there.
    */
   const closeCard = (from: "button" | "escape") => {
-    const button = main.current;
+    const copyButton = main.current;
     setFailure(null);
-    if (button && (from === "button" || activeIn(button) !== null)) button.focus();
+    if (copyButton && (from === "button" || activeIn(copyButton) !== null)) copyButton.focus();
   };
   /** The chevron: opens the details, or closes them and keeps focus on it. */
   const toggleDetails = () => {
