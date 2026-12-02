@@ -812,7 +812,7 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
 - **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
-- **Tool:** a bare glyph in `tool`, in a 28px box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks, the footer's light or dark and ↺).
+- **Tool:** a bare glyph in `tool`, in a 28px (`md`) box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks, the footer's ↺ and, in a 36px box, its light or dark).
 - **Reset all:** ↺, a tool in the footer named "Reset all", its tooltip "Reset all…"; hidden while there is nothing to reset, since an off glyph says nothing.
 - **Hover / Focus:** secondary and soft fill `hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity. Under forced colours every look but the tool keeps a `ButtonText` edge.
 - **Back:** a 36px square header tile in the header, before the component's capsule (`tile`, `2xl` corners, the card's lift; a secondary button), a left chevron in `icon` only. Named "All components", its tooltip naming Esc.

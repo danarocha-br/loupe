@@ -5,7 +5,9 @@
  */
 
 /* Pressed is on: `chosen`, whatever the look (Hide marks). As specific as the looks' hovers, and later, so it holds under the pointer. */
-[data-toggle][data-look][data-pressed]:not([data-unmarked]) { background: var(--chosen); color: var(--on-chosen); box-shadow: none; }
+[data-toggle][data-look][data-pressed]:not([data-unmarked]) { background: var(--chosen); color: var(--on-chosen); box-shadow: none; filter: none; }
+/* Dark's primary dims on hover through `:host()`, which weighs more. */
+:host([data-loupe-theme="dark"]) [data-toggle][data-look][data-pressed]:not([data-unmarked]) { filter: none; }
 
 /* In the `changed` tone it holds something changed (Hold open): the strong changed wash and its words, and the lock drawn before them in `changed`. */
 [data-toggle][data-tone="changed"][data-pressed]:not([data-unmarked]) { background: var(--changed-wash-strong); color: var(--changed-text); }

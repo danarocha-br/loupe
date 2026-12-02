@@ -6,6 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import BUTTON_CSS from "../button/button.css?inline";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { Toggle } from "./toggle.js";
@@ -141,33 +142,62 @@ describe("Toggle's CSS", () => {
   });
 
   // jsdom has no cascade: read the rules, and weigh their selectors. Same layer, so the later rule wins a tie.
-  const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
-  const rules = (css: string) => [...css.matchAll(/^\s*(\[data-toggle\][^{]*)\{([^}]*)\}/gm)].map((match) => ({ selector: (match[1] as string).trim(), declarations: (match[2] as string).trim() }));
-  const rest = rules(body.slice(0, body.indexOf("@media")));
+  const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const body = strip(CSS);
+  const rules = (css: string) => [...css.matchAll(/^\s*((?::host\([^)]*\) )?\[data-toggle\][^{]*)\{([^}]*)\}/gm)].map((match) => ({ selector: (match[1] as string).trim(), declarations: (match[2] as string).trim() }));
+  const unforced = rules(body.slice(0, body.indexOf("@media")));
   const forced = rules(body.slice(body.indexOf("@media (forced-colors: active)")));
-  /** Its attribute selectors and pseudo-classes: `:not()` weighs as what it holds. */
-  const weight = (selector: string) => (selector.match(/\[|:first-child/g) ?? []).length;
+  /** What these sheets' selectors weigh: each attribute, `:hover`, `:disabled`, `:first-child` and `:host()`; `:not()` as what it holds. */
+  const weight = (selector: string) => (selector.match(/\[|:hover|:disabled|:first-child|:host/g) ?? []).length;
   const onLock = (selector: string) => selector.includes("> [data-icon]");
 
   it("draws pressed in `chosen` on every look, and the `changed` tone in its wash, only where pressed shows", () => {
-    expect(rest.map((rule) => rule.selector).filter((selector) => !selector.includes("[data-pressed]:not([data-unmarked])"))).toEqual([]);
-    expect(rest.map((rule) => rule.declarations)).toEqual([
-      "background: var(--chosen); color: var(--on-chosen); box-shadow: none;",
+    expect(unforced.map((rule) => rule.selector).filter((selector) => !selector.includes("[data-pressed]:not([data-unmarked])"))).toEqual([]);
+    expect(unforced.map((rule) => rule.declarations)).toEqual([
+      "background: var(--chosen); color: var(--on-chosen); box-shadow: none; filter: none;",
+      "filter: none;",
       "background: var(--changed-wash-strong); color: var(--changed-text);",
       "color: var(--changed);",
     ]);
-    const [chosen, changed] = rest as [(typeof rest)[number], (typeof rest)[number]];
-    // The tone's wash draws over `chosen`, and `chosen` over the looks' hovers (two attributes, a pseudo-class and `:hover`).
+    const [chosen, , changed] = unforced as [(typeof unforced)[number], (typeof unforced)[number], (typeof unforced)[number]];
+    // The tone's wash draws over `chosen`.
     expect(changed.selector).toContain('[data-tone="changed"]');
     expect(weight(changed.selector)).toBeGreaterThanOrEqual(weight(chosen.selector));
-    expect(weight(chosen.selector)).toBeGreaterThanOrEqual(4);
+  });
+
+  it("holds pressed under the pointer: whatever a look's hover sets, a pressed rule as heavy sets again, in either theme", () => {
+    const hovers = [...strip(BUTTON_CSS).matchAll(/([^{}]*:hover)\s*\{([^}]*)\}/g)].flatMap((match) =>
+      (match[1] as string).split(/,(?![^(]*\))/).map((selector) => ({ selector: selector.trim(), declarations: match[2] as string })),
+    );
+    expect(hovers.length).toBeGreaterThanOrEqual(6);
+    const properties = (declarations: string) => declarations.split(";").map((one) => one.split(":")[0]?.trim()).filter(Boolean) as string[];
+    const left = hovers.flatMap((hover) =>
+      properties(hover.declarations)
+        // The `background` shorthand sets the image too (the select look's doubled wash).
+        .map((property) => (property === "background-image" ? "background" : property))
+        .filter(
+          (property) =>
+            !unforced.some(
+              (rule) =>
+                !onLock(rule.selector) &&
+                !rule.selector.includes("[data-tone") &&
+                (!rule.selector.startsWith(":host") || hover.selector.startsWith(":host")) &&
+                weight(rule.selector) >= weight(hover.selector) &&
+                properties(rule.declarations).includes(property),
+            ),
+        )
+        .map((property) => `${hover.selector}: ${property}`),
+    );
+    expect(left).toEqual([]);
   });
 
   it("draws pressed in Highlight under forced colours, over both tones, the lock in its text", () => {
     const [fill, lock] = [forced.find((rule) => !onLock(rule.selector)), forced.find((rule) => onLock(rule.selector))];
     expect(fill?.declarations).toContain("background: Highlight; color: HighlightText");
     expect(lock?.declarations).toBe("color: inherit;");
-    for (const rule of rest) {
+    for (const rule of unforced) {
+      // Forced colours leave `filter` alone: the rule that only sets it stands.
+      if (rule.declarations === "filter: none;") continue;
       const over = (onLock(rule.selector) ? lock : fill) as (typeof forced)[number];
       expect(weight(over.selector), `${over.selector} vs ${rule.selector}`).toBeGreaterThanOrEqual(weight(rule.selector));
     }
