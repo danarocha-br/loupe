@@ -40,7 +40,7 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 | `data-disabled` | UI SDK | Not used by any call site yet (45% opacity). |
 | `data-app-value` | Chip | The app's own value under an Override: a 1px dashed `changed` ring and `changed-text` words. Chosen wins. |
 | `data-default` | Chip | The design system's default: a 4px `default` dot after the label, `on-chosen-muted` once chosen. |
-| `data-mixed` | Chip | On some Instances: `mixed` fill, `mixed-edge` ring, `ink` words at Control's weight. Chosen wins. |
+| `data-mixed` | Chip | On some Instances: `mixed` fill, `mixed-edge` ring, `ink` words. Chosen wins. |
 | `[data-part="count"]` | Chip | The count in Mono Small: `faint`, `muted` on a mixed chip, `on-chosen-muted` once chosen. |
 | `:focus-visible` | the browser | A 2px `focus` outline, 1px off (UI SDK's radio has no focus attribute). |
 

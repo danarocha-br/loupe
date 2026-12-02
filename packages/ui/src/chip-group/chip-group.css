@@ -41,8 +41,8 @@
 /* The app's own value under an Override: a dashed `changed` ring and its text. Chosen wins. */
 [data-look="chips"] [data-chip][data-app-value]:not([data-checked]) { border: 1px dashed var(--changed); color: var(--changed-text); }
 
-/* Some Instances hold it and some don't: the `mixed` fill and its ring, in `Control`'s weight. Chosen wins. */
-[data-look="chips"] [data-chip][data-mixed]:not([data-checked]) { border-color: var(--mixed-edge); background: var(--mixed); color: var(--ink); font: var(--font-control); }
+/* Some Instances hold it and some don't: the `mixed` fill and its ring. Chosen wins. */
+[data-look="chips"] [data-chip][data-mixed]:not([data-checked]) { border-color: var(--mixed-edge); background: var(--mixed); color: var(--ink); }
 
 /* The design system's default: a 4px dot after the label, `on-chosen-muted` once chosen. */
 [data-look="chips"] [data-chip][data-default]::after {

@@ -288,10 +288,12 @@ describe("ChipGroup's CSS", () => {
     expect(body('[data-look="chips"] [data-chip][data-default][data-checked]::after')).toContain("background: var(--on-chosen-muted)");
   });
 
-  it("draws `mixed` in its fill and ring, and a count in Mono Small", () => {
+  it("draws `mixed` in its fill and ring at the plain weight, and a count in Mono Small", () => {
     const mixed = body('[data-look="chips"] [data-chip][data-mixed]:not([data-checked])');
     expect(mixed).toContain("background: var(--mixed)");
     expect(mixed).toContain("border-color: var(--mixed-edge)");
+    // One weight in every state, mixed too: pressing it moves nothing.
+    expect(mixed).not.toMatch(/font/);
     expect(body('[data-look="chips"] [data-part="count"]')).toContain("font: var(--font-mono-small)");
     expect(body('[data-look="chips"] [data-chip][data-checked] [data-part="count"]')).toContain("color: var(--on-chosen-muted)");
   });
