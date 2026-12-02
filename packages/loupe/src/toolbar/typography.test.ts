@@ -59,10 +59,12 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
   });
 
   it("tracks and recases nothing: no part sets letter spacing, a text transform or small capitals", () => {
-    // A step can't (TypeStyle has no field for either); this holds the parts' CSS to it.
-    expect(CSS.match(/letter-spacing:[^;]+;/g) ?? []).toEqual([]);
-    expect(CSS.match(/text-transform: *(?!none)[^;]+;/g) ?? []).toEqual([]);
-    expect(CSS.match(/font-variant(-caps)?:[^;]*caps[^;]*;/g) ?? []).toEqual([]);
+    // A step can't (TypeStyle has no field for any of them); this holds the parts' CSS to it.
+    expect(CSS.match(/letter-spacing\s*:/g) ?? []).toEqual([]);
+    // `none` resets one, so it may stand; any other value recases.
+    expect(CSS.match(/text-transform:\s*(?!none\b)[a-z]/g) ?? []).toEqual([]);
+    // Small capitals, however they are asked for: the variant, its OpenType features, or the `font` shorthand.
+    expect(CSS.match(/font-variant(-caps)?:[^;}]*caps|font-feature-settings:[^;}]*\b(smcp|c2sc)\b|font:[^;}]*small-caps/g) ?? []).toEqual([]);
   });
 
   it("declares the page's own steps on the host, and the pick tag reads its step whole", () => {

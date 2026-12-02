@@ -428,9 +428,10 @@ export const TYPE = {
 /**
  * The type steps leaving while the panel's redesign lands, each mapped to the step its
  * consumers move onto (`null` for one only dropped). Each still has a consumer, which moves
- * with its own part; the rules on the scale (the 11px floor, one line height a size, its three weights) exempt
- * these alone (`typography.test.ts`), and DESIGN.md's "Retiring steps" list is this list
- * (`design-md.test.ts`). A step leaves `TYPE` and this list in the same change.
+ * with its own part; the rules on the scale (the 11px floor, one line height a size, its
+ * three weights) exempt these alone (`typography.test.ts`), and DESIGN.md's "Retiring
+ * steps" list is this list (`design-md.test.ts`). A step leaves `TYPE` and this list in the
+ * same change.
  */
 export const RETIRING_STEPS = {
   figure: "title",
