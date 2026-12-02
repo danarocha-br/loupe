@@ -498,9 +498,9 @@ components:
     rounded: "{rounded.2xl}"
     padding: "4px"
   site-card:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.well}"
-    padding: "8px 10px 8px 12px"
+    backgroundColor: "{colors.raised}"
+    rounded: "{rounded.xl}"
+    padding: "12px"
   page-map:
     backgroundColor: "{colors.nest}"
     rounded: "{rounded.well}"
@@ -710,7 +710,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -841,7 +841,7 @@ The list's main card: "On this page · most used first", the list's heading, wit
   - **Keyboard:** the blocks are one Tab stop (a roving tabindex, in a toolbar named "Page map"), so the list below is what Tab goes through and the map is a shortcut into it. The arrow keys move between blocks in the order a page reads, top to bottom and left to right (Right and Down forward, Left and Up back; Home and End to the ends; none past an end; a key with a modifier is the browser's). The blocks are in the DOM in that order too, as a screen reader's virtual cursor reads them, each stacked over every block larger than it. Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
   - **Name:** each block is named for its own Instance, "Inspect Button 2 of 7, Actions for Bruno Lima": the component, its place among that component's mounted Instances, and what it shows on screen (its call site where it shows no name). The name is the button's content, not an `aria-label`, so the Instance's own words keep the app's `lang` and `dir="auto"`.
 - **Row:** the component's name (13px/500, breaking between its words, an eye after it when it is inspect only, which its name says in words), a 4px bar in its hue for its share of the most used component, its count in 12px mono, and a chevron that turns 90° and darkens when the row opens. Under the name, only what is exceptional: "Not generated yet" in `changed-text`, with the command to run as the row's tooltip, "3 Instances changed" in ink at 500, "Source changed" with an amber dot, "2 not mounted". The row carries no status chip. An open row takes the hover wash and a 3px bar in its hue at its left edge.
-- **Opened:** "3 call sites · pick one to inspect", then a card per call site: its file and line in 11px/600 mono, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), and a dot per Instance in its hue. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
+- **Opened:** "3 call sites · pick one to inspect", then a card per call site (`raised`, `xl` corners, the card's lift): its file and line in Code Name, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), a filled 6px dot per Instance in its hue, and a chevron pointing right. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one; under the pointer the card takes `hover`. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
 
 ### Copy Proposal
 A round button at the end of the footer's row that opens into a split (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open, the refused card included.

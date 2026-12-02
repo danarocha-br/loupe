@@ -6,7 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP } from "../samples.js";
 import { SiteCard } from "./site-card.js";
 import CSS from "./site-card.css?inline";
@@ -45,6 +45,16 @@ describe("SiteCard", () => {
     expect(onInstance).toHaveBeenCalledWith("caio");
   });
 
+  it("draws each Instance's button as a small filled Dot, hidden from assistive technology", () => {
+    const { screen } = draw();
+    for (const { inspect } of SITE.instances) {
+      const dot = screen.getByRole("button", { name: inspect }).querySelector("[data-dot]");
+      expect(dot?.getAttribute("data-dot")).toBe("current");
+      expect(dot?.hasAttribute("data-small")).toBe(true);
+      expect(dot?.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
   it("outlines the whole call site under the pointer, and only its Instance under a dot", async () => {
     const user = userEvent.setup({ document });
     const { screen, onHover } = draw();
@@ -73,5 +83,10 @@ describe("SiteCard", () => {
 describe("SiteCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
+  });
+
+  it("gives each dot the row's hue as its button's colour, which a current Dot fills with", () => {
+    const button = styleRules(CSS).find((rule) => rule.selector === "[data-site-dots] button");
+    expect(button?.declares.color).toBe("var(--hue)");
   });
 });

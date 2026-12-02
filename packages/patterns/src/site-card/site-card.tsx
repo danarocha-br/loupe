@@ -7,7 +7,7 @@
 // pointing go out through its callbacks. See site-card.md.
 
 import type { CallSiteItem } from "../view.js";
-import { ChevronIcon, EyeIcon } from "@loupe/ui";
+import { ChevronIcon, Dot, EyeIcon } from "@loupe/ui";
 import { hovering } from "../marks/marks.js";
 
 export type SiteCardProps = {
@@ -49,7 +49,9 @@ export function SiteCard({ site, onSite, onInstance, onHover }: SiteCardProps) {
                 event.stopPropagation();
                 hover.onMouseOver();
               }}
-            />
+            >
+              <Dot tone="current" small />
+            </button>
           );
         })}
       </span>

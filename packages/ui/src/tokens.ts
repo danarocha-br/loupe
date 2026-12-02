@@ -260,8 +260,6 @@ export type RetiringRole = keyof typeof RETIRING;
 /** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
   shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",
-  "site-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.05)",
-  "raised-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.14)",
   "popover-shadow": "0 0 0 1px rgba(27, 34, 32, 0.08), 0 16px 40px rgba(27, 34, 32, 0.18), 0 2px 6px rgba(27, 34, 32, 0.08)",
   "toast-shadow": "0 8px 24px rgba(27, 34, 32, 0.28)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
@@ -290,8 +288,6 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   light: LIGHT_SHADOW,
   dark: {
     shadow: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
-    "site-shadow": "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3)",
-    "raised-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4)",
     "popover-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3)",
     "toast-shadow": "0 8px 24px rgba(0, 0, 0, 0.5)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
@@ -405,7 +401,7 @@ export const RADIUS = {
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** The command, held-notice and flags wells, notices, call-site cards, the page map. */
+  /** The command, held-notice and flags wells, notices, the page map. */
   well: 12,
   /** The status strip, the toast. */
   status: 14,

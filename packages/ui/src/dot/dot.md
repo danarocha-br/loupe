@@ -36,7 +36,7 @@ Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText
 
 ## Each site's decision
 
-Every dot is decorative, and `aria-hidden` for it: at each site the words beside it say what it marks, so none needs a name of its own.
+Every dot is decorative, and `aria-hidden` for it: at each site the words beside it, or the name of the button round it, say what it marks, so none needs a name of its own.
 
 | Site | Dot | The words that carry the meaning |
 | --- | --- | --- |
@@ -49,6 +49,7 @@ Every dot is decorative, and `aria-hidden` for it: at each site the words beside
 | "Flag previews are off" (`flags.tsx`) | `changed`, small | Its own label. |
 | A flag's error | `changed` | The error's text. |
 | A flag's row | `changed` (previewing) or `off` (app decides), small | "Previewing …" or "App decides" in the row. |
+| A call site's card (`site-card`): a dot per Instance, each inside its own button | `current`, small, in the component's hue | The button's name ("Inspect Actions for Ana Souza"), and the Instance's name in its tooltip. |
 
 A new site makes the same decision: if the words beside it don't say it, the dot is not the place to.
 
