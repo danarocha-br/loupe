@@ -1,6 +1,6 @@
+import { Card } from "@loupe/ui";
 import { Frame, States } from "@loupe/ui/workbench";
 import { useState } from "react";
-import { Card } from "@loupe/ui";
 import { type HeaderView, Identity, PanelHeader, type PanelHeaderProps, type SelectMode, StatusStrip } from "../../src/index.js";
 import { GONE, HEADER_INSTANCE, HEADER_INSTANCE_LONG, HEADER_PAGE, HEADER_PAGE_LONG, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
