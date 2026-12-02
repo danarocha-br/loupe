@@ -15,7 +15,7 @@ import { type LookProps, lookAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
 
 /** What every drawing of it takes. */
-type DialogContents = {
+type SharedProps = {
   /** The question, which names it. */
   heading: ReactNode;
   /** What answering does, which describes it. */
@@ -29,7 +29,7 @@ type DialogContents = {
 } & DataAttributes;
 
 /** The dialog itself: modal while open. */
-type LiveProps = DialogContents & {
+type LiveProps = SharedProps & {
   static?: false;
   open: boolean;
   /**
@@ -53,7 +53,7 @@ type LiveProps = DialogContents & {
  * Drawn open as it stands, in place: no top layer, nothing made inert, no focus moved. For a
  * workbench's frame, where the page around it must stay usable. Nothing opens or closes it.
  */
-type StaticProps = DialogContents & {
+type StaticProps = SharedProps & {
   static: true;
   open?: never;
   onOpenChange?: never;
@@ -69,13 +69,18 @@ export type AlertDialogCloseProps = Pick<LookProps, "look" | "size"> & {
   children: ReactNode;
 } & DataAttributes;
 
-/** What UI SDK keeps live while it makes the page inert, which it looks for in the document alone. */
+/**
+ * What UI SDK keeps live while it makes the page inert, which it looks for in the document
+ * alone: its own selector (`@ui-sdk/core`'s `foundation/popups/modal.js`), less its carousel
+ * exception, which Loupe has no use for. Check it again when the pin moves.
+ */
 const LIVE_REGIONS = '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"], output';
 
 /**
  * The live regions in the dialog's own shadow root, the surface's Announcer among them: UI SDK
  * spares the document's from `inert`, never a shadow root's, and what they say while the
- * dialog stands would go unheard.
+ * dialog stands would go unheard. Read once, as it opens: a region mounted later goes inert.
+ * A region keeps its ancestors live too, so a caller keeps them out of what it means to block.
  */
 function liveRegionsBeside(box: HTMLElement | null): Element[] {
   const root = box?.getRootNode();
@@ -98,7 +103,7 @@ function Contents({
   sentence,
   actions,
   children,
-}: Pick<DialogContents, "heading" | "sentence" | "actions" | "children"> & {
+}: Pick<SharedProps, "heading" | "sentence" | "actions" | "children"> & {
   id: string;
   Title: typeof SdkTitle | "h2";
   Description: typeof SdkDescription | "p";
@@ -118,6 +123,7 @@ function Contents({
 }
 
 function LiveDialog({ static: _, open, onOpenChange, container, returnFocus, heading, sentence, actions, className, children, ...data }: LiveProps) {
+  const contents = { heading, sentence, actions, children };
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   return (
@@ -134,9 +140,7 @@ function LiveDialog({ static: _, open, onOpenChange, container, returnFocus, hea
         className={className}
         data-alert-dialog=""
       >
-        <Contents id={id} Title={SdkTitle} Description={SdkDescription} heading={heading} sentence={sentence} actions={actions}>
-          {children}
-        </Contents>
+        <Contents id={id} Title={SdkTitle} Description={SdkDescription} {...contents} />
       </SdkContent>
     </SdkRoot>
   );
@@ -147,6 +151,7 @@ function LiveDialog({ static: _, open, onOpenChange, container, returnFocus, hea
  * modal. Not `aria-modal`: nothing around it is inert, and a screen reader would hide the page.
  */
 function StaticDialog({ static: _, heading, sentence, actions, className, children, ...data }: StaticProps) {
+  const contents = { heading, sentence, actions, children };
   const id = useId();
   return (
     <Static value>
@@ -159,9 +164,7 @@ function StaticDialog({ static: _, heading, sentence, actions, className, childr
         data-alert-dialog=""
         data-static=""
       >
-        <Contents id={id} Title="h2" Description="p" heading={heading} sentence={sentence} actions={actions}>
-          {children}
-        </Contents>
+        <Contents id={id} Title="h2" Description="p" {...contents} />
       </div>
     </Static>
   );

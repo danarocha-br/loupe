@@ -27,7 +27,7 @@ const ANSWERS = (
 
 /**
  * AlertDialog's states: opened by a press, modal over the whole page; and open as it is
- * drawn, static in a sheet-sized stage that stands in for the window (360 × 360), short and
+ * drawn, static in a stage that stands in for the window, as wide as the sheet, short and
  * long enough to scroll, without `inert` or a focus move, so the page around it stays usable.
  */
 export function AlertDialogStates() {
