@@ -7,7 +7,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 ```tsx
 <CopySplit ref={split} mainRef={main} chevronRef={chevron} state={state} busy={busy} disabled={disabled} expanded={detailsOpen} words={copyWords} onCopy={copyNow} onDetails={toggleDetails} />
 <Popover open={details} …>
-  <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={chevron} initialFocus={titleField} caret="end">
+  <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={chevron} initialFocus={titleField}>
     <DetailsForm title={title} designer={designer} missing={missing} busy={busy} words={copyWords} titleRef={titleField} onTitle={…} onDesigner={…} onSubmit={…} />
   </PopoverPanel>
 </Popover>
