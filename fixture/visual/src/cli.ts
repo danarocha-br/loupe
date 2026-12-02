@@ -13,8 +13,13 @@
 // difference is the code's. Nothing is committed: a baseline made on one OS would fail on
 // another, since the tokens draw in the system's sans.
 //
+// One run at a time on this machine, from whichever checkout: every run serves on the same ports.
+// A run takes the machine's turn (`lock.ts`) before it builds or starts anything, and keeps it
+// until its servers are down. A second run waits for it, and says whose run it waits on.
+//
 // Options: `--base <ref>`, `--only <scene prefix>[,<prefix>…]` (`ui/`, `ui/chip-group`, `patterns/`,
-// `patterns/sheet`, `toolbar/dark`, `overlay/`), `--update` to record the base again (`pnpm visual:update`).
+// `patterns/sheet`, `toolbar/dark`, `overlay/`), `--update` to record the base again (`pnpm visual:update`),
+// `--no-wait` to exit 2 at once, instead of waiting, while another run has the turn.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -23,6 +28,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { compare, empty, failures, markdown } from "./compare.ts";
+import { acquire } from "./lock.ts";
 import { record } from "./record.ts";
 import { assertFixtureFree, stopAll } from "./servers.ts";
 
@@ -36,6 +42,7 @@ const { values } = parseArgs({
     base: { type: "string" },
     only: { type: "string" },
     update: { type: "boolean", default: false },
+    "no-wait": { type: "boolean", default: false },
   },
 });
 
@@ -103,14 +110,25 @@ function assertWatchStopped(root: string): void {
   throw new Error(`Loupe's watch is running in ${root} (pid ${pid}). Stop it first: the check builds Loupe.`);
 }
 
-async function main(): Promise<number> {
-  const only = values.only;
-  const ref = baseRef();
-  // Before anything is built: a build of Loupe under a running `next dev` breaks it, and
-  // Loupe's watch would write into the `dist` it builds.
+/**
+ * Before anything is built: a build of Loupe under a running `next dev` breaks it, and Loupe's
+ * watch would write into the `dist` it builds.
+ */
+function preflight(): void {
   assertFixtureFree(REPO);
   assertWatchStopped(REPO);
   if (existsSync(BASE_TREE)) assertFixtureFree(BASE_TREE);
+}
+
+async function main(): Promise<number> {
+  // Before anything else, and held until this process ends: the servers are stopped before it
+  // does, by `record` or by the signal handlers below.
+  // Its checks first too, so a run that can't go doesn't wait for its turn to say so.
+  preflight();
+  await acquire({ checkout: REPO, wait: !values["no-wait"], log: (line) => process.stdout.write(`\n… ${line}\n`) });
+  preflight();
+  const only = values.only;
+  const ref = baseRef();
   const sha = git(["merge-base", "HEAD", ref]);
   const short = sha.slice(0, 12);
   const key = `${short}-${recorderHash()}`;
@@ -178,9 +196,14 @@ async function main(): Promise<number> {
   return 1;
 }
 
-// The servers run in process groups of their own, so Ctrl+C reaches only this process: stop them on the way out.
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
+// The servers run in process groups of their own, so Ctrl+C reaches only this process: stop them on
+// the way out, before the process ends and the machine's turn with it. A second Ctrl+C, while they
+// stop, doesn't cut that short.
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
     process.stderr.write(`\n✗ ${signal}: stopping the servers\n`);
     void stopAll().finally(() => process.exit(2));
   });

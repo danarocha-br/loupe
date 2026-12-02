@@ -660,6 +660,8 @@ export async function record(root: string, out: string, only?: string, lenient =
       const server = await startWorkbench(root, name);
       servers.push(server);
       await workbench(recorder, server.url, name);
+      // Still its own once its scenes are taken: a server that died mid-run leaves its port to anyone.
+      server.assertOwn();
     }
     if (FIXTURE_SCENES.some((prefix) => recorder.wants(prefix))) {
       const fixture = await startFixture(root);
@@ -667,6 +669,7 @@ export async function record(root: string, out: string, only?: string, lenient =
       for (const scenes of [toolbarStates, overlay, moreStates, settings, pillEdges, keyboardFocus]) {
         for (const theme of ["light", "dark"] as const) await scenes(recorder, fixture.url, theme);
       }
+      fixture.assertOwn();
     }
     writeFileSync(manifestFile(out), JSON.stringify(recorder.scenes, null, 2));
     writeFileSync(skippedFile(out), JSON.stringify(recorder.skipped, null, 2));
