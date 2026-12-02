@@ -157,7 +157,6 @@ describe("Field", () => {
       <Kept
         label="children"
         multiline
-        rows={1}
         onBlur={blurred}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.preventDefault();
@@ -215,6 +214,18 @@ describe("Field", () => {
     expect(sized("Long")).toBe(false);
   });
 
+  it("starts a multiline field at one row, unless the caller says", () => {
+    const screen = renderInSurface(
+      <>
+        <Field label="Lines" multiline value="" />
+        <Field label="Taller" multiline rows={3} value="" />
+      </>,
+    );
+    const rows = (name: string) => (screen.getByRole("textbox", { name }) as HTMLTextAreaElement).getAttribute("rows");
+    expect(rows("Lines")).toBe("1");
+    expect(rows("Taller")).toBe("3");
+  });
+
   it("has no filled or outline look, and leaves growing to the look", () => {
     // @ts-expect-error The two are one look now.
     const filled = <Field label="Filled" look="filled" value="" />;
@@ -255,6 +266,8 @@ describe("Field", () => {
 });
 
 describe("Field's CSS", () => {
+  const RULES = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {
     const at = STYLESHEET.indexOf(CSS);
     expect(at).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));
@@ -262,8 +275,7 @@ describe("Field's CSS", () => {
   });
 
   it("names states, not Loupe's classes or ARIA, and takes its values from the tokens", () => {
-    const selectors = CSS.replace(/\/\*[\s\S]*?\*\//g, "")
-      .split("{")
+    const selectors = RULES.split("{")
       .map((chunk) => chunk.split("}").pop()?.trim() ?? "")
       .filter((selector) => selector && !selector.startsWith("@"));
     expect(selectors.length).toBeGreaterThan(10);
@@ -279,10 +291,12 @@ describe("Field's CSS", () => {
   });
 
   it("draws a field on `field` in a `stroke` ring and a well on `well`, with an `error` ring and words in `ink`", () => {
-    const rule = (selector: string) => CSS.replace(/\/\*[\s\S]*?\*\//g, "").split("}").find((chunk) => chunk.split("{")[0]?.trim() === selector)?.split("{")[1] ?? "";
+    const rule = (selector: string) => RULES.split("}").find((chunk) => chunk.split("{")[0]?.trim() === selector)?.split("{")[1] ?? "";
     expect(rule('[data-look="field"] [data-field-control]')).toMatch(/min-height: var\(--height-lg\)[\s\S]*border: 1px solid var\(--stroke\)[\s\S]*border-radius: var\(--radius-lg\)[\s\S]*background: var\(--field\)/);
     expect(rule('[data-look="field"] [data-field-control]:focus')).toMatch(/border-color: var\(--focus\)[\s\S]*inset 0 0 0 0\.5px var\(--focus\), 0 0 0 3px var\(--focus-wash\)/);
     expect(rule('[data-look="field"][data-invalid] [data-field-control]')).toMatch(/border-color: var\(--error\)/);
+    // Dark has no wash, so focus in an invalid field is a `focus` ring of its own.
+    expect(rule('[data-look="field"][data-invalid] [data-field-control]:focus')).toMatch(/var\(--error\), 0 0 0 1\.5px var\(--focus\), 0 0 0 4\.5px var\(--focus-wash\)/);
     expect(rule('[data-look="well"] [data-field-box]')).toMatch(/background: var\(--well\)[\s\S]*var\(--edge\)/);
     expect(rule("[data-field-hint]")).toMatch(/color: var\(--muted\)/);
     // `error` red is a mark's colour: never words.
@@ -290,8 +304,8 @@ describe("Field's CSS", () => {
   });
 
   it("keeps an outline forced colours draw wherever focus is a ring of box-shadows", () => {
-    const focus = [...CSS.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+):focus(?:-visible)?\s*\{([^}]*)\}/g)];
-    // An invalid field's rule only swaps the ring's colour: the outline is the focus rule's.
+    const focus = [...RULES.matchAll(/([^{}]+):focus(?:-visible)?\s*\{([^}]*)\}/g)];
+    // An invalid field's rule only redraws the shadows: the outline is the focus rule's.
     const looks = focus.filter(([, selector]) => /data-look/.test(selector as string) && !/data-invalid/.test(selector as string));
     expect(looks.map(([, selector]) => (selector as string).trim().match(/data-look="(\w+)"/)?.[1])).toEqual(["field", "well"]);
     for (const [, selector, body] of looks) {

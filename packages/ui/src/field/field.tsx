@@ -62,7 +62,8 @@ export function Field(props: FieldProps) {
       </FieldLabel>
       <div data-field-box="">
         {multiline ? (
-          <Textarea {...(native as Native<"textarea">)} {...shared} autoResize={look === "field"} />
+          // One row to start from, where the browser has no `field-sizing` and UI SDK measures.
+          <Textarea rows={look === "field" ? 1 : undefined} {...(native as Native<"textarea">)} {...shared} autoResize={look === "field"} />
         ) : (
           <Input {...(native as Native<"input">)} {...shared} />
         )}

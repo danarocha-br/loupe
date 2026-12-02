@@ -30,9 +30,9 @@
   border-color: var(--focus); box-shadow: inset 0 0 0 0.5px var(--focus), 0 0 0 3px var(--focus-wash);
   outline: 2px solid transparent; outline-offset: 1px;
 }
-/* Invalid, the ring stays `error` with focus in it, beside the wash. */
+/* Invalid, the ring stays `error`; with focus in it, a `focus` ring stands round that one, then the wash (none in dark). */
 [data-look="field"][data-invalid] [data-field-control] { border-color: var(--error); box-shadow: inset 0 0 0 0.5px var(--error); }
-[data-look="field"][data-invalid] [data-field-control]:focus { box-shadow: inset 0 0 0 0.5px var(--error), 0 0 0 3px var(--focus-wash); }
+[data-look="field"][data-invalid] [data-field-control]:focus { box-shadow: inset 0 0 0 0.5px var(--error), 0 0 0 1.5px var(--focus), 0 0 0 4.5px var(--focus-wash); }
 
 /* Well: a fixed window on the `well` ground, its text running on below the fold and fading out. */
 [data-look="well"] [data-field-box] {

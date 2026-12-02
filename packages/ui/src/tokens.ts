@@ -439,7 +439,7 @@ export const RADIUS = {
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** Wells, text fields, notices, call-site cards, the page map. */
+  /** The command, held-notice and flags wells, notices, call-site cards, the page map. */
   well: 12,
   /** The status strip, the toast. */
   status: 14,

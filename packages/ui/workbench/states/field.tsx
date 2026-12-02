@@ -18,7 +18,7 @@ export function FieldStates() {
         <Field label="Title" required hint="It heads the text." error={title.trim() === "" ? "Give it a title." : undefined} value={title} onValueChange={setTitle} />
       </Frame>
       <Frame title="Multiline: a hidden label and hint, grows with its text">
-        <Field label="children" labelHidden hint="Text" hintHidden multiline rows={1} value={text} onValueChange={setText} />
+        <Field label="children" labelHidden hint="Text" hintHidden multiline value={text} onValueChange={setText} />
       </Frame>
       <Frame title="Well: read-only, fades out at its foot">
         <Field label="Long text" labelHidden look="well" multiline readOnly value={LONG_TEXT} />

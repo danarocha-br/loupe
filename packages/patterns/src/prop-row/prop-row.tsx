@@ -328,7 +328,6 @@ function TextField({ name, label, value, oneLine, set }: { name: string; label: 
       hint={label === name ? undefined : label}
       hintHidden
       multiline
-      rows={1}
       value={text}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.preventDefault();

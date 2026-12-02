@@ -5,7 +5,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 ```tsx
 <Field label="Title" name="title" required error={missing ? TITLE_MISSING : undefined} value={title} onValueChange={setTitle} />
 <Field label="Designer" optional="optional" placeholder="Who is asking for this?" value={designer} onValueChange={setDesigner} />
-<Field label="children" labelHidden hint="Text" hintHidden multiline rows={1} value={text} onValueChange={set} />
+<Field label="children" labelHidden hint="Text" hintHidden multiline value={text} onValueChange={set} />
 <Field label="The Proposal" labelHidden look="well" multiline readOnly value={proposal} ref={text} />
 ```
 
@@ -17,7 +17,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 - `error`: under the control while it is set. It marks the control invalid and describes it; unset, both go.
 - `look`: `field` (the default) or `well`.
 - `value` and `onValueChange(value)`: the caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back.
-- `multiline`: a `textarea` instead of an `input`. In the `field` look it grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height.
+- `multiline`: a `textarea` instead of an `input`. In the `field` look it starts at one row (`rows` unless the caller says) and grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height.
 - `focusField(control)`: focuses the control once its error, if it has one, describes it (see ARIA).
 - `ref`, `name`, `required`, `readOnly`, `placeholder`, `rows`, `spellCheck`, `onKeyDown`, `onBlur` and the other native props pass to the control. `className` goes on the field around the label and the control.
 
@@ -27,7 +27,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 | --- | --- | --- |
 | `data-look="field"` | the field | A box on the `field` ground in a 1px `stroke` ring, `lg` corners (10px), `--font-body`, at least 36px (`lg`), a multiline one as tall as its text. Focused, a 1.5px `focus` ring and the `focus-wash` (none in dark). |
 | `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `well` ground in an `edge` ring, `lg` corners, its 11px mono text (`--font-mono-small`) fading out at its foot. Focused, a 1.5px inset `focus` ring. |
-| `data-invalid` (UI SDK's) | the field | The field's ring turns `error`, 1.5px, and stays so with focus in it, beside the wash. |
+| `data-invalid` (UI SDK's) | the field | The field's ring turns `error`, 1.5px, and stays so with focus in it, where a 1.5px `focus` ring stands round it, then the wash. |
 
 The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-small` in `muted`, an error `--font-small` in `ink`: `error` red is a mark's colour and is never set as words, since the dark one is under 4.5:1 on the grounds a field sits on.
 
