@@ -20,8 +20,8 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). One row: light o
 
 ## Interface
 
-- `footer`: `panelView()`'s `FooterView`: `count`, the count's two parts as drawn (`changes`, "2 changes" or "No changes", and `heldOpen`, "· 1 held open" or null), `countText`, the same as one phrase, which the view says, `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (always null: Reset all acts at once) and `copyEnabled`, which the view reads for Copy Proposal.
-- `words`: `panelView()`'s `FooterWords`: ↺'s name and tooltip, Undo, the theme's name and tooltips, and the words the confirm and Copy Proposal take ("Cancel", "No changes", "Nothing to copy yet").
+- `footer`: `panelView()`'s `FooterView`: `count`, the count's two parts as drawn (`changes`, "2 changes" or "No changes", and `heldOpen`, "1 held open" or null), `countText`, the same with `words.countSeparator` as one phrase, which the view says, `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (always null: Reset all acts at once) and `copyEnabled`, which the view reads for Copy Proposal.
+- `words`: `panelView()`'s `FooterWords`: ↺'s name and tooltip, the count's separator ("·"), Undo, the theme's name and tooltips, and the words the confirm and Copy Proposal take ("Cancel", "No changes", "Nothing to copy yet").
 - `undo`: what the last reset dropped, beside its Undo; null while there is no offer.
 - `theme`: `light` or `dark`; the theme toggle is pressed in dark.
 - `ref`: the footer card, which Copy Proposal's popovers stand over. `resetAllRef` and `undoRef`: the view moves focus between them as an offer comes and goes.
@@ -38,7 +38,7 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). One row: light o
 | `data-footer-theme` | The theme: Toggle's `lg` round icon-only look in `--primary`, ringed by `--hairline`. |
 | `data-footer-reset` | ↺: Button's `tool` look, icon-only, 28px. Not drawn while there is nothing to reset. |
 | `data-footer-count` | The count in Title, `--ink`, tabular figures, filling what the row leaves. |
-| `data-footer-changes`, `data-footer-held-open` | Its two parts: the changes, then, a space after, the State props held open with their "·". Each takes the count's look. |
+| `data-footer-changes`, `data-footer-held-open` | Its two parts, a space apart: the changes, then what is held open, `data-footer-separator` ("·") and `data-footer-held-open-words` a space apart. Each takes the count's look; each space is its own, so the look can choose where the count may wrap. |
 
 Under forced colours the card keeps a transparent border, which they draw.
 

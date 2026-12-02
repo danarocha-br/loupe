@@ -60,11 +60,11 @@ export type Tag = {
 export type FooterView = {
   /**
    * The count in its two parts, each drawn as decided: the numbered changes ("2 changes", "No
-   * changes"), then the State props held open with the "·" that leads them ("· 1 held open"),
-   * or null while none is.
+   * changes"), then the State props held open ("1 held open"), or null while none is. The
+   * held-open part follows `FooterWords.countSeparator`.
    */
   count: { changes: string; heldOpen: string | null };
-  /** The count as one phrase, its parts as drawn: "2 changes · 1 held open". Said once as it changes. */
+  /** The count as one phrase, its parts and separator as drawn: "2 changes · 1 held open". Said once as it changes. */
   countText: string;
   /** Every record "Reset all" discards; empty while there is nothing to reset, and ↺ is hidden. */
   resetAll: ScopeTarget[];
@@ -313,8 +313,10 @@ export type FooterWords = {
   resetAllTitle: string;
   /** The Reset all confirm's way out. */
   cancel: string;
-  /** The count with nothing changed and nothing held open. */
+  /** The count's changes with nothing changed: "No changes". */
   noChanges: string;
+  /** Between the count's changes and what is held open: "·". */
+  countSeparator: string;
   /** Copy Proposal's tooltip while there is nothing to copy. */
   nothingToCopy: string;
   /** The undo offer's button, after what a reset dropped. */

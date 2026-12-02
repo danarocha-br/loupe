@@ -29,7 +29,9 @@ describe("PanelFooter", () => {
     // Seen and heard alike: the parts read as the phrase the view says.
     expect(count.textContent).toBe(FOOTER.countText);
     expect(screen.getByText(FOOTER.count.changes).hasAttribute("data-footer-changes")).toBe(true);
-    expect(screen.getByText(FOOTER.count.heldOpen as string).hasAttribute("data-footer-held-open")).toBe(true);
+    const heldOpen = screen.shadow.querySelector("[data-footer-held-open]");
+    expect(heldOpen?.querySelector("[data-footer-separator]")?.textContent).toBe(WORDS.footer.countSeparator);
+    expect(heldOpen?.querySelector("[data-footer-held-open-words]")?.textContent).toBe(FOOTER.count.heldOpen);
     // No hidden copy of it, and nothing of it hidden.
     expect(count.closest("[aria-hidden]")).toBeNull();
     expect(count.querySelector(".sr-only, [aria-hidden], [aria-label]")).toBeNull();

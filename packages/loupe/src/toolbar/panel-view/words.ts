@@ -205,6 +205,7 @@ export const FOOTER_WORDS: FooterWords = {
   resetAllTitle: "Reset all…",
   cancel: "Cancel",
   noChanges: "No changes",
+  countSeparator: "·",
   nothingToCopy: "Nothing to copy yet",
   undo: "Undo",
   offer: { reset: (count) => `Reset ${plural(count, "Override")}`, discard: (count) => `Discarded ${plural(count, "held Override")}` },
@@ -384,17 +385,21 @@ function statesShown(count: number): string {
 
 /**
  * The footer's count in the parts it draws: the numbered changes ("2 changes", "No changes"),
- * then the State props held open beside them, led by their "·" ("· 1 held open"), or null.
+ * then the State props held open beside them ("1 held open"), or null.
  */
 export function footerCount(changes: number, states: number): FooterView["count"] {
   return {
     changes: changes > 0 ? plural(changes, "change") : FOOTER_WORDS.noChanges,
-    heldOpen: states > 0 ? `· ${states} held open` : null,
+    heldOpen: states > 0 ? `${states} held open` : null,
   };
 }
 
-/** The footer's count as one phrase, its parts as the footer draws them: what is seen is what is said. */
-export const footerCountText = (count: FooterView["count"]) => (count.heldOpen === null ? count.changes : `${count.changes} ${count.heldOpen}`);
+/**
+ * The footer's count as one phrase, its parts and separator as the footer draws them, a space
+ * apart: "2 changes · 1 held open". What is seen is what is said.
+ */
+export const footerCountText = ({ changes, heldOpen }: FooterView["count"]) =>
+  heldOpen === null ? changes : `${changes} ${FOOTER_WORDS.countSeparator} ${heldOpen}`;
 
 /** What a held State prop shows: "open held at true". */
 export function stateDetail(prop: string, value: string): string {

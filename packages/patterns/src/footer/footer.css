@@ -1,9 +1,10 @@
 /*
  * PanelFooter (ADR 0003): written against `[data-footer]` and its parts (`[data-footer-undo]`
  * with `[data-footer-undo-what]` and `[data-footer-undo-button]`, then `[data-footer-row]` with
- * `[data-footer-theme]`, `[data-footer-reset]` and `[data-footer-count]` with
- * `[data-footer-changes]` and `[data-footer-held-open]`). The theme is Toggle's
- * `lg` round look, ↺ Button's `tool` look. Values from the tokens. In the stylesheet's
+ * `[data-footer-theme]`, `[data-footer-reset]` and `[data-footer-count]` with its parts,
+ * `[data-footer-changes]` and `[data-footer-held-open]` (`[data-footer-separator]`, then
+ * `[data-footer-held-open-words]`)). The theme is Toggle's `lg` round look, ↺ Button's `tool`
+ * look. Values from the tokens. In the stylesheet's
  * `patterns` layer.
  */
 

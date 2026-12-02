@@ -801,7 +801,7 @@ describe("the plot key and on-screen names (critique 2026-11-19)", () => {
     expect(listOf(view()).changes).toEqual([]);
     expect(shown.marks).toEqual([]);
     // The footer counts it apart, as held open.
-    expect(shown.footer.count).toEqual({ changes: "No changes", heldOpen: "· 1 held open" });
+    expect(shown.footer.count).toEqual({ changes: "No changes", heldOpen: "1 held open" });
     expect(shown.footer.countText).toBe("No changes · 1 held open");
   });
 

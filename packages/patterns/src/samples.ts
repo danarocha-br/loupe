@@ -135,6 +135,7 @@ export const WORDS: {
     resetAllTitle: "Reset all…",
     cancel: "Cancel",
     noChanges: "No changes",
+    countSeparator: "·",
     nothingToCopy: "Nothing to copy yet",
     undo: "Undo",
     offer: {
@@ -915,7 +916,7 @@ export const HEADER_INSTANCE_LONG: HeaderView = {
 
 /** The footer with two numbered changes and a State prop held open: Reset all reaches both records. */
 export const FOOTER: FooterView = {
-  count: { changes: "2 changes", heldOpen: "· 1 held open" },
+  count: { changes: "2 changes", heldOpen: "1 held open" },
   countText: "2 changes · 1 held open",
   resetAll: [
     { scope: "instance", id: ID },

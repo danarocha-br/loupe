@@ -64,13 +64,20 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
             <span className="sr-only">{words.resetAll}</span>
           </Button>
         )}
-        {/* The words seen are the words heard, `countText`; the view says them as they change. */}
+        {/*
+         * The words seen are the words heard, `countText`; the view says them as they change.
+         * Each part has its own element, a space apart, so the look can colour what is held
+         * open and choose where the count may wrap.
+         */}
         <span data-footer-count="">
           <span data-footer-changes="">{footer.count.changes}</span>
           {footer.count.heldOpen !== null && (
             <>
               {" "}
-              <span data-footer-held-open="">{footer.count.heldOpen}</span>
+              <span data-footer-held-open="">
+                <span data-footer-separator="">{words.countSeparator}</span>{" "}
+                <span data-footer-held-open-words="">{footer.count.heldOpen}</span>
+              </span>
             </>
           )}
         </span>
