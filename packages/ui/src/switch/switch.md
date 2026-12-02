@@ -17,11 +17,13 @@ True or false: a prop row's switch, at the right edge in place of chips. It is a
 
 | Attribute | On | Set by | Draws |
 | --- | --- | --- | --- |
-| `data-unchecked` | the switch, the thumb | UI SDK | The `switch-off` taupe half on the left, its outer corners round, a `card` hole through it, on a `switch-off` edge. |
-| `data-checked` | the switch, the thumb | UI SDK | The `switch-on` teal half on the right. It slides across with its corners over `--duration-toast` on `--ease-thumb`, its colour over `--duration-fold`. |
+| `data-unchecked` | the switch, the thumb | UI SDK | A 36 × 22 `full` track in `stroke`, the 18px `thumb` at its start, `2xs` in, casting the `thumb` lift. |
+| `data-checked` | the switch, the thumb | UI SDK | The track in `chosen`, the thumb in `on-chosen` slid to the end. It travels over `--duration-toast` on `--ease-thumb`, the colours over `--duration-fold`. |
 | `data-disabled` | the switch | UI SDK | 45% opacity. |
 
-Under reduced motion the thumb still moves to its place, without travelling there. Under forced colours the edge and the thumb are `ButtonText` on `Canvas`, and on is `Highlight`. Focus is the stylesheet's `:focus-visible` ring.
+The track is 22px tall and its target 24px: a `::before` a pixel taller above and below, so a press just outside the drawn track still turns it.
+
+Under reduced motion the thumb still moves to its place, without travelling there, and the track changes colour at once. Under forced colours, which drop backgrounds and shadows, the two states differ by shape and not by colour alone: off is a `Canvas` track edged in `ButtonText` with a `ButtonText` thumb at the start; on is a `Highlight` track with a `HighlightText` thumb at the end. Focus is the stylesheet's `:focus-visible` ring.
 
 UI SDK renders a hidden native checkbox beside the switch, for forms. It is absolutely positioned, 1px, and takes no room in a row.
 

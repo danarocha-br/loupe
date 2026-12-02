@@ -72,14 +72,15 @@ const FILL = /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: H
  */
 const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   chosen: {
-    what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it",
+    what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it (its thumb)",
     draws: [
       { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
       { selector: '[data-look="chips"] [data-chip][data-checked][data-dotted]::after', body: /background: HighlightText/, in: "forced" },
       { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
       { selector: "[data-checkbox-box][data-checked]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-checkbox-box][data-indeterminate]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
-      { selector: "[data-switch-thumb][data-checked]", body: /background: Highlight/, in: "forced" },
+      { selector: "[data-switch][data-checked]", body: /background: Highlight/, in: "forced" },
+      { selector: "[data-switch-thumb][data-checked]", body: /background: HighlightText/, in: "forced" },
     ],
   },
   focus: {
@@ -97,9 +98,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     draws: [
       { selector: '[data-look="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
       { selector: '[data-look="filled"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
-      { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 1.5px ButtonText/, in: "forced" },
+      { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 2px ButtonText/, in: "forced" },
       { selector: "[data-switch-thumb]", body: /forced-color-adjust: none;[^}]*background: ButtonText/, in: "forced" },
-      { selector: "[data-switch-thumb]::after", body: /background: Canvas/, in: "forced" },
     ],
   },
   "stroke, on marks": {
