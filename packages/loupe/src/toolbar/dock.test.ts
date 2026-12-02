@@ -8,9 +8,10 @@ import { columnFor, DOCK_KEY, keepDock, type Place, placeColumn, pageWidth, rele
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
+  // Before the root's style goes: a test that failed holding a column would put the app's margin back onto it.
+  releaseColumn();
   document.documentElement.removeAttribute("style");
   localStorage.clear();
-  releaseColumn();
   // jsdom's own width, should a test that moved it fail before putting it back.
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
 });
@@ -108,7 +109,6 @@ describe("the panel's column", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 700 });
     placeColumn("docked");
     expect(reservedWidth()).toBe(0);
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
   });
 
   it("says a change of mode is a switch when the preference moved alone, and not when the window moved", () => {
@@ -124,7 +124,6 @@ describe("the panel's column", () => {
     act(() => window.dispatchEvent(new Event("resize")));
     expect(render(true, "docked", root)).toMatchObject({ mode: "docked", switching: false, dockable: true });
     act(() => root.unmount());
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
   });
 
   it("takes the root's right margin while open and docked, and puts the app's own back when it closes", () => {
@@ -164,7 +163,6 @@ describe("the panel's column", () => {
     act(() => window.dispatchEvent(new Event("resize")));
     expect(reservedWidth()).toBe(416);
     act(() => root.unmount());
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
   });
 
   it("is taken and given back at once, from the click that opens and the callback that unmounts (2026-11-22)", () => {
