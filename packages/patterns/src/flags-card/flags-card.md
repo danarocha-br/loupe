@@ -30,7 +30,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | Attribute | Draws |
 | --- | --- |
 | `data-flags` | Card `plain`; its head the title and Marks' `Meta`. |
-| `data-flag` (its key), `data-flag-glyph`, `data-previewing` | A Row `ruled`: its glyph in the glyph column (a toggle, or a tag whose hole is `changed` while previewed), a lilac dot while previewed (hollow otherwise), the key in mono, Clear at the right. |
+| `data-flag` (its key), `data-flag-glyph`, `data-previewing` | A Row `ruled`: its glyph in the glyph column (a toggle, or a tag whose hole is `changed` while previewed), a `changed` dot while previewed (`off` otherwise), the key in mono, Clear at the right. |
 | `data-flag-foot`, `data-flag-state` | The options sharing the row's width on one line, what shows now at the right, 11px muted (ink while previewed), level with their foot. |
 | `data-flags-muted` | What says more, muted at 400. |
 | `data-flags-off`, `data-flags-why`, `data-flags-reason` | A well, 12px corners: an amber dot, "Flag previews are off · why", the chevron; opened, why (Small, 12px on 17px, muted) and the fix, 8px apart. |

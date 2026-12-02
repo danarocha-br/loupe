@@ -108,6 +108,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     what: "the empty reach dot: CanvasText; the app's value: a dashed chip ring, apart from a plain one",
     draws: [
       { selector: '[data-dot="off"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-dot="current-ring"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
       { selector: '[data-look="chips"] [data-chip][data-app-value]:not([data-checked])', body: /border: 1px dashed ButtonText/, in: "forced" },
     ],
   },
@@ -153,7 +154,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "idle and left-out rows": {
-    what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
+    what: "the idle ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
       { selector: '[data-dot="idle"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" },
