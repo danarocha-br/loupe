@@ -30,7 +30,6 @@ export function IdentityStates() {
           <Identity
             identity={GONE}
             words={WORDS.inspector}
-           
             actions={
               <Button onClick={() => say("reset this Instance")}>
                 Reset this Instance

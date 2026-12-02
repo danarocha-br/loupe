@@ -42,10 +42,13 @@ import {
 /** The list's order: most used first, so the bars read as a ranking; ties stay alphabetical. */
 const ranked = (page: Page) => [...page.groups].sort((a, b) => b.instances.length - a.instances.length);
 
-/** A component's hue, one of the map's by its place in the list; null when the list doesn't have it. */
+/** The hue of the list's row at `index`: one of the map's, in turn. */
+const hueAt = (index: number) => index % MAP_HUES.length;
+
+/** A component's hue, by its place in the list; null when the list doesn't have it. */
 export function hueOf(page: Page, component: string): number | null {
   const at = ranked(page).findIndex((group) => group.component === component);
-  return at === -1 ? null : at % MAP_HUES.length;
+  return at === -1 ? null : hueAt(at);
 }
 
 export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
@@ -106,7 +109,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
       notes,
       outlineIds: group.instances.map((row) => row.id),
       instances: [...mounted, ...unmounted],
-      hue: index % MAP_HUES.length,
+      hue: hueAt(index),
       mapTitle: `${group.component} ${timesText(group.instances.length)}`,
     };
   });

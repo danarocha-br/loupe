@@ -930,7 +930,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Held chip:** in the footer, "1 held" in 10px mono on amber with a 6px amber dot: State props held open, which the Proposal shows as states.
 
 ### Collapsed
-Hide in the header collapses the panel to a flat dark pill with Loupe's L, the first letter of the wordmark, in `on-band` (after the designer's "agent blob" reference, 2026-11-22, made quieter). No shadow: in light it is the `band` colour alone; in dark a 0.5px light hairline (`launcher-edge`) keeps it apart from a dark page. It starts docked on the right side, low.
+Hide in the header collapses the panel to a flat dark pill with Loupe's L, the first letter of its old wordmark, in `on-band` (after the designer's "agent blob" reference, 2026-11-22, made quieter). No shadow: in light it is the `band` colour alone; in dark a 0.5px light hairline (`launcher-edge`) keeps it apart from a dark page. It starts docked on the right side, low.
 - **Open:** a click, or Enter, opens the panel; focus goes to its heading.
 - **Rigid under the pointer:** dragged past 4px it follows the pointer exactly, a stadium that never changes shape, leans or lags, and nothing opens.
 - **Let go** within 56px of a side, it docks there, however fast it was moving: it travels there over 260ms on `cubic-bezier(0.23, 1, 0.32, 1)`, the neck forming as it closes the last few px. **Flicked** out of reach (faster than 0.3px/ms), it carries on as far as it would coast in 140ms, and docks if that reaches a side. Anywhere else it stays free where it was dropped, kept 8px inside the window. It is placed by `translate`, so its travel stays off layout.

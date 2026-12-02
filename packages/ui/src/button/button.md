@@ -47,7 +47,7 @@ Every state is an attribute, and `button.css` styles the attributes:
 
 `data-round` gives `full` corners; `data-icon-only` makes it square at its height. `:disabled` (the browser's) drops it to 45% opacity; `data-pending` (UI SDK's) never shows, since a press is never left pending. Focus is the stylesheet's `:focus-visible` ring. Under forced colours every look with a fill or a ring (all but `tool`) keeps a `ButtonText` edge.
 
-A pattern that gives a button its own background (`[data-command-copy]`, `[data-prop-reset]` in a held note, `[data-identity-back]`) restates its hover: the patterns' rules come after the `primitives` layer, so their background would beat the layer's hover.
+A pattern that gives a button its own background (`[data-command-copy]`, `[data-prop-reset]` in a held note, `[data-header-back]`) restates its hover: the patterns' rules come after the `primitives` layer, so their background would beat the layer's hover.
 
 ## ARIA and keys
 

@@ -34,28 +34,28 @@ export function Identity({ identity, words, nameLang, heading, actions, children
   return (
     <div data-identity="" data-inside={crumbs.length > 0 ? "" : undefined}>
       {(where || status || keys.length > 0) && (
-      <div data-identity-title="">
-        {where && (
-          <div data-identity-where="" data-testid="instance-id" data-id={id ?? undefined} title={whereTitle}>
-            {typeof where === "string" ? (
-              where
-            ) : (
-              <>
-                <FileIcon size={12} />
-                {/* The file names the place, the line finds it: set apart, lighter. */}
-                <span>
-                  {where.file}
-                  <span data-identity-line="">{where.line}</span>
-                </span>
-              </>
-            )}
+        <div data-identity-title="">
+          {where && (
+            <div data-identity-where="" data-testid="instance-id" data-id={id ?? undefined} title={whereTitle}>
+              {typeof where === "string" ? (
+                where
+              ) : (
+                <>
+                  <FileIcon size={12} />
+                  {/* The file names the place, the line finds it: set apart, lighter. */}
+                  <span>
+                    {where.file}
+                    <span data-identity-line="">{where.line}</span>
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          <div data-identity-status="">
+            {status && <StatusChip status={status} check />}
+            <Keys keys={keys} words={words} />
           </div>
-        )}
-        <div data-identity-status="">
-          {status && <StatusChip status={status} check />}
-          <Keys keys={keys} words={words} />
         </div>
-      </div>
       )}
       <h2 data-identity-name="" data-view-heading="" tabIndex={-1} ref={heading} title={nameTitle} dir="auto" lang={identity.ownName ? nameLang : undefined}>
         {name}

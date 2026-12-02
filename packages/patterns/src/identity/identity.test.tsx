@@ -73,7 +73,6 @@ describe("Identity", () => {
     const screen = renderInSurface(
       <Identity
         words={WORDS.inspector}
-       
         nameLang="pt-BR"
         identity={{ ...GONE, note: "It shows here again when it mounts.", held: ['variant: "outline"'] }}
         actions={<button type="button">Reset this Instance</button>}

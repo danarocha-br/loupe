@@ -103,6 +103,11 @@ function decide(input: PanelInput): PanelView {
 function headerOf(body: ListBody | InspectorBody | GoneBody, page: Page, previous: PanelView | null): PanelView["header"] {
   if (body.kind === "list") return { kind: "page", name: pageName(page.route), route: page.route };
   const component = body.kind === "inspector" ? body.component : (body.component ?? body.identity.name);
-  const shown = previous && previous.body.kind !== "list" && previous.body.id === body.id && previous.header.kind === "instance" ? previous.header.hue : null;
-  return { kind: "instance", component, hue: hueOf(page, component) ?? shown, title: component };
+  return { kind: "instance", component, hue: hueOf(page, component) ?? hueShown(previous, body.id), title: component };
+}
+
+/** The hue the last view's header gave the same Instance; null when it showed another, or none. */
+function hueShown(previous: PanelView | null, id: string): number | null {
+  if (previous === null || previous.body.kind === "list" || previous.body.id !== id) return null;
+  return previous.header.kind === "instance" ? previous.header.hue : null;
 }

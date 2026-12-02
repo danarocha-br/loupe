@@ -1,7 +1,8 @@
 import { Frame, States } from "@loupe/ui/workbench";
 import { useState } from "react";
-import { type HeaderView, PanelHeader, type PanelHeaderProps, type SelectMode, StatusStrip } from "../../src/index.js";
-import { HEADER_INSTANCE, HEADER_INSTANCE_LONG, HEADER_PAGE, HEADER_PAGE_LONG, WORDS } from "../../src/samples.js";
+import { Card } from "@loupe/ui";
+import { type HeaderView, Identity, PanelHeader, type PanelHeaderProps, type SelectMode, StatusStrip } from "../../src/index.js";
+import { GONE, HEADER_INSTANCE, HEADER_INSTANCE_LONG, HEADER_PAGE, HEADER_PAGE_LONG, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /** One header drawn as it stands, without a click: the workbench's recording sees the first render alone. */
@@ -55,8 +56,11 @@ export function HeaderStates() {
       <Frame title="An Instance: Back, its component's capsule in its hue">
         <Still view={HEADER_INSTANCE} />
       </Frame>
-      <Frame title="Gone: the same header, the capsule keeping its hue">
+      <Frame title="Gone: the same header over Not on the page now, the capsule keeping its hue">
         <Still view={HEADER_INSTANCE} />
+        <Card look="divided">
+          <Identity identity={GONE} words={WORDS.inspector} />
+        </Card>
       </Frame>
       <Frame title="Select multiple checked">
         <Still view={HEADER_PAGE} mode="many" />
