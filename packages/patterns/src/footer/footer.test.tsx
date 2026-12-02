@@ -29,7 +29,8 @@ describe("PanelFooter", () => {
     expect(count.closest("[aria-hidden]")).toBeNull();
     expect(count.hasAttribute("data-footer-count")).toBe(true);
     // Seen and heard alike: no hidden copy of it, and nothing of it hidden.
-    expect(screen.shadow.querySelectorAll("[data-footer] .sr-only")).toHaveLength(2);
+    expect(count.querySelector(".sr-only, [aria-hidden]")).toBeNull();
+    expect(count.children).toHaveLength(0);
     cleanup();
     expect(draw({ footer: FOOTER_EMPTY }).screen.getByText("No changes")).toBeTruthy();
   });

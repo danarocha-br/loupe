@@ -19,7 +19,8 @@ export function CopyFlowStates() {
       state={state}
       busy={false}
       nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
-      expanded={false} words={WORDS.copy}
+      expanded={false}
+      words={WORDS.copy}
       onCopy={() => say(`copy (${state})`)}
       onDetails={() => say("details")}
     />

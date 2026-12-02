@@ -21,8 +21,10 @@
 [data-footer-undo-button] { min-height: 24px; font: var(--font-control); font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /*
- * The row: light or dark, ↺, the count, then Copy Proposal. Where they don't fit on one line,
- * Copy Proposal wraps to a line of its own and the count's words wrap in theirs: nothing clips.
+ * The row: light or dark, ↺, the count, then Copy Proposal. For now, while Copy Proposal is
+ * the wide split, it wraps to a line of its own where they don't fit, and the count's words
+ * wrap in theirs: nothing clips. Once it is the round button, the row stays one line and the
+ * count wraps after its "·".
  */
 [data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 [data-footer-theme] { flex: none; color: var(--primary); box-shadow: inset 0 0 0 1px var(--hairline); }
