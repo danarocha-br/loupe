@@ -309,12 +309,10 @@ rounded:
   edge: "2px"
   swatch: "3px"
   page-tag: "4px"
-  checkbox: "5px"
   chip: "8px"
   ring: "8px"
   field: "10px"
   well: "12px"
-  tile: "14px"
   status: "14px"
   card: "18px"
   sheet: "24px"
@@ -516,9 +514,9 @@ components:
     rounded: "{rounded.well}"
     padding: "10px 12px"
   select-tile:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.tile}"
-    padding: "4px 4px 12px"
+    backgroundColor: "{colors.tile}"
+    rounded: "{rounded.2xl}"
+    padding: "4px"
   site-card:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.well}"
@@ -700,12 +698,12 @@ The panel's redesign retires these names, each onto the role its consumers move 
 **The mono's face.** A shadow root can't declare a face, but it draws in one its document holds. So Geist Mono is registered on the host's document with the Font Loading API, from bytes inlined in `@loupe/ui`'s surface (`@loupe/ui/fonts`, `registerFonts()`, an entry beside the surface's own, since the pill imports the surface), and Loupe calls it: no fetch, so a host's CSP never blocks it, and no `<style>` on the host's page. It is registered once, as the panel's module loads (on idle, with the pointer over the pill, or on the first open), never by the collapsed pill, which draws no mono and never carries the bytes. Its family is `__loupe-Geist Mono`, a name no host declares, so a host's own Geist Mono (`next/font`'s "Geist Mono", the `geist` package's "GeistMono") never meets Loupe's. The face is one variable woff2 of about 9 KB, cut by `scripts/subset-geist-mono.sh` from the `geist` package: weights 400 to 600 (700 would draw as 600), ASCII and the punctuation and arrows the Toolbar draws, and no layout features, so `->` and `...` stay literal. A glyph it lacks (⌥, ⌘, an accented letter in a value) and a mono before it is registered fall through to the system's mono. Its advance is 0.6em, every step sets its line height, and it is registered with its ascent and descent trimmed to a 1.2em content area (95.4% over 24.5%, where Geist 1.9's own make 1.3em), with the baseline where it was: a line that mixes it with the sans, and every box, keep the size the system's mono gave them. A face whose bytes the browser refuses leaves the document, and the system's mono draws. Geist is SIL OFL 1.1: `OFL.txt` with its copyright ships beside the face in `dist`.
 
 ### Hierarchy
-Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a start tile's name and a refused copy's title, a chosen option chip at 500, and Meta on a 15px line for the toast's subline and a start tile's hint.
+Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a refused copy's title, a chosen option chip at 500, and Meta on a 15px line for the toast's subline.
 - **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
-- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): buttons 40px high (Copy Proposal, the primary button, a large soft button).
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): buttons 40px high (Copy Proposal, the primary button, a large soft button), a start tile's name.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
-- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated). **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted).
+- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated). **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
 - **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line, keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
@@ -756,7 +754,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill, and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -780,7 +778,7 @@ Two rules set every corner, from one scale:
 
 `HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, Widen, Held open, small buttons, the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, buttons with words, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
-The older radii (`edge`, `swatch`, `page-tag`, `checkbox`, `chip`, `ring`, `field`, `well`, `tile`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
+The older radii (`edge`, `swatch`, `page-tag`, `chip`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
 On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
 
@@ -821,7 +819,7 @@ The scope of a change, chosen the way Figma selects.
 - **Leaving a selection**, as in Figma: Esc, or a pointer click on the page outside every selected Instance (at Select multiple, outside every one it reaches), goes back to the list. Loupe only listens: the key and the click still reach the app, never stopped or delayed. Esc stays the app's while it has a menu or dialog open, a text field's while one has focus, a select tool's while one is armed (Esc then stops picking first), and the copy popover's while it is open. A click in the panel, or one from the keyboard, never counts.
 
 ### Start
-With nothing selected, the list starts with the two select tools again as tiles side by side, under the notices and what is held for review and over On this page, whose heading is the list's. Each tile shows what its tool does: a 56px sunk preview of three small controls and a pointer, the middle one ringed in coral, and for Select multiple the other two dashed; then its name (13px/600) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring, and armed, a 1.5px coral one.
+With nothing selected, the list starts with the two select tools again as tiles side by side, under the notices and what is held for review and over On this page, whose heading is the list's. Each tile shows what its tool does: a 56px sunk well with `lg` corners holding three small `sketch` blocks (`xs` corners) and a filled pointer (its outline in `icon`), the middle block ringed in `select`, and for Select multiple the other two dashed; then its name (Body Strong) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tile is `tile` at `2xl` with the card's lift; nothing is drawn under the pointer, and it never lifts. The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring in every theme, and armed, a 1.5px `select` one. Forced colours draw the mode's ring 2px in `ButtonText`, and the armed one in `Highlight`.
 
 ### Buttons
 Soft pills, with the dark primary kept for the one exit.

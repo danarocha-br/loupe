@@ -8,32 +8,49 @@
 
 /* A plain card holding the two select tools as tiles, side by side, 8px apart. */
 [data-start-tools] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+/*
+ * A tile: `tile`'s fill in the window's corners (`2xl`) and the card's lift, 4px round its
+ * thumbnail. Nothing is drawn under the pointer and nothing lifts, armed or not. Its ring is
+ * `::after`'s border, since the tile's focus ring is its own outline and a box-shadow is
+ * dropped by forced colours.
+ */
 [data-start-tool] {
-  display: flex; flex-direction: column; align-items: stretch; padding: var(--space-xs) var(--space-xs) var(--space-xl);
-  border-radius: var(--radius-tile); background: var(--card); color: var(--ink); text-align: left;
-  box-shadow: var(--tile-shadow); transition: box-shadow var(--duration-hover) var(--ease-out);
+  position: relative; display: flex; flex-direction: column; align-items: stretch; padding: var(--space-xs);
+  border-radius: var(--radius-2xl); background: var(--tile); color: var(--ink); text-align: left; box-shadow: var(--lift-card);
 }
-@media (hover: hover) { [data-start-tool]:hover { box-shadow: var(--raised-shadow); } }
-/* The mode: a 1px `stroke` ring. Armed: a 1.5px coral one, raised. */
-[data-start-tool][data-checked] { box-shadow: inset 0 0 0 1px var(--stroke), var(--tile-shadow); }
-[data-start-tool][data-armed] { box-shadow: inset 0 0 0 1.5px var(--accent), var(--raised-shadow); }
+[data-start-tool]::after {
+  content: ""; position: absolute; inset: 0; border: 1px solid transparent; border-radius: inherit; pointer-events: none;
+}
+/* The mode, in every theme: a 1px `stroke` ring. Armed, waiting for a click: a 1.5px `select` one. */
+[data-start-tool][data-checked]::after { border-color: var(--stroke); }
+[data-start-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
 
-/* What the tool does, drawn small on a 56px sunk well: three controls and a pointer. */
+/* What the tool does, drawn small on a 56px sunk well, 4px in: three controls and a pointer. */
 [data-tool-preview] {
   position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-xl); height: 56px; overflow: hidden;
-  border-radius: var(--radius-field); background: var(--sunk);
+  border-radius: var(--radius-lg); background: var(--sunk);
 }
-[data-preview-chip] { position: relative; width: 28px; height: 16px; border-radius: var(--radius-checkbox); background: var(--card); box-shadow: 0 0 0 1px var(--divider), 0 1px 1px var(--hairline); }
-/* The one it selects ringed in coral, 3px off; the rest from its call site dashed. */
+[data-preview-chip] { position: relative; width: 28px; height: 16px; border-radius: var(--radius-xs); background: var(--sketch); box-shadow: 0 0 0 1px var(--hairline); }
+/* The one it selects ringed in `select`, 3px off; the rest from its call site dashed. */
 [data-preview-chip="ringed"]::after, [data-preview-chip="dashed"]::after {
-  content: ""; position: absolute; inset: -3px; border: 1.5px solid var(--accent); border-radius: var(--radius-chip);
+  content: ""; position: absolute; inset: -3px; border: 1.5px solid var(--select); border-radius: var(--radius-md);
 }
 [data-preview-chip="dashed"]::after { border-style: dashed; }
-/* Icon's pointer at 14, its outline in ink and its body filled in the tile's card. */
-[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--primary); }
-[data-preview-pointer] path { fill: var(--card); }
+/* Icon's pointer at 14, its outline in `icon` and its body filled in the blocks' `sketch`. */
+[data-preview-pointer] { position: absolute; left: calc(50% + 8px); top: 32px; color: var(--icon); }
+[data-preview-pointer] path { fill: var(--sketch); }
 
-/* Its name, 13px at 600, then a faint hint, 8px in from the tile's sides. */
-[data-tool-name] { margin: var(--space-lg) var(--space-md) 0; font: var(--font-body); font-weight: 600; }
-/* 11px on a 15px line, which no type step has. */
-[data-tool-hint] { margin: var(--space-2xs) var(--space-md) 0; font: var(--font-meta); line-height: 1.3636; color: var(--faint); }
+/* Its name 6px under the thumbnail, then a faint hint 2px under it: both 6px in from the thumbnail's sides, the hint 4px above the tile's padding. */
+[data-tool-name], [data-tool-hint] { margin-inline: var(--space-sm); }
+[data-tool-name] { margin-top: var(--space-sm); font: var(--font-body-strong); }
+[data-tool-hint] { margin-top: var(--space-2xs); font: var(--font-meta); color: var(--faint); }
+[data-tool-hint]:last-child { margin-bottom: var(--space-xs); }
+
+/*
+ * Forced colours drop the fill, the lift and the ring's colour: the tile keeps its edge, the
+ * mode's is ButtonText and twice as thick, and the armed one's is Highlight.
+ */
+@media (forced-colors: active) {
+  [data-start-tool][data-checked]::after { forced-color-adjust: none; border-width: 2px; border-color: ButtonText; }
+  [data-start-tool][data-armed]::after { forced-color-adjust: none; border-width: 2px; border-color: Highlight; }
+}

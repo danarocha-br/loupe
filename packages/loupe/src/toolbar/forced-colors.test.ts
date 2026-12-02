@@ -170,6 +170,14 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
     ),
   },
+  "start tiles": {
+    what: "a start tile's edge, a transparent border forced colours draw; the mode's twice as thick in ButtonText, the armed one's in Highlight",
+    draws: [
+      { selector: "[data-start-tool]::after", body: /border: 1px solid transparent/, in: "always" },
+      { selector: "[data-start-tool][data-checked]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: ButtonText/, in: "forced" },
+      { selector: "[data-start-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
+    ],
+  },
   "the pick": {
     what: "the picked Instance's outline on the page: no wash, the outline alone",
     draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],

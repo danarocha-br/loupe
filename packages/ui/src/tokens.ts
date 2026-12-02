@@ -311,7 +311,6 @@ export type RetiringRole = keyof typeof RETIRING;
 /** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
   shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",
-  "tile-shadow": "inset 0 0 0 1px rgba(27, 34, 32, 0.08), 0 1px 2px rgba(27, 34, 32, 0.05)",
   "site-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.05)",
   "raised-shadow": "0 0 0 1px rgba(27, 34, 32, 0.06), 0 1px 2px rgba(27, 34, 32, 0.14)",
   "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(27, 34, 32, 0.25)",
@@ -343,7 +342,6 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   light: LIGHT_SHADOW,
   dark: {
     shadow: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
-    "tile-shadow": "inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.3)",
     "site-shadow": "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3)",
     "raised-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4)",
     "primary-shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.4)",
@@ -486,8 +484,6 @@ export const RADIUS = {
   swatch: 3,
   /** The size tag on the page, the map's blocks. */
   "page-tag": 4,
-  /** The start card's preview chip. */
-  checkbox: 5,
   /** Option chips. */
   chip: 8,
   /** The page's outline. */
@@ -496,8 +492,6 @@ export const RADIUS = {
   field: 10,
   /** Wells, text fields, notices, call-site cards, the page map. */
   well: 12,
-  /** Start tiles. */
-  tile: 14,
   /** The status strip, the toast. */
   status: 14,
   /** The header, the footer, the copy popover. */

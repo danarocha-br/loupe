@@ -1,6 +1,6 @@
 // StartCard (ADR 0003, DESIGN.md "Start"): the list's start, with nothing selected: the two
 // select tools again as tiles side by side, each showing what its tool does: three small
-// controls and a pointer, the middle one ringed in coral, and for Select multiple the other
+// controls and a pointer, the middle one ringed in `select`, and for Select multiple the other
 // two dashed. It has no heading: the list's is On this page's, under it.
 //
 // The tiles are the header's radio group again (ChipGroup): the mode is the checked tile,
@@ -17,7 +17,7 @@ export type StartCardProps = {
   words: Pick<ListWords, "start" | "tools">;
   /** The select tool in use: its tile is checked. */
   mode: SelectMode;
-  /** A select tool is waiting for a click on the page: the tile in use is ringed in coral. */
+  /** A select tool is waiting for a click on the page: the tile in use is ringed in `select`. */
   armed: boolean;
   /** A tile chosen, or the checked one pressed again. */
   onTool(mode: SelectMode): void;
