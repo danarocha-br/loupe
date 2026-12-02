@@ -126,7 +126,7 @@ function Contents({
  * What it lists. A tab stop while it scrolls, so the keyboard can scroll it too, named by the
  * heading as a group; none while it fits, where a stop would hold nothing. Measured as it
  * draws and whenever it or what it holds changes size. Focused, it keeps its stop, so focus
- * never falls out of the dialog when the list comes to fit.
+ * never falls out of the dialog when the list comes to fit; as focus leaves, it measures again.
  */
 function Body({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
@@ -150,6 +150,7 @@ function Body({ labelledBy, children }: { labelledBy: string; children: ReactNod
       tabIndex={scrolls ? 0 : undefined}
       role={scrolls ? "group" : undefined}
       aria-labelledby={scrolls ? labelledBy : undefined}
+      onBlur={(event) => setScrolls(event.currentTarget.scrollHeight > event.currentTarget.clientHeight)}
     >
       {children}
     </div>

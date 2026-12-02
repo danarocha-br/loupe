@@ -173,19 +173,21 @@ describe("AlertDialog", () => {
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
       return this.querySelectorAll("li").length * 30;
     });
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    const boxHeight = (px: number) => vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(px);
+    boxHeight(100);
     // A ResizeObserver this test can fire, as a browser would when the box changes size.
-    const observers: (() => void)[] = [];
+    const callbacks: (() => void)[] = [];
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(callback: () => void) {
-          observers.push(callback);
+          callbacks.push(callback);
         }
         observe() {}
         disconnect() {}
       },
     );
+    const resized = () => act(() => callbacks.forEach((callback) => callback()));
     const draw = (count: number) => (
       <AlertDialog static heading="Clear everything?" sentence="3 things go back to how they were." actions={<AlertDialogClose>Cancel</AlertDialogClose>}>
         <ul>
@@ -204,17 +206,21 @@ describe("AlertDialog", () => {
     expect(body().getAttribute("tabindex")).toBe("0");
     expect(screen.getByRole("group", { name: "Clear everything?" })).toBe(body());
     // The box grows to hold them: the observer measures again, and the stop goes.
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
-    act(() => observers.forEach((measure) => measure()));
+    boxHeight(400);
+    resized();
     expect(body().hasAttribute("tabindex")).toBe(false);
     // Shrunk again, and focused: coming to fit keeps the stop, so focus stays in the dialog.
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
-    act(() => observers.forEach((measure) => measure()));
+    boxHeight(100);
+    resized();
     act(() => body().focus());
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
-    act(() => observers.forEach((measure) => measure()));
+    boxHeight(400);
+    resized();
     expect(body().getAttribute("tabindex")).toBe("0");
     expect(screen.shadow.activeElement).toBe(body());
+    // Focus moves on: it measures again, and the stop goes.
+    act(() => screen.getByRole("button", { name: "Cancel" }).focus());
+    expect(body().hasAttribute("tabindex")).toBe(false);
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("stays open on a press outside", async () => {
