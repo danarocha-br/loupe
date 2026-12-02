@@ -13,7 +13,7 @@
 .wb-fold-body { padding: 4px 0 4px 12px; font: var(--font-small); color: var(--muted); }
 .wb-footer { padding: 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow); }
 .wb-mark { display: inline-flex; align-items: center; gap: 6px; font: var(--font-control); color: var(--ink); }
-.wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge); font: var(--font-small); }
+.wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--chosen); color: var(--on-chosen); font: var(--font-small); }
 .wb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; color: var(--ink); }
 .wb-muted { color: var(--muted); }
 .wb-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px 8px; border-radius: var(--radius-well); background: var(--well); }

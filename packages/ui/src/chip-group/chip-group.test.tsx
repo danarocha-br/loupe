@@ -125,26 +125,88 @@ describe("ChipGroup", () => {
   it("draws its marks as state attributes, and says what they mean", () => {
     const screen = renderInSurface(
       <ChipGroup label="variant" value="ghost" onChoose={() => {}}>
-        <Chip value="solid" tag="app" description="the app’s value">
+        <Chip value="solid" appValue description="the app’s value">
           solid
         </Chip>
         <Chip value="ghost" count={3}>
           ghost
         </Chip>
-        <Chip value="link" dot description="the design system’s default">
+        <Chip value="link" isDefault description="the design system’s default">
+          link
+        </Chip>
+        <Chip value="text" mixed count={2} description="on some">
+          text
+        </Chip>
+      </ChipGroup>,
+    );
+    const [solid, ghost, link, text] = screen.getAllByRole("radio") as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(ghost.hasAttribute("data-checked")).toBe(true);
+    expect(solid.hasAttribute("data-unchecked")).toBe(true);
+    expect(solid.hasAttribute("data-app-value")).toBe(true);
+    expect(link.hasAttribute("data-default")).toBe(true);
+    expect(text.hasAttribute("data-mixed")).toBe(true);
+    expect(ghost.querySelector('[data-part="count"]')?.textContent).toBe("3");
+    expect(text.querySelector('[data-part="count"]')?.textContent).toBe("2");
+    // A mark is seen, not read twice: the description says it, and no chip draws a word of its own.
+    expect(screen.getByRole("radio", { name: "solid , the app’s value" })).toBe(solid);
+    expect(screen.getByRole("radio", { name: "link , the design system’s default" })).toBe(link);
+    expect(screen.getByRole("radio", { name: /^text\s*2\s*, on some$/ })).toBe(text);
+    expect(solid.querySelector('[data-part="tag"]')).toBeNull();
+    expect(solid.textContent).toBe("solid, the app’s value");
+  });
+
+  it("marks the design system's default the same on a chosen chip as on a plain one", () => {
+    const screen = renderInSurface(
+      <ChipGroup label="variant" value="link" onChoose={() => {}}>
+        <Chip value="solid" isDefault>
+          solid
+        </Chip>
+        <Chip value="link" isDefault>
           link
         </Chip>
       </ChipGroup>,
     );
-    const [solid, ghost, link] = screen.getAllByRole("radio") as [HTMLElement, HTMLElement, HTMLElement];
-    expect(ghost.hasAttribute("data-checked")).toBe(true);
-    expect(solid.hasAttribute("data-unchecked")).toBe(true);
-    expect(solid.hasAttribute("data-tagged")).toBe(true);
-    expect(link.hasAttribute("data-dotted")).toBe(true);
-    expect(ghost.querySelector('[data-part="count"]')?.textContent).toBe("3");
-    // The tag is seen, not read twice: the description says it.
-    expect(screen.getByRole("radio", { name: "solid , the app’s value" })).toBe(solid);
-    expect(screen.getByRole("radio", { name: "link , the design system’s default" })).toBe(link);
+    const [plain, chosen] = screen.getAllByRole("radio") as [HTMLElement, HTMLElement];
+    expect([plain, chosen].map((chip) => chip.hasAttribute("data-default"))).toEqual([true, true]);
+    expect(plain.hasAttribute("data-checked")).toBe(false);
+    expect(chosen.hasAttribute("data-checked")).toBe(true);
+  });
+
+  it("has no `tag` or `dot`: the app's value and the default are marks of their own", () => {
+    const screen = renderInSurface(
+      <ChipGroup label="variant" value="a" onChoose={() => {}}>
+        {/* @ts-expect-error `tag` was the annotation after the label; `appValue` rings the chip instead. */}
+        <Chip value="a" tag="app">
+          a
+        </Chip>
+        {/* @ts-expect-error `dot` became `isDefault`. */}
+        <Chip value="b" dot>
+          b
+        </Chip>
+      </ChipGroup>,
+    );
+    const chips = screen.getAllByRole("radio");
+    expect(chips.map((chip) => chip.textContent)).toEqual(["a", "b"]);
+    for (const chip of chips) expect(["data-tagged", "data-dotted", "data-app-value", "data-default"].filter((name) => chip.hasAttribute(name))).toEqual([]);
+  });
+
+  it("draws a bare group's chips as their caller's own: label contents, no option chip look", () => {
+    const screen = renderInSurface(
+      <ChipGroup look="bare" label="tool" value="one" onChoose={() => {}}>
+        <Chip value="one" data-armed="">
+          <span data-icon="">i</span>
+        </Chip>
+        <Chip value="two">
+          <span data-icon="">ii</span>
+        </Chip>
+      </ChipGroup>,
+    );
+    expect(screen.getByRole("radiogroup", { name: "tool" }).getAttribute("data-look")).toBe("bare");
+    const [one, two] = screen.getAllByRole("radio") as [HTMLElement, HTMLElement];
+    expect(one.hasAttribute("data-checked")).toBe(true);
+    expect(one.getAttribute("data-armed")).toBe("");
+    expect(two.hasAttribute("data-armed")).toBe(false);
+    expect(one.querySelector('[data-part="label"]')).toBeTruthy();
   });
 
   it("says a choice is on its way on the group, and keeps the chips usable", () => {
@@ -196,5 +258,63 @@ describe("ChipGroup's CSS", () => {
     expect(CSS).not.toMatch(/font(-size)?: *\d/);
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(CSS).toContain("var(--font-small)");
+  });
+
+  /** The declarations of the rules whose selector holds `selector`, outside the forced-colours block. */
+  const body = (selector: string, css = CSS.split("@media (forced-colors: active)")[0] as string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}@]+)\{([^{}]*)\}/g)]
+      .filter((rule) => (rule[1] as string).split(",").some((one) => one.trim() === selector))
+      .map((rule) => rule[2] as string)
+      .join(" ");
+
+  it("draws a chip 28px at Small, and a chosen one in `chosen` at the same weight", () => {
+    const chip = body('[data-look="chips"] [data-chip]');
+    expect(chip).toContain("min-height: var(--height-md)");
+    expect(chip).toContain("border-radius: var(--radius-md)");
+    expect(chip).toContain("font: var(--font-small)");
+    const chosen = body('[data-look="chips"] [data-chip][data-checked]');
+    expect(chosen).toContain("background: var(--chosen)");
+    expect(chosen).toContain("color: var(--on-chosen)");
+    // One weight across its states: the state is the fill's, so nothing reflows.
+    expect(chosen).not.toMatch(/font/);
+    expect(chip).toContain("background: var(--sunk)");
+  });
+
+  it("rings the app's value dashed in `changed`, and puts the default's dot in `on-chosen-muted` once chosen", () => {
+    const app = body('[data-look="chips"] [data-chip][data-app-value]:not([data-checked])');
+    expect(app).toContain("border: 1px dashed var(--changed)");
+    expect(app).toContain("color: var(--changed-text)");
+    expect(body('[data-look="chips"] [data-chip][data-default]::after')).toContain("background: var(--default)");
+    expect(body('[data-look="chips"] [data-chip][data-default][data-checked]::after')).toContain("background: var(--on-chosen-muted)");
+  });
+
+  it("draws `mixed` in its fill and ring at the plain weight, and a count in Mono Small", () => {
+    const mixed = body('[data-look="chips"] [data-chip][data-mixed]:not([data-checked])');
+    expect(mixed).toContain("background: var(--mixed)");
+    expect(mixed).toContain("border-color: var(--mixed-edge)");
+    // One weight in every state, mixed too: pressing it moves nothing.
+    expect(mixed).not.toMatch(/font/);
+    expect(body('[data-look="chips"] [data-part="count"]')).toContain("font: var(--font-mono-small)");
+    expect(body('[data-look="chips"] [data-chip][data-checked] [data-part="count"]')).toContain("color: var(--on-chosen-muted)");
+  });
+
+  it("lays a bare chip's label out as the chip's own children", () => {
+    expect(body('[data-look="bare"] [data-part="label"]')).toContain("display: contents");
+  });
+
+  it("names none of the retired colours or the old radius, and no annotation type", () => {
+    expect(CSS).not.toMatch(/--(shown|on-shown|shown-edge|sunk-hover|field-edge|radius-chip|font-annotation|tracking-annotation)\b/);
+    expect(CSS).not.toMatch(/data-(tagged|dotted)|data-part="tag"/);
+  });
+
+  it("draws forced colours apart: a plain ring solid, the app's value dashed, `mixed` dotted, chosen Highlight, a bare checked chip outlined", () => {
+    const forced = (CSS.split("@media (forced-colors: active)")[1] as string).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(forced).toMatch(/\[data-chip\] \{ border: 1px solid ButtonText; \}/);
+    expect(forced).toMatch(/\[data-app-value\]:not\(\[data-checked\]\) \{ border: 1px dashed ButtonText; \}/);
+    expect(forced).toMatch(/\[data-mixed\]:not\(\[data-checked\]\) \{ border: 1px dotted ButtonText; \}/);
+    expect(forced).toMatch(/\[data-chip\]\[data-checked\] \{ forced-color-adjust: none; background: Highlight; color: HighlightText;/);
+    expect(forced).toMatch(/\[data-chip\]\[data-checked\] \[data-part="count"\] \{ color: inherit; \}/);
+    expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-checked\] \{ outline: 2px solid ButtonText; outline-offset: -2px; \}/);
+    expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-armed\] \{ outline-color: Highlight; \}/);
   });
 });

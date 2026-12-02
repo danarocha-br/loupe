@@ -29,10 +29,12 @@ export type ChipGroupProps = {
 export type ChipProps = {
   value: string;
   children: ReactNode;
-  /** A short tag after the label, which also rings the chip: "app". */
-  tag?: string;
-  /** A dot after the label. */
-  dot?: boolean;
+  /** The app's own value under an Override: ringed dashed. Say it in `description`, since the ring is only seen. */
+  appValue?: boolean;
+  /** The design system's default: a dot after the label. Say it in `description`. */
+  isDefault?: boolean;
+  /** Held by some Instances and not by others ("on some"): the `mixed` fill. Say it in `description`. */
+  mixed?: boolean;
   /** A count after everything else; `null` shows none. */
   count?: number | null;
   /** What the marks mean, for a screen reader: read after the label. */
@@ -69,7 +71,7 @@ export function ChipGroup({ label, value, onChoose, look = "chips", busy, classN
   );
 }
 
-export function Chip({ value, children, tag, dot, count = null, description, title, className, ...data }: ChipProps) {
+export function Chip({ value, children, appValue, isDefault, mixed, count = null, description, title, className, ...data }: ChipProps) {
   const group = useContext(GroupContext);
   if (!group) throw new Error("A Chip renders inside a ChipGroup.");
   // UI SDK hears nothing when the checked radio is pressed again; choosing it still means something here.
@@ -83,17 +85,13 @@ export function Chip({ value, children, tag, dot, count = null, description, tit
       title={title}
       className={className}
       data-chip=""
-      data-tagged={tag ? "" : undefined}
-      data-dotted={dot ? "" : undefined}
+      data-app-value={appValue ? "" : undefined}
+      data-default={isDefault ? "" : undefined}
+      data-mixed={mixed ? "" : undefined}
       onClick={onClick}
       onKeyDown={onEnter(() => group.choose(value))}
     >
       <span data-part="label">{children}</span>
-      {tag && (
-        <span data-part="tag" aria-hidden="true">
-          {tag}
-        </span>
-      )}
       {count !== null && <span data-part="count">{count}</span>}
       {description && <span data-part="description">, {description}</span>}
     </Radio>

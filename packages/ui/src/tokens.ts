@@ -428,7 +428,7 @@ export const TYPE = {
   figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
   /** Retiring: the number inside a delta, 9px. */
   delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
-  /** Retiring: the page after the wordmark and beside the component's name, the "app" tag on a chip, a chip's count. */
+  /** Retiring: the page after the wordmark and beside the component's name. */
   annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
   /** Retiring: the held chip in the footer, 10px mono at 500. */
   chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
@@ -479,8 +479,6 @@ export const RADIUS = {
   swatch: 3,
   /** The size tag on the page, the map's blocks. */
   "page-tag": 4,
-  /** Option chips. */
-  chip: 8,
   /** The page's outline. */
   ring: 8,
   /** The copy popover's fields. */
