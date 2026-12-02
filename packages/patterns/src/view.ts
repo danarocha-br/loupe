@@ -354,12 +354,12 @@ export type CopyWords = {
   titleMissing: string;
   /** A refused copy's card, at the top of the middle: its heading. */
   notCopied: string;
-  /** The tag under its reason; the main half's `failed` names the button. */
+  /** The tag under the card's reason. The same words as `failed` today, which names the button: two places, kept apart. */
   notCopiedTag: string;
   /** Over the Proposal's text in it: what to do with it. */
   byHand: string;
-  /** Its ×'s name and tooltip. */
-  close: string;
+  /** The card's ×: its name and tooltip. */
+  closeCard: string;
   selectAll: string;
   retry: string;
   /** The Proposal's text in a refused copy, as its field is named. */

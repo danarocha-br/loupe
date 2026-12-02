@@ -377,8 +377,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(popover()).toBeNull();
     expect(more().getAttribute("aria-expanded")).toBe("false");
     // At the top of the middle, before the notices and the list.
-    const middle = shadow().querySelector("[data-sheet-middle]") ?? (card() as HTMLElement).parentElement;
-    expect(middle?.firstElementChild).toBe(card());
+    expect(shadow().querySelector("[data-sheet-middle]")?.firstElementChild).toBe(card());
     // Focus moves to its heading.
     expect(cardHeading().textContent).toBe("Couldn’t copy automatically");
     expect(shadow().activeElement).toBe(cardHeading());
@@ -456,6 +455,21 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     await settle();
     expect(card()).toBeNull();
     expect(shadow().activeElement).toBe(copy());
+  });
+
+  it("closes the card on an Esc from the app's page, leaving focus in the page", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => Promise.reject(new Error("Write permission denied.")) } });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await change();
+    act(() => copy().click());
+    await until(() => card() !== null);
+    const pageButton = container.querySelector("button") as HTMLButtonElement;
+    act(() => pageButton.focus());
+    escape(pageButton);
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(pageButton);
+    expect(shadow().activeElement).toBeNull();
   });
 
   it("names the secure origin when the page has no clipboard at all, moving focus from the details to the card", async () => {

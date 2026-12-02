@@ -4,8 +4,8 @@
 // card (light or dark, ↺ for Reset all, the count, Copy Proposal, and the undo offer),
 // and a scrolling middle of cards. The middle holds a refused copy's card first, while it
 // stands, then either the page's numbered changes and component list (nothing selected) or
-// the inspector: one card of property rows, at
-// This instance or, with Select multiple, a group or page scope (PER-134). The scope is
+// the inspector: one card of property rows, at This instance or, with Select multiple, a
+// group or page scope (PER-134). The scope is
 // the select tool, as in Figma: there is no scope control in the middle, only a link
 // that widens a call site to the page.
 //

@@ -202,7 +202,7 @@ describe("NotCopied", () => {
     expect(screen.getByRole("heading", { level: 4, name: WORDS.copy.byHand })).toBeTruthy();
     // In the spec's order: the heading, why, the tag; then the text by hand (its field's hidden name first), Try again, Select all, and the ×.
     expect(card.textContent).toBe(`${WORDS.copy.notCopied}${said}${WORDS.copy.notCopiedTag}${WORDS.copy.byHand}${WORDS.copy.proposal}${REFUSED.text}${WORDS.copy.retry}${WORDS.copy.selectAll}`);
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([WORDS.copy.retry, WORDS.copy.selectAll, WORDS.copy.close]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([WORDS.copy.retry, WORDS.copy.selectAll, WORDS.copy.closeCard]);
     const text = screen.getByRole("textbox", { name: "The Proposal" }) as HTMLTextAreaElement;
     expect(text.readOnly).toBe(true);
     expect(text.value).toBe(REFUSED.text);
@@ -211,8 +211,8 @@ describe("NotCopied", () => {
     expect([text.selectionStart, text.selectionEnd]).toEqual([0, REFUSED.text.length]);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
-    const close = screen.getByRole("button", { name: WORDS.copy.close });
-    expect(close.getAttribute("title")).toBe(WORDS.copy.close);
+    const close = screen.getByRole("button", { name: WORDS.copy.closeCard });
+    expect(close.getAttribute("title")).toBe(WORDS.copy.closeCard);
     await user.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(await axeViolations(screen.host)).toEqual([]);
@@ -222,7 +222,7 @@ describe("NotCopied", () => {
     const screen = renderInSurface(<NotCopied said={REFUSED.reason} text="" busy words={WORDS.copy} onRetry={() => {}} onClose={() => {}} />);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Try again", WORDS.copy.close]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Try again", WORDS.copy.closeCard]);
     expect(screen.getByRole("button", { name: "Try again" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.shadow.querySelector("[data-copy-actions]")?.hasAttribute("data-alone")).toBe(true);
     expect(await axeViolations(screen.host)).toEqual([]);

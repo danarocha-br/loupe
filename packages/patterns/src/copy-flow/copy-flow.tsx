@@ -214,7 +214,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
           </Button>
         )}
       </div>
-      <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.close} title={words.close} onClick={onClose}>
+      <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.closeCard} title={words.closeCard} onClick={onClose}>
         <CloseIcon size={14} />
       </Button>
     </Card>

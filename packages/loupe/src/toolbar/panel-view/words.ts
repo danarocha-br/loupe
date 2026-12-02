@@ -233,7 +233,7 @@ export const COPY_WORDS: CopyWords = {
   notCopied: "Couldn’t copy automatically",
   notCopiedTag: "Not copied",
   byHand: "Copy it by hand",
-  close: "Close",
+  closeCard: "Close",
   selectAll: "Select all",
   retry: "Try again",
   proposal: "The Proposal",
