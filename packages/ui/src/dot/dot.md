@@ -31,7 +31,7 @@ Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText
 
 ## ARIA and keys
 
-- Always `aria-hidden`, and never focusable. A dot is never the only way to say something: the words beside it say it ("Product layer missing", "Previewing on", "App decides", "1 held"), or the name of the button round it does ("Inspect Actions for Ana Souza"), and the dot repeats it in colour. A caller with nothing to say either way has nothing to mark.
+- Always `aria-hidden`, and never focusable. A dot is never the only way to say something: the words beside it say it ("Product layer missing", "Previewing on", "App decides", "1 held") and the dot repeats it in colour, or, where it fills a button, the button's name says which one it is ("Inspect Actions for Ana Souza"). A caller with nothing to say either way has nothing to mark.
 - No keys.
 
 ## Each site's decision

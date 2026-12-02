@@ -1,6 +1,7 @@
-// Dot: a small round mark beside words, or in a named button, that say what it marks (ADR
-// 0003). Presentational: no UI SDK part fits, and none is needed. Always `aria-hidden`: those
-// words, or that name, carry its meaning, so nobody needs the colour. See dot.md.
+// Dot: a small round mark beside words that say what it marks, or in a button whose name
+// does (ADR 0003). Presentational: no UI SDK part fits, and none is needed. Always
+// `aria-hidden`: those words, or that name, carry its meaning, so nobody needs the colour.
+// See dot.md.
 
 import type { DataAttributes } from "../data-attributes.js";
 

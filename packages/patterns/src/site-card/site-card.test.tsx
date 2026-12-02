@@ -81,17 +81,17 @@ describe("SiteCard", () => {
 });
 
 describe("SiteCard's CSS", () => {
+  const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares;
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });
 
   it("gives each dot the row's hue as its button's colour, which a current Dot fills with", () => {
-    const button = styleRules(CSS).find((rule) => rule.selector === "[data-site-dots] button");
-    expect(button?.declares.color).toBe("var(--hue)");
+    expect(declares("[data-site-dots] button")?.color).toBe("var(--hue)");
   });
 
   it("draws every dot over the targets, a wrapped line's among them, and keeps that order inside the dots", () => {
-    const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares;
     expect(declares("[data-site-dots] [data-dot]")).toMatchObject({ position: "relative", "z-index": "1" });
     expect(declares("[data-site-dots]")?.isolation).toBe("isolate");
   });
