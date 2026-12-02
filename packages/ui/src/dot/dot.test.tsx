@@ -75,7 +75,7 @@ describe("Dot's CSS", () => {
   it("draws current and current-ring in the colour the caller sets, not one of its own", () => {
     const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(body).toMatch(/\[data-dot="current"\] \{ background: currentColor; \}/);
-    expect(body).toMatch(/\[data-dot="current-ring"\] \{ border: [\d.]+px solid currentColor;/);
+    expect(body).toMatch(/\[data-dot="current-ring"\] \{ border: [\d.]+px solid currentColor; \}/);
   });
 
   it("draws the rings as borders, which forced colours keep, and the fills in CanvasText", () => {

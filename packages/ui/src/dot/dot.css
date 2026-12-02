@@ -10,7 +10,7 @@
 [data-dot="changed"] { background: var(--changed); }
 /* In the colour the caller sets: a pattern puts `color` on the dot or its parent, by `[data-hue]` or a token. */
 [data-dot="current"] { background: currentColor; }
-[data-dot="current-ring"] { border: 1.5px solid currentColor; background: color-mix(in srgb, currentColor 22%, transparent); }
+[data-dot="current-ring"] { border: 1.5px solid currentColor; }
 /* Rings are drawn with a border, not an inset shadow, so forced colours keep them. */
 [data-dot="off"] { border: 1.5px solid var(--stroke); }
 [data-dot="idle"] { width: 10px; height: 10px; border: 1.5px solid var(--idle); }

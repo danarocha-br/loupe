@@ -11,7 +11,7 @@ A small round mark set before words: a notice card's title, "Source changed" in 
 
 ## Interface
 
-- `tone`: `error` (a failure), `changed` (a change, or a warning about one), `idle` (held aside: a 10px ring in `idle`), `off` (off: an empty ring in `stroke`), `current` (filled in the colour the caller sets) and `current-ring` (a ring in it, with a faint wash of the same colour).
+- `tone`: `error` (a failure), `changed` (a change, or a warning about one), `idle` (held aside: a 10px ring in `idle`), `off` (off: an empty ring in `stroke`), `current` (filled in the colour the caller sets) and `current-ring` (a bare ring in it).
 - `small`: 6px rather than 8px. An `idle` ring is always 10px and takes no `small`: the props are a union, so `<Dot tone="idle" small />` is a type error rather than a prop quietly dropped.
 - `className` and any `data-*` attribute pass through. Where it sits (a margin to line it up with a first line of text) is the caller's. The colour of a `current` dot is too: a pattern sets `color` on the dot or its parent (a `[data-hue]` row, a token).
 
@@ -22,12 +22,12 @@ A small round mark set before words: a notice card's title, "Source changed" in 
 | `data-dot="error"` | 8px, filled `error`. |
 | `data-dot="changed"` | 8px, filled `changed`. |
 | `data-dot="current"` | 8px, filled `currentColor`. |
-| `data-dot="current-ring"` | 8px, a 1.5px `currentColor` border over a 22% wash of it. |
+| `data-dot="current-ring"` | 8px, a 1.5px `currentColor` border and nothing inside. |
 | `data-dot="off"` | 8px, a 1.5px `stroke` border and nothing inside. |
 | `data-dot="idle"` | 10px, a 1.5px `idle` border and nothing inside. |
 | `data-small` | 6px (not `idle`). |
 
-Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText`. The rings are borders, which forced colours keep: that is why they are borders and not an inset shadow, which forced colours drop. A `current-ring`'s wash is dropped, and its ring stays.
+Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText`. The rings are borders, which forced colours keep: that is why they are borders and not an inset shadow, which forced colours drop. A `current-ring` is a border too, so it stays.
 
 ## ARIA and keys
 
