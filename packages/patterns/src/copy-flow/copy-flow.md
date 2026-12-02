@@ -33,7 +33,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 | `data-state="failed"` | Amber: `--warn-bg`, its edge, rule and wash. |
 | `data-copy-form`, `data-copy-submit` | The title, the designer and the copy, 12px apart; the copy as wide as the fields. |
 | `data-not-copied`, `data-not-copied-badge`, `data-not-copied-why` | A 24px amber badge, its heading in Body at 600 and why in Small, in the warning's colours; the Proposal's field 15px under them. |
-| `data-copy-actions` (`data-alone`) | Select all at 112px beside Try again, 14px under the text; alone, Try again across. |
+| `data-copy-actions` (`data-alone`) | Select all (soft, `lg`) at 112px beside Try again (`secondary`), 14px under the text; alone, Try again across. |
 | `data-copy-toast`, `data-toast-badge`, `data-toast-what`, `data-toast-line`, `data-toast-title`, `data-toast-sub` | A dark well 10px over the footer, rising 4px into place over `--duration-toast`: a green badge, `Copied “title”` in Control at 600 with the title cut short, and what to do under it. |
 
 Under reduced motion the toast appears in place and the split's colours change at once.

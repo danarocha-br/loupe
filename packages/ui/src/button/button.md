@@ -1,14 +1,16 @@
 # Button
 
-Runs an action: Reset all, Discard, a prop's Reset, Copy, the header's Hide panel, Back. It is a native button on UI SDK's `@ui-sdk/react/button`, behind Loupe's own interface, with the looks DESIGN.md's "Buttons" names.
+Runs an action: Reset all, Discard, a prop's Reset, Widen, Copy, the header's Hide panel, Back. It is a native button on UI SDK's `@ui-sdk/react/button`, behind Loupe's own interface, with the looks DESIGN.md's "Buttons" names.
 
 ```tsx
-<Button onClick={resetAll}>
-  <ResetIcon size={14} />
-  Reset all
+<Button onClick={discard}>Discard</Button>
+<Button look="select" onClick={widen}>
+  <ArrowIcon size={14} />
+  Widen to All on page · 7
 </Button>
-<Button size="small">Discard</Button>
+<Button look="secondary" onClick={cancel}>Cancel</Button>
 <Button look="primary" type="submit">Copy with these details</Button>
+<Button round size="lg" onClick={undo}>Undo</Button>
 <Button look="tool" iconOnly onClick={hide} title="Hide the panel">
   <CloseIcon size={18} />
   <span className="sr-only">Hide panel</span>
@@ -17,9 +19,10 @@ Runs an action: Reset all, Discard, a prop's Reset, Copy, the header's Hide pane
 
 ## Interface
 
-- `look`: `soft` (the default), `primary` or `tool`.
-- `size`: a soft pill's height, `small` (26px), `medium` (30px, the default) or `large` (40px). The primary is always 40px and a tool 30px.
-- `iconOnly`: round, its width its height. Name it with an `sr-only` span or `aria-label`.
+- `look`: `primary`, `secondary`, `soft` (the default), `select` or `tool`.
+- `size`: `md` (28px) or `lg` (36px). A corner and a type step follow the height: `md` has `md` corners and Control words, `lg` has `lg` corners and Body Strong words. Primary and secondary are `lg` unless given, the rest `md`.
+- `round`: fully round corners at any width (Undo, the round copy button, a switch row's Reset).
+- `iconOnly`: square, its width its height. It no longer implies round: pass `round` too for a circle. Name it with an `sr-only` span or `aria-label`.
 - `type`: `button` (the default) or `submit`.
 - `disabled`: natively disabled, out of the tab order.
 - `onClick(event)`: what a press does. Its return value is ignored, so a press is never left pending: UI SDK would hold a button whose handler returns a Promise (the command's Copy returns the clipboard's), and Loupe's actions say their own progress.
@@ -29,15 +32,22 @@ Runs an action: Reset all, Discard, a prop's Reset, Copy, the header's Hide pane
 
 Every state is an attribute, and `button.css` styles the attributes:
 
-| `data-look` | `data-size` | Draws |
+| `data-look` | Draws | Hover |
 | --- | --- | --- |
-| `soft` | `small` · `medium` · `large` | A `sunk` pill, `--font-control` (12px/500; large steps up to 13px at 500); hover `sunk-hover`. |
-| `primary` | `large` | The `primary` fill, `on-primary` text, `--font-body-strong` (13px/500), the primary shadow; hover brightens it in light (1.3) and dims it in dark (0.92). |
-| `tool` | `medium` | A 30px round muted icon; hover fills it `sunk` with a `primary` icon. |
+| `primary` | The `primary` fill, `on-primary` words. Copy with these details. | Brightens in light (1.3), dims in dark (0.92). |
+| `secondary` | `raised`, `ink` words, the card's lift in light and an `edge` ring in dark. Cancel, Try again, Clear flag previews. | `hover`. |
+| `soft` | A `sunk` fill, `ink` words. Discard, Reset. | `hover`. |
+| `select` | `select-wash`, a `select-edge` ring, `select-text` words. Widen, Narrow. | Its wash laid twice. |
+| `tool` | A bare glyph in `tool`, in its box (28px at `md`, past the 24px target). | `hover`, the glyph `ink`. |
 
-`data-icon-only` makes it round at its size. `:disabled` (the browser's) drops it to 45% opacity; `data-pending` (UI SDK's) never shows, since a press is never left pending. Focus is the stylesheet's `:focus-visible` ring. Under forced colours a soft or primary pill keeps a `ButtonText` edge.
+| `data-size` | Height | Corners | Words |
+| --- | --- | --- | --- |
+| `md` | 28px (`height-md`) | `md` 8 | `--font-control` (12/500) |
+| `lg` | 36px (`height-lg`) | `lg` 10 | `--font-body-strong` (13/500) |
 
-A view that gives a button its own background (`.command .copy`, `.notice .reset`, `.back`) restates its hover: the views' rules come after the `primitives` layer, so their background would beat the layer's hover.
+`data-round` gives `full` corners; `data-icon-only` makes it square at its height. `:disabled` (the browser's) drops it to 45% opacity; `data-pending` (UI SDK's) never shows, since a press is never left pending. Focus is the stylesheet's `:focus-visible` ring. Under forced colours every look with a fill or a ring (all but `tool`) keeps a `ButtonText` edge.
+
+A pattern that gives a button its own background (`[data-command-copy]`, `[data-prop-reset]` in a held note, `[data-identity-back]`) restates its hover: the patterns' rules come after the `primitives` layer, so their background would beat the layer's hover.
 
 ## ARIA and keys
 

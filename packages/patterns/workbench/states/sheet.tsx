@@ -45,15 +45,15 @@ export function SheetStates() {
     <States>
       <Frame title="Sheet: docked, the stage's height, its header, a card in the middle, its footer; Peek to see through, Float it over the page, or Hide it" width="fluid">
         <div className="wb-line" ref={line}>
-          <Button size="small" onClick={() => setPeeking(!peeking)}>
+          <Button onClick={() => setPeeking(!peeking)}>
             {peeking ? "Stop peeking" : "Peek"}
           </Button>
-          <Button size="small" onClick={() => setMode(mode === "docked" ? "floating" : "docked")}>
+          <Button onClick={() => setMode(mode === "docked" ? "floating" : "docked")}>
             {mode === "docked" ? "Float" : "Dock"}
           </Button>
           {/* Closing, the sheet is inert: it opens again from here. */}
           {closing && (
-            <Button size="small" data-open="" onClick={open}>
+            <Button data-open="" onClick={open}>
               Open
             </Button>
           )}

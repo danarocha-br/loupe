@@ -36,7 +36,7 @@ export function Identity({ identity, words, onBack, nameLang, heading, actions, 
     <div data-identity="" data-inside={crumbs.length > 0 ? "" : undefined}>
       <div data-identity-title="">
         <div data-identity-lead="">
-          <Button iconOnly data-identity-back="" onClick={onBack} title={words.back.title}>
+          <Button iconOnly round data-identity-back="" onClick={onBack} title={words.back.title}>
             <ChevronIcon size={14} direction="left" />
             <span className="sr-only">{words.back.label}</span>
           </Button>

@@ -92,7 +92,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
         </div>
       )}
       {flags.clearAll && (
-        <Button data-flags-clear="" disabled={busy || !flags.clearAll.enabled} onClick={(event) => onClearAll(event.currentTarget)}>
+        <Button look="secondary" data-flags-clear="" disabled={busy || !flags.clearAll.enabled} onClick={(event) => onClearAll(event.currentTarget)}>
           <ResetIcon size={14} />
           {flags.clearAll.label}
         </Button>
@@ -130,7 +130,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         <RowName mono>{row.key}</RowName>
         {row.clear && (
           <RowAction>
-            <Button size="small" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
+            <Button disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
               <ResetIcon size={14} />
               {row.clear}
             </Button>

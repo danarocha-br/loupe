@@ -12,7 +12,7 @@
 }
 /* Its spaces as the shell reads them: a quoted path's run of spaces stays. */
 [data-command-text] { white-space: pre-wrap; }
-[data-command-copy] { height: 28px; padding: 0 var(--space-lg); background: var(--card); }
+[data-command-copy] { background: var(--card); }
 @media (hover: hover) { [data-command-copy]:hover { background: var(--sunk-hover); } }
 
 /* What to do when the clipboard refuses it: 12px, muted, 6px under the well; nothing while it is empty. */

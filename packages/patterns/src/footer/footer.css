@@ -3,7 +3,7 @@
  * (`[data-footer-tally]`, `[data-footer-count]` with `[data-footer-figure]`,
  * `[data-footer-word]` and `[data-footer-held]`, `[data-footer-reset]`, `[data-footer-undo]`
  * with `[data-footer-undo-what]` and `[data-footer-undo-button]`, `[data-footer-act]`,
- * `[data-footer-theme]`). Reset all is Button's soft look, the theme Toggle's large one.
+ * `[data-footer-theme]`). Reset all is Button's soft look, the theme Toggle's `lg` round one.
  * Values from the tokens. In the stylesheet's `patterns` layer.
  */
 

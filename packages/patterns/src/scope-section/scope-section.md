@@ -30,7 +30,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 | `data-scope-head`, `data-scope-title`, `data-scope-lead` | The head, padded 14px: the layers icon and the scope's name in the title style. |
 | `data-scope-meter`, `data-in` | An 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Hidden: the words say it. |
 | `data-scope-reach`, `data-scope-actions`, `data-scope-count` | "Reaches **3 of 4** · 3 more on this page"; Widen, Reset this scope, and the count that opens the list, set in 28px under the icon. |
-| `data-scope-move` | Widen or Narrow: a 28px navy pill on `link-wash` with a `link-edge` ring. |
+| `data-scope-move` | Widen or Narrow: Button's `select` look at `md`, 28px. |
 | `data-scope-members`, `data-scope-list`, `data-scope-site`, `data-scope-row`, `data-scope-who`, `data-out`, `data-picked` | Opened, on the nest wash: a row per Instance on `@loupe/ui`'s Checkbox (`data-member` on its row), the whole row the target; left out, struck through in faint; at the page, a fieldset per call site, its legend a Checkbox (`data-site`), mixed while some of the site is left out. |
 
 The scope's name is a level-3 heading. The count is the Fold's trigger, a button with `aria-expanded`. Each Instance is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend, `aria-checked="mixed"` while some of it is left out, and ticking it brings those back. The pointer or focus on a row outlines its Instances on the page. The server-rendered and the left-out-unmounted lists are named lists.

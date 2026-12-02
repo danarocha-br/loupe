@@ -93,12 +93,19 @@ describe("Button", () => {
     expect(ref.current).toBe(screen.getByRole("button", { name: "Retry" }));
   });
 
-  it("draws its look as attributes: soft by default, a size for each look", () => {
+  it("draws its look as attributes: soft and md by default, lg for the primary and secondary", () => {
     const screen = renderInSurface(
       <>
         <Button>Soft</Button>
-        <Button size="small">Small</Button>
+        <Button look="select">Widen</Button>
+        <Button look="secondary">Cancel</Button>
         <Button look="primary">Primary</Button>
+        <Button look="primary" size="md">
+          Small primary
+        </Button>
+        <Button round size="lg">
+          Undo
+        </Button>
         <Button look="tool" iconOnly aria-label="Hide panel">
           <svg aria-hidden="true" />
         </Button>
@@ -106,25 +113,24 @@ describe("Button", () => {
     );
     const look = (name: string) => {
       const button = screen.getByRole("button", { name });
-      return [button.getAttribute("data-look"), button.getAttribute("data-size"), button.hasAttribute("data-icon-only")];
+      return [button.getAttribute("data-look"), button.getAttribute("data-size"), button.hasAttribute("data-round"), button.hasAttribute("data-icon-only")];
     };
-    expect(look("Soft")).toEqual(["soft", "medium", false]);
-    expect(look("Small")).toEqual(["soft", "small", false]);
-    expect(look("Primary")).toEqual(["primary", "large", false]);
-    expect(look("Hide panel")).toEqual(["tool", "medium", true]);
+    expect(look("Soft")).toEqual(["soft", "md", false, false]);
+    expect(look("Widen")).toEqual(["select", "md", false, false]);
+    expect(look("Cancel")).toEqual(["secondary", "lg", false, false]);
+    expect(look("Primary")).toEqual(["primary", "lg", false, false]);
+    expect(look("Small primary")).toEqual(["primary", "md", false, false]);
+    expect(look("Undo")).toEqual(["soft", "lg", true, false]);
+    expect(look("Hide panel")).toEqual(["tool", "md", false, true]);
   });
 
-  it("takes a size on a soft pill only: the primary is always 40px and a tool 30px", () => {
+  it("takes only the two heights", () => {
     renderInSurface(
       <>
-        {/* @ts-expect-error A tool has one size. */}
-        <Button look="tool" size="large">
-          Tool
-        </Button>
-        {/* @ts-expect-error The primary has one size. */}
-        <Button look="primary" size="small">
-          Primary
-        </Button>
+        {/* @ts-expect-error The heights are md and lg. */}
+        <Button size="large">Large</Button>
+        {/* @ts-expect-error The looks are five. */}
+        <Button look="link">Link</Button>
       </>,
     );
   });
@@ -133,6 +139,12 @@ describe("Button", () => {
     const screen = renderInSurface(
       <>
         <Button>Reset all</Button>
+        <Button look="primary">Copy</Button>
+        <Button look="secondary">Cancel</Button>
+        <Button look="select">Widen</Button>
+        <Button round size="lg">
+          Undo
+        </Button>
         <Button look="tool" iconOnly>
           <svg aria-hidden="true" />
           <span className="sr-only">Hide panel</span>
@@ -167,5 +179,9 @@ describe("Button's CSS", () => {
     expect(CSS).not.toMatch(/(gap|padding)[^;]*\b(6|8|12|16)px/);
     expect(CSS).toContain("var(--font-control)");
     expect(CSS).toContain("var(--font-body-strong)");
+    // A corner follows its height; round is round at any height.
+    expect(CSS).toMatch(/\[data-size="md"\][^}]*var\(--height-md\)[^}]*var\(--radius-md\)/);
+    expect(CSS).toMatch(/\[data-size="lg"\][^}]*var\(--height-lg\)[^}]*var\(--radius-lg\)/);
+    expect(CSS).toMatch(/\[data-round\] \{ border-radius: var\(--radius-full\); \}/);
   });
 });

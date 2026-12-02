@@ -39,7 +39,7 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). Its tally: how m
 | `data-footer-reset` | Reset all: Button's soft look, 24px high, in `--muted`. |
 | `data-footer-undo`, `data-footer-undo-what`, `data-footer-undo-button` | What a reset dropped, cut short, in Small; then Undo in Control at 600, underlined. Empty, it leaves the layout. |
 | `data-footer-act` | The theme, then Copy Proposal across the rest, 8px apart. |
-| `data-footer-theme` | The theme: Toggle's large icon-only look in `--primary`, ringed by `--hairline`. |
+| `data-footer-theme` | The theme: Toggle's `lg` round icon-only look in `--primary`, ringed by `--hairline`. |
 
 Under forced colours the card keeps a transparent border, which they draw.
 

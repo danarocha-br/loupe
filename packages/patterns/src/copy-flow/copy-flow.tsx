@@ -135,7 +135,7 @@ export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCop
       <div data-copy-actions="" data-alone={hasText ? undefined : ""}>
         {hasText && (
           <Button
-            size="large"
+            size="lg"
             onClick={() => {
               field.current?.focus();
               field.current?.select();
@@ -144,7 +144,7 @@ export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCop
             {words.selectAll}
           </Button>
         )}
-        <Button ref={retryRef} look="primary" aria-disabled={busy || undefined} onClick={onRetry}>
+        <Button ref={retryRef} look="secondary" aria-disabled={busy || undefined} onClick={onRetry}>
           <ResetIcon size={14} />
           {words.retry}
         </Button>

@@ -12,7 +12,7 @@
 /* The split button: a 40px ink pill, its main half copying, a rule, then the chevron in a wash. */
 [data-copy-split] {
   flex: 1; min-width: 0; display: flex; align-items: center; height: 40px; overflow: hidden;
-  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary); box-shadow: var(--primary-shadow);
+  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary);
   transition: background-color var(--duration-fold) var(--ease-out), color var(--duration-fold) var(--ease-out);
 }
 [data-copy-split] button { height: 40px; color: inherit; }

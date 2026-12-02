@@ -28,7 +28,6 @@ colors:
   accent: "#FE4437"
   select: "#1F7AC7"
   link: "#014886"
-  link-wash: "rgba(1, 72, 134, 0.06)"
   link-edge: "rgba(1, 72, 134, 0.16)"
   revision-line: "#8276CF"
   revision-text: "#4F43B8"
@@ -127,7 +126,6 @@ colors:
   accent-dark: "#FF6A5C"
   select-dark: "#6CC5EE"
   link-dark: "#8DC2F5"
-  link-wash-dark: "rgba(141, 194, 245, 0.08)"
   link-edge-dark: "rgba(141, 194, 245, 0.24)"
   revision-line-dark: "#A99FF2"
   revision-text-dark: "#BDB5FF"
@@ -372,43 +370,62 @@ components:
     rounded: "{rounded.card}"
     padding: "14px"
   tool:
-    textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    size: "30px"
+    textColor: "{colors.tool}"
+    rounded: "{rounded.full}"
+    size: "28px"
   tool-hover:
-    backgroundColor: "{colors.sunk}"
-    textColor: "{colors.primary}"
+    backgroundColor: "{colors.hover}"
+    textColor: "{colors.ink}"
   select-tool-pressed:
     backgroundColor: "{colors.card}"
     textColor: "{colors.primary}"
   back-button:
     backgroundColor: "{colors.ground}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.full}"
     size: "28px"
   button:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.pill}"
-    padding: "0 12px"
-    height: "30px"
+    rounded: "{rounded.md}"
+    padding: "0 10px"
+    height: "28px"
   button-hover:
-    backgroundColor: "{colors.sunk-hover}"
-  button-small:
-    padding: "0 11px"
-    height: "26px"
+    backgroundColor: "{colors.hover}"
+  button-lg:
+    typography: "{typography.body-strong}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
+    height: "36px"
+  button-round:
+    rounded: "{rounded.full}"
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.pill}"
-    padding: "0 18px 0 16px"
-    height: "40px"
+    typography: "{typography.body-strong}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
+    height: "36px"
+  button-secondary:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-strong}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
+    height: "36px"
+  button-select:
+    backgroundColor: "{colors.select-wash}"
+    textColor: "{colors.select-text}"
+    typography: "{typography.control}"
+    rounded: "{rounded.md}"
+    padding: "0 10px"
+    height: "28px"
   theme-button:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.primary}"
-    rounded: "{rounded.pill}"
-    size: "40px"
+    rounded: "{rounded.full}"
+    size: "36px"
   split-button:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -490,12 +507,6 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.well}"
     padding: "8px 12px"
-  widen:
-    backgroundColor: "{colors.link-wash}"
-    textColor: "{colors.link}"
-    typography: "{typography.control}"
-    rounded: "{rounded.pill}"
-    height: "28px"
   status-line:
     backgroundColor: "{colors.shown}"
     textColor: "{colors.on-shown}"
@@ -658,7 +669,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `on-shown` → `on-chosen`
 - `accent` → `focus` (its focus uses), `select` (the rest)
 - `link` → `select-text`
-- `link-wash` → `select-wash`
 - `link-edge` → `select-edge`
 - `ok-bg` → `ok-wash`
 - `ok-fg` → `ok-text`
@@ -701,7 +711,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a refused copy's title, a chosen option chip at 500, and Meta on a 15px line for the toast's subline.
 - **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
-- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): buttons 40px high (Copy Proposal, the primary button, a large soft button), a start tile's name.
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy Proposal, and a start tile's name.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
 - **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated). **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
@@ -730,9 +740,9 @@ Four steps still draw a part that leaves or moves onto the scale in its own chan
 The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's top, right and bottom, and always on the right, in one of two modes, kept in this browser (`loupe:dock`, beside `loupe:open`), docked on a first visit. **Docked**, it runs the window's height, and while the panel is open the page gives it a column of 376px (416px) by taking a matching right margin on the document root, so the product reflows beside it the way it would beside DevTools; the sheet's two left corners are rounded at 24px. **Floating**, it stands over the page, which keeps its whole width, and hugs its content up to the window's height less 16px, its four corners rounded at 22px and lifted by `lift-window`. Under two sheet widths of viewport (720px) the sheet floats whatever was kept, and what was kept stays as it was; under 360px it narrows to the viewport less its margins, so at 320px the sheet is 304px and nothing of it is off-screen.
 
 The sheet is three parts on the grey ground, top to bottom:
-- **The header card** (40px, in the sheet's 8px padding, 18px corners): the wordmark and, while nothing is selected, the page ("/ Billing"); on the right the two select tools in their own pill, a short divider, then Hide marks and Hide, all 30px round tools.
+- **The header card** (40px, in the sheet's 8px padding, 18px corners): the wordmark and, while nothing is selected, the page ("/ Billing"); on the right the two select tools in their own pill, a short divider, then Hide marks and Hide, each a round tool in its 28px box.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
-- **The footer card**, pinned, in the sheet's 8px padding: the change count as a figure with its word ("2 changes"), a "1 held" chip for the State props held open, and Reset all at the right; the undo offer on its own line when there is one; then light or dark (a 40px round button) and the Copy Proposal split button filling the rest.
+- **The footer card**, pinned, in the sheet's 8px padding: the change count as a figure with its word ("2 changes"), a "1 held" chip for the State props held open, and Reset all at the right; the undo offer on its own line when there is one; then light or dark (a 36px round button) and the Copy Proposal split button filling the rest.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -754,7 +764,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -769,14 +779,14 @@ Two rules set every corner, from one scale:
 - `2xs` 2: the open row's edge bar, the usage bar, square swatches.
 - `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
-- `md` 8: h28 parts: option chips, Widen, Held open, Copy, Keep and Discard, the well's copy button, the Hide-marks tile; and the page's outline.
-- `lg` 10: h36 parts: text fields, the Proposal box, the command well, every button with words, a start tile's thumbnail well.
+- `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the Hide-marks tile; and the page's outline.
+- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), a start tile's thumbnail well.
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
 - `3xl` 22: the window, all round; the popovers; the peek's glass and stage.
 - `full` 999: round things only: the icon-only copy button, Undo, the peek hint, the split copy pill and its chevron, the switch's track and thumb, every dot, the launcher pill.
 
-`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, Widen, Held open, small buttons, the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, buttons with words, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
+`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
 The older radii (`edge`, `swatch`, `page-tag`, `chip`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
@@ -822,15 +832,18 @@ The scope of a change, chosen the way Figma selects.
 With nothing selected, the list starts with the two select tools again as tiles side by side, under the notices and what is held for review and over On this page, whose heading is the list's. Each tile shows what its tool does: a 56px sunk well with `lg` corners holding three small `sketch` blocks (`xs` corners) and a filled pointer (its outline in `icon`), the middle block ringed in `select`, and for Select multiple the other two dashed; then its name (Body Strong) and a faint hint ("Click one thing on the page", "Every Instance from one call site"). The tile is `tile` at `2xl` with the card's lift; nothing is drawn under the pointer, and it never lifts. The tiles are the same radio group as the header's tools: the mode's tile takes a 1px `stroke` ring in every theme, and armed, a 1.5px `select` one. Forced colours draw the mode's ring 2px in `ButtonText`, and the armed one in `Highlight`.
 
 ### Buttons
-Soft pills, with the dark primary kept for the one exit.
-- **Shape:** full pill, 30px tall (26px small), `sunk` fill, no border, 12px/500.
-- **Primary:** `primary` fill, `on-primary` text, 40px tall, 13px/500 (Body Strong), the primary shadow. Hover brightens in light (1.3) and dims in dark (0.92).
-- **Hover / Focus:** hover fills `sunk-hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity.
-- **Back:** a 28px round button on the ground colour, a left chevron only.
-- **Reset:** a small pill with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
-- **Hold open:** a small pill in the identity at a scope wider than the Instance, a toggle: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
-- **Widen / Narrow:** a 28px navy pill, `link-wash` with a `link-edge` ring and its arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu".
-- **Theme:** a 40px round `sunk` button in the footer with a hairline ring and a half-filled circle; pressed in dark.
+Five looks at two heights, the ink primary kept for the one exit (`Button` in `@loupe/ui`; `button.md`).
+- **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
+- **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details. Hover brightens in light (1.3) and dims in dark (0.92).
+- **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
+- **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Reset all, Select all.
+- **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
+- **Tool:** a bare glyph in `tool`, in a 28px box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks).
+- **Hover / Focus:** secondary and soft fill `hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity. Under forced colours every look but the tool keeps a `ButtonText` edge.
+- **Back:** a 28px round soft button on the ground colour, a left chevron only.
+- **Reset:** a soft `md` button with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
+- **Hold open:** a soft `md` toggle in the identity at a scope wider than the Instance: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
+- **Theme:** a 36px round `sunk` toggle in the footer with a hairline ring and a half-filled circle; pressed in dark.
 
 ### Identity
 The top of the Inspector card, by what it shows: the back button, the component's name (13px/500, muted, breaking only between its words), the page ("/ Billing") in the annotation style, and at the right its verdict chip ("✓ Supported" in green) and its deltas. Then the Instance's visible name as the headline, in full however many lines it takes. Then where it is written: a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip). Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
@@ -887,7 +900,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** and **Try again** (primary, focused).
+- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status

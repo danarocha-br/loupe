@@ -32,7 +32,7 @@ export function IdentityStates() {
             words={WORDS.inspector}
             onBack={() => say("back")}
             actions={
-              <Button size="small" onClick={() => say("reset this Instance")}>
+              <Button onClick={() => say("reset this Instance")}>
                 Reset this Instance
               </Button>
             }

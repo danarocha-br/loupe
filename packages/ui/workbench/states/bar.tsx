@@ -16,7 +16,7 @@ export function BarStates() {
           lead={<CheckIcon size={16} />}
           title="Reset 3 Overrides"
           action={
-            <Button onClick={() => {}}>
+            <Button round size="lg" onClick={() => {}}>
               Undo
             </Button>
           }

@@ -122,7 +122,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   const toggle = switchOf(item.control);
   const resetButton = reset && (
     <Button
-      size="small"
+      round={toggle !== null}
       iconOnly={toggle !== null}
       title={toggle ? reset.label : undefined}
       // Named by the prop it resets, after what it shows: every row's Reset would read the same.

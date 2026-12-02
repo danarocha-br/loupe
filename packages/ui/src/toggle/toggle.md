@@ -13,7 +13,7 @@ A button that stays pressed: Hide marks in the header, Hold open at a scope, lig
 
 - `pressed`: pressed now. The caller keeps it: nothing changes until the caller passes the new value.
 - `onPressedChange(pressed)`: a press asks for the other state.
-- `look`, `size`, `iconOnly`: Button's (`button.md`).
+- `look`, `size`, `round`, `iconOnly`: Button's (`button.md`).
 - `marksPressed`: whether the button itself shows it's pressed, `true` by default. The theme toggle passes `false`: the whole panel turning dark says it.
 - `disabled`, `ref`, `title`, `aria-*`, `data-*` and the other button props pass through.
 
@@ -21,7 +21,7 @@ A button that stays pressed: Hide marks in the header, Hold open at a scope, lig
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
-| `data-pressed` | UI SDK | On a soft pill: `shown` salmon with its `shown-edge` ring (Hold open while it holds). On a tool: filled `sunk` with a `primary` icon. |
+| `data-pressed` | UI SDK | On a soft toggle: `shown` salmon with its `shown-edge` ring (Hold open while it holds). On a tool: filled `sunk` with a `primary` icon. |
 | `data-unmarked` | Toggle | Pressed draws nothing on the button. |
 
 Under forced colours a marked pressed toggle is `Highlight` on `HighlightText`, so pressed stays visible when the fills drop.

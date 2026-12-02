@@ -414,7 +414,6 @@ function dropUndoably(debug: LoupeDebug, target: ScopeTarget, text: (count: numb
 function ResetInstance({ debug, id, enabled }: { debug: LoupeDebug; id: string; enabled: boolean }) {
   return (
     <Button
-      size="small"
       disabled={!enabled}
       onClick={(event) => {
         const button = event.currentTarget;
@@ -473,7 +472,6 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
               <>
                 {holdButton && (
                   <Toggle
-                    size="small"
                     pressed={holdButton.held}
                     data-hold={holdButton.prop}
                     onPressedChange={(hold) =>

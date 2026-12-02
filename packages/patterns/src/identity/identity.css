@@ -11,7 +11,7 @@
 /* The title line: back, the component and its page, then its verdict and deltas at the right. */
 [data-identity-title] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-width: 0; min-height: 28px; }
 [data-identity-lead] { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
-[data-identity-back] { width: 28px; height: 28px; background: var(--ground); }
+[data-identity-back] { background: var(--ground); }
 @media (hover: hover) { [data-identity-back]:hover { background: var(--sunk-hover); } }
 [data-identity-component] { min-width: 0; overflow-wrap: break-word; font: var(--font-body); font-weight: 500; color: var(--muted); }
 [data-identity-page] {

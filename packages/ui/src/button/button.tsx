@@ -1,26 +1,32 @@
 // Button: runs an action (ADR 0003). A native button on UI SDK's `button`, behind
-// Loupe's own interface: plain props, and a look from DESIGN.md's "Buttons": the soft
-// pill, the dark primary, the header's round tool. See button.md.
+// Loupe's own interface: plain props, and a look from DESIGN.md's "Buttons": five looks
+// at two heights, round or not. See button.md.
 
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 
-/** `soft`: the pill every action is. `primary`: the dark one kept for the one exit. `tool`: the header's round icon. */
-export type ButtonLook = "soft" | "primary" | "tool";
-
-/** A soft pill's height: 26px, 30px or 40px. The primary is always 40px and a tool 30px. */
-export type ButtonSize = "small" | "medium" | "large";
-
 /**
- * The look: what `button.css` styles, and what Toggle draws with too. Only a soft pill
- * takes a size; the primary is always 40px and a tool 30px.
+ * `primary`: the ink fill kept for the one exit. `secondary`: a raised button with a ring
+ * (Cancel, Try again). `soft`: a `sunk` fill (Discard, Reset). `select`: the selection's
+ * wash and words (Widen, Narrow). `tool`: a bare glyph.
  */
+export type ButtonLook = "primary" | "secondary" | "soft" | "select" | "tool";
+
+/** A height, its corner following it: `md` 28px, `lg` 36px. */
+export type ButtonSize = "md" | "lg";
+
+/** The look: what `button.css` styles, and what Toggle draws with too. */
 export type LookProps = {
-  /** Round, its width its height: an icon with its name for a screen reader beside it. */
+  look?: ButtonLook;
+  /** `md` (28px) for soft, select and tool, `lg` (36px) for primary and secondary, unless given. */
+  size?: ButtonSize;
+  /** Fully round corners, at any width: Undo, the round copy button. */
+  round?: boolean;
+  /** Square, its width its height: an icon with its name for a screen reader beside it. */
   iconOnly?: boolean;
-} & ({ look?: "soft"; size?: ButtonSize } | { look: "primary" | "tool"; size?: never });
+};
 
 type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "className" | "children" | "disabled">;
 
@@ -34,23 +40,24 @@ export type ButtonProps = NativeProps &
     children: ReactNode;
   } & DataAttributes;
 
-const DEFAULT_SIZE: Record<ButtonLook, ButtonSize> = { soft: "medium", primary: "large", tool: "medium" };
+const DEFAULT_SIZE: Record<ButtonLook, ButtonSize> = { primary: "lg", secondary: "lg", soft: "md", select: "md", tool: "md" };
 
 /** The attributes a look draws by: Toggle draws with them, and so can a part that looks like a button (a select tool's chip). */
-export function lookAttributes({ look = "soft", size, iconOnly }: { look?: ButtonLook; size?: ButtonSize; iconOnly?: boolean }): DataAttributes {
+export function lookAttributes({ look = "soft", size, round, iconOnly }: LookProps): DataAttributes {
   return {
     "data-button": "",
     "data-look": look,
     "data-size": size ?? DEFAULT_SIZE[look],
+    "data-round": round ? "" : undefined,
     "data-icon-only": iconOnly ? "" : undefined,
   };
 }
 
-export function Button({ look, size, iconOnly, type = "button", disabled, onClick, className, children, ...rest }: ButtonProps) {
+export function Button({ look, size, round, iconOnly, type = "button", disabled, onClick, className, children, ...rest }: ButtonProps) {
   return (
     <SdkButton
       {...rest}
-      {...lookAttributes({ look, size, iconOnly })}
+      {...lookAttributes({ look, size, round, iconOnly })}
       type={type}
       disabled={disabled}
       className={className}

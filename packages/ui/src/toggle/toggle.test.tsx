@@ -59,7 +59,7 @@ describe("Toggle", () => {
     const user = setup();
     const asked = vi.fn();
     const screen = renderInSurface(
-      <Toggle pressed={false} onPressedChange={asked} size="small">
+      <Toggle pressed={false} onPressedChange={asked} size="md">
         Hold open
       </Toggle>,
     );
@@ -72,18 +72,18 @@ describe("Toggle", () => {
   it("draws Button's look, and leaves pressed unmarked when it shows elsewhere", () => {
     const screen = renderInSurface(
       <>
-        <Toggle pressed onPressedChange={() => {}} size="small">
+        <Toggle pressed onPressedChange={() => {}} size="md">
           Hold open
         </Toggle>
-        <Toggle pressed onPressedChange={() => {}} size="large" iconOnly marksPressed={false}>
+        <Toggle pressed onPressedChange={() => {}} size="lg" iconOnly round marksPressed={false}>
           <span className="sr-only">Dark theme</span>
         </Toggle>
       </>,
     );
     const holding = screen.getByRole("button", { name: "Hold open", pressed: true });
-    expect([holding.getAttribute("data-look"), holding.getAttribute("data-size"), holding.hasAttribute("data-unmarked")]).toEqual(["soft", "small", false]);
+    expect([holding.getAttribute("data-look"), holding.getAttribute("data-size"), holding.hasAttribute("data-unmarked")]).toEqual(["soft", "md", false]);
     const theme = screen.getByRole("button", { name: "Dark theme", pressed: true });
-    expect([theme.getAttribute("data-size"), theme.hasAttribute("data-icon-only"), theme.hasAttribute("data-unmarked")]).toEqual(["large", true, true]);
+    expect([theme.getAttribute("data-size"), theme.hasAttribute("data-icon-only"), theme.hasAttribute("data-unmarked")]).toEqual(["lg", true, true]);
   });
 
   it("passes axe, pressed and not", async () => {

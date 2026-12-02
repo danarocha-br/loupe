@@ -10,7 +10,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
     <Tag>State prop</Tag>
     <RowValue>"md"</RowValue>
     <RowAction>
-      <Button size="small">Reset</Button>
+      <Button>Reset</Button>
     </RowAction>
   </RowLine>
   <ChipGroup label="Size" …>…</ChipGroup>

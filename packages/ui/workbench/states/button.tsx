@@ -1,44 +1,91 @@
-import { useState } from "react";
-import { Button } from "../../src/index.js";
+import { Button, type ButtonLook, type ButtonSize } from "../../src/index.js";
 import { Frame, Glyph, States } from "../shell/frame.js";
 
-/** Button's looks and sizes: soft in three sizes and disabled, primary, and icon only. */
+const LOOKS: { look: ButtonLook; words: string }[] = [
+  { look: "primary", words: "Copy with these details" },
+  { look: "secondary", words: "Cancel" },
+  { look: "soft", words: "Discard" },
+  { look: "select", words: "Widen to All on page · 7" },
+];
+
+const SIZES: ButtonSize[] = ["md", "lg"];
+
+/** Button's states, each drawn without a click: the five looks at `md` and `lg`, round, icon only, the tool in its 28px box, and disabled. */
 export function ButtonStates() {
-  const [presses, setPresses] = useState(0);
-  const press = () => setPresses(presses + 1);
   return (
     <States>
-      <Frame title="Soft: small, medium, large; disabled">
+      {SIZES.map((size) => (
+        <Frame key={size} title={size === "md" ? "md: 28px, md corners, Control words" : "lg: 36px, lg corners, Body Strong words"}>
+          {LOOKS.map(({ look, words }) => (
+            <div key={look} className="wb-line">
+              <Button look={look} size={size}>
+                {words}
+              </Button>
+              <Button look={look} size={size}>
+                <Glyph />
+                {words}
+              </Button>
+            </div>
+          ))}
+        </Frame>
+      ))}
+      <Frame title="Round: full corners at any width (Undo, a switch row's Reset)">
         <div className="wb-line">
-          <Button size="small" onClick={press}>
-            Discard
+          <Button round size="lg">
+            Undo
           </Button>
-          <Button onClick={press}>
+          <Button look="primary" round size="lg">
             <Glyph />
-            Reset all
+            Copy
           </Button>
-          <Button size="large" onClick={press}>
-            Select all
+          <Button round iconOnly title="Reset">
+            <Glyph />
+            <span className="sr-only">Reset</span>
           </Button>
-          <Button disabled>Reset all</Button>
         </div>
-        <p className="wb-note">Pressed {presses} times</p>
       </Frame>
-      <Frame title="Primary, and icon only">
+      <Frame title="Icon only: square at its height, md and lg">
         <div className="wb-line">
-          <Button look="primary" onClick={press}>
+          <Button iconOnly title="Reset">
             <Glyph />
-            Copy with these details
+            <span className="sr-only">Reset</span>
+          </Button>
+          <Button look="secondary" iconOnly size="lg" title="Back">
+            <Glyph />
+            <span className="sr-only">Back</span>
+          </Button>
+          <Button look="primary" iconOnly round size="lg" title="Copy">
+            <Glyph />
+            <span className="sr-only">Copy</span>
           </Button>
         </div>
+      </Frame>
+      <Frame title="Tool: a bare glyph in its 28px box at md, 36px at lg">
         <div className="wb-line">
-          <Button look="tool" iconOnly title="Hide the panel" onClick={press}>
+          <Button look="tool" iconOnly title="Hide the panel">
             <Glyph />
             <span className="sr-only">Hide panel</span>
           </Button>
-          <Button size="small" iconOnly title="Reset" onClick={press}>
+          <Button look="tool" iconOnly title="Reset all">
             <Glyph />
-            <span className="sr-only">Reset</span>
+            <span className="sr-only">Reset all</span>
+          </Button>
+          <Button look="tool" iconOnly size="lg" title="Hide the panel">
+            <Glyph />
+            <span className="sr-only">Hide panel</span>
+          </Button>
+        </div>
+      </Frame>
+      <Frame title="Disabled: each look at 45%">
+        <div className="wb-line">
+          {LOOKS.map(({ look, words }) => (
+            <Button key={look} look={look} disabled>
+              {words}
+            </Button>
+          ))}
+          <Button look="tool" iconOnly disabled title="Hide the panel">
+            <Glyph />
+            <span className="sr-only">Hide panel</span>
           </Button>
         </div>
       </Frame>
