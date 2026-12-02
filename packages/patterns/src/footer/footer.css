@@ -4,7 +4,7 @@
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
- * The theme is Toggle's `tool` look at `lg`, ↺ Button's at `md`. Values from the tokens. In
+ * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
  * the stylesheet's `patterns` layer.
  */
 

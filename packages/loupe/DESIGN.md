@@ -380,12 +380,6 @@ components:
     height: "36px"
   button-round:
     rounded: "{rounded.full}"
-  toggle-pressed:
-    backgroundColor: "{colors.chosen}"
-    textColor: "{colors.on-chosen}"
-  toggle-changed:
-    backgroundColor: "{colors.changed-wash-strong}"
-    textColor: "{colors.changed-text}"
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -407,6 +401,12 @@ components:
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "28px"
+  toggle-pressed:
+    backgroundColor: "{colors.chosen}"
+    textColor: "{colors.on-chosen}"
+  toggle-changed:
+    backgroundColor: "{colors.changed-wash-strong}"
+    textColor: "{colors.changed-text}"
   theme-button:
     textColor: "{colors.tool}"
     rounded: "{rounded.lg}"
@@ -608,7 +608,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 In dark the fills turn over: near-white with near-black on it.
 
 ### Changed and status
-- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it.
+- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
 - **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
 - **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
 - **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
@@ -754,13 +754,13 @@ Two rules set every corner, from one scale:
 - `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
 - `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the Hide-marks tile; and the page's outline.
-- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), a start tile's thumbnail well.
+- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), the theme toggle, a start tile's thumbnail well.
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
 - `3xl` 22: the window, all round; the popovers and the alert dialog; the peek's glass and stage.
 - `full` 999: round things only: the icon-only copy button, Undo, the peek hint, the split copy pill and its chevron, the switch's track and thumb, every dot, the launcher pill.
 
-`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
+`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the theme toggle, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
 The older radii (`edge`, `swatch`, `page-tag`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
