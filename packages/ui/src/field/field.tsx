@@ -47,7 +47,7 @@ export type FieldProps = Shared &
 export function Field(props: FieldProps) {
   const { label, labelHidden, optional, hint, hintHidden, error, look = "field", value, onValueChange, className, ...control } = props;
   // The union's two halves differ only in the element: split it once, here.
-  const { multiline, ...native } = control as { multiline?: boolean } & DataAttributes;
+  const { multiline, rows, ...native } = control as { multiline?: boolean; rows?: number } & DataAttributes;
   const shared = { value, onValueChange: (next: string) => onValueChange?.(next), "data-field-control": "" };
   return (
     <SdkField invalid={error === undefined ? undefined : true} className={className} data-field="" data-look={look}>
@@ -63,7 +63,7 @@ export function Field(props: FieldProps) {
       <div data-field-box="">
         {multiline ? (
           // One row to start from, where the browser has no `field-sizing` and UI SDK measures.
-          <Textarea rows={look === "field" ? 1 : undefined} {...(native as Native<"textarea">)} {...shared} autoResize={look === "field"} />
+          <Textarea {...(native as Native<"textarea">)} {...shared} rows={rows ?? (look === "field" ? 1 : undefined)} autoResize={look === "field"} />
         ) : (
           <Input {...(native as Native<"input">)} {...shared} />
         )}

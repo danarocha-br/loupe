@@ -17,7 +17,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 - `error`: under the control while it is set. It marks the control invalid and describes it; unset, both go.
 - `look`: `field` (the default) or `well`.
 - `value` and `onValueChange(value)`: the caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back.
-- `multiline`: a `textarea` instead of an `input`. In the `field` look it starts at one row (`rows` unless the caller says) and grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height.
+- `multiline`: a `textarea` instead of an `input`. In the `field` look it grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height. Its `rows` is 1 unless the caller passes another: where UI SDK measures, that is the height it starts from; `field-sizing` goes by the text alone.
 - `focusField(control)`: focuses the control once its error, if it has one, describes it (see ARIA).
 - `ref`, `name`, `required`, `readOnly`, `placeholder`, `rows`, `spellCheck`, `onKeyDown`, `onBlur` and the other native props pass to the control. `className` goes on the field around the label and the control.
 

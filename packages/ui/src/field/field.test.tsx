@@ -219,11 +219,13 @@ describe("Field", () => {
       <>
         <Field label="Lines" multiline value="" />
         <Field label="Taller" multiline rows={3} value="" />
+        <Field label="Unsaid" multiline rows={undefined} value="" />
       </>,
     );
     const rows = (name: string) => (screen.getByRole("textbox", { name }) as HTMLTextAreaElement).getAttribute("rows");
     expect(rows("Lines")).toBe("1");
     expect(rows("Taller")).toBe("3");
+    expect(rows("Unsaid")).toBe("1");
   });
 
   it("has no filled or outline look, and leaves growing to the look", () => {
