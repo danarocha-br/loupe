@@ -56,12 +56,22 @@ export type CopySplitProps = {
  * main half keeps one name in both drawings, its state's; the chevron stays in the Tab order
  * at rest, so Tab from the main half, which opens the split, reaches it next. A press focuses
  * the main half, as WebKit doesn't on a tap: on a touch screen, where nothing hovers, the
- * split that focus opens is how the chevron is reached.
+ * split that focus opens is how the chevron is reached. And a press inside it never moves
+ * focus by itself: WebKit would take it off the main half as the chevron is pressed, folding
+ * the split away under the finger before the click lands.
  */
 export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
   const off = nothingToCopy !== null;
   return (
-    <div ref={ref} data-copy-split="" data-state={state} data-open={open ? "" : undefined} data-off={off ? "" : undefined} aria-busy={busy || undefined}>
+    <div
+      ref={ref}
+      data-copy-split=""
+      data-state={state}
+      data-open={open ? "" : undefined}
+      data-off={off ? "" : undefined}
+      aria-busy={busy || undefined}
+      onMouseDown={(event) => event.preventDefault()}
+    >
       <button
         ref={mainRef}
         type="button"

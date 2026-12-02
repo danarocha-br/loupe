@@ -25,7 +25,7 @@
 /*
  * The row: light or dark, ↺, the count, then Copy Proposal, one line. The count takes what the
  * others leave, its words wrapping in it as Copy opens into its split. Where even its longest
- * word can't fit beside the open split (in a 320px window, whose footer card is 288 wide), Copy
+ * word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy
  * wraps to a line of its own: nothing clips.
  */
 [data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }

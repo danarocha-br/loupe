@@ -59,6 +59,11 @@ describe("CopySplit", () => {
     act(() => main.click());
     expect(screen.shadow.activeElement).toBe(main);
     expect(onCopy).toHaveBeenCalledTimes(1);
+    // A press on the chevron leaves focus where it is, so the split it stands in stays open until the click lands.
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true });
+    screen.getByRole("button", { name: "Copy with details" }).dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(screen.shadow.activeElement).toBe(main);
   });
 
   it("changes only its glyph with its state: the copy icon, a tick, a warning", () => {
