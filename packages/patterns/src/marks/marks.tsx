@@ -49,19 +49,20 @@ export function Keys({ keys, words }: { keys: readonly number[]; words: Pick<Ins
 /** A status in words: a verdict, or a plain one ("Not on the page now") when it has no kind. `panelView()`'s `StatusText`. */
 export type Status = StatusText;
 
-/** The mark each status leads with: a tick for Supported, a warning, an eye, and an off ring for a plain status. */
-const STATUS_MARK: Record<NonNullable<Status["kind"]> | "plain", ReactNode> = {
-  supported: <CheckIcon size={12} />,
-  "not-generated": <WarningIcon size={12} />,
-  "inspect-only": <EyeIcon size={12} />,
-  plain: <Dot tone="off" />,
+/** Each status's look and the mark it leads with: Supported in `ok` after a tick; the others plain, after a warning, an eye, or an off ring for a plain status. */
+const STATUS_CHIP: Record<NonNullable<Status["kind"]> | "plain", { look: TagLook; mark: ReactNode }> = {
+  supported: { look: "ok", mark: <CheckIcon size={12} /> },
+  "not-generated": { look: "plain", mark: <WarningIcon size={12} /> },
+  "inspect-only": { look: "plain", mark: <EyeIcon size={12} /> },
+  plain: { look: "plain", mark: <Dot tone="off" /> },
 };
 
-/** A verdict in words, a status chip on Tag: Supported in `ok`, every other status plain, each led by its mark. */
+/** A verdict in words, a status chip on Tag, led by its kind's mark. */
 export function StatusChip({ status }: { status: Status }) {
   const kind = status.kind ?? "plain";
+  const { look, mark } = STATUS_CHIP[kind];
   return (
-    <Tag look={kind === "supported" ? "ok" : "plain"} icon={STATUS_MARK[kind]} data-status={kind}>
+    <Tag look={look} icon={mark} data-status={kind}>
       {status.text}
     </Tag>
   );
