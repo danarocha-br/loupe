@@ -361,6 +361,18 @@ describe("the Toolbar", () => {
     expect(heard.polite).not.toContain("No changes");
   });
 
+  it("draws the footer's count in its parts as the one phrase it says, a State prop held open beside the changes", async () => {
+    await mount();
+    act(() => {
+      loupe.set(DIALOG, "open", true);
+    });
+    await settle();
+    const count = shadow().querySelector("[data-footer-count]");
+    expect(count?.querySelector("[data-footer-held-open-words]")?.textContent).toBe("1 held open");
+    expect(count?.textContent).toBe("No changes · 1 held open");
+    expect(await saidTimes("No changes · 1 held open")).toBe(1);
+  });
+
   it("outlines every Instance a change reaches, a few pixels out, numbered in the panel", async () => {
     await mount();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 10, left: 20, width: 80, height: 24 } as DOMRect);
@@ -650,18 +662,6 @@ describe("group and page scopes", () => {
     await clickInPanel(hold);
     expect(loupe.props(DIALOG).overrides).toEqual({});
     expect(screen().getByRole("button", { name: "Hold open", pressed: false })).toBe(hold);
-  });
-
-  it("draws the footer's count in its parts as the one phrase it says, a State prop held open beside the changes", async () => {
-    await mount();
-    act(() => {
-      loupe.set(DIALOG, "open", true);
-    });
-    await settle();
-    const count = shadow().querySelector("[data-footer-count]");
-    expect(count?.querySelector("[data-footer-held-open-words]")?.textContent).toBe("1 held open");
-    expect(count?.textContent).toBe("No changes · 1 held open");
-    expect(await saidTimes("No changes · 1 held open")).toBe(1);
   });
 
   it("names each Reset by the prop it resets, and each Discard by the record it drops", async () => {
