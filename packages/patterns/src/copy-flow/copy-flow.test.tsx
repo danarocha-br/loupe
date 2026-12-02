@@ -61,7 +61,7 @@ describe("CopySplit", () => {
     expect(onCopy).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps focus within it on a press of the chevron, so the split stays open until the click lands", () => {
+  it("keeps focus within it on a press of the chevron, and from outside leaves a press to the browser", () => {
     const { screen, onDetails } = split();
     const main = screen.getByRole("button", { name: "Copy Proposal" });
     const chevron = screen.getByRole("button", { name: "Copy with details" });
