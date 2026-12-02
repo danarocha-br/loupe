@@ -8,7 +8,7 @@ const LONG_TEXT = Array.from({ length: 14 }, (_, line) => `${line + 1}. A line o
 export function FieldStates() {
   const [title, setTitle] = useState("");
   const [designer, setDesigner] = useState("");
-  const [text, setText] = useState("Save changes to this workspace and tell everyone who can see it");
+  const [text, setText] = useState("Save changes to this workspace, then tell everyone who can see it what changed, who changed it and why they did");
   return (
     <States>
       <Frame title="Field: a label, an optional marker, a placeholder">
