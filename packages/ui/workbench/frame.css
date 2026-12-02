@@ -22,7 +22,7 @@
 /* Two hues for Swatch: the Toolbar's map hues are `@loupe/patterns`' (ADR 0011), so two of this package's colours stand in, and the swatches take `--hue` as a caller's do. */
 .wb-line[data-hue="0"] { --hue: var(--changed); }
 .wb-line[data-hue="1"] { --hue: var(--select); }
-.wb-line[data-hue] [data-swatch] { color: var(--hue); }
+.wb-line[data-hue] [data-swatch], .wb-line[data-hue] [data-dot] { color: var(--hue); }
 /* Room above a footer for the popover that stands over it from the first draw: it is placed above its anchor, so the frame keeps that room clear. */
 .wb-popover-room { padding-top: 80px; }
 .wb-popover-text { font: var(--font-small); color: var(--ink); }

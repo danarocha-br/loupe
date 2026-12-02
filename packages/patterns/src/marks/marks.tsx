@@ -8,7 +8,7 @@
 // See marks.md.
 
 import { Fragment, type ReactNode } from "react";
-import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";
+import type { InspectorWords, NoticeView, StatusText, Tag as TagText } from "../view.js";
 import { CheckIcon, Delta, Dot, type DotTone, Tag, type TagLook } from "@loupe/ui";
 
 /**
@@ -99,12 +99,15 @@ export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }
   return <span data-meta={mono ? "mono" : ""}>{children}</span>;
 }
 
-/** A card's title that leads with a dot: the notice's tone, the held record's ring. Its words may be a heading. */
+/** The dot a notice's tone draws: a failure's `error`, a warning's `changed`. The contract's tones stay what `panelView()` names them. */
+export const NOTICE_DOT = { alert: "error", amber: "changed" } as const satisfies Record<NoticeView["tone"], DotTone>;
+
+/** A card's title that leads with a dot: the notice's tone, the held record's idle ring. Its words may be a heading. */
 export function DotTitle({ tone, children }: { tone: DotTone; children: ReactNode }) {
   return (
     <div data-dot-title="">
-      {/* Dot's props are a union, a ring taking no size: each branch names its own. */}
-      {tone === "ring" ? <Dot tone="ring" /> : <Dot tone={tone} />}
+      {/* Dot's props are a union, an idle ring taking no size: each branch names its own. */}
+      {tone === "idle" ? <Dot tone="idle" /> : <Dot tone={tone} />}
       {children}
     </div>
   );

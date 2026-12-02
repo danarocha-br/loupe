@@ -23,7 +23,7 @@ describe("Notice", () => {
     const screen = renderInSurface(<Notice notice={STALE_NOTICE} words={WORDS.command} onCopy={onCopy} />);
     const card = screen.getByTestId("stale-notice");
     const title = screen.getByRole("heading", { level: 2, name: "Source changed" });
-    expect(title.previousElementSibling?.getAttribute("data-dot")).toBe("amber");
+    expect(title.previousElementSibling?.getAttribute("data-dot")).toBe("changed");
     expect(screen.getByText("3 components").hasAttribute("data-meta")).toBe(true);
     expect(screen.getByText(STALE_NOTICE.body).tagName).toBe("P");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Button, ButtonGroup ui/button.tsx", "Badge ui/badge.tsx"]);
@@ -42,7 +42,7 @@ describe("Notice", () => {
       </>,
     );
     expect(screen.getByRole("listitem").textContent).toBe("MemberNote");
-    expect(screen.getByRole("heading", { level: 2, name: "Product layer missing" }).previousElementSibling?.getAttribute("data-dot")).toBe("alert");
+    expect(screen.getByRole("heading", { level: 2, name: "Product layer missing" }).previousElementSibling?.getAttribute("data-dot")).toBe("error");
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
   });
 

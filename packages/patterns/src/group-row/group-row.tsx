@@ -56,7 +56,7 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
           <span data-group-notes="">
             {group.notes.map((note) => (
               <span key={note.kind} data-note={note.kind}>
-                {note.kind === "stale" && <Dot tone="amber" small />}
+                {note.kind === "stale" && <Dot tone="changed" small />}
                 {note.text}
               </span>
             ))}

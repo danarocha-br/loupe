@@ -54,7 +54,6 @@ colors:
   alert: "#C2570C"
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
-  warn-dot: "#C98A12"
   warn-muted: "#8A6A2A"
   warn-edge: "rgba(201, 138, 18, 0.35)"
   warn-rule: "rgba(122, 75, 0, 0.2)"
@@ -152,7 +151,6 @@ colors:
   alert-dark: "#F0904A"
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
-  warn-dot-dark: "#D9963B"
   warn-muted-dark: "#C9A56A"
   warn-edge-dark: "rgba(217, 150, 59, 0.4)"
   warn-rule-dark: "rgba(229, 181, 103, 0.24)"
@@ -681,7 +679,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `alert` → `error`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `warn-dot` → `changed`
 - `warn-wash` → `changed-wash`
 - `warn-muted` → `muted`
 - `warn-edge` → `error`
@@ -914,7 +911,7 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Notice card:** a card with a dot and a title (alert orange for a failure, amber for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and chips:** `sunk` pills, 11px muted; status chips 11px at 500 (Label); stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
-- **Dots:** 8px (6px small): alert orange for failures, amber for warnings, a pencil ring for held for review; in Feature flags, lilac while a flag is previewing and a hollow ring while it isn't. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
+- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 - **Held chip:** in the footer, "1 held" in 10px mono on amber with a 6px amber dot: State props held open, which the Proposal shows as states.
 
@@ -969,7 +966,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 
 ### Don't:
 - **Don't** use coral or red for a failure; failures are alert orange, warnings amber.
-- **Don't** draw anything lilac but a delta and a previewing flag's dot.
+- **Don't** draw anything lilac but a delta.
 - **Don't** put a scope control in the middle of the panel.
 - **Don't** nest a card inside a card; set a part apart with a well or the nest wash.
 - **Don't** put a status chip on every row; only the exceptions get one.

@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import type { CommandWords, InstanceNoteGlyph, InstanceNoteView, NoticeView } from "../view.js";
 import { Card, CardHead, CardOffIcon, Row, RowLine, RowMeta, ServerIcon, WarningIcon } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
-import { DotTitle, Meta } from "../marks/marks.js";
+import { DotTitle, Meta, NOTICE_DOT } from "../marks/marks.js";
 
 export type NoticeProps = {
   notice: NoticeView;
@@ -26,7 +26,7 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
   return (
     <Card data-notice={notice.kind} data-testid={`${notice.kind}-notice`}>
       <CardHead>
-        <DotTitle tone={notice.tone}>
+        <DotTitle tone={NOTICE_DOT[notice.tone]}>
           {/* A level-2 heading, as every list card's title is: the list's outline is flat. */}
           <h2>{notice.title}</h2>
         </DotTitle>

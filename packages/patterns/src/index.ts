@@ -37,7 +37,7 @@ export { Identity, type IdentityProps } from "./identity/identity.js";
 export { InspectOnly, type InspectOnlyProps } from "./inspect-only/inspect-only.js";
 export { AppearsOnInteraction, type AppearsOnInteractionProps } from "./interaction/interaction.js";
 export { Legend, type LegendProps } from "./legend/legend.js";
-export { Breakable, ChangeKey, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, type Status, StatusChip, TagChip } from "./marks/marks.js";
+export { Breakable, ChangeKey, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, NOTICE_DOT, type Status, StatusChip, TagChip } from "./marks/marks.js";
 export { NoGroup, type NoGroupProps } from "./no-group/no-group.js";
 export { InstanceNote, type InstanceNoteProps, Notice, type NoticeProps } from "./notice/notice.js";
 export { type ListPresence, OnThisPage, type OnThisPageProps } from "./on-this-page/on-this-page.js";

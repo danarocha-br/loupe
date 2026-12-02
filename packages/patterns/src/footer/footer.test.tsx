@@ -33,7 +33,7 @@ describe("PanelFooter", () => {
     const held = screen.getByText("1 held");
     expect(held.getAttribute("aria-hidden")).toBe("true");
     expect(held.getAttribute("title")).toBe(FOOTER.states.title);
-    expect(held.querySelector("[data-dot]")?.getAttribute("data-dot")).toBe("amber");
+    expect(held.querySelector("[data-dot]")?.getAttribute("data-dot")).toBe("changed");
   });
 
   it("resets all through its callback, and turns Reset all off with nothing to reset", async () => {

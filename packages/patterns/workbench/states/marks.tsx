@@ -1,5 +1,5 @@
 import { Frame, States } from "@loupe/ui/workbench";
-import { Breakable, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, StatusChip, TagChip } from "../../src/index.js";
+import { Breakable, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, NOTICE_DOT, StatusChip, TagChip } from "../../src/index.js";
 import { HELD, LIST_SUMMARY, MISSING_NOTICE, STALE_NOTICE, STATUSES, TAGS, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
@@ -38,9 +38,9 @@ export function MarksStates() {
       </Frame>
       <Frame title="DotTitle: a notice's tone, a held record's ring; Meta: a card head's count">
         <div className="wb-titles">
-          <DotTitle tone={MISSING_NOTICE.tone}>{MISSING_NOTICE.title}</DotTitle>
-          <DotTitle tone={STALE_NOTICE.tone}>{STALE_NOTICE.title}</DotTitle>
-          <DotTitle tone="ring">{WORDS.list.held.title}</DotTitle>
+          <DotTitle tone={NOTICE_DOT[MISSING_NOTICE.tone]}>{MISSING_NOTICE.title}</DotTitle>
+          <DotTitle tone={NOTICE_DOT[STALE_NOTICE.tone]}>{STALE_NOTICE.title}</DotTitle>
+          <DotTitle tone="idle">{WORDS.list.held.title}</DotTitle>
         </div>
         <div className="wb-marks">
           <Meta>{LIST_SUMMARY}</Meta>

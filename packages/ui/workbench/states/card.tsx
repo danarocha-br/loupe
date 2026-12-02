@@ -93,7 +93,7 @@ export function CardStates() {
           </CardHead>
           <Row look="ruled">
             <RowLine>
-              <Dot tone="lilac" small />
+              <Dot tone="changed" small />
               <RowName>showBetaFeature</RowName>
               <RowAction>
                 <Button>
