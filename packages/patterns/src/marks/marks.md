@@ -10,7 +10,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 <HeldValues values={item.values} />
 <DotTitle tone="amber">{notice.title}</DotTitle>
 <Meta>{body.summary}</Meta>
-<Meta mono>{item.reason}</Meta>
+<Meta mono>{inspect.shared.reason}</Meta>
 <li data-hue={group.hue}>…</li>
 <button {...hovering(onHover, change.reached)}>…</button>
 ```

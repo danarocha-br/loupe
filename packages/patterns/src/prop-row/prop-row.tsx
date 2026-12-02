@@ -156,7 +156,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       <div data-prop-head="">
         <RowLine>
           {item.key !== null ? <ChangeKey n={item.key} words={words} /> : item.dot === "on" ? <HeldKey words={words} /> : null}
-          {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name wraps between its words. */}
+          {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name breaks at a camelCase join, or anywhere if it must. */}
           <RowName title={item.title}>
             <Breakable text={item.name} />
           </RowName>
