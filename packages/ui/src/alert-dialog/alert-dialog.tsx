@@ -122,15 +122,15 @@ function Contents({
   );
 }
 
+/** Whether an element's content runs past its box: what makes it scroll. */
+const overflows = (element: HTMLElement) => element.scrollHeight > element.clientHeight;
+
 /**
  * What it lists. A tab stop while it scrolls, so the keyboard can scroll it too, named by the
  * heading as a group; none while it fits, where a stop would hold nothing. Measured as it
  * draws and whenever it or what it holds changes size. Focused, it keeps its stop, so focus
  * never falls out of the dialog when the list comes to fit; as focus leaves, it measures again.
  */
-/** Whether an element's content runs past its box: what makes it scroll. */
-const overflows = (element: HTMLElement) => element.scrollHeight > element.clientHeight;
-
 function Body({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(false);
