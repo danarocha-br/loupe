@@ -313,12 +313,10 @@ rounded:
   edge: "2px"
   swatch: "3px"
   page-tag: "4px"
-  checkbox: "5px"
   chip: "8px"
   ring: "8px"
   field: "10px"
   well: "12px"
-  tile: "14px"
   status: "14px"
   card: "18px"
   sheet: "24px"
@@ -762,7 +760,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `tile-shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `primary-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -786,7 +784,7 @@ Two rules set every corner, from one scale:
 
 `HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, Widen, Held open, small buttons, the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, buttons with words, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
-The older radii (`edge`, `swatch`, `page-tag`, `checkbox`, `chip`, `ring`, `field`, `well`, `tile`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale; `checkbox` and `tile` have none left.
+The older radii (`edge`, `swatch`, `page-tag`, `chip`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
 On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
 
