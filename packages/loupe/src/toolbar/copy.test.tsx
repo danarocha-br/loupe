@@ -162,9 +162,20 @@ afterEach(() => {
 
 describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)", () => {
   it("copies in one click under the suggested title, then says so on the button and in a toast", async () => {
-    expect(copy().disabled).toBe(true);
-    expect(more().disabled).toBe(true);
+    // Nothing to copy yet: both halves stay in the Tab order, off, and say why; a press does nothing.
+    for (const half of [copy(), more()]) {
+      expect(half.disabled).toBe(false);
+      expect(half.getAttribute("aria-disabled")).toBe("true");
+      expect(half.title).toBe("Nothing to copy yet");
+    }
+    act(() => copy().click());
+    act(() => more().click());
+    await settle();
+    expect(copies).toEqual([]);
+    expect(more().getAttribute("aria-expanded")).toBe("false");
     await change();
+    expect(copy().hasAttribute("aria-disabled")).toBe(false);
+    expect(copy().title).toBe("Copy the Proposal for your coding agent or an engineer");
     act(() => copy().click());
     await until(() => copies.length === 1);
     await settle();

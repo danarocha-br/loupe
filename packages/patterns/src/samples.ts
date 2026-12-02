@@ -132,6 +132,11 @@ export const WORDS: {
   },
   footer: {
     resetAll: "Reset all",
+    resetAllTitle: "Reset all…",
+    cancel: "Cancel",
+    noChanges: "No changes",
+    countSeparator: "·",
+    nothingToCopy: "Nothing to copy yet",
     undo: "Undo",
     offer: {
       reset: (count) => `Reset ${count} ${count === 1 ? "Override" : "Overrides"}`,
@@ -911,21 +916,23 @@ export const HEADER_INSTANCE_LONG: HeaderView = {
 
 /** The footer with two numbered changes and a State prop held open: Reset all reaches both records. */
 export const FOOTER: FooterView = {
-  countText: "2 changes · 1 state shown",
-  changes: { count: 2, word: "changes" },
-  states: { chip: "1 held", title: "open held at true · Actions for Ana Souza" },
+  count: { changes: "2 changes", heldOpen: "1 held open" },
+  countText: "2 changes · 1 held open",
   resetAll: [
     { scope: "instance", id: ID },
     { scope: "group", anchor: "app/billing/member-row-menu.tsx › MemberRowMenu › Button[1]" },
   ],
+  confirm: null,
+  copyEnabled: true,
 };
 
-/** The footer with nothing changed: Reset all off, nothing to copy. */
+/** The footer with nothing changed: nothing to reset, nothing to copy. */
 export const FOOTER_EMPTY: FooterView = {
-  countText: "0 changes",
-  changes: { count: 0, word: "changes" },
-  states: { chip: null, title: "" },
+  count: { changes: "No changes", heldOpen: null },
+  countText: "No changes",
   resetAll: [],
+  confirm: null,
+  copyEnabled: false,
 };
 
 /** What the footer's undo offer says after Reset all. */

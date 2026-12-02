@@ -53,15 +53,25 @@ export type Tag = {
   text: string;
 };
 
-/** What the footer's card draws: the count, said once, its figure and word, the held chip, and what Reset all discards. */
+/**
+ * What the footer draws: its count, seen and heard as one string, what Reset all discards, the
+ * Reset all confirm, and whether Copy Proposal has anything to copy.
+ */
 export type FooterView = {
+  /**
+   * The count in its two parts, each drawn as decided: the numbered changes ("2 changes", "No
+   * changes"), then the State props held open ("1 held open"), or null while none is. The
+   * held-open part follows `FooterWords.countSeparator`.
+   */
+  count: { changes: string; heldOpen: string | null };
+  /** The count as one phrase, its parts and separator as drawn: "2 changes · 1 held open". Said once as it changes. */
   countText: string;
-  /** The numbered changes: the big number, and its word, "change" or "changes". */
-  changes: { count: number; word: string };
-  /** The State props held open, which the Proposal shows as states: the chip's words, and each one for its tooltip. */
-  states: { chip: string | null; title: string };
-  /** Every record "Reset all" discards; empty while it is off. */
+  /** Every record "Reset all" discards; empty while there is nothing to reset, and ↺ is hidden. */
   resetAll: ScopeTarget[];
+  /** The Reset all confirm while it stands: always null, since Reset all still acts at once. */
+  confirm: null;
+  /** Copy Proposal is on while there is a record. */
+  copyEnabled: boolean;
 };
 
 export type GroupItem = {
@@ -296,9 +306,19 @@ export type HeaderWords = {
   strip: { pick: Record<SelectMode, StripPart[]>; covered: StripPart[]; marksHidden: StripPart[] };
 };
 
-/** The words the footer draws beside its count (DESIGN.md "Layout", "Undo"): decided by `panelView()`, so a pattern builds none. */
+/** The words the footer draws around its count (DESIGN.md "Layout", "Undo"): decided by `panelView()`, so a pattern builds none. */
 export type FooterWords = {
+  /** ↺'s name, and its tooltip. */
   resetAll: string;
+  resetAllTitle: string;
+  /** The Reset all confirm's way out. */
+  cancel: string;
+  /** The count's changes with nothing changed: "No changes". */
+  noChanges: string;
+  /** Between the count's changes and what is held open: "·". */
+  countSeparator: string;
+  /** Copy Proposal's tooltip while there is nothing to copy. */
+  nothingToCopy: string;
   /** The undo offer's button, after what a reset dropped. */
   undo: string;
   /** What the undo offer says was dropped: "Reset 2 Overrides" (Reset all, a scope's or an Instance's reset), "Discarded 1 held Override". */

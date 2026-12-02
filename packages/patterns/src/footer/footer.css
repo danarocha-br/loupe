@@ -1,41 +1,36 @@
 /*
- * PanelFooter (ADR 0003): written against `[data-footer]` and its parts
- * (`[data-footer-tally]`, `[data-footer-count]` with `[data-footer-figure]`,
- * `[data-footer-word]` and `[data-footer-held]`, `[data-footer-reset]`, `[data-footer-undo]`
- * with `[data-footer-undo-what]` and `[data-footer-undo-button]`, `[data-footer-act]`,
- * `[data-footer-theme]`). Reset all is Button's soft look, the theme Toggle's `lg` round one.
- * Values from the tokens. In the stylesheet's `patterns` layer.
+ * PanelFooter (ADR 0003): written against `[data-footer]` and its parts:
+ * - `[data-footer-undo]`, with `[data-footer-undo-what]` and `[data-footer-undo-button]`;
+ * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
+ *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
+ *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
+ * The theme is Toggle's `lg` round look, ↺ Button's `tool` look. Values from the tokens. In
+ * the stylesheet's `patterns` layer.
  */
 
-/* The footer card: at the foot of the sheet, in its padding, its tally 10px over its actions. */
+/* The footer card: at the foot of the sheet, in its padding, the undo offer 10px over its row. */
 [data-footer] {
   position: relative; flex: none; display: flex; flex-direction: column; gap: var(--space-lg);
   padding: var(--space-2xl);
   border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
 }
 
-/* The tally: the count at the left, Reset all at the right; the undo offer wraps to a line of its own. */
-[data-footer-tally] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); min-height: 24px; }
-[data-footer-count] { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-sm); }
-[data-footer-figure] { font: var(--font-figure); color: var(--ink); font-variant-numeric: tabular-nums; }
-/* Body at 500. */
-[data-footer-word] { font: var(--font-body); font-weight: 500; color: var(--muted); white-space: nowrap; }
-[data-footer-held] {
-  display: inline-flex; align-items: center; gap: 5px; height: 20px; margin-left: var(--space-xs); padding: 0 var(--space-md) 0 7px;
-  border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font: var(--font-chip); white-space: nowrap;
-}
-[data-footer-reset] { height: 24px; padding: 0 var(--space-md) 0 var(--space-sm); gap: 5px; color: var(--muted); }
-
 /* What a reset dropped, cut short at the line's end, then its Undo: Control at 600, underlined. */
-[data-footer-undo] { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-small); color: var(--muted); }
+[data-footer-undo] { min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-small); color: var(--muted); }
 /* Empty, it stays a live region, out of the layout but not out of the accessibility tree. */
 [data-footer-undo]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [data-footer-undo-what] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-footer-undo-button] { min-height: 24px; font: var(--font-control); font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
-/* The actions: light or dark, ringed, then Copy Proposal across the rest. */
-[data-footer-act] { display: flex; align-items: center; gap: var(--space-md); }
-[data-footer-theme] { color: var(--primary); box-shadow: inset 0 0 0 1px var(--hairline); }
+/*
+ * The row: light or dark, ↺, the count, then Copy Proposal. For now, while Copy Proposal is
+ * the wide split, it wraps to a line of its own where they don't fit, and the count's words
+ * wrap in theirs: nothing clips.
+ */
+[data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+[data-footer-theme] { flex: none; color: var(--primary); box-shadow: inset 0 0 0 1px var(--hairline); }
+[data-footer-reset] { flex: none; }
+[data-footer-count] { flex: 1 1 8em; min-width: 0; font: var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* Forced colours drop the shadow that edges the card: it keeps a border they draw. */
 @media (forced-colors: active) {

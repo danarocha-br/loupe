@@ -9,7 +9,7 @@ import type { LastSeen } from "../../runtime/registry.js";
 import type { Props, Scope, ScopeTarget, Status, Suspension } from "../../runtime/store.js";
 import { formatCurrent, formatDefault, plural } from "../format.js";
 import type { StripState } from "./types.js";
-import type { CommandWords, CopyWords, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripPart, Tag, ValueText } from "@loupe/patterns";
+import type { CommandWords, CopyWords, FooterView, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripPart, Tag, ValueText } from "@loupe/patterns";
 
 export const NOT_SET = "not set";
 export const THIS_INSTANCE = "This instance";
@@ -199,9 +199,14 @@ export function stripParts({ picking, mode, covered, marksHidden }: StripState):
 /** What the strip says as one line, each key by name: for the announcer, which says it as it changes. */
 export const stripText = (parts: readonly StripPart[] | null) => (parts ? parts.map((part) => (typeof part === "string" ? part : part.key)).join("") : "");
 
-/** The footer's words beside its count (the patterns' contract, `FooterWords`). */
+/** The footer's words around its count (the patterns' contract, `FooterWords`). */
 export const FOOTER_WORDS: FooterWords = {
   resetAll: "Reset all",
+  resetAllTitle: "Reset all…",
+  cancel: "Cancel",
+  noChanges: "No changes",
+  countSeparator: "·",
+  nothingToCopy: "Nothing to copy yet",
   undo: "Undo",
   offer: { reset: (count) => `Reset ${plural(count, "Override")}`, discard: (count) => `Discarded ${plural(count, "held Override")}` },
   theme: { label: "Dark theme", toLight: "Switch to light", toDark: "Switch to dark" },
@@ -374,20 +379,23 @@ export function whereText(component: string, site: { path: string; line: number 
   return site ? `${component} · ${site.path.split("/").at(-1)}:${site.line}` : component;
 }
 
-function statesShown(count: number): string {
-  return plural(count, "state shown", "states shown");
+/**
+ * The footer's count in the parts it draws: the numbered changes ("2 changes", "No changes"),
+ * then the State props held open beside them ("1 held open"), or null.
+ */
+export function footerCount(changes: number, states: number): FooterView["count"] {
+  return {
+    changes: changes > 0 ? plural(changes, "change") : FOOTER_WORDS.noChanges,
+    heldOpen: states > 0 ? `${states} held open` : null,
+  };
 }
 
-/** The footer's count: the numbered changes, and the states shown beside them: "2 changes · 1 state shown". */
-export function footerCount(changes: number, states: number): string {
-  return states > 0 ? `${plural(changes, "change")} · ${statesShown(states)}` : plural(changes, "change");
-}
-
-/** The footer's word after its big number. */
-export const changesWord = (count: number) => (count === 1 ? "change" : "changes");
-
-/** The footer's chip for the State props held open, as Paper draws it: "1 held". */
-export const heldChip = (count: number) => (count > 0 ? `${count} held` : null);
+/**
+ * The footer's count as one phrase, its parts and separator as the footer draws them, a space
+ * apart: "2 changes · 1 held open". What is seen is what is said.
+ */
+export const footerCountText = ({ changes, heldOpen }: FooterView["count"]) =>
+  heldOpen === null ? changes : `${changes} ${FOOTER_WORDS.countSeparator} ${heldOpen}`;
 
 /** What a held State prop shows: "open held at true". */
 export function stateDetail(prop: string, value: string): string {

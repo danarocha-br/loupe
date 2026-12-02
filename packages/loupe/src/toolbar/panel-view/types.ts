@@ -80,11 +80,7 @@ export type PanelView = {
   notices: NoticeView[];
   /** What the notices say, for the panel's live regions: a missing or other-format layer is an alert, the rest a status. */
   announcements: { alert: string; status: string };
-  footer: FooterView & {
-    hasOverrides: boolean;
-    /** Copy Proposal is on while there is a record. */
-    copyEnabled: boolean;
-  };
+  footer: FooterView;
   body: ListBody | InspectorBody | GoneBody;
 };
 

@@ -5,7 +5,7 @@ Copy Proposal's drawn parts (ADR 0002; Paper's "Copy flow v2 · A"; DESIGN.md "C
 The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows, which half opened the popover and where focus goes back, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the popovers (ui/popover/) over the footer.
 
 ```tsx
-<CopySplit ref={split} mainRef={main} chevronRef={chevron} state={state} busy={busy} disabled={disabled} expanded={detailsOpen} words={copyWords} onCopy={copyNow} onDetails={toggleDetails} />
+<CopySplit ref={split} mainRef={main} chevronRef={chevron} state={state} busy={busy} nothingToCopy={nothingToCopy} expanded={detailsOpen} words={copyWords} onCopy={copyNow} onDetails={toggleDetails} />
 <Popover open={details} …>
   <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={chevron} initialFocus={titleField}>
     <DetailsForm title={title} designer={designer} missing={missing} busy={busy} words={copyWords} titleRef={titleField} onTitle={…} onDesigner={…} onSubmit={…} />
@@ -18,7 +18,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 ## Interface
 
 - Every part takes `words`, `panelView()`'s `CopyWords`.
-- `CopySplit`: `state` (`idle`, `copied` or `failed`), `busy`, `disabled`, `expanded` (the details, or a refusal from the chevron, stand open), `ref` (the split, which a press on stays the popover's own), `mainRef` and `chevronRef` (for focus to go back to), `onCopy()`, `onDetails()`.
+- `CopySplit`: `state` (`idle`, `copied` or `failed`), `busy`, `nothingToCopy` (`FooterWords.nothingToCopy` while there is nothing to copy, else null), `expanded` (the details, or a refusal from the chevron, stand open), `ref` (the split, which a press on stays the popover's own), `mainRef` and `chevronRef` (for focus to go back to), `onCopy()`, `onDetails()`.
 - `DetailsForm`: `title`, `designer`, `missing` (copied with no title), `busy`, `titleRef`, `onTitle(title)`, `onDesigner(designer)`, `onSubmit()` (the view checks the title).
 - `NotCopied`: `said` (why, `CopyWords.notCopiedText`), `text` (the Proposal's, empty when it wasn't built), `busy`, `retryRef`, `onRetry()`.
 - `CopyToast`: `title`, the one the copy went under.
@@ -27,7 +27,8 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 
 | Attribute | Draws |
 | --- | --- |
-| `data-copy-split` | A 40px ink pill across the footer's actions, its colours easing over `--duration-fold`. Off, it fades to 0.45 as one. |
+| `data-copy-split` | A 40px ink pill filling what its line of the footer leaves, its colours easing over `--duration-fold`. |
+| `data-off` | Nothing to copy: the split fades to 0.45 as one, and nothing in it hovers. |
 | `data-copy`, `data-copy-rule`, `data-copy-details` | The main half (its icon and Body Strong words), a 1px rule, the 41px chevron in a wash. Under a pointer, idle only, each half washes. |
 | `data-state="copied"` | Green: `--copied-bg`, its edge and rule; the chevron's wash goes. |
 | `data-state="failed"` | Amber: `--warn-bg`, its edge, rule and wash. |
@@ -40,7 +41,7 @@ Under reduced motion the toast appears in place and the split's colours change a
 
 ## ARIA and keys
 
-- The split's halves are buttons. The main half is named by its state's words ("Copy Proposal", "Copied", "Not copied"); the chevron by hidden text, "Copy with details", with `aria-haspopup="dialog"` and `aria-expanded` while the details or a refusal from it stand open. A copy out sets `aria-busy` on the split.
+- The split's halves are buttons. The main half is named by its state's words ("Copy Proposal", "Copied", "Not copied"); the chevron by hidden text, "Copy with details", with `aria-haspopup="dialog"` and `aria-expanded` while the details or a refusal from it stand open. A copy out sets `aria-busy` on the split. With nothing to copy both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and a press does nothing.
 - The details' title is required; copied without one, its error is the form's own (Field's description), never the browser's bubble. Enter in a field submits.
 - A refused copy's heading is level 3. The Proposal's text is a read-only text box named "The Proposal"; Select all focuses and selects it. Try again is `aria-disabled` while a copy is out, so it keeps focus.
 - The toast is `aria-hidden`: the view's announcer says each copy once (`CopyWords.copiedText`), and each refusal as an alert.

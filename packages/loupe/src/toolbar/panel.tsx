@@ -1,7 +1,7 @@
 // The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
 // in the column the page makes room for, with a pinned header card (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
-// card (the change count, Reset all, the undo offer, light or dark and Copy Proposal),
+// card (light or dark, ↺ for Reset all, the count, Copy Proposal, and the undo offer),
 // and a scrolling middle of cards. The middle holds either the page's numbered changes
 // and component list (nothing selected) or the inspector: one card of property rows, at
 // This instance or, with Select multiple, a group or page scope (PER-134). The scope is
@@ -373,7 +373,7 @@ const OFFER_COUNT_MS = 500;
 /**
  * The footer's announcements: each undo offer as it is made, and the count as it
  * changes, except the one change that comes with an offer (Reset all says "Reset 2
- * Overrides", not "0 changes" too). A change made while an offer is still up is said,
+ * Overrides", not "No changes" too). A change made while an offer is still up is said,
  * and so is the count Undo puts back.
  */
 function useFooterAnnouncements(offer: UndoOffer | null, count: string): void {
@@ -555,8 +555,8 @@ function useScopeAnnouncement(id: string, said: InspectorBody["said"]): void {
 }
 
 /**
- * The footer: how many changes the Proposal will list and the states it shows, Reset
- * all, the undo offer after a reset, light or dark, and Copy Proposal.
+ * The footer: light or dark, ↺ (Reset all), how many changes the Proposal will list and
+ * the states it holds open, Copy Proposal, and the undo offer after a reset.
  */
 function Footer({
   debug,
@@ -572,7 +572,7 @@ function Footer({
   useEffect(() => {
     if (offer !== null) keepUndoWhile(recordsKey(debug));
   }, [offer, version, debug]);
-  // Reset all goes disabled once it has acted: focus moves to its Undo, the next thing to do.
+  // ↺ goes once Reset all has acted: focus moves to its Undo, the next thing to do.
   const undoButton = useRef<HTMLButtonElement>(null);
   const focusUndo = useRef(false);
   useEffect(() => {
@@ -580,20 +580,21 @@ function Footer({
     focusUndo.current = false;
     undoButton.current?.focus();
   }, [offer]);
-  // Undo goes once it is taken: focus moves back to Reset all, which has something to reset again.
+  // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
+  // or to the view's heading when ↺ stays hidden.
   const resetAllButton = useRef<HTMLButtonElement>(null);
   const focusResetAll = useRef(false);
-  useEffect(() => {
-    const button = resetAllButton.current;
-    if (!focusResetAll.current || offer !== null || !button) return;
-    // The view catches up with the restored records a frame later: wait for the button to come back.
-    if (button.disabled && debug.records().length > 0) return;
-    focusResetAll.current = false;
-    if (button.disabled) focusHeading(button);
-    else button.focus();
-  });
   // Copy Proposal's popovers stand over the whole footer.
   const frame = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const button = resetAllButton.current;
+    if (!focusResetAll.current || offer !== null) return;
+    // The view catches up with the restored records a frame later: wait for ↺ to come back.
+    if (!button && debug.records().length > 0) return;
+    focusResetAll.current = false;
+    if (button) button.focus();
+    else if (frame.current) focusHeading(frame.current);
+  });
   return (
     <PanelFooter
       ref={frame}
@@ -604,7 +605,7 @@ function Footer({
       resetAllRef={resetAllButton}
       undoRef={undoButton}
       onResetAll={() => {
-        // Kept so the footer can put them back: Reset all asks nothing, so it is undoable.
+        // Kept so the footer can put them back: Reset all asks nothing yet, so it is undoable.
         const saved = debug.records();
         const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
         for (const target of footer.resetAll) debug.discard(target);
@@ -616,7 +617,7 @@ function Footer({
         takeUndo();
       }}
       onTheme={onTheme}
-      copy={<CopyFlow disabled={!footer.copyEnabled} frame={frame} />}
+      copy={<CopyFlow nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} frame={frame} />}
     />
   );
 }

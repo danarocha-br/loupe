@@ -273,23 +273,12 @@ typography:
     fontSize: "11px"
     fontWeight: 400
     lineHeight: "16px"
-  figure:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: "24px"
-    fontFeature: "\"tnum\""
   delta:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "9px"
     fontWeight: 700
     lineHeight: 1
     fontFeature: "\"tnum\""
-  chip:
-    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "10px"
-    fontWeight: 500
-    lineHeight: "14px"
   page-pick:
     fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
     fontSize: "11px"
@@ -507,11 +496,6 @@ components:
   tag-stale:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn-fg}"
-  held-chip:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.warn-fg}"
-    rounded: "{rounded.pill}"
-    height: "20px"
   text-field:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
@@ -730,10 +714,8 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Retiring steps
-Three steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Delta** (700, 9px/1, tabular), the number inside a delta; **Chip** (500, 10px/14px mono), the footer's held chip.
-- `figure` → `title`
+One step still draws a part that leaves or moves onto the scale in its own change. It is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Delta** (700, 9px/1, tabular), the number inside a delta.
 - `delta` → `label`
-- `chip` → `label` `mono-small`
 
 ### Named Rules
 **The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands) and for the faint words beside a name (a prop's reason, "picked"). Names a designer reads on screen, a component's or a card's, stay in sans.
@@ -751,7 +733,7 @@ The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's
 The sheet is three parts on the grey ground, top to bottom:
 - **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks and Hide, each a round tool in its 28px box.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
-- **The footer card**, pinned, in the sheet's 8px padding: the change count as a figure with its word ("2 changes"), a "1 held" chip for the State props held open, and Reset all at the right; the undo offer on its own line when there is one; then light or dark (a 36px round button) and the Copy Proposal split button filling the rest.
+- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px round button), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then the Copy Proposal split button. For now, while the split is wide, it wraps to a line of its own where they don't fit and fills it, and the count's words wrap in theirs; nothing clips. The undo offer stands on its own line over the row when there is one.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -845,9 +827,10 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
 - **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details. Hover brightens in light (1.3) and dims in dark (0.92).
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
-- **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Reset all, Select all.
+- **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
-- **Tool:** a bare glyph in `tool`, in a 28px box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks).
+- **Tool:** a bare glyph in `tool`, in a 28px box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks, the footer's ↺).
+- **Reset all:** ↺, a tool in the footer named "Reset all", its tooltip "Reset all…"; hidden while there is nothing to reset, since an off glyph says nothing.
 - **Hover / Focus:** secondary and soft fill `hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity. Under forced colours every look but the tool keeps a `ButtonText` edge.
 - **Back:** a 36px square header tile in the header, before the component's capsule (`tile`, `2xl` corners, the card's lift; a secondary button), a left chevron in `icon` only. Named "All components", its tooltip naming Esc.
 - **Reset:** a soft `md` button with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
@@ -905,8 +888,8 @@ The list's main card: "On this page · most used first", the list's heading, wit
 - **Opened:** "3 call sites · pick one to inspect", then a card per call site: its file and line in 11px/600 mono, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), and a dot per Instance in its hue. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
 
 ### Copy Proposal
-A split button filling the footer beside the theme button (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
-- **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Disabled while there is nothing to copy (the whole split at 45%). Hover belongs to the idle ink button only.
+A split button at the end of the footer's row (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
+- **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the whole split fades to 45%. Hover belongs to the idle ink button only.
 - **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
 - **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
@@ -920,7 +903,6 @@ A split button filling the footer beside the theme button (Paper, "Copy flow v2 
 - **Tags and chips:** `sunk` pills, 11px muted; status chips 11px at 500 (Label); stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
 - **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
-- **Held chip:** in the footer, "1 held" in 10px mono on amber with a 6px amber dot: State props held open, which the Proposal shows as states.
 
 ### Collapsed
 Hide in the header collapses the panel to a flat dark pill with Loupe's L, the first letter of its old wordmark, in `on-band` (after the designer's "agent blob" reference, 2026-11-22, made quieter). No shadow: in light it is the `band` colour alone; in dark a 0.5px light hairline (`launcher-edge`) keeps it apart from a dark page. It starts docked on the right side, low.
@@ -942,9 +924,9 @@ Hide in the header collapses the panel to a flat dark pill with Loupe's L, the f
 Reset all, Reset this Instance, Reset this scope and Discard act immediately; the footer then offers "Reset N Overrides · Undo" ("Discarded N held Overrides · Undo") on its own line. The offer has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time.
 
 ### Access (review 2026-11-20)
-- **Focus follows the work:** a selection made in the panel and the "Inside" links move focus to the new view's heading; Back and Esc return it to the control the selection was clicked from (a change, a call site or its dot, a block of the page map), kept by what it names, through Hide and Show, or to its component's row when the list comes back with that row folded, and to the list's heading when that control has gone or the selection was made on the page; Reset all moves it to its Undo and Undo back to Reset all; a reset, Discard or Widen that removes its own button moves it to the heading, a row's Reset to the row's own control; an Instance that unmounts or mounts again under a focused control moves it to the new view's heading, and a focused row that goes with the page (its component unmounted) or is turned off (a change none of whose Instances is mounted) hands it to the row after it, else the one before (`focus-return.ts`); Hide and Show swap it between the panel's heading and the collapsed pill; the copy popover takes focus into its title field or its Try again, and gives it back to the half that opened it. A pick on the page leaves the app's focus where it is. Every heading focus lands on draws the ring when the keyboard brought it there. A panel that fails to load says so, assertively, as the pill comes back.
+- **Focus follows the work:** a selection made in the panel and the "Inside" links move focus to the new view's heading; Back and Esc return it to the control the selection was clicked from (a change, a call site or its dot, a block of the page map), kept by what it names, through Hide and Show, or to its component's row when the list comes back with that row folded, and to the list's heading when that control has gone or the selection was made on the page; Reset all moves it to its Undo and Undo back to ↺, or to the heading while ↺ stays hidden; a reset, Discard or Widen that removes its own button moves it to the heading, a row's Reset to the row's own control; an Instance that unmounts or mounts again under a focused control moves it to the new view's heading, and a focused row that goes with the page (its component unmounted) or is turned off (a change none of whose Instances is mounted) hands it to the row after it, else the one before (`focus-return.ts`); Hide and Show swap it between the panel's heading and the collapsed pill; the copy popover takes focus into its title field or its Try again, and gives it back to the half that opened it. A pick on the page leaves the app's focus where it is. Every heading focus lands on draws the ring when the keyboard brought it there. A panel that fails to load says so, assertively, as the pill comes back.
 - **Reaching Loupe by keyboard:** the toolbar's host is the last element in the page, so **Alt+Shift+L** (⌥⇧L on a Mac) moves focus to it: the pill while collapsed, the panel's heading while open. The same keys again, or Esc, give focus back to the element it came from (the page itself, with nothing focused, is let go). Esc is taken only while focus is on loan: it sits between the copy popover and the selection in escape.ts, so picking ends first, then a popover, then focus goes back, and only then does the selection go; a text field with focus keeps its Esc, and focus that left by a click or a Tab is forgotten. The shortcut is read from the physical key and ignores a held, repeated or composing key. It is a combination nothing common uses: no Ctrl or Cmd chord (the browser's and the app's), no bare Alt (Windows' menus), no Ctrl+Option (VoiceOver), nothing on Insert or CapsLock (NVDA, JAWS, Narrator), and Alt+Shift+L is none of Chrome's Alt+Shift chords (I, A, N) or Firefox's.
-- **One announcer, always mounted** (ADR 0008, `ui/announcer/`): one polite and one assertive live region in the surface, there from the collapsed pill on, before the first message. No view writes a live region of its own: the status strip, the footer's count and Undo offer, the toast, a refused copy or command, a flag that wouldn't write, the held notice and the Product layer's notices are text for the eye, and each is said through the announcer as it changes, once. Polite for what happened, assertive only for a failure the person has to act on. The same message twice is read twice (two copies of the same title). What two views say in one moment is said as one message, in order, so neither is lost ("0 changes · 1 state shown. Your Override holds this at true; …"). Nothing is said that focus already reads: Hide marks' toggle says pressed itself, so the strip it brings ("Outlines are hidden on the page") isn't said again, and Hold open keeps one name in both states.
+- **One announcer, always mounted** (ADR 0008, `ui/announcer/`): one polite and one assertive live region in the surface, there from the collapsed pill on, before the first message. No view writes a live region of its own: the status strip, the footer's count and Undo offer, the toast, a refused copy or command, a flag that wouldn't write, the held notice and the Product layer's notices are text for the eye, and each is said through the announcer as it changes, once. Polite for what happened, assertive only for a failure the person has to act on. The same message twice is read twice (two copies of the same title). What two views say in one moment is said as one message, in order, so neither is lost ("No changes · 1 held open. Your Override holds this at true; …"). Nothing is said that focus already reads: Hide marks' toggle says pressed itself, so the strip it brings ("Outlines are hidden on the page") isn't said again, and Hold open keeps one name in both states.
 - **Said as it happens** (2026-11-26): a command's Copy says what it put on the clipboard (`Copied “pnpm exec loupe generate”`); the selection's scope, as it moves, says its name and reach ("Scope: All on page. Reaches 7 of 7.", "Scope: This instance."), and a box left out or brought back says the reach ("Reaches 6 of 7"); an arrow key that docks the pill says where ("Docked on the left").
 - **Names that tell apart:** a row's Reset is named by its prop after what it shows ("Reset variant", "Reset to group value for variant"), and a held record's Discard by the record in full, its file's path included ("Discard All from app/billing/invite-form.tsx › InviteForm › Button[1]"); the words on screen stay "Reset" and "Discard".
 - **Preview by keyboard:** focus on a change row, a component row, a block of the page map, a call-site card or dot, a member or the "keep" link outlines what it reaches, as the pointer does.
