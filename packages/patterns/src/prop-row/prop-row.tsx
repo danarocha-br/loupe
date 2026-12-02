@@ -327,9 +327,7 @@ function TextField({ name, label, value, oneLine, set }: { name: string; label: 
       labelHidden
       hint={label === name ? undefined : label}
       hintHidden
-      look="outline"
       multiline
-      autoResize
       rows={1}
       value={text}
       onKeyDown={(event) => {

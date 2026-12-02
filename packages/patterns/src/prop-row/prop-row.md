@@ -34,7 +34,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 | Attribute | Draws |
 | --- | --- |
 | `data-prop` | The prop's name: the row, for the view's and the tests' queries. |
-| `data-overridden` | Overridden at this scope: a text field's edge turns `shown-edge`. |
+| `data-overridden` | Overridden at this scope: a text field's edge turns `shown-edge` until focus is in it, when the field's `focus` ring shows. |
 | `data-prop-head`, `data-prop-change`, `data-prop-arrow`, `data-prop-to`, `data-prop-source` | The head and the change line: mono 11px, the arrow faint, the new value in ink at 600. |
 | `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: Small text; the held notice in a `well`; the keeping note in navy, underlined. |
 | `data-value` | A value that is the component's default (with its tooltip) or not set: muted. |

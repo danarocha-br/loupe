@@ -42,12 +42,10 @@ colors:
   on-toast: "#FFFFFF"
   toast-muted: "#A3AAA7"
   toast-edge: "rgba(255, 255, 255, 0.06)"
-  popover-edge: "rgba(27, 34, 32, 0.08)"
   band: "#1B2220"
   band-hover: "#2E3835"
   on-band: "#F0F0F0"
   held: "#8E959C"
-  alert: "#C2570C"
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
   warn-muted: "#8A6A2A"
@@ -132,12 +130,10 @@ colors:
   on-toast-dark: "#F6F3EF"
   toast-muted-dark: "#A3AAA7"
   toast-edge-dark: "rgba(255, 255, 255, 0.08)"
-  popover-edge-dark: "rgba(255, 255, 255, 0.1)"
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
   on-band-dark: "#F0F0F0"
   held-dark: "#6B737C"
-  alert-dark: "#F0904A"
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
   warn-muted-dark: "#C9A56A"
@@ -275,7 +271,6 @@ rounded:
   swatch: "3px"
   page-tag: "4px"
   ring: "8px"
-  field: "10px"
   well: "12px"
   status: "14px"
   card: "18px"
@@ -420,13 +415,6 @@ components:
     backgroundColor: "{colors.tile}"
     rounded: "{rounded.3xl}"
     padding: "14px"
-  popover-field:
-    backgroundColor: "{colors.sunk}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.field}"
-    padding: "0 12px"
-    height: "36px"
   copy-toast:
     backgroundColor: "{colors.toast}"
     textColor: "{colors.on-toast}"
@@ -482,11 +470,19 @@ components:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn-fg}"
   text-field:
-    backgroundColor: "{colors.card}"
+    backgroundColor: "{colors.field}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.well}"
+    rounded: "{rounded.lg}"
     padding: "8px 12px"
+    height: "36px"
+  proposal-well:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono-small}"
+    rounded: "{rounded.lg}"
+    padding: "10px 12px"
+    height: "130px"
   status-line:
     backgroundColor: "{colors.shown}"
     textColor: "{colors.on-shown}"
@@ -653,7 +649,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `ok-bg` → `ok-wash`
 - `ok-fg` → `ok-text`
 - `held` → `idle`
-- `alert` → `error`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
 - `warn-muted` → `muted`
@@ -662,7 +657,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `on-toast` → `on-inverse`
 - `toast-muted` → `on-inverse-muted`
 - `copied-badge` → `ok`
-- `popover-edge` → `edge`
 - `shown-edge`: dropped
 - `revision-line`: dropped
 - `revision-text`: dropped
@@ -757,7 +751,7 @@ Two rules set every corner, from one scale:
 
 `HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
-The older radii (`edge`, `swatch`, `page-tag`, `ring`, `field`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
+The older radii (`edge`, `swatch`, `page-tag`, `ring`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
 On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
 
@@ -836,7 +830,7 @@ The Inspector's core: one row per prop, on hairlines.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now (a filled `chosen` square), App's value (a dashed `changed` square, only while an Override is in view at This instance), Default (a dot). Appears on interaction marks each component with a dashed `faint` square.
 - **Keyboard:** a row of chips is one radio group (ChipGroup) and one Tab stop; the arrow keys move through it, and Space or Enter chooses. Choosing as focus moved would write an Override to every Instance in scope on each press.
 - **Long values** wrap inside their chip; nothing is cut short.
-- **Text field:** a card-white field with a 1px `stroke` border and 12px corners, 13px text, one line that grows to fit its text; focus turns the edge `focus` blue with a 3px `focus-wash` ring (light only); an overridden field keeps a `shown-edge` border.
+- **Text field:** a Field on the `field` ground with a 1px `stroke` ring and 10px (`lg`) corners, 13px text, one line, 36px, that grows to fit its text; focus draws a 1.5px `focus` ring with a 3px `focus-wash` (light only); an overridden field keeps a `shown-edge` ring until focus is in it.
 - **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
 
 ### Switches
@@ -871,14 +865,14 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **The split:** while the pointer is over it, focus is within it, or the details or a refusal stand (`data-open`, as the view decides), it opens into a 40px `primary` pill: its main half ("Copy", the copy icon, 13px/500), a 1px rule, then a 41px chevron half on the `on-primary-wash` that opens the details. Tab reaches the round button, which opens the split, and the next Tab reaches the chevron. The main half keeps one name in both drawings, its state's ("Copy Proposal", "Copied", "Not copied"); the split's "Copy" starts it. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the button fades to 45%.
 - **Its states:** it stays ink, round or split; only its glyph changes. A tick and "Copied" for 2.5 seconds after a copy, a warning and "Not copied" while a refusal stands. No green or amber button.
 - **Copied:** a toast stands over the footer for 4 seconds: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
-- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy, from either half, shows the warning on the button, and a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
+- **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields on the `field` ground with a 1px `stroke` ring and 10px corners; focus draws a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px `error` ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in `ink`.
+- **Not copied:** a refused copy, from either half, shows the warning on the button, and a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono on `well` in an `edge` ring with 10px corners, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
 - **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
-- **Notice card:** a card with a dot and a title (alert orange for a failure, amber for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
+- **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and chips:** `sunk` pills, 11px muted; status chips 11px at 500 (Label); stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
 - **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
@@ -934,7 +928,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Do** give every fold a chevron that turns as it opens.
 
 ### Don't:
-- **Don't** use coral or red for a failure; failures are alert orange, warnings amber.
+- **Don't** use coral for a failure, or set `error` red as words: a failure marks in `error`, a warning in `changed`.
 - **Don't** draw anything lilac but a delta.
 - **Don't** put a scope control in the middle of the panel.
 - **Don't** nest a card inside a card; set a part apart with a well or the nest wash.

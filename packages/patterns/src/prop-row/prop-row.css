@@ -37,5 +37,5 @@
 }
 @media (hover: hover) { [data-prop-keeping]:hover { text-decoration-color: currentColor; } }
 
-/* A text prop: Field's outline look, its edge salmon once the prop is changed here. */
-[data-prop][data-overridden] [data-field-control] { border-color: var(--shown-edge); }
+/* A text prop's field, its edge salmon once the prop is changed here; focused, Field's ring. */
+[data-prop][data-overridden] [data-field-control]:not(:focus) { border-color: var(--shown-edge); }
