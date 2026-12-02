@@ -18,7 +18,7 @@ export function ToggleStates() {
           <Toggle tone="changed" pressed={held} onPressedChange={setHeld}>
             Hold open
           </Toggle>
-          <Toggle look="tool" iconOnly marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
+          <Toggle look="tool" size="lg" iconOnly marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
             <Glyph />
             <span className="sr-only">Dark theme</span>
           </Toggle>

@@ -409,8 +409,8 @@ components:
     height: "28px"
   theme-button:
     textColor: "{colors.tool}"
-    rounded: "{rounded.md}"
-    size: "28px"
+    rounded: "{rounded.lg}"
+    size: "36px"
   copy-button:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -716,7 +716,7 @@ The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's
 The sheet is three parts on the grey ground, top to bottom:
 - **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks and Hide, each a round tool in its 28px box.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
-- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
+- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -807,7 +807,7 @@ With nothing selected, the list starts with the two select tools again as tiles 
 
 ### Buttons
 Five looks at two heights, the ink primary kept for the one exit (`Button` in `@loupe/ui`; `button.md`).
-- **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
+- **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
 - **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details, and the round copy button at rest (`lg`, round, icon only). Hover brightens in light (1.3) and dims in dark (0.92).
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
 - **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
@@ -819,7 +819,7 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Reset:** a soft `md` button with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
 - **Toggle:** a button that stays pressed (`Toggle` in `@loupe/ui`; `toggle.md`), in these looks and sizes at rest. Pressed, whatever the look, it is `chosen` with `on-chosen` words and glyph, under the pointer too; in the `changed` tone, for a toggle that holds a change, it is `changed-wash-strong` with `changed-text` words and a 12px lock in `changed` before them. One whose pressed shows elsewhere draws no mark. Under forced colours a drawn pressed state is `Highlight` with `HighlightText`.
 - **Hold open:** a soft `md` toggle in the identity at a scope wider than the Instance: "Hold open" in both states, and while it holds, pressed in the `changed` tone, with its lock. One name, so a screen reader says pressed or not, not a second name.
-- **Theme:** a tool toggle in the footer, a half-filled circle in its 28px box; pressed in dark, with no mark of its own, since the whole panel says it.
+- **Theme:** a tool toggle in the footer, a half-filled circle in a 36px box (`lg`: a smaller one would let the wide Copy Proposal split crowd onto its line); pressed in dark, with no mark of its own, since the whole panel says it.
 
 ### Identity
 The top of the Inspector card, by what it shows (Back and the component are the header's): where it is written, a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in green) and its deltas. Then the Instance's visible name as the headline, in full however many lines it takes. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
