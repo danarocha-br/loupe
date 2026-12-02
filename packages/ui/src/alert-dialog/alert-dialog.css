@@ -1,0 +1,38 @@
+/*
+ * AlertDialog (ADR 0003). Written against its own parts, `[data-alert-dialog]` and the
+ * `[data-alert-dialog-*]` inside it. Values from the tokens. In the stylesheet's
+ * `primitives` layer.
+ *
+ * UI SDK shows it in the top layer as a `[popover]`. Its reset of the browser's `[popover]`
+ * rules is written into the host's document and never reaches the shadow root: the frame,
+ * fill and scrolling are undone here. Where it stands is left to the browser's own rules,
+ * centred in the window, or to its caller's class.
+ */
+
+/*
+ * The popover's look: the window's corners (`3xl`), the tile's ground, and the popover's
+ * lift, whose ring is the `edge`. A column, so the body between the sentence and the
+ * answers scrolls when the caller caps its height, and the answers stay pinned.
+ */
+[data-alert-dialog] {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-md);
+  max-width: none; overflow: visible; padding: var(--space-2xl); border: 0;
+  border-radius: var(--radius-3xl); background: var(--tile); color: var(--ink); box-shadow: var(--lift-popover);
+}
+
+/* The question, then what answering does. */
+[data-alert-dialog-heading] { margin: 0; font: var(--font-title); color: var(--ink); }
+[data-alert-dialog-sentence] { margin: 0; font: var(--font-body); color: var(--muted); }
+
+[data-alert-dialog-body] { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+/* The answers, at the box's end, the least destructive first. */
+[data-alert-dialog-actions] {
+  display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+/* Forced colours drop the shadow that edges it: the box keeps a border they draw. */
+@media (forced-colors: active) {
+  [data-alert-dialog] { border: 1px solid transparent; }
+}

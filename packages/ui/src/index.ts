@@ -5,6 +5,7 @@
 // (`boundary.test.ts`); nothing in Loupe imports UI SDK, only this package's entries
 // (Loupe's `src/toolbar/layers.test.ts`).
 
+export { AlertDialog, AlertDialogClose, type AlertDialogCloseProps, type AlertDialogProps } from "./alert-dialog/alert-dialog.js";
 export { type Announce, type AnnounceOptions, Announcer, type Politeness, useAnnounce, useAnnounceChange } from "./announcer/announcer.js";
 export { Badge, type BadgeProps } from "./badge/badge.js";
 export { Bar, BarOk, type BarProps } from "./bar/bar.js";

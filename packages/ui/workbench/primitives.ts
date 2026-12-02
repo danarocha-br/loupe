@@ -2,6 +2,7 @@
 // ARIA and keys) and its states. `primitives.test.tsx` fails when a folder with a `.md` has
 // no entry here, so a new primitive comes with its workbench page.
 
+import ALERT_DIALOG_MD from "../src/alert-dialog/alert-dialog.md?raw";
 import ANNOUNCER_MD from "../src/announcer/announcer.md?raw";
 import BADGE_MD from "../src/badge/badge.md?raw";
 import BAR_MD from "../src/bar/bar.md?raw";
@@ -21,6 +22,7 @@ import SWATCH_MD from "../src/swatch/swatch.md?raw";
 import SWITCH_MD from "../src/switch/switch.md?raw";
 import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
+import { AlertDialogStates } from "./states/alert-dialog.js";
 import { AnnouncerStates } from "./states/announcer.js";
 import { BadgeStates } from "./states/badge.js";
 import { BarStates } from "./states/bar.js";
@@ -52,6 +54,7 @@ export const PRIMITIVES: Page[] = [
   { id: "checkbox", name: "Checkbox", doc: CHECKBOX_MD, States: CheckboxStates },
   { id: "field", name: "Field", doc: FIELD_MD, States: FieldStates },
   { id: "popover", name: "Popover", doc: POPOVER_MD, States: PopoverStates },
+  { id: "alert-dialog", name: "AlertDialog", doc: ALERT_DIALOG_MD, States: AlertDialogStates },
   { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },
   { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
   { id: "swatch", name: "Swatch", doc: SWATCH_MD, States: SwatchStates },
