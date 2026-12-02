@@ -45,9 +45,9 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
       <div data-footer-row="">
         {/* Pressed in dark, unmarked: the whole panel says it. */}
         <Toggle
+          look="tool"
           size="lg"
           iconOnly
-          round
           marksPressed={false}
           data-footer-theme=""
           pressed={theme === "dark"}

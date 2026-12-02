@@ -396,10 +396,15 @@ components:
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "28px"
+  toggle-pressed:
+    backgroundColor: "{colors.chosen}"
+    textColor: "{colors.on-chosen}"
+  toggle-changed:
+    backgroundColor: "{colors.changed-wash-strong}"
+    textColor: "{colors.changed-text}"
   theme-button:
-    backgroundColor: "{colors.sunk}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.full}"
+    textColor: "{colors.tool}"
+    rounded: "{rounded.lg}"
     size: "36px"
   copy-button:
     backgroundColor: "{colors.primary}"
@@ -599,7 +604,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 In dark the fills turn over: near-white with near-black on it.
 
 ### Changed and status
-- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it.
+- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
 - **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
 - **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
 - **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
@@ -705,7 +710,7 @@ The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's
 The sheet is three parts on the grey ground, top to bottom:
 - **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks and Hide, each a round tool in its 28px box.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
-- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px round button), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
+- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -743,13 +748,13 @@ Two rules set every corner, from one scale:
 - `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
 - `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the Hide-marks tile; and the page's outline.
-- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), a start tile's thumbnail well.
+- `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), the theme toggle, a start tile's thumbnail well.
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
 - `3xl` 22: the window, all round; the popovers and the alert dialog; the peek's glass and stage.
 - `full` 999: round things only: the icon-only copy button, Undo, the peek hint, the split copy pill and its chevron, the switch's track and thumb, every dot, the launcher pill.
 
-`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
+`HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Discard, a tool; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the theme toggle, the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
 The older radii (`edge`, `swatch`, `page-tag`, `ring`, `well`, `status`, `card`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
@@ -801,13 +806,14 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
 - **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
-- **Tool:** a bare glyph in `tool`, in a 28px box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks, the footer's ↺).
+- **Tool:** a bare glyph in `tool`, in a 28px (`md`) box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel and Hide marks, the footer's ↺ and, in a 36px box, its light or dark).
 - **Reset all:** ↺, a tool in the footer named "Reset all", its tooltip "Reset all…"; hidden while there is nothing to reset, since an off glyph says nothing.
 - **Hover / Focus:** secondary and soft fill `hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity. Under forced colours every look but the tool keeps a `ButtonText` edge.
 - **Back:** a 36px square header tile in the header, before the component's capsule (`tile`, `2xl` corners, the card's lift; a secondary button), a left chevron in `icon` only. Named "All components", its tooltip naming Esc.
 - **Reset:** a soft `md` button with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
-- **Hold open:** a soft `md` toggle in the identity at a scope wider than the Instance: "Hold open" in both states, and while it holds, pressed, salmon with its ring. One name, so a screen reader says pressed or not, not a second name.
-- **Theme:** a 36px round `sunk` toggle in the footer with a hairline ring and a half-filled circle; pressed in dark.
+- **Toggle:** a button that stays pressed (`Toggle` in `@loupe/ui`; `toggle.md`), in these looks and sizes at rest. Pressed, whatever the look, it is `chosen` with `on-chosen` words and glyph, under the pointer too; in the `changed` tone, for a toggle that holds a change, it is `changed-wash-strong` with `changed-text` words and a 12px lock in `changed` before them. One whose pressed shows elsewhere draws no mark. Under forced colours a drawn pressed state is `Highlight` with `HighlightText`.
+- **Hold open:** a soft `md` toggle in the identity at a scope wider than the Instance: "Hold open" in both states, and while it holds, pressed in the `changed` tone, with its lock. One name, so a screen reader says pressed or not, not a second name.
+- **Theme:** a tool toggle in the footer, a half-filled circle in a 36px (`lg`) box, level with the round copy button; pressed in dark, with no mark of its own, since the whole panel says it.
 
 ### Identity
 The top of the Inspector card, by what it shows (Back and the component are the header's): where it is written, a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in green) and its deltas. Then the Instance's visible name as the headline, in full however many lines it takes. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
@@ -849,7 +855,7 @@ The numbered delta that ties a change together: the Delta primitive (`ui/delta`)
 After an element picker's outlines (the designer's reference, 2026-11-20). The selected Instance: a 2px solid `page-ink` outline standing 3px off its box, 8px corners and a white halo, and on its top right an 18px `page-ink` tag in 11px/500 sans with its component and size, "Button · 32 × 32" (under the outline near the top of the window, and from its top left where ending at its right would run off the window's left edge). At Select multiple every other Instance reached is a 1.5px dashed `page-line` outline with no tag; left-out ones are dashed grey. It stays until a change lands on the Instance; then it steps back with the change's outlines.
 
 ### Hide marks
-To judge the page with nothing on it, before any change has landed too. The eye in the header takes off the page the selection's outlines and tag and a change's outlines, even in the moment they show. The selection, the panel and its deltas stay, so editing goes on. What follows the pointer still shows: a hovered row's outline and, while a select tool is armed, the pick's preview and tag. Pressed, the tool is filled `sunk` with the struck-through eye, and the strip says "Outlines are hidden on the page". Pressed again, the outlines come back. Kept until the page reloads, never stored.
+To judge the page with nothing on it, before any change has landed too. The eye in the header takes off the page the selection's outlines and tag and a change's outlines, even in the moment they show. The selection, the panel and its deltas stay, so editing goes on. What follows the pointer still shows: a hovered row's outline and, while a select tool is armed, the pick's preview and tag. Pressed, the tool is filled `chosen` with the struck-through eye in `on-chosen`, and the strip says "Outlines are hidden on the page". Pressed again, the outlines come back. Kept until the page reloads, never stored.
 
 ### On this page
 The list's main card: "On this page · most used first", the list's heading, with its count ("5 components"; each row counts its own Instances), the page map, then one row per component, most used first.

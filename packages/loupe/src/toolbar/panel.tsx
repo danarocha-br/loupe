@@ -471,6 +471,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
               <>
                 {holdButton && (
                   <Toggle
+                    tone="changed"
                     pressed={holdButton.held}
                     data-hold={holdButton.prop}
                     onPressedChange={(hold) =>
@@ -481,7 +482,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
                       )
                     }
                   >
-                    {/* One name, held or not: the toggle says pressed, and draws it in salmon. */}
+                    {/* One name, held or not: the toggle says pressed, and draws it as a change, with a lock. */}
                     {INSPECTOR_WORDS.hold(holdButton.prop)}
                   </Toggle>
                 )}

@@ -77,6 +77,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
       { selector: '[data-look="chips"] [data-chip][data-checked][data-default]::after', body: /background: HighlightText/, in: "forced" },
       { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
+      // The `changed` toggle's lock, in the pressed fill's text.
+      { selector: "[data-toggle][data-tone][data-pressed]:not([data-unmarked]) > [data-icon]:first-child", body: /color: inherit/, in: "forced" },
       { selector: "[data-checkbox-box][data-checked]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-checkbox-box][data-indeterminate]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
       { selector: "[data-switch][data-checked]", body: /background: Highlight/, in: "forced" },

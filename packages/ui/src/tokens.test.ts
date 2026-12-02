@@ -62,7 +62,7 @@ const PAIRS: readonly Pair[] = [
     floor: 3,
   },
   { role: "chosen", on: ["card", "sunk"], floor: 3 },
-  { role: "changed", on: ["card", "tile", "sunk", "hover", "changed-wash"], floor: 3 },
+  { role: "changed", on: ["card", "tile", "sunk", "hover", "changed-wash", "changed-wash-strong"], floor: 3 },
   // A mark, never words: no role sets error-red text.
   { role: "error", on: ["card", "field", "error-wash"], floor: 3 },
   { role: "ok", on: ["inverse"], floor: 3 },

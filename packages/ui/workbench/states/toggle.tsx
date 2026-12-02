@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Toggle } from "../../src/index.js";
 import { Frame, Glyph, States } from "../shell/frame.js";
 
-/** Toggle pressed, unpressed and unmarked: a tool, a soft toggle, and one whose pressed shows elsewhere. */
+/** Toggle pressed, unpressed and unmarked: a tool, a soft toggle in the `changed` tone, one whose pressed shows elsewhere, and both pressed drawings. */
 export function ToggleStates() {
   const [pressed, setPressed] = useState(false);
   const [held, setHeld] = useState(true);
@@ -15,10 +15,10 @@ export function ToggleStates() {
             <Glyph />
             <span className="sr-only">Hide marks</span>
           </Toggle>
-          <Toggle pressed={held} onPressedChange={setHeld}>
+          <Toggle tone="changed" pressed={held} onPressedChange={setHeld}>
             Hold open
           </Toggle>
-          <Toggle size="lg" iconOnly round marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
+          <Toggle look="tool" size="lg" iconOnly marksPressed={false} pressed={dark} onPressedChange={setDark} title="Dark theme">
             <Glyph />
             <span className="sr-only">Dark theme</span>
           </Toggle>
@@ -41,6 +41,16 @@ export function ToggleStates() {
           </Toggle>
           <Toggle pressed={false} onPressedChange={() => {}}>
             Not pressed
+          </Toggle>
+        </div>
+      </Frame>
+      <Frame title="The changed tone, off and on: the lock comes with the wash">
+        <div className="wb-line">
+          <Toggle tone="changed" pressed={false} onPressedChange={() => {}}>
+            Hold open
+          </Toggle>
+          <Toggle tone="changed" pressed onPressedChange={() => {}}>
+            Hold open
           </Toggle>
         </div>
       </Frame>
