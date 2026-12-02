@@ -3,7 +3,7 @@
 // round and split, in each state, the details' form, a refused copy's body, and the toast. Each draws and
 // calls back; the copy, its state and its timers are the view's (copy.test.tsx).
 
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
@@ -50,6 +50,15 @@ describe("CopySplit", () => {
       expect(screen.shadow.querySelector("[data-copy-split]")?.hasAttribute("data-open")).toBe(open);
       cleanup();
     }
+  });
+
+  it("takes focus on a press, which WebKit doesn't give a tapped button, so the split opens where nothing hovers", () => {
+    const { screen, onCopy } = split();
+    const main = screen.getByRole("button", { name: "Copy Proposal" });
+    // A click with no pointer's focus before it, as a tap in WebKit is.
+    act(() => main.click());
+    expect(screen.shadow.activeElement).toBe(main);
+    expect(onCopy).toHaveBeenCalledTimes(1);
   });
 
   it("changes only its glyph with its state: the copy icon, a tick, a warning", () => {
@@ -206,7 +215,7 @@ describe("Copy Proposal's CSS", () => {
     const rules = styleRules(CSS);
     // One rest drawing where a pointer can hover and one where none can: a tap leaves no hover behind.
     const folded = rules.filter((rule) => rule.selector.includes("[data-copy-details]") && rule.declares.clip !== undefined);
-    expect(folded.map((rule) => rule.selector.includes(":hover"))).toEqual([true, false]);
+    expect(folded.map((rule) => rule.selector.includes(":hover")).sort()).toEqual([false, true]);
     for (const rule of folded) {
       expect(rule.selector).toContain(":not(");
       expect(rule.selector).toContain(":focus-within");

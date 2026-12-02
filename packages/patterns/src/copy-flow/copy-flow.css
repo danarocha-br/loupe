@@ -34,11 +34,11 @@
  * its glyph alone. Its words go, and the rule and the chevron fold away from the eye, the
  * chevron still in the Tab order, so Tab from the main half, or Shift+Tab into the chevron,
  * opens the split. A tap leaves no hover behind: where nothing hovers, only focus and `open`
- * open it.
+ * open it. The two blocks below are one drawing, `:hover` aside: change them together.
  */
 @media (hover: hover) {
   [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy] {
-    width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
+    width: revert-layer; min-width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
     border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
   }
   [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy-words] { display: none; }
@@ -48,7 +48,7 @@
 }
 @media not (hover: hover) {
   [data-copy-split]:not(:focus-within, [data-open]) [data-copy] {
-    width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
+    width: revert-layer; min-width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
     border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
   }
   [data-copy-split]:not(:focus-within, [data-open]) [data-copy-words] { display: none; }
@@ -61,9 +61,12 @@
 [data-copy-split][data-off] { opacity: 0.45; }
 [data-copy-split][data-off] button { opacity: 1; cursor: default; }
 [data-copy-split] button:focus-visible { outline-offset: -3px; border-radius: var(--radius-pill); }
-/* Forced colours: the button keeps one edge in the system's button colour, round or split, and its main half none of its own. */
+/*
+ * Forced colours: the button keeps one edge in the system's button colour, round or split, and its main half none of
+ * its own. An outline inside its edge, so the edge adds nothing to its size: 36px round, 40px split.
+ */
 @media (forced-colors: active) {
-  [data-copy-split] { border: 1px solid ButtonText; }
+  [data-copy-split] { outline: 1px solid ButtonText; outline-offset: -1px; }
   [data-copy-split] [data-copy] { border: 0; }
 }
 

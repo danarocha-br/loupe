@@ -54,7 +54,9 @@ export type CopySplitProps = {
  * At rest, the round 36px ink Button, its glyph alone; split while the pointer is over it,
  * focus is within it or `open`: the main half with its words, a rule, then the chevron. The
  * main half keeps one name in both drawings, its state's; the chevron stays in the Tab order
- * at rest, so Tab from the main half, which opens the split, reaches it next.
+ * at rest, so Tab from the main half, which opens the split, reaches it next. A press focuses
+ * the main half, as WebKit doesn't on a tap: on a touch screen, where nothing hovers, the
+ * split that focus opens is how the chevron is reached.
  */
 export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
   const off = nothingToCopy !== null;
@@ -68,7 +70,10 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
         aria-label={words[state]}
         aria-disabled={off || undefined}
         title={nothingToCopy ?? words.mainTitle}
-        onClick={off ? undefined : onCopy}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          if (!off) onCopy();
+        }}
       >
         {ICONS[state]}
         <span data-copy-words="">{state === "idle" ? words.idleSeen : words[state]}</span>
