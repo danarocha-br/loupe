@@ -26,3 +26,7 @@
 /* Room above a footer for the popover that stands over it from the first draw: it is placed above its anchor, so the frame keeps that room clear. */
 .wb-popover-room { padding-top: 80px; }
 .wb-popover-text { font: var(--font-small); color: var(--ink); }
+/* A stage that stands in for the window, the alert dialog standing at its foot, 8px in, as its caller would place it; capped, so a long list scrolls inside the box. */
+.wb-dialog-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 320px; padding: var(--space-md); border-radius: var(--radius-well); background: var(--well); }
+.wb-dialog-capped { max-height: 100%; }
+.wb-dialog-list { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; font: var(--font-small); color: var(--ink); }
