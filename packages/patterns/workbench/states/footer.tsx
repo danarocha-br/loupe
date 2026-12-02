@@ -38,7 +38,7 @@ export function FooterStates() {
       <Frame title="PanelFooter: no changes, nothing to reset or copy">
         <PanelFooter footer={FOOTER_EMPTY} words={WORDS.footer} undo={null} theme="light" onResetAll={() => {}} onUndo={() => {}} onTheme={() => {}} copy={split(true)} />
       </Frame>
-      <Frame title="PanelFooter at 288, Copy split open: the count's words wrap beside it" width={288}>
+      <Frame title="PanelFooter at 288, Copy split open" width={288}>
         <PanelFooter footer={FOOTER} words={WORDS.footer} undo={null} theme="light" onResetAll={() => {}} onUndo={() => {}} onTheme={() => {}} copy={split(false, true)} />
       </Frame>
       <Said />
