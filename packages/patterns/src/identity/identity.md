@@ -31,7 +31,7 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
 | Attribute | Draws |
 | --- | --- |
 | `data-identity` | The block, padded 10px over its first line and 10px to its left; `data-inside` when Inside closes it, flush at its foot. |
-| `data-identity-title`, `data-identity-status` | The first line: where it is written, then the verdict and deltas at the right, each centred in a 28px line; a where line that wraps keeps them on its first. Left out when it has none of them. |
+| `data-identity-title`, `data-identity-status` | The first line: where it is written, then the verdict and deltas at the right, each centred in a 28px line (`height-md`). Top-aligned, so a where line that wraps leaves them at its top. Left out when it has none of them. |
 | `data-identity-where`, `data-identity-line` | 11px mono, muted, the line in `line-faint`. |
 | `data-identity-name` | The headline, 17px at 600, balanced, in full however long. |
 | `data-identity-tags`, `data-identity-held`, `data-identity-warn`, `data-identity-actions`, `data-identity-note` | The exceptions, each 10px under what is above. |

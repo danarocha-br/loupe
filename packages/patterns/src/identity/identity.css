@@ -10,7 +10,8 @@
 
 /*
  * The title line: where it is written, then its verdict and deltas at the right, each centred
- * in a 28px line; a where line that wraps keeps them on its first.
+ * in a line as tall as an md control (28px), as Back's was. Top-aligned, so a where line that
+ * wraps leaves them at its top.
  */
 [data-identity-title] { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
 [data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: var(--height-md); margin-left: auto; }
