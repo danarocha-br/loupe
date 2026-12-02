@@ -11,7 +11,7 @@ export function NoGroupStates() {
     <States>
       <Frame title="NoGroup: Select multiple on an Instance with no call site">
         <Card look="divided">
-          <Identity identity={{ ...IDENTITY, keys: [], tags: [], chips: [], crumbs: [] }} words={WORDS.inspector} onBack={() => say("back")}>
+          <Identity identity={{ ...IDENTITY, keys: [], tags: [], chips: [], crumbs: [] }} words={WORDS.inspector}>
             <NoGroup noGroup={NO_GROUP} onScope={(scope) => say(`scope ${scope}`)} />
           </Identity>
         </Card>

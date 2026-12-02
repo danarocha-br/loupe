@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Icon, inside a real shadow root (ADR 0003): every glyph is drawn to one rule (a 16 viewBox,
 // a 1.5 stroke that never scales, `currentColor`), at one of four steps in `size()`, and is
-// decoration, hidden from assistive technology; only the wordmark is named.
+// decoration, hidden from assistive technology.
 
 import { readFileSync } from "node:fs";
 import type { ComponentType } from "react";
@@ -16,8 +16,8 @@ const SOURCE = readFileSync(`${process.cwd()}/src/icon/icon.tsx`, "utf8");
 
 afterEach(cleanup);
 
-/** Outside the rule, each until it is replaced: the wordmark and the tree's elbow. */
-const OUTSIDE = ["Wordmark", "ElbowIcon"];
+/** Outside the rule, until it is replaced: the tree's elbow. */
+const OUTSIDE = ["ElbowIcon"];
 
 const glyphs = Object.entries(icons).filter(([name, value]) => typeof value === "function" && !OUTSIDE.includes(name)) as [string, ComponentType<IconProps>][];
 
@@ -158,14 +158,9 @@ describe("Icon", () => {
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("names the wordmark, the one image that means something by itself, and hides the elbow", () => {
-    const screen = renderInSurface(
-      <>
-        <icons.Wordmark />
-        <icons.ElbowIcon />
-      </>,
-    );
-    expect(screen.getByRole("img", { name: "Loupe" })).toBeTruthy();
+  it("hides the elbow, as every glyph", () => {
+    const screen = renderInSurface(<icons.ElbowIcon />);
+    expect(screen.queryAllByRole("img")).toEqual([]);
     expect(screen.shadow.querySelector("[data-icon]")?.getAttribute("aria-hidden")).toBe("true");
   });
 

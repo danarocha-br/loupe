@@ -28,7 +28,6 @@ import {
   NOT_GENERATED,
   NOTES,
   ONLY_THIS_INSTANCE,
-  pageName,
   REASON_TITLES,
   scopeMoveLabel,
   scopeMoveVerb,
@@ -72,10 +71,9 @@ export function inspectorBody(
     return {
       kind: "gone",
       id,
+      component,
       canReset: recorded,
       identity: {
-        component: null,
-        page: null,
         status: component ? { text: TEXT.notOnPage } : null,
         keys: [],
         name: component ?? TEXT.notOnPage,
@@ -193,8 +191,6 @@ export function inspectorBody(
           : null,
     }),
     identity: {
-      component: name !== null ? inspection.component : null,
-      page: pageName(page.route),
       status: verdict.status,
       keys: instanceKeys,
       name: name ?? inspection.component,

@@ -39,12 +39,19 @@ import {
   unmountedTag,
 } from "./words.js";
 
+/** The list's order: most used first, so the bars read as a ranking; ties stay alphabetical. */
+const ranked = (page: Page) => [...page.groups].sort((a, b) => b.instances.length - a.instances.length);
+
+/** A component's hue, one of the map's by its place in the list; null when the list doesn't have it. */
+export function hueOf(page: Page, component: string): number | null {
+  const at = ranked(page).findIndex((group) => group.component === component);
+  return at === -1 ? null : at % MAP_HUES.length;
+}
+
 export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
   const marked = new Map(keys.marks.map((mark) => [mark.id, mark.keys]));
   const most = Math.max(1, ...page.groups.map((group) => group.instances.length));
-  // Most used first: the bars then read as a ranking; ties stay alphabetical.
-  const ranked = [...page.groups].sort((a, b) => b.instances.length - a.instances.length);
-  const groups = ranked.map((group, index): GroupItem => {
+  const groups = ranked(page).map((group, index): GroupItem => {
     const verdict = componentVerdict(group, reads, page);
     const notGenerated = !verdict.supported && verdict.reason === "not-generated";
     const notes: GroupItem["notes"] = [];

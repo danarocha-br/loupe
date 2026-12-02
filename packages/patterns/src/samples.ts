@@ -14,6 +14,7 @@ import type {
   FooterView,
   FooterWords,
   GroupItem,
+  HeaderView,
   HeaderWords,
   HeldItem,
   IdentityView,
@@ -85,7 +86,6 @@ export const WORDS: {
     defaultTitle: "The component’s default: the call site doesn’t set it",
     appValue: "the app’s value",
     designDefault: "the design system’s default",
-    back: { label: "All components", title: "Back to every component on this page (Esc)" },
     inside: "Inside",
     run: "Run",
     fromRootToReadProps: "from the repo root to read its props.",
@@ -112,7 +112,7 @@ export const WORDS: {
     change,
   },
   header: {
-    pageLead: "/ ",
+    back: { label: "All components", title: "Back to every component on this page (Esc)" },
     tools: TOOLS,
     select: "Select",
     marks: {
@@ -337,8 +337,6 @@ const NOT_ON_THE_PAGE: StatusText = { text: "Not on the page now" };
 
 /** The Inspector's identity for that Button: everything `panelView()` decides for the block. */
 export const IDENTITY: IdentityView = {
-  component: "Button",
-  page: "Billing",
   status: SUPPORTED,
   keys: [1, 2, 3],
   name: "Remove Caio from the workspace",
@@ -361,8 +359,6 @@ export const IDENTITY: IdentityView = {
 
 /** The same Button once it is gone: its call site, and what it still holds. The view adds Reset this Instance. */
 export const GONE: IdentityView = {
-  component: null,
-  page: null,
   status: NOT_ON_THE_PAGE,
   keys: [],
   name: "Button",
@@ -892,8 +888,26 @@ export const FLAGS_OFF: FlagsCardView = {
 
 // ── The chrome: the header, the footer and Copy Proposal ─────────────────────
 
-/** The header's page while nothing is selected, and its tooltip. */
-export const HEADER_PAGE = { name: "Billing", title: "Billing · 2 changes · 1 state shown · /org/acme/settings/billing" } as const;
+/** The header's page while nothing is selected: its name, and its route, which is its tooltip too. */
+export const HEADER_PAGE: HeaderView = { kind: "page", name: "Billing", route: "/org/acme/settings/billing" };
+
+/** A page whose name and route outrun the header at 288px: the route is cut short first, then the name. */
+export const HEADER_PAGE_LONG: HeaderView = {
+  kind: "page",
+  name: "Notification preferences",
+  route: "/org/acme-corporation/settings/notification-preferences",
+};
+
+/** The header while the Button is selected: its component, in its hue (the list's first). */
+export const HEADER_INSTANCE: HeaderView = { kind: "instance", component: "Button", hue: 0, title: "Button" };
+
+/** A component whose name outruns the header at 344px, cut short with its full name in the tooltip. */
+export const HEADER_INSTANCE_LONG: HeaderView = {
+  kind: "instance",
+  component: "NotificationPreferencesChannelToggleGroup",
+  hue: 4,
+  title: "NotificationPreferencesChannelToggleGroup",
+};
 
 /** The footer with two numbered changes and a State prop held open: Reset all reaches both records. */
 export const FOOTER: FooterView = {

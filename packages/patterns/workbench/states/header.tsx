@@ -1,10 +1,28 @@
 import { Frame, States } from "@loupe/ui/workbench";
 import { useState } from "react";
-import { PanelHeader, type SelectMode, StatusStrip } from "../../src/index.js";
-import { HEADER_PAGE, WORDS } from "../../src/samples.js";
+import { type HeaderView, PanelHeader, type PanelHeaderProps, type SelectMode, StatusStrip } from "../../src/index.js";
+import { HEADER_INSTANCE, HEADER_INSTANCE_LONG, HEADER_PAGE, HEADER_PAGE_LONG, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** PanelHeader and its StatusStrip: the tools, Hide marks and the strip's words; and an Instance selected. */
+/** One header drawn as it stands, without a click: the workbench's recording sees the first render alone. */
+function Still({ view, ...props }: { view: HeaderView } & Partial<Omit<PanelHeaderProps, "view" | "words">>) {
+  return (
+    <PanelHeader
+      view={view}
+      mode="one"
+      armed={false}
+      marksHidden={false}
+      words={WORDS.header}
+      onTool={() => {}}
+      onMarks={() => {}}
+      onBack={() => {}}
+      onHide={() => {}}
+      {...props}
+    />
+  );
+}
+
+/** PanelHeader and its StatusStrip: the page's capsule and an Instance's, the tools checked and armed, Hide marks, the strip's words. */
 export function HeaderStates() {
   const { say, Said } = useSaid();
   const [mode, setMode] = useState<SelectMode>("one");
@@ -16,7 +34,7 @@ export function HeaderStates() {
     <States>
       <Frame title="PanelHeader and StatusStrip: pick a tool, press it again to arm it, hide the marks">
         <PanelHeader
-          page={HEADER_PAGE}
+          view={HEADER_PAGE}
           mode={mode}
           armed={armed}
           marksHidden={marksHidden}
@@ -26,12 +44,39 @@ export function HeaderStates() {
             setMode(next);
           }}
           onMarks={() => setMarksHidden(!marksHidden)}
+          onBack={() => say("back")}
           onHide={() => say("hide")}
         />
         <StatusStrip parts={strip} />
       </Frame>
-      <Frame title="PanelHeader: an Instance selected (no page), the strip with a key">
-        <PanelHeader page={null} mode="many" armed marksHidden={false} words={WORDS.header} onTool={() => {}} onMarks={() => {}} onHide={() => {}} />
+      <Frame title="The page's capsule: Loupe's mark, the page, its route; Select one checked">
+        <Still view={HEADER_PAGE} />
+      </Frame>
+      <Frame title="An Instance: Back, its component's capsule in its hue">
+        <Still view={HEADER_INSTANCE} />
+      </Frame>
+      <Frame title="Gone: the same header, the capsule keeping its hue">
+        <Still view={HEADER_INSTANCE} />
+      </Frame>
+      <Frame title="Select multiple checked">
+        <Still view={HEADER_PAGE} mode="many" />
+      </Frame>
+      <Frame title="Select one armed, picking on the page, with the strip">
+        <Still view={HEADER_PAGE} armed />
+        <StatusStrip parts={WORDS.header.strip.pick.one} />
+      </Frame>
+      <Frame title="Hide marks on, with the strip">
+        <Still view={HEADER_INSTANCE} mode="many" marksHidden />
+        <StatusStrip parts={WORDS.header.strip.marksHidden} />
+      </Frame>
+      <Frame title="A long page at 288: the route cut short first, then the name" width={288}>
+        <Still view={HEADER_PAGE_LONG} />
+      </Frame>
+      <Frame title="A long component at 344, cut short, its full name in the tooltip">
+        <Still view={HEADER_INSTANCE_LONG} />
+      </Frame>
+      <Frame title="The strip with a key: a dialog of the app's under the panel">
+        <Still view={HEADER_INSTANCE} mode="many" />
         <StatusStrip parts={WORDS.header.strip.covered} />
       </Frame>
       <Said />

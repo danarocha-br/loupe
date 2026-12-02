@@ -101,7 +101,7 @@ function SampleSheet({ mode, peeking, closing, label, onHide, strip }: SampleShe
       words={{ ...WORDS.sheet, label }}
       header={
         <>
-          <PanelHeader page={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} onTool={() => {}} onMarks={() => {}} onHide={onHide} />
+          <PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} onTool={() => {}} onMarks={() => {}} onBack={() => {}} onHide={onHide} />
           <StatusStrip parts={strip} />
         </>
       }

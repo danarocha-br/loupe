@@ -5,13 +5,13 @@
 import { createReads } from "./reads.js";
 import { inspectorBody } from "./inspector.js";
 import { changeKeys } from "./keys.js";
-import { changeItems, listBody, stateItems } from "./list.js";
-import { readPage } from "./page.js";
+import { changeItems, hueOf, listBody, stateItems } from "./list.js";
+import { type Page, readPage } from "./page.js";
 import { present, scopeView } from "./scopes.js";
 import { share } from "./share.js";
-import type { PanelInput, PanelView, SeenComponents } from "./types.js";
+import type { GoneBody, InspectorBody, ListBody, PanelInput, PanelView, SeenComponents } from "./types.js";
 import { layerNotice, noticesSaid, overridesOffNotice } from "./notices.js";
-import { changesWord, footerCount, headerView, heldChip } from "./words.js";
+import { changesWord, footerCount, heldChip, pageName } from "./words.js";
 
 export type * from "./types.js";
 export { LAUNCHER_WORDS, OUTLINE_WORDS, SHEET_WORDS } from "./chrome.js";
@@ -66,6 +66,7 @@ function decide(input: PanelInput): PanelView {
   const states = stateItems(page, reads);
   const layer = layerNotice(input.layer);
   const overridesOff = page.status.overrides ? null : overridesOffNotice(page.status.reason);
+  const body = selected === null ? listBody(page, reads, keys) : inspectorBody(selected, row, page, reads, { scope, scoped }, keys);
   return {
     scope,
     seen: page.seen,
@@ -77,7 +78,7 @@ function decide(input: PanelInput): PanelView {
     },
     instanceCount: page.instanceCount,
     marks: keys.marks,
-    header: headerView(page.route, changes.length, states.length),
+    header: headerOf(body, page, input.previous ?? null),
     notices: [layer, overridesOff].filter((notice) => notice !== null),
     announcements: noticesSaid(layer, overridesOff),
     footer: {
@@ -90,6 +91,18 @@ function decide(input: PanelInput): PanelView {
       changes: { count: changes.length, word: changesWord(changes.length) },
       states: { chip: heldChip(states.length), title: states.map((state) => `${state.detail} · ${state.where}`).join("\n") },
     },
-    body: selected === null ? listBody(page, reads, keys) : inspectorBody(selected, row, page, reads, { scope, scoped }, keys),
+    body,
   };
+}
+
+/**
+ * What the header names: the page, while nothing is selected; else the selected Instance's
+ * component, in the hue the list gives it. An Instance whose component the list no longer has
+ * (it unmounted, and nothing holds it) keeps the hue it was shown in, from the last view.
+ */
+function headerOf(body: ListBody | InspectorBody | GoneBody, page: Page, previous: PanelView | null): PanelView["header"] {
+  if (body.kind === "list") return { kind: "page", name: pageName(page.route), route: page.route };
+  const component = body.kind === "inspector" ? body.component : (body.component ?? body.identity.name);
+  const shown = previous && previous.body.kind !== "list" && previous.body.id === body.id && previous.header.kind === "instance" ? previous.header.hue : null;
+  return { kind: "instance", component, hue: hueOf(page, component) ?? shown, title: component };
 }

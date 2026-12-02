@@ -1,37 +1,63 @@
 // @vitest-environment jsdom
-// PanelHeader and StatusStrip, by role, inside a real shadow root (ADR 0003): the wordmark
-// and the page, the select tools as one radio group, Hide marks as a toggle, Hide; and
-// the strip under them, its keys in `kbd`.
+// PanelHeader and StatusStrip, by role, inside a real shadow root (ADR 0003): the page's
+// capsule, or Back and the component's; the select tools as one radio group, checked and
+// armed; Hide marks as a toggle; Hide; the Tab order; and the strip under them, its keys in `kbd`.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { HEADER_PAGE, WORDS } from "../samples.js";
+import { HEADER_INSTANCE, HEADER_PAGE, WORDS } from "../samples.js";
 import { PanelHeader, type PanelHeaderProps, StatusStrip } from "./header.js";
 import CSS from "./header.css?inline";
 
 afterEach(cleanup);
 
 function draw(props: Partial<PanelHeaderProps> = {}) {
-  const calls = { onTool: vi.fn(), onMarks: vi.fn(), onHide: vi.fn() };
-  const screen = renderInSurface(<PanelHeader page={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} {...calls} {...props} />);
+  const calls = { onTool: vi.fn(), onMarks: vi.fn(), onBack: vi.fn(), onHide: vi.fn() };
+  const screen = renderInSurface(<PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} {...calls} {...props} />);
   return { screen, ...calls };
 }
 
 describe("PanelHeader", () => {
-  it("names Loupe by its wordmark, then the page, its report and route in the tooltip", () => {
+  it("names the page in its capsule, static text, its route in the tooltip, Loupe's mark hidden", () => {
     const { screen } = draw();
     expect(screen.getByRole("banner")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Loupe" })).toBeTruthy();
-    const page = screen.getByText(/Billing$/);
-    expect(page.textContent).toBe("/ Billing");
-    expect(page.getAttribute("title")).toBe(HEADER_PAGE.title);
+    const capsule = screen.shadow.querySelector<HTMLElement>('[data-header-capsule="page"]')!;
+    expect(capsule.textContent).toBe("Billing /org/acme/settings/billing");
+    expect(capsule.getAttribute("title")).toBe("/org/acme/settings/billing");
+    expect(capsule.querySelector("button, a, [tabindex]")).toBeNull();
+    expect(capsule.querySelector("[data-header-mark]")?.getAttribute("aria-hidden")).toBe("true");
+    // Loupe is named by the sheet's region, not by an image in the header.
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "All components" })).toBeNull();
   });
 
-  it("leaves the page out while an Instance's identity names it", () => {
-    const { screen } = draw({ page: null });
-    expect(screen.shadow.querySelector("[data-header-page]")).toBeNull();
+  it("leads an Instance with Back, its key in the tooltip, and its component's capsule in its hue", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onBack } = draw({ view: HEADER_INSTANCE });
+    const back = screen.getByRole("button", { name: "All components" });
+    expect(back.getAttribute("title")).toBe(WORDS.header.back.title);
+    expect(back.getAttribute("title")).toContain("(Esc)");
+    await user.click(back);
+    expect(onBack).toHaveBeenCalledOnce();
+    const capsule = screen.shadow.querySelector<HTMLElement>('[data-header-capsule="instance"]')!;
+    expect([capsule.textContent, capsule.getAttribute("title"), capsule.getAttribute("data-hue")]).toEqual(["Button", "Button", "0"]);
+    expect(capsule.querySelector("[data-swatch]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.shadow.querySelector('[data-header-capsule="page"]')).toBeNull();
+  });
+
+  it("draws an Instance with no hue, one the list never had, without its swatch", () => {
+    const { screen } = draw({ view: { kind: "instance", component: "Button", hue: null, title: "Button" } });
+    const capsule = screen.shadow.querySelector<HTMLElement>('[data-header-capsule="instance"]')!;
+    expect([capsule.hasAttribute("data-hue"), capsule.querySelector("[data-swatch]")]).toEqual([false, null]);
+  });
+
+  it("goes Back, the select tools (one stop), Hide marks, then Hide panel, in that Tab order", () => {
+    const { screen } = draw({ view: HEADER_INSTANCE });
+    // jsdom's Tab doesn't walk a shadow root: the stops in document order, as the browser tabs through them.
+    const stops = [...screen.shadow.querySelectorAll<HTMLElement>("button, [tabindex]")].filter((element) => element.tabIndex >= 0);
+    expect(stops.map((stop) => stop.textContent)).toEqual(["All components", "Select one", "Hide marks", "Hide panel"]);
   });
 
   it("draws the select tools as one radio group, the mode checked, and picks the other", async () => {
@@ -47,10 +73,14 @@ describe("PanelHeader", () => {
     expect(onTool).toHaveBeenCalledWith("many");
   });
 
-  it("marks the checked tool armed while it picks on the page", () => {
+  it("marks the checked tool, and the checked tool armed while it picks on the page", () => {
     const { screen } = draw({ mode: "many", armed: true });
-    expect(screen.getByRole("radio", { name: "Select multiple" }).hasAttribute("data-armed")).toBe(true);
-    expect(screen.getByRole("radio", { name: "Select one" }).hasAttribute("data-armed")).toBe(false);
+    const [one, many] = [screen.getByRole("radio", { name: "Select one" }), screen.getByRole("radio", { name: "Select multiple" })];
+    expect([many.hasAttribute("data-checked"), many.hasAttribute("data-armed")]).toEqual([true, true]);
+    expect([one.hasAttribute("data-checked"), one.hasAttribute("data-armed")]).toEqual([false, false]);
+    cleanup();
+    const idle = draw({ mode: "many" }).screen.getByRole("radio", { name: "Select multiple" });
+    expect([idle.hasAttribute("data-checked"), idle.hasAttribute("data-armed")]).toEqual([true, false]);
   });
 
   it("presses Hide marks while the marks are off the page, its tooltip saying what a press does", async () => {
@@ -78,7 +108,7 @@ describe("PanelHeader", () => {
     const { screen } = draw();
     expect(await axeViolations(screen.host)).toEqual([]);
     cleanup();
-    const armed = draw({ page: null, mode: "many", armed: true, marksHidden: true }).screen;
+    const armed = draw({ view: HEADER_INSTANCE, mode: "many", armed: true, marksHidden: true }).screen;
     expect(await axeViolations(armed.host)).toEqual([]);
   });
 });
@@ -98,6 +128,6 @@ describe("StatusStrip", () => {
 describe("PanelHeader's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-annotation)");
+    for (const step of ["title", "mono"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 });

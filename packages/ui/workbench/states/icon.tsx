@@ -3,8 +3,8 @@ import * as system from "../../src/index.js";
 import type { ChevronDirection, IconProps, IconSize } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
-/** The glyphs outside the rule, each until it is replaced: the wordmark and the tree's elbow. */
-const OUTSIDE = ["Wordmark", "ElbowIcon"];
+/** The glyph outside the rule, until it is replaced: the tree's elbow. */
+const OUTSIDE = ["ElbowIcon"];
 
 /** Every glyph on the rule, by its name: `ResetIcon`, `ChevronIcon`. */
 const GLYPHS: [string, ComponentType<IconProps>][] = Object.entries(system)
@@ -57,11 +57,8 @@ export function IconStates() {
           ))}
         </div>
       </Frame>
-      <Frame title="Outside the rule, until they are replaced: the wordmark and the tree's elbow">
+      <Frame title="Outside the rule, until it is replaced: the tree's elbow">
         <div className="wb-icons">
-          <Swatch name="Wordmark">
-            <system.Wordmark />
-          </Swatch>
           <Swatch name="ElbowIcon">
             <system.ElbowIcon />
           </Swatch>

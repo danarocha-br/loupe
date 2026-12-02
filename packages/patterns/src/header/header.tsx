@@ -1,16 +1,19 @@
-// PanelHeader and StatusStrip (ADR 0003, DESIGN.md "Select tools", "Hide marks"): the
-// panel's pinned header card, the wordmark and the page at its left, the tools at its right
-// (the select tools as one radio group, Hide marks, Hide), and the strip under it that says
-// what the page is doing: picking, a dialog of the app's under the panel, the marks hidden.
+// PanelHeader and StatusStrip (ADR 0003, DESIGN.md "Layout", "Select tools", "Hide marks"): the
+// panel's pinned header card. At its left, what the panel is about: the page in its capsule
+// (Loupe's mark, the page's name, its route) while nothing is selected, or Back and the selected
+// Instance's component in its hue. At its right the tools: the select tools as one radio group,
+// Hide marks, Hide. Under it, the strip says what the page is doing: picking, a dialog of the
+// app's under the panel, the marks hidden.
 //
-// Both draw `panelView()`'s words (`HeaderWords`) and build none. They write nothing: a tool,
-// Hide marks and Hide call back, and the view picks, hides and says the strip as it
-// changes. See header.md.
+// Both draw `panelView()`'s `HeaderView` and its words (`HeaderWords`) and build none. They
+// write nothing: Back, a tool, Hide marks and Hide call back, and the view selects, picks,
+// hides and says the strip as it changes. See header.md.
 
 import type { ReactNode } from "react";
-import type { HeaderWords, Scope, SelectMode, StripPart } from "../view.js";
+import type { HeaderView, HeaderWords, Scope, SelectMode, StripPart } from "../view.js";
 import {
   Button,
+  ChevronIcon,
   Chip,
   ChipGroup,
   CloseIcon,
@@ -18,10 +21,11 @@ import {
   EyeOffIcon,
   Kbd,
   lookAttributes,
+  MagnifierIcon,
   PointerBoxIcon,
   PointerIcon,
+  Swatch,
   Toggle,
-  Wordmark,
 } from "@loupe/ui";
 
 /** The select tools are chips of a radio group drawn as Button's tool, round in their round wash. */
@@ -34,8 +38,8 @@ const SELECT_TOOLS: { mode: SelectMode; scope: Scope; icon: ReactNode }[] = [
 ];
 
 export type PanelHeaderProps = {
-  /** The page after the wordmark, and its tooltip, while nothing is selected; null while an Instance's identity names it. */
-  page: { name: string; title: string } | null;
+  /** What the header names at its left: the page, or the selected Instance's component after Back. */
+  view: HeaderView;
   /** The select tool checked. */
   mode: SelectMode;
   /** Picking on the page with it: the tool is armed. */
@@ -45,19 +49,41 @@ export type PanelHeaderProps = {
   words: HeaderWords;
   onTool(mode: SelectMode): void;
   onMarks(): void;
+  /** Back to the list, from an Instance. */
+  onBack(): void;
   onHide(): void;
 };
 
-export function PanelHeader({ page, mode, armed, marksHidden, words, onTool, onMarks, onHide }: PanelHeaderProps) {
+export function PanelHeader({ view, mode, armed, marksHidden, words, onTool, onMarks, onBack, onHide }: PanelHeaderProps) {
   return (
     <header data-header="">
-      <div data-header-brand="">
-        <Wordmark />
-        {page && (
-          <span data-header-page="" title={page.title}>
-            {words.pageLead}
-            {page.name}
+      <div data-header-lead="">
+        {view.kind === "page" ? (
+          // Static text, not a control. The name and the route are one line, cut short from its end: the route first, then the name.
+          <span data-header-capsule="page" title={view.route}>
+            <span data-header-mark="" aria-hidden="true">
+              <MagnifierIcon size={14} />
+            </span>
+            <span data-header-words="">
+              <span data-header-name="">{view.name}</span>
+              {/* Read between the two; the route's margin draws the space. */}
+              <span className="sr-only"> </span>
+              <span data-header-route="">{view.route}</span>
+            </span>
           </span>
+        ) : (
+          <>
+            <Button look="secondary" size="lg" iconOnly data-header-back="" onClick={onBack} title={words.back.title}>
+              <ChevronIcon size={14} direction="left" />
+              <span className="sr-only">{words.back.label}</span>
+            </Button>
+            <span data-header-capsule="instance" data-hue={view.hue ?? undefined} title={view.title}>
+              {view.hue !== null && <Swatch />}
+              <span data-header-words="">
+                <span data-header-name="">{view.component}</span>
+              </span>
+            </span>
+          </>
         )}
       </div>
       <div data-header-tools="">
