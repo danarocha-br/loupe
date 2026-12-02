@@ -101,7 +101,6 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
           fontWeight: style.weight,
           // A step whose line is its size is written unitless.
           lineHeight: style.lineHeight === style.size ? 1 : `${style.lineHeight}px`,
-          ...(style.tracking !== undefined ? { letterSpacing: style.tracking } : {}),
           ...(style.tabular ? { fontFeature: '"tnum"' } : {}),
         },
       ]),

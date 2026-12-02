@@ -383,16 +383,12 @@ export interface TypeStyle {
   size: number;
   /** Line height in px; written as its ratio to the size, so it scales with it. */
   lineHeight: number;
-  /** Letter spacing, in em: a retiring step's alone, since the scale sets none. */
-  tracking?: string;
   /** Tabular figures: a counted or keyed number. */
   tabular?: boolean;
-  /** Set in capitals: a retiring step's alone, since the scale sets none. */
-  uppercase?: boolean;
 }
 
 /**
- * The type scale, per DESIGN.md "Typography": twelve steps, then the five in `RETIRING_STEPS`
+ * The type scale, per DESIGN.md "Typography": twelve steps, then the three in `RETIRING_STEPS`
  * that wait for their last consumer. One line height per size, 400 to read, 500 for names and
  * controls, 600 for the headline alone; no tracking, no capitals, and nothing under 11px.
  */
@@ -425,8 +421,6 @@ export const TYPE = {
   figure: { family: "sans", weight: 600, size: 20, lineHeight: 24, tabular: true },
   /** Retiring: the number inside a delta, 9px. */
   delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
-  /** Retiring: the "app" tag on a chip, a chip's count. */
-  annotation: { family: "mono", weight: 400, size: 10, lineHeight: 14, tracking: "0.04em", uppercase: true },
   /** Retiring: the held chip in the footer, 10px mono at 500. */
   chip: { family: "mono", weight: 500, size: 10, lineHeight: 14 },
 } as const satisfies Record<string, TypeStyle>;
@@ -434,14 +428,13 @@ export const TYPE = {
 /**
  * The type steps leaving while the panel's redesign lands, each mapped to the step its
  * consumers move onto (`null` for one only dropped). Each still has a consumer, which moves
- * with its own part; the rules on the scale (no tracking, no capitals, the 11px floor) exempt
+ * with its own part; the rules on the scale (the 11px floor, one line height a size) exempt
  * these alone (`typography.test.ts`), and DESIGN.md's "Retiring steps" list is this list
  * (`design-md.test.ts`). A step leaves `TYPE` and this list in the same change.
  */
 export const RETIRING_STEPS = {
   figure: "title",
   delta: "label",
-  annotation: null,
   chip: ["label", "monoSmall"],
 } as const satisfies Partial<Record<TypeRole, TypeRole | readonly [TypeRole, TypeRole, ...TypeRole[]] | null>>;
 
@@ -596,22 +589,16 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.to
 
 /**
  * Each type step as a `font` shorthand, `--font-<role>`, for the primitives' real CSS
- * files (ADR 0003), which can't call `font()`. Case and figures stay with the rule; a
- * tracked step's tracking is `--tracking-<role>`, so the value lives in the token alone.
+ * files (ADR 0003), which can't call `font()`. Figures stay with the rule.
  */
-export const TYPE_PROPERTIES: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(TYPE).map(([role, style]) => [`font-${kebab(role)}`, font(style)])),
-  ...Object.fromEntries(
-    Object.entries(TYPE as Record<string, TypeStyle>)
-      .filter(([, style]) => style.tracking !== undefined)
-      .map(([role, style]) => [`tracking-${kebab(role)}`, style.tracking as string]),
-  ),
-};
+export const TYPE_PROPERTIES: Record<string, string> = Object.fromEntries(
+  Object.entries(TYPE).map(([role, style]) => [`font-${kebab(role)}`, font(style)]),
+);
 
 /**
  * The host's custom properties for one theme: its colours and shadows. The light block
  * also carries what doesn't change with the theme (`--space-*`, `--radius-*`,
- * `--height-*`, `--opacity-*`, `--duration-*`, `--ease-*`, `--font-*`, `--tracking-*`): the dark block only overrides
+ * `--height-*`, `--opacity-*`, `--duration-*`, `--ease-*`, `--font-*`): the dark block only overrides
  * the themed ones. A consumer's own properties follow the light block's (surface/ground.ts).
  */
 export function hostDeclarations(theme: Theme): string {

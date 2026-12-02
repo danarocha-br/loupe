@@ -285,12 +285,6 @@ typography:
     fontWeight: 700
     lineHeight: 1
     fontFeature: "\"tnum\""
-  annotation:
-    fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
-    fontSize: "10px"
-    fontWeight: 400
-    lineHeight: "14px"
-    letterSpacing: "0.04em"
   chip:
     fontFamily: "\"__loupe-Geist Mono\", ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"
     fontSize: "10px"
@@ -736,10 +730,9 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Retiring steps
-Four steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Delta** (700, 9px/1, tabular), the number inside a delta; **Annotation** (400, 10px/14px mono, 0.04em, capitals), the "app" tag on a chip and a chip's count; **Chip** (500, 10px/14px mono), the footer's held chip.
+Three steps still draw a part that leaves or moves onto the scale in its own change. Each is exempt from the scale's rules until then, and leaves `TYPE` and this list (`RETIRING_STEPS`) together: **Figure** (600, 20px/24px, tabular), the footer's count; **Delta** (700, 9px/1, tabular), the number inside a delta; **Chip** (500, 10px/14px mono), the footer's held chip.
 - `figure` → `title`
 - `delta` → `label`
-- `annotation`: dropped
 - `chip` → `label` `mono-small`
 
 ### Named Rules
