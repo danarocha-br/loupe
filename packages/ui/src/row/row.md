@@ -25,7 +25,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
     - `ruled`: a 1px `rule` hairline above, 8px above and below, nothing at the sides; what is under the line 8px apart. For a padded card: a notice's modules, Feature flags.
     - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, at least 96px or 38%) and the value (12px, ink), then anything else. The code name is left to the tooltip.
     - `item`: a 1px `rule` hairline above, padded 8px above and below and 14px at the sides; what is under the line 2px apart. For a `list` Card, whose rows run edge to edge. A caller with its own rhythm sets `--row-gap` and the padding above and below.
-  - `glyph`: a 20px icon in a 20px column of its own, 8px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology.
+  - `glyph`: a 20px icon, or a small mark such as a Swatch, in a 20px column of its own, 8px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology.
   - `as`: `div`, or `li` in a list.
   - `role`: the view's, when the row is more than a line (an Instance's note is a `note`).
   - `className` and any `data-*` attribute (`data-prop`, `data-flag`, a test's `data-testid`).
