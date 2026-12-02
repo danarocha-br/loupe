@@ -379,10 +379,6 @@ export function whereText(component: string, site: { path: string; line: number 
   return site ? `${component} · ${site.path.split("/").at(-1)}:${site.line}` : component;
 }
 
-function statesShown(count: number): string {
-  return plural(count, "state shown", "states shown");
-}
-
 /**
  * The footer's count in the parts it draws: the numbered changes ("2 changes", "No changes"),
  * then the State props held open beside them ("1 held open"), or null.
