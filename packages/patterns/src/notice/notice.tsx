@@ -10,7 +10,7 @@
 
 import type { ReactNode } from "react";
 import type { CommandWords, InstanceNoteGlyph, InstanceNoteView, NoticeView } from "../view.js";
-import { Card, CardHead, CardOffIcon, Row, RowLine, RowValue, ServerIcon, WarningIcon } from "@loupe/ui";
+import { Card, CardHead, CardOffIcon, Row, RowLine, RowMeta, ServerIcon, WarningIcon } from "@loupe/ui";
 import { CommandLine } from "../command/command.js";
 import { DotTitle, Meta } from "../marks/marks.js";
 
@@ -42,7 +42,7 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
                   row.text
                 ) : (
                   <>
-                    <span>{row.text}</span> <RowValue title={row.valueTitle ?? undefined}>{row.value}</RowValue>
+                    <span>{row.text}</span> <RowMeta title={row.valueTitle ?? undefined}>{row.value}</RowMeta>
                   </>
                 )}
               </RowLine>

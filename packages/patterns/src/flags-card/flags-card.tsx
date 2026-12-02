@@ -127,7 +127,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
     >
       <RowLine>
         <Dot tone={row.previewing ? "lilac" : "hollow"} small />
-        <RowName mono>{row.key}</RowName>
+        <RowName>{row.key}</RowName>
         {row.clear && (
           <RowAction>
             <Button disabled={busy} onClick={(event) => onClear(event.currentTarget)}>

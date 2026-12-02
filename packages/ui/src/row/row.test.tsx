@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Row, by role, inside a real shadow root (ADR 0003): a line read in order, name then
-// value then action, its glyph hidden in a column of its own, a list item in a list,
+// value, meta, then action, its glyph hidden in a column of its own, a list item in a list,
 // and the line's controls reached by their own roles.
 
 import { within } from "@testing-library/dom";
@@ -12,7 +12,7 @@ import { Button } from "../button/button.js";
 import { Card } from "../card/card.js";
 import { Switch } from "../switch/switch.js";
 import { Tag } from "../tag/tag.js";
-import { Row, RowAction, RowLine, type RowLook, RowName, RowValue } from "./row.js";
+import { Row, RowAction, RowLine, type RowLook, RowMeta, RowName, RowValue } from "./row.js";
 import CSS from "./row.css?inline";
 
 afterEach(cleanup);
@@ -20,21 +20,20 @@ afterEach(cleanup);
 const LOOKS: RowLook[] = ["inset", "ruled", "pair", "item"];
 
 const Glyph = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20">
-    <circle cx="10" cy="10" r="6" />
+  <svg width="18" height="18" viewBox="0 0 18 18">
+    <circle cx="9" cy="9" r="6" />
   </svg>
 );
 
 describe("Row", () => {
-  it("reads its line in order, name, what qualifies it, value, action, with its glyph hidden", () => {
+  it("reads its line in order, name, what qualifies it, value, meta, action, with its glyph hidden", () => {
     const screen = renderInSurface(
       <Row glyph={<Glyph />} data-testid="row">
         <RowLine>
-          <RowName code="variant" title="Variant (variant)">
-            Variant
-          </RowName>
+          <RowName title="Variant">variant</RowName>
           <Tag>State prop</Tag>
           <RowValue>"ghost"</RowValue>
+          <RowMeta title="Set in code">Same on all 4</RowMeta>
           <RowAction>
             <Button>Reset</Button>
           </RowAction>
@@ -47,8 +46,9 @@ describe("Row", () => {
     // The glyph is the row's first child, hidden: a screen reader reads the words alone.
     const glyph = row.firstElementChild as HTMLElement;
     expect([glyph.hasAttribute("data-row-glyph"), glyph.getAttribute("aria-hidden")]).toEqual([true, "true"]);
-    expect(row.textContent).toBe('Variant variantState prop"ghost"ResetUnder the line');
-    expect(screen.getByTitle("Variant (variant)").textContent).toBe("Variant variant");
+    expect(row.textContent).toBe('variantState prop"ghost"Same on all 4ResetUnder the line');
+    expect(screen.getByTitle("Variant").textContent).toBe("variant");
+    expect(screen.getByTitle("Set in code").hasAttribute("data-row-meta")).toBe(true);
     expect(screen.getByRole("button", { name: "Reset" }).closest("[data-row-action]")).not.toBeNull();
   });
 
@@ -58,7 +58,7 @@ describe("Row", () => {
         <Row as="li" look="ruled">
           <RowLine>
             <span>Button, Card</span>
-            <RowValue title="components/button.tsx">components/button.tsx</RowValue>
+            <RowMeta title="components/button.tsx">components/button.tsx</RowMeta>
           </RowLine>
         </Row>
       </ul>,
@@ -119,13 +119,13 @@ describe("Row", () => {
     ]);
   });
 
-  it("draws its look through an attribute, sets a name in mono, and passes class and data-* through", () => {
+  it("draws its look through an attribute and passes class and data-* through", () => {
     const screen = renderInSurface(
       <>
         {LOOKS.map((look) => (
           <Row key={look} look={look} className={`${look}-row`} data-testid={look}>
             <RowLine>
-              <RowName mono={look === "ruled"}>{look}</RowName>
+              <RowName>{look}</RowName>
               <RowValue>value</RowValue>
             </RowLine>
           </Row>
@@ -136,8 +136,6 @@ describe("Row", () => {
       const row = screen.getByTestId(look);
       expect([row.getAttribute("data-row"), row.className]).toEqual([look, `${look}-row`]);
     }
-    expect(screen.getByTestId("ruled").querySelector("[data-row-name]")?.hasAttribute("data-mono")).toBe(true);
-    expect(screen.getByTestId("pair").querySelector("[data-row-name]")?.hasAttribute("data-mono")).toBe(false);
   });
 
   it("passes axe in every look, with and without a glyph", async () => {
@@ -146,8 +144,9 @@ describe("Row", () => {
         {LOOKS.map((look) => (
           <Row key={look} as="li" look={look} glyph={look === "inset" ? <Glyph /> : undefined}>
             <RowLine>
-              <RowName code="size">Size</RowName>
+              <RowName>size</RowName>
               <RowValue>"md"</RowValue>
+              <RowMeta>Same on all 4</RowMeta>
               <RowAction>
                 <Switch label={`${look} on`} checked onCheckedChange={() => {}} />
               </RowAction>
@@ -173,7 +172,7 @@ describe("Row's CSS", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|role=/);
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius|letter-spacing: *-|(padding|gap)[a-z-]*: *[^;]*\b\d+px/i);
-    for (const step of ["title", "mono", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
+    for (const step of ["code-name", "mono", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
     expect(body).not.toContain("letter-spacing");
     for (const look of LOOKS.filter((look) => look !== "inset")) expect(body).toContain(`[data-row="${look}"]`);
   });
@@ -182,10 +181,16 @@ describe("Row's CSS", () => {
     expect(body).toMatch(/\[data-row="item"\] \{ --row-gap: var\(--space-2xs\); padding: var\(--space-md\) var\(--space-2xl\); \}/);
   });
 
-  it("keeps the glyph column a fixed 20px, so the names line up across rows", () => {
-    expect(body).toMatch(/\[data-row\]\[data-glyphed\] \{[^}]*grid-template-columns: 20px minmax\(0, 1fr\)/);
+  it("keeps the glyph column a fixed 18px with a large gap, so the names line up across rows", () => {
+    expect(body).toMatch(/\[data-row\]\[data-glyphed\] \{[^}]*grid-template-columns: 18px minmax\(0, 1fr\); column-gap: var\(--space-lg\)/);
     expect(body).toMatch(/\[data-row-glyph\] \{[^}]*height: var\(--row-line\)/);
     expect(body).toMatch(/\[data-row-line\] \{[^}]*min-height: var\(--row-line\)/);
+  });
+
+  it("sets a name in code-name mono that breaks anywhere, a value in ink mono and a meta faint and small", () => {
+    expect(body).toMatch(/\[data-row-name\] \{[^}]*font: var\(--font-code-name\); overflow-wrap: anywhere/);
+    expect(body).toMatch(/\[data-row-value\] \{[^}]*font: var\(--font-mono\); color: var\(--ink\)/);
+    expect(body).toMatch(/\[data-row-meta\] \{[^}]*font: var\(--font-mono-small\); color: var\(--faint\)/);
   });
 
   it("sizes the value from its own width, so one that doesn't fit beside the name takes a line of its own", () => {

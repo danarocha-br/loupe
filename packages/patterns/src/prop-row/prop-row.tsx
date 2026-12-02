@@ -28,6 +28,7 @@ import {
   Row,
   RowAction,
   RowLine,
+  RowMeta,
   type RowLook,
   RowName,
   RowValue,
@@ -40,7 +41,7 @@ import {
   TypeIcon,
   useAnnounceChange,
 } from "@loupe/ui";
-import { Breakable, ChangeKey, HeldKey, Meta } from "../marks/marks.js";
+import { Breakable, ChangeKey, HeldKey } from "../marks/marks.js";
 
 /** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
 const GLYPHS: Record<PropGlyph, ReactNode> = {
@@ -167,9 +168,9 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
               <ValueView value={item.value} words={words} />
             </RowValue>
           )}
-          {item.counts !== null && (!toggle || mixed) && <RowValue data-testid="counts">{item.counts}</RowValue>}
+          {item.counts !== null && (!toggle || mixed) && <RowMeta data-testid="counts">{item.counts}</RowMeta>}
           {item.empty && item.counts !== null && <EmptyTag words={words} />}
-          {item.reason && <Meta mono>{item.reason}</Meta>}
+          {item.reason && <RowMeta>{item.reason}</RowMeta>}
           {/* The switch shows true or false itself; no word repeats it. */}
           {((reset && !reset.inNotice) || toggle) && (
             <RowAction>

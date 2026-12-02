@@ -18,7 +18,7 @@ The view keys it by the Instance, so another selection starts folded or open afr
 | Attribute | Draws |
 | --- | --- |
 | `data-inspect-fold` | The fold, clipped to the card. |
-| Its trigger | A row 44px at least, padded 12px by 14px: the eye in the 20px glyph column, the title, Marks' `Meta`, the chevron (muted); the hover wash under the pointer; its focus ring 2px inside. |
+| Its trigger | A row 44px at least, padded 12px by 14px: the eye in the 18px glyph column, the title, Marks' `Meta`, the chevron (muted); the hover wash under the pointer; its focus ring 2px inside. |
 | `data-inspect-fold-title`, `data-inspect-fold-names` | The title in `--font-title`, on one line, ellipsed; the names after it in 12px, muted. |
 | `data-inspect-fold-why` | The shared reason in Marks' `Meta` `mono`, then what it means, 12px muted, 42px in. |
 | `data-inspect-fold-rows` | The rows, 42px in. `data-inspect-fold-empty`: "None", muted. |
