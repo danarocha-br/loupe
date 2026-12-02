@@ -439,8 +439,13 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
       async () => {
         await page.keyboard.up("Alt");
         await press(page, "Undo");
-        // Copy Proposal stays disabled until the footer has counted Undo's change, which it does on a timer.
-        await until(page, () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-copy]:not([disabled])") != null, "Copy Proposal enabled");
+        // Copy Proposal stays off until the footer has counted Undo's change, which it does on a
+        // timer: `disabled` before the footer took one row, `aria-disabled` since.
+        await until(
+          page,
+          () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-copy]:not([disabled]):not([aria-disabled])") != null,
+          "Copy Proposal enabled",
+        );
         // The count Undo put back ("1 change") is said with it, and the announcer writes it
         // 100ms later. A copy said within those 100ms joins it ("1 change. Copied …"), and
         // whether it is hangs on how fast the clipboard answers. So the count is heard first,
@@ -449,7 +454,8 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
           page,
           () => {
             const root = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
-            const count = root?.querySelector("[data-footer-count] .sr-only")?.textContent?.trim();
+            // Said from hidden text before the footer took one row; its visible words since.
+            const count = (root?.querySelector("[data-footer-count] .sr-only") ?? root?.querySelector("[data-footer-count]"))?.textContent?.trim();
             return Boolean(count) && root?.querySelector('[data-announcer] [role="status"]')?.textContent === count;
           },
           "the count said",
@@ -574,7 +580,11 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
         // A change, as 08-changed makes it, so the ⌃ takes a press once the footer has counted it.
         await inspectFirst(page);
         await click(page.locator('[data-loupe-toolbar] [data-prop] [role="radio"][aria-checked="false"]').first());
-        await until(page, () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-copy-details]:not([disabled])") != null, "the ⌃ enabled");
+        await until(
+          page,
+          () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-copy-details]:not([disabled]):not([aria-disabled])") != null,
+          "the ⌃ enabled",
+        );
         // Focus in the Toolbar, by its keys if the Inspector didn't keep it there, then Tab to the ⌃.
         const inside = () => page.evaluate(() => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.activeElement != null);
         if (!(await inside())) await page.keyboard.press("Alt+Shift+KeyL");
