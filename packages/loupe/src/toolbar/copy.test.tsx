@@ -457,7 +457,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(shadow().activeElement).toBe(copy());
   });
 
-  it("closes the card on an Esc from the app's page, leaving focus in the page", async () => {
+  it("closes the card on an Esc from the app's page, leaving focus in the page; its × always hands focus to Copy", async () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => Promise.reject(new Error("Write permission denied.")) } });
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -470,6 +470,14 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(card()).toBeNull();
     expect(document.activeElement).toBe(pageButton);
     expect(shadow().activeElement).toBeNull();
+
+    // Its ×, pressed with focus elsewhere (WebKit doesn't focus a pressed button): focus goes to Copy.
+    act(() => copy().click());
+    await until(() => card() !== null);
+    act(() => pageButton.focus());
+    act(() => (shadow().querySelector('[data-not-copied] button[aria-label="Close"]') as HTMLButtonElement).click());
+    expect(card()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
   });
 
   it("names the secure origin when the page has no clipboard at all, moving focus from the details to the card", async () => {

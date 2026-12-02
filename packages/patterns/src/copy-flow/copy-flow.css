@@ -77,9 +77,10 @@
 [data-copy-submit] { width: 100%; }
 
 /*
- * A refused copy: a card at the top of the middle, its × (a 28px tool) at its top right, its head clear of it. A badge in the
- * error's colours level with its heading, why and the "Not copied" tag under it; then "Copy
- * it by hand" over the Proposal's text, and Try again with Select all at 112px beside it.
+ * A refused copy: a card at the top of the middle, its × (a 28px tool) at its top right, its
+ * head clear of it. A badge in the error's colours level with its heading, why and the "Not
+ * copied" tag under it; then "Copy it by hand" over the Proposal's text, and Try again with
+ * Select all at 112px beside it.
  */
 [data-not-copied] { position: relative; }
 [data-not-copied-head] { display: flex; gap: var(--space-lg); padding-right: var(--height-md); }

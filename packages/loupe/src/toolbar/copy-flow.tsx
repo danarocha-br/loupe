@@ -75,13 +75,14 @@ export function useCopyFlow() {
   }, [toast]);
 
   /**
-   * Takes the card away. Focus in the Toolbar goes back to Copy; focus in the app's page,
-   * where an Esc may have been meant for the app, stays there.
+   * Takes the card away, and focus back to Copy: always from its ×, which WebKit doesn't focus
+   * as it is pressed; from Esc, only when focus was in the Toolbar, since an Esc pressed in the
+   * app's page may have been meant for the app, and focus stays there.
    */
-  const closeCard = () => {
+  const closeCard = (from: "close" | "escape") => {
     const button = main.current;
     setFailure(null);
-    if (button && activeIn(button) !== null) button.focus();
+    if (button && (from === "close" || activeIn(button) !== null)) button.focus();
   };
   /** The chevron: opens the details, or closes them and keeps focus on it. */
   const toggleDetails = () => {
@@ -95,7 +96,7 @@ export function useCopyFlow() {
   // The popover takes Escape itself (ui/popover) and hands focus back; the card's Esc is this
   // one's. Claimed while either stands (escape.ts), so the selection beneath keeps the key.
   useEscape("popover", details || failure !== null, () => {
-    if (!details) closeCard();
+    if (!details) closeCard("escape");
   });
 
   const run = (from: From, copyDetails: CopyDetails) => {
@@ -200,7 +201,7 @@ export function CopyRefused({ flow }: { flow: CopyFlowState }) {
       busy={busy}
       words={COPY_WORDS}
       onRetry={() => run(failure.from, formDetails())}
-      onClose={closeCard}
+      onClose={() => closeCard("close")}
     />
   );
 }
@@ -258,7 +259,7 @@ function Details({ titleField, busy, onCopy }: { titleField: RefObject<HTMLInput
           // effect above). Already there (Enter in the field), nothing moves, so the error
           // is said: once either way (field.md).
           const field = titleField.current;
-          if (field && (field.getRootNode() as ShadowRoot | Document).activeElement === field) announce(COPY_WORDS.titleMissing, { politeness: "assertive" });
+          if (field && activeIn(field) === field) announce(COPY_WORDS.titleMissing, { politeness: "assertive" });
           else setTitleFocusRequests((asked) => asked + 1);
           return;
         }
