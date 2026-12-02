@@ -59,7 +59,7 @@ describe("CopySplit", () => {
     act(() => main.click());
     expect(screen.shadow.activeElement).toBe(main);
     expect(onCopy).toHaveBeenCalledTimes(1);
-    // Focus already here, as the keyboard leaves it, is left alone: its ring with it.
+    // Focus already here (as the keyboard leaves it before Enter) is left alone, its ring with it.
     const focus = vi.spyOn(main, "focus");
     act(() => main.click());
     expect(focus).not.toHaveBeenCalled();

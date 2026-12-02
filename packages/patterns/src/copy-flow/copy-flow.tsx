@@ -73,7 +73,7 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
       aria-busy={busy || undefined}
       onMouseDown={(event) => {
         const split = event.currentTarget;
-        if (split.contains(focusedIn(split))) event.preventDefault();
+        if (split.contains(activeIn(split))) event.preventDefault();
       }}
     >
       <button
@@ -87,7 +87,7 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
         onClick={(event) => {
           // A press brings focus here without a ring; focus already here (the keyboard's) is left as it is, ring and all.
           const main = event.currentTarget;
-          if (focusedIn(main) !== main) main.focus({ focusVisible: false });
+          if (activeIn(main) !== main) main.focus({ focusVisible: false });
           if (!off) onCopy();
         }}
       >
@@ -113,7 +113,7 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
 }
 
 /** What has focus in the document or shadow root a node is drawn in. */
-const focusedIn = (node: Node) => (node.getRootNode() as Document | ShadowRoot).activeElement;
+const activeIn = (node: Node) => (node.getRootNode() as Document | ShadowRoot).activeElement;
 
 export type DetailsFormProps = {
   title: string;
