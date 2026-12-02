@@ -68,8 +68,6 @@ const LIGHT_COLOR = {
   accent: "#FE4437",
   link: "#014886",
   "link-edge": "rgba(1, 72, 134, 0.16)",
-  "revision-line": "#8276CF",
-  "revision-text": "#4F43B8",
   "ok-bg": "rgba(0, 180, 81, 0.2)",
   "ok-fg": "#01563F",
   primary: pine[24],
@@ -166,8 +164,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     accent: "#FF6A5C",
     link: "#8DC2F5",
     "link-edge": "rgba(141, 194, 245, 0.24)",
-    "revision-line": "#A99FF2",
-    "revision-text": "#BDB5FF",
     "ok-bg": "#143A25",
     "ok-fg": "#93E2AC",
     primary: grey[96],
@@ -266,8 +262,6 @@ export const RETIRING = {
   "toast-muted": "on-inverse-muted",
   "copied-badge": "ok",
   "shown-edge": null,
-  "revision-line": null,
-  "revision-text": null,
   "tools-wash": null,
   "toast-edge": null,
   "band-hover": null,
@@ -356,14 +350,12 @@ export interface TypeStyle {
   size: number;
   /** Line height in px; written as its ratio to the size, so it scales with it. */
   lineHeight: number;
-  /** Tabular figures: a counted or keyed number. */
-  tabular?: boolean;
 }
 
 /**
- * The type scale, per DESIGN.md "Typography": twelve steps, then the ones in `RETIRING_STEPS`
- * that wait for their last consumer. One line height per size, 400 to read, 500 for names and
- * controls, 600 for the headline alone; no tracking, no capitals, and nothing under 11px.
+ * The type scale, per DESIGN.md "Typography": twelve steps. One line height per size, 400 to
+ * read, 500 for names and controls, 600 for the headline alone; no tracking, no capitals, and
+ * nothing under 11px.
  */
 export const TYPE = {
   /** The selected Instance's visible name, in full. Balanced. */
@@ -390,21 +382,7 @@ export const TYPE = {
   mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
   /** file:line, keys, a prop's reason, "picked", the Proposal's text. */
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
-  /** Retiring: the number inside a delta, 9px. */
-  delta: { family: "sans", weight: 700, size: 9, lineHeight: 9, tabular: true },
 } as const satisfies Record<string, TypeStyle>;
-
-/**
- * The type steps leaving while the panel's redesign lands, each mapped to the step its
- * consumers move onto (`null` for one only dropped). Each still has a consumer, which moves
- * with its own part; the rules on the scale (the 11px floor, one line height a size, its
- * three weights) exempt these alone (`typography.test.ts`), and DESIGN.md's "Retiring
- * steps" list is this list (`design-md.test.ts`). A step leaves `TYPE` and this list in the
- * same change.
- */
-export const RETIRING_STEPS = {
-  delta: "label",
-} as const satisfies Partial<Record<TypeRole, TypeRole | readonly [TypeRole, TypeRole, ...TypeRole[]] | null>>;
 
 export type TypeRole = keyof typeof TYPE;
 

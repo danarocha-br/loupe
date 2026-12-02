@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // PropRow, by role, inside a real shadow root (ADR 0003): a prop's row as `panelView()`
-// decided it. Its delta, name and tags on the line; the change line; chips, a switch or a
+// decided it. Its change's number, name and tags on the line; the change line; chips, a switch or a
 // one-line field, each writing through its callbacks; Reset, which keeps focus in the row;
 // the holding notice; and who keeps their own value.
 
@@ -70,16 +70,25 @@ describe("PropRow", () => {
     expect(new Set(drawn.map(([, glyph]) => glyph)).size).toBe(items.length);
   });
 
-  it("reads its line in order: the change's delta, the name, then Reset; its glyph hidden", () => {
+  it("reads its line in order: the change's number, the name, then Reset; its glyph hidden", () => {
     const { screen } = draw(VARIANT);
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=variant]") as HTMLElement;
     expect([row.getAttribute("data-row"), row.hasAttribute("data-overridden")]).toEqual(["inset", true]);
     expect(row.querySelector("[data-row-glyph]")?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("img", { name: "Change 2" })).toBeTruthy();
+    const badge = screen.getByRole("img", { name: "Change 2" });
+    expect([badge.hasAttribute("data-badge"), row.querySelector("[data-row-line]")?.firstElementChild === badge]).toEqual([true, true]);
     // It shows "Reset", and is named by the prop it resets, so the rows' Resets tell apart.
     const reset = screen.getByRole("button", { name: "Reset variant" });
     expect(reset.textContent).toBe("Reset");
     expect(screen.getByTestId("change").textContent).toBe('"ghost" → "outline"');
+  });
+
+  it("marks a held State prop with nothing before its name: its tag and its notice say it", () => {
+    const { screen } = draw(OPEN);
+    expect(screen.queryByRole("img")).toBeNull();
+    const line = screen.shadow.querySelector("[data-row-line]")!;
+    expect(line.firstElementChild?.hasAttribute("data-row-name")).toBe(true);
+    expect([screen.getByText("State prop"), screen.getByTestId("held")].every((said) => said.isConnected)).toBe(true);
   });
 
   it("names where a value comes from only when it comes from a wider scope", () => {

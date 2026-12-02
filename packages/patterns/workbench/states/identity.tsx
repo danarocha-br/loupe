@@ -4,7 +4,7 @@ import { Identity } from "../../src/index.js";
 import { GONE, IDENTITY, NOT_GENERATED, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** Identity: the Inspector's head, from its where line, with what it is inside, its keys and tags; bare; not generated yet; and gone. */
+/** Identity: the Inspector's head, from its where line, with what it is inside, its change numbers and tags; a long headline at 288; bare; not generated yet; and gone. */
 export function IdentityStates() {
   const { say, Said } = useSaid();
   const bare = { ...IDENTITY, keys: [], tags: [], chips: [], crumbs: [] };
@@ -13,6 +13,11 @@ export function IdentityStates() {
       <Frame title="Identity: where it is written, its change numbers, its tags and chips, what it is inside">
         <Card look="divided">
           <Identity identity={IDENTITY} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
+        </Card>
+      </Frame>
+      <Frame title="Identity at 288: a long headline, its change numbers wrapping with it" width={288}>
+        <Card look="divided">
+          <Identity identity={{ ...bare, name: "Remove Caio from the workspace and revoke the invitation", keys: [1, 2, 3, 12] }} words={WORDS.inspector} />
         </Card>
       </Frame>
       <Frame title="Identity: nothing reaches it">

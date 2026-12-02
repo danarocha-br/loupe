@@ -5,7 +5,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
 ```tsx
 <Row glyph={<ResizeIcon size={18} />} data-prop="size">
   <RowLine>
-    <Delta n={2} />
+    <Badge n={2} label="Change 2" />
     <RowName>size</RowName>
     <Tag>State prop</Tag>
     <RowValue>"md"</RowValue>
@@ -30,7 +30,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
   - `as`: `div`, or `li` in a list.
   - `role`: the view's, when the row is more than a line (an Instance's note is a `note`).
   - `className` and any `data-*` attribute (`data-prop`, `data-flag`, a test's `data-testid`).
-- `RowLine`: the line. A flex row that wraps, its parts 6px apart, at least 20px tall. A delta placed in it overhangs by its triangle so the name keeps its place.
+- `RowLine`: the line. A flex row that wraps, its parts 6px apart, at least 20px tall.
 - `RowName`: the name as written in code (a prop, a flag, a call site), in Code Name (13px/18px mono at 500). It has no gap to break at when it is camelCase, so it breaks anywhere (`overflow-wrap: anywhere`) rather than past the line; a caller may put a `<wbr>` where a word ends. `title` for more on hover: a prop's label goes there.
 - `RowValue`: the value, 12px mono in ink, taking the line's free space and set at its right; figures tabular. `title` for more on hover.
 - `RowMeta`: what the row says about its value ("Same on all 4", "Set in code", a file path), 11px mono `faint`, at the line's right. When the line is full, as a prop's is at a 20px default text size, it wraps under the name, and breaks anywhere if it must. `title` for more on hover.

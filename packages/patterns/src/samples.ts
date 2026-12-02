@@ -79,7 +79,6 @@ export const WORDS: {
 } = {
   inspector: {
     change,
-    heldTitle: "Held by your Override: shown as a state in the Proposal",
     empty: "empty",
     state: "State prop",
     current: "App value:",

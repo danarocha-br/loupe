@@ -1,8 +1,9 @@
 // Identity (ADR 0003, DESIGN.md "Identity"): the top of the Inspector card, which says
-// what is selected. Where it is written, with its verdict and deltas at its right; its
-// visible name as the headline; then only the exceptions: tags, the scopes
-// acting on it, the not-generated warning and the actions that can act on it; and at its
-// foot, the adapted Instances it is inside. The same block heads "Not on the page now".
+// what is selected. Where it is written, with its verdict at its right; its visible name
+// as the headline, its change numbers at the end of its line; then only the exceptions:
+// tags, the scopes acting on it, the not-generated warning and the actions that can act on
+// it; and at its foot, the adapted Instances it is inside. The same block heads "Not on the
+// page now".
 //
 // It draws `panelView()`'s `IdentityView`, in its words, and builds none. Back and the
 // component are the header's (header/). The actions are the view's (they write, and offer to
@@ -33,7 +34,7 @@ export function Identity({ identity, words, nameLang, heading, actions, children
   const { status, keys, name, nameTitle, where, whereTitle, id, note, tags, chips, held, notGenerated, crumbs } = identity;
   return (
     <div data-identity="" data-inside={crumbs.length > 0 ? "" : undefined}>
-      {(where || status || keys.length > 0) && (
+      {(where || status) && (
         <div data-identity-title="">
           {where && (
             <div data-identity-where="" data-testid="instance-id" data-id={id ?? undefined} title={whereTitle}>
@@ -51,15 +52,17 @@ export function Identity({ identity, words, nameLang, heading, actions, children
               )}
             </div>
           )}
-          <div data-identity-status="">
-            {status && <StatusChip status={status} check />}
-            <Keys keys={keys} words={words} />
-          </div>
+          <div data-identity-status="">{status && <StatusChip status={status} check />}</div>
         </div>
       )}
-      <h2 data-identity-name="" data-view-heading="" tabIndex={-1} ref={heading} title={nameTitle} dir="auto" lang={identity.ownName ? nameLang : undefined}>
-        {name}
-      </h2>
+      {/* The change numbers end the headline's line and wrap with it. Beside the heading, not in it, whose name is the Instance's alone. */}
+      <div data-identity-headline="" dir="auto">
+        <h2 data-identity-name="" data-view-heading="" tabIndex={-1} ref={heading} title={nameTitle} lang={identity.ownName ? nameLang : undefined}>
+          {name}
+        </h2>
+        {keys.length > 0 && " "}
+        <Keys keys={keys} words={words} />
+      </div>
       {note && <p data-identity-note="">{note}</p>}
       {(tags.length > 0 || chips.length > 0) && (
         <div data-identity-tags="" data-testid="chips">

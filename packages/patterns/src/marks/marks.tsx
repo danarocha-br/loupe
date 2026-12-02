@@ -1,15 +1,14 @@
 // Marks (ADR 0003, DESIGN.md "Layers"): the small marks the Inspector's patterns and the
-// list share. A change's delta and an Instance's row of them, a held State prop's empty
-// delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only
-// between its words, a held record's values, a card title that leads with a dot, and the
-// count or word beside a title or a name. Primitives composed: Delta, Dot, Tag and the
-// check icon. A component's hue is CSS alone (`[data-hue]`). And `hovering()`, the
-// handlers that outline what a row names on the page while it is pointed at or focused.
-// See marks.md.
+// list share. A change's number and an Instance's row of them, a verdict's status chip, a
+// tag in `panelView()`'s words, a name that breaks only between its words, a held record's
+// values, a card title that leads with a dot, and the count or word beside a title or a
+// name. Primitives composed: Badge, Dot, Tag and the check icon. A component's hue is CSS
+// alone (`[data-hue]`). And `hovering()`, the handlers that outline what a row names on the
+// page while it is pointed at or focused. See marks.md.
 
 import { Fragment, type ReactNode } from "react";
 import type { InspectorWords, NoticeView, StatusText, Tag as TagText } from "../view.js";
-import { CheckIcon, Delta, Dot, type DotTone, Tag, type TagLook } from "@loupe/ui";
+import { Badge, CheckIcon, Dot, type DotTone, Tag, type TagLook } from "@loupe/ui";
 
 /**
  * A prop's or a component's name, free to break only where its words meet:
@@ -29,15 +28,10 @@ export function Breakable({ text }: { text: string }) {
   );
 }
 
-/** One change's revision delta, with the number the Proposal's change id shows: read as "Change 1", never a bare "1". */
-export function ChangeKey({ n, words }: { n: number; words: Pick<InspectorWords, "change"> }) {
+/** One change's number, the one the Proposal's change id shows: read as "Change 1", never a bare "1". `disabled`: what it numbers isn't mounted. */
+export function ChangeKey({ n, words, disabled }: { n: number; words: Pick<InspectorWords, "change">; disabled?: boolean }) {
   const { label, title } = words.change(n);
-  return <Delta n={n} label={label} title={title} />;
-}
-
-/** A held State prop's mark: an empty dashed delta, since the Proposal shows it as a state, not a numbered change. */
-export function HeldKey({ words }: { words: Pick<InspectorWords, "heldTitle"> }) {
-  return <Delta title={words.heldTitle} />;
+  return <Badge n={n} label={label} title={title} disabled={disabled} />;
 }
 
 /** An Instance's or a row's change numbers, side by side; nothing when none reach it. */

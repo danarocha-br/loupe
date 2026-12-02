@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowMeta, RowName, RowValue, Switch, Tag, ToggleIcon, WarningIcon } from "../../src/index.js";
+import { Badge, Button, Card, CardHead, Chip, ChipGroup, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowMeta, RowName, RowValue, Switch, Tag, ToggleIcon, WarningIcon } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 const SIZES = ["sm", "md", "lg"];
@@ -13,7 +13,7 @@ export function CardStates() {
         <Card look="divided">
           <Row glyph={<ResizeIcon size={18} />}>
             <RowLine>
-              <Delta n={2} label="Change 2" />
+              <Badge n={2} label="Change 2" />
               <RowName>size</RowName>
               <RowAction>
                 <Button>

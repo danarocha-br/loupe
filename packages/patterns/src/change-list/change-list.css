@@ -8,14 +8,14 @@
 
 [data-change-items] { list-style: none; margin: 0; padding: 0; }
 
-/* A row on its hairline, its text 14px in: the delta in a column of its own, what changed over what it reaches. */
+/* A row on its hairline, its text 14px in: the change's number in a column of its own, what changed over what it reaches. */
 [data-change] {
   display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "key what" "key where"; column-gap: var(--space-lg);
   width: 100%; padding: var(--space-md) var(--space-2xl); border-top: 1px solid var(--rule); text-align: left;
 }
 @media (hover: hover) { [data-change]:not(:disabled):hover { background: var(--hover); } }
 [data-change]:focus-visible { outline-offset: -2px; }
-[data-change] [data-delta] { grid-area: key; align-self: start; margin-top: 0; }
+[data-change] [data-badge] { grid-area: key; align-self: start; }
 
 /* What it changes, from and to, in 12px mono; what it reaches under it, 12px, muted. */
 [data-change-what] { grid-area: what; font: var(--font-mono); overflow-wrap: anywhere; }

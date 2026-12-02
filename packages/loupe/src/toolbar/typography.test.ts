@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isolate, reachText } from "./panel-view/words.js";
 import { STYLESHEET as CSS } from "./surface/index.js";
-import { FONT, font, leading, RETIRING_STEPS, TYPE, TYPE_PROPERTIES, type TypeRole } from "@loupe/ui/tokens";
+import { FONT, font, leading, TYPE, TYPE_PROPERTIES, type TypeRole } from "@loupe/ui/tokens";
 import { PAGE_TYPE } from "@loupe/patterns/tokens";
 
 const steps = Object.entries(TYPE) as [TypeRole, (typeof TYPE)[TypeRole]][];
-const retiring = (role: string) => Object.hasOwn(RETIRING_STEPS, role);
 
 describe("the toolbar's type (typography review 2026-11-20)", () => {
   it("writes every step through the reader-scaled unit", () => {
@@ -13,38 +12,24 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     for (const [role, style] of steps) expect(font(style), role).toMatch(/^\d{3} calc\(var\(--loupe-px\) \* \d+\)\/[\d.]+ /);
   });
 
-  it("keeps mono for evidence and tabular figures for counted numbers, a rule rather than a step", () => {
+  it("keeps mono for evidence", () => {
+    // No step sets tabular figures (TypeStyle has no field for them): a counted number sets `tabular-nums` where it is drawn.
     const mono = steps.filter(([, style]) => style.family === "mono").map(([role]) => role);
     expect(mono.sort()).toEqual(["codeName", "mono", "monoSmall"]);
-    // Only the retiring delta still carries it; a counted number sets `tabular-nums` where it is drawn.
-    const tabular = steps.filter(([, style]) => "tabular" in style && style.tabular).map(([role]) => role);
-    expect(tabular.sort()).toEqual(["delta"]);
   });
 
   it("gives each size one line height, the headline alone 600, and nothing under 11px", () => {
-    const kept = steps.filter(([role]) => !retiring(role));
     const lines = new Map<number, Set<number>>();
-    for (const [, style] of kept) lines.set(style.size, (lines.get(style.size) ?? new Set()).add(style.lineHeight));
+    for (const [, style] of steps) lines.set(style.size, (lines.get(style.size) ?? new Set()).add(style.lineHeight));
     // 16px is the touch field's alone, on the same 22 as the headline's 17.
     expect(Object.fromEntries([...lines].map(([px, heights]) => [px, [...heights]]))).toEqual({
       11: [16], 12: [17], 13: [18], 14: [18], 16: [22], 17: [22],
     });
-    expect(kept.filter(([, style]) => style.weight === 600).map(([role]) => role)).toEqual(["headline"]);
-    expect(kept.every(([, style]) => style.weight === 400 || style.weight === 500 || style.weight === 600)).toBe(true);
-    expect(kept.filter(([, style]) => style.size < 11)).toEqual([]);
-    // The retiring steps under the floor, until their last consumer leaves.
-    expect(steps.filter(([, style]) => style.size < 11).map(([role]) => role).sort()).toEqual(["delta"]);
+    expect(steps.filter(([, style]) => style.weight === 600).map(([role]) => role)).toEqual(["headline"]);
+    expect(steps.every(([, style]) => style.weight === 400 || style.weight === 500 || style.weight === 600)).toBe(true);
+    expect(steps.filter(([, style]) => style.size < 11)).toEqual([]);
     // A paragraph, now Small, wraps on at least 1.4.
     expect(leading(TYPE.small)).toBeGreaterThanOrEqual(1.4);
-  });
-
-  it("lists each retiring step onto steps the scale keeps", () => {
-    for (const [role, successor] of Object.entries(RETIRING_STEPS)) {
-      expect(Object.hasOwn(TYPE, role), role).toBe(true);
-      for (const next of successor === null ? [] : [successor].flat()) {
-        expect(Object.hasOwn(TYPE, next) && !retiring(next), `${role} → ${next}`).toBe(true);
-      }
-    }
   });
 
   it("matches what the stylesheet writes for each step it sets as a shorthand", () => {

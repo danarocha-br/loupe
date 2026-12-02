@@ -9,18 +9,26 @@
 [data-identity][data-inside] { padding-bottom: 0; }
 
 /*
- * The title line: where it is written, then its verdict and deltas at the right, each centred
- * in a line as tall as an md control (28px), as Back's was. Top-aligned, so a where line that
- * wraps leaves them at its top.
+ * The title line: where it is written, then its verdict at the right, each centred in a line
+ * as tall as an md control (28px), as Back's was. Top-aligned, so a where line that wraps
+ * leaves the verdict at its top.
  */
 [data-identity-title] { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
 [data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: var(--height-md); margin-left: auto; }
 
-/* The whole name, however long: the headline is the one place it is read in full. */
-[data-identity-name] {
-  min-width: 0; margin: var(--space-md) 0 0 var(--space-xs); overflow-wrap: anywhere; text-wrap: balance; outline-offset: 4px;
+/*
+ * The headline: the whole name, however long, the one place it is read in full, with its
+ * change numbers at the end of its line. Before numbers the name is inline, so they flow after
+ * its last word and wrap with it, onto a line of their own when it leaves no room; with none it
+ * is a block, its focus ring as wide as the line.
+ */
+[data-identity-headline] {
+  min-width: 0; margin: var(--space-md) 0 0 var(--space-xs); overflow-wrap: anywhere; text-wrap: balance;
   font: var(--font-headline); color: var(--ink);
 }
+[data-identity-name] { display: inline; font: inherit; color: inherit; outline-offset: 4px; }
+[data-identity-name]:only-child { display: block; }
+[data-identity-headline] [data-keys] { flex-wrap: wrap; vertical-align: middle; }
 
 /* Where it is written: the file in muted mono, its line set apart in `line-faint`. */
 [data-identity-where] {

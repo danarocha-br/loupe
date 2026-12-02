@@ -28,8 +28,6 @@
  * beside the name goes to a line of its own instead of breaking a letter per line.
  */
 [data-row-line] { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-sm); min-height: var(--row-line); flex-shrink: 0; }
-/* A delta before the name: its triangle overhangs, so the name keeps its place. */
-[data-row-line] [data-delta] { margin: -1px -2px -1px -3px; }
 /* A name is code, in mono: a camelCase one has no gap to break at, so it breaks anywhere rather than past the line. */
 [data-row-name] { flex: none; max-width: 100%; font: var(--font-code-name); overflow-wrap: anywhere; }
 [data-row-value] { flex: 1 1 auto; min-width: 0; text-align: right; font: var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

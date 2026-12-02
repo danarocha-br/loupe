@@ -270,7 +270,7 @@ export type ListWords = {
   interaction: { title: string; meta: string; seen: string };
   /** The change list: its title, and what it says of its numbers. */
   changes: { title: string; meta: string };
-  /** A change's delta: "Change 1", and its tooltip, as the Inspector says it. */
+  /** A change's number: "Change 1", and its tooltip, as the Inspector says it. */
   change: InspectorWords["change"];
 };
 
@@ -379,10 +379,8 @@ export type ScopeMove = { scope: Scope; text: string; title: string };
  * decided by `panelView()`, so a pattern builds none.
  */
 export type InspectorWords = {
-  /** A change's delta: "Change 1", and its tooltip. */
+  /** A change's number: "Change 1", and its tooltip. */
   change(n: number): { label: string; title: string };
-  /** A held State prop's empty delta: its tooltip. */
-  heldTitle: string;
   /** Label text left empty. */
   empty: string;
   /** The tag on a State prop's row. */

@@ -10,7 +10,6 @@ import BUTTON_MD from "../src/button/button.md?raw";
 import CARD_MD from "../src/card/card.md?raw";
 import CHECKBOX_MD from "../src/checkbox/checkbox.md?raw";
 import CHIP_GROUP_MD from "../src/chip-group/chip-group.md?raw";
-import DELTA_MD from "../src/delta/delta.md?raw";
 import DOT_MD from "../src/dot/dot.md?raw";
 import FIELD_MD from "../src/field/field.md?raw";
 import FOLD_MD from "../src/fold/fold.md?raw";
@@ -30,7 +29,6 @@ import { ButtonStates } from "./states/button.js";
 import { CardStates } from "./states/card.js";
 import { CheckboxStates } from "./states/checkbox.js";
 import { ChipGroupStates } from "./states/chip-group.js";
-import { DeltaStates } from "./states/delta.js";
 import { DotStates } from "./states/dot.js";
 import { FieldStates } from "./states/field.js";
 import { FoldStates } from "./states/fold.js";
@@ -59,7 +57,6 @@ export const PRIMITIVES: Page[] = [
   { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
   { id: "swatch", name: "Swatch", doc: SWATCH_MD, States: SwatchStates },
   { id: "badge", name: "Badge", doc: BADGE_MD, States: BadgeStates },
-  { id: "delta", name: "Delta", doc: DELTA_MD, States: DeltaStates },
   { id: "kbd", name: "Kbd", doc: KBD_MD, States: KbdStates },
   { id: "card", name: "Card", doc: CARD_MD, States: CardStates, bare: true },
   { id: "row", name: "Row", doc: ROW_MD, States: RowStates, bare: true },

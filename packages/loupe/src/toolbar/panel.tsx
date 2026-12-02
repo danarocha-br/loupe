@@ -9,7 +9,7 @@
 // that widens a call site to the page.
 //
 // Revision marks: every change the Proposal would list carries its number (c1 reads
-// 1) in a delta on its row here and in the change list. On the page, the Instances
+// 1) on a badge on its row here and in the change list. On the page, the Instances
 // it reaches are outlined for a moment as it lands, and while its row is pointed at.
 //
 // It renders `PanelView` (PER-214): every decision and word comes from

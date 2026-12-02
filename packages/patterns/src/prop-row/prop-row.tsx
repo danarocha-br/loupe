@@ -1,6 +1,6 @@
 // PropRow (ADR 0003, DESIGN.md "Property rows"): one prop of the Inspector, as `panelView()`
-// decided it. A Row with the prop's glyph (or, under Inspect only, a `pair`), its delta,
-// name (as written in code, its label in the tooltip), tags, value and Reset on the line;
+// decided it. A Row with the prop's glyph (or, under Inspect only, a `pair`), its change's
+// number, name (as written in code, its label in the tooltip), tags, value and Reset on the line;
 // the change line under it; then its control: chips for a closed set, a switch for
 // true/false, a one-line field for label text, or the reason it gets none; then what the
 // app holds, and who keeps their own value.
@@ -41,7 +41,7 @@ import {
   TypeIcon,
   useAnnounceChange,
 } from "@loupe/ui";
-import { Breakable, ChangeKey, HeldKey } from "../marks/marks.js";
+import { Breakable, ChangeKey } from "../marks/marks.js";
 
 /** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
 const GLYPHS: Record<PropGlyph, ReactNode> = {
@@ -155,7 +155,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
     >
       <div data-prop-head="">
         <RowLine>
-          {item.key !== null ? <ChangeKey n={item.key} words={words} /> : item.dot === "on" ? <HeldKey words={words} /> : null}
+          {item.key !== null && <ChangeKey n={item.key} words={words} />}
           {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name breaks at a camelCase join, or anywhere if it must. */}
           <RowName title={item.title}>
             <Breakable text={item.name} />
