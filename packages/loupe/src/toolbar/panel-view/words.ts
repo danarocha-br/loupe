@@ -116,7 +116,6 @@ export const TEXT = {
 /** The Inspector's patterns' words (the patterns' contract, `InspectorWords`). */
 export const INSPECTOR_WORDS: InspectorWords = {
   change: (n) => ({ label: `Change ${n}`, title: `Change ${n} in the Proposal` }),
-  heldTitle: "Held by your Override: shown as a state in the Proposal",
   empty: TEXT.empty,
   state: TEXT.state,
   current: TEXT.current,

@@ -1,17 +1,17 @@
 import { Frame, States } from "@loupe/ui/workbench";
-import { Breakable, DotTitle, HeldKey, HeldValues, hovering, Keys, Meta, NOTICE_DOT, StatusChip, TagChip } from "../../src/index.js";
+import { Breakable, ChangeKey, DotTitle, HeldValues, hovering, Keys, Meta, NOTICE_DOT, StatusChip, TagChip } from "../../src/index.js";
 import { HELD, LIST_SUMMARY, MISSING_NOTICE, STALE_NOTICE, STATUSES, TAGS, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** The marks the patterns share: deltas, status chips, tags, names that break, held values, dot titles, a count, a hue. */
+/** The marks the patterns share: change numbers, status chips, tags, names that break, held values, dot titles, a count, a hue. */
 export function MarksStates() {
   const { say, Said } = useSaid();
   return (
     <States>
-      <Frame title="Keys: an Instance's change numbers; HeldKey: a held state's empty delta">
+      <Frame title="Keys: an Instance's change numbers; a disabled ChangeKey: what it numbers isn't mounted">
         <div className="wb-marks">
-          <Keys keys={[1, 2, 3]} words={WORDS.inspector} />
-          <HeldKey words={WORDS.inspector} />
+          <Keys keys={[1, 2, 12]} words={WORDS.inspector} />
+          <ChangeKey n={3} words={WORDS.inspector} disabled />
         </div>
       </Frame>
       <Frame title="StatusChip: Supported with its tick, Inspect only, Not generated yet, a plain status">

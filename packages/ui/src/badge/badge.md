@@ -1,6 +1,6 @@
 # Badge
 
-A change's number on a small `inverse` slab: before each row of the change list, before a changed prop's name in the page's marks, and at the end of the identity's headline. It is a `span` with `role="img"`, named by its caller.
+A change's number on a small `inverse` slab: before each row of the change list, before a changed prop's name in the Inspector, and at the end of the identity's headline. It is a `span` with `role="img"`, named by its caller.
 
 ```tsx
 <Badge n={1} label="Change 1" title="Change 1 in the Proposal" />

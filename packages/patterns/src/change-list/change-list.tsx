@@ -1,5 +1,5 @@
 // ChangeList (ADR 0003, DESIGN.md "Revision marks"): the page's numbered changes, as the
-// Proposal will list them, on the list with nothing selected. A row each: its delta, what
+// Proposal will list them, on the list with nothing selected. A row each: its number, what
 // it changes from and to, and what it reaches. A row selects what it changed and outlines
 // on the page every Instance it reaches; one whose Instances aren't mounted is off.
 //
@@ -37,7 +37,7 @@ export function ChangeList({ changes, words, onSelect, onHover }: ChangeListProp
               onClick={() => change.select !== null && onSelect(change.select)}
               {...hovering(onHover, change.reached)}
             >
-              <ChangeKey n={change.n} words={words} />
+              <ChangeKey n={change.n} words={words} disabled={change.select === null} />
               <span data-change-what="">{change.detail}</span>
               <span data-change-where="">{change.where}</span>
             </button>

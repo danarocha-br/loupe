@@ -13,7 +13,6 @@ export { Button, type ButtonLook, type ButtonProps, type ButtonSize, lookAttribu
 export { Card, CardHead, type CardHeadProps, type CardLook, type CardProps } from "./card/card.js";
 export { Checkbox, type CheckboxChecked, type CheckboxProps } from "./checkbox/checkbox.js";
 export { Chip, ChipGroup, type ChipGroupProps, type ChipProps } from "./chip-group/chip-group.js";
-export { Delta, type DeltaProps } from "./delta/delta.js";
 export { Dot, type DotProps, type DotTone } from "./dot/dot.js";
 export { Field, type FieldLook, type FieldProps, focusField } from "./field/field.js";
 export { Fold, FoldPanel, type FoldPanelProps, type FoldProps, FoldTrigger, type FoldTriggerProps } from "./fold/fold.js";

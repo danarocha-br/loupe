@@ -1,6 +1,6 @@
 # Marks
 
-The small marks the Inspector's patterns and the list share: a change's delta, an Instance's row of them, a held State prop's empty delta, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Delta, Dot, Tag, the check icon); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
+The small marks the Inspector's patterns and the list share: a change's number, an Instance's row of them, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Badge, Dot, Tag, the check icon); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
 
 ```tsx
 <Keys keys={body.keys} words={inspectorWords} />
@@ -17,7 +17,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 
 ## Interface
 
-- `ChangeKey`: `n` and `words` (`change(n)` gives its name, "Change 2", and its tooltip). `HeldKey`: `words` (`heldTitle`). `Keys`: `keys` and `words`; nothing when `keys` is empty.
+- `ChangeKey`: `n` and `words` (`change(n)` gives its name, "Change 2", and its tooltip), drawn as a Badge; `disabled`, its hollow look, for a change nothing mounted is reached by. `Keys`: `keys` and `words`, a `ChangeKey` each; nothing when `keys` is empty.
 - `StatusChip`: `status` (`{ kind?, text }`: a verdict's kind, or none for a plain status such as "Not on the page now"), `title`, and `check`, which leads Supported with a tick.
 - `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag look.
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
@@ -31,14 +31,14 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 
 | Attribute | Draws |
 | --- | --- |
-| `data-keys` | Deltas side by side, 2px apart, never shrinking in a line. |
+| `data-keys` | Change numbers side by side, 2px apart, never shrinking in a line. |
 | `data-status` | A pill in 11px sans at 500 (`--font-label`), 16px high, or its line's height at a larger default text size: `sunk` and muted; `supported` green; `not-generated` amber; `plain` for a status with no kind. A transparent outline forced colours draw. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
 | `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
 | `data-hue` | `--hue`, one of the seven map hues, for what is drawn in it. |
 
-Held values are a list, its items read in order. A numbered delta is an `img` named for what it numbers ("Change 2"), never a bare number; an empty one is hidden. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
+Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. A held State prop has no mark of its own: no change number, and no empty badge in its place. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
 
 | Tag kind | Look |
 | --- | --- |

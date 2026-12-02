@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Identity, by role, inside a real shadow root (ADR 0003): where it is written, with the
-// verdict and deltas at its right; the name as the view's level-2 heading, which takes focus;
+// verdict at its right; the name as the view's level-2 heading, which takes focus, its change
+// numbers at the end of its line;
 // only the exceptions; the view's actions in their place; and the Instances it is inside,
 // each a button that selects it. Back and the component are the header's.
 
@@ -16,7 +17,7 @@ import CSS from "./identity.css?inline";
 afterEach(cleanup);
 
 describe("Identity", () => {
-  it("names what is selected: where it is written first, the verdict and its deltas, then the name as the heading", () => {
+  it("names what is selected: where it is written first, the verdict at its right, then the name as the heading", () => {
     const heading = createRef<HTMLHeadingElement>();
     const screen = renderInSurface(<Identity words={WORDS.inspector} heading={heading} nameLang="pt-BR" identity={IDENTITY} />);
     // Back and the component are the header's now.
@@ -25,10 +26,25 @@ describe("Identity", () => {
     expect(title.firstElementChild).toBe(screen.getByTestId("instance-id"));
     expect(title.lastElementChild?.contains(screen.getByText("Supported"))).toBe(true);
     expect(screen.getByText("Supported").getAttribute("data-status")).toBe("supported");
-    expect(screen.getAllByRole("img").map((delta) => delta.getAttribute("aria-label"))).toEqual(["Change 1", "Change 2", "Change 3"]);
     const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
-    expect([name.getAttribute("dir"), name.getAttribute("lang"), name.tabIndex, name.hasAttribute("data-view-heading")]).toEqual(["auto", "pt-BR", -1, true]);
+    expect([name.getAttribute("lang"), name.tabIndex, name.hasAttribute("data-view-heading")]).toEqual(["pt-BR", -1, true]);
     expect(heading.current).toBe(name);
+  });
+
+  it("ends the headline's line with its change numbers, beside the heading and not in its name", () => {
+    const screen = renderInSurface(<Identity words={WORDS.inspector} identity={IDENTITY} />);
+    const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
+    const headline = name.parentElement!;
+    // The line takes its direction from the name it holds, so an app's right-to-left one reads as it did.
+    expect([headline.hasAttribute("data-identity-headline"), headline.getAttribute("dir"), name.hasAttribute("dir")]).toEqual([true, "auto", false]);
+    const numbers = screen.getAllByRole("img");
+    expect(numbers.map((badge) => badge.getAttribute("aria-label"))).toEqual(["Change 1", "Change 2", "Change 3"]);
+    expect(numbers.every((badge) => headline.contains(badge) && !name.contains(badge) && badge.hasAttribute("data-badge"))).toBe(true);
+    expect(headline.textContent).toBe("Remove Caio from the workspace 123");
+    expect(screen.shadow.querySelector("[data-identity-status] [role=img]")).toBeNull();
+    cleanup();
+    const bare = renderInSurface(<Identity words={WORDS.inspector} identity={{ ...IDENTITY, keys: [] }} />);
+    expect(bare.shadow.querySelector("[data-identity-headline]")?.textContent).toBe("Remove Caio from the workspace");
   });
 
   it("says where it is written, its line set apart, and its path and key on hover", () => {
@@ -103,5 +119,11 @@ describe("Identity's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     for (const step of ["headline", "mono-small", "small"]) expect(CSS).toContain(`var(--font-${step})`);
+  });
+
+  it("flows the change numbers after the name's last word, and keeps a name with none a block", () => {
+    expect(CSS).toMatch(/\[data-identity-name\] \{ display: inline;/);
+    expect(CSS).toMatch(/\[data-identity-name\]:only-child \{ display: block; \}/);
+    expect(CSS).toMatch(/\[data-identity-headline\] \[data-keys\] \{ flex-wrap: wrap;/);
   });
 });

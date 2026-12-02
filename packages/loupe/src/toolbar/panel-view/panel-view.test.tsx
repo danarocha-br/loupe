@@ -477,7 +477,7 @@ describe("the Inspector", () => {
   it("overrides an option on one Instance, and shows the app's value under its Override", () => {
     render();
     let variant = prop(inspector(view(BIA)), "variant");
-    expect(variant).toMatchObject({ dot: "off", overridden: false, value: { kind: "set", text: '"ghost"' }, current: null, reset: null });
+    expect(variant).toMatchObject({ overridden: false, value: { kind: "set", text: '"ghost"' }, current: null, reset: null });
     expect(variant.source).toBe("from the app");
     expect(pressed(variant)).toEqual(['"ghost"']);
 
@@ -486,7 +486,6 @@ describe("the Inspector", () => {
     });
     variant = prop(inspector(view(BIA)), "variant");
     expect(variant).toMatchObject({
-      dot: "on",
       overridden: true,
       value: null,
       current: { kind: "set", text: '"ghost"' },
@@ -548,7 +547,7 @@ describe("the Inspector", () => {
       loupe.set(BIA, "variant", "default", "group");
     });
     const variant = prop(inspector(view(BIA)), "variant");
-    expect(variant).toMatchObject({ dot: "off", source: `from ${GROUP}`, current: { text: '"ghost"' }, reset: null });
+    expect(variant).toMatchObject({ overridden: false, source: `from ${GROUP}`, current: { text: '"ghost"' }, reset: null });
     expect(pressed(variant)).toEqual(['"default"']);
   });
 

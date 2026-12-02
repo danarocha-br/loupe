@@ -24,7 +24,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 
 ## What it draws, in order
 
-1. **The line**: the change's delta (`ChangeKey`), or a held State prop's empty one (`HeldKey`); the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope and the reason, both Row's `RowMeta` (faint mono small); and at the right Reset (round and icon-only beside a switch) or the switch.
+1. **The line**: the change's number (`ChangeKey`, a Badge), when `item.key` gives one, and otherwise nothing, a State prop held alone among them: its "State prop" tag names it, the holding notice speaking once the app tries another value; the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope and the reason, both Row's `RowMeta` (faint mono small); and at the right Reset (round and icon-only beside a switch) or the switch.
 2. **The change line**, 2px under it: `"ghost" → "outline"`, then "· from All on page" only when `item.wider`.
 3. **The control**, 13px under the head: chips (ChipGroup), a one-line Field, or the reason it gets none, after a lock.
 4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset in it, and the note of who keeps their own value.

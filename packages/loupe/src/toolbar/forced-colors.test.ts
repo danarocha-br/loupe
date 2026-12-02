@@ -115,16 +115,13 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "changed, error and ok marks": {
-    what: "changed, failure and number marks, dots and glyphs: CanvasText; the words carry the meaning",
+    what: "changed and failure marks, dots and glyphs: CanvasText; the words carry the meaning",
     draws: [
       ...["error", "changed", "current"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
       { selector: '[data-look="chips"] [data-chip][data-default]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="shown"]', body: /color: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="default"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: "[data-scope-meter] i[data-in]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
-      { selector: "[data-delta]", body: /forced-color-adjust: none/, in: "forced" },
-      { selector: "[data-delta] path", body: /fill: Canvas;[^}]*stroke: CanvasText/, in: "forced" },
-      { selector: "[data-delta-n]", body: /color: CanvasText/, in: "forced" },
     ],
   },
   swatches: {
@@ -251,7 +248,7 @@ describe("marks under forced colours (Dot, Swatch, Badge, Tag, Kbd)", () => {
     for (const element of ["[data-dot", "[data-swatch", "[data-badge", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
   });
 
-  it("leaves none of the views' old dot, tag, key or delta classes behind", () => {
+  it("leaves none of the views' old dot, tag or key classes, nor a delta's, behind", () => {
     const old = all.filter((rule) => /(^|[\s,])(\.dot|\.tag|\.key|\.delta|kbd)\b(?![-\w])/.test(rule.selector));
     expect(old.map((rule) => rule.selector)).toEqual([]);
   });

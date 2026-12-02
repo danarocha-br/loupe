@@ -42,7 +42,7 @@ const CLOCK_TIME = new Date("2026-01-15T12:00:00Z");
  * Partial raster off. With it on, Chromium repaints only the rectangle of a tile that changed,
  * clipped to it, and a blur or a path's antialiased edge across the clip comes out a few levels
  * apart from a whole tile's raster. Where the clip falls hangs on which frames were drawn on the
- * way, which varies from run to run: PropRow's Delta triangles (10 pixels, up to 6/255, a
+ * way, which varies from run to run: PropRow's old Delta triangles (10 pixels, up to 6/255, a
  * capture taken partly below the window, whose tiles are rastered then) and the Toolbar's
  * header in 06-inspector on Linux (6 pixels in a band across the Sheet's edge and the
  * wordmark). Off, a tile's pixels depend on what it draws, not on how it got there.

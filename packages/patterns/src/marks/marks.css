@@ -4,7 +4,7 @@
  * stylesheet's `patterns` layer.
  */
 
-/* A row of change deltas: side by side, never shrinking in a line. */
+/* A row of change numbers: side by side, never shrinking in a line. */
 [data-keys] { display: inline-flex; gap: var(--space-2xs); flex: none; }
 
 /*
