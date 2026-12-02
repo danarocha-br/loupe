@@ -107,9 +107,9 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   // map is a stacking context of its own (page-map.css), so these ranks never reach what overlays it.
   // Among blocks of one size, the lit ones are on top: components that render one element share its
   // box, and an unlit block's fill is opaque, so one over a lit block would hide it.
+  const isLit = (b: (typeof blocks)[number]) => b.group.component === lit;
   const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
-  const raised = (b: (typeof blocks)[number]) => Number(b.group.component === lit);
-  const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || raised(a) - raised(b)).map((b, at) => [b.id, at + 1]));
+  const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || Number(isLit(a)) - Number(isLit(b))).map((b, at) => [b.id, at + 1]));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
   // reads the blocks in the DOM's order, and the stacking is `z-index`'s.
   blocks.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
@@ -130,7 +130,7 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
             // The Instance it stands for: what a view finds it by again, its words being the app's, which change.
             data-map-block={b.id}
             data-hue={b.group.hue}
-            data-lit={lit === b.group.component ? "" : undefined}
+            data-lit={isLit(b) ? "" : undefined}
             style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
             title={b.group.mapTitle}
             tabIndex={b.id === tabStop ? 0 : -1}

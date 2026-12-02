@@ -4,7 +4,7 @@ import { PageMap } from "../../src/index.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** PageMap: the page's Instances as blocks in their components' hues; point at one to light its component. */
+/** PageMap: the page's Instances as blocks, unlit until pointed at; point at one to light its component in its hue. */
 export function PageMapStates() {
   const { say, Said } = useSaid();
   const [lit, setLit] = useState<string | null>(null);

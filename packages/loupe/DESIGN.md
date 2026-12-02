@@ -496,8 +496,8 @@ components:
     rounded: "{rounded.xl}"
     padding: "12px"
   page-map:
-    backgroundColor: "{colors.nest}"
-    rounded: "{rounded.well}"
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.2xl}"
     height: "108px"
   launcher:
     backgroundColor: "{colors.band}"
@@ -899,7 +899,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.
 - **Do** put values, call sites and commands in mono, and everything a designer reads in system sans.
 - **Do** use tabular figures for every count and change number.
-- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and the map's blocks, with their fixed named values.
+- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and a lit map block's hue, with their fixed named values.
 - **Do** copy in one click from Copy Proposal's main half, and keep the title and designer behind the chevron.
 - **Do** let a value, a name or a prop wrap rather than cut it short; component and prop names break only where their words meet (`AlertDialog·Content`). Keep an ellipsis to a call site's names, a copied title in the toast, and folds that open on the rest.
 - **Do** give every fold a chevron that turns as it opens.

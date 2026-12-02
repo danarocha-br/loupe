@@ -49,7 +49,7 @@ const setup = () => userEvent.setup({ document });
 const lit = (screen: ReturnType<typeof renderInSurface>) => screen.getAllByRole("button").filter((block) => block.hasAttribute("data-lit"));
 
 describe("PageMap", () => {
-  it("is one named toolbar of blocks, each named for its own Instance and tinted in its component's hue", () => {
+  it("is one named toolbar of blocks, each named for its own Instance and carrying its component's hue", () => {
     const screen = renderInSurface(<Sheet />);
     expect(screen.getByRole("toolbar", { name: "Page map" })).toBeTruthy();
     expect(
