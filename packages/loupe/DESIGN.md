@@ -573,7 +573,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It draws in
 - Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - Lilac is kept for one thing: the numbered delta that ties a change to the Proposal.
 - Copy Proposal is a split button: one click copies, the chevron opens the details.
-- System sans for words, Geist Mono for evidence and small annotations.
+- System sans for words, Geist Mono for evidence and the faint words beside a name.
 - Motion only where something lands: a switch's thumb, a fold's chevron, the copy toast, a change's outlines fading in and stepping back.
 
 ## Colors
@@ -736,7 +736,7 @@ Three steps still draw a part that leaves or moves onto the scale in its own cha
 - `chip` → `label` `mono-small`
 
 ### Named Rules
-**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands) and for small annotations. Names a designer reads on screen, a component's or a card's, stay in sans.
+**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands) and for the faint words beside a name (a prop's reason, "picked"). Names a designer reads on screen, a component's or a card's, stay in sans.
 
 **The Tabular Figures Rule.** Every counted or keyed number (the footer's count, ×N, Instance counts, delta numbers, a chip's count, "Reaches 4 of 4", the size tag on the page) uses `font-variant-numeric: tabular-nums`, set where it is drawn: it is a rule on the number, not a step.
 

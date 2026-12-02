@@ -58,11 +58,11 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     }
   });
 
-  it("tracks and capitalises nothing: no step can, and no part sets either", () => {
-    expect(steps.filter(([, style]) => "tracking" in style || "uppercase" in style)).toEqual([]);
-    expect(Object.keys(TYPE_PROPERTIES).filter((name) => !name.startsWith("font-"))).toEqual([]);
+  it("tracks and recases nothing: no part sets letter spacing, a text transform or small capitals", () => {
+    // A step can't (TypeStyle has no field for either); this holds the parts' CSS to it.
     expect(CSS.match(/letter-spacing:[^;]+;/g) ?? []).toEqual([]);
-    expect(CSS.match(/text-transform: *uppercase/g) ?? []).toEqual([]);
+    expect(CSS.match(/text-transform: *(?!none)[^;]+;/g) ?? []).toEqual([]);
+    expect(CSS.match(/font-variant(-caps)?:[^;]*caps[^;]*;/g) ?? []).toEqual([]);
   });
 
   it("declares the page's own steps on the host, and the pick tag reads its step whole", () => {
