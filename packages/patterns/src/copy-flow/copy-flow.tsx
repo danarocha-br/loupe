@@ -85,8 +85,9 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
         aria-disabled={off || undefined}
         title={nothingToCopy ?? words.mainTitle}
         onClick={(event) => {
-          // A press's focus, not the keyboard's: no focus ring for it.
-          event.currentTarget.focus({ focusVisible: false });
+          // A press's focus draws no ring; from the keyboard, focus is already here, its ring kept.
+          const main = event.currentTarget;
+          if ((main.getRootNode() as Document | ShadowRoot).activeElement !== main) main.focus({ focusVisible: false });
           if (!off) onCopy();
         }}
       >
