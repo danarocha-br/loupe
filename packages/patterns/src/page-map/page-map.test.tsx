@@ -9,7 +9,7 @@ import { act, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
 import { type MapBox, PageMap, stepFrom } from "./page-map.js";
 import CSS from "./page-map.css?inline";
@@ -210,5 +210,28 @@ describe("PageMap", () => {
 describe("PageMap's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
+  });
+
+  it("draws a block unlit, found by its stroke ring, and gives it its hue only while lit", () => {
+    const blocks = styleRules(CSS).filter((rule) => !rule.forced && rule.selector.startsWith("[data-map-block]"));
+    const drawn = (selector: string) => JSON.stringify(blocks.find((rule) => rule.selector === selector)?.declares);
+    expect(drawn("[data-map-block]")).toContain("var(--unlit)");
+    expect(drawn("[data-map-block]")).toContain("inset 0 0 0 1.5px var(--stroke)");
+    expect(drawn("[data-map-block]")).not.toContain("--hue");
+    expect(drawn("[data-map-block][data-lit]")).toContain("var(--hue)");
+    // No block is faded: one faded would lose the ring it is found by.
+    expect(styleRules(CSS).filter((rule) => "opacity" in rule.declares)).toEqual([]);
+  });
+
+  it("keeps its forced colours on the blocks it draws: a border each, the lit ones filled", () => {
+    const screen = renderInSurface(<Sheet />);
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
+    const forced = forcedColorRules(CSS);
+    expect(forced.map((rule) => rule.selector)).toEqual(["[data-map-block]", "[data-map-block][data-lit]", "[data-map-block][data-lit]:focus-visible"]);
+    for (const rule of forced) {
+      for (const selector of selectorsOf(rule.selector)) expect(screen.shadow.querySelector(atRest(selector)), selector).not.toBeNull();
+    }
+    expect(forced[1]?.declares["forced-color-adjust"]).toBe("none");
+    expect(forced[1]?.declares["box-shadow"]).toBe("none");
   });
 });

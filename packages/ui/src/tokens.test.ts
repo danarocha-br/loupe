@@ -16,13 +16,18 @@ const retiring = (name: string) => Object.hasOwn(RETIRING, name);
 /**
  * One row of the pair table: a role, the grounds it is checked on, and its floor, held in
  * both themes. 4.5:1 for text; 3:1 for marks, controls and focus. A role's rows land with
- * the value that meets them, never before.
+ * the value that meets them, never before. A row may name what its role rings (`round`): a
+ * fill too close to the ground to be found by, so the ring is held on that ground instead.
  */
 interface Pair {
   role: string;
+  round?: string;
   on: readonly string[];
   floor: 4.5 | 3;
 }
+
+/** Every role a row names: its role, what that rings, and its grounds. */
+const named = (pair: Pair) => [pair.role, ...(pair.round ? [pair.round] : []), ...pair.on];
 
 /** The pairs: the palette's roles, the names kept from before among them, on the grounds each is drawn on. */
 const PAIRS: readonly Pair[] = [
@@ -52,8 +57,10 @@ const PAIRS: readonly Pair[] = [
   { role: "icon-faint", on: ["ground", "card", "tile", "raised", "sunk", "hover"], floor: 3 },
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
-  // What a part is found by: a field's ring, an unticked box, a switch's off track, an unlit block's ring on the card.
+  // What a part is found by: a field's ring, an unticked box, a switch's off track.
   { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field", "nest"], floor: 3 },
+  // The page map's unlit block on the map's card, found by its ring.
+  { role: "stroke", round: "unlit", on: ["card"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },
   // What is in hand: an armed tile's outline, the preview outlines.
   { role: "select", on: ["ground", "card", "tile", "sunk", "select-wash"], floor: 3 },
@@ -74,9 +81,8 @@ const PAIRS: readonly Pair[] = [
 
 /**
  * Roles held to no floor here: lines and washes that separate or tint, never found on their
- * own, and three grounds no role in this table is drawn on. `track` is a ground for the map's
- * hues alone, held in `@loupe/patterns`' tokens test; an `unlit` block is found by its `stroke`
- * ring, held on the card above; `sketch` carries nothing.
+ * own, and two grounds no role in this table is drawn on. `track` is a ground for the map's
+ * hues alone, held in `@loupe/patterns`' tokens test; `sketch` carries nothing.
  */
 const DECORATION: readonly string[] = [
   "rule",
@@ -88,7 +94,6 @@ const DECORATION: readonly string[] = [
   "mixed-edge",
   "track",
   "sketch",
-  "unlit",
   "grid",
   "select-edge",
   "focus-wash",
@@ -96,27 +101,27 @@ const DECORATION: readonly string[] = [
 
 describe("the contrast floors", () => {
   it("names a role in every row, on grounds that are roles", () => {
-    const unknown = PAIRS.flatMap((pair) => [pair.role, ...pair.on]).filter((name) => !Object.hasOwn(COLOR.light, name));
+    const unknown = PAIRS.flatMap(named).filter((name) => !Object.hasOwn(COLOR.light, name));
     expect(unknown).toEqual([]);
   });
 
   it.each(THEMES)("holds every pair to its floor, %s", (theme) => {
-    const failing = PAIRS.flatMap(({ role, on, floor }) =>
+    const failing = PAIRS.flatMap(({ role, round, on, floor }) =>
       on
         .map((ground) => ({ ground, ratio: contrast((COLOR[theme] as Readonly<Record<string, string>>)[role] as string, solid(theme, ground)) }))
         .filter(({ ratio }) => ratio < floor)
-        .map(({ ground, ratio }) => `${role} on ${ground}: ${ratio.toFixed(2)} < ${floor}`),
+        .map(({ ground, ratio }) => `${role}${round ? ` round ${round}` : ""} on ${ground}: ${ratio.toFixed(2)} < ${floor}`),
     );
     expect(failing).toEqual([]);
   });
 
   it("covers every role: in the pair table (as a role or a ground), among the decoration, or retiring", () => {
-    const paired = new Set(PAIRS.flatMap((pair) => [pair.role, ...pair.on]));
+    const paired = new Set(PAIRS.flatMap(named));
     expect(ROLES.filter((role) => !paired.has(role) && !DECORATION.includes(role) && !retiring(role))).toEqual([]);
   });
 
   it("holds decoration to nothing: a role in it has no row and isn't retiring", () => {
-    const paired = new Set(PAIRS.flatMap((pair) => [pair.role, ...pair.on]));
+    const paired = new Set(PAIRS.flatMap(named));
     expect(DECORATION.filter((role) => paired.has(role) || retiring(role) || !Object.hasOwn(COLOR.light, role))).toEqual([]);
   });
 });

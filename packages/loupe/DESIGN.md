@@ -19,7 +19,6 @@ colors:
   hairline: "#1B222014"
   divider: "rgba(27, 34, 32, 0.1)"
   tools-wash: "#EFEFEC"
-  map-dot: "rgba(27, 34, 32, 0.16)"
   shown: "#FCD1BF"
   on-shown: "#0A0A0A"
   shown-edge: "#FFA8A2"
@@ -99,7 +98,6 @@ colors:
   hairline-dark: "#FFFFFF12"
   divider-dark: "rgba(255, 255, 255, 0.12)"
   tools-wash-dark: "#242928"
-  map-dot-dark: "rgba(255, 255, 255, 0.14)"
   shown-dark: "#5A2A20"
   on-shown-dark: "#FFE6DD"
   shown-edge-dark: "#8C3F31"
@@ -635,7 +633,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `link-edge` → `select-edge`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `map-dot` → `grid`
 - `toast` → `inverse`
 - `on-toast` → `on-inverse`
 - `toast-muted` → `on-inverse-muted`
@@ -699,7 +696,7 @@ Three levels: the window floats over the page, cards and tiles stand in it, and 
 ### Lifts
 Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
 - **Card** (`lift-card`): what stands in the window: cards, header tiles, the footer, start tiles, call-site cards, a secondary button and the hint. In light a faint ring and a 1px drop; in dark, none.
-- **Popover** (`lift-popover`): the popovers and the alert dialog, standing on the footer. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
+- **Popover** (`lift-popover`): the popovers and the alert dialog, standing on the footer, and the page map while it floats over the middle. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
 - **Window** (`lift-window`): what floats over the page, the sheet and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
@@ -717,7 +714,7 @@ Two rules set every corner, from one scale:
 
 `RADIUS` (`--radius-<step>`):
 - `2xs` 2: the open row's edge bar, the usage bar, square swatches.
-- `xs` 4: the checkbox, the page map's lit blocks, thumbnail blocks, the size tag on the page.
+- `xs` 4: the checkbox, the page map's blocks, thumbnail blocks, the size tag on the page.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
 - `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the Hide-marks tile; and the page's outline.
 - `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), the theme toggle, a start tile's thumbnail well.
@@ -833,7 +830,7 @@ To judge the page with nothing on it, before any change has landed too. The eye 
 
 ### On this page
 The list's main card: "On this page · most used first", the list's heading, with its count ("5 components"; each row counts its own Instances), the page map, then one row per component, most used first.
-- **Page map:** a 108px well (nest wash, a dotted grid, a hairline ring, 12px corners) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits, tinted with its component's hue (an 18% fill, a 1.5px edge). Pointing at a block or its row lights that component's blocks and fades the rest to 22%, and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box. It draws over the middle, never in the list's flow, so the rows never move under the pointer: a card with a popover's lift, at the middle's top (over the start's tiles at scroll-top), or at its bottom when the row lies under the top. It shows while a row (its head, its opened card's call-site cards and dots) or the map is pointed at or focused: once the pointer has rested on a row 150ms (`rest`), at once on keyboard focus, and it goes 300ms (`linger`) after pointer and focus have left the rows and the map, fading over 140ms (`map`) each way. The delays hold under reduced motion. It is one Tab stop before the rows, always in the Tab order, and shows itself as it takes focus, as a skip link does (ADR 0006). Where CSS anchor positioning is missing, it is placed against the middle itself instead: still over the middle, never over the header, but scrolling with the list.
+- **Page map:** a 108px card (`2xl` corners, a dotted grid in `grid`, the card's lift) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits (`xs` corners), `unlit` and found by its 1.5px `stroke` ring. Pointing at a block or its row lights that component's blocks in its hue (a 35% fill, a solid 1.5px ring), the rest staying unlit, and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box. It draws over the middle, never in the list's flow, so the rows never move under the pointer: it floats with a popover's lift, at the middle's top (over the start's tiles at scroll-top), or at its bottom when the row lies under the top. It shows while a row (its head, its opened card's call-site cards and dots) or the map is pointed at or focused: once the pointer has rested on a row 150ms (`rest`), at once on keyboard focus, and it goes 300ms (`linger`) after pointer and focus have left the rows and the map, fading over 140ms (`map`) each way. The delays hold under reduced motion. It is one Tab stop before the rows, always in the Tab order, and shows itself as it takes focus, as a skip link does (ADR 0006). Where CSS anchor positioning is missing, it is placed against the middle itself instead: still over the middle, never over the header, but scrolling with the list.
   - **Keyboard:** the blocks are one Tab stop (a roving tabindex, in a toolbar named "Page map"), so the list below is what Tab goes through and the map is a shortcut into it. The arrow keys move between blocks in the order a page reads, top to bottom and left to right (Right and Down forward, Left and Up back; Home and End to the ends; none past an end; a key with a modifier is the browser's). The blocks are in the DOM in that order too, as a screen reader's virtual cursor reads them, each stacked over every block larger than it. Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
   - **Name:** each block is named for its own Instance, "Inspect Button 2 of 7, Actions for Bruno Lima": the component, its place among that component's mounted Instances, and what it shows on screen (its call site where it shows no name). The name is the button's content, not an `aria-label`, so the Instance's own words keep the app's `lang` and `dir="auto"`.
 - **Row:** the component's name (13px/500, breaking between its words, an eye after it when it is inspect only, which its name says in words), a 4px bar in its hue for its share of the most used component, its count in 12px mono, and a chevron that turns 90° and darkens when the row opens. Under the name, only what is exceptional: "Not generated yet" in `changed-text`, with the command to run as the row's tooltip, "3 Instances changed" in ink at 500, "Source changed" with an amber dot, "2 not mounted". The row carries no status chip. An open row takes the hover wash and a 3px bar in its hue at its left edge.
@@ -888,7 +885,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the meter and the legend's dot are drawn in `CanvasText`, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the meter and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
 - **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 

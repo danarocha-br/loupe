@@ -1,8 +1,8 @@
 // PageMap (ADR 0003, ADR 0006, DESIGN.md "On this page"): every component on screen as a
-// tinted block where it sits, fit into a dotted well, drawn over the middle of "On this
-// page" while a row or the map is pointed at or focused (OnThisPage places it): the rows are
-// its legend. Point to find, click to inspect. Nothing is drawn while nothing has
-// a box (an Instance that isn't mounted, or a page with no layout).
+// block where it sits, fit into a dotted card, drawn over the middle of "On this page" while
+// a row or the map is pointed at or focused (OnThisPage places it): the component pointed at
+// lights in its hue, and the rows are its legend. Point to find, click to inspect. Nothing is
+// drawn while nothing has a box (an Instance that isn't mounted, or a page with no layout).
 //
 // It draws the boxes the view measured on the page (`boxes`) and the words `panelView()`
 // decided, and reads neither the page nor the runtime: pointing and choosing go out
@@ -18,7 +18,7 @@ export type PageMapProps = {
   groups: readonly GroupItem[];
   /** Each mounted Instance's box on the page, by id: one that has none isn't drawn. */
   boxes: ReadonlyMap<string, MapBox>;
-  /** The component pointed at, here or on its row: its blocks light, the rest fade. */
+  /** The component pointed at, here or on its row: its blocks light in its hue, the rest stay unlit. */
   lit: string | null;
   words: Pick<ListWords, "onPage">;
   /** The app's language, for what an Instance shows on screen. */

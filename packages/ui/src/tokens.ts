@@ -73,7 +73,6 @@ const LIGHT_COLOR = {
   select: blue[57],
   kbd: stone[94],
   "tools-wash": "#EFEFEC",
-  "map-dot": "rgba(27, 34, 32, 0.16)",
   "on-primary-rule": alpha(grey[100], 0.18),
   "on-primary-wash": alpha(grey[100], 0.22),
   toast: "#1B2220",
@@ -163,7 +162,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     select: blue[78],
     kbd: grey[32],
     "tools-wash": "#242928",
-    "map-dot": "rgba(255, 255, 255, 0.14)",
     "on-primary-rule": alpha(grey[19], 0.2),
     "on-primary-wash": alpha(grey[19], 0.12),
     toast: "#2E3432",
@@ -238,7 +236,6 @@ export const RETIRING = {
   "link-edge": "select-edge",
   "warn-fg": "changed-text",
   "warn-bg": "changed-wash-strong",
-  "map-dot": "grid",
   toast: "inverse",
   "on-toast": "on-inverse",
   "toast-muted": "on-inverse-muted",
@@ -391,11 +388,11 @@ export const RADIUS = {
   /** The 3px edge in its hue that marks an open row of "On this page", on its outer side. */
   edge: 2,
   swatch: 3,
-  /** The size tag on the page, the map's blocks. */
+  /** The size tag on the page. */
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** The command, held-notice and flags wells, notices, the page map. */
+  /** The command, held-notice and flags wells, notices. */
   well: 12,
   /** The status strip, the toast. */
   status: 14,
@@ -410,7 +407,7 @@ export const RADIUS = {
   // padding between them.
   /** The open row's edge bar, the usage bar, square swatches. */
   "2xs": 2,
-  /** The checkbox, the map's lit blocks, thumbnail blocks, the size tag on the page. */
+  /** The checkbox, the page map's blocks, thumbnail blocks, the size tag on the page. */
   xs: 4,
   /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
   sm: 6,
