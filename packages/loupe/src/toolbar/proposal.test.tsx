@@ -86,8 +86,9 @@ const LoupeMount = devMount(Toolbar);
 
 const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 50)));
 const shadow = () => document.querySelector(`[${HOST_ATTRIBUTE}]`)?.shadowRoot as ShadowRoot;
-const footerButton = (text: string) =>
-  [...shadow().querySelectorAll<HTMLButtonElement>("[data-footer] button")].find((button) => button.textContent === text);
+/** A footer button by its name: its label where it has one (Copy Proposal's, round or split), else its text. */
+const footerButton = (name: string) =>
+  [...shadow().querySelectorAll<HTMLButtonElement>("[data-footer] button")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === name);
 
 // The open panel's module, loaded before the first test, so that one opens in the click as the rest do.
 beforeAll(async () => {

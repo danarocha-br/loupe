@@ -1,21 +1,22 @@
-// Copy Proposal's drawn parts (ADR 0002, ADR 0003; Paper's "Copy flow v2 · A"): the split
-// button in the footer, its main half copying in one click and its chevron opening the
-// details; the details' form, a title and a designer; a refused copy's body, why, the
+// Copy Proposal's drawn parts (ADR 0002, ADR 0003; Paper's "Copy flow v2 · A"): the copy
+// button in the footer, round at rest and split while in play, its main half copying in one
+// click and its chevron opening the details; the details' form, a title and a designer; a refused copy's body, why, the
 // Proposal's text to copy by hand and another try; and the toast once a copy lands.
 //
 // They draw `panelView()`'s words (`CopyWords`) and build none. They make no copy: each calls
 // back, and the view runs the copy, keeps its state (which half opened the popover, the
-// timers that turn the button back and take the toast away, the form's text), places the
-// popovers and hands focus back, and says each copy and refusal. See copy-flow.md.
+// timers that turn the button back and take the toast away, the form's text, whether the
+// split stays open), places the popovers and hands focus back, and says each copy and
+// refusal. See copy-flow.md.
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Button, CheckIcon, ChevronIcon, CopyIcon, Field, ResetIcon, WarningIcon } from "@loupe/ui";
+import { Button, CheckIcon, ChevronIcon, CopyIcon, Field, lookAttributes, ResetIcon, WarningIcon } from "@loupe/ui";
 
-/** The split button's state: ready, a copy landed (green, for a moment), or the main half's copy refused (amber). */
+/** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
 
-/** The main half's icon in each state; its words are `panelView()`'s. */
+/** The main half's glyph in each state, on the same ink; its words are `panelView()`'s. */
 const ICONS = {
   idle: <CopyIcon size={16} />,
   copied: <CheckIcon size={16} />,
@@ -31,8 +32,13 @@ export type CopySplitProps = {
    * tooltip, "Nothing to copy yet"; null while there is something to copy.
    */
   nothingToCopy: string | null;
-  /** The details, or a refusal from the chevron, stand open over the footer. */
+  /** The details, or a refusal from the chevron, stand open over the footer: the chevron's `aria-expanded`. */
   expanded: boolean;
+  /**
+   * The details or a refusal stand, from either half: it stays split, as it does while the
+   * pointer is over it or focus is within it.
+   */
+  open: boolean;
   words: CopyWords;
   /** The split, which a press on stays the popover's own; each half, for focus to go back to. */
   ref?: Ref<HTMLDivElement>;
@@ -44,20 +50,49 @@ export type CopySplitProps = {
   onDetails(): void;
 };
 
-export function CopySplit({ state, busy, nothingToCopy, expanded, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
+/**
+ * At rest, the round 36px ink Button, its glyph alone; split while the pointer is over it,
+ * focus is within it or `open`: the main half with its words, a rule, then the chevron. The
+ * main half keeps one name in both drawings, its state's; the chevron stays in the Tab order
+ * at rest, so Tab from the main half, which opens the split, reaches it next. A press focuses
+ * the main half, as WebKit doesn't on a tap: on a touch screen, where nothing hovers, the
+ * split that focus opens is how the chevron is reached. And with focus within it, a press
+ * inside it leaves focus there: WebKit would take it off the main half as the chevron is
+ * pressed, folding the split away under the finger before the click lands. From outside, a
+ * press focuses as the browser does, so a mouse brings no focus ring.
+ */
+export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
   const off = nothingToCopy !== null;
   return (
-    <div ref={ref} data-copy-split="" data-state={state} data-off={off ? "" : undefined} aria-busy={busy || undefined}>
+    <div
+      ref={ref}
+      data-copy-split=""
+      data-state={state}
+      data-open={open ? "" : undefined}
+      data-off={off ? "" : undefined}
+      aria-busy={busy || undefined}
+      onMouseDown={(event) => {
+        const split = event.currentTarget;
+        if (split.contains(activeIn(split))) event.preventDefault();
+      }}
+    >
       <button
         ref={mainRef}
         type="button"
+        {...lookAttributes({ look: "primary", size: "lg", round: true, iconOnly: true })}
         data-copy=""
+        aria-label={words[state]}
         aria-disabled={off || undefined}
         title={nothingToCopy ?? words.mainTitle}
-        onClick={off ? undefined : onCopy}
+        onClick={(event) => {
+          // A press brings focus here without a ring; focus already here (the keyboard's) is left as it is, ring and all.
+          const main = event.currentTarget;
+          if (activeIn(main) !== main) main.focus({ focusVisible: false });
+          if (!off) onCopy();
+        }}
       >
         {ICONS[state]}
-        {words[state]}
+        <span data-copy-words="">{state === "idle" ? words.idleSeen : words[state]}</span>
       </button>
       <span data-copy-rule="" aria-hidden="true" />
       <button
@@ -76,6 +111,9 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, words, ref, ma
     </div>
   );
 }
+
+/** What has focus in the document or shadow root a node is drawn in. */
+const activeIn = (node: Node) => (node.getRootNode() as Document | ShadowRoot).activeElement;
 
 export type DetailsFormProps = {
   title: string;

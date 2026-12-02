@@ -37,10 +37,6 @@ colors:
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
   on-primary-wash: "#FFFFFF38"
-  copied-bg: "#DFF7E4"
-  copied-fg: "#14532D"
-  copied-edge: "rgba(20, 83, 45, 0.12)"
-  copied-rule: "rgba(20, 83, 45, 0.18)"
   copied-badge: "#27917E"
   toast: "#1B2220"
   on-toast: "#FFFFFF"
@@ -55,9 +51,6 @@ colors:
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
   warn-muted: "#8A6A2A"
-  warn-edge: "rgba(201, 138, 18, 0.35)"
-  warn-rule: "rgba(122, 75, 0, 0.2)"
-  warn-wash: "rgba(122, 75, 0, 0.1)"
   kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
@@ -134,10 +127,6 @@ colors:
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
   on-primary-wash-dark: "#1414141F"
-  copied-bg-dark: "#143A25"
-  copied-fg-dark: "#93E2AC"
-  copied-edge-dark: "rgba(147, 226, 172, 0.16)"
-  copied-rule-dark: "rgba(147, 226, 172, 0.24)"
   copied-badge-dark: "#2FA58F"
   toast-dark: "#2E3432"
   on-toast-dark: "#F6F3EF"
@@ -152,9 +141,6 @@ colors:
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
   warn-muted-dark: "#C9A56A"
-  warn-edge-dark: "rgba(217, 150, 59, 0.4)"
-  warn-rule-dark: "rgba(229, 181, 103, 0.24)"
-  warn-wash-dark: "rgba(229, 181, 103, 0.12)"
   kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
@@ -420,17 +406,16 @@ components:
     textColor: "{colors.primary}"
     rounded: "{rounded.full}"
     size: "36px"
+  copy-button:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+    size: "36px"
   split-button:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     rounded: "{rounded.pill}"
     height: "40px"
-  split-button-copied:
-    backgroundColor: "{colors.copied-bg}"
-    textColor: "{colors.copied-fg}"
-  split-button-failed:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.warn-fg}"
   copy-popover:
     backgroundColor: "{colors.tile}"
     rounded: "{rounded.3xl}"
@@ -556,7 +541,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It draws in
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in `chosen`.
 - Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - Lilac is kept for one thing: the numbered delta that ties a change to the Proposal.
-- Copy Proposal is a split button: one click copies, the chevron opens the details.
+- Copy Proposal is a round button that opens into a split: one click copies, the chevron opens the details.
 - System sans for words, Geist Mono for evidence and the faint words beside a name.
 - Motion only where something lands: a switch's thumb, a fold's chevron, the copy toast, a change's outlines fading in and stepping back.
 
@@ -671,9 +656,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `alert` → `error`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `warn-wash` → `changed-wash`
 - `warn-muted` → `muted`
-- `warn-edge` → `error`
 - `map-dot` → `grid`
 - `toast` → `inverse`
 - `on-toast` → `on-inverse`
@@ -684,13 +667,8 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `revision-line`: dropped
 - `revision-text`: dropped
 - `tools-wash`: dropped
-- `warn-rule`: dropped
 - `toast-edge`: dropped
 - `band-hover`: dropped
-- `copied-bg`: dropped
-- `copied-fg`: dropped
-- `copied-edge`: dropped
-- `copied-rule`: dropped
 
 ## Typography
 
@@ -705,7 +683,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a refused copy's title, and Meta on a 15px line for the toast's subline.
 - **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
-- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy Proposal, and a start tile's name.
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, and a start tile's name.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
 - **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated). **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
@@ -733,7 +711,7 @@ The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's
 The sheet is three parts on the grey ground, top to bottom:
 - **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks and Hide, each a round tool in its 28px box.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
-- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px round button), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then the Copy Proposal split button. For now, while the split is wide, it wraps to a line of its own where they don't fit and fills it, and the count's words wrap in theirs; nothing clips. The undo offer stands on its own line over the row when there is one.
+- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px round button), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
 
@@ -825,7 +803,7 @@ With nothing selected, the list starts with the two select tools again as tiles 
 ### Buttons
 Five looks at two heights, the ink primary kept for the one exit (`Button` in `@loupe/ui`; `button.md`).
 - **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
-- **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details. Hover brightens in light (1.3) and dims in dark (0.92).
+- **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details, and the round copy button at rest (`lg`, round, icon only). Hover brightens in light (1.3) and dims in dark (0.92).
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
 - **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
@@ -888,11 +866,13 @@ The list's main card: "On this page · most used first", the list's heading, wit
 - **Opened:** "3 call sites · pick one to inspect", then a card per call site: its file and line in 11px/600 mono, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), and a dot per Instance in its hue. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
 
 ### Copy Proposal
-A split button at the end of the footer's row (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
-- **The split:** a 40px `primary` pill. Its main half copies in one click ("Copy Proposal", the copy icon, 13px/500) under the title given so far, or the suggested one; a 1px rule; then a 41px chevron half on the `on-primary-wash` that opens the details. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the whole split fades to 45%. Hover belongs to the idle ink button only.
-- **Copied:** the split turns `copied-bg` green with a check, "Copied", for 2.5 seconds, and a toast stands over the footer for 4: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
+A round button at the end of the footer's row that opens into a split (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open.
+- **At rest:** the round 36px ink Button (`primary`, `lg`, round, icon only) with the copy icon. It copies in one click under the title given so far, or the suggested one.
+- **The split:** while the pointer is over it, focus is within it, or the details or a refusal stand (`data-open`, as the view decides), it opens into a 40px `primary` pill: its main half ("Copy", the copy icon, 13px/500), a 1px rule, then a 41px chevron half on the `on-primary-wash` that opens the details. Tab reaches the round button, which opens the split, and the next Tab reaches the chevron. The main half keeps one name in both drawings, its state's ("Copy Proposal", "Copied", "Not copied"); the split's "Copy" starts it. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the button fades to 45%.
+- **Its states:** it stays ink, round or split; only its glyph changes. A tick and "Copied" for 2.5 seconds after a copy, a warning and "Not copied" while a refusal stands. No green or amber button.
+- **Copied:** a toast stands over the footer for 4 seconds: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields in `sunk` with a 1px `stroke` ring and 10px corners; focus turns a field card-white with a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px alert ring and focus, and says "Give the Proposal a title: it heads the text your coding agent reads." under it in amber.
-- **Not copied:** a refused copy from the main half turns the split amber, "Not copied", and either way a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
+- **Not copied:** a refused copy, from either half, shows the warning on the button, and a popover says why: a 24px amber badge with "!", "Couldn’t copy automatically" (13px/600, `warn-fg`) and the reason in `warn-muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below."). Then, when it was built, the Proposal's text in a 130px well (11px mono, fading out at its foot) with **Select all** (soft) and **Try again** (secondary, focused).
 - **Closing:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the half that opened it. Both popovers are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status

@@ -221,6 +221,7 @@ export const COPY_WORDS: CopyWords = {
   idle: "Copy Proposal",
   copied: COPIED,
   failed: "Not copied",
+  idleSeen: "Copy",
   mainTitle: "Copy the Proposal for your coding agent or an engineer",
   detailsTitle: "Copy with a title and a designer",
   details: "Copy with details",
