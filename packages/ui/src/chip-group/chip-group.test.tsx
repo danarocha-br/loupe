@@ -311,6 +311,7 @@ describe("ChipGroup's CSS", () => {
     expect(forced).toMatch(/\[data-app-value\]:not\(\[data-checked\]\) \{ border: 1px dashed ButtonText; \}/);
     expect(forced).toMatch(/\[data-mixed\]:not\(\[data-checked\]\) \{ border: 1px dotted ButtonText; \}/);
     expect(forced).toMatch(/\[data-chip\]\[data-checked\] \{ forced-color-adjust: none; background: Highlight; color: HighlightText;/);
+    expect(forced).toMatch(/\[data-chip\]\[data-checked\] \[data-part="count"\] \{ color: inherit; \}/);
     expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-checked\] \{ outline: 2px solid ButtonText; outline-offset: -2px; \}/);
     expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-armed\] \{ outline-color: Highlight; \}/);
   });

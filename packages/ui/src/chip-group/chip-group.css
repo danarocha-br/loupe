@@ -68,6 +68,7 @@
   [data-look="chips"] [data-chip][data-mixed]:not([data-checked]) { border: 1px dotted ButtonText; }
   [data-look="chips"] [data-chip][data-default]::after { forced-color-adjust: none; background: CanvasText; }
   [data-look="chips"] [data-chip][data-checked][data-default]::after { background: HighlightText; }
+  [data-look="chips"] [data-chip][data-checked] [data-part="count"] { color: inherit; }
   [data-look="bare"] [data-chip][data-checked] { outline: 2px solid ButtonText; outline-offset: -2px; }
   [data-look="bare"] [data-chip][data-armed] { outline-color: Highlight; }
   /* Focus wins over the checked outline and the ring's dashes. */
