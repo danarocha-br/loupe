@@ -51,9 +51,6 @@ colors:
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
   warn-muted: "#8A6A2A"
-  warn-edge: "rgba(201, 138, 18, 0.35)"
-  warn-rule: "rgba(122, 75, 0, 0.2)"
-  warn-wash: "rgba(122, 75, 0, 0.1)"
   kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
@@ -144,9 +141,6 @@ colors:
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
   warn-muted-dark: "#C9A56A"
-  warn-edge-dark: "rgba(217, 150, 59, 0.4)"
-  warn-rule-dark: "rgba(229, 181, 103, 0.24)"
-  warn-wash-dark: "rgba(229, 181, 103, 0.12)"
   kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
@@ -662,9 +656,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `alert` → `error`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `warn-wash` → `changed-wash`
 - `warn-muted` → `muted`
-- `warn-edge` → `error`
 - `map-dot` → `grid`
 - `toast` → `inverse`
 - `on-toast` → `on-inverse`
@@ -675,7 +667,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `revision-line`: dropped
 - `revision-text`: dropped
 - `tools-wash`: dropped
-- `warn-rule`: dropped
 - `toast-edge`: dropped
 - `band-hover`: dropped
 
@@ -812,7 +803,7 @@ With nothing selected, the list starts with the two select tools again as tiles 
 ### Buttons
 Five looks at two heights, the ink primary kept for the one exit (`Button` in `@loupe/ui`; `button.md`).
 - **Heights:** `md` 28px with `md` corners and Control words (Widen, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
-- **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details. Hover brightens in light (1.3) and dims in dark (0.92).
+- **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details, and the round copy button at rest (`lg`, round, icon only). Hover brightens in light (1.3) and dims in dark (0.92).
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
 - **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.

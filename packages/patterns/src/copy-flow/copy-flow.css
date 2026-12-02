@@ -1,36 +1,23 @@
 /*
- * Copy Proposal's parts (ADR 0003): written against `[data-copy-split]` and its
- * `[data-state]` (`idle`, `copied`, `failed`), `[data-open]` (the details or a refusal stand)
- * and `[data-off]` (nothing to copy), with `[data-copy]` (Button's primary look, its
- * `[data-copy-words]`), `[data-copy-rule]` and `[data-copy-details]`; the details'
- * `[data-copy-form]` and `[data-copy-submit]`; a refused copy's `[data-not-copied]`
- * (`[data-not-copied-badge]`, `[data-not-copied-why]`) and `[data-copy-actions]`
- * (`[data-alone]`); and `[data-copy-toast]` with `[data-toast-badge]`, `[data-toast-what]`,
- * `[data-toast-line]`, `[data-toast-title]` and `[data-toast-sub]`. The popovers are
- * Popover's (ui/popover/), their fields Field's (ui/field/). Values from the tokens. In the
- * stylesheet's `patterns` layer.
+ * Copy Proposal's parts (ADR 0003): written against `[data-copy-split]`, its `[data-open]`
+ * (the details or a refusal stand) and `[data-off]` (nothing to copy), with `[data-copy]`
+ * (Button's primary look, its `[data-copy-words]`), `[data-copy-rule]` and
+ * `[data-copy-details]`; the details' `[data-copy-form]` and `[data-copy-submit]`; a refused
+ * copy's `[data-not-copied]` (`[data-not-copied-badge]`, `[data-not-copied-why]`) and
+ * `[data-copy-actions]` (`[data-alone]`); and `[data-copy-toast]` with `[data-toast-badge]`,
+ * `[data-toast-what]`, `[data-toast-line]`, `[data-toast-title]` and `[data-toast-sub]`. The
+ * copy button's state (`[data-state]`) changes its glyph alone, which the markup draws. The
+ * popovers are Popover's (ui/popover/), their fields Field's (ui/field/). Values from the
+ * tokens. In the stylesheet's `patterns` layer.
  */
 
-/*
- * At rest, the main half is the round 36px ink Button (its primary `lg` round icon-only look),
- * its glyph alone: its words go, and the rule and the chevron fold away, the chevron still in
- * the Tab order, so Shift+Tab into it opens the split too. Its state changes the glyph alone.
- */
-[data-copy-split] { position: relative; flex: none; min-width: 0; display: flex; align-items: center; }
-[data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy-words] { display: none; }
-[data-copy-split]:not(:hover, :focus-within, [data-open]) :is([data-copy-rule], [data-copy-details]) {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+/* The split: a 40px ink pill, its main half copying, a rule, then the chevron in a wash. */
+[data-copy-split] {
+  position: relative; flex: none; min-width: 0; display: flex; align-items: center; overflow: hidden;
+  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary);
 }
-
-/*
- * In play, while the pointer is over it, focus is within it or `[data-open]`: the 40px ink pill, its main half copying, a
- * rule, then the chevron in a wash.
- */
-[data-copy-split]:is(:hover, :focus-within, [data-open]) {
-  height: 40px; overflow: hidden; border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary);
-}
-[data-copy-split]:is(:hover, :focus-within, [data-open]) button { height: 40px; color: inherit; }
-[data-copy-split]:is(:hover, :focus-within, [data-open]) [data-copy] {
+[data-copy-split] button { height: 40px; color: inherit; }
+[data-copy-split] [data-copy] {
   width: auto; min-width: 0; gap: var(--space-md); padding: 0 var(--space-xl);
   border-radius: 0; background: none; filter: none; font: var(--font-body-strong);
 }
@@ -40,14 +27,44 @@
   [data-copy-split]:not([data-off]) [data-copy]:hover { background: var(--on-primary-wash); }
   [data-copy-split]:not([data-off]) [data-copy-details]:hover { background: var(--on-primary-rule); }
 }
+
+/*
+ * At rest, with no focus within it, nothing of it open and, where a pointer can hover, none
+ * over it: its main half is the round 36px ink Button (its primary `lg` round icon-only look),
+ * its glyph alone. Its words go, and the rule and the chevron fold away from the eye, the
+ * chevron still in the Tab order, so Tab from the main half, or Shift+Tab into the chevron,
+ * opens the split. A tap leaves no hover behind: where nothing hovers, only focus and `open`
+ * open it.
+ */
+@media (hover: hover) {
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy] {
+    width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
+    border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
+  }
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy-words] { display: none; }
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) :is([data-copy-rule], [data-copy-details]) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+  }
+}
+@media not (hover: hover) {
+  [data-copy-split]:not(:focus-within, [data-open]) [data-copy] {
+    width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
+    border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
+  }
+  [data-copy-split]:not(:focus-within, [data-open]) [data-copy-words] { display: none; }
+  [data-copy-split]:not(:focus-within, [data-open]) :is([data-copy-rule], [data-copy-details]) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+  }
+}
+
 /* Off, the button fades as one: its halves keep their own opacity. */
 [data-copy-split][data-off] { opacity: 0.45; }
 [data-copy-split][data-off] button { opacity: 1; cursor: default; }
 [data-copy-split] button:focus-visible { outline-offset: -3px; border-radius: var(--radius-pill); }
-/* Forced colours: the pill keeps one edge in the system's button colour, where at rest the Button keeps its own. */
+/* Forced colours: the button keeps one edge in the system's button colour, round or split, and its main half none of its own. */
 @media (forced-colors: active) {
-  [data-copy-split]:is(:hover, :focus-within, [data-open]) { border: 1px solid ButtonText; }
-  [data-copy-split]:is(:hover, :focus-within, [data-open]) [data-copy] { border: 0; }
+  [data-copy-split] { border: 1px solid ButtonText; }
+  [data-copy-split] [data-copy] { border: 0; }
 }
 
 /* The details: a title, a designer and the copy, 12px apart, the copy as wide as the fields. */

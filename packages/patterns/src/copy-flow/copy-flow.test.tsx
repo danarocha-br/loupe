@@ -202,16 +202,17 @@ describe("Copy Proposal's CSS", () => {
     expect(CSS).toContain("@keyframes loupe-toast-in");
   });
 
-  it("splits under the pointer, with focus within or open, and at rest hides the chevron from the eye alone", () => {
+  it("at rest folds the chevron away from the eye alone, so Tab still reaches it", () => {
     const rules = styleRules(CSS);
-    const atRest = rules.filter((rule) => rule.selector.includes(":not(:hover, :focus-within, [data-open])"));
-    expect(atRest.length).toBeGreaterThan(0);
-    // The chevron stays in the Tab order at rest, so Tab from the main half reaches it as the split opens.
-    for (const rule of atRest.filter((rule) => rule.selector.includes("[data-copy-details]"))) {
+    // One rest drawing where a pointer can hover and one where none can: a tap leaves no hover behind.
+    const folded = rules.filter((rule) => rule.selector.includes("[data-copy-details]") && rule.declares.clip !== undefined);
+    expect(folded.map((rule) => rule.selector.includes(":hover"))).toEqual([true, false]);
+    for (const rule of folded) {
+      expect(rule.selector).toContain(":not(");
+      expect(rule.selector).toContain(":focus-within");
+      expect(rule.selector).toContain("[data-open]");
       expect(rule.declares.display).toBeUndefined();
       expect(rule.declares.visibility).toBeUndefined();
-      expect(rule.declares.clip).toBe("rect(0 0 0 0)");
     }
-    expect(rules.some((rule) => rule.selector.startsWith("[data-copy-split]:is(:hover, :focus-within, [data-open])"))).toBe(true);
   });
 });

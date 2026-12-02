@@ -28,9 +28,9 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 | Attribute | Draws |
 | --- | --- |
 | `data-copy-split` | At rest, the main half alone: the round 36px ink Button (`primary`, `lg`, round, icon only), its glyph alone. The split's words go, and the rule and the chevron fold away from the eye, the chevron still in the Tab order. |
-| `:hover`, `:focus-within`, `data-open` | The split: a 40px ink pill as wide as its words, its main half (its glyph and "Copy" in Body Strong), a 1px rule, the 41px chevron in a wash. Under a pointer, each half washes. |
+| `:hover` (where a pointer can hover), `:focus-within`, `data-open` | The split: a 40px ink pill as wide as its words, its main half (its glyph and "Copy" in Body Strong), a 1px rule, the 41px chevron in a wash. Under a pointer, each half washes. |
 | `data-off` | Nothing to copy: the button fades to 0.45 as one, round or split, and nothing in it hovers. |
-| `data-state` | Its glyph alone: the copy icon (`idle`), a tick (`copied`), a warning (`failed`); the same ink in every state. |
+| `data-state` | Styles nothing: the markup changes the glyph alone, the copy icon (`idle`), a tick (`copied`), a warning (`failed`), on the same ink in every state. |
 | `data-copy-form`, `data-copy-submit` | The title, the designer and the copy, 12px apart; the copy as wide as the fields. |
 | `data-not-copied`, `data-not-copied-badge`, `data-not-copied-why` | A 24px amber badge, its heading in Body at 600 and why in Small, in the warning's colours; the Proposal's field 15px under them. |
 | `data-copy-actions` (`data-alone`) | Select all (soft, `lg`) at 112px beside Try again (`secondary`), 14px under the text; alone, Try again across. |
