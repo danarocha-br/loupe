@@ -79,10 +79,10 @@ export function useCopyFlow() {
    * as it is pressed; from Esc, only when focus was in the Toolbar, since an Esc pressed in the
    * app's page may have been meant for the app, and focus stays there.
    */
-  const closeCard = (from: "close" | "escape") => {
+  const closeCard = (from: "button" | "escape") => {
     const button = main.current;
     setFailure(null);
-    if (button && (from === "close" || activeIn(button) !== null)) button.focus();
+    if (button && (from === "button" || activeIn(button) !== null)) button.focus();
   };
   /** The chevron: opens the details, or closes them and keeps focus on it. */
   const toggleDetails = () => {
@@ -201,7 +201,7 @@ export function CopyRefused({ flow }: { flow: CopyFlowState }) {
       busy={busy}
       words={COPY_WORDS}
       onRetry={() => run(failure.from, formDetails())}
-      onClose={() => closeCard("close")}
+      onClose={() => closeCard("button")}
     />
   );
 }

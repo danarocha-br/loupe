@@ -412,7 +412,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(shadow().activeElement).toBe(cardHeading());
     act(() => button("Select all")?.click());
     expect([byHand().selectionStart, byHand().selectionEnd]).toEqual([0, byHand().value.length]);
-    act(() => (shadow().querySelector('[data-not-copied] button[aria-label="Close"]') as HTMLButtonElement).click());
+    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
     expect(card()).toBeNull();
     expect(shadow().activeElement).toBe(copy());
 
@@ -475,7 +475,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     act(() => copy().click());
     await until(() => card() !== null);
     act(() => pageButton.focus());
-    act(() => (shadow().querySelector('[data-not-copied] button[aria-label="Close"]') as HTMLButtonElement).click());
+    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
     expect(card()).toBeNull();
     expect(shadow().activeElement).toBe(copy());
   });
