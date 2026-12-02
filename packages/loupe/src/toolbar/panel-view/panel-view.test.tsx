@@ -292,7 +292,7 @@ describe("the list", () => {
     });
     click("Menu");
     const shown = view();
-    expect(shown.header).toEqual({ route: "/", page: "Home", report: "Home · 2 changes", title: "Home · 2 changes · /" });
+    expect(shown.header).toEqual({ kind: "page", name: "Home", route: "/" });
     expect(shown.footer).toMatchObject({ countText: "2 changes", changes: { count: 2, word: "changes" }, hasOverrides: true, copyEnabled: true, states: { chip: null } });
     expect(shown.footer.resetAll).toEqual(
       expect.arrayContaining([
@@ -329,10 +329,8 @@ describe("the Inspector", () => {
     expect(prop(body, "children")).toMatchObject({ name: "children", label: "Text", title: "Text", control: { kind: "text", value: "bia" } });
     expect(prop(body, "variant")).toMatchObject({ name: "variant", label: "variant", title: "variant" });
     expect(body.note).toBeNull();
-    // The identity block: its component, the page, the verdict, its visible name as the app's own words, and where it is written.
+    // The identity block: the verdict, its visible name as the app's own words, and where it is written. The header names its component.
     expect(body.identity).toMatchObject({
-      component: body.name === null ? null : "Button",
-      page: "Home",
       status: { kind: "supported", text: "Supported" },
       ownName: body.name !== null,
       where: { file: "members.tsx", line: ":11 · use 1 of 2" },
@@ -395,6 +393,26 @@ describe("the Inspector", () => {
     });
   });
 
+  it("names the page in the header, or the selected Instance's component in its list hue, which it keeps once gone", () => {
+    history.replaceState(null, "", "/org/acme/settings/billing");
+    render();
+    expect(view().header).toEqual({ kind: "page", name: "Billing", route: "/org/acme/settings/billing" });
+    click("Menu");
+    const item = menuItem();
+    const list = listOf(view());
+    const hue = group(list, "MenuItem")?.hue;
+    const shown = view(item);
+    expect(shown.header).toEqual({ kind: "instance", component: "MenuItem", hue, title: "MenuItem" });
+    click("Menu");
+    // The list has no MenuItem now: the last view's hue holds while the same Instance stays selected.
+    expect(group(listOf(view()), "MenuItem")).toBeUndefined();
+    const kept = panelView({ debug: loupe, layer: null, selected: item, scope: "instance", previous: shown });
+    expect(kept.body.kind).toBe("gone");
+    expect(kept.header).toEqual({ kind: "instance", component: "MenuItem", hue, title: "MenuItem" });
+    // With no last view of it, nothing says which hue it had.
+    expect(view(item).header).toEqual({ kind: "instance", component: "MenuItem", hue: null, title: "MenuItem" });
+  });
+
   it("reads Not on the page now once the selected Instance has gone, with what it still holds", () => {
     render();
     click("Menu");
@@ -405,8 +423,6 @@ describe("the Inspector", () => {
     expect(gone(view(item))).toMatchObject({ kind: "gone", id: item, canReset: false });
     // The identity block says so, in words, and names it by its component: Loupe's word, not the app's.
     expect(gone(view(item)).identity).toMatchObject({
-      component: null,
-      page: null,
       status: { text: "Not on the page now" },
       name: "MenuItem",
       ownName: false,
@@ -780,7 +796,6 @@ describe("the plot key and on-screen names (critique 2026-11-19)", () => {
     // The footer counts it apart, with an unnumbered dashed delta, and so does the band.
     expect(shown.footer.countText).toBe("0 changes · 1 state shown");
     expect(shown.footer.states).toEqual({ chip: "1 held", title: expect.stringContaining("open held at true") });
-    expect(shown.header.report).toBe("Home · 1 state shown");
   });
 
   it("says a dialog that renders nothing until it is held open is not visible now (critique 2026-11-20)", () => {

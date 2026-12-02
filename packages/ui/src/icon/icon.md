@@ -25,7 +25,7 @@ The Toolbar's glyphs, redrawn from Paper's two pages to one rule, so a header to
   - Things: `FileIcon`, `FileLinesIcon`, `LayersIcon`, `LayersDashedIcon`, `RowsIcon`, `ServerIcon`, `CardOffIcon`, `PersonIcon`, `FlagIcon`, `TagIcon`, `ToggleIcon`, `WindowsIcon`, `ArrowsOutIcon`, `ArrowsInIcon`.
   - A prop's kind: `ResizeIcon`, `TypeIcon`, `CircleSlashIcon`, `FocusIcon`, `StateIcon`, `AlignIcon`, `SideIcon`, `LayerIcon`, `DropIcon`, `BracesIcon`, `SlidersIcon`.
 - `IconSize` and `ChevronDirection`, the types of the two props.
-- Outside the rule, each until its slice: `Wordmark`, Loupe's L and the one image here that is named (`role="img"`, "Loupe"), until the header's mark tile draws `MagnifierIcon`; and `ElbowIcon`, the tree's elbow, until the elbows are drawn in CSS.
+- Outside the rule, until its slice: `ElbowIcon`, the tree's elbow, until the elbows are drawn in CSS.
 
 ## States and ARIA
 

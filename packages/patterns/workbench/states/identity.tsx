@@ -4,25 +4,25 @@ import { Identity } from "../../src/index.js";
 import { GONE, IDENTITY, NOT_GENERATED, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** Identity: the Inspector's head, with its crumbs, keys and tags; bare; not generated yet; and gone. */
+/** Identity: the Inspector's head, from its where line, with what it is inside, its keys and tags; bare; not generated yet; and gone. */
 export function IdentityStates() {
   const { say, Said } = useSaid();
   const bare = { ...IDENTITY, keys: [], tags: [], chips: [], crumbs: [] };
   return (
     <States>
-      <Frame title="Identity: its crumbs, its change numbers, its tags and chips">
+      <Frame title="Identity: where it is written, its change numbers, its tags and chips, what it is inside">
         <Card look="divided">
-          <Identity identity={IDENTITY} words={WORDS.inspector} onBack={() => say("back")} onCrumb={(id) => say(`select ${id}`)} />
+          <Identity identity={IDENTITY} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
         </Card>
       </Frame>
       <Frame title="Identity: nothing reaches it">
         <Card look="divided">
-          <Identity identity={bare} words={WORDS.inspector} onBack={() => say("back")} />
+          <Identity identity={bare} words={WORDS.inspector} />
         </Card>
       </Frame>
       <Frame title="Identity: not generated yet, with the command">
         <Card look="divided">
-          <Identity identity={{ ...bare, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} words={WORDS.inspector} onBack={() => say("back")} />
+          <Identity identity={{ ...bare, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} words={WORDS.inspector} />
         </Card>
       </Frame>
       <Frame title="Identity: gone, with its reset">
@@ -30,7 +30,6 @@ export function IdentityStates() {
           <Identity
             identity={GONE}
             words={WORDS.inspector}
-            onBack={() => say("back")}
             actions={
               <Button onClick={() => say("reset this Instance")}>
                 Reset this Instance

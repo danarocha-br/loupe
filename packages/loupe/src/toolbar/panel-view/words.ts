@@ -123,7 +123,6 @@ export const INSPECTOR_WORDS: InspectorWords = {
   defaultTitle: "The component’s default: the call site doesn’t set it",
   appValue: "the app’s value",
   designDefault: "the design system’s default",
-  back: { label: "All components", title: "Back to every component on this page (Esc)" },
   inside: "Inside",
   run: TEXT.run,
   fromRootToReadProps: TEXT.fromRootToReadProps,
@@ -171,7 +170,7 @@ export const COMMAND_WORDS: CommandWords = {
 
 /** The header's words and its status strip's (the patterns' contract, `HeaderWords`). */
 export const HEADER_WORDS: HeaderWords = {
-  pageLead: "/ ",
+  back: { label: "All components", title: "Back to every component on this page (Esc)" },
   tools: LIST_WORDS.tools,
   select: "Select",
   marks: {
@@ -358,23 +357,6 @@ function currentLastSeen(lastSeen: LastSeen | null, prop: string): string {
 }
 
 export const suspendedMeta = (count: number) => `${count} · apply to nothing`;
-
-/**
- * The band's report: the page, its numbered changes, and the State props held open,
- * which the Proposal shows as states, not changes: "Home · 2 changes · 1 state shown".
- */
-export function headerReport(route: string, changes: number, states: number): string {
-  const parts = [pageName(route)];
-  if (changes > 0) parts.push(plural(changes, "change"));
-  if (states > 0) parts.push(statesShown(states));
-  return parts.join(" · ");
-}
-
-/** The header's page: its name after the wordmark, the report, and both with the route for its tooltip. */
-export function headerView(route: string, changes: number, states: number) {
-  const report = headerReport(route, changes, states);
-  return { route, page: pageName(route), report, title: `${report} · ${route}` };
-}
 
 /**
  * An app's own words set inside Loupe's English, between Unicode direction isolates

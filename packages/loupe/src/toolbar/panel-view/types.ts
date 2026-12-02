@@ -12,6 +12,7 @@ import type {
   ChangeItem,
   FooterView,
   GroupItem,
+  HeaderView,
   HeldItem,
   IdentityView,
   InspectOnlyView,
@@ -70,15 +71,8 @@ export type PanelView = {
   instanceCount: number;
   /** The plot key: per mounted Instance a numbered change reaches, its numbers. */
   marks: { id: string; keys: number[]; stamp: string }[];
-  /** The report line names the page and counts its changes. */
-  header: {
-    route: string;
-    /** The page's name alone: "Home". */
-    page: string;
-    report: string;
-    /** The page's tooltip after the wordmark: the report and the route, "Home · 2 changes · /". */
-    title: string;
-  };
+  /** What the header names: the page, or the selected Instance's component in its hue. */
+  header: HeaderView;
   /**
    * The notices over the panel's content: the Product layer's (missing, another format, or
    * sources changed since `generate`), then "Overrides are off" while the React self-check fails.
@@ -124,6 +118,8 @@ export type StateItem = {
 export type GoneBody = {
   kind: "gone";
   id: string;
+  /** How it last rendered, else what its id names; null when neither says. */
+  component: string | null;
   /** Whether it still holds an Override that "Reset this Instance" can drop. */
   canReset: boolean;
   /** What the identity block says of it: "Not on the page now", where it was written, what it still holds. */

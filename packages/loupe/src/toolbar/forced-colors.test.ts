@@ -175,8 +175,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ),
   },
   surfaces: {
-    what: "the sheet, header, footer, popover and the page's tags: a transparent border forced colours draw",
-    draws: ["[data-sheet]", "[data-header]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
+    what: "the sheet, header and its capsule, footer, popover and the page's tags: a transparent border forced colours draw",
+    draws: ["[data-sheet]", "[data-header]", "[data-header-capsule]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
       (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
     ),
   },
@@ -186,6 +186,14 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-start-tool]::after", body: /border: 1px solid transparent/, in: "always" },
       { selector: "[data-start-tool][data-checked]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: ButtonText/, in: "forced" },
       { selector: "[data-start-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
+    ],
+  },
+  "select tools": {
+    what: "the header's select tools, as the start's tiles: a transparent border forced colours draw; the mode's twice as thick in ButtonText, the armed one's in Highlight",
+    draws: [
+      { selector: "[data-select-tool]::after", body: /border: 1px solid transparent/, in: "always" },
+      { selector: "[data-select-tool][data-checked]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: ButtonText/, in: "forced" },
+      { selector: "[data-select-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
     ],
   },
   "the pick": {

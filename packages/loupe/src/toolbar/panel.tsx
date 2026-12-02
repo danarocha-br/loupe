@@ -1,11 +1,12 @@
 // The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
-// in the column the page makes room for, with a pinned header card (the wordmark, the
-// select tools, Hide marks, Hide) and footer card (the change count, Reset all, the
-// undo offer, light or dark and Copy Proposal), and a scrolling middle of cards. The middle holds
-// either the page's numbered changes and component list (nothing selected) or the
-// inspector: one card of property rows, at This instance or, with Select multiple, a
-// group or page scope (PER-134). The scope is the select tool, as in Figma: there is no
-// scope control in the middle, only a link that widens a call site to the page.
+// in the column the page makes room for, with a pinned header card (the page, or Back
+// and the selected Instance's component; the select tools, Hide marks, Hide) and footer
+// card (the change count, Reset all, the undo offer, light or dark and Copy Proposal),
+// and a scrolling middle of cards. The middle holds either the page's numbered changes
+// and component list (nothing selected) or the inspector: one card of property rows, at
+// This instance or, with Select multiple, a group or page scope (PER-134). The scope is
+// the select tool, as in Figma: there is no scope control in the middle, only a link
+// that widens a call site to the page.
 //
 // Revision marks: every change the Proposal would list carries its number (c1 reads
 // 1) in a delta on its row here and in the change list. On the page, the Instances
@@ -203,14 +204,14 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
       header={
         <>
           <PanelHeader
-            // The page, while nothing is selected: an Instance's identity names it beside the component instead.
-            page={body.kind === "list" ? { name: view.header.page, title: view.header.title } : null}
+            view={view.header}
             mode={mode}
             armed={picking}
             marksHidden={marksHidden}
             words={HEADER_WORDS}
             onTool={onTool}
             onMarks={store.toggleMarks}
+            onBack={() => store.select(null)}
             onHide={onHide}
           />
           <StatusStrip parts={strip} />
@@ -435,7 +436,6 @@ function Gone({ debug, body, notices, heading }: Part<GoneBody>) {
         <Identity
           identity={body.identity}
           words={INSPECTOR_WORDS}
-          onBack={() => store.select(null)}
           heading={heading}
           actions={body.canReset ? <ResetInstance debug={debug} id={body.id} enabled /> : undefined}
         />
@@ -464,7 +464,6 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
         <Identity
           identity={body.identity}
           words={INSPECTOR_WORDS}
-          onBack={() => store.select(null)}
           nameLang={appLang()}
           heading={heading}
           actions={

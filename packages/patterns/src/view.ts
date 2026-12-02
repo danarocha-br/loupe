@@ -154,10 +154,6 @@ export type InstanceItem = {
  * (DESIGN.md "Identity"): what is selected, where it is written, and only the exceptions.
  */
 export type IdentityView = {
-  /** The component, muted after Back; null when the headline is the component already. */
-  component: string | null;
-  /** The page, "Billing", after the component; none once the Instance is gone. */
-  page: string | null;
   /** Its verdict ("Supported"), or a plain status ("Not on the page now"). */
   status: StatusText | null;
   /** The numbered changes that reach it. */
@@ -268,6 +264,16 @@ export type ListWords = {
   change: InspectorWords["change"];
 };
 
+/**
+ * What the header names at its left (DESIGN.md "Layout"): the page while nothing is selected, its name then its
+ * route; or, after Back, the selected Instance's component in its hue, also once the Instance is gone. `title` is
+ * the component's full name, for the capsule's tooltip; `hue` is its place among the map's hues, null when the
+ * list never had it.
+ */
+export type HeaderView =
+  | { kind: "page"; name: string; route: string }
+  | { kind: "instance"; component: string; hue: number | null; title: string };
+
 /** A piece of the status strip under the header: its words, or a key drawn in `kbd`. */
 export type StripPart = string | { key: string };
 
@@ -276,8 +282,8 @@ export type StripPart = string | { key: string };
  * pattern builds none. The select tools' own words are the list's (`ListWords.tools`).
  */
 export type HeaderWords = {
-  /** Before the page's name, after the wordmark: "/ ". */
-  pageLead: string;
+  /** Back to the list, while an Instance is selected: its name, and its tooltip, which names its key (Esc). */
+  back: { label: string; title: string };
   /** Each select tool: its name, and its tooltip, as the list's start names them. */
   tools: ListWords["tools"];
   /** The select tools' radio group. */
@@ -363,8 +369,6 @@ export type InspectorWords = {
   /** A chip's marks, said to a screen reader and in its tooltip. */
   appValue: string;
   designDefault: string;
-  /** The identity's back button. */
-  back: { label: string; title: string };
   /** Before the adapted Instances around it. */
   inside: string;
   /** "Run `loupe generate` from the repo root to read its props." */

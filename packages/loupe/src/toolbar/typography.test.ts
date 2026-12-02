@@ -15,7 +15,7 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
 
   it("keeps mono for evidence and tabular figures for counted numbers, a rule rather than a step", () => {
     const mono = steps.filter(([, style]) => style.family === "mono").map(([role]) => role);
-    expect(mono.sort()).toEqual(["annotation", "chip", "codeName", "mono", "monoSmall"]);
+    expect(mono.sort()).toEqual(["chip", "codeName", "mono", "monoSmall"]);
     // Only the retiring figure and delta still carry it; a counted number sets `tabular-nums` where it is drawn.
     const tabular = steps.filter(([, style]) => "tabular" in style && style.tabular).map(([role]) => role);
     expect(tabular.sort()).toEqual(["delta", "figure"]);
@@ -33,7 +33,7 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     expect(kept.every(([, style]) => style.weight === 400 || style.weight === 500 || style.weight === 600)).toBe(true);
     expect(kept.filter(([, style]) => style.size < 11)).toEqual([]);
     // The retiring steps under the floor, until their last consumer leaves.
-    expect(steps.filter(([, style]) => style.size < 11).map(([role]) => role).sort()).toEqual(["annotation", "chip", "delta"]);
+    expect(steps.filter(([, style]) => style.size < 11).map(([role]) => role).sort()).toEqual(["chip", "delta"]);
     // A paragraph, now Small, wraps on at least 1.4.
     expect(leading(TYPE.small)).toBeGreaterThanOrEqual(1.4);
   });
@@ -58,14 +58,14 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     }
   });
 
-  it("tracks and capitalises no step but the retiring annotation, its tracking declared once", () => {
-    const tracked = steps.filter(([, style]) => "tracking" in style || "uppercase" in style).map(([role]) => role);
-    expect(tracked).toEqual(["annotation"]);
-    expect(Object.keys(TYPE_PROPERTIES).filter((name) => name.startsWith("tracking-"))).toEqual(["tracking-annotation"]);
-    expect(CSS).toContain(`--tracking-annotation: ${TYPE.annotation.tracking};`);
-    // The parts read it: a literal `letter-spacing: 0.04em` in their CSS would drift from the token.
-    expect(CSS).toContain("letter-spacing: var(--tracking-annotation)");
-    expect(CSS.match(/letter-spacing: (?!var\(--tracking-annotation\))[^;]+;/g) ?? []).toEqual([]);
+  it("tracks and recases nothing: no part sets letter spacing, a text transform or other capitals", () => {
+    // A step can't (TypeStyle has no field for any of them); this holds the parts' CSS to it, comments aside.
+    const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules.match(/letter-spacing\s*:/gi) ?? []).toEqual([]);
+    // `none` resets one, so it may stand; any other value recases.
+    expect(rules.match(/text-transform\s*:\s*(?!none\b)[a-z]/gi) ?? []).toEqual([]);
+    // Small, petite or unicase capitals, however they are asked for: the variant, its OpenType features, or the `font` shorthand.
+    expect(rules.match(/font-variant(-caps)?\s*:[^;}]*(caps|unicase)|font-feature-settings\s*:[^;}]*\b(smcp|c2sc|pcap|c2pc|unic)\b|font\s*:[^;}]*(small|petite)-caps/gi) ?? []).toEqual([]);
   });
 
   it("declares the page's own steps on the host, and the pick tag reads its step whole", () => {

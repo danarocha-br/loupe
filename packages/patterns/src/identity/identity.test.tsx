@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// Identity, by role, inside a real shadow root (ADR 0003): Back, the component and its
-// page, the verdict and deltas; the name as the view's level-2 heading, which takes focus;
-// where it is written; only the exceptions; the view's actions in their place; and the
-// Instances it is inside, each a button that selects it.
+// Identity, by role, inside a real shadow root (ADR 0003): where it is written, with the
+// verdict and deltas at its right; the name as the view's level-2 heading, which takes focus;
+// only the exceptions; the view's actions in their place; and the Instances it is inside,
+// each a button that selects it. Back and the component are the header's.
 
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
@@ -16,17 +16,14 @@ import CSS from "./identity.css?inline";
 afterEach(cleanup);
 
 describe("Identity", () => {
-  it("names what is selected: Back, the component and page, the verdict, its deltas, and the name as the heading", async () => {
-    const user = userEvent.setup({ document });
-    const onBack = vi.fn();
+  it("names what is selected: where it is written first, the verdict and its deltas, then the name as the heading", () => {
     const heading = createRef<HTMLHeadingElement>();
-    const screen = renderInSurface(<Identity words={WORDS.inspector} onBack={onBack} heading={heading} nameLang="pt-BR" identity={IDENTITY} />);
-    const back = screen.getByRole("button", { name: "All components" });
-    expect(back.getAttribute("title")).toBe(WORDS.inspector.back.title);
-    await user.click(back);
-    expect(onBack).toHaveBeenCalledOnce();
-    expect(screen.getByText("Button").textContent).toBe("Button");
-    expect(screen.getByText("/ Billing")).toBeTruthy();
+    const screen = renderInSurface(<Identity words={WORDS.inspector} heading={heading} nameLang="pt-BR" identity={IDENTITY} />);
+    // Back and the component are the header's now.
+    expect(screen.queryByRole("button", { name: "All components" })).toBeNull();
+    const title = screen.shadow.querySelector("[data-identity-title]")!;
+    expect(title.firstElementChild).toBe(screen.getByTestId("instance-id"));
+    expect(title.lastElementChild?.contains(screen.getByText("Supported"))).toBe(true);
     expect(screen.getByText("Supported").getAttribute("data-status")).toBe("supported");
     expect(screen.getAllByRole("img").map((delta) => delta.getAttribute("aria-label"))).toEqual(["Change 1", "Change 2", "Change 3"]);
     const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
@@ -35,7 +32,7 @@ describe("Identity", () => {
   });
 
   it("says where it is written, its line set apart, and its path and key on hover", () => {
-    const screen = renderInSurface(<Identity words={WORDS.inspector} onBack={() => {}} identity={IDENTITY} />);
+    const screen = renderInSurface(<Identity words={WORDS.inspector} identity={IDENTITY} />);
     const where = screen.getByTestId("instance-id");
     expect([where.textContent, where.getAttribute("title"), where.getAttribute("data-id")]).toEqual([
       "member-row-menu.tsx:37 · use 2 of 3",
@@ -46,17 +43,17 @@ describe("Identity", () => {
   });
 
   it("says only the exceptions: its tags and the scopes acting on it", () => {
-    const screen = renderInSurface(<Identity words={WORDS.inspector} onBack={() => {}} identity={IDENTITY} />);
+    const screen = renderInSurface(<Identity words={WORDS.inspector} identity={IDENTITY} />);
     expect(screen.getByTestId("chips").textContent).toBe("Not visible now" + "Also in All on page");
     cleanup();
-    const bare = renderInSurface(<Identity words={WORDS.inspector} onBack={() => {}} identity={{ ...IDENTITY, tags: [], chips: [] }} />);
+    const bare = renderInSurface(<Identity words={WORDS.inspector} identity={{ ...IDENTITY, tags: [], chips: [] }} />);
     expect(bare.queryByTestId("chips")).toBeNull();
   });
 
   it("lists the Instances it is inside, outermost first, each a button that selects it", async () => {
     const user = userEvent.setup({ document });
     const onCrumb = vi.fn();
-    const screen = renderInSurface(<Identity words={WORDS.inspector} onBack={() => {}} onCrumb={onCrumb} identity={IDENTITY} />);
+    const screen = renderInSurface(<Identity words={WORDS.inspector} onCrumb={onCrumb} identity={IDENTITY} />);
     const inside = screen.getByTestId("inside");
     expect(inside.textContent?.startsWith("Inside")).toBe(true);
     const crumbs = [...inside.querySelectorAll("button")].map((button) => button.textContent);
@@ -67,7 +64,7 @@ describe("Identity", () => {
 
   it("warns when its component isn't generated, with the command that would read it", () => {
     const screen = renderInSurface(
-      <Identity words={WORDS.inspector} onBack={() => {}} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />,
+      <Identity words={WORDS.inspector} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />,
     );
     expect(screen.getByTestId("not-generated").textContent).toBe("Not generated yet Run npx loupe generate from the repo root to read its props.");
   });
@@ -76,7 +73,6 @@ describe("Identity", () => {
     const screen = renderInSurface(
       <Identity
         words={WORDS.inspector}
-        onBack={() => {}}
         nameLang="pt-BR"
         identity={{ ...GONE, note: "It shows here again when it mounts.", held: ['variant: "outline"'] }}
         actions={<button type="button">Reset this Instance</button>}
@@ -95,8 +91,8 @@ describe("Identity", () => {
   it("passes axe, at the Inspector and once gone", async () => {
     const screen = renderInSurface(
       <>
-        <Identity words={WORDS.inspector} onBack={() => {}} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />
-        <Identity words={WORDS.inspector} onBack={() => {}} identity={GONE} />
+        <Identity words={WORDS.inspector} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />
+        <Identity words={WORDS.inspector} identity={GONE} />
       </>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);
@@ -106,6 +102,6 @@ describe("Identity", () => {
 describe("Identity's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    for (const step of ["headline", "annotation", "mono-small", "small"]) expect(CSS).toContain(`var(--font-${step})`);
+    for (const step of ["headline", "mono-small", "small"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 });
