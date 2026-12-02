@@ -8,9 +8,9 @@
 
 [data-inspect-fold] { overflow: hidden; }
 
-/* The folded row, 44px at least, as a prop row: the eye in the 20px glyph column, the title, what counts it, the chevron. */
+/* The folded row, 44px at least, as a prop row: the eye in the 18px glyph column, the title, what counts it, the chevron. */
 [data-inspect-fold] > [data-fold] > [data-fold-trigger] {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--space-md);
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--space-lg);
   min-height: 44px; padding: var(--space-xl) var(--space-2xl);
 }
 @media (hover: hover) { [data-inspect-fold] > [data-fold] > [data-fold-trigger]:hover { background: var(--hover); } }

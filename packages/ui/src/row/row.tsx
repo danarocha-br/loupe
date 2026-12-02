@@ -1,5 +1,5 @@
-// Row: a line inside a card (ADR 0003): an optional glyph in a fixed 20px column, then a
-// line of its name, its value and a trailing action, then whatever sits under the line.
+// Row: a line inside a card (ADR 0003): an optional glyph in a fixed 18px column, then a
+// line of its name, its value, its meta and a trailing action, then whatever sits under the line.
 // Presentational: no UI SDK part fits, and none is needed. A parent with child parts,
 // so the caller places its marks and tags between them. See row.md.
 
@@ -16,7 +16,7 @@ export type RowLook = "inset" | "ruled" | "pair" | "item";
 
 export type RowProps = {
   look?: RowLook;
-  /** A 20px glyph in a column of its own, so the names line up whatever the glyph. Hidden from assistive technology. */
+  /** A glyph of up to 18px in a column of its own, so the names line up whatever the glyph. Hidden from assistive technology. */
   glyph?: ReactNode;
   /** `li` in a list. */
   as?: "div" | "li";
@@ -33,12 +33,7 @@ type Part = {
   children: ReactNode;
 } & DataAttributes;
 
-export type RowNameProps = Part & {
-  /** The name as written in code, faint and mono, after the name; hidden in a `pair`. */
-  code?: string;
-  /** Set in mono: the name is code itself (a flag's key). */
-  mono?: boolean;
-};
+export type RowNameProps = Part;
 
 export function Row({ look = "inset", glyph, as: Element = "div", role, className, children, ...rest }: RowProps) {
   return (
@@ -62,19 +57,28 @@ export function RowLine({ title, className, children, ...rest }: Part) {
   );
 }
 
-export function RowName({ code, mono, title, className, children, ...rest }: RowNameProps) {
+/** The name as written in code (a prop, a flag, a call site), in mono; it breaks anywhere when it has no gap to break at. */
+export function RowName({ title, className, children, ...rest }: RowNameProps) {
   return (
-    <span {...rest} data-row-name="" data-mono={mono ? "" : undefined} title={title} className={className}>
-      <span>{children}</span>
-      {code && <span data-row-code=""> {code}</span>}
+    <span {...rest} data-row-name="" title={title} className={className}>
+      {children}
     </span>
   );
 }
 
-/** The value, at the line's right in mono: what the row reads now. */
+/** The value, at the line's right in ink mono: what the row reads now. */
 export function RowValue({ title, className, children, ...rest }: Part) {
   return (
     <span {...rest} data-row-value="" title={title} className={className}>
+      {children}
+    </span>
+  );
+}
+
+/** What the row says about its value, faint and small, at the line's right: "Same on all 4", "Set in code". It wraps under the name when the line is full. */
+export function RowMeta({ title, className, children, ...rest }: Part) {
+  return (
+    <span {...rest} data-row-meta="" title={title} className={className}>
       {children}
     </span>
   );

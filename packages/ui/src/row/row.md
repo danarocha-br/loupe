@@ -1,14 +1,15 @@
 # Row
 
-A line inside a card: a prop in the Inspector, a prop or a value under Inspect only, a feature flag, a notice's module, an Instance's note, a row of a list card. An optional glyph in a column of its own, then a line of a name, what qualifies it, a value and an action, then whatever sits under the line (chips, a field, a notice).
+A line inside a card: a prop in the Inspector, a prop or a value under Inspect only, a feature flag, a notice's module, an Instance's note, a row of a list card. An optional glyph in a column of its own, then a line of a name, what qualifies it, a value, its meta and an action, then whatever sits under the line (chips, a field, a notice).
 
 ```tsx
 <Row glyph={<ResizeIcon size={18} />} data-prop="size">
   <RowLine>
     <Delta n={2} />
-    <RowName code="size">Size</RowName>
+    <RowName>size</RowName>
     <Tag>State prop</Tag>
     <RowValue>"md"</RowValue>
+    <RowMeta>Same on all 4</RowMeta>
     <RowAction>
       <Button>Reset</Button>
     </RowAction>
@@ -23,15 +24,16 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
   - `look`, `inset` by default:
     - `inset`: padded 14px at the top and sides and 13px at the foot, so its glyph stands 15px under the hairline above it, as Paper draws it; what is under the line 13px apart. For a card with no padding of its own, the `divided` Card, which draws the hairline.
     - `ruled`: a 1px `rule` hairline above, 8px above and below, nothing at the sides; what is under the line 8px apart. For a padded card: a notice's modules, Feature flags.
-    - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, at least 96px or 38%) and the value (12px, ink), then anything else. The code name is left to the tooltip.
+    - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, at least 96px or 38%) and the value (12px, ink), then anything else.
     - `item`: a 1px `rule` hairline above, padded 8px above and below and 14px at the sides; what is under the line 2px apart. For a `list` Card, whose rows run edge to edge. A caller with its own rhythm sets `--row-gap` and the padding above and below.
-  - `glyph`: a 20px icon, or a small mark such as a Swatch, in a 20px column of its own, 8px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology.
+  - `glyph`: an icon of up to 18px, or a small mark such as a Swatch, in an 18px column of its own, 10px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology.
   - `as`: `div`, or `li` in a list.
   - `role`: the view's, when the row is more than a line (an Instance's note is a `note`).
   - `className` and any `data-*` attribute (`data-prop`, `data-flag`, a test's `data-testid`).
 - `RowLine`: the line. A flex row that wraps, its parts 6px apart, at least 20px tall. A delta placed in it overhangs by its triangle so the name keeps its place.
-- `RowName`: the name, in the title style (14px/500). `code` puts the name as written in code after it, 11px mono `faint`. `mono` sets the name itself in mono at 500 (a flag's key). `title` for more on hover.
-- `RowValue`: the value, 11px mono `muted`, taking the line's free space and set at its right; figures tabular. `title` for more on hover.
+- `RowName`: the name as written in code (a prop, a flag, a call site), in Code Name (13px/18px mono at 500). It has no gap to break at when it is camelCase, so it breaks anywhere (`overflow-wrap: anywhere`) rather than past the line; a caller may put a `<wbr>` where a word ends. `title` for more on hover: a prop's label goes there.
+- `RowValue`: the value, 12px mono in ink, taking the line's free space and set at its right; figures tabular. `title` for more on hover.
+- `RowMeta`: what the row says about its value ("Same on all 4", "Set in code", a file path), 11px mono `faint`, at the line's right. When the line is full, as a prop's is at a 20px default text size, it wraps under the name, and breaks anywhere if it must. `title` for more on hover.
 - `RowAction`: what acts on the row, at the line's right edge, its parts 8px apart: a reset, a switch, a Clear.
 
 Every part takes `className` and `data-*`.
@@ -41,12 +43,11 @@ Every part takes `className` and `data-*`.
 | Attribute | Draws |
 | --- | --- |
 | `data-row` | The look above. |
-| `data-glyphed` | Set when a glyph is given: a grid of the 20px glyph column and the content. |
-| `data-row-glyph` | The glyph's cell, centred on the first line (`--row-line` tall), in ink. |
+| `data-glyphed` | Set when a glyph is given: a grid of the 18px glyph column and the content. |
+| `data-row-glyph` | The glyph's cell, 18px wide, centred on the first line (`--row-line` tall), in ink. |
 | `data-row-line` | The line, `--row-line` (20px) tall at least. |
-| `data-row-name`, `data-mono` | The name, in mono when `data-mono` is set. |
-| `data-row-code` | The code name after the name; hidden in a `pair`. |
-| `data-row-value`, `data-row-action` | The value and the action, at the line's right. |
+| `data-row-name` | The name, in Code Name; in a `pair`, 12px mono `muted`. |
+| `data-row-value`, `data-row-meta`, `data-row-action` | The value, the meta and the action, at the line's right. |
 
 A switch at the line's end is 22px: the row reads it from Switch's own `[data-switch]`, so `--row-line` grows to 22px, the glyph stays centred on the switch, the row's foot pads 14px, and the line stops wrapping, the name giving way instead.
 
@@ -54,7 +55,7 @@ Under forced colours the hairlines are borders and the glyph is ink, both drawn 
 
 ## ARIA and keys
 
-- No role of its own: a Row is read in the order of its parts, name, what qualifies it, value, action. In a list it is the list item (`as="li"`).
+- No role of its own: a Row is read in the order of its parts, name, what qualifies it, value, meta, action. In a list it is the list item (`as="li"`).
 - The glyph is `aria-hidden`: it repeats in a picture what the name says.
 - No keys of its own. Its action's keys are the action's: a Reset is a Button, a switch a Switch. The row is never focusable.
 

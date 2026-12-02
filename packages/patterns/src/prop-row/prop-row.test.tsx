@@ -180,9 +180,9 @@ describe("PropRow", () => {
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=type]") as HTMLElement;
     expect([row.getAttribute("data-row"), row.querySelector("[data-row-glyph]")]).toEqual(["pair", null]);
     expect(screen.getByTitle(WORDS.inspector.defaultTitle).textContent).toBe('"button"');
-    // The reason is a faint mono word with no tooltip; what it means is the row's tooltip, on its name.
+    // The reason is Row's faint meta with no tooltip; what it means is the row's tooltip, on its name.
     const why = screen.getByText("set by the library");
-    expect([why.getAttribute("data-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-look")]).toEqual(["mono", false, false]);
+    expect([why.hasAttribute("data-row-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-look")]).toEqual([true, false, false]);
     expect(row.querySelector("[data-row-name]")?.getAttribute("title")).toBe("The library sets it on every Button.");
   });
 

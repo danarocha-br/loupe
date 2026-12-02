@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowName, RowValue, Switch, Tag, ToggleIcon, WarningIcon } from "../../src/index.js";
+import { Button, Card, CardHead, Chip, ChipGroup, Delta, Dot, HalfCircleIcon, ResetIcon, ResizeIcon, Row, RowAction, RowLine, RowMeta, RowName, RowValue, Switch, Tag, ToggleIcon, WarningIcon } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 const SIZES = ["sm", "md", "lg"];
@@ -9,12 +9,12 @@ export function CardStates() {
   const [open, setOpen] = useState(true);
   return (
     <States>
-      <Frame title="Divided: parts on hairlines, inset rows on a 20px glyph column">
+      <Frame title="Divided: parts on hairlines, inset rows on an 18px glyph column">
         <Card look="divided">
           <Row glyph={<ResizeIcon size={18} />}>
             <RowLine>
               <Delta n={2} label="Change 2" />
-              <RowName code="size">Size</RowName>
+              <RowName>size</RowName>
               <RowAction>
                 <Button>
                   <ResetIcon size={14} />
@@ -32,7 +32,7 @@ export function CardStates() {
           </Row>
           <Row glyph={<HalfCircleIcon size={18} />}>
             <RowLine>
-              <RowName code="accessibilityLabelWhenCollapsed">A much longer label that wraps between its words</RowName>
+              <RowName>accessibilityLabelWhenCollapsed</RowName>
               <RowValue>"ghost"</RowValue>
             </RowLine>
           </Row>
@@ -54,7 +54,7 @@ export function CardStates() {
           <div className="wb-pairs">
             <Row look="pair">
               <RowLine>
-                <RowName code="aria-label">aria-label</RowName>
+                <RowName>aria-label</RowName>
                 <RowValue>"More actions"</RowValue>
               </RowLine>
             </Row>
@@ -94,7 +94,7 @@ export function CardStates() {
           <Row look="ruled">
             <RowLine>
               <Dot tone="lilac" small />
-              <RowName mono>showBetaFeature</RowName>
+              <RowName>showBetaFeature</RowName>
               <RowAction>
                 <Button>
                   <ResetIcon size={14} />
@@ -108,7 +108,7 @@ export function CardStates() {
             <Row as="li" look="ruled">
               <RowLine>
                 <span>Button, ButtonGroup, ButtonGroupSeparator</span>
-                <RowValue title="ui/button.tsx">ui/button.tsx</RowValue>
+                <RowMeta title="ui/button.tsx">ui/button.tsx</RowMeta>
               </RowLine>
             </Row>
           </ul>
