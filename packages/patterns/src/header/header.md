@@ -1,6 +1,6 @@
 # PanelHeader and StatusStrip
 
-The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden.
+The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock) and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden.
 
 ```tsx
 <PanelHeader
@@ -8,9 +8,11 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
   mode={mode}
   armed={picking}
   marksHidden={marksHidden}
+  dock={column.dockable ? { floating: column.mode === "floating" } : null}
   words={headerWords}
   onTool={onTool}
   onMarks={onMarks}
+  onDock={onDock}
   onBack={() => select(null)}
   onHide={onHide}
 />
@@ -25,8 +27,9 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
     - `{ kind: "instance", component, hue, title }` with an Instance selected, also once it is gone: `hue` is its component's place among the map's hues, the list's (kept from the last view once the list no longer has it), null when nothing ever gave it one; `title` its full name.
   - `mode`: the select tool checked; `armed`: picking on the page with it.
   - `marksHidden`: Hide marks pressed.
-  - `words`: `panelView()`'s `HeaderWords`: Back's name and tooltip, each tool's name and tooltip (the list's `ListWords.tools`), the group's name, Hide marks' and Hide's.
-  - `onTool(mode)`, `onMarks()`, `onBack()`, `onHide()`: the view picks, hides the marks, goes back to the list and hides the panel.
+  - `dock`: Float panel, `{ floating }` pressed while the sheet floats over the page; null where the window is too narrow to dock (under 720px, the view's call), and the tool isn't drawn.
+  - `words`: `panelView()`'s `HeaderWords`: Back's name and tooltip, each tool's name and tooltip (the list's `ListWords.tools`), the group's name, Hide marks', Float panel's and Hide's.
+  - `onTool(mode)`, `onMarks()`, `onDock()`, `onBack()`, `onHide()`: the view picks, hides the marks, docks or floats the sheet (taking or giving back the page's column in the press, and keeping the choice in `loupe:dock`), goes back to the list and hides the panel.
 - `StatusStrip`: `parts`, `panelView()`'s `StripPart[]` (words, or `{ key }` drawn in `kbd`), or null.
 - The view decides the strip and the line the announcer says, from what `panelView()` decides.
 
@@ -45,6 +48,7 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
 | `data-select-tools` | The select tools in a pill of `--tools-wash`, 2px inside it. |
 | `data-select-tool` with `data-checked` | The mode: `tile`, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
+| `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
 | `data-header-divider` | A 1px × 16px rule between the select tools and Hide marks. |
 | `data-strip-region`, `data-strip` | The strip 8px under the header: a `--shown` well, `--radius-status`, Small. |
 
@@ -57,9 +61,10 @@ Under forced colours the card and the capsule keep a transparent border, which t
 - Back is a button named "All components", its tooltip naming its key, Esc, which goes back from anywhere.
 - The select tools are one `radiogroup` named "Select": arrows move between the tools, Space or Enter picks one (ChipGroup). Each tool's name is hidden text, its tooltip says what it does. Armed is the page's state, said by the strip, and drawn on the tool.
 - Hide marks is a toggle button (`aria-pressed`); Hide is a button, "Hide panel".
-- Tab order: Back, the select tools (one stop), Hide marks, Hide panel, then the strip's region and the card under it.
+- Float panel is a toggle button named "Float panel" in both states, `aria-pressed` while the sheet floats: the press says nothing more, its pressed state is the announcement, and it stays in the same spot in both modes, so focus stays on it. Its tooltip says what a press does: "Float the panel over the page", or "Dock the panel beside the page". When the window narrows past docking while it has focus, focus goes to Hide marks, never to Hide panel, where a stray Enter would close the panel.
+- Tab order: Back, the select tools (one stop), Hide marks, Float panel, Hide panel, then the strip's region and the card under it.
 - The strip carries no role: the view says it through the announcer as it changes, as `panelView()`'s `stripText` puts it. Its region stays while it is empty, so the line comes and goes inside it.
 
 ## Tests
 
-`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Hide, the strip with its key and empty, and axe.
+`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip with its key and empty, and axe.

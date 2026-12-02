@@ -177,6 +177,7 @@ export const HEADER_WORDS: HeaderWords = {
     hide: "Hide marks: take Loupe’s outlines off the page, to judge the change as it will ship. The selection stays.",
     show: "Show marks: outline the selection on the page again",
   },
+  dock: { label: "Float panel", float: "Float the panel over the page", dock: "Dock the panel beside the page" },
   hide: { label: "Hide panel", title: "Hide the panel" },
   strip: {
     pick: {

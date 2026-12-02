@@ -15,7 +15,7 @@
 
 import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { columnFor, releaseColumn, reserveColumn, storedDock, useColumn } from "./dock.js";
+import { columnFor, keepDock, placeColumn, releaseColumn, reserveColumn, storedDock, useColumn } from "./dock.js";
 import { Launcher } from "./launcher.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { focusViewHeading } from "./focus-return.js";
@@ -114,7 +114,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   const [store] = useState(createToolbarStore);
   const [hidden, setHidden] = useState(() => !storedOpen());
   // Docked or floating, as it was left in this browser (`loupe:dock`): docked on a first visit.
-  const [dock] = useState(storedDock);
+  const [dock, setDock] = useState(storedDock);
   // A handle and its drawer: opening tucks the pill into its side while the panel slides
   // out of its own; closing slides the panel back out of the window, and once it has gone
   // the page takes its column back and the pill slides out of its side again.
@@ -178,6 +178,14 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
     // In case the end never comes (a hidden tab, a theme switch cancelling transitions).
     closeTimer.current = setTimeout(finish, CLOSE_MS + 80);
   };
+  // Float panel: the page takes or gives back its column in the press, before the sheet renders
+  // in its new mode, and the sheet's height moves into it. The choice is kept in this browser.
+  const toggleDock = () => {
+    const next = dock === "docked" ? "floating" : "docked";
+    keepDock(next);
+    placeColumn(next);
+    setDock(next);
+  };
   const [theme, toggleTheme] = useTheme(host, "[data-sheet]");
   const column = useColumn(!hidden, dock);
   useEffect(() => {
@@ -228,6 +236,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
             <ToolbarOpen
               host={host}
               column={column}
+              onDock={toggleDock}
               onHide={hide}
               closing={closing}
               theme={theme}

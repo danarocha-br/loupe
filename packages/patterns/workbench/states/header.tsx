@@ -13,9 +13,11 @@ function Still({ view, ...props }: { view: HeaderView } & Partial<Omit<PanelHead
       mode="one"
       armed={false}
       marksHidden={false}
+      dock={{ floating: false }}
       words={WORDS.header}
       onTool={() => {}}
       onMarks={() => {}}
+      onDock={() => {}}
       onBack={() => {}}
       onHide={() => {}}
       {...props}
@@ -23,28 +25,31 @@ function Still({ view, ...props }: { view: HeaderView } & Partial<Omit<PanelHead
   );
 }
 
-/** PanelHeader and its StatusStrip: the page's capsule and an Instance's, the tools checked and armed, Hide marks, the strip's words. */
+/** PanelHeader and its StatusStrip: the page's capsule and an Instance's, the tools checked and armed, Hide marks, Float panel, the strip's words. */
 export function HeaderStates() {
   const { say, Said } = useSaid();
   const [mode, setMode] = useState<SelectMode>("one");
   const [armed, setArmed] = useState(false);
   const [marksHidden, setMarksHidden] = useState(false);
+  const [floating, setFloating] = useState(false);
   // What the strip says, as panel-view's `stripParts` picks it: picking first, then the marks hidden.
   const strip = armed ? WORDS.header.strip.pick[mode] : marksHidden ? WORDS.header.strip.marksHidden : null;
   return (
     <States>
-      <Frame title="PanelHeader and StatusStrip: pick a tool, press it again to arm it, hide the marks">
+      <Frame title="PanelHeader and StatusStrip: pick a tool, press it again to arm it, hide the marks, float the panel">
         <PanelHeader
           view={HEADER_PAGE}
           mode={mode}
           armed={armed}
           marksHidden={marksHidden}
+          dock={{ floating }}
           words={WORDS.header}
           onTool={(next) => {
             setArmed(next === mode ? !armed : true);
             setMode(next);
           }}
           onMarks={() => setMarksHidden(!marksHidden)}
+          onDock={() => setFloating(!floating)}
           onBack={() => say("back")}
           onHide={() => say("hide")}
         />
@@ -73,8 +78,11 @@ export function HeaderStates() {
         <Still view={HEADER_INSTANCE} mode="many" marksHidden />
         <StatusStrip parts={WORDS.header.strip.marksHidden} />
       </Frame>
-      <Frame title="A long page at 288: the route cut short first, then the name" width={288}>
-        <Still view={HEADER_PAGE_LONG} />
+      <Frame title="Float panel pressed: the panel floats over the page">
+        <Still view={HEADER_PAGE} dock={{ floating: true }} />
+      </Frame>
+      <Frame title="A long page at 288, in a window too narrow to dock, so no Float panel: the route cut short first, then the name" width={288}>
+        <Still view={HEADER_PAGE_LONG} dock={null} />
       </Frame>
       <Frame title="A long component at 344, cut short, its full name in the tooltip">
         <Still view={HEADER_INSTANCE_LONG} />

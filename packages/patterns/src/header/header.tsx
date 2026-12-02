@@ -2,14 +2,14 @@
 // panel's pinned header card. At its left, what the panel is about: the page in its capsule
 // (Loupe's mark, the page's name, its route) while nothing is selected, or Back and the selected
 // Instance's component in its hue. At its right the tools: the select tools as one radio group,
-// Hide marks, Hide. Under it, the strip says what the page is doing: picking, a dialog of the
-// app's under the panel, the marks hidden.
+// Hide marks, Float panel (where the window is wide enough to dock), Hide. Under it, the strip
+// says what the page is doing: picking, a dialog of the app's under the panel, the marks hidden.
 //
 // Both draw `panelView()`'s `HeaderView` and its words (`HeaderWords`) and build none. They
-// write nothing: Back, a tool, Hide marks and Hide call back, and the view selects, picks,
-// hides and says the strip as it changes. See header.md.
+// write nothing: Back, a tool, Hide marks, Float panel and Hide call back, and the view selects,
+// picks, docks or floats the sheet, hides and says the strip as it changes. See header.md.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { HeaderView, HeaderWords, Scope, SelectMode, StripPart } from "../view.js";
 import {
   Button,
@@ -22,6 +22,7 @@ import {
   Kbd,
   lookAttributes,
   MagnifierIcon,
+  PaneIcon,
   PointerBoxIcon,
   PointerIcon,
   Swatch,
@@ -46,15 +47,39 @@ export type PanelHeaderProps = {
   armed: boolean;
   /** The marks are off the page: Hide marks is pressed. */
   marksHidden: boolean;
+  /**
+   * Float panel: pressed while the sheet floats over the page. Null where the window is too narrow to dock
+   * (the view's call): the sheet floats, there is no choice to offer, and the tool isn't drawn.
+   */
+  dock: { floating: boolean } | null;
   words: HeaderWords;
   onTool(mode: SelectMode): void;
   onMarks(): void;
+  /** Float panel pressed: the view docks or floats the sheet, and keeps which in this browser. */
+  onDock(): void;
   /** Back to the list, from an Instance. */
   onBack(): void;
   onHide(): void;
 };
 
-export function PanelHeader({ view, mode, armed, marksHidden, words, onTool, onMarks, onBack, onHide }: PanelHeaderProps) {
+export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onTool, onMarks, onDock, onBack, onHide }: PanelHeaderProps) {
+  const marks = useRef<HTMLButtonElement>(null);
+  // Whether Float panel had focus as it went: read as React lets go of it, before it leaves the DOM.
+  const dockHadFocus = useRef(false);
+  const dockRef = (node: HTMLButtonElement | null) => {
+    if (!node) return;
+    return () => {
+      dockHadFocus.current = (node.getRootNode() as Document | ShadowRoot).activeElement === node;
+    };
+  };
+  // Float panel goes when the window narrows past docking: focus on it goes to Hide marks, its neighbour, never to Hide
+  // panel, where a stray Enter would close the panel.
+  const offered = dock !== null;
+  useLayoutEffect(() => {
+    if (offered || !dockHadFocus.current) return;
+    dockHadFocus.current = false;
+    marks.current?.focus();
+  }, [offered]);
   return (
     <header data-header="">
       <div data-header-lead="">
@@ -105,10 +130,26 @@ export function PanelHeader({ view, mode, armed, marksHidden, words, onTool, onM
           ))}
         </ChipGroup>
         <span data-header-divider="" aria-hidden="true" />
-        <Toggle look="tool" round iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
+        <Toggle ref={marks} look="tool" round iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
           {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
           <span className="sr-only">{words.marks.label}</span>
         </Toggle>
+        {dock && (
+          // One name and one glyph in both states: pressed says it floats; the tooltip says what a press does.
+          <Toggle
+            ref={dockRef}
+            look="tool"
+            round
+            iconOnly
+            data-dock=""
+            pressed={dock.floating}
+            onPressedChange={() => onDock()}
+            title={dock.floating ? words.dock.dock : words.dock.float}
+          >
+            <PaneIcon size={18} />
+            <span className="sr-only">{words.dock.label}</span>
+          </Toggle>
+        )}
         <Button look="tool" round iconOnly onClick={onHide} title={words.hide.title}>
           <CloseIcon size={18} />
           <span className="sr-only">{words.hide.label}</span>

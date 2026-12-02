@@ -1,10 +1,11 @@
 # Sheet
 
-The panel's sheet (DESIGN.md "Layout", "Opening and closing"): a grey sheet 8px in from the window's top, right and bottom, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header card and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. It slides out of the window's right edge as it opens, and back into it on Hide, quicker.
+The panel's sheet (DESIGN.md "Layout", "Opening and closing"): a grey sheet 8px in from the window's top, right and bottom, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header card and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. It slides out of the window's right edge as it opens, and back into it on Hide, quicker. When Float panel switches its mode while it is open, only its bottom edge moves: its height goes from where it stands to the new mode's.
 
 ```tsx
 <Sheet
   mode={column.mode}
+  switching={column.switching}
   peeking={peeking}
   closing={closing}
   width={column.width}
@@ -22,6 +23,7 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 ## Interface
 
 - `mode`: `docked`, in the column the page makes room for, or `floating`, over the page.
+- `switching`: the last change of `mode` was a press of Float panel, so the height moves; false (the default) when the window changed it, crossing 720px, and the height is the new mode's at once.
 - `peeking`: Alt held, to see through to what runs under the column.
 - `closing`: Hide was pressed: the drawer slides out, and the sheet is inert meanwhile.
 - `width`: its width in px, the view's: 360, 400 from a 1600px window, never more than the window less its 8px margins.
@@ -36,11 +38,16 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 | `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its left corners `--radius-sheet`, edged by `--edge`. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`) on `--duration-open` and `--ease-drawer`. |
 | `data-mode="docked"` | Docked: the sheet as it is, the window's height. |
 | `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that; four `--radius-3xl` corners and the `--lift-window` lift. |
+| `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
 | `data-closing` | Hide pressed: out of the right edge on `--duration-close` and `--ease-land`, no pointer. |
 | `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--rule-strong`. |
 
-Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
+Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once.
+
+## The switch's height
+
+The pattern moves the height itself, measured rather than through `interpolate-size`, so every browser moves the same. On a change of `mode` with `switching`, it reads the height it stood at (the last mode's layout, or where a move under way has it, so a second press turns round from there), lets the new mode lay it out to read the target (the window's height less 16px, or its content's, up to that), sets the first, then the second, which `data-switching` transitions, and lets go to auto at the end. It never moves the height otherwise: not on a change of content (a pick, Back, a fold), not when the window crosses 720px, not under reduced motion, not on a first draw. Hide mid-move stops the height where it is, and the drawer slides out at it. The page's column isn't the pattern's: the view takes or gives it back in the press itself, so the page jumps in the click and the sheet is what moves. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
 
 ## ARIA and keys
 

@@ -7,7 +7,7 @@ import { FOOTER_EMPTY, HEADER_PAGE, SHEET_OUTER_WIDTH, WORDS } from "../../src/s
 /**
  * The Sheet, in stages that stand in for the window, as the Panel draws it, at its own width
  * (360): its header and footer stay in every one. Docked, it runs the stage's height; Peek sees through it, Float
- * puts it over the page, and Hide closes it. Open stands in for the pill: while the sheet
+ * panel, in its header, puts it over the page and back, its height moving between the two, and Hide closes it. Open stands in for the pill: while the sheet
  * closes it takes the focus Hide had (the sheet is inert then), and opening gives it back to
  * Hide. Each state Float and Hide reach is also drawn as it is, without a click: floating over
  * the page, hugging its content, and hidden. Peeking isn't: it is see-through on purpose, which
@@ -43,13 +43,10 @@ export function SheetStates() {
   };
   return (
     <States>
-      <Frame title="Sheet: docked, the stage's height, its header, a card in the middle, its footer; Peek to see through, Float it over the page, or Hide it" width="fluid">
+      <Frame title="Sheet: docked, the stage's height, its header, a card in the middle, its footer; Peek to see through, Float panel to float it over the page and back, its height moving, or Hide it" width="fluid">
         <div className="wb-line" ref={line}>
           <Button onClick={() => setPeeking(!peeking)}>
             {peeking ? "Stop peeking" : "Peek"}
-          </Button>
-          <Button onClick={() => setMode(mode === "docked" ? "floating" : "docked")}>
-            {mode === "docked" ? "Float" : "Dock"}
           </Button>
           {/* Closing, the sheet is inert: it opens again from here. */}
           {closing && (
@@ -59,7 +56,13 @@ export function SheetStates() {
           )}
         </div>
         <div className="wb-stage wb-stage-sheet" ref={stage}>
-          <SampleSheet mode={mode} peeking={peeking} closing={closing} label={`${WORDS.sheet.label}, ${theme}`} onHide={hide} strip={mode === "docked" ? WORDS.header.strip.marksHidden : WORDS.header.strip.covered} />
+          <SampleSheet
+            mode={mode}
+            switching
+            onDock={() => setMode(mode === "docked" ? "floating" : "docked")}
+            peeking={peeking}
+            closing={closing}
+            label={`${WORDS.sheet.label}, ${theme}`} onHide={hide} strip={mode === "docked" ? WORDS.header.strip.marksHidden : WORDS.header.strip.covered} />
         </div>
       </Frame>
       <Frame title="Sheet: floating over the page, the strip saying what it covers" width="fluid">
@@ -83,6 +86,9 @@ export function SheetStates() {
 
 type SampleSheetProps = {
   mode: SheetMode;
+  /** Float panel switches the mode: the height moves. */
+  switching?: boolean;
+  onDock?(): void;
   peeking: boolean;
   closing: boolean;
   label: string;
@@ -91,17 +97,26 @@ type SampleSheetProps = {
 };
 
 /** A sheet as the Panel draws it: its header and strip, a card in the middle, its footer. */
-function SampleSheet({ mode, peeking, closing, label, onHide, strip }: SampleSheetProps) {
+function SampleSheet({ mode, switching, onDock = () => {}, peeking, closing, label, onHide, strip }: SampleSheetProps) {
   return (
     <Sheet
       mode={mode}
+      switching={switching}
       peeking={peeking}
       closing={closing}
       width={SHEET_OUTER_WIDTH}
       words={{ ...WORDS.sheet, label }}
       header={
         <>
-          <PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} onTool={() => {}} onMarks={() => {}} onBack={() => {}} onHide={onHide} />
+          <PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false}
+            dock={{ floating: mode === "floating" }}
+            words={WORDS.header}
+            onTool={() => {}}
+            onMarks={() => {}}
+            onDock={onDock}
+            onBack={() => {}}
+            onHide={onHide}
+          />
           <StatusStrip parts={strip} />
         </>
       }

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // Sheet, by role, inside a real shadow root (ADR 0003): a region named Loupe, its header,
 // the middle that scrolls and its footer, in that order; what the view says it is doing
-// (docked or floating, peeking, closing) as attributes; and inert while it closes.
+// (docked or floating, peeking, closing) as attributes; inert while it closes; and its height
+// moving when Float panel switches its mode, and only then.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
 import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
@@ -72,11 +73,131 @@ describe("Sheet", () => {
   });
 });
 
+describe("Sheet's height as Float panel switches its mode", () => {
+  /** The heights the modes lay the sheet out at, as a 800px window would: docked its height less 16, floating its content's. */
+  const HEIGHT = { docked: 784, floating: 300 };
+  let reduced = false;
+  beforeEach(() => {
+    reduced = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") && reduced, media: query }));
+    // jsdom lays nothing out: an inline height stands as set, else the mode's.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const height = this.style.height ? Number.parseFloat(this.style.height) : HEIGHT[this.getAttribute("data-mode") as keyof typeof HEIGHT] ?? 0;
+      return { height, width: 0, top: 0, left: 0, right: 0, bottom: height, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const region = (screen: ReturnType<typeof renderInSurface>) => screen.getByRole("region", { name: "Loupe" });
+  const heightEnds = (element: HTMLElement, propertyName = "height") => {
+    const end = new Event("transitionend", { bubbles: true });
+    Object.assign(end, { propertyName });
+    element.dispatchEvent(end);
+  };
+
+  it("moves from the height it stood at to the new mode's, then lets go to auto on the height's transitionend", () => {
+    const screen = renderInSurface(sheet({ switching: true }));
+    const element = region(screen);
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    expect([element.getAttribute("data-mode"), element.style.height, element.hasAttribute("data-switching")]).toEqual(["floating", "300px", true]);
+    // Another property's end, or a child's, isn't the height's.
+    heightEnds(element, "translate");
+    element.querySelector("[data-sheet-middle]")!.dispatchEvent(Object.assign(new Event("transitionend", { bubbles: true }), { propertyName: "height" }));
+    expect(element.style.height).toBe("300px");
+    heightEnds(element);
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+  });
+
+  it("lets go once its time is up should the transitionend never come", () => {
+    vi.useFakeTimers();
+    try {
+      const screen = renderInSurface(sheet({ switching: true, mode: "floating" }));
+      screen.rerender(sheet({ switching: true, mode: "docked" }));
+      const element = region(screen);
+      expect(element.style.height).toBe("784px");
+      vi.advanceTimersByTime(400);
+      expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("turns round from where it is when Float panel is pressed again mid-move", () => {
+    const screen = renderInSurface(sheet({ switching: true }));
+    const element = region(screen);
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    // Partway down, as the transition would have it.
+    element.style.height = "500px";
+    // Each height the style takes on its way, from the records of its attribute's changes.
+    const watch = new MutationObserver(() => {});
+    watch.observe(element, { attributeFilter: ["style"], attributeOldValue: true });
+    screen.rerender(sheet({ switching: true, mode: "docked" }));
+    const styles = [...watch.takeRecords().map((record) => record.oldValue ?? ""), element.getAttribute("style") ?? ""];
+    watch.disconnect();
+    const heights = styles.map((style) => /height: ([^;]+)/.exec(style)?.[1] ?? "auto").filter((height, at, all) => height !== all[at - 1]);
+    // From 500, where it stood, not from the floating 300 nor the docked 784; then to the docked height.
+    expect(heights).toEqual(["500px", "auto", "500px", "784px"]);
+    expect(element.hasAttribute("data-switching")).toBe(true);
+  });
+
+  it("changes the height at once under reduced motion", () => {
+    reduced = true;
+    const screen = renderInSurface(sheet({ switching: true }));
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    const element = region(screen);
+    expect([element.getAttribute("data-mode"), element.style.height, element.hasAttribute("data-switching")]).toEqual(["floating", "", false]);
+  });
+
+  it("changes the height at once when the window changed the mode, crossing 720px", () => {
+    const screen = renderInSurface(sheet());
+    screen.rerender(sheet({ mode: "floating" }));
+    const element = region(screen);
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+  });
+
+  it("never moves the height when only its content changes", () => {
+    const screen = renderInSurface(sheet({ switching: true, mode: "floating" }));
+    screen.rerender(
+      <Sheet mode="floating" switching peeking={false} closing={false} width={SHEET_OUTER_WIDTH} words={WORDS.sheet} header={<header>The header</header>} footer={<footer>The footer</footer>}>
+        <p>A card that came with a pick</p>
+      </Sheet>,
+    );
+    const element = region(screen);
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+  });
+
+  it("stops the height where it is when Hide is pressed mid-move, and lets it go if shown again", () => {
+    const screen = renderInSurface(sheet({ switching: true }));
+    const element = region(screen);
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    element.style.height = "640px";
+    screen.rerender(sheet({ switching: true, mode: "floating", closing: true }));
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["640px", false]);
+    heightEnds(element);
+    expect(element.style.height).toBe("640px");
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    expect(element.style.height).toBe("");
+  });
+});
+
 describe("Sheet's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     // The panel's base text, and the drawer's curves (tokens.ts TYPE, DURATION and EASE).
     for (const value of ["var(--font-body)", "var(--duration-open) var(--ease-drawer)", "var(--duration-close) var(--ease-land)"]) expect(CSS).toContain(value);
+  });
+
+  it("moves the height on the drawer's time and curve only while switching, the middle filling it so the footer rides the bottom edge", () => {
+    const switching = /\[data-sheet\]\[data-switching\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
+    expect(switching).toContain("height var(--duration-open) var(--ease-drawer)");
+    expect(/\[data-sheet\]\[data-switching\]\[data-closing\] \{[^}]*height var\(--duration-open\) var\(--ease-drawer\)/.test(CSS)).toBe(true);
+    expect(CSS).toMatch(/\[data-sheet\]\[data-switching\] > \[data-sheet-middle\] \{ flex: 1; \}/);
+    // Nowhere else: a content change, the window's and reduced motion never transition the height.
+    const others = CSS.replace(/\[data-sheet\]\[data-switching\][^{]*\{[^}]*\}/g, "");
+    expect(others).not.toMatch(/transition:[^;]*height/);
   });
 
   it("stands 8px in from the window's top, right and bottom, 8px inside, in either mode; floating, it hugs its content in the target's corners and lift", () => {

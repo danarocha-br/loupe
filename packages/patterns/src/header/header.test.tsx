@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // PanelHeader and StatusStrip, by role, inside a real shadow root (ADR 0003): the page's
 // capsule, or Back and the component's; the select tools as one radio group, checked and
-// armed; Hide marks as a toggle; Hide; the Tab order; and the strip under them, its keys in `kbd`.
+// armed; Hide marks and Float panel as toggles, focus on Float panel moving as it goes; Hide; the
+// Tab order; and the strip under them, its keys in `kbd`.
 
 import { userEvent } from "@testing-library/user-event";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
@@ -14,9 +16,12 @@ import CSS from "./header.css?inline";
 afterEach(cleanup);
 
 function draw(props: Partial<PanelHeaderProps> = {}) {
-  const calls = { onTool: vi.fn(), onMarks: vi.fn(), onBack: vi.fn(), onHide: vi.fn() };
-  const screen = renderInSurface(<PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false} words={WORDS.header} {...calls} {...props} />);
-  return { screen, ...calls };
+  const calls = { onTool: vi.fn(), onMarks: vi.fn(), onDock: vi.fn(), onBack: vi.fn(), onHide: vi.fn() };
+  const header = (more: Partial<PanelHeaderProps> = {}) => (
+    <PanelHeader view={HEADER_PAGE} mode="one" armed={false} marksHidden={false} dock={{ floating: false }} words={WORDS.header} {...calls} {...props} {...more} />
+  );
+  const screen = renderInSurface(header());
+  return { screen, header, ...calls };
 }
 
 describe("PanelHeader", () => {
@@ -53,11 +58,11 @@ describe("PanelHeader", () => {
     expect([capsule.hasAttribute("data-hue"), capsule.querySelector("[data-swatch]")]).toEqual([false, null]);
   });
 
-  it("goes Back, the select tools (one stop), Hide marks, then Hide panel, in that Tab order", () => {
+  it("goes Back, the select tools (one stop), Hide marks, Float panel, then Hide panel, in that Tab order", () => {
     const { screen } = draw({ view: HEADER_INSTANCE });
     // jsdom's Tab doesn't walk a shadow root: the stops in document order, as the browser tabs through them.
     const stops = [...screen.shadow.querySelectorAll<HTMLElement>("button, [tabindex]")].filter((element) => element.tabIndex >= 0);
-    expect(stops.map((stop) => stop.textContent)).toEqual(["All components", "Select one", "Hide marks", "Hide panel"]);
+    expect(stops.map((stop) => stop.textContent)).toEqual(["All components", "Select one", "Hide marks", "Float panel", "Hide panel"]);
   });
 
   it("draws the select tools as one radio group, the mode checked, and picks the other", async () => {
@@ -97,6 +102,46 @@ describe("PanelHeader", () => {
     expect(hidden.getAttribute("title")).toBe(WORDS.header.marks.show);
   });
 
+  it("presses Float panel while the panel floats, one name and one glyph, its tooltip saying what a press does", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onDock } = draw();
+    const dock = screen.getByRole("button", { name: "Float panel" });
+    expect(dock.getAttribute("aria-pressed")).toBe("false");
+    expect(dock.getAttribute("title")).toBe("Float the panel over the page");
+    const glyph = dock.querySelector("svg")?.outerHTML;
+    await user.click(dock);
+    expect(onDock).toHaveBeenCalledOnce();
+    cleanup();
+    const floating = draw({ dock: { floating: true } }).screen.getByRole("button", { name: "Float panel" });
+    expect(floating.getAttribute("aria-pressed")).toBe("true");
+    expect(floating.getAttribute("title")).toBe("Dock the panel beside the page");
+    expect(floating.querySelector("svg")?.outerHTML).toBe(glyph);
+  });
+
+  it("leaves Float panel out where the window is too narrow to dock", () => {
+    const { screen } = draw({ dock: null });
+    expect(screen.queryByRole("button", { name: "Float panel" })).toBeNull();
+    expect(screen.shadow.querySelector("[data-dock]")).toBeNull();
+  });
+
+  it("moves focus on Float panel to Hide marks, never to Hide panel, as the window narrows past docking", () => {
+    const { screen, header } = draw();
+    act(() => screen.getByRole("button", { name: "Float panel" }).focus());
+    screen.rerender(header({ dock: null }));
+    expect(screen.shadow.activeElement?.textContent).toBe("Hide marks");
+  });
+
+  it("leaves focus where it is when the window narrows and Float panel didn't have it", () => {
+    const { screen, header } = draw();
+    act(() => screen.getByRole("button", { name: "Hide panel" }).focus());
+    screen.rerender(header({ dock: null }));
+    expect(screen.shadow.activeElement?.textContent).toBe("Hide panel");
+    screen.rerender(header({ dock: { floating: false } }));
+    act(() => (screen.shadow.activeElement as HTMLElement | null)?.blur());
+    screen.rerender(header({ dock: null }));
+    expect(screen.shadow.activeElement).toBeNull();
+  });
+
   it("hides the panel through its callback", async () => {
     const user = userEvent.setup({ document });
     const { screen, onHide } = draw();
@@ -104,11 +149,11 @@ describe("PanelHeader", () => {
     expect(onHide).toHaveBeenCalledTimes(1);
   });
 
-  it("has no axe violations, idle and armed with the marks hidden", async () => {
+  it("has no axe violations, idle and armed with the marks hidden and the panel floating", async () => {
     const { screen } = draw();
     expect(await axeViolations(screen.host)).toEqual([]);
     cleanup();
-    const armed = draw({ view: HEADER_INSTANCE, mode: "many", armed: true, marksHidden: true }).screen;
+    const armed = draw({ view: HEADER_INSTANCE, mode: "many", armed: true, marksHidden: true, dock: { floating: true } }).screen;
     expect(await axeViolations(armed.host)).toEqual([]);
   });
 });

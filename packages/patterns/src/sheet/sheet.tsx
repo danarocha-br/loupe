@@ -8,13 +8,101 @@
 // mode, measures the column, holds Alt for a peek, and slides the drawer out on Hide and
 // waits for it (index.tsx); the CSS times the drawer from `data-closing`. Its name is `panelView()`'s
 // (`SheetWords`). See sheet.md.
+//
+// The one move it makes itself is its height's, when Float panel switches its mode while it is
+// open: only its bottom edge moves, from where it stands to the new mode's height, and then it
+// lets go to auto, so its content sizes it again. Measured, not `interpolate-size`, so every
+// browser moves the same.
 
-import type { ReactNode, Ref } from "react";
+import { DURATION } from "@loupe/ui/tokens";
+import { type ReactNode, type Ref, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import type { SheetMode, SheetWords } from "../view.js";
+
+/** In case a height's `transitionend` never comes (a hidden tab, a theme switch cancelling transitions). */
+const SWITCH_MS = DURATION.open + 80;
+
+/** Whether the page plays the switch: not under reduced motion, where the height changes at once, nor where nothing plays (a test's DOM). */
+const moves = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const heightOf = (sheet: HTMLElement) => sheet.getBoundingClientRect().height;
+
+/** The sheet's height as `mode` lays it out, read with its mode put back for the read: before the frame is painted, nothing shows it. */
+function heightAs(sheet: HTMLElement, mode: SheetMode): number {
+  const now = sheet.getAttribute("data-mode");
+  sheet.setAttribute("data-mode", mode);
+  const height = heightOf(sheet);
+  if (now === null) sheet.removeAttribute("data-mode");
+  else sheet.setAttribute("data-mode", now);
+  return height;
+}
+
+/**
+ * On a change of `mode` at a press (`switching`), the height moves from where it stands to the
+ * new mode's: set to the first, then to the second, which the CSS transitions while
+ * `data-switching` stands, and let go to auto on the height's own `transitionend`. Pressed again
+ * mid-move, it turns round from where it is. Instant under reduced motion and for any other change
+ * of mode (the window crossing 720px); a change of content never moves it, as the height is auto
+ * but for the move. Hide mid-move stops the height where it is, and the drawer slides out at it.
+ */
+function useSwitchHeight(sheet: RefObject<HTMLElement | null>, mode: SheetMode, switching: boolean, closing: boolean): void {
+  const drawn = useRef(mode);
+  // Ends the move under way: its height let go to auto, or kept where it is (`hold`). Null while nothing moves.
+  const end = useRef<((hold: boolean) => void) | null>(null);
+  useLayoutEffect(() => {
+    const was = drawn.current;
+    drawn.current = mode;
+    const element = sheet.current;
+    if (!element || was === mode) return;
+    const plays = switching && moves();
+    // Mid-move, where the height stands now; else as the last mode laid it out. Read only for a move.
+    const from = !plays ? 0 : end.current ? heightOf(element) : heightAs(element, was);
+    end.current?.(false);
+    if (!plays) return;
+    const to = heightOf(element);
+    if (Math.abs(to - from) < 1) return;
+    element.style.height = `${from}px`;
+    // Read once at the first height, so the move starts from it.
+    heightOf(element);
+    element.setAttribute("data-switching", "");
+    element.style.height = `${to}px`;
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target === element && event.propertyName === "height") end.current?.(false);
+    };
+    const timer = setTimeout(() => end.current?.(false), SWITCH_MS);
+    element.addEventListener("transitionend", onEnd);
+    end.current = (hold) => {
+      end.current = null;
+      clearTimeout(timer);
+      element.removeEventListener("transitionend", onEnd);
+      // Set to where it stands, the height's transition stops there.
+      if (hold) element.style.height = `${heightOf(element)}px`;
+      else element.style.removeProperty("height");
+      element.removeAttribute("data-switching");
+    };
+  }, [sheet, mode, switching]);
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    const element = sheet.current;
+    if (closing && end.current) {
+      end.current(true);
+      held.current = true;
+    } else if (!closing && held.current) {
+      // Shown again before it had gone: its content sizes it again.
+      held.current = false;
+      element?.style.removeProperty("height");
+    }
+  }, [sheet, closing]);
+  useEffect(() => () => end.current?.(false), []);
+}
 
 export type SheetProps = {
   /** Docked in the column the page makes room for, or floating over the page, hugging its content. */
   mode: SheetMode;
+  /**
+   * The last change of `mode` was a press of Float panel: the height moves to the new mode's. False when the window
+   * changed it (crossing 720px), and the height is the new mode's at once.
+   */
+  switching?: boolean;
   /** Alt held: see through to what runs under the column. */
   peeking: boolean;
   /** Hide was pressed: the drawer slides back out of the window, and takes nothing meanwhile. */
@@ -32,9 +120,12 @@ export type SheetProps = {
   children: ReactNode;
 };
 
-export function Sheet({ mode, peeking, closing, width, words, middleRef, header, footer, children }: SheetProps) {
+export function Sheet({ mode, switching = false, peeking, closing, width, words, middleRef, header, footer, children }: SheetProps) {
+  const sheet = useRef<HTMLElement>(null);
+  useSwitchHeight(sheet, mode, switching, closing);
   return (
     <section
+      ref={sheet}
       data-sheet=""
       data-mode={mode}
       data-peek={peeking ? "" : undefined}

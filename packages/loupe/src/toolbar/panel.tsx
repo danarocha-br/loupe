@@ -20,7 +20,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
-import { type Column, SHEET_INSET } from "./dock.js";
+import { type Column, type Place, SHEET_INSET } from "./dock.js";
 import { CopyFlow, type CopyFlowState, CopyRefused, useCopyFlow } from "./copy-flow.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
@@ -83,9 +83,11 @@ type PanelProps = {
    * dialogs it reads under itself, and the Overrides an undo offer waits on.
    */
   version: number;
-  column: Column;
+  column: Place;
   picking: boolean;
   onTool(mode: SelectMode): void;
+  /** Float panel pressed: docks the sheet or floats it. */
+  onDock(): void;
   onHide(): void;
   /** Hide was pressed: the panel slides back out of the window, and goes once it has. */
   closing?: boolean;
@@ -174,7 +176,7 @@ function useFocusFollows(middle: RefObject<HTMLDivElement | null>, heading: RefO
   });
 }
 
-export function Panel({ debug, view, version, column, picking, onTool, onHide, closing, theme, onTheme }: PanelProps) {
+export function Panel({ debug, view, version, column, picking, onTool, onDock, onHide, closing, theme, onTheme }: PanelProps) {
   const store = useToolbarStore();
   const mode = useToolbar((state) => state.mode);
   const marksHidden = useToolbar((state) => state.marksHidden);
@@ -199,6 +201,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
   return (
     <Sheet
       mode={column.mode}
+      switching={column.switching}
       peeking={peeking}
       closing={closing === true}
       width={column.width}
@@ -211,9 +214,12 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
             mode={mode}
             armed={picking}
             marksHidden={marksHidden}
+            // Offered where the window is wide enough to dock; pressed while the sheet floats.
+            dock={column.dockable ? { floating: column.mode === "floating" } : null}
             words={HEADER_WORDS}
             onTool={onTool}
             onMarks={store.toggleMarks}
+            onDock={onDock}
             onBack={() => store.select(null)}
             onHide={onHide}
           />
