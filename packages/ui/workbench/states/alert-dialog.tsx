@@ -27,8 +27,8 @@ const ANSWERS = (
 
 /**
  * AlertDialog's states: opened by a press, modal over the whole page; and open as it is
- * drawn, static in a stage that stands in for the window, short and long enough to scroll,
- * without `inert` or a focus move, so the page around it stays usable.
+ * drawn, static in a sheet-sized stage that stands in for the window (360 × 360), short and
+ * long enough to scroll, without `inert` or a focus move, so the page around it stays usable.
  */
 export function AlertDialogStates() {
   const [open, setOpen] = useState(false);
@@ -45,16 +45,16 @@ export function AlertDialogStates() {
           <Lines count={3} />
         </AlertDialog>
       </Frame>
-      <Frame title="Open: standing where its caller puts it, here at the window's foot" width="fluid">
+      <Frame title="Open: standing where its caller puts it, here at the window's foot" width={360}>
         <div className="wb-dialog-stage">
-          <AlertDialog static open onOpenChange={() => {}} heading={HEADING} sentence={SENTENCE} actions={ANSWERS}>
+          <AlertDialog static heading={HEADING} sentence={SENTENCE} actions={ANSWERS}>
             <Lines count={3} />
           </AlertDialog>
         </div>
       </Frame>
-      <Frame title="Open, long: what it lists scrolls inside the box, and the answers stay pinned" width="fluid">
+      <Frame title="Open, long: what it lists scrolls inside the box, and the answers stay pinned" width={360}>
         <div className="wb-dialog-stage">
-          <AlertDialog static open onOpenChange={() => {}} heading={HEADING} sentence={SENTENCE} actions={ANSWERS} className="wb-dialog-capped">
+          <AlertDialog static heading={HEADING} sentence={SENTENCE} actions={ANSWERS} className="wb-dialog-capped">
             <Lines count={14} />
           </AlertDialog>
         </div>

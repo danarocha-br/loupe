@@ -10,40 +10,58 @@ import {
   AlertDialog as SdkRoot,
   AlertDialogTitle as SdkTitle,
 } from "@ui-sdk/react/alert-dialog";
-import { createContext, type ReactNode, type RefObject, useContext, useId } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useId, useRef } from "react";
 import { type LookProps, lookAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
 
-export type AlertDialogProps = {
-  open: boolean;
-  /**
-   * Escape or a Close part asks to close it, with that part's `value` as `answer` (none for
-   * Escape). The caller keeps the state. It never closes on a press outside.
-   */
-  onOpenChange(open: boolean, answer?: string): void;
+/** What every drawing of it takes. */
+type DialogContents = {
   /** The question, which names it. */
   heading: ReactNode;
   /** What answering does, which describes it. */
   sentence: ReactNode;
   /** Its answers, Close parts, the least destructive first: it opens on the first. Pinned under the body. */
   actions: ReactNode;
-  /**
-   * The element it renders into, in the surface's shadow root: where its caller wants its
-   * DOM, apart from what opened it. In place without one.
-   */
-  container?: Element | null;
-  /** Where focus goes when it closes with focus inside. Without one, back to what had focus as it opened. */
-  returnFocus?: RefObject<HTMLElement | null>;
-  /**
-   * Drawn open as it stands, in place: no top layer, nothing made inert, no focus moved. For
-   * a workbench's frame, where the page around it must stay usable. `open` is ignored.
-   */
-  static?: boolean;
   /** Places it: the caller's class decides where it stands. Centred in the window without one. */
   className?: string;
   /** What it lists, between the sentence and the answers. It scrolls when the box can't hold it. */
   children?: ReactNode;
 } & DataAttributes;
+
+/** The dialog itself: modal while open. */
+type LiveProps = DialogContents & {
+  static?: false;
+  open: boolean;
+  /**
+   * Escape or a Close part asks to close it, with that part's `value` as `answer` (none for
+   * Escape). The caller keeps the state. It never closes on a press outside.
+   */
+  onOpenChange(open: boolean, answer?: string): void;
+  /**
+   * The element it renders into, in the surface's shadow root: where its caller wants its
+   * DOM, apart from what opened it. In place without one.
+   */
+  container?: Element | null;
+  /**
+   * Where focus goes when it closes with focus inside, read after the caller's closing render.
+   * Without one, or while it holds nothing, back to what had focus as it opened.
+   */
+  returnFocus?: RefObject<HTMLElement | null>;
+};
+
+/**
+ * Drawn open as it stands, in place: no top layer, nothing made inert, no focus moved. For a
+ * workbench's frame, where the page around it must stay usable. Nothing opens or closes it.
+ */
+type StaticProps = DialogContents & {
+  static: true;
+  open?: never;
+  onOpenChange?: never;
+  container?: never;
+  returnFocus?: never;
+};
+
+export type AlertDialogProps = LiveProps | StaticProps;
 
 export type AlertDialogCloseProps = Pick<LookProps, "look" | "size"> & {
   /** Reported to `onOpenChange` as its `answer`. */
@@ -51,24 +69,41 @@ export type AlertDialogCloseProps = Pick<LookProps, "look" | "size"> & {
   children: ReactNode;
 } & DataAttributes;
 
+/** What UI SDK keeps live while it makes the page inert, which it looks for in the document alone. */
+const LIVE_REGIONS = '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"], output';
+
+/**
+ * The live regions in the dialog's own shadow root, the surface's Announcer among them: UI SDK
+ * spares the document's from `inert`, never a shadow root's, and what they say while the
+ * dialog stands would go unheard.
+ */
+function liveRegionsBeside(box: HTMLElement | null): Element[] {
+  const root = box?.getRootNode();
+  return root instanceof ShadowRoot ? [...root.querySelectorAll(LIVE_REGIONS)].filter((region) => !box?.contains(region)) : [];
+}
+
 /** Whether the dialog is drawn static, for its Close parts to draw as plain buttons. */
 const Static = createContext(false);
 
-export function AlertDialog({
-  open,
-  onOpenChange,
+export function AlertDialog(props: AlertDialogProps) {
+  return props.static ? <StaticDialog {...props} /> : <LiveDialog {...props} />;
+}
+
+/** Its heading, sentence, body and answers, in whichever parts draw them. */
+function Contents({
+  id,
+  Title,
+  Description,
   heading,
   sentence,
   actions,
-  container,
-  returnFocus,
-  static: isStatic = false,
-  className,
   children,
-  ...data
-}: AlertDialogProps) {
-  const id = useId();
-  const parts = (Title: typeof SdkTitle | "h2", Description: typeof SdkDescription | "p") => (
+}: Pick<DialogContents, "heading" | "sentence" | "actions" | "children"> & {
+  id: string;
+  Title: typeof SdkTitle | "h2";
+  Description: typeof SdkDescription | "p";
+}) {
+  return (
     <>
       <Title id={`${id}-heading`} data-alert-dialog-heading="">
         {heading}
@@ -80,35 +115,55 @@ export function AlertDialog({
       <div data-alert-dialog-actions="">{actions}</div>
     </>
   );
-  if (isStatic) {
-    return (
-      <Static value>
-        <div
-          {...data}
-          role="alertdialog"
-          aria-labelledby={`${id}-heading`}
-          aria-describedby={`${id}-sentence`}
-          className={className}
-          data-alert-dialog=""
-          data-static=""
-        >
-          {parts("h2", "p")}
-        </div>
-      </Static>
-    );
-  }
+}
+
+function LiveDialog({ static: _, open, onOpenChange, container, returnFocus, heading, sentence, actions, className, children, ...data }: LiveProps) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <SdkRoot open={open} onOpenChange={(next, details) => onOpenChange(next, details.returnValue as string | undefined)}>
+    <SdkRoot
+      open={open}
+      onOpenChange={(next, details) => onOpenChange(next, details.returnValue as string | undefined)}
+      persistentElements={() => liveRegionsBeside(box.current)}
+    >
       <SdkContent
         {...data}
+        ref={box}
         container={container ?? undefined}
         finalFocus={returnFocus ? () => returnFocus.current : undefined}
         className={className}
         data-alert-dialog=""
       >
-        {parts(SdkTitle, SdkDescription)}
+        <Contents id={id} Title={SdkTitle} Description={SdkDescription} heading={heading} sentence={sentence} actions={actions}>
+          {children}
+        </Contents>
       </SdkContent>
     </SdkRoot>
+  );
+}
+
+/**
+ * The same box, name and description in plain elements, since UI SDK's parts only draw while
+ * modal. Not `aria-modal`: nothing around it is inert, and a screen reader would hide the page.
+ */
+function StaticDialog({ static: _, heading, sentence, actions, className, children, ...data }: StaticProps) {
+  const id = useId();
+  return (
+    <Static value>
+      <div
+        {...data}
+        role="alertdialog"
+        aria-labelledby={`${id}-heading`}
+        aria-describedby={`${id}-sentence`}
+        className={className}
+        data-alert-dialog=""
+        data-static=""
+      >
+        <Contents id={id} Title="h2" Description="p" heading={heading} sentence={sentence} actions={actions}>
+          {children}
+        </Contents>
+      </div>
+    </Static>
   );
 }
 

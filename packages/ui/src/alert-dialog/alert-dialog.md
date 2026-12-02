@@ -1,6 +1,6 @@
 # AlertDialog
 
-A question that waits for its answer before anything else on the page can be used: Reset all's confirm. It is UI SDK's `@ui-sdk/react/alert-dialog`, always modal, shown in the browser's top layer inside the surface's shadow root, behind Loupe's own interface: one component that the caller keeps open, and its answers.
+A question that waits for its answer before anything else on the page can be used, such as a confirm before a reset. It is UI SDK's `@ui-sdk/react/alert-dialog`, always modal, shown in the browser's top layer inside the surface's shadow root, behind Loupe's own interface: one component that the caller keeps open, and its answers.
 
 ```tsx
 <AlertDialog
@@ -32,9 +32,9 @@ A question that waits for its answer before anything else on the page can be use
 - `actions`: its answers, `AlertDialogClose` parts, the least destructive first: it opens with focus on the first.
 - `children`: what it lists, between the sentence and the answers. When the caller caps the box's height, this part scrolls and the answers stay pinned at the foot.
 - `container`: the element it renders into, in the surface's shadow root, so its DOM stands apart from what opened it. In place without one.
-- `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). Without one, focus goes back to what had it as the dialog opened.
+- `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). Without one, or while it holds nothing, focus goes back to what had it as the dialog opened.
 - `className`: places it. It knows no anchor: the browser's own `[popover]` rules centre it in the window, and its caller's class stands it anywhere else (over a footer).
-- `static`: draws it open as it stands, in place, with no top layer, nothing made inert and no focus moved; `open` is ignored. For a workbench's frame, where the page around it must stay usable. The ARIA is the same: an `alertdialog` named by its heading and described by its sentence.
+- `static`: draws it open as it stands, in place, with no top layer, nothing made inert and no focus moved. It takes no `open`, `onOpenChange`, `container` or `returnFocus`: nothing opens or closes it. For a workbench's frame, where the page around it must stay usable. It is an `alertdialog` named by its heading and described by its sentence, as the live one is, but not `aria-modal`: nothing around it is inert, and a screen reader would hide the page around it. A pattern's workbench draws its own static frames with it, since a pattern can't reach UI SDK.
 - `data-*` pass to the box.
 
 `AlertDialogClose`: an answer. Pressing it closes the dialog and reports its `value`. It draws as a Button, `secondary` unless given another `look`, at the look's own `size` unless given one.
@@ -57,9 +57,11 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 ## ARIA and keys
 
 - An `alertdialog`, named by its heading (`aria-labelledby`) and described by its sentence (`aria-describedby`).
-- **Always modal.** While it stands, everything else on the page is `inert`: inside the shadow root, everything beside the dialog's line of ancestors, and outside it, the host's own page, since UI SDK walks out through the shadow root to the body. Live regions stay live. UI SDK makes the page inert after the dialog's first paint, and restores it exactly as it closes. Scrolling is locked.
+- **Always modal.** While it stands, everything else on the page is `inert`: inside the shadow root, everything beside the dialog's line of ancestors, and outside it, the host's own page, since UI SDK walks out through the shadow root to the body. UI SDK makes the page inert after the dialog's first paint, and restores it exactly as it closes. Scrolling is locked.
+- **Live regions stay live**, the surface's Announcer among them. UI SDK spares the document's live regions, but looks for them in the document alone, so the dialog passes it the ones in its own shadow root (`persistentElements`).
+- **No backdrop.** Nothing dims the page by default: the caller says what is out of reach, as it wants (a dimmed list keyed on `[inert]`).
 - **Focus** starts on the first Close part, the least destructive answer (Cancel). Opened by touch, the box itself takes it, so no on-screen keyboard comes up. Tab and Shift+Tab cycle among its answers.
-- **Escape** closes it and returns focus to `returnFocus`, else to what had focus as it opened. A press outside does nothing.
+- **Escape** closes it and returns focus to `returnFocus`, else to what had focus as it opened. A press outside does nothing. UI SDK takes the key at the document, after the window's capture: a caller whose own window-level Esc would also act (Loupe's `escape.ts`, which leaves the selection) claims the dialog's layer while it stands, as it does for Popover.
 - **An answer** closes it with its `value`, and focus goes to `returnFocus` read after the caller's closing render.
 
 ## Outside the shadow root
@@ -68,4 +70,4 @@ UI SDK writes its `[popover]` reset (`ui-sdk-popover-reset`) and the scroll lock
 
 ## Tests
 
-`alert-dialog.test.tsx` draws it inside a real shadow root, by role (`alertdialog` by name), with `user-event` and axe: Cancel focused as it opens, the page made inert (the app's page outside the shadow root included) and restored, Escape closing it with focus back on the trigger, an answer reported with focus where the caller says, a press outside leaving it open, its container, and the static drawing.
+`alert-dialog.test.tsx` draws it inside a real shadow root, by role (`alertdialog` by name), with `user-event` and axe: Cancel focused as it opens; the page made inert (the app's page outside the shadow root included) and restored; the surface's live regions kept live; Escape closing it with focus back on the trigger; an answer reported, with focus on what the closing render drew; a press outside leaving it open; its container, modal there too; and the static drawing, with nothing inert and no axe violation.

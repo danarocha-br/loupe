@@ -45,7 +45,8 @@ function Harness({
 }) {
   const [open, setOpen] = useState(false);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const after = useRef<HTMLButtonElement>(null);
+  const [cleared, setCleared] = useState(false);
+  const undo = useRef<HTMLButtonElement>(null);
   return (
     <>
       <div data-list="">
@@ -54,20 +55,23 @@ function Harness({
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         Clear
       </button>
-      <button ref={after} type="button">
-        After
-      </button>
+      {cleared && (
+        <button ref={undo} type="button">
+          Undo
+        </button>
+      )}
       <div ref={setContainer} data-layer="" />
       <AlertDialog
         open={open}
         onOpenChange={(next, answer) => {
           onOpenChange(next, answer);
+          if (answer === "confirm") setCleared(true);
           setOpen(next);
         }}
         heading="Clear everything?"
         sentence="3 things go back to how they were."
         container={inContainer ? container : undefined}
-        returnFocus={answerFocus ? after : undefined}
+        returnFocus={answerFocus ? undo : undefined}
         actions={
           <>
             <AlertDialogClose>Cancel</AlertDialogClose>
@@ -139,7 +143,7 @@ describe("AlertDialog", () => {
     expect(screen.shadow.activeElement).toBe(trigger);
   });
 
-  it("reports which answer closed it, and sends focus where its caller says", async () => {
+  it("reports which answer closed it, and sends focus where its caller says, read after the closing render", async () => {
     const user = setup();
     const onOpenChange = vi.fn();
     const screen = renderInSurface(<Harness onOpenChange={onOpenChange} answerFocus />);
@@ -147,7 +151,19 @@ describe("AlertDialog", () => {
     await user.click(screen.getByRole("button", { name: "Clear all" }));
     expect(onOpenChange).toHaveBeenLastCalledWith(false, "confirm");
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+    // Undo is drawn by the render that closes it: focus finds it there.
+    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+  });
+
+  it("keeps the surface's live regions live while the rest goes inert", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await painted();
+    expect(inert(screen.shadow.querySelector("[data-list]"))).toBe(true);
+    const regions = screen.shadow.querySelectorAll('[role="status"], [role="alert"]');
+    expect(regions.length).toBeGreaterThan(0);
+    for (const region of regions) expect(inert(region)).toBe(false);
   });
 
   it("stays open on a press outside", async () => {
@@ -165,6 +181,11 @@ describe("AlertDialog", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Clear everything?" });
     expect(screen.shadow.querySelector("[data-layer]")?.contains(dialog)).toBe(true);
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    // As modal there: the rest of the surface is inert, the dialog isn't.
+    await painted();
+    expect(inert(screen.shadow.querySelector("[data-list]"))).toBe(true);
+    expect(inert(screen.getByRole("button", { name: "Clear", hidden: true }))).toBe(true);
+    expect(inert(dialog)).toBe(false);
   });
 
   it("draws static: open, in place, with nothing made inert and focus left alone", async () => {
@@ -176,8 +197,6 @@ describe("AlertDialog", () => {
         <button type="button">Elsewhere</button>
         <AlertDialog
           static
-          open={false}
-          onOpenChange={() => {}}
           heading="Clear everything?"
           sentence="3 things go back to how they were."
           actions={<AlertDialogClose>Cancel</AlertDialogClose>}
@@ -192,6 +211,7 @@ describe("AlertDialog", () => {
     expect(inert(screen.getByRole("button", { name: "Elsewhere" }))).toBe(false);
     expect(screen.shadow.activeElement).toBeNull();
     expect(screen.getByRole("button", { name: "Cancel" }).getAttribute("data-look")).toBe("secondary");
+    expect(await axeViolations(screen.host)).toEqual([]);
   });
 
   it("has no axe violations, open", async () => {
@@ -200,7 +220,6 @@ describe("AlertDialog", () => {
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(await axeViolations(screen.host)).toEqual([]);
   });
-
 });
 
 describe("AlertDialog's CSS", () => {
