@@ -17,9 +17,10 @@
  * The map's place: over the middle, never in the list's flow, so the rows never move under the
  * pointer. It takes its sides from the card and its top or bottom from the middle the Sheet names
  * as an anchor (`--sheet-middle`), 8px in, as a card is: at its top, over whatever is there (the
- * start's tiles at scroll-top), or at its bottom, over the footer's edge. It holds the map's card
- * and floats it, with a popover's lift round the card's corners. A wheel over it scrolls neither it nor
- * the page under the sheet.
+ * start's tiles at scroll-top), or at its bottom, over the footer's edge. It floats the map's card:
+ * the card's ground and corners and a popover's lift are the place's, and what it holds draws no
+ * ground of its own, which would cover the ring that lift draws inside the edge in dark. A wheel over
+ * it scrolls neither it nor the page under the sheet.
  * Hidden, it fades where it was and only then goes back to the top to wait, see-through and let
  * through by the pointer, but still in the Tab order: it shows itself as it takes focus, as a skip
  * link does. Shown, it is in its place at once, and fades in.
@@ -29,9 +30,10 @@
   top: calc(anchor(--sheet-middle top) + var(--space-md));
   left: anchor(--on-this-page left); right: anchor(--on-this-page right);
   overflow: hidden; overscroll-behavior: contain;
-  border-radius: var(--radius-2xl); box-shadow: var(--lift-popover);
+  border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-popover);
   transition: opacity var(--duration-map) var(--ease-out);
 }
+[data-on-this-page] > [data-on-this-page-map] > * { background-color: transparent; }
 [data-on-this-page][data-map="bottom"] > [data-on-this-page-map] { top: auto; bottom: calc(anchor(--sheet-middle bottom) + var(--space-md)); }
 [data-on-this-page][data-map="hidden"] > [data-on-this-page-map] {
   opacity: 0; pointer-events: none;

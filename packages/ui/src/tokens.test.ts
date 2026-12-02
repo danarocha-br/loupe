@@ -115,7 +115,7 @@ describe("the contrast floors", () => {
     expect(failing).toEqual([]);
   });
 
-  it("covers every role: in the pair table (as a role or a ground), among the decoration, or retiring", () => {
+  it("covers every role: in the pair table (as a role, what one rings or a ground), among the decoration, or retiring", () => {
     const paired = new Set(PAIRS.flatMap(named));
     expect(ROLES.filter((role) => !paired.has(role) && !DECORATION.includes(role) && !retiring(role))).toEqual([]);
   });

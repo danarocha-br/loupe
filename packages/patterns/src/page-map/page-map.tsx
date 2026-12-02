@@ -117,7 +117,7 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const tabStop = current !== null && order.includes(current) ? current : order[0];
   return (
     <div data-page-map="" role="toolbar" aria-label={words.onPage.map} data-lit={lit ? "" : undefined} onMouseLeave={() => onPoint(null)}>
-      {/* The page's shape, fit into the well: blocks sit at their place in it. */}
+      {/* The page's shape, fit into the card: blocks sit at their place in it. */}
       <div data-map-fit="" style={{ "--ratio": pageWidth / pageHeight } as CSSProperties}>
         {blocks.map((b) => (
           <button
