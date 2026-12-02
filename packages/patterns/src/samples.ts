@@ -193,7 +193,6 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   glyph,
   label: name,
   title: name,
-  dot: "off",
   overridden: false,
   state: false,
   empty: false,
@@ -229,7 +228,6 @@ const options = (prop: string, values: string[], pressed: string, extra: { isDef
 export const VARIANT: PropItem = {
   ...base("variant", "variant"),
   label: "variant",
-  dot: "on",
   overridden: true,
   key: 2,
   change: { from: '"ghost"', to: '"outline"' },
@@ -242,7 +240,6 @@ export const VARIANT: PropItem = {
 /** The app's own value, from a group Override: its change line names where it comes from. */
 export const SIZE: PropItem = {
   ...base("size", "size"),
-  dot: "off",
   key: 1,
   change: { from: '"md"', to: '"sm"' },
   source: "from All in MemberRowMenu",
@@ -269,7 +266,6 @@ export const CHILDREN: PropItem = {
   ...base("children", "text"),
   label: "Text",
   title: "Text",
-  dot: "on",
   overridden: true,
   empty: true,
   key: 3,
@@ -282,7 +278,6 @@ export const CHILDREN: PropItem = {
 /** A State prop the app tried to close while an Override holds it open: the notice carries Reset. */
 export const OPEN: PropItem = {
   ...base("open", "state"),
-  dot: "on",
   overridden: true,
   state: true,
   control: { kind: "refused", refusal: "state-only", text: "A State prop changes per Instance." },
@@ -310,7 +305,6 @@ export const TONE_AT_SCOPE: PropItem = {
 /** Inspect only, in a pair: the value, and why it can't change here. */
 export const TYPE_INSPECT_ONLY: PropItem = {
   ...base("type", "other"),
-  dot: null,
   value: { kind: "default", text: '"button"' },
   title: "The library sets it on every Button.",
   reason: "set by the library",

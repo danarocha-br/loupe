@@ -479,8 +479,6 @@ export type PropItem = {
    * row says it ("A function, such as an event handler: there is no value to try.").
    */
   title: string;
-  /** The Override dot, on an Editable row only. */
-  dot: "on" | "off" | null;
   overridden: boolean;
   state: boolean;
   /** Label text held at "". */

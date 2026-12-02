@@ -188,7 +188,7 @@ browser remembers your choice.
 4. **Change a value.** Each prop has its own card: choose an option in its table,
    flip its switch for true or false, or type in the **Text** field for a plain
    label. The page updates live, and the change gets a number, the way a drawing
-   marks a revision: a numbered triangle on its card, a dashed outline around
+   marks a revision: a numbered badge on its card, a dashed outline around
    every instance it reaches on the page, for a moment as it lands and while you
    point at its row, its line in the **Changes** list, and its entry in the
    Proposal (`c1` is 1). A change keeps its number while you make others, and a
