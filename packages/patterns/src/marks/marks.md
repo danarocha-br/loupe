@@ -32,7 +32,7 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 | Attribute | Draws |
 | --- | --- |
 | `data-keys` | Change numbers side by side, 2px apart, never shrinking in a line. |
-| `data-status` | The status chip's kind (`supported`, `not-generated`, `inspect-only`, or `plain` for a status with no kind), on its Tag: a hook for tests and the views, which no CSS reads. Tag draws the chip from its look and its mark. |
+| `data-status` | The status chip's kind (`supported`, `not-generated`, `inspect-only`, or `plain` for a status with no kind), on its Tag: a hook for tests, which no CSS reads. Tag draws the chip from its look and its mark. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
 | `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
