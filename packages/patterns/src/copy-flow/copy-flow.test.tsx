@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-// Copy Proposal's parts, by role, inside a real shadow root (ADR 0003): the split button
-// in each state, the details' form, a refused copy's body, and the toast. Each draws and
+// Copy Proposal's parts, by role, inside a real shadow root (ADR 0003): the copy button,
+// round and split, in each state, the details' form, a refused copy's body, and the toast. Each draws and
 // calls back; the copy, its state and its timers are the view's (copy.test.tsx).
 
+import type { ReactNode } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
+import { CheckIcon, CopyIcon, WarningIcon } from "@loupe/ui";
 import { COPIED_TITLE, REFUSED, WORDS } from "../samples.js";
 import { CopySplit, type CopySplitProps, CopyToast, DetailsForm, type DetailsFormProps, NotCopied } from "./copy-flow.js";
 import CSS from "./copy-flow.css?inline";
@@ -15,7 +17,7 @@ afterEach(cleanup);
 
 function split(props: Partial<CopySplitProps> = {}) {
   const calls = { onCopy: vi.fn(), onDetails: vi.fn() };
-  const screen = renderInSurface(<CopySplit state="idle" busy={false} nothingToCopy={null} expanded={false} words={WORDS.copy} {...calls} {...props} />);
+  const screen = renderInSurface(<CopySplit state="idle" busy={false} nothingToCopy={null} expanded={false} open={false} words={WORDS.copy} {...calls} {...props} />);
   return { screen, ...calls };
 }
 
@@ -34,11 +36,45 @@ describe("CopySplit", () => {
     expect(onDetails).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps one name in both drawings, round and split, and shows the split's words only in it", () => {
+    for (const open of [false, true]) {
+      const { screen } = split({ open });
+      const main = screen.getByRole("button", { name: "Copy Proposal" });
+      // The name is the state's words; the split's own words start it (WCAG 2.5.3).
+      expect(main.getAttribute("aria-label")).toBe(WORDS.copy.idle);
+      expect(main.querySelector("[data-copy-words]")?.textContent).toBe(WORDS.copy.idleSeen);
+      expect(WORDS.copy.idle.startsWith(WORDS.copy.idleSeen)).toBe(true);
+      // The round drawing is Button's primary lg round icon-only look.
+      expect([main.getAttribute("data-look"), main.getAttribute("data-size")]).toEqual(["primary", "lg"]);
+      expect([main.hasAttribute("data-round"), main.hasAttribute("data-icon-only")]).toEqual([true, true]);
+      expect(screen.shadow.querySelector("[data-copy-split]")?.hasAttribute("data-open")).toBe(open);
+      cleanup();
+    }
+  });
+
+  it("changes only its glyph with its state: the copy icon, a tick, a warning", () => {
+    const glyph = (icon: ReactNode) => {
+      const drawn = renderInSurface(<>{icon}</>);
+      const svg = drawn.shadow.querySelector("svg")?.outerHTML;
+      cleanup();
+      return svg;
+    };
+    const glyphs = { idle: glyph(<CopyIcon size={16} />), copied: glyph(<CheckIcon size={16} />), failed: glyph(<WarningIcon size={16} />) };
+    for (const state of ["idle", "copied", "failed"] as const) {
+      const { screen } = split({ state });
+      const main = screen.getByRole("button", { name: WORDS.copy[state] });
+      expect(main.querySelector("svg")?.outerHTML).toBe(glyphs[state]);
+      // The same ink in every state: no state colours the button.
+      expect(main.getAttribute("data-look")).toBe("primary");
+      cleanup();
+    }
+  });
+
   it("says each state on its main half, and what stands open on its chevron", () => {
     const { screen } = split({ state: "copied", expanded: true });
     expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy with details" }).getAttribute("aria-expanded")).toBe("true");
-    screen.rerender(<CopySplit state="failed" busy={false} nothingToCopy={null} expanded={false} words={WORDS.copy} onCopy={() => {}} onDetails={() => {}} />);
+    screen.rerender(<CopySplit state="failed" busy={false} nothingToCopy={null} expanded={false} open words={WORDS.copy} onCopy={() => {}} onDetails={() => {}} />);
     expect(screen.getByRole("button", { name: "Not copied" })).toBeTruthy();
     expect(screen.shadow.querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("failed");
   });
@@ -164,5 +200,18 @@ describe("Copy Proposal's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("@keyframes loupe-toast-in");
+  });
+
+  it("splits under the pointer, with focus within or open, and at rest hides the chevron from the eye alone", () => {
+    const rules = styleRules(CSS);
+    const atRest = rules.filter((rule) => rule.selector.includes(":not(:hover, :focus-within, [data-open])"));
+    expect(atRest.length).toBeGreaterThan(0);
+    // The chevron stays in the Tab order at rest, so Tab from the main half reaches it as the split opens.
+    for (const rule of atRest.filter((rule) => rule.selector.includes("[data-copy-details]"))) {
+      expect(rule.declares.display).toBeUndefined();
+      expect(rule.declares.visibility).toBeUndefined();
+      expect(rule.declares.clip).toBe("rect(0 0 0 0)");
+    }
+    expect(rules.some((rule) => rule.selector.startsWith("[data-copy-split]:is(:hover, :focus-within, [data-open])"))).toBe(true);
   });
 });

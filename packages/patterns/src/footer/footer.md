@@ -34,7 +34,7 @@ The panel's pinned footer card (DESIGN.md "Layout" and "Undo"). One row: light o
 | --- | --- |
 | `data-footer` | The card: at the sheet's foot, in its 8px padding, 14px inside, the undo offer 10px over its row, `--radius-card`. |
 | `data-footer-undo`, `data-footer-undo-what`, `data-footer-undo-button` | What a reset dropped, cut short, in Small; then Undo in Control at 600, underlined. Empty, it leaves the layout. |
-| `data-footer-row` | The theme, ↺, the count, then Copy Proposal, 8px apart. For now, while Copy Proposal is the wide split, it wraps to a line of its own where they don't fit and fills it, and the count's words wrap in theirs: nothing clips. |
+| `data-footer-row` | The theme, ↺, the count, then Copy Proposal, 8px apart, on one line. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (a narrow window at a large text size), Copy wraps to a line of its own: nothing clips. |
 | `data-footer-theme` | The theme: Toggle's `lg` round icon-only look in `--primary`, ringed by `--hairline`. |
 | `data-footer-reset` | ↺: Button's `tool` look, icon-only, 28px. Not drawn while there is nothing to reset. |
 | `data-footer-count` | The count in Title, `--ink`, tabular figures, filling what the row leaves. |

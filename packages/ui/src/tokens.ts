@@ -82,10 +82,6 @@ const LIGHT_COLOR = {
   kbd: stone[94],
   "tools-wash": "#EFEFEC",
   "map-dot": "rgba(27, 34, 32, 0.16)",
-  "copied-bg": "#DFF7E4",
-  "copied-fg": "#14532D",
-  "copied-edge": "rgba(20, 83, 45, 0.12)",
-  "copied-rule": "rgba(20, 83, 45, 0.18)",
   "warn-edge": "rgba(201, 138, 18, 0.35)",
   "warn-rule": "rgba(122, 75, 0, 0.2)",
   "warn-wash": "rgba(122, 75, 0, 0.1)",
@@ -189,10 +185,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     kbd: grey[32],
     "tools-wash": "#242928",
     "map-dot": "rgba(255, 255, 255, 0.14)",
-    "copied-bg": "#143A25",
-    "copied-fg": "#93E2AC",
-    "copied-edge": "rgba(147, 226, 172, 0.16)",
-    "copied-rule": "rgba(147, 226, 172, 0.24)",
     "warn-edge": "rgba(217, 150, 59, 0.4)",
     "warn-rule": "rgba(229, 181, 103, 0.24)",
     "warn-wash": "rgba(229, 181, 103, 0.12)",
@@ -294,10 +286,6 @@ export const RETIRING = {
   "warn-rule": null,
   "toast-edge": null,
   "band-hover": null,
-  "copied-bg": null,
-  "copied-fg": null,
-  "copied-edge": null,
-  "copied-rule": null,
 } as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
 
 export type RetiringRole = keyof typeof RETIRING;

@@ -1,8 +1,9 @@
-// Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a
-// split button. Its main half copies in one click, under the title given so far or the
-// suggested one; its chevron opens a small popover over the footer for a title and a
-// designer. Copied, the button turns green and a toast says what went; refused, a
-// popover says why, holds the Proposal's text to copy by hand, and tries again. The
+// Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a round
+// button that opens into a split while the pointer is over it, focus is within it, or a
+// popover of its stands. Its main half copies in one click, under the title given so far or
+// the suggested one; its chevron opens a small popover over the footer for a title and a
+// designer. Copied, the button shows a tick and a toast says what went; refused, it shows a
+// warning, and a popover says why, holds the Proposal's text to copy by hand, and tries again. The
 // popover stands over the footer, and focus goes back to what opened it: the chevron, or
 // the button a one-click copy came from.
 // It isn't modal: the page and the panel stay usable while it is open.
@@ -18,7 +19,7 @@ import { COPY_WORDS } from "./panel-view/index.js";
 import { CopySplit, CopyToast, DetailsForm, NotCopied } from "@loupe/patterns";
 import { focusField, Popover, PopoverPanel, useAnnounce } from "@loupe/ui";
 
-/** How long the button says Copied, and the toast stays. */
+/** How long the button shows its tick and says Copied, and the toast stays. */
 const COPIED_MS = 2500;
 const TOAST_MS = 4000;
 
@@ -105,7 +106,8 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
     setFailure(null);
   };
 
-  const state = failure?.from === "copy" ? "failed" : copied !== null ? "copied" : "idle";
+  // The warning stands while the refusal does, whichever half it came from.
+  const state = failure !== null ? "failed" : copied !== null ? "copied" : "idle";
   const detailsOpen = details || failure?.from === "details";
   return (
     <>
@@ -117,6 +119,7 @@ export function CopyFlow({ nothingToCopy, frame }: { nothingToCopy: string | nul
         busy={busy}
         nothingToCopy={nothingToCopy}
         expanded={detailsOpen}
+        open={details || failure !== null}
         words={COPY_WORDS}
         onCopy={() => run("copy", formDetails())}
         onDetails={() => {

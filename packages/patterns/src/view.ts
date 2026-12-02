@@ -332,10 +332,15 @@ export type FooterWords = {
  * a refused copy's, and the toast's, and what the announcer says of them.
  */
 export type CopyWords = {
-  /** The split button's main half in each state. */
+  /**
+   * The copy button's main half in each state: its name, the same in both drawings, round and
+   * split. Split, `copied` and `failed` are its words too.
+   */
   idle: string;
   copied: string;
   failed: string;
+  /** The split's words while idle: the name, `idle`, starts with them, so a voice command that says them reaches it. */
+  idleSeen: string;
   mainTitle: string;
   detailsTitle: string;
   /** The chevron's name, and the details popover's. */

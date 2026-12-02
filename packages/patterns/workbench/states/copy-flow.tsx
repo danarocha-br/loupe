@@ -5,21 +5,24 @@ import { COPIED_TITLE, FOOTER, REFUSED, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /**
- * Copy Proposal's parts: the split button in each state, the toast over the footer as a copy
- * lands, and the popover's bodies (the details form and Not copied) in a card as the popover
- * draws them, without the popover. Its state machine is the view's: here each part is drawn.
+ * Copy Proposal's parts: the copy button round at rest and split in play, in each state, the
+ * toast over the footer as a copy lands, and the popover's bodies (the details form and Not
+ * copied) in a card as the popover draws them, without the popover. Its state machine is the
+ * view's: here each part is drawn. A split frame passes `open`, so it stands without a pointer
+ * over it; a round one stays round until one is.
  */
 export function CopyFlowStates() {
   const { say, Said } = useSaid();
   const [title, setTitle] = useState("");
   const [designer, setDesigner] = useState("");
   const [missing, setMissing] = useState(true);
-  const split = (state: CopyState, nothingToCopy = false) => (
+  const split = (state: CopyState, { open = false, nothingToCopy = false } = {}) => (
     <CopySplit
       state={state}
       busy={false}
       nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
       expanded={false}
+      open={open}
       words={WORDS.copy}
       onCopy={() => say(`copy (${state})`)}
       onDetails={() => say("details")}
@@ -27,11 +30,21 @@ export function CopyFlowStates() {
   );
   return (
     <States>
-      <Frame title="CopySplit: idle, copied, refused, and with nothing to copy">
+      <Frame title="CopySplit: round, at rest">
         <div className="wb-line">{split("idle")}</div>
+      </Frame>
+      <Frame title="CopySplit: split, while the details or a refusal stand">
+        <div className="wb-line">{split("idle", { open: true })}</div>
+      </Frame>
+      <Frame title="CopySplit: the tick after a copy, round and split">
         <div className="wb-line">{split("copied")}</div>
-        <div className="wb-line">{split("failed")}</div>
-        <div className="wb-line">{split("idle", true)}</div>
+        <div className="wb-line">{split("copied", { open: true })}</div>
+      </Frame>
+      <Frame title="CopySplit: the warning while a refusal stands">
+        <div className="wb-line">{split("failed", { open: true })}</div>
+      </Frame>
+      <Frame title="CopySplit: nothing to copy">
+        <div className="wb-line">{split("idle", { nothingToCopy: true })}</div>
       </Frame>
       <Frame title="CopyToast: over the footer as a copy lands">
         <div className="wb-toast-room">

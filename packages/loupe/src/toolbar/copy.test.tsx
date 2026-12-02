@@ -84,9 +84,10 @@ const field = <T extends HTMLInputElement | HTMLTextAreaElement = HTMLInputEleme
   const open = popover();
   return (open ? within(open).queryByRole("textbox", { name }) : null) as T;
 };
-/** The split button's two halves: Copy Proposal, and the chevron that opens the details. */
+/** The copy button's two halves: Copy Proposal, and the chevron that opens the details; and the split they make. */
 const copy = () => shadow().querySelector<HTMLButtonElement>("[data-copy]") as HTMLButtonElement;
 const more = () => shadow().querySelector<HTMLButtonElement>("[data-copy-details]") as HTMLButtonElement;
+const split = () => shadow().querySelector<HTMLElement>("[data-copy-split]") as HTMLElement;
 
 /** Types into a controlled field the way React hears it. */
 function type(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
@@ -160,7 +161,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)", () => {
+describe("Copy Proposal (Copy flow v2 · A: a round button that splits, and a small popover)", () => {
   it("copies in one click under the suggested title, then says so on the button and in a toast", async () => {
     // Nothing to copy yet: both halves stay in the Tab order, off, and say why; a press does nothing.
     for (const half of [copy(), more()]) {
@@ -182,14 +183,20 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
 
     expect(copiedProposal().title).toBe("Button variant in MemberRow");
     expect(copyForm().title).toBeNull();
+    expect(copy().getAttribute("aria-label")).toBe("Copied");
     expect(copy().textContent).toBe("Copied");
-    expect(shadow().querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("copied");
+    expect(split().getAttribute("data-state")).toBe("copied");
+    // A one-click copy opens nothing: the split stands only under the pointer or focus.
+    expect(split().hasAttribute("data-open")).toBe(false);
     expect(toast()?.textContent).toBe("Copied “Button variant in MemberRow”Paste it into your coding agent");
     // The toast is for the eye: the announcer says it, once.
     await until(() => copied().length > 0);
     expect(copied()).toEqual(["Copied “Button variant in MemberRow”. Paste it into your coding agent."]);
     expect(heard.assertive).toEqual([]);
     expect(popover()).toBeNull();
+    // The tick stands for 2.5s, then the button is ready again.
+    await until(() => copy().getAttribute("aria-label") === "Copy Proposal");
+    expect(split().getAttribute("data-state")).toBe("idle");
   });
 
   it("announces each copy once, two of the same title in a row included", async () => {
@@ -207,8 +214,11 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
   it("opens the details from the chevron, prefilled and focused, and copies with them", async () => {
     await change();
     const records = registry().store.records();
+    expect(split().hasAttribute("data-open")).toBe(false);
     await openDetails();
     expect(more().getAttribute("aria-expanded")).toBe("true");
+    // The details stand, so the split stays open whatever the pointer and focus do.
+    expect(split().hasAttribute("data-open")).toBe(true);
     expect(popover()).toBe(screen().getByRole("dialog", { name: "Copy with details" }));
     const title = field("Title");
     expect(title.value).toBe("Button variant in MemberRow");
@@ -226,6 +236,7 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
     expect(text).toContain("`pnpm -C apps/app exec loupe locate` with this whole Proposal");
     expect(copiedProposal()).toMatchObject({ formatVersion: 2, title: "Calmer rows", designer: "Dana" });
     expect(popover()).toBeNull();
+    expect(split().hasAttribute("data-open")).toBe(false);
     expect(toast()?.textContent).toContain("Copied “Calmer rows”");
     // Copying clears nothing, and the next copy starts from what was typed.
     expect(registry().store.records()).toEqual(records);
@@ -347,8 +358,11 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
     act(() => copy().click());
     await until(() => popover() !== null && field<HTMLTextAreaElement>("The Proposal")?.value !== "");
 
-    expect(copy().textContent).toBe("Not copied");
-    expect(shadow().querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("failed");
+    expect(copy().getAttribute("aria-label")).toBe("Not copied");
+    expect(split().getAttribute("data-state")).toBe("failed");
+    expect(split().hasAttribute("data-open")).toBe(true);
+    // The refusal came from the main half: the chevron opened nothing.
+    expect(more().getAttribute("aria-expanded")).toBe("false");
     expect(popover()).toBe(screen().getByRole("dialog", { name: "Couldn’t copy automatically" }));
     expect(shadow().activeElement).toBe(button("Try again"));
     expect(within(popover() as HTMLElement).getByRole("heading").textContent).toBe("Couldn’t copy automatically");
@@ -367,6 +381,8 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
       (button("Try again") as HTMLButtonElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
     });
     expect(popover()).toBeNull();
+    expect(split().hasAttribute("data-open")).toBe(false);
+    expect(copy().getAttribute("aria-label")).toBe("Copy Proposal");
     // Focus goes back to the half the copy came from, not the chevron.
     expect(shadow().activeElement).toBe(copy());
     act(() => copy().click());
@@ -380,7 +396,7 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
     await until(() => copies.length === 1);
     await settle();
     expect(popover()).toBeNull();
-    expect(copy().textContent).toBe("Copied");
+    expect(copy().getAttribute("aria-label")).toBe("Copied");
   });
 
   it("names the secure origin when the page has no clipboard at all, pointing at the chevron from the details", async () => {
@@ -397,7 +413,9 @@ describe("Copy Proposal (Copy flow v2 · A: a split button and a small popover)"
     expect(within(popover() as HTMLElement).getByText(`${BLOCKED} Your Proposal is below.`)).toBeDefined();
     await until(() => heard.assertive.length > 0);
     expect(heard.assertive).toEqual([`${BLOCKED} Your Proposal is below.`]);
-    // A failed copy from the details leaves the button as it was: the popover says what happened.
-    expect(copy().textContent).toBe("Copy Proposal");
+    // A refusal from the details shows its warning on the button too, and the chevron says it opened it.
+    expect(copy().getAttribute("aria-label")).toBe("Not copied");
+    expect(split().getAttribute("data-state")).toBe("failed");
+    expect(more().getAttribute("aria-expanded")).toBe("true");
   });
 });
