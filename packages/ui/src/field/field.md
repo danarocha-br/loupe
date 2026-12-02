@@ -5,7 +5,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 ```tsx
 <Field label="Title" name="title" required error={missing ? TITLE_MISSING : undefined} value={title} onValueChange={setTitle} />
 <Field label="Designer" optional="optional" placeholder="Who is asking for this?" value={designer} onValueChange={setDesigner} />
-<Field label="children" labelHidden hint="Text" hintHidden look="outline" multiline autoResize rows={1} value={text} onValueChange={set} />
+<Field label="children" labelHidden hint="Text" hintHidden multiline value={text} onValueChange={set} />
 <Field label="The Proposal" labelHidden look="well" multiline readOnly value={proposal} ref={text} />
 ```
 
@@ -15,9 +15,9 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 - `optional`: the marker after the label, in the caller's words ("optional"). It is part of the name a screen reader says.
 - `hint`: under the control, describing it. `hintHidden` keeps it for a screen reader only: a text prop's field is named by the prop's name, as the row shows it (`children`), and described by its label (`Text`).
 - `error`: under the control while it is set. It marks the control invalid and describes it; unset, both go.
-- `look`: `filled` (the default), `outline` or `well`.
+- `look`: `field` (the default) or `well`.
 - `value` and `onValueChange(value)`: the caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back.
-- `multiline`: a `textarea` instead of an `input`. With it, `autoResize` grows it with its text (`field-sizing: content` where the browser has it, measured where not).
+- `multiline`: a `textarea` instead of an `input`. In the `field` look it grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height. In the `field` look, `rows` is 1 unless the caller passes another: where UI SDK measures, that is the height it starts from; `field-sizing` goes by the text alone.
 - `focusField(control)`: focuses the control once its error, if it has one, describes it (see ARIA).
 - `ref`, `name`, `required`, `readOnly`, `placeholder`, `rows`, `spellCheck`, `onKeyDown`, `onBlur` and the other native props pass to the control. `className` goes on the field around the label and the control.
 
@@ -25,16 +25,15 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 
 | Attribute | On | Draws |
 | --- | --- | --- |
-| `data-look="filled"` | the field | A 36px `sunk` box on a 1px `stroke` ring, 10px corners, `--font-body`. Focused, it turns `card` with a 1.5px `focus` ring and the `focus-wash` (none in dark). |
-| `data-look="outline"` | the field | The `card` on a 1px `stroke` border, 12px corners, at least 36px and as tall as its text. Focused, a `focus` border and the `focus-wash` (none in dark). |
-| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `nest` fill with a `popover-edge` ring, its 11px mono text (`--font-mono-small`) fading out at its foot. Focused, a 1.5px inset `focus` ring. |
-| `data-invalid` (UI SDK's) | the field | A filled box's ring, an outline's border, turn `alert`. |
+| `data-look="field"` | the field | A box on the `field` ground in a 1px `stroke` ring, `lg` corners (10px), `--font-body`, at least 36px (`lg`), a multiline one as tall as its text. Focused, a 1.5px `focus` ring and the `focus-wash` (none in dark). |
+| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `well` ground in an `edge` ring, `lg` corners, its 11px mono text (`--font-mono-small`) fading out at its foot. Focused, a 1.5px inset `focus` ring. |
+| `data-invalid` (UI SDK's) | the field | The field's ring turns `error`, 1.5px, and stays so with focus in it, where a 1.5px `focus` ring stands round it, then the wash. |
 
-The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-small` in `muted`, an error `--font-small` in `warn-fg`.
+The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-small` in `muted`, an error `--font-small` in `ink`: `error` red is a mark's colour and is never set as words, since the dark one is under 4.5:1 on the grounds a field sits on.
 
-Each focus ring is box-shadows beside a transparent 2px outline: forced colours drop the shadows and draw the outline (`Highlight`), and a filled box keeps a `CanvasText` edge. On a touch screen the filled and outline text is 16px or more, so iOS doesn't zoom in on focus.
+A field's ring is its 1px border; focused or invalid, a half pixel of inset box-shadow makes it 1.5px. Each focus ring also keeps a transparent 2px outline: forced colours drop the shadows and draw the outline (`Highlight`), and a field keeps a `CanvasText` edge. On a touch screen a field's text is 16px or more, so iOS doesn't zoom in on focus.
 
-A view rule may still adjust the control (`.row.overridden .text [data-field-control]` turns a changed prop's edge `shown-edge`): the views' rules come after the `primitives` layer.
+A pattern's rule may still adjust the control (prop-row turns a changed prop's edge `shown-edge` while focus is elsewhere): the patterns' rules come after the `primitives` layer.
 
 ## ARIA and keys
 

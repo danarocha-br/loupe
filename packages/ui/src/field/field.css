@@ -4,68 +4,62 @@
  * `[data-field-optional]`, `[data-field-hint]` and `[data-field-error]`, and UI SDK's
  * `[data-invalid]`. Values from the tokens. In the stylesheet's `primitives` layer.
  *
- * Focus is a ring drawn with box-shadows, and a transparent outline beside it: forced
- * colours drop box-shadows and draw the outline in the system's colour.
+ * Focus is a ring drawn with box-shadows (and, on a field, its border), with a transparent
+ * outline beside it: forced colours drop box-shadows and draw the outline in the system's
+ * colour.
  */
 
 [data-field] { display: flex; flex-direction: column; gap: var(--space-xs); }
 [data-field-label] { font: var(--font-label); color: var(--muted); }
 [data-field-optional] { color: var(--faint); }
 [data-field-hint] { margin: 0; font: var(--font-small); color: var(--muted); }
-[data-field-error] { font: var(--font-small); color: var(--warn-fg); }
+/* The ring says `error`; the words are `ink`, since `error` red is never set as words. */
+[data-field-error] { font: var(--font-small); color: var(--ink); }
 [data-field-control] { display: block; width: 100%; margin: 0; border: 0; color: var(--ink); outline: none; }
 [data-field-control]::placeholder { color: var(--faint); }
 
-/* Filled: a `sunk` box, 36px, on a `stroke` ring; focused, the card with a `focus` ring and its wash. */
-[data-look="filled"] [data-field-control] {
-  height: 36px; padding: 0 var(--space-xl); border-radius: var(--radius-field);
-  background: var(--sunk); box-shadow: inset 0 0 0 1px var(--stroke); font: var(--font-body);
+/*
+ * Field: the `field` ground in a `stroke` ring, 36px or taller, a multiline one as tall as
+ * its text. The ring is a 1px border; focused or invalid, half a pixel inside it makes 1.5px.
+ */
+[data-look="field"] [data-field-control] {
+  min-height: var(--height-lg); padding: var(--space-md) var(--space-xl); resize: none; overflow: hidden;
+  border: 1px solid var(--stroke); border-radius: var(--radius-lg); background: var(--field); font: var(--font-body);
 }
-[data-look="filled"] [data-field-control]:focus {
-  background: var(--card); box-shadow: inset 0 0 0 1.5px var(--focus), 0 0 0 3px var(--focus-wash);
+[data-look="field"] [data-field-control]:focus {
+  border-color: var(--focus); box-shadow: inset 0 0 0 0.5px var(--focus), 0 0 0 3px var(--focus-wash);
   outline: 2px solid transparent; outline-offset: 1px;
 }
-[data-look="filled"][data-invalid] [data-field-control] { box-shadow: inset 0 0 0 1.5px var(--alert); }
+/* Invalid, the ring stays `error`; with focus in it, a `focus` ring stands round that one, then the wash (none in dark). */
+[data-look="field"][data-invalid] [data-field-control] { border-color: var(--error); box-shadow: inset 0 0 0 0.5px var(--error); }
+[data-look="field"][data-invalid] [data-field-control]:focus { box-shadow: inset 0 0 0 0.5px var(--error), 0 0 0 1.5px var(--focus), 0 0 0 4.5px var(--focus-wash); }
 
-/* Outline: the card on a `stroke` border, as tall as its text; focused, a `focus` border and its wash. */
-[data-look="outline"] [data-field-control] {
-  min-height: 36px; padding: var(--space-md) var(--space-xl); resize: none; overflow: hidden;
-  border: 1px solid var(--stroke); border-radius: var(--radius-well); background: var(--card); font: var(--font-body);
-}
-[data-look="outline"] [data-field-control]:focus {
-  border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-wash);
-  outline: 2px solid transparent; outline-offset: 1px;
-}
-[data-look="outline"][data-invalid] [data-field-control] { border-color: var(--alert); }
-
-/* Well: a fixed window on the `nest` fill, its text running on below the fold and fading out. */
+/* Well: a fixed window on the `well` ground, its text running on below the fold and fading out. */
 [data-look="well"] [data-field-box] {
   position: relative; height: var(--field-well-height, 130px); overflow: hidden;
-  border-radius: var(--radius-well); background: var(--nest); box-shadow: inset 0 0 0 1px var(--popover-edge);
+  border-radius: var(--radius-lg); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge);
 }
 [data-look="well"] [data-field-box]::after {
   content: ""; position: absolute; inset: auto 0 0 0; height: 32px; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--nest));
+  background: linear-gradient(to bottom, transparent, var(--well));
 }
 [data-look="well"] [data-field-control] {
-  height: 100%; padding: var(--space-lg); resize: none; background: none;
+  height: 100%; padding: var(--space-lg) var(--space-xl); resize: none; background: none;
   font: var(--font-mono-small); white-space: pre-wrap; scrollbar-width: thin;
 }
 [data-look="well"] [data-field-control]::selection { background: var(--select-wash); }
 [data-look="well"] [data-field-control]:focus-visible {
-  box-shadow: inset 0 0 0 1.5px var(--focus); border-radius: var(--radius-well);
+  box-shadow: inset 0 0 0 1.5px var(--focus); border-radius: var(--radius-lg);
   outline: 2px solid transparent; outline-offset: -2px;
 }
 
 /* iOS Safari zooms the page into any field under 16px: on a touch screen a field you type in is 16px. */
 @media (pointer: coarse) {
-  [data-look="filled"] [data-field-control], [data-look="outline"] [data-field-control] {
-    font-size: max(16px, calc(var(--loupe-px) * 16)); line-height: 1.375;
-  }
+  [data-look="field"] [data-field-control] { font-size: max(16px, calc(var(--loupe-px) * 16)); line-height: 1.375; }
 }
 
-/* Forced colours drop the fills and the box-shadow edges: the box keeps an edge, and the ring is the outline. */
+/* Forced colours drop the fills and the box-shadow: the box keeps an edge, and the ring is the outline. */
 @media (forced-colors: active) {
-  [data-look="filled"] [data-field-control] { border: 1px solid CanvasText; }
+  [data-look="field"] [data-field-control] { border: 1px solid CanvasText; }
   [data-field-control]:focus, [data-field-control]:focus-visible { outline-color: Highlight; }
 }

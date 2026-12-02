@@ -9,11 +9,10 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `filled`: a `sunk` box, 36px, the popover's fields. `outline`: a card with an edge
- * that grows with its text, a prop's text. `well`: a fixed window onto a long read-only
- * text that fades out at its foot.
+ * `field`: a box to type in, 36px, a multiline one growing with its text. `well`: a fixed
+ * window onto a long read-only text that fades out at its foot.
  */
-export type FieldLook = "filled" | "outline" | "well";
+export type FieldLook = "field" | "well";
 
 type Shared = {
   /** Names the control: visible above it, or only to a screen reader with `labelHidden`. */
@@ -43,12 +42,12 @@ type Native<Tag extends "input" | "textarea"> = Omit<
 
 export type FieldProps = Shared &
   DataAttributes &
-  (({ multiline?: false } & Native<"input">) | ({ multiline: true; autoResize?: boolean } & Native<"textarea">));
+  (({ multiline?: false } & Native<"input">) | ({ multiline: true } & Native<"textarea">));
 
 export function Field(props: FieldProps) {
-  const { label, labelHidden, optional, hint, hintHidden, error, look = "filled", value, onValueChange, className, ...control } = props;
+  const { label, labelHidden, optional, hint, hintHidden, error, look = "field", value, onValueChange, className, ...control } = props;
   // The union's two halves differ only in the element: split it once, here.
-  const { multiline, autoResize, ...native } = control as { multiline?: boolean; autoResize?: boolean } & DataAttributes;
+  const { multiline, rows, ...native } = control as { multiline?: boolean; rows?: number } & DataAttributes;
   const shared = { value, onValueChange: (next: string) => onValueChange?.(next), "data-field-control": "" };
   return (
     <SdkField invalid={error === undefined ? undefined : true} className={className} data-field="" data-look={look}>
@@ -63,7 +62,8 @@ export function Field(props: FieldProps) {
       </FieldLabel>
       <div data-field-box="">
         {multiline ? (
-          <Textarea {...(native as Native<"textarea">)} {...shared} autoResize={autoResize} />
+          // One row to start from, where the browser has no `field-sizing` and UI SDK measures.
+          <Textarea {...(native as Native<"textarea">)} {...shared} rows={rows ?? (look === "field" ? 1 : undefined)} autoResize={look === "field"} />
         ) : (
           <Input {...(native as Native<"input">)} {...shared} />
         )}

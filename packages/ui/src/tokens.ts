@@ -75,7 +75,6 @@ const LIGHT_COLOR = {
   primary: pine[24],
   "on-primary": grey[100],
   held: "#8E959C",
-  alert: "#C2570C",
   "warn-fg": "#7A4B00",
   "warn-bg": "#FFF3DC",
   select: blue[57],
@@ -90,7 +89,6 @@ const LIGHT_COLOR = {
   "on-toast": "#FFFFFF",
   "toast-muted": "#A3AAA7",
   "toast-edge": "rgba(255, 255, 255, 0.06)",
-  "popover-edge": "rgba(27, 34, 32, 0.08)",
   "band-hover": "#2E3835",
   // The roles new with the redesign. Above are the kept names, on ramp steps, and the
   // retiring ones, which keep their old values until their consumers move.
@@ -175,7 +173,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     primary: grey[96],
     "on-primary": grey[19],
     held: "#6B737C",
-    alert: "#F0904A",
     "warn-fg": "#E5B567",
     "warn-bg": "#2A2109",
     select: blue[78],
@@ -190,7 +187,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "on-toast": "#F6F3EF",
     "toast-muted": "#A3AAA7",
     "toast-edge": "rgba(255, 255, 255, 0.08)",
-    "popover-edge": "rgba(255, 255, 255, 0.1)",
     "band-hover": "#35403C",
     tile: grey[27],
     raised: grey[29],
@@ -261,7 +257,6 @@ export const RETIRING = {
   "ok-bg": "ok-wash",
   "ok-fg": "ok-text",
   held: "idle",
-  alert: "error",
   "warn-fg": "changed-text",
   "warn-bg": "changed-wash-strong",
   "warn-muted": "muted",
@@ -270,7 +265,6 @@ export const RETIRING = {
   "on-toast": "on-inverse",
   "toast-muted": "on-inverse-muted",
   "copied-badge": "ok",
-  "popover-edge": "edge",
   "shown-edge": null,
   "revision-line": null,
   "revision-text": null,
@@ -445,9 +439,7 @@ export const RADIUS = {
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** The copy popover's fields. */
-  field: 10,
-  /** Wells, text fields, notices, call-site cards, the page map. */
+  /** The command, held-notice and flags wells, notices, call-site cards, the page map. */
   well: 12,
   /** The status strip, the toast. */
   status: 14,

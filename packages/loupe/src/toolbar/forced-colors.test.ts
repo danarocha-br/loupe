@@ -95,11 +95,11 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "stroke, on controls": {
-    what: "a chip's ring, dotted for one on some Instances, a filled field's edge, the switch's track and its thumb off",
+    what: "a chip's ring, dotted for one on some Instances, a field's edge, the switch's track and its thumb off",
     draws: [
       { selector: '[data-look="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
       { selector: '[data-look="chips"] [data-chip][data-mixed]:not([data-checked])', body: /border: 1px dotted ButtonText/, in: "forced" },
-      { selector: '[data-look="filled"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
+      { selector: '[data-look="field"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
       { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 2px ButtonText/, in: "forced" },
       { selector: "[data-switch-thumb]", body: /forced-color-adjust: none;[^}]*background: ButtonText/, in: "forced" },
     ],
@@ -224,7 +224,7 @@ describe("focus under forced colours", () => {
     // Every text field is Field's (ui/field): it drops the outline once, and each look draws its own ring.
     const fields = all.filter((rule) => /outline: none/.test(rule.body) && /(input|textarea|\.text|\[data-field-control\])\s*$/.test(rule.selector));
     expect(fields.map((rule) => rule.selector)).toEqual(["[data-field-control]"]);
-    for (const look of ["filled", "outline", "well"]) {
+    for (const look of ["field", "well"]) {
       const selector = `[data-look="${look}"] [data-field-control]`;
       const focus = all.find((rule) => rule.selector === `${selector}:focus` || rule.selector === `${selector}:focus-visible`);
       expect(focus?.body, look).toMatch(/box-shadow:/);
