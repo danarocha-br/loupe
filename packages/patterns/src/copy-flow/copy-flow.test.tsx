@@ -59,11 +59,26 @@ describe("CopySplit", () => {
     act(() => main.click());
     expect(screen.shadow.activeElement).toBe(main);
     expect(onCopy).toHaveBeenCalledTimes(1);
-    // A press on the chevron leaves focus where it is, so the split it stands in stays open until the click lands.
-    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true });
-    screen.getByRole("button", { name: "Copy with details" }).dispatchEvent(press);
-    expect(press.defaultPrevented).toBe(true);
+  });
+
+  it("keeps focus within it on a press of the chevron, so the split stays open until the click lands", () => {
+    const { screen, onDetails } = split();
+    const main = screen.getByRole("button", { name: "Copy Proposal" });
+    const chevron = screen.getByRole("button", { name: "Copy with details" });
+    const press = () => new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true });
+    act(() => main.focus());
+    const within = press();
+    chevron.dispatchEvent(within);
+    expect(within.defaultPrevented).toBe(true);
     expect(screen.shadow.activeElement).toBe(main);
+    // From outside, a press focuses as the browser does: a mouse brings no focus ring.
+    act(() => main.blur());
+    const outside = press();
+    chevron.dispatchEvent(outside);
+    expect(outside.defaultPrevented).toBe(false);
+    // Either way the click lands on the chevron.
+    act(() => chevron.click());
+    expect(onDetails).toHaveBeenCalledTimes(1);
   });
 
   it("changes only its glyph with its state: the copy icon, a tick, a warning", () => {
