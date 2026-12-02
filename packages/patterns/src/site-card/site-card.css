@@ -24,8 +24,10 @@
 [data-site-names] > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A filled 6px dot per Instance in the row's hue, 4px apart, seven to a line; each button is its dot's size, with a 12 × 20 target. */
-[data-site-dots] { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); max-width: 66px; }
+[data-site-dots] { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); max-width: 66px; }
 [data-site-dots] button { position: relative; display: flex; border-radius: var(--radius-full); color: var(--hue); }
 [data-site-dots] button::before { content: ""; position: absolute; inset: -7px -3px; }
+/* A wrapped line's targets reach over the dots above, so every dot is drawn over every target: a press on one is its own. */
+[data-site-dots] [data-dot] { position: relative; z-index: 1; }
 
 [data-site-card] > [data-icon] { color: var(--icon-faint); pointer-events: none; }
