@@ -2,13 +2,13 @@
 // list share. A change's number and an Instance's row of them, a verdict's status chip, a
 // tag in `panelView()`'s words, a name that breaks only between its words, a held record's
 // values, a card title that leads with a dot, and the count or word beside a title or a
-// name. Primitives composed: Badge, Dot, Tag and the check icon. A component's hue is CSS
+// name. Primitives composed: Badge, Dot, Tag and the status chips' glyphs. A component's hue is CSS
 // alone (`[data-hue]`). And `hovering()`, the handlers that outline what a row names on the
 // page while it is pointed at or focused. See marks.md.
 
 import { Fragment, type ReactNode } from "react";
 import type { InspectorWords, NoticeView, StatusText, Tag as TagText } from "../view.js";
-import { Badge, CheckIcon, Dot, type DotTone, Tag, type TagLook } from "@loupe/ui";
+import { Badge, CheckIcon, Dot, type DotTone, EyeIcon, Tag, type TagLook, WarningIcon } from "@loupe/ui";
 
 /**
  * A prop's or a component's name, free to break only where its words meet:
@@ -49,27 +49,35 @@ export function Keys({ keys, words }: { keys: readonly number[]; words: Pick<Ins
 /** A status in words: a verdict, or a plain one ("Not on the page now") when it has no kind. `panelView()`'s `StatusText`. */
 export type Status = StatusText;
 
-/** A verdict in words. Supported is the rule, so the list says only the exceptions; `check` leads Supported with a tick. */
-export function StatusChip({ status, title, check }: { status: Status; title?: string | null; check?: boolean }) {
+/** The mark each status leads with: a tick for Supported, a warning, an eye, and an off ring for a plain status. */
+const STATUS_MARK: Record<NonNullable<Status["kind"]> | "plain", ReactNode> = {
+  supported: <CheckIcon size={12} />,
+  "not-generated": <WarningIcon size={12} />,
+  "inspect-only": <EyeIcon size={12} />,
+  plain: <Dot tone="off" />,
+};
+
+/** A verdict in words, a status chip on Tag: Supported in `ok`, every other status plain, each led by its mark. */
+export function StatusChip({ status }: { status: Status }) {
+  const kind = status.kind ?? "plain";
   return (
-    <span data-status={status.kind ?? "plain"} title={title ?? undefined}>
-      {check && status.kind === "supported" && <CheckIcon size={12} />}
+    <Tag look={kind === "supported" ? "ok" : "plain"} icon={STATUS_MARK[kind]} data-status={kind}>
       {status.text}
-    </span>
+    </Tag>
   );
 }
 
 const TAG_LOOK: Record<TagText["kind"], TagLook> = {
   server: "plain",
-  suspended: "ring",
+  suspended: "idle",
   "not-mounted": "dashed",
-  stale: "amber",
+  stale: "plain",
   "left-out": "plain",
   "left-out-unmounted": "dashed",
   "not-visible": "dashed",
 };
 
-/** One of `panelView()`'s tags, in the look its kind takes: dashed for what isn't there now, amber for out of date. */
+/** One of `panelView()`'s tags, in the look its kind takes: dashed for what isn't there now, an idle ring for what is held aside. */
 export function TagChip({ tag }: { tag: TagText }) {
   return <Tag look={TAG_LOOK[tag.kind]}>{tag.text}</Tag>;
 }

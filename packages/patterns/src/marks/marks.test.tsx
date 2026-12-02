@@ -37,21 +37,26 @@ describe("Marks", () => {
     expect(screen.shadow.querySelectorAll("[data-keys]")).toHaveLength(1);
   });
 
-  it("says a verdict in words, Supported after a hidden tick, and a plain status by itself", async () => {
+  it("says a verdict in words, each after its hidden mark: Supported in ok, the others plain", async () => {
     const screen = renderInSurface(
       <p>
-        <StatusChip status={{ kind: "supported", text: "Supported" }} check /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} title="Run loupe generate" />{" "}
-        <StatusChip status={{ text: "Not on the page now" }} />
+        <StatusChip status={{ kind: "supported", text: "Supported" }} /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} />{" "}
+        <StatusChip status={{ kind: "inspect-only", text: "Inspect only" }} /> <StatusChip status={{ text: "Not on the page now" }} />
       </p>,
     );
-    const supported = screen.getByText("Supported");
-    expect([supported.getAttribute("data-status"), supported.querySelector("svg")?.getAttribute("aria-hidden")]).toEqual(["supported", "true"]);
-    expect(screen.getByTitle("Run loupe generate").getAttribute("data-status")).toBe("not-generated");
-    expect(screen.getByText("Not on the page now").getAttribute("data-status")).toBe("plain");
+    const chip = (text: string) => {
+      const found = screen.getByText(text);
+      const mark = found.firstElementChild;
+      return [found.getAttribute("data-status"), found.getAttribute("data-tag-look"), mark?.getAttribute("aria-hidden"), found.textContent];
+    };
+    expect(chip("Supported")).toEqual(["supported", "ok", "true", "Supported"]);
+    expect(chip("Not generated yet")).toEqual(["not-generated", "plain", "true", "Not generated yet"]);
+    expect(chip("Inspect only")).toEqual(["inspect-only", "plain", "true", "Inspect only"]);
+    expect(chip("Not on the page now")).toEqual(["plain", "plain", "true", "Not on the page now"]);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("draws a tag in its kind's look: dashed for what isn't there now, amber for out of date", () => {
+  it("draws a tag in its kind's look: dashed for what isn't there now, an idle ring for what is held aside, out of date plain", () => {
     const screen = renderInSurface(
       <p>
         <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} /> <TagChip tag={{ kind: "stale", text: "Source changed" }} />{" "}
@@ -59,7 +64,7 @@ describe("Marks", () => {
       </p>,
     );
     const look = (text: string) => screen.getByText(text).getAttribute("data-tag-look");
-    expect([look("Not visible now"), look("Source changed"), look("Held for review")]).toEqual(["dashed", "amber", "ring"]);
+    expect([look("Not visible now"), look("Source changed"), look("Held for review")]).toEqual(["dashed", "plain", "idle"]);
   });
 
   it("breaks a name only where its words meet", () => {
@@ -89,8 +94,8 @@ describe("Marks", () => {
 describe("Marks' CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-label)");
-    expect(CSS).toContain("var(--radius-pill)");
+    // The status chip is Tag's to draw: marks keeps no rule of its own for it.
+    expect(CSS).not.toMatch(/\[data-status/);
     expect(CSS).toMatch(/\[data-meta="mono"\] \{[^}]*font: var\(--font-mono-small\)/);
   });
 });

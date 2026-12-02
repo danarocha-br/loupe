@@ -52,7 +52,7 @@ export function Identity({ identity, words, nameLang, heading, actions, children
               )}
             </div>
           )}
-          <div data-identity-status="">{status && <StatusChip status={status} check />}</div>
+          <div data-identity-status="">{status && <StatusChip status={status} />}</div>
         </div>
       )}
       {/* The change numbers end the headline's line and wrap with it. Beside the heading, not in it, whose name is the Instance's alone. */}

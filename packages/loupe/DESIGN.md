@@ -29,8 +29,6 @@ colors:
   select: "#1F7AC7"
   link: "#014886"
   link-edge: "rgba(1, 72, 134, 0.16)"
-  ok-bg: "rgba(0, 180, 81, 0.2)"
-  ok-fg: "#01563F"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
@@ -43,7 +41,6 @@ colors:
   band: "#1B2220"
   band-hover: "#2E3835"
   on-band: "#F0F0F0"
-  held: "#8E959C"
   warn-fg: "#7A4B00"
   warn-bg: "#FFF3DC"
   kbd: "#ECECE9"
@@ -114,8 +111,6 @@ colors:
   select-dark: "#6CC5EE"
   link-dark: "#8DC2F5"
   link-edge-dark: "rgba(141, 194, 245, 0.24)"
-  ok-bg-dark: "#143A25"
-  ok-fg-dark: "#93E2AC"
   primary-dark: "#F2F2F2"
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
@@ -128,7 +123,6 @@ colors:
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
   on-band-dark: "#F0F0F0"
-  held-dark: "#6B737C"
   warn-fg-dark: "#E5B567"
   warn-bg-dark: "#2A2109"
   kbd-dark: "#333333"
@@ -453,21 +447,21 @@ components:
     height: "20px"
   status-chip:
     backgroundColor: "{colors.sunk}"
-    textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    padding: "0 7px 0 6px"
-    height: "16px"
-  status-chip-supported:
-    backgroundColor: "{colors.ok-bg}"
-    textColor: "{colors.ok-fg}"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: "0 8px"
+    height: "20px"
+  status-chip-ok:
+    backgroundColor: "{colors.ok-wash}"
+    textColor: "{colors.ok-text}"
   tag:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    padding: "1px 8px"
-  tag-stale:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.warn-fg}"
+    typography: "{typography.meta}"
+    rounded: "{rounded.sm}"
+    padding: "0 8px"
+    height: "20px"
   text-field:
     backgroundColor: "{colors.field}"
     textColor: "{colors.ink}"
@@ -645,9 +639,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `accent` → `focus` (its focus uses), `select` (the rest)
 - `link` → `select-text`
 - `link-edge` → `select-edge`
-- `ok-bg` → `ok-wash`
-- `ok-fg` → `ok-text`
-- `held` → `idle`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
 - `map-dot` → `grid`
@@ -675,7 +666,7 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
 - **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, and a start tile's name.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
-- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Not generated), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
+- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
 - **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line, keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
@@ -752,7 +743,7 @@ On the page, a solid outline is the one Instance in hand and a dashed one is the
 The toolbar is built in four layers (ADR 0003). Each imports only from the layers before it. The first two, with the surface they draw in, are `@loupe/ui` (`packages/ui`, ADR 0010), a private workspace package: Loupe's design system, iterated on apart from the toolbar and shipped inside `@danarocha/loupe`'s `dist/ui`, never published on its own. The third is `@loupe/patterns` (`packages/patterns`, ADR 0012), the Toolbar's product layer on that system, private and shipped the same way, in `dist/patterns`. The views stay in this package.
 
 1. **Tokens.** The system's are `packages/ui/src/tokens.ts` (`@loupe/ui/tokens`), one typed module: colour by role and theme (from private ramps that never reach the host), type, space, radius, height, opacity, shadow and motion. The Toolbar's own are `packages/patterns/src/tokens.ts` (`@loupe/patterns/tokens`, ADR 0011, 0012): the page's marks (their colours, their tags' shadows and the pick tag's type) and the map's hues, named values the patterns draw from that no other product would. Both are declared on the host as custom properties, in the `tokens` layer (`--ink`, `--space-sm`, `--radius-md`, `--font-small`, `--duration-settle`, …, then the Toolbar's `--map-hue-*` and `--page-*`, `--page-pick-font` among them, given to `stylesheet()` as `PATTERN_PROPERTIES`); the page's marks' colours, shadows and type once, for both panel themes, since they sit on the app. The tests read the modules, and `design-md.test.ts` holds this file's front matter to them.
-2. **Primitives.** `packages/ui/src/<primitive>/` (`@loupe/ui`), one folder each: the component, its `.css`, its tests and a `.md` of its states, ARIA and keys. A primitive knows no domain word (Instance, Override, Scope, Proposal). It is built on UI SDK (`@ui-sdk/react`, pinned) for keyboard, focus, selection and the ARIA that goes with them, behind Loupe's own interface: a parent with child parts for a group (ChipGroup and Chip, Fold and its trigger and panel, Popover and its panel, AlertDialog and its answers, Card and its head, Row and its line, name, value, meta and action), plain props for a single control (Button, Toggle, Switch, Checkbox, Field) or mark (Tag, Dot, Swatch, Badge, Kbd). So far: ChipGroup, Fold, Button, Toggle, Switch, Checkbox, Field, Popover and AlertDialog (always modal: the whole page goes inert while it stands, the app's page included), the marks Tag, Dot, Swatch, Badge and Kbd, which UI SDK has no part for and need none, the Announcer, which has none under it either: UI SDK’s announcer writes into the host’s document (ADR 0008), the surfaces Card (`plain`, `list` and `divided`), Row (`inset`, `ruled`, `pair` and `item`, with an 18px glyph column) and Bar (a line on an `inverse` slab with a lead, a detail and an action, and no live role or timer of its own), which need none, and Icon, the Toolbar's icons, so that a pattern can draw them.
+2. **Primitives.** `packages/ui/src/<primitive>/` (`@loupe/ui`), one folder each: the component, its `.css`, its tests and a `.md` of its states, ARIA and keys. A primitive knows no domain word (Instance, Override, Scope, Proposal). It is built on UI SDK (`@ui-sdk/react`, pinned) for keyboard, focus, selection and the ARIA that goes with them, behind Loupe's own interface: a parent with child parts for a group (ChipGroup and Chip, Fold and its trigger and panel, Popover and its panel, AlertDialog and its answers, Card and its head, Row and its line, name, value, meta and action), plain props for a single control (Button, Toggle, Switch, Checkbox, Field) or mark (Tag, Dot, Swatch, Badge, Kbd). So far: ChipGroup, Fold, Button, Toggle, Switch, Checkbox, Field, Popover and AlertDialog (always modal: the whole page goes inert while it stands, the app's page included), the marks Tag (a status chip when it has an `icon`), Dot, Swatch, Badge and Kbd, which UI SDK has no part for and need none, the Announcer, which has none under it either: UI SDK’s announcer writes into the host’s document (ADR 0008), the surfaces Card (`plain`, `list` and `divided`), Row (`inset`, `ruled`, `pair` and `item`, with an 18px glyph column) and Bar (a line on an `inverse` slab with a lead, a detail and an action, and no live role or timer of its own), which need none, and Icon, the Toolbar's icons, so that a pattern can draw them.
 3. **Patterns.** `packages/patterns/src/<pattern>/` (`@loupe/patterns`), one folder each, as a primitive has: primitives composed, taking their own contract's types. The contract is `packages/patterns/src/view.ts` (ADR 0012), which the package's main entry exports: every View, Words and Item type a pattern can be given, in one place, importing nothing; it declares its own `Scope`, `ScopeTarget`, `SelectMode`, `FlagValue` and `OptionValue`. `panelView()` is the adapter: `panel-view/types.ts` keeps its input and what no pattern draws, and imports the rest from the contract, so a runtime type that stops fitting fails to compile at `panelView()`, never in a pattern. A pattern draws the data and the words `panelView()` decided (`InspectorWords` for the Inspector's) and builds none; it makes no write: its callbacks do, in the view. So far the Inspector's (Identity, ScopeSection, PropRow, the Legend, InspectOnly, NoGroup and the InstanceNote, words in `InspectorWords`; Identity draws one `IdentityView`, the Inspector's or a gone Instance's), the list's (StartCard, HeldForReview, ChangeList, OnThisPage, PageMap, GroupRow, SiteCard and AppearsOnInteraction, words in `ListWords`), the Notice and its CommandLine (words in `CommandWords`), FlagsCard and FlagRow (`FlagsCardView`, from the flags store), the panel's chrome (PanelHeader, drawing one `HeaderView`, the page or the selected Instance's component, and its StatusStrip, words in `HeaderWords`; PanelFooter, in `FooterWords`; and Copy Proposal's CopySplit, DetailsForm, NotCopied and CopyToast, in `CopyWords`), the shell around it (LauncherPill, the collapsed pill and its Goo, in `LauncherWords`; and the Sheet, in `SheetWords`), the page's marks (PageOutline, ChangeOutline and PickTag, in `OutlineWords`), and the Marks they share (a change's number on a Badge, the status chip, a tag in `panelView()`'s words, a name that breaks between its words, a held record's values, a title that leads with a dot, a card head's count or a faint mono word beside a name (a prop's reason, "picked"), a component's hue, and `hovering()`, which outlines what a row names). The page map draws boxes the view measured: a pattern never reads the page. A pattern's copy and its writes are the view's: CommandLine's Copy calls the view's `onCopy`, the flags card's previews ask the store through the view, and Copy Proposal's state machine (the copy, its timers, whether the refused card stands, where focus goes, what is announced) is the view's, which draws through those parts. So is everything that moves the shell: the pill's pointer, drag, docking maths and settle timer (`launcher.tsx`, `launcher-place.ts`), the column and the drawer's wait for its own `transitionend` (`dock.ts`, `index.tsx`), and the page's boxes, measured and placed (`highlight.tsx`). The patterns draw from attributes (`data-dragging`, `data-settling`, `data-leaving`, `data-closing`, `data-quiet`), and their CSS times each move. The pill is an entry of its own, `@loupe/patterns/launcher`, and `STYLESHEET` another, `@loupe/patterns/stylesheet`, so the collapsed Toolbar loads no other pattern.
 4. **Views.** The panel, the list, the Inspector. They render only what `panelView()` decides, words included. What they share lives in the Toolbar's store (`toolbar-store.ts`, one per Toolbar, on `useSyncExternalStore`): the selection and its tool, Hide marks, the Instances a row names and the component a row or the map points at. A view reads the slice it draws with `useToolbar(selector)` and passes it to its patterns as props, with the store's writes, whose identities never change, as their callbacks: so a row's hover renders the outlines and the two rows whose light changes, not the list. The shell's open and close, the peek, the pill's drag and the page's boxes stay in the components that own them. `compiled.test.ts` fails when React Compiler skips the views whose memoising this depends on (`ToolbarBody`, `ToolbarOpen`, `Panel` and its parts, `Highlight`). Each call of `panelView()` is given the view the last one returned and hands back that view's own objects wherever nothing in them changed (`panel-view/share.ts`), so a scope switch or a change elsewhere on the page re-renders only the rows whose data changed (`scope-render.test.tsx`).
 
@@ -803,7 +794,7 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Theme:** a tool toggle in the footer, a half-filled circle in a 36px (`lg`) box, level with the round copy button; pressed in dark, with no mark of its own, since the whole panel says it.
 
 ### Identity
-The top of the Inspector card, by what it shows (Back and the component are the header's): where it is written, a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in green). Then the Instance's visible name as the headline, in full however many lines it takes, and at the end of its line the number of every change the Instance holds, a badge each, wrapping with it. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
+The top of the Inspector card, by what it shows (Back and the component are the header's): where it is written, a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in teal, `ok-text` on `ok-wash`). Then the Instance's visible name as the headline, in full however many lines it takes, and at the end of its line the number of every change the Instance holds, a badge each, wrapping with it. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
 
 At its foot, edge to edge in the nest wash, **Inside**: the adapted Instances around it as a tree, outermost first, each a step further in with an elbow; the older ones faint, its parent in `tree-ink`, the Instance itself in ink at 500. Each is a link that selects it.
 
@@ -867,7 +858,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
-- **Tags and chips:** `sunk` pills, 11px muted; status chips 11px at 500 (Label); stale ones amber; held ones a pencil ring; not-there-now ones dashed; "empty" label text dashed in ink. Tags are the Tag primitive (`ui/tag`); status chips are still the views'.
+- **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.
 - **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 

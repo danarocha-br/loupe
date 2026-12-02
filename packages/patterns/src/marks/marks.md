@@ -1,10 +1,10 @@
 # Marks
 
-The small marks the Inspector's patterns and the list share: a change's number, an Instance's row of them, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Badge, Dot, Tag, the check icon); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
+The small marks the Inspector's patterns and the list share: a change's number, an Instance's row of them, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Badge, Dot, Tag, the status chips' glyphs); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
 
 ```tsx
 <Keys keys={body.keys} words={inspectorWords} />
-<StatusChip status={body.verdict.status} check />
+<StatusChip status={body.verdict.status} />
 <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} />
 <Breakable text="AlertDialogContent" />
 <HeldValues values={item.values} />
@@ -18,7 +18,7 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 ## Interface
 
 - `ChangeKey`: `n` and `words` (`change(n)` gives its name, "Change 2", and its tooltip), drawn as a Badge; `disabled`, its hollow look, for a change nothing mounted is reached by. `Keys`: `keys` and `words`, a `ChangeKey` each; nothing when `keys` is empty.
-- `StatusChip`: `status` (`{ kind?, text }`: a verdict's kind, or none for a plain status such as "Not on the page now"), `title`, and `check`, which leads Supported with a tick.
+- `StatusChip`: `status` (`{ kind?, text }`: a verdict's kind, or none for a plain status such as "Not on the page now"), drawn as a Tag with a mark: Supported in `ok` with a tick, Not generated with a warning, Inspect only with an eye, a plain status with an `off` Dot, each of the last three `plain`. Not generated is neutral: amber means changed, nothing else.
 - `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag look.
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
@@ -32,19 +32,18 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 | Attribute | Draws |
 | --- | --- |
 | `data-keys` | Change numbers side by side, 2px apart, never shrinking in a line. |
-| `data-status` | A pill in 11px sans at 500 (`--font-label`), 16px high, or its line's height at a larger default text size: `sunk` and muted; `supported` green; `not-generated` amber; `plain` for a status with no kind. A transparent outline forced colours draw. |
+| `data-status` | The status chip's kind (`supported`, `not-generated`, `inspect-only`, or `plain` for a status with no kind), on its Tag. Tag draws it: a status chip in `label`, `ok` for Supported. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
 | `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
 | `data-hue` | `--hue`, one of the seven map hues, for what is drawn in it. |
 
-Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. A held State prop has no mark of its own: no change number, and no empty badge in its place. The status chip's tick is hidden: the word says it. A tag's words are read where they stand.
+Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. A held State prop has no mark of its own: no change number, and no empty badge in its place. The status chip's mark is hidden: the word says it. A tag's words are read where they stand.
 
 | Tag kind | Look |
 | --- | --- |
-| `server`, `left-out` | `plain` |
-| `suspended` | `ring` |
+| `server`, `left-out`, `stale` | `plain` |
+| `suspended` | `idle` |
 | `not-mounted`, `left-out-unmounted`, `not-visible` | `dashed` |
-| `stale` | `amber` |
 
 No keys: none of them is a control.
