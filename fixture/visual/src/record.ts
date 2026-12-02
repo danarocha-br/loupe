@@ -503,10 +503,30 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
           },
           "the refused card, its heading focused",
         );
+        await steadyProposal(page);
       },
     ],
   ]);
   await context.close();
+}
+
+/**
+ * The refused card's Proposal text, held steady between runs: it names the checkout's commit
+ * and whether its tree was dirty, which differ between the base and the head, and times whose
+ * milliseconds follow how long the server took to answer. Each is written over in the text
+ * box's value, which is all the snapshot, the ARIA tree and the screenshot read of it; the
+ * app doesn't draw again before the capture, with the clock stopped and nothing pending.
+ */
+async function steadyProposal(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const box = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector<HTMLTextAreaElement>("[data-not-copied] textarea");
+    if (!box) throw new Error("the refused card has no Proposal text");
+    box.value = box.value
+      .replace(/^([\w.-]+@)[0-9a-f]{7}( \(uncommitted changes\))?/m, "$1<commit>")
+      .replace(/("commit": ")[0-9a-f]{7,40}"/g, '$1<commit>"')
+      .replace(/("dirty": )(true|false)/g, "$1false")
+      .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, "2026-01-15T12:00:00.000Z");
+  });
 }
 
 /**
