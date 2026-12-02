@@ -205,7 +205,7 @@ describe("Toggle's CSS", () => {
 
   it("names states, not Loupe's classes or ARIA", () => {
     expect(CSS).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
-    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/aria-/);
+    expect(body).not.toMatch(/aria-/);
     expect(CSS).toContain("[data-pressed]");
   });
 });

@@ -13,7 +13,7 @@
 [data-toggle][data-tone="changed"][data-pressed]:not([data-unmarked]) { background: var(--changed-wash-strong); color: var(--changed-text); }
 [data-toggle][data-tone="changed"][data-pressed]:not([data-unmarked]) > [data-icon]:first-child { color: var(--changed); }
 
-/* Forced colours drop the fills: pressed is the system's highlight in either tone, the lock in its text. As specific as the rules above, and later, so these win. */
+/* Forced colours drop the fills: pressed is the system's highlight in either tone, the lock in its text. As specific as the rules above that set a colour or a fill, and later, so these win. */
 @media (forced-colors: active) {
   [data-toggle][data-look][data-pressed]:not([data-unmarked]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   [data-toggle][data-tone][data-pressed]:not([data-unmarked]) > [data-icon]:first-child { color: inherit; }
