@@ -5,10 +5,11 @@
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `alert`: a failure, in alert orange. `amber`: a warning. `lilac`: on, in the revision
- * colour (a flag previewing). `hollow`: off, an empty ring. `ring`: held aside, a 10px pencil ring.
+ * `error`: a failure. `changed`: a change, or a warning about one. `idle`: held aside, a
+ * 10px ring. `off`: off, an empty `stroke` ring. `current`: filled in the colour the caller
+ * sets, and `current-ring`: a ring in it, so a pattern hues a dot by its `color`.
  */
-export type DotTone = "alert" | "amber" | "lilac" | "hollow" | "ring";
+export type DotTone = "error" | "changed" | "idle" | "off" | "current" | "current-ring";
 
 type DotCommon = {
   className?: string;
@@ -17,12 +18,12 @@ type DotCommon = {
 export type DotProps = DotCommon &
   (
     | {
-        tone: Exclude<DotTone, "ring">;
+        tone: Exclude<DotTone, "idle">;
         /** 6px rather than 8px. */
         small?: boolean;
       }
-    // A ring is always 10px: a size it can't take is a type error, not a prop quietly dropped.
-    | { tone: "ring"; small?: never }
+    // An idle ring is always 10px: a size it can't take is a type error, not a prop quietly dropped.
+    | { tone: "idle"; small?: never }
   );
 
 export function Dot({ tone, small, className, ...rest }: DotProps) {

@@ -61,7 +61,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
         // One line until it's opened: the fix is an engineer's, and the list comes first.
         <Fold data-flags-off="">
           <FoldTrigger>
-            <Dot tone="amber" small />
+            <Dot tone="changed" small />
             {flags.off.title}
             <span data-flags-muted="">{flags.off.why}</span>
             <ChevronIcon size={14} />
@@ -81,7 +81,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
       ))}
       {flags.error && (
         <div data-flags-error="">
-          <Dot tone="amber" />
+          <Dot tone="changed" />
           {flags.error}
         </div>
       )}
@@ -126,7 +126,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
       data-previewing={row.previewing ? "" : undefined}
     >
       <RowLine>
-        <Dot tone={row.previewing ? "lilac" : "hollow"} small />
+        <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowName>{row.key}</RowName>
         {row.clear && (
           <RowAction>

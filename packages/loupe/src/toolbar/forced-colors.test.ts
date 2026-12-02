@@ -105,16 +105,17 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "stroke, on marks": {
-    what: "the empty reach dot: CanvasText; the app's value: a dashed chip ring, apart from a plain one",
+    what: "the empty reach dot: CanvasText; a current ring keeps the colour it is given; the app's value: a dashed chip ring, apart from a plain one",
     draws: [
-      { selector: '[data-dot="hollow"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-dot="off"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-dot="current-ring"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
       { selector: '[data-look="chips"] [data-chip][data-app-value]:not([data-checked])', body: /border: 1px dashed ButtonText/, in: "forced" },
     ],
   },
   "changed, error and ok marks": {
     what: "changed, failure and number marks, dots and glyphs: CanvasText; the words carry the meaning",
     draws: [
-      ...["alert", "amber", "lilac"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
+      ...["error", "changed", "current"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
       { selector: '[data-look="chips"] [data-chip][data-default]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="shown"]', body: /color: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="default"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
@@ -153,9 +154,9 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "idle and left-out rows": {
-    what: "the hollow ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
+    what: "the idle ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
-      { selector: '[data-dot="ring"]', body: /border: [\d.]+px solid/, in: "always" },
+      { selector: '[data-dot="idle"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" },
       { selector: '[data-ring="hover"]', body: /border-color: GrayText/, in: "forced" },
     ],

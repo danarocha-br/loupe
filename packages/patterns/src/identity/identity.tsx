@@ -89,7 +89,7 @@ export function Identity({ identity, words, onBack, nameLang, heading, actions, 
       )}
       {notGenerated && (
         <div data-identity-warn="" data-testid="not-generated">
-          <Dot tone="amber" />
+          <Dot tone="changed" />
           <span>
             <StatusChip status={notGenerated.tag} /> {words.run} <span data-identity-command="">{notGenerated.command}</span> {words.fromRootToReadProps}
           </span>

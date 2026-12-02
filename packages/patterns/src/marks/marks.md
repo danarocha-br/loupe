@@ -8,7 +8,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} />
 <Breakable text="AlertDialogContent" />
 <HeldValues values={item.values} />
-<DotTitle tone="amber">{notice.title}</DotTitle>
+<DotTitle tone={NOTICE_DOT[notice.tone]}>{notice.title}</DotTitle>
 <Meta>{body.summary}</Meta>
 <Meta mono>{inspect.shared.reason}</Meta>
 <li data-hue={group.hue}>…</li>
@@ -22,7 +22,7 @@ The small marks the Inspector's patterns and the list share: a change's delta, a
 - `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag look.
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
-- `DotTitle`: `tone` (a Dot tone: `alert`, `amber`, `ring`…) and its words, which may be a heading.
+- `DotTitle`: `tone` (a Dot tone: `error`, `changed`, `idle`…) and its words, which may be a heading.
 - `Meta`: its words, the count at the right of a card's head. `mono`: a word that says why or which, in small mono: a prop's reason ("FUNCTION", "set by the library"), the member that is "picked". Plain text, never a tag, so nothing it says hides in a tooltip.
 - `hovering(onHover, ids)`: `onMouseOver` and `onFocus` call `onHover(ids)`; `onMouseLeave` and `onBlur` call it with none. `onMouseOver`, not `onMouseEnter`: React drops an enter that comes straight from an App Router page.
 - `[data-hue]`: no component. `data-hue="0"` to `"6"` sets `--hue` to that map hue (`--map-hue-0` …), for a component's row, its call sites' dots and its blocks on the page map.

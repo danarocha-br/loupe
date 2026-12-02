@@ -6,14 +6,16 @@
 [data-dot] { display: inline-block; flex: none; vertical-align: middle; box-sizing: border-box; width: 8px; height: 8px; border-radius: var(--radius-pill); }
 [data-dot][data-small] { width: 6px; height: 6px; }
 
-[data-dot="alert"] { background: var(--alert); }
-[data-dot="amber"] { background: var(--warn-dot); }
-[data-dot="lilac"] { background: var(--revision-line); }
-/* Drawn with a border, not an inset shadow, so forced colours keep it. */
-[data-dot="hollow"] { border: 1.5px solid var(--rule-strong); }
-[data-dot="ring"] { width: 10px; height: 10px; border: 1.5px solid var(--held); }
+[data-dot="error"] { background: var(--error); }
+[data-dot="changed"] { background: var(--changed); }
+/* In the colour the caller sets: a pattern puts `color` on the dot or its parent, by `[data-hue]` or a token. */
+[data-dot="current"] { background: currentColor; }
+[data-dot="current-ring"] { border: 1.5px solid currentColor; }
+/* Rings are drawn with a border, not an inset shadow, so forced colours keep them. */
+[data-dot="off"] { border: 1.5px solid var(--stroke); }
+[data-dot="idle"] { width: 10px; height: 10px; border: 1.5px solid var(--idle); }
 
 /* Forced colours drop the fills: a filled dot is CanvasText; the rings keep their borders, which forced colours draw. */
 @media (forced-colors: active) {
-  [data-dot="alert"], [data-dot="amber"], [data-dot="lilac"] { forced-color-adjust: none; background: CanvasText; }
+  [data-dot="error"], [data-dot="changed"], [data-dot="current"] { forced-color-adjust: none; background: CanvasText; }
 }

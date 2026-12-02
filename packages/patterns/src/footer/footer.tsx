@@ -44,7 +44,7 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
           </span>
           {footer.states.chip && (
             <span data-footer-held="" aria-hidden="true" title={footer.states.title}>
-              <Dot tone="amber" small />
+              <Dot tone="changed" small />
               {footer.states.chip}
             </span>
           )}

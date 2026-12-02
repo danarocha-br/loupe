@@ -10,13 +10,13 @@ import CSS from "./dot.css?inline";
 
 afterEach(cleanup);
 
-const TONES: DotTone[] = ["alert", "amber", "lilac", "hollow", "ring"];
+const TONES: DotTone[] = ["error", "changed", "idle", "off", "current", "current-ring"];
 
 describe("Dot", () => {
   it("is hidden, and the words beside it are what a screen reader hears", () => {
     const screen = renderInSurface(
       <h3>
-        <Dot tone="alert" data-testid="dot" />
+        <Dot tone="error" data-testid="dot" />
         Product layer missing
       </h3>,
     );
@@ -27,18 +27,18 @@ describe("Dot", () => {
     expect(dot.tabIndex).toBe(-1);
   });
 
-  it("draws its tone and size through attributes; a ring has one size", () => {
+  it("draws its tone and size through attributes; an idle ring has one size", () => {
     const screen = renderInSurface(
       <>
         {TONES.map((tone) => (
-          // A ring takes no size: `small` on it is a type error.
-          <Dot key={tone} {...(tone === "ring" ? { tone } : { tone, small: true })} data-testid={tone} />
+          // An idle ring takes no size: `small` on it is a type error.
+          <Dot key={tone} {...(tone === "idle" ? { tone } : { tone, small: true })} data-testid={tone} />
         ))}
-        <Dot tone="amber" data-testid="medium" />
+        <Dot tone="changed" data-testid="medium" />
       </>,
     );
     for (const tone of TONES) expect(screen.getByTestId(tone).getAttribute("data-dot")).toBe(tone);
-    expect(TONES.filter((tone) => screen.getByTestId(tone).hasAttribute("data-small"))).toEqual(["alert", "amber", "lilac", "hollow"]);
+    expect(TONES.filter((tone) => screen.getByTestId(tone).hasAttribute("data-small"))).toEqual(["error", "changed", "off", "current", "current-ring"]);
     expect(screen.getByTestId("medium").hasAttribute("data-small")).toBe(false);
   });
 
@@ -72,11 +72,17 @@ describe("Dot's CSS", () => {
     for (const tone of TONES) expect(body).toContain(`[data-dot="${tone}"]`);
   });
 
+  it("draws current and current-ring in the colour the caller sets, not one of its own", () => {
+    const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(body).toMatch(/\[data-dot="current"\] \{ background: currentColor; \}/);
+    expect(body).toMatch(/\[data-dot="current-ring"\] \{ border: [\d.]+px solid currentColor; \}/);
+  });
+
   it("draws the rings as borders, which forced colours keep, and the fills in CanvasText", () => {
     const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(body).not.toMatch(/box-shadow/);
     const forced = body.slice(body.indexOf("@media (forced-colors: active)"));
-    for (const tone of ["alert", "amber", "lilac"]) expect(forced).toContain(`[data-dot="${tone}"]`);
+    for (const tone of ["error", "changed", "current"]) expect(forced).toContain(`[data-dot="${tone}"]`);
     expect(forced).toContain("background: CanvasText");
   });
 });

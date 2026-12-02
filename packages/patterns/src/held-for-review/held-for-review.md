@@ -1,6 +1,6 @@
 # HeldForReview
 
-The records Suspended for review (DESIGN.md "On this page", PER-95): a call site's total changed, or an id names more than one Instance. They apply to nothing until discarded, which the hollow ring by the title says. Nothing here opens a menu or a dialog to reach one.
+The records Suspended for review (DESIGN.md "On this page"): a call site's total changed, or an id names more than one Instance. They apply to nothing until discarded, which the idle ring by the title says. Nothing here opens a menu or a dialog to reach one.
 
 ```tsx
 <HeldForReview items={body.suspended} meta={body.suspendedMeta} words={listWords} onDiscard={(target) => dropUndoably(debug, target, …)} />
@@ -18,7 +18,7 @@ The records Suspended for review (DESIGN.md "On this page", PER-95): a call site
 | Attribute | Draws |
 | --- | --- |
 | `data-held-for-review` | A `list` Card. |
-| Marks' `DotTitle` | The hollow ring (Dot `ring`) before the title, 8px apart. |
+| Marks' `DotTitle` | The idle ring (Dot `idle`) before the title, 8px apart. |
 | `data-held-item` | A Row `item` (ui/row/): the hairline and the 14px inset are the Row's; this card pads it 10px above and below and sets its parts 6px apart. |
 | `data-held-target` | What it names in 12px mono on a 16px line, and Discard at the right. |
 | `data-held-why` | Why it is held, 12px muted (`--font-small`). |
