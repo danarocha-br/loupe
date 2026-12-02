@@ -373,14 +373,28 @@ components:
   tool-hover:
     backgroundColor: "{colors.hover}"
     textColor: "{colors.ink}"
-  select-tool-pressed:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.primary}"
-  back-button:
-    backgroundColor: "{colors.ground}"
+  select-tool-checked:
+    backgroundColor: "{colors.tile}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.full}"
-    size: "28px"
+  select-tool-armed:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.select}"
+  header-capsule:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.2xl}"
+    height: "36px"
+  header-mark:
+    backgroundColor: "{colors.logo}"
+    textColor: "{colors.on-logo}"
+    rounded: "{rounded.sm}"
+    size: "20px"
+  back-button:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.icon}"
+    rounded: "{rounded.2xl}"
+    size: "36px"
   button:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.ink}"
