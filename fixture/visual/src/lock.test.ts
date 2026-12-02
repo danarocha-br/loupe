@@ -36,18 +36,18 @@ function freePort(): Promise<number> {
 
 /** A node child running `code`, in a process group of its own as the check's servers are, resolved once it prints a line. */
 function child(code: string): Promise<ChildProcess> {
-  const process_ = spawn(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", code], {
+  const spawned = spawn(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", code], {
     detached: true,
     stdio: ["ignore", "pipe", "inherit"],
   });
-  children.add(process_);
+  children.add(spawned);
   return new Promise((resolve, reject) => {
-    process_.once("exit", (status) => reject(new Error(`the child exited (${status})`)));
-    process_.stdout?.once("data", () => resolve(process_));
+    spawned.once("exit", (status) => reject(new Error(`the child exited (${status})`)));
+    spawned.stdout?.once("data", () => resolve(spawned));
   });
 }
 
-const exited = (child_: ChildProcess) => new Promise((resolve) => (child_.exitCode !== null || child_.signalCode !== null ? resolve(undefined) : child_.once("exit", resolve)));
+const exited = (spawned: ChildProcess) => new Promise((resolve) => (spawned.exitCode !== null || spawned.signalCode !== null ? resolve(undefined) : spawned.once("exit", resolve)));
 const quiet = () => {};
 
 test("a second run waits for the first to release the turn", async () => {

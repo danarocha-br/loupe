@@ -110,17 +110,25 @@ function assertWatchStopped(root: string): void {
   throw new Error(`Loupe's watch is running in ${root} (pid ${pid}). Stop it first: the check builds Loupe.`);
 }
 
-async function main(): Promise<number> {
-  // Before anything else, and held until this process ends: the servers are stopped before it
-  // does, by `record` or by the signal handlers below.
-  await acquire({ checkout: REPO, wait: !values["no-wait"], log: (line) => process.stdout.write(`\n… ${line}\n`) });
-  const only = values.only;
-  const ref = baseRef();
-  // Before anything is built: a build of Loupe under a running `next dev` breaks it, and
-  // Loupe's watch would write into the `dist` it builds.
+/**
+ * Before anything is built: a build of Loupe under a running `next dev` breaks it, and Loupe's
+ * watch would write into the `dist` it builds.
+ */
+function preflight(): void {
   assertFixtureFree(REPO);
   assertWatchStopped(REPO);
   if (existsSync(BASE_TREE)) assertFixtureFree(BASE_TREE);
+}
+
+async function main(): Promise<number> {
+  // Before anything else, and held until this process ends: the servers are stopped before it
+  // does, by `record` or by the signal handlers below.
+  // Its checks first too, so a run that can't go doesn't wait for its turn to say so.
+  preflight();
+  await acquire({ checkout: REPO, wait: !values["no-wait"], log: (line) => process.stdout.write(`\n… ${line}\n`) });
+  preflight();
+  const only = values.only;
+  const ref = baseRef();
   const sha = git(["merge-base", "HEAD", ref]);
   const short = sha.slice(0, 12);
   const key = `${short}-${recorderHash()}`;
@@ -188,9 +196,14 @@ async function main(): Promise<number> {
   return 1;
 }
 
-// The servers run in process groups of their own, so Ctrl+C reaches only this process: stop them on the way out.
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => {
+// The servers run in process groups of their own, so Ctrl+C reaches only this process: stop them on
+// the way out, before the process ends and the machine's turn with it. A second Ctrl+C, while they
+// stop, doesn't cut that short.
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
     process.stderr.write(`\n✗ ${signal}: stopping the servers\n`);
     void stopAll().finally(() => process.exit(2));
   });

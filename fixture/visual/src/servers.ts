@@ -9,7 +9,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { commandOf, groupOf, listeners } from "./processes.ts";
+import { describe, groupOf, listeners } from "./processes.ts";
 
 /** Each package's workbench, by its folder in `packages/`, on a port of the check's own. */
 const WORKBENCH_PORTS = { ui: 3300, patterns: 3320 } as const;
@@ -34,31 +34,50 @@ export async function stopAll(): Promise<void> {
 
 const exited = (child: ChildProcess) => child.exitCode !== null || child.signalCode !== null;
 
-/** Stops a server and everything it forked: it is started in a process group of its own. */
+/** Whether any process of the group `group` still runs. */
+function groupRuns(group: number): boolean {
+  try {
+    process.kill(-group, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/**
+ * Stops a server and everything it forked: it is started in a process group of its own. Resolves
+ * once the whole group has gone, not just its leader, so the port is free when the run lets go
+ * of the machine's turn: SIGTERM, then SIGKILL after 5s, waiting 10s in all.
+ */
 function stopper(child: ChildProcess): () => Promise<void> {
-  return () =>
-    new Promise((resolve) => {
-      if (exited(child) || child.pid === undefined) return resolve();
-      const pid = child.pid;
-      const kill = (signal: NodeJS.Signals) => {
+  return async () => {
+    const group = child.pid;
+    if (group === undefined) return;
+    const kill = (signal: NodeJS.Signals) => {
+      try {
+        process.kill(-group, signal);
+      } catch {
+        // Gone already, or no group: the child alone.
         try {
-          process.kill(-pid, signal);
+          child.kill(signal);
         } catch {
-          // Gone already, or no group: the child alone.
-          try {
-            child.kill(signal);
-          } catch {
-            // Gone.
-          }
+          // Gone.
         }
-      };
-      const force = setTimeout(() => kill("SIGKILL"), 5000);
-      child.once("exit", () => {
-        clearTimeout(force);
-        resolve();
-      });
-      kill("SIGTERM");
-    });
+      }
+    };
+    const gone = () => exited(child) && !groupRuns(group);
+    if (gone()) return;
+    kill("SIGTERM");
+    const start = Date.now();
+    let forced = false;
+    while (!gone() && Date.now() - start < 10_000) {
+      if (!forced && Date.now() - start >= 5000) {
+        kill("SIGKILL");
+        forced = true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  };
 }
 
 /** Whether nothing listens on the port yet: a server already there would answer for ours. */
@@ -81,7 +100,7 @@ function assertOwnedBy(port: number, group: number): void {
   const pids = listeners(port);
   const others = pids.filter((pid) => groupOf(pid) !== group);
   if (pids.length && others.length === 0) return;
-  const who = others.length ? others.map((pid) => `pid ${pid} (${commandOf(pid) || "gone"})`).join(", ") : "no process this user can see";
+  const who = others.length ? describe(others) : "no process this user can see";
   throw new Error(
     `port ${port} is served by ${who}, not by the server this run started (process group ${group}). The check measures only its own servers: stop whatever listens on ${port} (another checkout's run of the check, from before its lock?).`,
   );
@@ -104,7 +123,11 @@ async function waitFor(url: string, child: ChildProcess, log: () => string, time
 }
 
 async function start(command: string, args: string[], cwd: string, port: number, paths: string[], timeoutMs: number): Promise<Server> {
-  if (!(await free(port))) throw new Error(`port ${port} is taken. The visual check serves each tree on ${PORTS}: stop whatever listens there (another run of the check?).`);
+  if (!(await free(port))) {
+    const pids = listeners(port);
+    const who = pids.length ? `by ${describe(pids)}` : "by a process this user can't see";
+    throw new Error(`port ${port} is taken ${who}. The visual check serves each tree on ${PORTS}: stop whatever listens there (a run of the check from before its lock, or a server left by a run that was killed?).`);
+  }
   const child = spawn(command, args, { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } });
   let output = "";
   const keep = (chunk: Buffer) => {

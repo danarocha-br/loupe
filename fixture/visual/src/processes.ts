@@ -72,13 +72,7 @@ export function commandOf(pid: number): string {
   return result.status === 0 ? result.stdout.trim() : "";
 }
 
-/** Whether `pid` still runs. */
-export function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM: it runs, as another user.
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
+/** The processes `pids`, for a message: each pid and what it runs. */
+export function describe(pids: number[]): string {
+  return pids.map((pid) => `pid ${pid} (${commandOf(pid) || "gone"})`).join(", ");
 }

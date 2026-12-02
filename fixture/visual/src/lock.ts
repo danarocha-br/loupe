@@ -6,13 +6,13 @@
 // a lock is never left stale and needs no recovery. Who holds it is in a note in the OS temp dir,
 // believed only while its pid is the one listening on the port.
 
-import { writeFileSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { commandOf, listeners } from "./processes.ts";
+import { describe, listeners } from "./processes.ts";
 
-export const LOCK_PORT = 3330;
+const LOCK_PORT = 3330;
 const HOST = "127.0.0.1";
 const NOTE = join(tmpdir(), "loupe-visual-lock.json");
 
@@ -21,7 +21,7 @@ type Holder = { pid: number; checkout: string; since: string };
 export type Options = {
   /** The checkout this run measures, for a run that waits on it. */
   checkout: string;
-  /** Wait for the turn (the default), or throw at once when another run has it. */
+  /** Wait for the turn, or throw at once when another run has it (`cli.ts` waits unless `--no-wait`). */
   wait: boolean;
   /** Where a waiting run says whose turn it waits on. */
   log: (line: string) => void;
@@ -56,7 +56,7 @@ function holder(port: number, note: string): string {
     // No note, or a torn one: the run that holds the port is writing it.
   }
   if (pids.length === 0) return "a process this user can't see";
-  return pids.map((pid) => `pid ${pid} (${commandOf(pid) || "gone"})`).join(", ");
+  return describe(pids);
 }
 
 /**
@@ -71,7 +71,11 @@ export async function acquire(options: Options): Promise<Lock> {
     const server = await bind(port);
     if (server) {
       const mine: Holder = { pid: process.pid, checkout: options.checkout, since: new Date().toISOString() };
-      writeFileSync(note, JSON.stringify(mine));
+      try {
+        writeFileSync(note, JSON.stringify(mine));
+      } catch {
+        // Another user's note, in a temp dir users share: the port is the lock, the note only names its holder.
+      }
       return {
         release: () =>
           new Promise((resolve) => {
