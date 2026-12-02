@@ -59,7 +59,7 @@ export function RowStates() {
           </Row>
         </Card>
       </Frame>
-      <Frame title="A 36-character name on a prop row's 288px line (a 344 card): it fits at 16px and breaks anywhere only at 20px, the meta under it" width={344}>
+      <Frame title="A 36-character name on a 288px line: one line at 16px, two at 20px, the meta under it at both" width={344}>
         <Card look="divided">
           <Row glyph={<TypeIcon size={18} />}>
             <RowLine>
