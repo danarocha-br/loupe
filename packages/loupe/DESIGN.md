@@ -629,7 +629,7 @@ In dark the fills turn over: near-white with near-black on it.
 - **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it.
 - **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
 - **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
-- **Idle** (`idle`): an Override that isn't applying now: the hollow ring, the ring tag.
+- **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
 
 ### Opacity
 Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), a hidden component's swatch, decoration only; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.

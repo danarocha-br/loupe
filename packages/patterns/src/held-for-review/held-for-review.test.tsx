@@ -23,7 +23,7 @@ describe("HeldForReview", () => {
   it("heads its card after an idle ring, with its count", () => {
     const { screen } = draw();
     const heading = screen.getByRole("heading", { level: 2, name: "Held for review" });
-    expect(heading.previousElementSibling?.hasAttribute("data-dot")).toBe(true);
+    expect(heading.previousElementSibling?.getAttribute("data-dot")).toBe("idle");
     expect(screen.getByText(HELD_META)).toBeTruthy();
   });
 

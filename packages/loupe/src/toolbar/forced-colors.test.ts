@@ -105,7 +105,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "stroke, on marks": {
-    what: "the empty reach dot: CanvasText; the app's value: a dashed chip ring, apart from a plain one",
+    what: "the empty reach dot: CanvasText; a current ring keeps the colour it is given; the app's value: a dashed chip ring, apart from a plain one",
     draws: [
       { selector: '[data-dot="off"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-dot="current-ring"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
