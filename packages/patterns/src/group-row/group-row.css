@@ -30,7 +30,7 @@
 /* Its hue's square, centred on the name's first line. */
 [data-group-row] [data-fold-trigger] > [data-swatch] { grid-area: mark; justify-self: center; margin-top: calc((var(--loupe-px) * 18 - 10px) / 2); color: var(--hue); }
 
-/* The name, Title, breaking only between its words; the eye after it when it is inspect only. */
+/* The name, Title, breaking between its words; the eye after it when it is inspect only. */
 [data-group-name] { grid-area: name; display: flex; align-items: center; gap: var(--space-md); min-width: 0; overflow-wrap: break-word; font: var(--font-title); }
 /* Narrower than its longest word, as at 320px and a 20px text, it breaks that word rather than run under the bar. */
 [data-group-name] > span { min-width: 0; }

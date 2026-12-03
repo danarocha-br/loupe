@@ -442,7 +442,7 @@ export const HEIGHT = {
 
 /** Opacities, by why a thing is faded. */
 export const OPACITY = {
-  /** An inspect-only component's swatch and usage bar, greyed with its name: decoration, never text. */
+  /** An inspect-only component's swatch and usage-bar share, greyed with its name: decoration, never text. */
   hidden: 0.6,
   /** The list under the Reset all confirm, only while it is `inert`: faded text fails contrast otherwise. */
   inert: 0.4,
