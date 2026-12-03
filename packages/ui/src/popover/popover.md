@@ -1,6 +1,6 @@
 # Popover
 
-A non-modal box over what opened it: Copy Proposal's details and its refusal. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal and a panel that owns its place and focus.
+A non-modal box over what opened it, such as a short form the opener's action takes its details from. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal and a panel that owns its place and focus.
 
 ```tsx
 <Popover open={open} onOpenChange={(next) => !next && setOpen(false)} inside={split}>
