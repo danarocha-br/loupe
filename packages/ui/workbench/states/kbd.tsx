@@ -10,7 +10,7 @@ export function KbdStates() {
           Press <Kbd>Esc</Kbd> to close the menu
         </p>
         <p className="wb-status">
-          Hold <Kbd>Alt</Kbd> to see under the panel
+          Hold <Kbd>Alt</Kbd> to show the shortcuts
         </p>
       </Frame>
     </States>

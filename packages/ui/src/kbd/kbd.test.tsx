@@ -26,7 +26,7 @@ describe("Kbd", () => {
   it("passes axe", async () => {
     const screen = renderInSurface(
       <p>
-        Hold <Kbd>Alt</Kbd> to see under the panel
+        Hold <Kbd>Alt</Kbd> to show the shortcuts
       </p>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);

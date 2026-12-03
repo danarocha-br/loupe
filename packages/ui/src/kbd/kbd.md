@@ -1,6 +1,6 @@
 # Kbd
 
-A key named in running text, as the Toolbar's status strip names Esc and Alt. It is the native `kbd` element.
+A key named in running text, such as Esc or Alt. It is the native `kbd` element.
 
 ```tsx
 <>Press <Kbd>Esc</Kbd> to close the menu</>
