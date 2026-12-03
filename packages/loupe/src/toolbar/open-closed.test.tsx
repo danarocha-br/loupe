@@ -366,6 +366,39 @@ describe("open or closed, kept in this browser", () => {
     }
   });
 
+  // Whether the sheet slides or fades in is its pattern's CSS, on `data-restored` (sheet.test.tsx); here, who sets it.
+  it("draws a panel left open as simply there on the page's load, docked or floating: its sheet comes in with no slide", async () => {
+    localStorage.setItem(OPEN_KEY, "open");
+    await mount();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("docked");
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+
+    localStorage.setItem(DOCK_KEY, "floating");
+    await reload();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+  });
+
+  it("slides the sheet in when a press opens it, on a first visit and after a panel left open was hidden", async () => {
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(false);
+
+    // Left open, it loads still; hidden and opened again, it comes in.
+    await reload();
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+    const hide = [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
+    await click(hide);
+    expect(panel()).toBeNull();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(false);
+  });
+
   it("starts closed when storage can't be read", async () => {
     const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError");

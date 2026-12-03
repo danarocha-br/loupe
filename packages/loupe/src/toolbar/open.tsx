@@ -37,6 +37,8 @@ export type ToolbarOpenProps = {
   /** Float panel pressed: docks the sheet or floats it. */
   onDock(): void;
   onHide(): void;
+  /** Left open, the panel came back with the page as it loaded: its sheet is simply there, with no slide. */
+  restored: boolean;
   closing: boolean;
   theme: Theme;
   onTheme(): void;
@@ -69,7 +71,7 @@ function usePanelView(debug: LoupeDebug, layer: LayerStatus | null, selected: st
  * and its tool are the Toolbar's store's (toolbar-store.ts); what a row points at goes
  * from the panel's rows to the outlines through it, not through here.
  */
-export function ToolbarOpen({ host, column, onDock, onHide, closing, theme, onTheme, onShown }: ToolbarOpenProps) {
+export function ToolbarOpen({ host, column, onDock, onHide, restored, closing, theme, onTheme, onShown }: ToolbarOpenProps) {
   const store = useToolbarStore();
   const selected = useToolbar((state) => state.selected);
   const mode = useToolbar((state) => state.mode);
@@ -130,6 +132,7 @@ export function ToolbarOpen({ host, column, onDock, onHide, closing, theme, onTh
         onTool={tool}
         onDock={onDock}
         onHide={onHide}
+        restored={restored}
         closing={closing}
         theme={theme}
         onTheme={onTheme}

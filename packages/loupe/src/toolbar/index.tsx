@@ -113,6 +113,8 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   // one store for this Toolbar, kept while the panel is closed and opened again.
   const [store] = useState(createToolbarStore);
   const [hidden, setHidden] = useState(() => !storedOpen());
+  // Left open, the panel comes back with the page as it loads, simply there; once a press opens it, it slides in.
+  const [restored, setRestored] = useState(!hidden);
   // Docked or floating, as it was left in this browser (`loupe:dock`): docked on a first visit.
   const [dock, setDock] = useState(storedDock);
   // A handle and its drawer: opening tucks the pill into its side while the panel slides
@@ -139,6 +141,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
     // Before the panel renders: the page map measures the page as it will be beside it.
     placeColumn(dock);
     keepOpen(true);
+    setRestored(false);
     setHidden(false);
     if (!animates()) return;
     setTucking(true);
@@ -238,6 +241,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
               column={column}
               onDock={toggleDock}
               onHide={hide}
+              restored={restored}
               closing={closing}
               theme={theme}
               onTheme={toggleTheme}

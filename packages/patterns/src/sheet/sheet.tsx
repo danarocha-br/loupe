@@ -4,8 +4,8 @@
 // content, up to the window's height less its margins. The header at its top and the
 // footer at its foot stay; the middle between them scrolls, its cards keeping their height.
 //
-// It draws what the view says through attributes and builds no word: the view decides the
-// mode, measures the column, holds Alt for a peek, and slides the drawer out on Hide and
+// It draws what the view says through attributes and builds no word: the view says whether it
+// came back with the page's load (no slide in then), decides the mode, measures the column, holds Alt for a peek, and slides the drawer out on Hide and
 // waits for it (index.tsx); the CSS times the drawer from `data-closing`. Its name is `panelView()`'s
 // (`SheetWords`). See sheet.md.
 //
@@ -115,6 +115,11 @@ export type SheetProps = {
   /** Docked in the column the page makes room for, or floating over the page, hugging its content. */
   mode: SheetMode;
   /**
+   * Left open, the sheet came back with the page as it loaded: it is simply there in its first frame, and doesn't
+   * slide or fade in. False (the default) when a press opened it, and the drawer comes in.
+   */
+  restored?: boolean;
+  /**
    * The last change of `mode` was a press of Float panel: the height moves to the new mode's. False when the window
    * changed it (crossing 720px), and the height is the new mode's at once.
    */
@@ -136,7 +141,7 @@ export type SheetProps = {
   children: ReactNode;
 };
 
-export function Sheet({ mode, switching = false, peeking, closing, width, words, middleRef, header, footer, children }: SheetProps) {
+export function Sheet({ mode, restored = false, switching = false, peeking, closing, width, words, middleRef, header, footer, children }: SheetProps) {
   const sheet = useRef<HTMLElement>(null);
   useSwitchHeight(sheet, mode, switching, closing);
   return (
@@ -144,6 +149,7 @@ export function Sheet({ mode, switching = false, peeking, closing, width, words,
       ref={sheet}
       data-sheet=""
       data-mode={mode}
+      data-restored={restored ? "" : undefined}
       data-peek={peeking ? "" : undefined}
       data-closing={closing ? "" : undefined}
       aria-label={words.label}
