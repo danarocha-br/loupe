@@ -13,7 +13,7 @@ import CSS from "./sheet.css?inline";
 
 afterEach(cleanup);
 
-function sheet(props: Partial<SheetProps> = {}) {
+function sheet({ children, ...props }: Partial<SheetProps> = {}) {
   return (
     <Sheet
       mode="docked"
@@ -25,8 +25,12 @@ function sheet(props: Partial<SheetProps> = {}) {
       footer={<footer>The footer</footer>}
       {...props}
     >
-      <p>A card</p>
-      <p>Another card</p>
+      {children ?? (
+        <>
+          <p>A card</p>
+          <p>Another card</p>
+        </>
+      )}
     </Sheet>
   );
 }
@@ -160,11 +164,7 @@ describe("Sheet's height as Float panel switches its mode", () => {
 
   it("never moves the height when only its content changes", () => {
     const screen = renderInSurface(sheet({ switching: true, mode: "floating" }));
-    screen.rerender(
-      <Sheet mode="floating" switching peeking={false} closing={false} width={SHEET_OUTER_WIDTH} words={WORDS.sheet} header={<header>The header</header>} footer={<footer>The footer</footer>}>
-        <p>A card that came with a pick</p>
-      </Sheet>,
-    );
+    screen.rerender(sheet({ switching: true, mode: "floating", children: <p>A card that came with a pick</p> }));
     const element = region(screen);
     expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
   });
@@ -174,11 +174,7 @@ describe("Sheet's height as Float panel switches its mode", () => {
     screen.rerender(sheet({ switching: true, mode: "floating" }));
     const element = region(screen);
     expect(element.style.height).toBe("300px");
-    screen.rerender(
-      <Sheet mode="floating" switching peeking={false} closing={false} width={SHEET_OUTER_WIDTH} words={WORDS.sheet} header={<header>The header</header>} footer={<footer>The footer</footer>}>
-        <p>A card that came with a pick</p>
-      </Sheet>,
-    );
+    screen.rerender(sheet({ switching: true, mode: "floating", children: <p>A card that came with a pick</p> }));
     // The cards' change is heard as a microtask: before the frame is painted.
     await Promise.resolve();
     expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);

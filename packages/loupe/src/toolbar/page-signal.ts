@@ -8,8 +8,8 @@
 //   A walk of the page's fibers is good until it moves (`runtime/debug.ts`), so a
 //   version costs at most one walk, however many views ask.
 // - Layout ticks come on a version, any other change to the page's DOM (a text, an
-//   attribute, the root's included: none changes which Instances there are, each can move a box), a
-//   resize, a watched node changing size, a scroll once it has settled, and every
+//   attribute, the root's included: none changes which Instances there are, each
+//   can move a box), a resize, a watched node changing size, a scroll once it has settled, and every
 //   frame while the page plays an animation or a transition, which moves boxes
 //   without resizing anything. A still page is never measured.
 // - While a scroll runs, scroll ticks come instead, at most once a frame, with the
