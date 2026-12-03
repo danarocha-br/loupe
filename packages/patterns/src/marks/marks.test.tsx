@@ -44,15 +44,17 @@ describe("Marks", () => {
         <StatusChip status={{ kind: "inspect-only", text: "Inspect only" }} /> <StatusChip status={{ text: "Not on the page now" }} />
       </p>,
     );
+    // Each chip: its look, its mark hidden, the mark itself (a glyph, or the off dot), its words.
     const chip = (text: string) => {
       const found = screen.getByText(text);
       const mark = found.firstElementChild;
-      return [found.getAttribute("data-status"), found.getAttribute("data-tag-look"), mark?.getAttribute("aria-hidden"), found.textContent];
+      const drawn = mark?.firstElementChild;
+      return [found.getAttribute("data-tag-look"), mark?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.tagName.toLowerCase(), found.textContent];
     };
-    expect(chip("Supported")).toEqual(["supported", "ok", "true", "Supported"]);
-    expect(chip("Not generated yet")).toEqual(["not-generated", "plain", "true", "Not generated yet"]);
-    expect(chip("Inspect only")).toEqual(["inspect-only", "plain", "true", "Inspect only"]);
-    expect(chip("Not on the page now")).toEqual(["plain", "plain", "true", "Not on the page now"]);
+    expect(chip("Supported")).toEqual(["ok", "true", "svg", "Supported"]);
+    expect(chip("Not generated yet")).toEqual(["plain", "true", "svg", "Not generated yet"]);
+    expect(chip("Inspect only")).toEqual(["plain", "true", "svg", "Inspect only"]);
+    expect(chip("Not on the page now")).toEqual(["plain", "true", "off", "Not on the page now"]);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
@@ -94,8 +96,8 @@ describe("Marks", () => {
 describe("Marks' CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    // The status chip is Tag's to draw: marks keeps no rule of its own for it.
-    expect(CSS).not.toMatch(/\[data-status/);
+    // The status chip is Tag's to draw: marks keeps no rule of its own on a Tag.
+    expect(CSS).not.toMatch(/\[data-tag-/);
     expect(CSS).toMatch(/\[data-meta="mono"\] \{[^}]*font: var\(--font-mono-small\)/);
   });
 });

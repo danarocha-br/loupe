@@ -1,6 +1,6 @@
 /*
  * Tag (ADR 0003): a few words on a 20px slab, written against `[data-tag-look]` and
- * `[data-tag-icon]`. (`data-tag` is the page's pick tag's.) Values from the tokens. In the
+ * `[data-tag-icon]`, with its mark in `[data-tag-mark]`. (`data-tag` is the page's pick tag's.) Values from the tokens. In the
  * stylesheet's `primitives` layer.
  */
 
@@ -24,6 +24,8 @@
 /* With a mark it is a status chip: its words in `label`, `ink-soft`, its glyph in `icon`. */
 [data-tag-icon] { font: var(--font-label); color: var(--ink-soft); }
 [data-tag-icon] [data-icon] { color: var(--icon); }
+/* The mark's hidden wrapper takes no room of its own: the mark is the flex item's whole box. */
+[data-tag-mark] { display: inline-flex; flex: none; }
 
 /* It went right: `ok-text` on `ok-wash`, its glyph with it. */
 [data-tag-look="ok"] { background: var(--ok-wash); color: var(--ok-text); }

@@ -55,7 +55,8 @@ describe("GroupRow", () => {
       ["not-generated", "Not generated yet"],
       ["stale", "Source changed"],
     ]);
-    expect(row.querySelector("[data-status]")).toBeNull();
+    // A status chip is a Tag with a mark: the row has none.
+    expect(row.querySelector("[data-tag-icon]")).toBeNull();
     expect(trigger.getAttribute("title")).toBe("npx loupe generate");
   });
 

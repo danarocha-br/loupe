@@ -37,14 +37,31 @@ describe("Tag", () => {
         <Tag look="ok" icon={<CheckIcon size={12} />}>
           Supported
         </Tag>{" "}
-        <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>
+        <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>{" "}
+        <Tag
+          icon={
+            <svg role="img" aria-label="Warning" width="12" height="12">
+              <circle cx="6" cy="6" r="5" />
+            </svg>
+          }
+        >
+          Named mark
+        </Tag>
       </p>,
     );
-    for (const words of ["Supported", "Not generated yet"]) {
+    for (const words of ["Supported", "Not generated yet", "Named mark"]) {
       const chip = screen.getByText(words);
       const mark = chip.firstElementChild;
-      expect([chip.hasAttribute("data-tag-icon"), mark?.tagName.toLowerCase(), mark?.getAttribute("aria-hidden"), chip.textContent]).toEqual([true, "svg", "true", words]);
+      expect([chip.hasAttribute("data-tag-icon"), mark?.hasAttribute("data-tag-mark"), mark?.getAttribute("aria-hidden"), mark?.firstElementChild?.tagName.toLowerCase(), chip.textContent]).toEqual([
+        true,
+        true,
+        "true",
+        "svg",
+        words,
+      ]);
     }
+    // Tag hides the mark itself: a glyph that names itself is still never read.
+    expect(screen.queryByRole("img", { name: "Warning" })).toBeNull();
     expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
   });
 

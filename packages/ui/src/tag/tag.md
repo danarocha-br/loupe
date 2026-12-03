@@ -18,7 +18,7 @@ Why something is so, or which one is chosen, is not a tag: it is plain words bes
   - `idle`: set aside (held for review): no fill, a 1px `idle` ring.
   - `dashed`: not there now: no fill, a 1px dashed `stroke` edge.
   - `empty`: nothing written: no fill, a 1px dashed `ink` edge, its word in `ink`.
-- `icon`: a mark before the words, a glyph at 12 or a Dot, always hidden from assistive technology (both are). With one, the tag is a status chip: its words in `label` (11px at 500) and `ink-soft`, its glyph in `icon`. Without one, its words are `meta` (11px at 400).
+- `icon`: a mark before the words, a glyph at 12 or a Dot. Tag sets it in an `aria-hidden` span, `[data-tag-mark]`, so it is never read, whatever it is given. With one, the tag is a status chip: its words in `label` (11px at 500) and `ink-soft`, its glyph in `icon`. Without one, its words are `meta` (11px at 400).
 - `className`, and any `data-*` attribute (a test's `data-testid`).
 - `children`: the words.
 
@@ -28,6 +28,7 @@ Why something is so, or which one is chosen, is not a tag: it is plain words bes
 | --- | --- |
 | `data-tag-look` | The look above. Every look is at least 20px high (`--height-sm`), its line's height at a larger default text size, with `sm` corners and 8px either side of its words, and a 1px outline inside its edge: transparent unless the look colours or dashes it. |
 | `data-tag-icon` | Present when it has a mark: a status chip. The mark leads, 4px before the words. |
+| `data-tag-mark` | The mark's span, `aria-hidden`, as tall as the mark. |
 
 Tag carries no bare `data-tag`, so no page mark or pattern can mistake it for its own (the page's pick tag is `data-pick-tag`, patterns/page-marks).
 

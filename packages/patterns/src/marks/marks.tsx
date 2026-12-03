@@ -62,7 +62,7 @@ export function StatusChip({ status }: { status: Status }) {
   const kind = status.kind ?? "plain";
   const { look, mark } = STATUS_CHIP[kind];
   return (
-    <Tag look={look} icon={mark} data-status={kind}>
+    <Tag look={look} icon={mark}>
       {status.text}
     </Tag>
   );
