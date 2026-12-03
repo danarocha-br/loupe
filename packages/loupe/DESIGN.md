@@ -565,7 +565,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Default** (`default`): the dot that marks the code's default value.
 
 ### Lines and edges
-- **Rule** (`rule`): a line between rows or sections. **Hairline** (`hairline`): the soft ring of a chip, a well, a tag or a thumbnail block. **Edge** (`edge`): the outline of what floats over the page or the panel: the window, the pill, a popover; the Proposal's well, inside one, takes it too.
+- **Rule** (`rule`): a line between rows or sections. **Hairline** (`hairline`): the soft ring of a chip, a well, a tag or a thumbnail block. **Edge** (`edge`): the outline of what stands off the page or the panel: the window, the pill, a popover; the Proposal's well, inside one, takes it too.
 - **Stroke** (`stroke`): the line or fill a part is found by: a field's ring, an unticked box, a switch's off track, an empty reach dot, a dashed tag, an unlit block's ring, the scrollbar.
 - **Tree** (`tree`): the "Inside" tree's connectors and elbows. **Grid** (`grid`): the page map's dotted grid.
 
@@ -687,7 +687,7 @@ Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an a
 
 ## Elevation & Depth
 
-Three levels: the window stands off the page, cards and tiles stand in it, and popovers and the bars float over the window's parts. Light lifts each level with a soft shadow; dark lifts only what floats and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
+Three levels: the window stands off the page, cards and tiles stand in it, and popovers and the bars float over the window's parts. Light lifts each level with a soft shadow; dark lifts only the window and the popovers and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
 
 ### Lifts
 Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:

@@ -231,10 +231,9 @@ describe("Sheet's CSS", () => {
     for (const value of ["top: var(--space-md); right: var(--space-md); bottom: var(--space-md);", "padding: var(--space-md)", "background: var(--ground)", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(sheet).toContain(value);
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
     for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
-    // The modes differ in their height alone: neither draws a corner or a lift of its own.
-    const modes = [...CSS.matchAll(/\[data-mode="[^{]*\{([^}]*)\}/g)].map(([, declared]) => declared);
-    expect(modes.length).toBeGreaterThan(0);
-    expect(modes.join()).not.toMatch(/border-radius|box-shadow/);
+    // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does.
+    const drawing = [...CSS.matchAll(/\[data-sheet\](?:\[[^\]]+\])*\s*\{([^}]*)\}/g)].filter(([, declared = ""]) => /border-radius|box-shadow/.test(declared));
+    expect(drawing).toHaveLength(1);
   });
 
   it("slides far enough out of the window that none of its lift shows at the edge", () => {
