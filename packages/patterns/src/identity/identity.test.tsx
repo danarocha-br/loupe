@@ -79,7 +79,7 @@ describe("Identity", () => {
     // Each a step further in than the last; the elbows are CSS, so the rows hold their buttons alone.
     const rows = [...inside.querySelectorAll("li")];
     expect(inside.querySelector("ol")?.style.getPropertyValue("--step-count")).toBe("2");
-    expect(screen.getAllByRole("list")).toContain(inside.querySelector("ol"));
+    expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list"]);
     expect(rows.map((row) => row.style.getPropertyValue("--depth"))).toEqual(["0", "1", "2"]);
     expect(rows.every((row) => row.children.length === 1)).toBe(true);
     await user.click(screen.getByRole("button", { name: "MemberRow" }));
@@ -121,7 +121,7 @@ describe("Identity", () => {
     expect(screen.getByTestId("instance-id").querySelector("[data-icon]")).not.toBeNull();
     expect(screen.getByText("It shows here again when it mounts.").tagName).toBe("P");
     expect(screen.getByTestId("held-values").textContent).toBe('variant: "outline"');
-    expect(screen.getAllByRole("list")).toContain(screen.getByTestId("held-values"));
+    expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list"]);
     expect(screen.getByRole("button", { name: "Reset this Instance" }).parentElement?.hasAttribute("data-identity-actions")).toBe(true);
     expect(screen.queryByTestId("inside")).toBeNull();
   });

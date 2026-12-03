@@ -27,6 +27,7 @@ describe("Notice", () => {
     expect(screen.getByText("3 components").hasAttribute("data-meta")).toBe(true);
     expect(screen.getByText(STALE_NOTICE.body).tagName).toBe("P");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Button, ButtonGroup ui/button.tsx", "Badge ui/badge.tsx"]);
+    expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list"]);
     expect(screen.getByText("ui/button.tsx").getAttribute("title")).toBe("ds/components/ui/button.tsx");
     await user.click(screen.getByRole("button", { name: "Copy" }));
     expect(onCopy).toHaveBeenCalledWith(STALE_NOTICE.command);
