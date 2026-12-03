@@ -58,8 +58,8 @@
  */
 [data-header-tools] { flex: none; display: flex; align-items: center; }
 [data-header-tools] [data-button] { height: max(var(--height-md), calc(var(--loupe-px) * 28)); }
-/* The boxes touch, so a focused one stands over its neighbours: its ring is outside it, where a checked tool's fill would
-   paint over it. */
+/* The boxes touch, so a focused one stands over its neighbours: its ring is outside it, where a checked or pressed tool's
+   fill would paint over it. */
 [data-header-tools] [data-button]:focus-visible { position: relative; z-index: 1; }
 [data-select-tools] { display: flex; flex-wrap: nowrap; gap: 0; }
 /*
