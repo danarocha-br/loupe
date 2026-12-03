@@ -12,10 +12,20 @@ const listening = () => {
 };
 
 describe("the toolbar store", () => {
-  it("starts on the list, at Select one, with the marks on and nothing pointed at", () => {
+  it("starts on the list, at Select one, with the marks on, nothing pointed at and no confirm standing", () => {
     const state = createToolbarStore().get();
-    expect(state).toEqual({ selected: null, mode: "one", widened: false, marksHidden: false, hovered: [], lit: null });
+    expect(state).toEqual({ selected: null, mode: "one", widened: false, marksHidden: false, hovered: [], lit: null, confirming: false });
     expect(scopeOf(state)).toBe("instance");
+  });
+
+  it("stands the Reset all confirm and takes it down, heard once each way", () => {
+    const { store, heard } = listening();
+    store.confirmResetAll(true);
+    store.confirmResetAll(true);
+    expect(store.get().confirming).toBe(true);
+    store.confirmResetAll(false);
+    expect(store.get().confirming).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it("selects with or without a tool, and a new selection starts at its call site again", () => {

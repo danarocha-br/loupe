@@ -109,6 +109,13 @@ const hover = async (element: Element) => {
 const pageButton = (text: string) => [...container.querySelectorAll("button")].find((button) => button.textContent === text) as HTMLButtonElement;
 const panelButton = (text: string) =>
   [...shadow().querySelectorAll("button")].find((button) => button.textContent === text) as HTMLButtonElement;
+/** ↺, then the confirm's own Reset all: Reset all asks first. */
+const resetAll = async () => {
+  await clickInPanel(panelButton("Reset all"));
+  const confirm = shadow().querySelector<HTMLElement>("[data-reset-confirm-reset]");
+  if (!confirm) throw new Error("the Reset all confirm never stood");
+  await clickInPanel(confirm);
+};
 const instanceButton = (id: string) => instanceButtons().find((button) => button.dataset.instance === id) as HTMLButtonElement;
 /** Picks an Instance from the list as a designer does: its component's row opened first, then its dot. */
 const select = async (id: string) => {
@@ -326,24 +333,95 @@ describe("the Toolbar", () => {
     expect(panelText()).toContain("2 changes");
 
     const before = loupe.records();
-    await clickInPanel(panelButton("Reset all"));
+    await resetAll();
     expect(loupe.records()).toEqual([]);
     expect(shadow().querySelector("[data-footer-count]")?.textContent).toBe("No changes");
     // Nothing is left to reset: ↺ goes, rather than standing off.
     expect(panelButton("Reset all")).toBeUndefined();
 
-    // It asked nothing, so the footer offers to put them back, and says what it dropped: the
-    // offer, made with the count's change, is the one said.
+    // The footer offers to put them back, and says what it dropped: the offer, made with the
+    // count's change, is the one said.
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 2 OverridesUndo");
     expect(await saidTimes("Reset 2 Overrides"), JSON.stringify(heard)).toBe(1);
     expect(heard.polite).not.toContain("No changes");
+    // The changes made above may have been said already, as the test's timing goes: count from here.
+    const twoChanges = () => heard.polite.filter((said) => said === "2 changes").length;
+    const saidBefore = twoChanges();
     await clickInPanel(panelButton("Undo"));
     expect(loupe.records().map((record) => record.values)).toEqual(before.map((record) => record.values));
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
-    // The count says what Undo put back, in the words it shows.
+    // The count says what Undo put back, in the words it shows, once.
     expect(shadow().querySelector("[data-footer-count]")?.textContent).toBe("2 changes");
-    expect(await saidTimes("2 changes")).toBe(1);
+    for (let i = 0; i < 40 && twoChanges() === saidBefore; i++) await settle();
+    await settle();
+    await settle();
+    expect(twoChanges() - saidBefore, JSON.stringify(heard)).toBe(1);
     expect(panelButton("Reset all").title).toBe("Reset all…");
+  });
+
+  it("asks before Reset all drops anything: what goes, listed, and Cancel or Esc drop nothing", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+      loupe.set(DIALOG, "open", true);
+    });
+    await settle();
+    await select(BIA);
+    const reset = panelButton("Reset all");
+    expect(reset.getAttribute("aria-expanded")).toBe("false");
+    act(() => reset.focus());
+    await clickInPanel(reset);
+    const dialog = screen().getByRole("alertdialog", { name: `Reset everything on ${location.pathname}?` });
+    expect(reset.getAttribute("aria-expanded")).toBe("true");
+    expect(dialog.textContent).toContain("1 change and 1 held-open state go back to the app’s values.");
+    const rows = [...dialog.querySelectorAll("[data-reset-item]")];
+    expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "held-open"]);
+    expect(rows[1]?.textContent).toContain("open held at true");
+    expect(shadow().activeElement?.textContent).toBe("Cancel");
+    // The sheet's middle behind it is inert, which its CSS dims.
+    expect(shadow().querySelector<HTMLElement>("[data-sheet-middle]")?.inert).toBe(true);
+    // Cancel: nothing goes, focus back on ↺.
+    await clickInPanel(screen().getByRole("button", { name: "Cancel" }));
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+    expect(loupe.records()).toHaveLength(2);
+    expect(shadow().activeElement).toBe(reset);
+    // Esc: the same, and the selection under it stays. Focus goes back to ↺ even where the
+    // click that opened it didn't focus it, as Safari's and Firefox's on macOS don't.
+    const inspecting = viewHeading().textContent;
+    act(() => viewHeading().focus());
+    await clickInPanel(reset);
+    const cancel = screen().getByRole("button", { name: "Cancel" });
+    act(() => cancel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true })));
+    await settle();
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+    expect(loupe.records()).toHaveLength(2);
+    expect(viewHeading().textContent).toBe(inspecting);
+    expect(shadow().activeElement).toBe(reset);
+  });
+
+  it("takes the confirm down when what it would drop goes some other way, and doesn't stand it again unasked", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    await settle();
+    await clickInPanel(panelButton("Reset all"));
+    expect(screen().getByRole("alertdialog")).toBeTruthy();
+    expect(shadow().activeElement?.textContent).toBe("Cancel");
+    // The app's own `__loupe` drops the record while the confirm stands.
+    act(() => loupe.reset(ANA));
+    await settle();
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+    // ↺ went with it: focus goes to the view's heading, not nowhere.
+    expect(panelButton("Reset all")).toBeUndefined();
+    expect(shadow().activeElement).toBe(viewHeading());
+    // The next change brings ↺ back, and no confirm with it.
+    act(() => {
+      loupe.set(ANA, "variant", "outline");
+    });
+    await settle();
+    expect(panelButton("Reset all").getAttribute("aria-expanded")).toBe("false");
+    expect(screen().queryByRole("alertdialog")).toBeNull();
   });
 
   it("says a change made while the Undo offer is up, after Reset all has said its offer", async () => {
@@ -353,7 +431,7 @@ describe("the Toolbar", () => {
       loupe.set(BIA, "variant", "default");
     });
     await settle();
-    await clickInPanel(panelButton("Reset all"));
+    await resetAll();
     expect(await saidTimes("Reset 2 Overrides")).toBe(1);
     // The offer is still up as the next change lands: the count says it.
     act(() => loupe.set(ANA, "variant", "outline"));
@@ -507,7 +585,7 @@ describe("controls at This instance", () => {
     // With nothing left to reset, the button goes rather than sitting disabled (critique 2026-11-20).
     expect(panelButton("Reset this Instance")).toBeUndefined();
 
-    // It asked nothing, so the footer offers to put both back (review 2026-11-20).
+    // The footer offers to put both back (review 2026-11-20).
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 2 OverridesUndo");
     await clickInPanel(panelButton("Undo"));
     expect(loupe.props(BIA).overrides).toEqual({ children: "Bianca", variant: "default" });
@@ -518,7 +596,7 @@ describe("controls at This instance", () => {
     await mount();
     await select(BIA);
     await clickInPanel(pill("variant", '"default"'));
-    await clickInPanel(panelButton("Reset all"));
+    await resetAll();
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 1 OverrideUndo");
     // Redraws that change no Override leave it (it has no timer either: undo.test.ts).
     await settle();
@@ -1179,7 +1257,7 @@ describe("held for review", () => {
     expect(loupe.records()).toEqual([]);
     expect(screen().queryByRole("heading", { level: 2, name: "Held for review" })).toBeNull();
 
-    // Discard asks nothing either: the footer offers the held record back, still held.
+    // Discard asks nothing: the footer offers the held record back, still held.
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Discarded 1 held OverrideUndo");
     await clickInPanel(panelButton("Undo"));
     expect(loupe.records().map(({ target, values, suspended }) => ({ target, values, suspended: suspended !== null }))).toEqual(
@@ -1358,7 +1436,7 @@ describe("keyboard focus (review 2026-11-20)", () => {
     });
     await settle();
     focusIn(panelButton("Reset all"));
-    await clickInPanel(panelButton("Reset all"));
+    await resetAll();
     expect(shadow().activeElement?.textContent).toBe("Undo");
     await clickInPanel(panelButton("Undo"));
     await settle();

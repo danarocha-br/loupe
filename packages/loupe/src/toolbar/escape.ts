@@ -1,17 +1,18 @@
-// Esc at the window, in one place (ADR 0003, "Esc between layers"). Four of Loupe's
-// layers answer it: picking, Copy Proposal (its popover and its refused card), focus on loan
-// from the page (the Alt+Shift+L shortcut, `shortcut.ts`) and the selection. Each claims
-// Esc while it is up, and one key press goes to the topmost claim that takes it, so
-// none has to look for another in the DOM. UI SDK's popups keep their own Esc; the
-// app keeps every Esc no claim takes.
+// Esc at the window, in one place (ADR 0003, "Esc between layers"). Five of Loupe's
+// layers answer it: the Reset all confirm, picking, Copy Proposal (its popover and its
+// refused card), focus on loan from the page (the Alt+Shift+L shortcut, `shortcut.ts`)
+// and the selection. Each claims Esc while it is up, and one key press goes to the
+// topmost claim that takes it, so none has to look for another in the DOM. UI SDK's
+// popups keep their own Esc; the app keeps every Esc no claim takes.
 
 import { useEffect, useRef } from "react";
 
 /**
- * The layers, topmost first: picking ends before Copy's popover or card closes, that before focus
- * goes back to the page, and that before the selection goes: the more passing a state, the sooner Esc ends it.
+ * The layers, topmost first: the Reset all confirm, modal, closes before anything under it hears
+ * the key; picking ends before Copy's popover or card closes, that before focus goes back to the
+ * page, and that before the selection goes: the more passing a state, the sooner Esc ends it.
  */
-const ORDER = ["picking", "copy", "focus", "selection"] as const;
+const ORDER = ["confirm", "picking", "copy", "focus", "selection"] as const;
 
 export type EscapeLayer = (typeof ORDER)[number];
 

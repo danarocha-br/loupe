@@ -16,12 +16,13 @@
 // It renders `PanelView` (PER-214): every decision and word comes from
 // `panelView()`, and each button makes the `__loupe` call its data names.
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
 import { type Column, type Place, SHEET_INSET } from "./dock.js";
 import { CopyFlow, type CopyFlowState, CopyRefused, useCopyFlow } from "./copy-flow.js";
+import { useEscape } from "./escape.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
 import { Button, Card, Toggle, useAnnounce, useAnnounceChange } from "@loupe/ui";
@@ -229,7 +230,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
           <StatusStrip view={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} />}
+      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
@@ -579,7 +580,13 @@ function Footer({
   theme,
   onTheme,
   copy,
-}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & { footer: PanelView["footer"]; copy: CopyFlowState }) {
+  heading,
+}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & {
+  footer: PanelView["footer"];
+  copy: CopyFlowState;
+  /** The view's heading: where focus goes when the confirm goes with nothing left to reset. */
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
@@ -587,17 +594,30 @@ function Footer({
   useEffect(() => {
     if (offer !== null) keepUndoWhile(recordsKey(debug));
   }, [offer, version, debug]);
-  // ↺ goes once Reset all has acted: focus moves to its Undo, the next thing to do.
-  const undoButton = useRef<HTMLButtonElement>(null);
-  const focusUndo = useRef(false);
+  // ↺ asks first: its confirm stands over the footer while the store says so, and the view
+  // lists what it would drop. It goes with the panel: the next open starts without it.
+  const store = useToolbarStore();
+  useEffect(() => () => store.confirmResetAll(false), [store]);
+  // Nothing left for it to drop (Overrides went off, or the records went some other way): the
+  // view takes it down, and so does the store, so the next change can't stand it again unasked.
+  const confirming = useToolbar((state) => state.confirming);
   useEffect(() => {
-    if (!focusUndo.current || offer === null) return;
-    focusUndo.current = false;
-    undoButton.current?.focus();
-  }, [offer]);
+    if (confirming && footer.confirm === null) store.confirmResetAll(false);
+  }, [confirming, footer.confirm, store]);
+  useEscape("confirm", footer.confirm !== null, () => {
+    // The dialog takes Escape itself (ui/alert-dialog) and hands focus back to ↺; claimed only
+    // so no layer beneath it hears the key.
+  });
+  // Where the confirm hands focus as it closes: after Reset all, ↺ is gone, and focus moves to
+  // its Undo, the next thing to do, drawn by the same render; after Cancel or Escape, back to ↺,
+  // named, since a click needn't have focused it (Safari, Firefox on macOS); and when the view
+  // takes it down with nothing left to reset, ↺ is gone too, so to the view's heading.
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const resetAllButton = useRef<HTMLButtonElement>(null);
+  const [answeredReset, setAnsweredReset] = useState(false);
+  const confirmReturn = answeredReset ? undoButton : footer.resetAll.length > 0 ? resetAllButton : heading;
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
   // or to the view's heading when ↺ stays hidden.
-  const resetAllButton = useRef<HTMLButtonElement>(null);
   const focusResetAll = useRef(false);
   // Copy Proposal's details stand over the whole footer.
   const frame = useRef<HTMLElement>(null);
@@ -619,12 +639,19 @@ function Footer({
       theme={theme}
       resetAllRef={resetAllButton}
       undoRef={undoButton}
+      confirmReturnFocus={confirmReturn}
       onResetAll={() => {
-        // Kept so the footer can put them back: Reset all asks nothing yet, so it is undoable.
+        setAnsweredReset(false);
+        store.confirmResetAll(true);
+      }}
+      onConfirm={(answer) => {
+        setAnsweredReset(answer);
+        store.confirmResetAll(false);
+        if (!answer) return;
+        // Kept so the footer can put them back: Reset all asks first, and is undoable too.
         const saved = debug.records();
         const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
         for (const target of footer.resetAll) debug.discard(target);
-        focusUndo.current = true;
         offerUndo(FOOTER_WORDS.offer.reset(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
       }}
       onUndo={() => {

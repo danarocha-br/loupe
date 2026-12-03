@@ -29,6 +29,7 @@ import type {
   NoticeView,
   OutlineWords,
   PropItem,
+  ResetAllView,
   SheetWords,
   StatusTag,
   StatusText,
@@ -135,6 +136,18 @@ export const WORDS: {
     resetAll: "Reset all",
     resetAllTitle: "Reset all…",
     cancel: "Cancel",
+    confirm: {
+      heading: (route) => `Reset everything on ${route}?`,
+      sentence: ({ changes, heldOpen, review }) => {
+        const parts = [
+          changes > 0 ? `${changes} ${changes === 1 ? "change" : "changes"}` : null,
+          heldOpen > 0 ? `${heldOpen} ${heldOpen === 1 ? "held-open state" : "held-open states"}` : null,
+          review > 0 ? `${review} held for review` : null,
+        ].filter((part) => part !== null);
+        const listed = parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+        return `${listed} ${changes + heldOpen + review === 1 ? "goes" : "go"} back to the app’s values.`;
+      },
+    },
     noChanges: "No changes",
     countSeparator: "·",
     nothingToCopy: "Nothing to copy yet",
@@ -964,6 +977,39 @@ export const FOOTER_EMPTY: FooterView = {
   resetAll: [],
   confirm: null,
   copyEnabled: false,
+};
+
+/** The Reset all confirm on /billing: two changes, a state held open and a record held for review. */
+export const RESET_ALL_SHORT: ResetAllView = {
+  heading: "Reset everything on /billing?",
+  sentence: "2 changes, 1 held-open state and 1 held for review go back to the app’s values.",
+  items: [
+    { kind: "change", component: "Button", text: 'variant "ghost" → "outline", size "icon" → "sm"', glyph: "other" },
+    { kind: "change", component: "Badge", text: 'tone "neutral" → "success"', glyph: "colour" },
+    { kind: "held-open", component: "DropdownMenu", text: "open held at true" },
+    { kind: "review", component: "Button", text: "Code changed here: this call site had 2 uses, now 3." },
+  ],
+};
+
+/** The Reset all confirm with more than its box holds: what it lists scrolls, and its answers stay pinned. */
+export const RESET_ALL_LONG: ResetAllView = {
+  heading: "Reset everything on /billing?",
+  sentence: "9 changes, 2 held-open states and 2 held for review go back to the app’s values.",
+  items: [
+    { kind: "change", component: "Button", text: 'variant "ghost" → "outline"', glyph: "variant" },
+    { kind: "change", component: "Button", text: 'size "md" → "sm"', glyph: "size" },
+    { kind: "change", component: "Badge", text: 'tone "neutral" → "success"', glyph: "colour" },
+    { kind: "change", component: "Input", text: 'disabled false → true', glyph: "off" },
+    { kind: "change", component: "Tooltip", text: 'side "top" → "bottom"', glyph: "side" },
+    { kind: "change", component: "Button", text: 'children "Invite" → "Invite member"', glyph: "text" },
+    { kind: "change", component: "Avatar", text: 'size "md" → "lg"', glyph: "size" },
+    { kind: "change", component: "Select", text: 'align "start" → "end"', glyph: "align" },
+    { kind: "change", component: "NotificationPreferencesChannelToggleGroup", text: 'variant "outline" → "ghost"', glyph: "variant" },
+    { kind: "held-open", component: "DropdownMenu", text: "open held at true" },
+    { kind: "held-open", component: "Dialog", text: "open held at true" },
+    { kind: "review", component: "Button", text: "Code changed here: this call site had 2 uses, now 3." },
+    { kind: "review", component: "Badge", text: "Matches more than one Instance (ana): discard it and set it again on the one you mean." },
+  ],
 };
 
 /** What the footer's undo offer says after Reset all. */
