@@ -1,6 +1,6 @@
 # PanelHeader and StatusStrip
 
-The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock) and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden.
+The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock) and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden, each with its glyph, its line, an aside at the line's right and, for the marks, a second line.
 
 ```tsx
 <PanelHeader
@@ -16,7 +16,7 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
   onBack={() => select(null)}
   onHide={onHide}
 />
-<StatusStrip parts={stripParts({ picking, mode, covered, marksHidden })} />
+<StatusStrip view={stripView({ picking, mode, covered, marksHidden })} />
 ```
 
 ## Interface
@@ -30,7 +30,11 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
   - `dock`: Float panel, `{ floating }` pressed while the sheet floats over the page; null where the window is too narrow to dock (under 720px, the view's call), and the tool isn't drawn.
   - `words`: `panelView()`'s `HeaderWords`: Back's name and tooltip, each tool's name and tooltip (the list's `ListWords.tools`), the group's name, Hide marks', Float panel's and Hide's.
   - `onTool(mode)`, `onMarks()`, `onDock()`, `onBack()`, `onHide()`: the view picks, hides the marks, docks or floats the sheet (taking or giving back the page's column in the press, and keeping the choice in `loupe:dock`), goes back to the list and hides the panel.
-- `StatusStrip`: `parts`, `panelView()`'s `StripPart[]` (words, or `{ key }` drawn in `kbd`), or null.
+- `StatusStrip`: `view`, `panelView()`'s `StripView`, or null while there is nothing to say:
+  - `kind`: `pick` (a select tool armed), `covered` (a dialog of the app's under the panel) or `marks-hidden` (Hide marks pressed). It chooses the glyph, and nothing else.
+  - `text`: its line ("Click an Instance on the page", "A dialog runs under the panel", "Outlines are hidden on the page").
+  - `aside`: what sits at the line's right, words or `{ key }` drawn in `kbd` ("**Esc** cancels", "hold **Alt**"); empty for none.
+  - `detail`: a second line under it ("The selection stays."), or null.
 - The view decides the strip and the line the announcer says, from what `panelView()` decides.
 
 ## States
@@ -50,7 +54,10 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
 | `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
 | `data-header-divider` | A 1px × 16px rule between the select tools and Hide marks. |
-| `data-strip-region`, `data-strip` | The strip 8px under the header: a `--shown` well, `--radius-status`, Small. |
+| `data-strip-region`, `data-strip` | The strip 8px under the header: a `--shown` well, `--radius-status`, Small; `data-strip` is its kind. Glyph, line and aside on one row, 8px apart. |
+| `data-strip-glyph` | The kind's glyph in an 18px box: Dot `current` for `pick`, `WindowsIcon` for `covered`, `EyeOffIcon` for `marks-hidden`, in the strip's colour. |
+| `data-strip-text`, `data-strip-aside` | The line, which wraps; the aside at its right, never wrapping, its keys in `kbd`. |
+| `data-strip-detail` | The second line, under the line. |
 
 Under forced colours the card and the capsule keep a transparent border, which they draw; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge.
 
@@ -63,8 +70,8 @@ Under forced colours the card and the capsule keep a transparent border, which t
 - Hide marks is a toggle button (`aria-pressed`); Hide is a button, "Hide panel".
 - Float panel is a toggle button named "Float panel" in both states, `aria-pressed` while the sheet floats: the press says nothing more, its pressed state is the announcement, and it stays in the same spot in both modes, so focus stays on it. Its tooltip says what a press does: "Float the panel over the page", or "Dock the panel beside the page". When the window narrows past docking while it has focus, focus goes to Hide marks, never to Hide panel, where a stray Enter would close the panel.
 - Tab order: Back, the select tools (one stop), Hide marks, Float panel, Hide panel, then the strip's region and the card under it.
-- The strip carries no role: the view says it through the announcer as it changes, as `panelView()`'s `stripText` puts it. Its region stays while it is empty, so the line comes and goes inside it.
+- The strip carries no role: the view says it through the announcer as it changes, as `panelView()`'s `stripText` puts it, one message: the line, the aside after " · ", each key by name, then the second line ("Outlines are hidden on the page. The selection stays."). The glyph is `aria-hidden`: the words say the kind. Read in place, the line and the aside are apart (a hidden space), and the second line is its own line. Its region stays while it is empty, so the strip comes and goes inside it.
 
 ## Tests
 
-`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip with its key and empty, and axe.
+`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe.

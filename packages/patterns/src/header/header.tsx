@@ -3,20 +3,22 @@
 // (Loupe's mark, the page's name, its route) while nothing is selected, or Back and the selected
 // Instance's component in its hue. At its right the tools: the select tools as one radio group,
 // Hide marks, Float panel (where the window is wide enough to dock), Hide. Under it, the strip
-// says what the page is doing: picking, a dialog of the app's under the panel, the marks hidden.
+// says what the page is doing: picking, a dialog of the app's under the panel, the marks hidden,
+// with a glyph for its kind, an aside at its right and, for the marks, a second line.
 //
 // Both draw `panelView()`'s `HeaderView` and its words (`HeaderWords`) and build none. They
 // write nothing: Back, a tool, Hide marks, Float panel and Hide call back, and the view selects,
 // picks, docks or floats the sheet, hides and says the strip as it changes. See header.md.
 
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import type { HeaderView, HeaderWords, Scope, SelectMode, StripPart } from "../view.js";
+import type { HeaderView, HeaderWords, Scope, SelectMode, StripView } from "../view.js";
 import {
   Button,
   ChevronIcon,
   Chip,
   ChipGroup,
   CloseIcon,
+  Dot,
   EyeIcon,
   EyeOffIcon,
   Kbd,
@@ -27,6 +29,7 @@ import {
   PointerIcon,
   Swatch,
   Toggle,
+  WindowsIcon,
 } from "@loupe/ui";
 
 /** The select tools are chips of a radio group drawn as Button's tool, round in their round wash. */
@@ -160,15 +163,37 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
 }
 
 export type StatusStripProps = {
-  /** What the strip says, a key drawn in `kbd`; null while there is nothing to say. */
-  parts: readonly StripPart[] | null;
+  /** What the strip says, `panelView()`'s; null while there is nothing to say. */
+  view: StripView | null;
 };
 
-/** The strip under the header. Its region stays while it is empty, so the line comes and goes inside it. */
-export function StatusStrip({ parts }: StatusStripProps) {
+/** The glyph for each kind of strip: for the eye alone, since its words say the kind. */
+const STRIP_GLYPHS: Record<StripView["kind"], ReactNode> = {
+  pick: <Dot tone="current" />,
+  covered: <WindowsIcon size={18} />,
+  "marks-hidden": <EyeOffIcon size={18} />,
+};
+
+/** The strip under the header. Its region stays while it is empty, so the strip comes and goes inside it. */
+export function StatusStrip({ view }: StatusStripProps) {
   return (
     <div data-strip-region="">
-      {parts && <div data-strip="">{parts.map((part, index) => (typeof part === "string" ? part : <Kbd key={index}>{part.key}</Kbd>))}</div>}
+      {view && (
+        <div data-strip={view.kind}>
+          <span data-strip-glyph="" aria-hidden="true">
+            {STRIP_GLYPHS[view.kind]}
+          </span>
+          <span data-strip-text="">{view.text}</span>
+          {view.aside.length > 0 && (
+            <>
+              {/* Read between the line and its aside; the layout draws the gap. */}
+              <span className="sr-only"> </span>
+              <span data-strip-aside="">{view.aside.map((part, index) => (typeof part === "string" ? part : <Kbd key={index}>{part.key}</Kbd>))}</span>
+            </>
+          )}
+          {view.detail !== null && <span data-strip-detail="">{view.detail}</span>}
+        </div>
+      )}
     </div>
   );
 }

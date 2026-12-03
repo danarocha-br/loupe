@@ -37,8 +37,8 @@ import {
   LIST_WORDS,
   type PanelView,
   SHEET_WORDS,
-  stripParts,
   stripText,
+  stripView,
 } from "./panel-view/index.js";
 import type { GroupItem, PropItem } from "@loupe/patterns";
 import { appLang } from "./app-lang.js";
@@ -195,8 +195,8 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
   // The same selection changing kind counts as a new view: an Instance that unmounts swaps
   // the Inspector for Gone (and back when it mounts again), and takes the focused control with it.
   useFocusFollows(middle, heading, { opened, kind: body.kind }, store);
-  // The strip's words, once: drawn with their keys in `kbd`, and said by the announcer as they change.
-  const strip = stripParts({ picking, mode, covered, marksHidden });
+  // The strip, once: drawn with its glyph and its keys in `kbd`, and said by the announcer as it changes.
+  const strip = stripView({ picking, mode, covered, marksHidden });
   useStripAnnouncement(stripText(strip), marksHidden);
   return (
     <Sheet
@@ -223,7 +223,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
             onBack={() => store.select(null)}
             onHide={onHide}
           />
-          <StatusStrip parts={strip} />
+          <StatusStrip view={strip} />
         </>
       }
       footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} />}
@@ -242,7 +242,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
 
 /**
  * The status strip's words, said as they change, except when Hide marks changed them:
- * the toggle reads its own pressed state, so "Outlines are hidden on the page" would be
+ * the toggle reads its own pressed state, so "Outlines are hidden on the page. …" would be
  * said twice. Brought back by something else (a pick ended, a dialog gone), it is said.
  */
 function useStripAnnouncement(text: string, marksHidden: boolean): void {

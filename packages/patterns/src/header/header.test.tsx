@@ -2,14 +2,17 @@
 // PanelHeader and StatusStrip, by role, inside a real shadow root (ADR 0003): the page's
 // capsule, or Back and the component's; the select tools as one radio group, checked and
 // armed; Hide marks and Float panel as toggles, focus on Float panel moving as it goes; Hide; the
-// Tab order; and the strip under them, its keys in `kbd`.
+// Tab order; and the strip under them, each kind's glyph hidden, its aside's keys in `kbd`, its
+// second line.
 
 import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { HEADER_INSTANCE, HEADER_PAGE, WORDS } from "../samples.js";
+import { EyeOffIcon, WindowsIcon } from "@loupe/ui";
+import { HEADER_INSTANCE, HEADER_PAGE, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, WORDS } from "../samples.js";
+import type { StripView } from "../view.js";
 import { PanelHeader, type PanelHeaderProps, StatusStrip } from "./header.js";
 import CSS from "./header.css?inline";
 
@@ -159,12 +162,59 @@ describe("PanelHeader", () => {
 });
 
 describe("StatusStrip", () => {
-  it("says what the page is doing, its keys in kbd, and keeps its region while it says nothing", async () => {
-    const screen = renderInSurface(<StatusStrip parts={WORDS.header.strip.pick.one} />);
-    expect(screen.shadow.querySelector("[data-strip]")?.textContent).toBe("Click an Instance on the page · Esc cancels");
-    expect(screen.shadow.querySelector("kbd")?.textContent).toBe("Esc");
+  it("draws picking: its line, Esc cancels at its right in kbd, the dot hidden", async () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_PICK_ONE} />);
+    const strip = screen.shadow.querySelector("[data-strip]");
+    expect(strip?.getAttribute("data-strip")).toBe("pick");
+    expect(strip?.querySelector("[data-strip-text]")?.textContent).toBe("Click an Instance on the page");
+    expect(strip?.querySelector("[data-strip-aside]")?.textContent).toBe("Esc cancels");
+    expect(strip?.querySelector("kbd")?.textContent).toBe("Esc");
+    expect(strip?.querySelector("[data-strip-detail]")).toBeNull();
+    // The glyph is for the eye: hidden, so the strip reads as its words, the line and its aside apart.
+    const glyph = strip?.querySelector("[data-strip-glyph]");
+    expect(glyph?.getAttribute("aria-hidden")).toBe("true");
+    expect(glyph?.querySelector('[data-dot="current"]')).not.toBeNull();
+    expect(strip?.textContent).toBe("Click an Instance on the page Esc cancels");
     expect(await axeViolations(screen.host)).toEqual([]);
-    screen.rerender(<StatusStrip parts={null} />);
+  });
+
+  it("draws each kind with its own glyph: the dot picking, the windows covered, the struck eye with the marks hidden", () => {
+    const glyph = (view: StripView) => {
+      const screen = renderInSurface(<StatusStrip view={view} />);
+      const svg = screen.shadow.querySelector("[data-strip-glyph] svg");
+      cleanup();
+      return svg?.innerHTML;
+    };
+    const covered = renderInSurface(<WindowsIcon size={18} />).shadow.querySelector("svg")?.innerHTML;
+    const eyeOff = renderInSurface(<EyeOffIcon size={18} />).shadow.querySelector("svg")?.innerHTML;
+    cleanup();
+    expect(glyph(STRIP_PICK_MANY)).toBeUndefined();
+    expect(glyph(STRIP_COVERED)).toBe(covered);
+    expect(glyph(STRIP_MARKS_HIDDEN)).toBe(eyeOff);
+  });
+
+  it("draws a dialog under the panel with hold Alt at its right, its key in kbd", async () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_COVERED} />);
+    expect(screen.shadow.querySelector("[data-strip]")?.getAttribute("data-strip")).toBe("covered");
+    expect(screen.shadow.querySelector("[data-strip-text]")?.textContent).toBe("A dialog runs under the panel");
+    expect(screen.shadow.querySelector("[data-strip-aside]")?.textContent).toBe("hold Alt");
+    expect(screen.shadow.querySelector("kbd")?.textContent).toBe("Alt");
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
+  it("draws the marks hidden with no aside, what stays on its second line", async () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_MARKS_HIDDEN} />);
+    expect(screen.shadow.querySelector("[data-strip]")?.getAttribute("data-strip")).toBe("marks-hidden");
+    expect(screen.shadow.querySelector("[data-strip-text]")?.textContent).toBe("Outlines are hidden on the page");
+    expect(screen.shadow.querySelector("[data-strip-aside]")).toBeNull();
+    expect(screen.shadow.querySelector("[data-strip-detail]")?.textContent).toBe("The selection stays.");
+    expect(screen.shadow.querySelector("kbd")).toBeNull();
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
+  it("keeps its region while it says nothing", () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_PICK_ONE} />);
+    screen.rerender(<StatusStrip view={null} />);
     expect(screen.shadow.querySelector("[data-strip-region]")).not.toBeNull();
     expect(screen.shadow.querySelector("[data-strip]")).toBeNull();
   });

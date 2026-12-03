@@ -27,8 +27,8 @@ export {
   isolate,
   LIST_WORDS,
   sourceText,
-  stripParts,
   stripText,
+  stripView,
   TEXT,
   THIS_INSTANCE,
 } from "./words.js";

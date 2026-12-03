@@ -9,7 +9,7 @@ import type { LastSeen } from "../../runtime/registry.js";
 import type { Props, Scope, ScopeTarget, Status, Suspension } from "../../runtime/store.js";
 import { formatCurrent, formatDefault, plural } from "../format.js";
 import type { StripState } from "./types.js";
-import type { CommandWords, CopyWords, FooterView, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripPart, Tag, ValueText } from "@loupe/patterns";
+import type { CommandWords, CopyWords, FooterView, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripView, Tag, ValueText } from "@loupe/patterns";
 
 export const NOT_SET = "not set";
 export const THIS_INSTANCE = "This instance";
@@ -180,24 +180,33 @@ export const HEADER_WORDS: HeaderWords = {
   dock: { label: "Float panel", float: "Float the panel over the page", dock: "Dock the panel beside the page" },
   hide: { label: "Hide panel", title: "Hide the panel" },
   strip: {
-    pick: {
-      one: ["Click an Instance on the page", " · ", { key: "Esc" }, " cancels"],
-      many: ["Click an Instance: every one from its call site is selected", " · ", { key: "Esc" }, " cancels"],
-    },
-    covered: ["A dialog on the page runs under the panel · hold ", { key: "Alt" }, " to see through"],
-    marksHidden: ["Outlines are hidden on the page"],
+    pick: { one: "Click an Instance on the page", many: "Click an Instance: every one from its call site is selected" },
+    cancel: [{ key: "Esc" }, " cancels"],
+    covered: "A dialog runs under the panel",
+    peek: ["hold ", { key: "Alt" }],
+    marksHidden: "Outlines are hidden on the page",
+    stays: "The selection stays.",
   },
 };
 
 /** What the strip says, first of: picking with a tool, a dialog of the app's under the panel, the marks hidden. Null for nothing. */
-export function stripParts({ picking, mode, covered, marksHidden }: StripState): readonly StripPart[] | null {
-  if (picking) return HEADER_WORDS.strip.pick[mode];
-  if (covered) return HEADER_WORDS.strip.covered;
-  return marksHidden ? HEADER_WORDS.strip.marksHidden : null;
+export function stripView({ picking, mode, covered, marksHidden }: StripState): StripView | null {
+  const words = HEADER_WORDS.strip;
+  if (picking) return { kind: "pick", text: words.pick[mode], aside: words.cancel, detail: null };
+  if (covered) return { kind: "covered", text: words.covered, aside: words.peek, detail: null };
+  return marksHidden ? { kind: "marks-hidden", text: words.marksHidden, aside: [], detail: words.stays } : null;
 }
 
-/** What the strip says as one line, each key by name: for the announcer, which says it as it changes. */
-export const stripText = (parts: readonly StripPart[] | null) => (parts ? parts.map((part) => (typeof part === "string" ? part : part.key)).join("") : "");
+/**
+ * What the strip says as one message, for the announcer, which says it as it changes: its line, then its aside after
+ * " · ", each key by name, then its second line, each once. Its glyph is for the eye: the words say the kind.
+ */
+export function stripText(strip: StripView | null): string {
+  if (!strip) return "";
+  const aside = strip.aside.map((part) => (typeof part === "string" ? part : part.key)).join("");
+  const line = aside ? `${strip.text} · ${aside}` : strip.text;
+  return strip.detail ? `${line}. ${strip.detail}` : line;
+}
 
 /** The footer's words around its count (the patterns' contract, `FooterWords`). */
 export const FOOTER_WORDS: FooterWords = {
