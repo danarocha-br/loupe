@@ -1,6 +1,6 @@
 # Dot
 
-A small round mark set before words: a notice card's title, "Source changed" in the list, "Flag previews are off", a flag's row, the footer's held chip. It is a `span`, always `aria-hidden`.
+A small round mark set before words: a notice card's title, "Source changed" in the list, "Flag previews are off", a flag's row, the footer's held chip. In a call site's card it is all a button draws, one per Instance. It is a `span`, always `aria-hidden`.
 
 ```tsx
 <div className="title">
@@ -31,12 +31,12 @@ Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText
 
 ## ARIA and keys
 
-- Always `aria-hidden`, and never focusable. A dot is never the only way to say something: the words beside it say it ("Product layer missing", "Previewing on", "App decides", "1 held"), and the dot repeats it in colour. A caller with nothing to say in words has nothing to mark.
+- Always `aria-hidden`, and never focusable. A dot is never the only way to say something: the words beside it say it ("Product layer missing", "Previewing on", "App decides", "1 held") and the dot repeats it in colour, or, where it fills a button, the button's name says which one it is ("Inspect Actions for Ana Souza"). A caller with nothing to say either way has nothing to mark.
 - No keys.
 
 ## Each site's decision
 
-Every dot is decorative, and `aria-hidden` for it: at each site the words beside it say what it marks, so none needs a name of its own.
+Every dot is decorative, and `aria-hidden` for it: at each site the words beside it, or the name of the button round it, say what it marks, so none needs a name of its own.
 
 | Site | Dot | The words that carry the meaning |
 | --- | --- | --- |
@@ -49,8 +49,9 @@ Every dot is decorative, and `aria-hidden` for it: at each site the words beside
 | "Flag previews are off" (`flags.tsx`) | `changed`, small | Its own label. |
 | A flag's error | `changed` | The error's text. |
 | A flag's row | `changed` (previewing) or `off` (app decides), small | "Previewing …" or "App decides" in the row. |
+| A call site's card (`site-card`): a dot per Instance, each inside its own button | `current`, small, in the component's hue | The button's name ("Inspect Actions for Ana Souza"), and the Instance's name in its tooltip. |
 
-A new site makes the same decision: if the words beside it don't say it, the dot is not the place to.
+A new site makes the same decision: if neither the words beside it nor the name of the button round it say it, the dot is not the place to.
 
 ## Tests
 

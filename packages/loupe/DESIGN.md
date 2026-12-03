@@ -494,9 +494,9 @@ components:
     rounded: "{rounded.2xl}"
     padding: "4px"
   site-card:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.well}"
-    padding: "8px 10px 8px 12px"
+    backgroundColor: "{colors.raised}"
+    rounded: "{rounded.xl}"
+    padding: "12px"
   page-map:
     backgroundColor: "{colors.nest}"
     rounded: "{rounded.well}"
@@ -663,7 +663,7 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Label** (500, 11px/16px): field labels, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, the "Inside" label, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
-- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line, keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
+- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
@@ -704,7 +704,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `site-shadow`, `raised-shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -837,7 +837,7 @@ The list's main card: "On this page · most used first", the list's heading, wit
   - **Keyboard:** the blocks are one Tab stop (a roving tabindex, in a toolbar named "Page map"), so the list below is what Tab goes through and the map is a shortcut into it. The arrow keys move between blocks in the order a page reads, top to bottom and left to right (Right and Down forward, Left and Up back; Home and End to the ends; none past an end; a key with a modifier is the browser's). The blocks are in the DOM in that order too, as a screen reader's virtual cursor reads them, each stacked over every block larger than it. Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
   - **Name:** each block is named for its own Instance, "Inspect Button 2 of 7, Actions for Bruno Lima": the component, its place among that component's mounted Instances, and what it shows on screen (its call site where it shows no name). The name is the button's content, not an `aria-label`, so the Instance's own words keep the app's `lang` and `dir="auto"`.
 - **Row:** the component's name (13px/500, breaking between its words, an eye after it when it is inspect only, which its name says in words), a 4px bar in its hue for its share of the most used component, its count in 12px mono, and a chevron that turns 90° and darkens when the row opens. Under the name, only what is exceptional: "Not generated yet" in `changed-text`, with the command to run as the row's tooltip, "3 Instances changed" in ink at 500, "Source changed" with an amber dot, "2 not mounted". The row carries no status chip. An open row takes the hover wash and a 3px bar in its hue at its left edge.
-- **Opened:** "3 call sites · pick one to inspect", then a card per call site: its file and line in 11px/600 mono, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), and a dot per Instance in its hue. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
+- **Opened:** "3 call sites · pick one to inspect", then a card per call site (`raised`, `xl` corners, the card's lift): its file and line in Code Name, the first two names its Instances show ("Ana Souza, Bruno Lima +2"), a filled 6px dot per Instance in its hue, and a chevron pointing right. The card selects every Instance from the call site (as Select multiple, when there are several), a dot just that one; under the pointer the card takes `hover`. Instances not mounted now are listed after, by call site and key, with their tags and what they hold.
 
 ### Copy Proposal
 A round button at the end of the footer's row that opens into a split (Paper, "Copy flow v2 · A"). It isn't modal: the page and the panel stay usable while any part of it is open, the refused card included.
@@ -855,7 +855,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.
-- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it say what it marks.
+- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 
 ### Collapsed

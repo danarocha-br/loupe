@@ -1,8 +1,8 @@
 // The Toolbar's own values held to their floors, beside them: the page's tags'
 // text on their fills, and the page map's hues. A hue is a category drawn in either theme, so
-// each is held in both: 3:1 on every ground a block or a swatch sits on, so its ring in its
-// hue is a boundary, and at least 23° of OKLCH hue from every state hue, so a category never
-// reads as a selection, a change, a failure or Supported.
+// each is held in both: 3:1 on every ground a block, a swatch or a call site's dot sits on,
+// so a block's ring in its hue is a boundary, and at least 23° of OKLCH hue from every
+// state hue, so a category never reads as a selection, a change, a failure or Supported.
 
 import { contrast, hueGap, solid } from "@loupe/ui/contrast";
 import { COLOR, type Theme } from "@loupe/ui/tokens";
@@ -12,7 +12,7 @@ import { MAP_HUES, PAGE } from "./tokens.js";
 const THEMES: readonly Theme[] = ["light", "dark"];
 
 /** The grounds a map hue sits on, held at 3:1, and the state hues it keeps 23° from. */
-const MAP_GROUNDS: readonly string[] = ["card", "tile", "sunk", "track"];
+const MAP_GROUNDS: readonly string[] = ["card", "tile", "raised", "sunk", "hover", "track"];
 const STATE_HUES: readonly string[] = ["select", "changed", "error", "ok-text"];
 
 describe("the page's tags", () => {

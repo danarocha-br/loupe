@@ -6,7 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP } from "../samples.js";
 import { SiteCard } from "./site-card.js";
 import CSS from "./site-card.css?inline";
@@ -45,6 +45,16 @@ describe("SiteCard", () => {
     expect(onInstance).toHaveBeenCalledWith("caio");
   });
 
+  it("draws each Instance's button as a small filled Dot, hidden from assistive technology", () => {
+    const { screen } = draw();
+    for (const { inspect } of SITE.instances) {
+      const dot = screen.getByRole("button", { name: inspect }).querySelector("[data-dot]");
+      expect(dot?.getAttribute("data-dot")).toBe("current");
+      expect(dot?.hasAttribute("data-small")).toBe(true);
+      expect(dot?.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
   it("outlines the whole call site under the pointer, and only its Instance under a dot", async () => {
     const user = userEvent.setup({ document });
     const { screen, onHover } = draw();
@@ -71,7 +81,27 @@ describe("SiteCard", () => {
 });
 
 describe("SiteCard's CSS", () => {
+  const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares;
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
+  });
+
+  it("gives each dot the row's hue as its button's colour, which a current Dot fills with", () => {
+    expect(declares("[data-site-dots] button")?.color).toBe("var(--hue)");
+  });
+
+  // jsdom lays nothing out, so these hold what the targets' split between neighbouring dots rests on.
+  it("ends each dot's target halfway to its neighbours, and lays its own cell over every target's reach", () => {
+    const button = declares("[data-site-dots] button");
+    const cell = declares("[data-site-dots] button::before");
+    const reach = declares("[data-site-dots] button::after");
+    expect(declares("[data-site-dots]")).toMatchObject({ gap: "var(--space-xs)", isolation: "isolate" });
+    expect(cell).toMatchObject({ content: '""', position: "absolute", inset: "calc(var(--space-xs) / -2)", "z-index": "1" });
+    expect(reach).toMatchObject({ content: '""', position: "absolute", inset: "-7px calc(var(--space-xs) / -2)" });
+    expect(reach?.["z-index"]).toBeUndefined();
+    // The targets hang from the button, which stacks nothing: a z-index on it would trap its cell under a later reach.
+    expect(button?.position).toBe("relative");
+    expect(button?.["z-index"]).toBeUndefined();
   });
 });
