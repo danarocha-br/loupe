@@ -265,7 +265,7 @@ const LIGHT_SHADOW = {
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
   /** A popover, standing on the footer, and the page map while it floats over the middle. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
-  /** What floats over the page: the sheet and the pill. */
+  /** What stands off the page: the sheet, docked or floating, and the pill. */
   "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,
   /** The inverted bars: the toast and the undo bar. */
   "lift-bar": `0 8px 24px ${alpha(pine[24], 0.28)}`,

@@ -4,7 +4,7 @@
 // (docked or floating, peeking, closing) as attributes; inert while it closes; and its height
 // moving when Float panel switches its mode, and only then.
 
-import { SHADOW } from "@loupe/ui/tokens";
+import { SHADOW, SPACE } from "@loupe/ui/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
@@ -232,7 +232,9 @@ describe("Sheet's CSS", () => {
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
     for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
     // The modes differ in their height alone: neither draws a corner or a lift of its own.
-    expect(CSS.match(/border-radius|box-shadow/g)).toEqual(["border-radius", "box-shadow"]);
+    const modes = [...CSS.matchAll(/\[data-mode="[^{]*\{([^}]*)\}/g)].map(([, declared]) => declared);
+    expect(modes.length).toBeGreaterThan(0);
+    expect(modes.join()).not.toMatch(/border-radius|box-shadow/);
   });
 
   it("slides far enough out of the window that none of its lift shows at the edge", () => {
@@ -247,7 +249,7 @@ describe("Sheet's CSS", () => {
     const travels = [...CSS.matchAll(/\[data-sheet\][^{]*\{ translate: calc\(100% \+ (\d+)px\) 0;/g)].map(([, px]) => Number(px));
     // In and out alike, from its 8px inset.
     expect(travels).toHaveLength(2);
-    for (const px of travels) expect(px).toBeGreaterThanOrEqual(8 + Math.max(...reaches));
+    for (const px of travels) expect(px).toBeGreaterThanOrEqual(SPACE.md + Math.max(...reaches));
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

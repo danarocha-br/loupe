@@ -687,7 +687,7 @@ Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an a
 
 ## Elevation & Depth
 
-Three levels: the window floats over the page, cards and tiles stand in it, and popovers and the bars float over the window's parts. Light lifts each level with a soft shadow; dark lifts only what floats and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
+Three levels: the window stands off the page, cards and tiles stand in it, and popovers and the bars float over the window's parts. Light lifts each level with a soft shadow; dark lifts only what floats and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
 
 ### Lifts
 Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:

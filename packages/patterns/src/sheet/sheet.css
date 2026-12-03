@@ -19,8 +19,7 @@
 }
 /* The drawer, in either mode: it slides out of the window's right edge as the pill tucks away, and back into it on
    Hide, quicker. It travels its width and 68px, past its 8px inset and the reach of the window lift (dark's drop blurs
-   60px), so none of its shadow shows at the edge, nor goes at a stroke as the sheet does. Reduced motion fades it
-   instead. */
+   60px), so no shadow is left at the edge to vanish as the sheet unmounts. Reduced motion fades it instead. */
 @starting-style { [data-sheet] { translate: calc(100% + 68px) 0; } }
 [data-sheet][data-closing] { translate: calc(100% + 68px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
 @media (prefers-reduced-motion: reduce) {
