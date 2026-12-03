@@ -7,10 +7,10 @@ export function KbdStates() {
     <States>
       <Frame title="A key in running text">
         <p className="wb-status">
-          Click an Instance on the page · <Kbd>Esc</Kbd> cancels
+          Press <Kbd>Esc</Kbd> to close the menu
         </p>
         <p className="wb-status">
-          A dialog on the page runs under the panel · hold <Kbd>Alt</Kbd> to see through
+          Hold <Kbd>Alt</Kbd> to show the shortcuts
         </p>
       </Frame>
     </States>

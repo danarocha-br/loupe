@@ -2,7 +2,7 @@ import { Button, Card, CardHead } from "@loupe/ui";
 import { Frame, States, useFrameTheme } from "@loupe/ui/workbench";
 import { useEffect, useRef, useState } from "react";
 import { PanelFooter, PanelHeader, Sheet, type SheetMode, StatusStrip, type StatusStripProps } from "../../src/index.js";
-import { FOOTER_EMPTY, HEADER_PAGE, SHEET_OUTER_WIDTH, WORDS } from "../../src/samples.js";
+import { FOOTER_EMPTY, HEADER_PAGE, SHEET_OUTER_WIDTH, STRIP_COVERED, STRIP_MARKS_HIDDEN, WORDS } from "../../src/samples.js";
 
 /**
  * The Sheet, in stages that stand in for the window, as the Panel draws it, at its own width
@@ -64,13 +64,13 @@ export function SheetStates() {
             closing={closing}
             label={`${WORDS.sheet.label}, ${theme}`}
             onHide={hide}
-            strip={mode === "docked" ? WORDS.header.strip.marksHidden : WORDS.header.strip.covered}
+            strip={mode === "docked" ? STRIP_MARKS_HIDDEN : STRIP_COVERED}
           />
         </div>
       </Frame>
       <Frame title="Sheet: floating over the page, the strip saying what it covers" width="fluid">
         <div className="wb-stage wb-stage-sheet">
-          <SampleSheet mode="floating" peeking={false} closing={false} label={`${WORDS.sheet.label}, over the page, ${theme}`} onHide={() => {}} strip={WORDS.header.strip.covered} />
+          <SampleSheet mode="floating" peeking={false} closing={false} label={`${WORDS.sheet.label}, over the page, ${theme}`} onHide={() => {}} strip={STRIP_COVERED} />
         </div>
       </Frame>
       <Frame title="Sheet: floating, hugging its content" width="fluid">
@@ -96,7 +96,7 @@ type SampleSheetProps = {
   closing: boolean;
   label: string;
   onHide(): void;
-  strip: StatusStripProps["parts"];
+  strip: StatusStripProps["view"];
 };
 
 /** A sheet as the Panel draws it: its header and strip, a card in the middle, its footer. */
@@ -124,7 +124,7 @@ function SampleSheet({ mode, switching, onDock = () => {}, peeking, closing, lab
             onBack={() => {}}
             onHide={onHide}
           />
-          <StatusStrip parts={strip} />
+          <StatusStrip view={strip} />
         </>
       }
       footer={<PanelFooter footer={FOOTER_EMPTY} words={WORDS.footer} undo={null} theme="light" onResetAll={() => {}} onUndo={() => {}} onTheme={() => {}} copy={null} />}

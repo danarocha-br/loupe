@@ -1,4 +1,4 @@
-// Kbd: a key on the keyboard, named in running text ("Esc cancels") (ADR 0003). The
+// Kbd: a key on the keyboard, named in running text ("Press Esc to close the menu") (ADR 0003). The
 // native `kbd`, so it says what it is in the markup; no UI SDK part fits. See kbd.md.
 
 import type { ReactNode } from "react";

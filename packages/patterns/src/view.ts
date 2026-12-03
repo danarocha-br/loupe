@@ -284,8 +284,22 @@ export type HeaderView =
   | { kind: "page"; name: string; route: string }
   | { kind: "instance"; component: string; hue: number | null; title: string };
 
-/** A piece of the status strip under the header: its words, or a key drawn in `kbd`. */
+/** A piece of the status strip's aside: its words, or a key drawn in `kbd`. */
 export type StripPart = string | { key: string };
+
+/**
+ * The status strip under the header, what the page is doing (DESIGN.md "Status strip"): decided by panel-view's
+ * `stripView()` from the view's own state (picking, a dialog under the panel, the marks hidden), beside `panelView()`.
+ * `kind` chooses its glyph, which is for the eye alone: `pick`, picking with a select tool; `covered`, a dialog of
+ * the app's under the panel; `marks-hidden`, Hide marks pressed. `text` is its line, `aside` what sits at the line's
+ * right, its keys drawn in `kbd` (empty for none), and `detail` an optional second line.
+ */
+export type StripView = {
+  kind: "pick" | "covered" | "marks-hidden";
+  text: string;
+  aside: readonly StripPart[];
+  detail: string | null;
+};
 
 /**
  * The words the header and its status strip draw (DESIGN.md "Select tools", "Hide marks"): decided by `panelView()`, so a
@@ -307,8 +321,18 @@ export type HeaderWords = {
   dock: { label: string; float: string; dock: string };
   /** The button that hides the panel: its name and tooltip. */
   hide: { label: string; title: string };
-  /** The strip under the header: picking with each tool, an app's dialog under the panel, and the marks hidden. */
-  strip: { pick: Record<SelectMode, StripPart[]>; covered: StripPart[]; marksHidden: StripPart[] };
+  /**
+   * The strip under the header (`StripView`'s words): picking with each tool and how to stop (`cancel`), an app's
+   * dialog under the panel and how to see through the panel (`peek`), and the marks hidden and what stays (`stays`).
+   */
+  strip: {
+    pick: Record<SelectMode, string>;
+    cancel: readonly StripPart[];
+    covered: string;
+    peek: readonly StripPart[];
+    marksHidden: string;
+    stays: string;
+  };
 };
 
 /** The words the footer draws around its count (DESIGN.md "Layout", "Undo"): decided by `panelView()`, so a pattern builds none. */

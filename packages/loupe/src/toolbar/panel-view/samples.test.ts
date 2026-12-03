@@ -4,9 +4,10 @@
 // views pass, value for value, and each of its functions says the same for the same input.
 
 import { describe, expect, it } from "vitest";
-import { STATUSES, TAGS, WORDS } from "@loupe/patterns/testing";
+import { STATUSES, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, TAGS, WORDS } from "@loupe/patterns/testing";
 import { LAUNCHER_WORDS, OUTLINE_WORDS, SHEET_WORDS } from "./chrome.js";
-import { COMMAND_WORDS, COPY_WORDS, FOOTER_WORDS, HEADER_WORDS, INSPECTOR_WORDS, inspectOnlyTag, LIST_WORDS, NOT_GENERATED, TAGS as PANEL_TAGS, SUPPORTED } from "./words.js";
+import type { StripState } from "./types.js";
+import { COMMAND_WORDS, COPY_WORDS, FOOTER_WORDS, HEADER_WORDS, INSPECTOR_WORDS, inspectOnlyTag, LIST_WORDS, NOT_GENERATED, TAGS as PANEL_TAGS, stripView, SUPPORTED } from "./words.js";
 
 const REAL: Record<keyof typeof WORDS, unknown> = {
   inspector: INSPECTOR_WORDS,
@@ -75,6 +76,14 @@ describe("the patterns' sample words", () => {
   it("spell out every tag panel-view writes, and each status verdict, as the Marks page draws them", () => {
     expect(TAGS).toEqual(Object.values(PANEL_TAGS));
     expect(STATUSES.slice(0, 3)).toEqual([SUPPORTED, inspectOnlyTag("no-adapter"), NOT_GENERATED]);
+  });
+
+  it("spell out each strip as panel-view's `stripView()` builds it: its kind, its line, its aside and its second line", () => {
+    const still: StripState = { picking: false, mode: "one", covered: false, marksHidden: false };
+    expect(stripView({ ...still, picking: true })).toEqual(STRIP_PICK_ONE);
+    expect(stripView({ ...still, picking: true, mode: "many" })).toEqual(STRIP_PICK_MANY);
+    expect(stripView({ ...still, covered: true })).toEqual(STRIP_COVERED);
+    expect(stripView({ ...still, marksHidden: true })).toEqual(STRIP_MARKS_HIDDEN);
   });
 
   it("would catch a word that drifted", () => {

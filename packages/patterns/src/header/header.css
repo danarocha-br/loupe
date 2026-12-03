@@ -5,7 +5,8 @@
  * and `[data-header-route]`;
  * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]`, its
  * `[data-checked]` and `[data-armed]`, `[data-header-divider]`), and `[data-strip-region]`
- * with `[data-strip]`. The tools are Button's and Toggle's `tool` look (ui/button/,
+ * with `[data-strip]` (its kind) and its `[data-strip-glyph]`, `[data-strip-text]`,
+ * `[data-strip-aside]` and `[data-strip-detail]`. The tools are Button's and Toggle's `tool` look (ui/button/,
  * ui/toggle/); Back is Button's `secondary`. `--hue` is Marks' `[data-hue]`. Values from the
  * tokens. In the stylesheet's `patterns` layer.
  */
@@ -60,13 +61,20 @@
 [data-select-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
 [data-header-divider] { flex: none; width: 1px; height: 16px; margin: 0 var(--space-2xs) 0 11px; border-radius: var(--radius-pill); background: var(--divider); }
 
-/* The strip: a salmon well 8px under the header, in Small. */
+/*
+ * The strip: a salmon well 8px under the header, in Small. Its kind's glyph, its line and its
+ * aside at the right on one row; the second line under the line, from the line's column on.
+ */
 [data-strip-region] { flex: none; }
 [data-strip] {
-  flex: none; margin-top: var(--space-md); padding: var(--space-md) var(--space-2xl);
+  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-md);
+  margin-top: var(--space-md); padding: var(--space-md) var(--space-2xl);
   border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge);
   font: var(--font-small);
 }
+[data-strip-glyph] { display: grid; place-items: center; width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); }
+[data-strip-aside] { white-space: nowrap; }
+[data-strip-detail] { grid-column: 2 / -1; }
 
 /*
  * Forced colours drop the shadows that edge the card and the capsule: each keeps a border they

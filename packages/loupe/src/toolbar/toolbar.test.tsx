@@ -188,7 +188,7 @@ describe("the Toolbar", () => {
     act(() => document.body.append(dialog));
     await settle();
     await settle();
-    expect(strip()).toContain("A dialog on the page runs under the panel");
+    expect(strip()).toContain("A dialog runs under the panel");
     act(() => dialog.remove());
     await settle();
     await settle();
@@ -213,7 +213,7 @@ describe("the Toolbar", () => {
     act(() => document.body.append(dialog));
     await settle();
     await settle();
-    expect(strip()).toContain("A dialog on the page runs under the panel");
+    expect(strip()).toContain("A dialog runs under the panel");
     act(() => dialog.remove());
   });
 
@@ -971,7 +971,8 @@ describe("leaving a selection, and hiding the marks", () => {
     expect(ringKinds()).toEqual([]);
     expect(changeOutlines()).toBe(0);
     expect(selectedId()).toBe(BIA);
-    expect(status()).toBe("Outlines are hidden on the page");
+    expect(shadow().querySelector("[data-strip-text]")?.textContent).toBe("Outlines are hidden on the page");
+    expect(shadow().querySelector("[data-strip-detail]")?.textContent).toBe("The selection stays.");
     // The toggle reads its own "pressed": the strip it brings isn't said a second time.
     expect(await saidWithin("Outlines are hidden on the page")).toBe(0);
 
@@ -986,8 +987,8 @@ describe("leaving a selection, and hiding the marks", () => {
     await settle();
     expect(ringKinds()).toEqual(["pick"]);
     await escape();
-    // Back from a pick, which Hide marks didn't end, the strip's words are news: said once.
-    expect(await saidWithin("Outlines are hidden on the page")).toBe(1);
+    // Back from a pick, which Hide marks didn't end, the strip's words are news: said once, its second line too.
+    expect(await saidTimes("Outlines are hidden on the page. The selection stays.")).toBe(1);
 
     // Select one re-scoped the selection to BIA alone.
     await clickInPanel(hideMarks());
@@ -1394,9 +1395,11 @@ describe("keyboard focus (review 2026-11-20)", () => {
     expect(within(shadow() as unknown as HTMLElement).getAllByRole("status")).toHaveLength(1);
     expect(within(shadow() as unknown as HTMLElement).getAllByRole("alert")).toHaveLength(1);
     await clickInPanel(selectTool("Select one"));
-    const strip = shadow().querySelector("[data-strip]")?.textContent ?? "";
-    expect(strip).toBe("Click an Instance on the page · Esc cancels");
-    expect(await saidTimes(strip)).toBe(1);
+    // Drawn as its line and its aside, and said as one message, once.
+    const strip = shadow().querySelector("[data-strip]");
+    expect(strip?.querySelector("[data-strip-text]")?.textContent).toBe("Click an Instance on the page");
+    expect(strip?.querySelector("[data-strip-aside]")?.textContent).toBe("Esc cancels");
+    expect(await saidTimes("Click an Instance on the page · Esc cancels")).toBe(1);
 
     act(() => loupe.set(ANA, "variant", "default"));
     expect(await saidTimes("1 change")).toBe(1);

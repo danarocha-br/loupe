@@ -23,8 +23,8 @@ import {
   panelView,
   type PanelView,
   type SeenComponents,
-  stripParts,
   stripText,
+  stripView,
 } from "./index.js";
 import type { PropItem } from "@loupe/patterns";
 
@@ -857,12 +857,33 @@ describe("the chrome's words", () => {
   const still = { picking: false, mode: "one" as const, covered: false, marksHidden: false };
 
   it("says on the strip what the page is doing: picking first, then a dialog under the panel, then the marks hidden", () => {
-    expect(stripParts(still)).toBeNull();
-    expect(stripText(stripParts({ ...still, marksHidden: true }))).toBe("Outlines are hidden on the page");
-    expect(stripText(stripParts({ ...still, marksHidden: true, covered: true }))).toBe("A dialog on the page runs under the panel · hold Alt to see through");
-    expect(stripText(stripParts({ ...still, covered: true, picking: true, mode: "many" }))).toBe(
-      "Click an Instance: every one from its call site is selected · Esc cancels",
-    );
+    expect(stripView(still)).toBeNull();
+    expect(stripView({ ...still, marksHidden: true })).toEqual({
+      kind: "marks-hidden",
+      text: "Outlines are hidden on the page",
+      aside: [],
+      detail: "The selection stays.",
+    });
+    expect(stripView({ ...still, marksHidden: true, covered: true })).toEqual({
+      kind: "covered",
+      text: "A dialog runs under the panel",
+      aside: ["hold ", { key: "Alt" }],
+      detail: null,
+    });
+    expect(stripView({ ...still, covered: true, picking: true, mode: "many" })).toEqual({
+      kind: "pick",
+      text: "Click an Instance: every one from its call site is selected",
+      aside: [{ key: "Esc" }, " cancels"],
+      detail: null,
+    });
+    expect(stripView({ ...still, picking: true })?.text).toBe("Click an Instance on the page");
+  });
+
+  it("announces the strip as one message: its line, its aside after a dot, each key by name, then its second line, each once", () => {
+    expect(stripText(stripView({ ...still, picking: true }))).toBe("Click an Instance on the page · Esc cancels");
+    expect(stripText(stripView({ ...still, picking: true, mode: "many" }))).toBe("Click an Instance: every one from its call site is selected · Esc cancels");
+    expect(stripText(stripView({ ...still, covered: true }))).toBe("A dialog runs under the panel · hold Alt");
+    expect(stripText(stripView({ ...still, marksHidden: true }))).toBe("Outlines are hidden on the page. The selection stays.");
     expect(stripText(null)).toBe("");
   });
 

@@ -32,6 +32,7 @@ import type {
   SheetWords,
   StatusTag,
   StatusText,
+  StripView,
   Tag,
   Write,
 } from "./view.js";
@@ -122,12 +123,12 @@ export const WORDS: {
     dock: { label: "Float panel", float: "Float the panel over the page", dock: "Dock the panel beside the page" },
     hide: { label: "Hide panel", title: "Hide the panel" },
     strip: {
-      pick: {
-        one: ["Click an Instance on the page", " · ", { key: "Esc" }, " cancels"],
-        many: ["Click an Instance: every one from its call site is selected", " · ", { key: "Esc" }, " cancels"],
-      },
-      covered: ["A dialog on the page runs under the panel · hold ", { key: "Alt" }, " to see through"],
-      marksHidden: ["Outlines are hidden on the page"],
+      pick: { one: "Click an Instance on the page", many: "Click an Instance: every one from its call site is selected" },
+      cancel: [{ key: "Esc" }, " cancels"],
+      covered: "A dialog runs under the panel",
+      peek: ["hold ", { key: "Alt" }],
+      marksHidden: "Outlines are hidden on the page",
+      stays: "The selection stays.",
     },
   },
   footer: {
@@ -931,6 +932,18 @@ export const HEADER_INSTANCE_LONG: HeaderView = {
   hue: 4,
   title: "NotificationPreferencesChannelToggleGroup",
 };
+
+/** The strip while Select one is armed, as panel-view's `stripView()` builds it: the line, and Esc at its right. */
+export const STRIP_PICK_ONE: StripView = { kind: "pick", text: WORDS.header.strip.pick.one, aside: WORDS.header.strip.cancel, detail: null };
+
+/** The strip while Select multiple is armed: a longer line, which wraps beside its aside at 288px. */
+export const STRIP_PICK_MANY: StripView = { kind: "pick", text: WORDS.header.strip.pick.many, aside: WORDS.header.strip.cancel, detail: null };
+
+/** The strip while a dialog of the app's runs under the panel: hold Alt at its right. */
+export const STRIP_COVERED: StripView = { kind: "covered", text: WORDS.header.strip.covered, aside: WORDS.header.strip.peek, detail: null };
+
+/** The strip while Hide marks is pressed: no aside, and what stays on a second line. */
+export const STRIP_MARKS_HIDDEN: StripView = { kind: "marks-hidden", text: WORDS.header.strip.marksHidden, aside: [], detail: WORDS.header.strip.stays };
 
 /** The footer with two numbered changes and a State prop held open: Reset all reaches both records. */
 export const FOOTER: FooterView = {
