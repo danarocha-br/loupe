@@ -2,12 +2,12 @@
 
 Copy Proposal's drawn parts (ADR 0002; Paper's "Copy flow v2 · A"; DESIGN.md "Copy Proposal"). The copy button sits at the end of the footer's row: round at rest, it opens into a split while the pointer is over it, focus is within it, or the details or a refusal stand. Its main half copies in one click, under the title given so far or the suggested one; its chevron opens the details, a title and a designer. A copy that lands shows a tick on the button for a moment and a toast says what went; a refused one shows a warning on it, and a card at the top of the panel's middle says why, holds the Proposal's text to copy by hand, tries again, and closes.
 
-The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows and whether the split stays open, whether the card stands, where focus goes, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the details' popover (ui/popover/) over the footer, and the card at the top of the middle, before the notices.
+The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows and whether the split stays open, whether the card stands, where focus goes, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the details' popover (ui/popover/) over the footer, and the card at the top of the middle, before the notices. The popover hands focus back to the chevron as it closes, or to the card's heading when a refusal of the details' copy brought the card.
 
 ```tsx
 <CopySplit ref={split} mainRef={main} chevronRef={chevron} state={state} busy={busy} nothingToCopy={nothingToCopy} expanded={detailsOpen} open={popoverOpen} words={copyWords} onCopy={copyNow} onDetails={toggleDetails} />
 <Popover open={details} …>
-  <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={chevron} initialFocus={titleField}>
+  <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={detailsReturn} initialFocus={titleField}>
     <DetailsForm title={title} designer={designer} missing={missing} busy={busy} words={copyWords} titleRef={titleField} onTitle={…} onDesigner={…} onSubmit={…} />
   </PopoverPanel>
 </Popover>

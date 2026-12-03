@@ -126,7 +126,7 @@ describe("Popover", () => {
   });
 
   it("takes Escape after the window's capture, so a layer claimed there keeps the key from those beneath", async () => {
-    // escape.ts claims the popover's layer at the window, in capture: it hears the key
+    // A layer claimed at the window, in capture, hears the key
     // first, unhandled, and the selection beneath never does. The app hears it handled.
     const user = setup();
     const heard: string[] = [];
