@@ -265,8 +265,8 @@ describe("PanelHeader's CSS", () => {
     const scaled = [...CSS.matchAll(/max\(var\(--height-(\w+)\), calc\(var\(--loupe-px\) \* (\d+)\)\)/g)];
     expect(scaled.length).toBeGreaterThanOrEqual(6);
     expect(scaled.map(([, step, px]) => [step, Number(px)])).toEqual(scaled.map(([, step]) => [step, HEIGHT[step as keyof typeof HEIGHT]]));
-    // And no height is scaled any other way than from a token's floor.
-    expect(CSS.match(/calc\(var\(--loupe-px\) \* (20|28|36|48)\)/g)).toHaveLength(scaled.length);
+    // And no token's height is scaled without that floor.
+    expect(CSS.match(new RegExp(`calc\\(var\\(--loupe-px\\) \\* (${Object.values(HEIGHT).join("|")})\\)`, "g"))).toHaveLength(scaled.length);
     // A box keeps its width, so the tools never take more of the row.
     expect(declared("[data-header-tools] [data-button]").width).toBeUndefined();
   });
