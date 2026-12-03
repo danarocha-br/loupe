@@ -31,7 +31,7 @@ The view keeps what moves it: it says whether the sheet came back with the page'
 - `width`: its width in px, the view's: 360, 400 from a 1600px window, never more than the window less its 8px margins.
 - `words`: `panelView()`'s `SheetWords`, its name.
 - `middleRef`: the middle, which the view scrolls back to the top on a new selection.
-- `header`, `footer`, `children`: the header card and its strip, the footer card, and the middle's cards.
+- `header`, `footer`, `children`: the header and its strip, the footer card, and the middle's cards.
 
 ## States
 

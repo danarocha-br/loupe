@@ -1,5 +1,5 @@
 // PanelHeader and StatusStrip (ADR 0003, DESIGN.md "Layout", "Select tools", "Hide marks"): the
-// panel's pinned header card. At its left, what the panel is about: the page in its capsule
+// panel's pinned header. At its left, what the panel is about: the page in its capsule
 // (Loupe's mark, the page's name, its route) while nothing is selected, or Back and the selected
 // Instance's component in its hue. At its right the tools: the select tools as one radio group,
 // Hide marks, Float panel (where the window is wide enough to dock), Hide. Under it, the strip
@@ -32,8 +32,8 @@ import {
   WindowsIcon,
 } from "@loupe/ui";
 
-/** The select tools are chips of a radio group drawn as Button's tool, round in their round wash. */
-const TOOL_LOOK = lookAttributes({ look: "tool", round: true, iconOnly: true });
+/** The select tools are chips of a radio group drawn as Button's tool. */
+const TOOL_LOOK = lookAttributes({ look: "tool", iconOnly: true });
 
 /** The two select tools: the scope each opens a selection at, and its icon. */
 const SELECT_TOOLS: { mode: SelectMode; scope: Scope; icon: ReactNode }[] = [
@@ -132,8 +132,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
             </Chip>
           ))}
         </ChipGroup>
-        <span data-header-divider="" aria-hidden="true" />
-        <Toggle ref={marks} look="tool" round iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
+        <Toggle ref={marks} look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
           {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
           <span className="sr-only">{words.marks.label}</span>
         </Toggle>
@@ -142,7 +141,6 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
           <Toggle
             ref={dockRef}
             look="tool"
-            round
             iconOnly
             data-dock=""
             pressed={dock.floating}
@@ -153,7 +151,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
             <span className="sr-only">{words.dock.label}</span>
           </Toggle>
         )}
-        <Button look="tool" round iconOnly onClick={onHide} title={words.hide.title}>
+        <Button look="tool" iconOnly onClick={onHide} title={words.hide.title}>
           <CloseIcon size={18} />
           <span className="sr-only">{words.hide.label}</span>
         </Button>

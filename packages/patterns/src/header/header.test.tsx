@@ -9,7 +9,7 @@ import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { EyeOffIcon, WindowsIcon } from "@loupe/ui";
 import { HEADER_INSTANCE, HEADER_PAGE, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, WORDS } from "../samples.js";
 import type { StripView } from "../view.js";
@@ -221,8 +221,59 @@ describe("StatusStrip", () => {
 });
 
 describe("PanelHeader's CSS", () => {
+  /** What the rules for a selector declare, outside forced colours. */
+  const declared = (selector: string) =>
+    Object.assign({}, ...styleRules(CSS).filter((rule) => !rule.forced && rule.selector === selector).map((rule) => rule.declares)) as Record<string, string>;
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    for (const step of ["title", "mono"]) expect(CSS).toContain(`var(--font-${step})`);
+    for (const step of ["title", "mono", "body", "small"]) expect(CSS).toContain(`var(--font-${step})`);
+  });
+
+  it("draws the tools as md boxes that touch, none of them round, no divider between them", () => {
+    const { screen } = draw();
+    const tools = [...screen.shadow.querySelectorAll<HTMLElement>("[data-header-tools] [data-button]")];
+    expect(tools.map((tool) => [tool.getAttribute("data-look"), tool.getAttribute("data-size"), tool.hasAttribute("data-round"), tool.hasAttribute("data-icon-only")])).toEqual(
+      Array(5).fill(["tool", "md", false, true]),
+    );
+    // The select tools' group and the two toggles and Hide: nothing else sits among them.
+    const row = [...screen.shadow.querySelector("[data-header-tools]")!.children];
+    expect(row.map((child) => child.hasAttribute("data-select-tools") || child.hasAttribute("data-button"))).toEqual([true, true, true, true]);
+    expect(declared("[data-header-tools]").gap).toBeUndefined();
+    expect(declared("[data-select-tools]").gap).toMatch(/^0(px)?$/);
+    expect(declared("[data-select-tools]")["flex-wrap"]).toBe("nowrap");
+    expect(declared("[data-select-tools]").background).toBeUndefined();
+  });
+
+  it("grows the tiles and the tool boxes with the reader's text size, never under their token", () => {
+    const least = (token: string, px: number) => `max(var(--height-${token}), calc(var(--loupe-px) * ${px}))`;
+    expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg", 36));
+    expect(declared("[data-header-capsule]").height).toBeUndefined();
+    expect(declared("[data-header-mark]").width).toBe(least("sm", 20));
+    expect(declared("[data-header-lead] [data-header-back]").height).toBe(least("lg", 36));
+    expect(declared("[data-header-tools] [data-button]").height).toBe(least("md", 28));
+    // A box keeps its width, so the tools never take more of the row.
+    expect(declared("[data-header-tools] [data-button]").width).toBeUndefined();
+  });
+
+  it("cuts a capsule's one line of words short from its end, so the route goes first, then the name", () => {
+    expect(declared("[data-header-capsule]")["white-space"]).toBe("nowrap");
+    expect([declared("[data-header-words]").overflow, declared("[data-header-words]")["text-overflow"]]).toEqual(["hidden", "ellipsis"]);
+    expect(declared("[data-header-words]")["min-width"]).toMatch(/^0(px)?$/);
+    expect(declared("[data-header-tools]").flex).toMatch(/^(none|0 0 auto)$/);
+  });
+
+  it("draws the strip as a card, the picking dot in the colour of what is in hand", () => {
+    const strip = declared("[data-strip]");
+    expect([strip.background, strip["border-radius"], strip["box-shadow"]]).toEqual(["var(--card)", "var(--radius-2xl)", "var(--lift-card)"]);
+    expect(declared('[data-strip="pick"] [data-strip-glyph]').color).toBe("var(--select)");
+  });
+
+  it("keeps a border forced colours draw on the capsules and the strip, and the mode's and armed rings", () => {
+    const forced = forcedColorRules(CSS);
+    const border = forced.find((rule) => rule.selector === "[data-header-capsule], [data-strip]");
+    expect(border?.declares.border).toContain("solid transparent");
+    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
+    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");
   });
 });

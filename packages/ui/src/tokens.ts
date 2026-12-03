@@ -57,11 +57,8 @@ const LIGHT_COLOR = {
   tree: stone[81],
   edge: alpha(pine[24], 0.08),
   hairline: alpha(pine[24], 0.08),
-  divider: "rgba(27, 34, 32, 0.1)",
   band: "#1B2220",
   "on-band": "#F0F0F0",
-  shown: "#FCD1BF",
-  "on-shown": "#0A0A0A",
   "shown-edge": "#FFA8A2",
   accent: "#FE4437",
   link: "#014886",
@@ -72,7 +69,6 @@ const LIGHT_COLOR = {
   "warn-bg": "#FFF3DC",
   select: blue[57],
   kbd: stone[94],
-  "tools-wash": "#EFEFEC",
   "on-primary-rule": alpha(grey[100], 0.18),
   "on-primary-wash": alpha(grey[100], 0.22),
   toast: "#1B2220",
@@ -146,11 +142,8 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     tree: grey[41],
     edge: alpha(grey[100], 0.07),
     hairline: alpha(grey[100], 0.07),
-    divider: "rgba(255, 255, 255, 0.12)",
     band: "#29322F",
     "on-band": "#F0F0F0",
-    shown: "#5A2A20",
-    "on-shown": "#FFE6DD",
     "shown-edge": "#8C3F31",
     accent: "#FF6A5C",
     link: "#8DC2F5",
@@ -161,7 +154,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "warn-bg": "#2A2109",
     select: blue[78],
     kbd: grey[32],
-    "tools-wash": "#242928",
     "on-primary-rule": alpha(grey[19], 0.2),
     "on-primary-wash": alpha(grey[19], 0.12),
     toast: "#2E3432",
@@ -226,11 +218,8 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
 export const RETIRING = {
   "sunk-hover": "hover",
   "rule-strong": "stroke",
-  divider: "hairline",
   band: "logo",
   "on-band": "on-logo",
-  shown: "chosen",
-  "on-shown": "on-chosen",
   accent: ["focus", "select"],
   link: "select-text",
   "link-edge": "select-edge",
@@ -241,7 +230,6 @@ export const RETIRING = {
   "toast-muted": "on-inverse-muted",
   "copied-badge": "ok",
   "shown-edge": null,
-  "tools-wash": null,
   "toast-edge": null,
   "band-hover": null,
 } as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
@@ -394,7 +382,7 @@ export const RADIUS = {
   ring: 8,
   /** The command, held-notice and flags wells, notices. */
   well: 12,
-  /** The status strip, the toast. */
+  /** The toast. */
   status: 14,
   /** The header, the footer, the copy popover. */
   card: 18,

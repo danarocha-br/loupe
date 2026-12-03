@@ -134,7 +134,7 @@ export type SheetProps = {
   words: SheetWords;
   /** The middle, which scrolls: the view brings it back to the top on a new selection. */
   middleRef?: Ref<HTMLDivElement>;
-  /** The header card and the strip under it. */
+  /** The header and the strip under it. */
   header: ReactNode;
   /** The footer card. */
   footer: ReactNode;

@@ -1,5 +1,5 @@
 // The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
-// in the column the page makes room for, with a pinned header card (the page, or Back
+// in the column the page makes room for, with a pinned header (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
 // card (light or dark, ↺ for Reset all, the count, Copy Proposal, and the undo offer),
 // and a scrolling middle of cards. The middle holds a refused copy's card first, while it

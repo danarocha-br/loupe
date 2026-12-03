@@ -58,7 +58,7 @@ const PAIRS: readonly Pair[] = [
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
   // What a part is found by: a field's ring, an unticked box, a switch's off track.
-  { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field", "nest"], floor: 3 },
+  { role: "stroke", on: ["ground", "card", "tile", "sunk", "raised", "hover", "field", "nest"], floor: 3 },
   // The page map's unlit block on the map's card, found by its ring.
   { role: "stroke", round: "unlit", on: ["card"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },

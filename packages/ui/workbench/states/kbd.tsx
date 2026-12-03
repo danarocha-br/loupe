@@ -1,7 +1,7 @@
 import { Kbd } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
-/** Kbd in running text: one look for every key, Esc and Alt alike, in the strip's salmon as the Toolbar draws it. */
+/** Kbd in running text: one look for every key, Esc and Alt alike, on a `chosen` status line. */
 export function KbdStates() {
   return (
     <States>

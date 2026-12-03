@@ -4,18 +4,21 @@
  * instance, holding `[data-header-mark]` and `[data-header-words]` with `[data-header-name]`
  * and `[data-header-route]`;
  * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]`, its
- * `[data-checked]` and `[data-armed]`, `[data-header-divider]`), and `[data-strip-region]`
- * with `[data-strip]` (its kind) and its `[data-strip-glyph]`, `[data-strip-text]`,
- * `[data-strip-aside]` and `[data-strip-detail]`. The tools are Button's and Toggle's `tool` look (ui/button/,
+ * `[data-checked]` and `[data-armed]`), and `[data-strip-region]` with `[data-strip]` (its
+ * kind) and its `[data-strip-glyph]`, `[data-strip-text]`, `[data-strip-aside]` and
+ * `[data-strip-detail]`. The tools are Button's and Toggle's `tool` look (ui/button/,
  * ui/toggle/); Back is Button's `secondary`. `--hue` is Marks' `[data-hue]`. Values from the
  * tokens. In the stylesheet's `patterns` layer.
+ *
+ * The header's tiles and tool boxes are minimum heights that follow the reader's text size
+ * (`--loupe-px`), never under their token.
  */
 
-/* The header card: 40px high, at the top of the sheet, in its padding. */
+/* The header row, at the top of the sheet, in its padding: no card, the lead's tiles and the tools straight on the
+   sheet's ground, the tools in from its end by the window's padding. */
 [data-header] {
   flex: none; position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
-  height: 40px; padding: 0 var(--space-md) 0 var(--space-2xl);
-  border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
+  padding-right: var(--space-md);
 }
 [data-header-lead] { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 
@@ -26,28 +29,36 @@
  * short with an ellipsis, so the route goes first, then the name.
  */
 [data-header-capsule] {
-  display: flex; align-items: center; gap: var(--space-md); min-width: 0; height: var(--height-lg); padding: 0 var(--space-2xl) 0 var(--space-xl);
+  display: flex; align-items: center; gap: var(--space-md); min-width: 0; min-height: max(var(--height-lg), calc(var(--loupe-px) * 36));
+  padding: 0 var(--space-2xl) 0 var(--space-xl);
   border-radius: var(--radius-2xl); background: var(--tile); box-shadow: var(--lift-card); white-space: nowrap;
 }
 [data-header-capsule="page"] { padding-left: var(--space-md); }
 [data-header-mark] {
-  display: flex; flex: none; align-items: center; justify-content: center; width: var(--height-sm); height: var(--height-sm);
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: max(var(--height-sm), calc(var(--loupe-px) * 20)); height: max(var(--height-sm), calc(var(--loupe-px) * 20));
   border-radius: var(--radius-sm); background: var(--logo); color: var(--on-logo);
 }
 [data-header-words] { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--font-title); color: var(--ink); }
-[data-header-route] { margin-left: var(--space-md); font: var(--font-mono); color: var(--muted); }
+[data-header-route] { margin-left: var(--space-md); font: var(--font-mono); color: var(--faint); }
 [data-header-capsule] [data-swatch] { color: var(--hue); }
 
 /* Back: a square header tile, as the capsule beside it. */
 [data-header-back] { border-radius: var(--radius-2xl); background: var(--tile); color: var(--icon); }
+[data-header-lead] [data-header-back] { width: max(var(--height-lg), calc(var(--loupe-px) * 36)); height: max(var(--height-lg), calc(var(--loupe-px) * 36)); }
 :host([data-loupe-theme="dark"]) [data-header-back] { box-shadow: var(--lift-card); }
 @media (hover: hover) { [data-header-back]:hover { background: var(--hover); color: var(--ink); } }
 
-/* The tools: the select tools in their wash, a rule, Hide marks and Hide, 2px apart. */
-[data-header-tools] { flex: none; display: flex; align-items: center; gap: var(--space-2xs); }
-[data-select-tools] { display: flex; gap: var(--space-2xs); padding: var(--space-2xs); border-radius: var(--radius-pill); background: var(--tools-wash); }
 /*
- * The mode and the armed tool, as the start's tiles draw them: checked is a `tile` with a 1px
+ * The tools: bare glyphs in `md` boxes that touch, the select tools, Hide marks, Float panel and
+ * Hide. They never shrink or wrap, and keep their 28px width at any text size: only their
+ * height follows it.
+ */
+[data-header-tools] { flex: none; display: flex; align-items: center; }
+[data-header-tools] [data-button] { height: max(var(--height-md), calc(var(--loupe-px) * 28)); }
+[data-select-tools] { display: flex; flex-wrap: nowrap; gap: 0; }
+/*
+ * The mode and the armed tool, as the start's tiles draw them: checked is a `tile` box with a 1px
  * `stroke` ring; armed, waiting for a click on the page, a 1.5px `select` ring with its glyph in
  * `select`. The ring is the `::after`'s border, so forced colours keep it.
  */
@@ -59,29 +70,35 @@
 [data-select-tool][data-checked]::after { border-color: var(--stroke); }
 [data-select-tool][data-armed] { color: var(--select); }
 [data-select-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
-[data-header-divider] { flex: none; width: 1px; height: 16px; margin: 0 var(--space-2xs) 0 11px; border-radius: var(--radius-pill); background: var(--divider); }
 
 /*
- * The strip: a salmon well 8px under the header, in Small. Its kind's glyph, its line and its
- * aside at the right on one row; the second line under the line, from the line's column on.
+ * The strip: a card 8px under the header. Its kind's glyph, its line and its aside at the
+ * right on one row; the second line under the line, from the line's column on, the glyph then
+ * centred on the two. The aside and the second line are Small and `faint`.
  */
 [data-strip-region] { flex: none; }
 [data-strip] {
-  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-md);
-  margin-top: var(--space-md); padding: var(--space-md) var(--space-2xl);
-  border-radius: var(--radius-status); background: var(--shown); color: var(--on-shown); box-shadow: inset 0 0 0 1px var(--shown-edge);
-  font: var(--font-small);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-lg); row-gap: var(--space-2xs);
+  margin-top: var(--space-md); padding: var(--space-xl) var(--space-2xl);
+  border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card);
+  font: var(--font-small); color: var(--faint);
 }
-[data-strip-glyph] { display: grid; place-items: center; width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); }
-[data-strip-aside] { white-space: nowrap; }
+[data-strip-glyph] { display: grid; place-items: center; width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon); }
+[data-strip]:has([data-strip-detail]) [data-strip-glyph] { grid-row: span 2; }
+/* Its line says the page's state, in Title; picking it is a hint, in Body and quieter, after the dot in `select` of
+   what is in hand, which takes no wider a column than itself. */
+[data-strip-text] { font: var(--font-title); color: var(--ink); }
+[data-strip="pick"] [data-strip-text] { font: var(--font-body); color: var(--ink-soft); }
+[data-strip="pick"] [data-strip-glyph] { width: auto; margin-right: var(--space-2xs); color: var(--select); }
+[data-strip-aside] { white-space: nowrap; word-spacing: var(--space-2xs); }
 [data-strip-detail] { grid-column: 2 / -1; }
 
 /*
- * Forced colours drop the shadows that edge the card and the capsule: each keeps a border they
+ * Forced colours drop the shadows that edge the capsules and the strip: each keeps a border they
  * draw. The mode's ring is ButtonText and twice as thick, the armed one's Highlight.
  */
 @media (forced-colors: active) {
-  [data-header], [data-header-capsule] { border: 1px solid transparent; }
+  [data-header-capsule], [data-strip] { border: 1px solid transparent; }
   [data-select-tool][data-checked]::after { forced-color-adjust: none; border-width: 2px; border-color: ButtonText; }
   [data-select-tool][data-armed]::after { forced-color-adjust: none; border-width: 2px; border-color: Highlight; }
 }

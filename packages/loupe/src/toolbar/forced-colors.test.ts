@@ -174,8 +174,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ),
   },
   surfaces: {
-    what: "the sheet, header and its capsule, footer, popover and the page's tags: a transparent border forced colours draw",
-    draws: ["[data-sheet]", "[data-header]", "[data-header-capsule]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
+    what: "the sheet, the header's capsules, the status strip, footer, popover and the page's tags: a transparent border forced colours draw",
+    draws: ["[data-sheet]", "[data-header-capsule]", "[data-strip]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
       (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
     ),
   },

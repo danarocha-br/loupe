@@ -1,6 +1,6 @@
 # PanelHeader and StatusStrip
 
-The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock) and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden, each with its glyph, its line, an aside at the line's right and, for the marks, a second line.
+The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks"). At its left, what the panel is about: while nothing is selected, the page in its capsule (Loupe's mark, the page's name, its route); with an Instance selected, Back and the component's capsule, in its hue. At its right the select tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock) and Hide. Under it, the status strip says what the page is doing: picking with a tool, a dialog of the app's under the panel, or the marks hidden, each with its glyph, its line, an aside at the line's right and, for the marks, a second line.
 
 ```tsx
 <PanelHeader
@@ -41,25 +41,26 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
 
 | Attribute | Draws |
 | --- | --- |
-| `data-header` | The card: 40px high, at the sheet's top, in its 8px padding, 14px of text inset, `--radius-card`. |
+| `data-header` | The header row, at the sheet's top, in its 8px padding: no card, the lead and the tools straight on the ground, the tools 8px in from its end. |
 | `data-header-lead` | What the panel is about, at the left, 6px between Back and the capsule; it takes what the tools leave. |
-| `data-header-capsule="page"` | A 36px header tile (`tile`, `--radius-2xl`, `--lift-card`), 8px in at its left: Loupe's mark, the page's name, its route; the route its tooltip. |
+| `data-header-capsule="page"` | A header tile at least 36px high (`tile`, `--radius-2xl`, `--lift-card`), 8px in at its left: Loupe's mark, the page's name, its route; the route its tooltip. |
 | `data-header-capsule="instance"`, `data-hue` | The same tile, 12px in: a swatch in the component's hue, then its name; the full name its tooltip. No swatch while `hue` is null. |
 | `data-header-mark` | Loupe's mark: a 20px `logo` tile, `--radius-sm`, holding the 14px magnifier in `on-logo`. |
-| `data-header-name`, `data-header-route` | The name in Title, `ink`; the route in mono, `muted`. Each is cut short with an ellipsis, the route first. |
+| `data-header-name`, `data-header-route` | The name in Title, `ink`; the route in mono, `faint`. One line, cut short from its end with an ellipsis, so the route goes first, then the name. |
 | `data-header-back` | Back: a 36px square header tile (Button's `secondary`, at `--radius-2xl` on `tile`), a 14px left chevron in `icon`; hover fills `hover`. |
-| `data-header-tools` | The tools at the right, 2px apart; they never shrink. |
-| `data-select-tools` | The select tools in a pill of `--tools-wash`, 2px inside it. |
-| `data-select-tool` with `data-checked` | The mode: `tile`, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
+| `data-header-tools` | The tools at the right: 28px `md` boxes that touch, each an 18px glyph, hover filling `hover` and inking it. They never shrink or wrap. |
+| `data-select-tools` | The select tools, two boxes of the row, with no wash or divider of their own. |
+| `data-select-tool` with `data-checked` | The mode: a `tile` box, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
 | `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
-| `data-header-divider` | A 1px × 16px rule between the select tools and Hide marks. |
-| `data-strip-region`, `data-strip` | The strip 8px under the header: a `--shown` well, `--radius-status`, Small; `data-strip` is its kind. Glyph, line and aside on one row, 8px apart. |
-| `data-strip-glyph` | The kind's glyph in an 18px box: Dot `current` for `pick`, `WindowsIcon` for `covered`, `EyeOffIcon` for `marks-hidden`, in the strip's colour. |
-| `data-strip-text`, `data-strip-aside` | The line, which wraps; the aside at its right, never wrapping, its keys in `kbd`. |
-| `data-strip-detail` | The second line, under the line. |
+| `data-strip-region`, `data-strip` | The strip 8px under the header: a card (`card`, `--radius-2xl`, `--lift-card`), 12px by 14px in; `data-strip` is its kind. Glyph, line and aside on one row, 10px apart. |
+| `data-strip-glyph` | The kind's glyph: `WindowsIcon` for `covered` and `EyeOffIcon` for `marks-hidden`, in an 18px box, in `icon`; Dot `current` for `pick`, in `select`, in a column its own 8px wide, 12px before the line. |
+| `data-strip-text`, `data-strip-aside` | The line, which wraps: Title in `ink`, and picking, a hint, Body in `ink-soft`. The aside at its right, Small in `faint`, never wrapping, its keys in `kbd`. |
+| `data-strip-detail` | The second line, 2px under the line, Small in `faint`; the glyph centres on the two lines. |
 
-Under forced colours the card and the capsule keep a transparent border, which they draw; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge.
+The tiles (the capsules, Back and the mark) and the tool boxes are minimum heights that follow the reader's text size, never under their token; the tool boxes keep their 28px width.
+
+Under forced colours the capsules and the strip keep a transparent border, which they draw; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
 
 ## ARIA and keys
 
@@ -74,4 +75,4 @@ Under forced colours the card and the capsule keep a transparent border, which t
 
 ## Tests
 
-`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe.
+`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe. In the CSS: the tools as `md` boxes that touch, the tiles' and boxes' heights following the text size, the capsule's words cut short from their end, the strip's card, and what forced colours keep.

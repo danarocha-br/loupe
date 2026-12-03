@@ -17,10 +17,6 @@ colors:
   rule-strong: "#CFCBC4"
   edge: "#1B222014"
   hairline: "#1B222014"
-  divider: "rgba(27, 34, 32, 0.1)"
-  tools-wash: "#EFEFEC"
-  shown: "#FCD1BF"
-  on-shown: "#0A0A0A"
   shown-edge: "#FFA8A2"
   accent: "#FE4437"
   select: "#1F7AC7"
@@ -96,10 +92,6 @@ colors:
   rule-strong-dark: "#4A514E"
   edge-dark: "#FFFFFF12"
   hairline-dark: "#FFFFFF12"
-  divider-dark: "rgba(255, 255, 255, 0.12)"
-  tools-wash-dark: "#242928"
-  shown-dark: "#5A2A20"
-  on-shown-dark: "#FFE6DD"
   shown-edge-dark: "#8C3F31"
   accent-dark: "#FF6A5C"
   select-dark: "#6CC5EE"
@@ -289,10 +281,8 @@ components:
   panel-wide:
     width: "400px"
   header:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.card}"
-    padding: "0 8px 0 14px"
-    height: "40px"
+    padding: "0 8px 0 0"
+    height: "36px"
   card:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
@@ -304,7 +294,7 @@ components:
     padding: "14px"
   tool:
     textColor: "{colors.tool}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.md}"
     size: "28px"
   tool-hover:
     backgroundColor: "{colors.hover}"
@@ -467,10 +457,11 @@ components:
     padding: "10px 12px"
     height: "130px"
   status-line:
-    backgroundColor: "{colors.shown}"
-    textColor: "{colors.on-shown}"
-    rounded: "{rounded.status}"
-    padding: "8px 14px"
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.body}"
+    rounded: "{rounded.2xl}"
+    padding: "12px 14px"
   kbd:
     backgroundColor: "{colors.kbd}"
     textColor: "{colors.ink}"
@@ -516,7 +507,7 @@ Every change still carries a number, on a small ink badge, as a drawing numbers 
 It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and by default never covers the product: the page reflows to leave a column, and the sheet sits in it. It floats over the page only when asked to, or where the window is too narrow for a column. Light and dark are both first-class, with every colour a role-named token on the shadow host.
 
 **Key Characteristics:**
-- A grey ground with white cards on it: a header card, the content, a footer card.
+- A grey ground with white cards on it: a header row of tiles and bare tools, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in `chosen`.
 - Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - A change's number sits on a small `inverse` badge, which ties it to the Proposal.
@@ -619,11 +610,8 @@ The panel's redesign retires these names, each onto the role its consumers move 
 
 - `sunk-hover` → `hover`
 - `rule-strong` → `stroke`
-- `divider` → `hairline`
 - `band` → `logo`
 - `on-band` → `on-logo`
-- `shown` → `chosen`
-- `on-shown` → `on-chosen`
 - `accent` → `focus` (its focus uses), `select` (the rest)
 - `link` → `select-text`
 - `link-edge` → `select-edge`
@@ -634,7 +622,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `toast-muted` → `on-inverse-muted`
 - `copied-badge` → `ok`
 - `shown-edge`: dropped
-- `tools-wash`: dropped
 - `toast-edge`: dropped
 - `band-hover`: dropped
 
@@ -673,11 +660,11 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's top, right and bottom, and always on the right, in one of two modes, kept in this browser (`loupe:dock`, beside `loupe:open`), docked on a first visit. In both it is a window on `ground`, its four corners `3xl` 22, lifted by `lift-window`, whose faint ring is its edge. **Docked**, it runs the window's height, and while the panel is open the page gives it a column of 376px (416px) by taking a matching right margin on the document root, so the product reflows beside it the way it would beside DevTools. **Floating**, it stands over the page, which keeps its whole width, and hugs its content up to the window's height less 16px. Under two sheet widths of viewport (720px) the sheet floats whatever was kept, and what was kept stays as it was; under 360px it narrows to the viewport less its margins, so at 320px the sheet is 304px and nothing of it is off-screen. **Float panel**, in the header, switches the two and keeps the choice; it is offered only from 720px. The page takes or gives back its column in the press itself, so the page jumps in the click and the sheet is what moves: only its bottom edge, its height going from where it stands to the new mode's over `open` on `drawer`, the same both ways, and turning round from where it is when pressed again. The height snaps on a change of content and when the window crosses 720px, and changes at once under reduced motion; mid-move, other cards in the middle, a resized window or reduced motion turned on let it go to its new height at once.
 
 The sheet is three parts on the grey ground, top to bottom:
-- **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks, Float panel and Hide, each a round tool in its 28px box. Float panel (the window with its right pane, one glyph in both states) is pressed, `chosen` as Hide marks is, while the sheet floats; its name stays "Float panel", and its tooltip says what a press does, "Float the panel over the page" or "Dock the panel beside the page". It isn't drawn under 720px, and focus on it as the window narrows goes to Hide marks.
+- **The header row** (36px, in the sheet's 8px padding, no card of its own): its tiles and tools straight on the ground. At its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `faint`, the route its tooltip and cut short first, then the name; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right, in from the end by 8px, the two select tools, Hide marks, Float panel and Hide: five bare 18px glyphs in 28px `md` boxes that touch, no divider between them. They never shrink or wrap, so the capsule takes what they leave (160px of a 320px window, where Float panel isn't drawn). With a larger reader's text size the tiles and boxes grow with it, and keep these as their least; the tool boxes grow in height alone. Float panel (the window with its right pane, one glyph in both states) is pressed, `chosen` as Hide marks is, while the sheet floats; its name stays "Float panel", and its tooltip says what a press does, "Float the panel over the page" or "Dock the panel beside the page". It isn't drawn under 720px, and focus on it as the window narrows goes to Hide marks.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges, its thin scrollbar in `stroke` at the sheet's edge.
 - **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
 
-A salmon status strip appears under the header for transient states, pinned there in every body so it never scrolls away: a select tool waiting for a click ("Click an Instance on the page", **Esc** cancels), an app dialog under the panel ("A dialog runs under the panel", hold **Alt**), marks hidden on the page ("Outlines are hidden on the page", then "The selection stays." on a second line).
+A status strip, a card, appears 8px under the header for transient states, pinned there in every body so it never scrolls away: a select tool waiting for a click ("Click an Instance on the page", **Esc** cancels), an app dialog under the panel ("A dialog runs under the panel", hold **Alt**), marks hidden on the page ("Outlines are hidden on the page", then "The selection stays." on a second line).
 
 Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Every card with a title heads it at level 2, the notices' too, a flat outline (the start's tiles have none); On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
@@ -756,8 +743,8 @@ No view writes a rule of its own (patterns wave 5, 2026-11-24): every rule is in
 
 ### Select tools
 The scope of a change, chosen the way Figma selects.
-- **Select one** (the arrow) and **Select multiple** (a square, open at one corner, with the arrow in it) sit together in a `tools-wash` pill in the header (2px inset, 2px apart). At rest a tool is a muted icon; hover fills it `hover` with an `ink` icon.
-- **Mode:** the two tools are one radio group (ChipGroup), and the tool in use is its checked chip, drawn as the start's mode tile: `tile`, an `ink` icon and a 1px `stroke` ring. It is kept for the next selection until the page reloads.
+- **Select one** (the arrow) and **Select multiple** (a square, open at one corner, with the arrow in it) lead the header's tools, each an 18px glyph in a 28px `md` box, touching. At rest a tool is a bare glyph in `tool`; hover fills it `hover` with an `ink` icon.
+- **Mode:** the two tools are one radio group (ChipGroup), and the tool in use is its checked chip, drawn as the start's mode tile: a `tile` box, an `ink` icon and a 1px `stroke` ring. It is kept for the next selection until the page reloads.
 - **Armed:** pressing a tool re-scopes the current selection at once and waits for a click on the page. Armed is a state of the page, said by the strip ("Click an Instance on the page", **Esc** cancels at its right), and drawn on the tool as on the armed start tile: a 1.5px `select` ring and the icon in `select`. Pressed again, or Esc, it stops. Forced colours draw the mode's ring 2px in `ButtonText`, and the armed one in `Highlight`.
 - **Leaving a selection**, as in Figma: Esc, or a pointer click on the page outside every selected Instance (at Select multiple, outside every one it reaches), goes back to the list. Loupe only listens: the key and the click still reach the app, never stopped or delayed. Esc stays the app's while it has a menu or dialog open, a text field's while one has focus, a select tool's while one is armed (Esc then stops picking first), and Copy's while its popover or its refused card stands. A click in the panel, or one from the keyboard, never counts.
 
@@ -843,7 +830,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Closing the details:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the chevron. The details are the Popover primitive, their fields Field (`ui/`).
 
 ### Notices and status
-- **Status strip:** salmon with its ring, 14px corners, 12px text: an 18px glyph for its kind, `aria-hidden` (the `current` Dot picking, the covered windows for a dialog under the panel, the struck eye for the marks hidden), its line, an aside at the line's right, and for the marks a second line. Keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
+- **Status strip:** a card (`card`, `2xl` corners, the card's lift), 12px in from its top and foot and 14px from its sides: a glyph for its kind, `aria-hidden`, 10px before its line (the covered windows for a dialog under the panel, the struck eye for the marks hidden, each 18px in `icon`; picking, the 8px `current` Dot in `select`, 12px before the line), an aside at the line's right, and for the marks a second line 2px under the first, the glyph centred on the two. The line is Title in `ink`; picking, a hint, Body in `ink-soft`. The aside and the second line are Small in `faint`. Keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
 - **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners: a flag write the dev server refused.
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
@@ -882,7 +869,7 @@ Reset all, Reset this Instance, Reset this scope and Discard act immediately; th
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the header, footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the meter and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Forced colours:** cards, the header's capsules, the status strip, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the meter and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
 - **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 
