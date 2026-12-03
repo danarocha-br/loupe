@@ -53,14 +53,14 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 | `data-select-tool` with `data-checked` | The mode: a `tile` box, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
 | `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
-| `data-strip-region`, `data-strip` | The strip 8px under the header: a card (`card`, `--radius-2xl`, `--lift-card`), 12px by 14px in; `data-strip` is its kind. Glyph, line and aside on one row, 10px apart. |
+| `data-strip-region`, `data-strip` | The strip 8px under the header: a Card (`@loupe/ui`'s, `plain`), padded 12px by 14px; `data-strip` is its kind. Glyph, line and aside on one row, 10px apart. |
 | `data-strip-glyph` | The kind's glyph: `WindowsIcon` for `covered` and `EyeOffIcon` for `marks-hidden`, in an 18px box, in `icon`; Dot `current` for `pick`, in `select`, in a column its own 8px wide, 12px before the line. |
 | `data-strip-text`, `data-strip-aside` | The line, which wraps: Title in `ink`, and picking, a hint, Body in `ink-soft`. The aside at its right, Small in `faint`, never wrapping, its keys in `kbd`. |
 | `data-strip-detail` | The second line, 2px under the line, Small in `faint`; the glyph centres on the two lines. |
 
 The tiles (the capsules, Back and the mark) and the tool boxes are minimum heights that follow the reader's text size, never under their token; the tool boxes keep their 28px width.
 
-Under forced colours the capsules and the strip keep a transparent border, which they draw; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
+Under forced colours the capsules keep a transparent border, which they draw, and the strip keeps Card's outline; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
 
 ## ARIA and keys
 
@@ -75,4 +75,4 @@ Under forced colours the capsules and the strip keep a transparent border, which
 
 ## Tests
 
-`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe. In the CSS: the tools as `md` boxes that touch, a focused one lifted over its neighbours, the tiles' and boxes' heights following the text size, the capsule's words cut short from their end, the strip's card, and what forced colours keep.
+`header.test.tsx`: the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe. In the CSS: the tools as `md` boxes that touch, a focused one lifted over its neighbours, the tiles' and boxes' heights following the text size, the capsule's words cut short from their end, the strip on Card, each scaled height held to its `HEIGHT` step, and what forced colours keep.

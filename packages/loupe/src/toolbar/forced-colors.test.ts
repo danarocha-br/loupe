@@ -174,10 +174,13 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ),
   },
   surfaces: {
-    what: "the sheet, the header's capsules, the status strip, footer, popover and the page's tags: a transparent border forced colours draw",
-    draws: ["[data-sheet]", "[data-header-capsule]", "[data-strip]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
-      (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
-    ),
+    what: "the sheet, the header's capsules, footer, popover and the page's tags: a transparent border forced colours draw; a card, the status strip among them, a transparent outline",
+    draws: [
+      ...["[data-sheet]", "[data-header-capsule]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
+        (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
+      ),
+      { selector: "[data-card]", body: /outline: 1px solid transparent/, in: "always" },
+    ],
   },
   "start tiles": {
     what: "a start tile's edge, a transparent border forced colours draw; the mode's twice as thick in ButtonText, the armed one's in Highlight",

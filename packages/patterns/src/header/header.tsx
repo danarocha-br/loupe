@@ -14,6 +14,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { HeaderView, HeaderWords, Scope, SelectMode, StripView } from "../view.js";
 import {
   Button,
+  Card,
   ChevronIcon,
   Chip,
   ChipGroup,
@@ -177,7 +178,7 @@ export function StatusStrip({ view }: StatusStripProps) {
   return (
     <div data-strip-region="">
       {view && (
-        <div data-strip={view.kind}>
+        <Card data-strip={view.kind}>
           <span data-strip-glyph="" aria-hidden="true">
             {STRIP_GLYPHS[view.kind]}
           </span>
@@ -190,7 +191,7 @@ export function StatusStrip({ view }: StatusStripProps) {
             </>
           )}
           {view.detail !== null && <span data-strip-detail="">{view.detail}</span>}
-        </div>
+        </Card>
       )}
     </div>
   );

@@ -4,10 +4,10 @@
 // (docked or floating, peeking, closing) as attributes; inert while it closes; and its height
 // moving when Float panel switches its mode, and only then.
 
-import { SHADOW, SPACE } from "@loupe/ui/tokens";
+import { HEIGHT as STEPS, SHADOW, SPACE } from "@loupe/ui/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
 import { Sheet, type SheetProps } from "./sheet.js";
 import CSS from "./sheet.css?inline";
@@ -234,6 +234,13 @@ describe("Sheet's CSS", () => {
     // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does.
     const drawing = [...CSS.matchAll(/\[data-sheet\](?:\[[^\]]+\])*\s*\{([^}]*)\}/g)].filter(([, declared = ""]) => /border-radius|box-shadow/.test(declared));
     expect(drawing).toHaveLength(1);
+  });
+
+  it("never squeezes its middle away: it keeps a least height, and in a window too low for it the sheet scrolls rather than clip", () => {
+    const declared = (selector: string) =>
+      Object.assign({}, ...styleRules(CSS).filter((rule) => !rule.forced && rule.selector === selector).map((rule) => rule.declares)) as Record<string, string>;
+    expect(declared("[data-sheet]")["overflow-y"] ?? declared("[data-sheet]").overflow).toMatch(/auto$/);
+    expect(declared("[data-sheet-middle]")["min-height"]).toBe(`max(var(--height-lg), calc(var(--loupe-px) * ${STEPS.lg}))`);
   });
 
   it("slides far enough out of the window that none of its lift shows at the edge", () => {

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { EyeOffIcon, WindowsIcon } from "@loupe/ui";
+import { HEIGHT } from "@loupe/ui/tokens";
 import { HEADER_INSTANCE, HEADER_PAGE, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, WORDS } from "../samples.js";
 import type { StripView } from "../view.js";
 import { PanelHeader, type PanelHeaderProps, StatusStrip } from "./header.js";
@@ -253,12 +254,19 @@ describe("PanelHeader's CSS", () => {
   });
 
   it("grows the tiles and the tool boxes with the reader's text size, never under their token", () => {
-    const least = (token: string, px: number) => `max(var(--height-${token}), calc(var(--loupe-px) * ${px}))`;
-    expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg", 36));
+    const least = (step: keyof typeof HEIGHT) => `max(var(--height-${step}), calc(var(--loupe-px) * ${HEIGHT[step]}))`;
+    expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg"));
     expect(declared("[data-header-capsule]").height).toBeUndefined();
-    expect(declared("[data-header-mark]").width).toBe(least("sm", 20));
-    expect([declared("[data-header-back]").width, declared("[data-header-back]").height]).toEqual([least("lg", 36), least("lg", 36)]);
-    expect(declared("[data-header-tools] [data-button]").height).toBe(least("md", 28));
+    expect(declared("[data-header-mark]").width).toBe(least("sm"));
+    expect([declared("[data-header-back]").width, declared("[data-header-back]").height]).toEqual([least("lg"), least("lg")]);
+    expect(declared("[data-header-tools] [data-button]").height).toBe(least("md"));
+    // Every scaled height in the file, these and any added: its number is its token's, so a step revalued can't leave
+    // the larger text sizes on the old one.
+    const scaled = [...CSS.matchAll(/max\(var\(--height-(\w+)\), calc\(var\(--loupe-px\) \* (\d+)\)\)/g)];
+    expect(scaled.length).toBeGreaterThanOrEqual(6);
+    expect(scaled.map(([, step, px]) => [step, Number(px)])).toEqual(scaled.map(([, step]) => [step, HEIGHT[step as keyof typeof HEIGHT]]));
+    // And no height is scaled any other way than from a token's floor.
+    expect(CSS.match(/calc\(var\(--loupe-px\) \* (20|28|36|48)\)/g)).toHaveLength(scaled.length);
     // A box keeps its width, so the tools never take more of the row.
     expect(declared("[data-header-tools] [data-button]").width).toBeUndefined();
   });
@@ -270,15 +278,17 @@ describe("PanelHeader's CSS", () => {
     expect(declared("[data-header-tools]").flex).toMatch(/^(none|0 0 auto)$/);
   });
 
-  it("draws the strip as a card, the picking dot in the colour of what is in hand", () => {
+  it("draws the strip on Card, drawing no surface of its own, the picking dot in the colour of what is in hand", () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_PICK_ONE} />);
+    expect(screen.shadow.querySelector("[data-strip]")?.getAttribute("data-card")).toBe("plain");
     const strip = declared("[data-strip]");
-    expect([strip.background, strip["border-radius"], strip["box-shadow"]]).toEqual(["var(--card)", "var(--radius-2xl)", "var(--lift-card)"]);
+    expect([strip.background, strip["border-radius"], strip["box-shadow"]]).toEqual([undefined, undefined, undefined]);
     expect(declared('[data-strip="pick"] [data-strip-glyph]').color).toBe("var(--select)");
   });
 
-  it("keeps a border forced colours draw on the capsules and the strip, and the mode's and armed rings", () => {
+  it("keeps a border forced colours draw on the capsules, and the mode's and armed rings", () => {
     const forced = forcedColorRules(CSS);
-    const border = forced.find((rule) => rule.selector === "[data-header-capsule], [data-strip]");
+    const border = forced.find((rule) => rule.selector === "[data-header-capsule]");
     expect(border?.declares.border).toContain("solid transparent");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");

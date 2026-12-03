@@ -1,6 +1,6 @@
 # Card
 
-The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+The surface the sheet's content stands on: the status strip under the header, the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
 
 ```tsx
 <Card look="list">

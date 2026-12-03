@@ -77,7 +77,7 @@
 [data-select-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
 
 /*
- * The strip: a card 8px under the header. Its kind's glyph, its line and its aside at the
+ * The strip: a Card (ui/card/) 8px under the header, its surface, lift and forced-colours edge the primitive's. Its kind's glyph, its line and its aside at the
  * right on one row; the second line under the line, from the line's column on, the glyph then
  * centred on the two. The aside and the second line are Small and `faint`.
  */
@@ -85,7 +85,6 @@
 [data-strip] {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-lg); row-gap: var(--space-2xs);
   margin-top: var(--space-md); padding: var(--space-xl) var(--space-2xl);
-  border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card);
   font: var(--font-small); color: var(--faint);
 }
 [data-strip-glyph] { display: grid; place-items: center; width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon); }
@@ -100,11 +99,11 @@
 [data-strip-detail] { grid-column: 2 / -1; }
 
 /*
- * Forced colours drop the shadows that edge the capsules and the strip: each keeps a border they
- * draw. The mode's ring is ButtonText and twice as thick, the armed one's Highlight.
+ * Forced colours drop the shadow that edges the capsules: each keeps a border they draw. The
+ * mode's ring is ButtonText and twice as thick, the armed one's Highlight.
  */
 @media (forced-colors: active) {
-  [data-header-capsule], [data-strip] { border: 1px solid transparent; }
+  [data-header-capsule] { border: 1px solid transparent; }
   [data-select-tool][data-checked]::after { forced-color-adjust: none; border-width: 2px; border-color: ButtonText; }
   [data-select-tool][data-armed]::after { forced-color-adjust: none; border-width: 2px; border-color: Highlight; }
 }
