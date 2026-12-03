@@ -14,11 +14,11 @@ describe("Kbd", () => {
   it("is a native kbd, read in its sentence", () => {
     const screen = renderInSurface(
       <p>
-        Click an Instance on the page · <Kbd>Esc</Kbd> cancels
+        Press <Kbd>Esc</Kbd> to close the menu
       </p>,
     );
-    // The sentence reads whole, the key in it: what the status strip draws and the announcer says.
-    expect(screen.getByText(/^Click an Instance/).textContent).toBe("Click an Instance on the page · Esc cancels");
+    // The sentence reads whole, the key in it.
+    expect(screen.getByText(/^Press/).textContent).toBe("Press Esc to close the menu");
     const key = screen.getByText("Esc");
     expect([key.tagName, key.hasAttribute("data-kbd"), key.getAttribute("role")]).toEqual(["KBD", true, null]);
   });
@@ -26,7 +26,7 @@ describe("Kbd", () => {
   it("passes axe", async () => {
     const screen = renderInSurface(
       <p>
-        hold <Kbd>Alt</Kbd>
+        Hold <Kbd>Alt</Kbd> to see under the panel
       </p>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);

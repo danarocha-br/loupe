@@ -1,9 +1,9 @@
 # Kbd
 
-A key named in running text: the status strip's "**Esc** cancels" and "hold **Alt**". It is the native `kbd` element.
+A key named in running text, as the Toolbar's status strip names Esc and Alt. It is the native `kbd` element.
 
 ```tsx
-<>Click an Instance on the page · <Kbd>Esc</Kbd> cancels</>
+<>Press <Kbd>Esc</Kbd> to close the menu</>
 ```
 
 ## Interface
@@ -21,7 +21,7 @@ Under forced colours the ground drops; a 1px outline inside its edge, transparen
 
 ## ARIA and keys
 
-- No role: the key's name is read in the sentence it sits in ("Esc cancels").
+- No role: the key's name is read in the sentence it sits in ("Press Esc to close the menu").
 - No keys of its own. Naming a key binds nothing: the shortcut is the caller's.
 - The Alt+Shift+L shortcut (ADR 0006) is drawn nowhere as text: it is in the collapsed pill's tooltip and its `aria-keyshortcuts`, which a `title` can't hold markup for.
 
