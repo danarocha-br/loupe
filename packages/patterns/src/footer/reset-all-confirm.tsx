@@ -12,6 +12,7 @@
 import type { ReactNode, RefObject } from "react";
 import type { FooterWords, ResetAllView, ResetItem } from "../view.js";
 import { AlertDialog, AlertDialogClose, Dot, LockIcon } from "@loupe/ui";
+import { Breakable } from "../marks/marks.js";
 import { propGlyph } from "../prop-row/prop-row.js";
 
 type SharedProps = {
@@ -56,7 +57,9 @@ function Items({ items }: { items: readonly ResetItem[] }) {
     <ul data-reset-items="">
       {items.map((item, at) => (
         <li key={at} data-reset-item={item.kind}>
-          <span data-reset-component="">{item.component}</span>
+          <span data-reset-component="">
+            <Breakable text={item.component} />
+          </span>
           <span data-reset-mark="" aria-hidden="true">
             {mark(item)}
           </span>
@@ -78,7 +81,9 @@ export function ResetAllConfirm(props: ResetAllConfirmProps) {
     </>
   );
   // `modal` stands on the footer; `static` stands where its frame puts it.
-  const shared = { heading: confirm.heading, sentence: confirm.sentence, actions, "data-reset-confirm": props.static ? "static" : "modal" };
+  // The sentence's counts take tabular figures in a part of its own: AlertDialog's sets its font whole.
+  const sentence = <span data-reset-sentence="">{confirm.sentence}</span>;
+  const shared = { heading: confirm.heading, sentence, actions, "data-reset-confirm": props.static ? "static" : "modal" };
   if (props.static) {
     return (
       <AlertDialog static {...shared}>

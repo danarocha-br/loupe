@@ -88,7 +88,9 @@ describe("ResetAllConfirm", () => {
     const screen = renderInSurface(<Harness />);
     await user.click(screen.getByRole("button", { name: "Reset all" }));
     const dialog = screen.getByRole("alertdialog", { name: "Reset everything on /billing?" });
-    expect(dialog.getAttribute("aria-describedby")).toBe(screen.getByText(RESET_ALL_SHORT.sentence).id);
+    const sentence = screen.getByText(RESET_ALL_SHORT.sentence);
+    expect(dialog.getAttribute("aria-describedby")).toBe(sentence.closest("[id]")?.id);
+    expect(sentence.hasAttribute("data-reset-sentence")).toBe(true);
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     // In the footer, which it stands over.
     expect(dialog.closest("[data-footer]")).not.toBeNull();
@@ -96,6 +98,8 @@ describe("ResetAllConfirm", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "change", "held-open", "review"]);
     expect(rows.map((row) => row.textContent)).toEqual(RESET_ALL_SHORT.items.map((item) => item.component + item.text));
+    // A component's name breaks only where its words meet.
+    expect(rows[2]?.querySelector("[data-reset-component]")?.innerHTML).toBe("Dropdown<wbr>Menu");
     // The marks repeat in a picture what the words say: a change's prop glyph, the lock, review's idle ring.
     const marks = rows.map((row) => row.querySelector("[data-reset-mark]"));
     expect(marks.every((mark) => mark?.getAttribute("aria-hidden") === "true")).toBe(true);

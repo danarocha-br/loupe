@@ -4,7 +4,7 @@
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
- * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-items]`, a
+ * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-sentence]` and `[data-reset-items]`, a
  *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-mark]` and
  *   `[data-reset-text]`; and its answer that acts, `[data-reset-confirm-reset]`, which draws as AlertDialog's.
  * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
@@ -39,9 +39,14 @@
  * The Reset all confirm stands on the footer, as Copy's details do: 8px in from each side, 10px
  * over it, as tall as what it lists up to the window's top less 8px, past which its list
  * scrolls and its answers stay pinned. The footer is its anchor. Where anchor positioning is
- * missing, the browser centres it in the window.
+ * missing, the browser centres it in the window, 8px clear of its edges, its list scrolling past
+ * that. Either way a route too long for a line breaks rather than run out of the box.
  */
 [data-footer] { anchor-name: --footer; anchor-scope: --footer; }
+[data-reset-confirm] { overflow-wrap: anywhere; }
+@supports not (position-area: top) {
+  [data-reset-confirm="modal"] { max-width: calc(100% - 2 * var(--space-md)); max-height: calc(100% - 2 * var(--space-md)); }
+}
 @supports (position-area: top) {
   [data-reset-confirm="modal"] {
     position-anchor: --footer; position-area: top center; justify-self: stretch;
@@ -50,13 +55,17 @@
   }
 }
 
+/* The sentence's counts. */
+[data-reset-sentence] { font-variant-numeric: tabular-nums; }
+
 /* What it drops: a row each, led by the component's name in Code Name, then its mark, then what it is. */
 [data-reset-items] { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
 [data-reset-item] {
   display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-sm); row-gap: var(--space-2xs);
   min-height: 24px; font: var(--font-small); color: var(--ink);
 }
-[data-reset-component] { font: var(--font-code-name); color: var(--ink); overflow-wrap: anywhere; }
+/* The name breaks where its words meet (`Breakable`), and mid-word only when one word is wider than the box. */
+[data-reset-component] { font: var(--font-code-name); color: var(--ink); }
 [data-reset-mark] { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; color: var(--icon); }
 [data-reset-text] { min-width: 0; font: var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
 /* Why a record is held is words, not code: the Small type. */
