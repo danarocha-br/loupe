@@ -169,6 +169,21 @@ describe("the page signal, awake", () => {
     sleep();
   });
 
+  it("reads boxes again when the root's own attributes change: the column it gives the panel moves a centred page", async () => {
+    const sleep = wake();
+    readAll();
+    const measure = vi.fn();
+    signal.onLayout(measure);
+    document.documentElement.style.setProperty("margin-right", "376px");
+    await nextFrame();
+    expect(measure).toHaveBeenCalledTimes(1);
+    document.documentElement.style.removeProperty("margin-right");
+    await nextFrame();
+    expect(measure).toHaveBeenCalledTimes(2);
+    expect(walks.count).toBe(1);
+    sleep();
+  });
+
   it("reads boxes once a scroll settles, not on a still page", async () => {
     const sleep = wake();
     const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");

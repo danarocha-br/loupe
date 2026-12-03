@@ -1,6 +1,6 @@
 /*
  * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-mode]`,
- * `[data-peek]`, `[data-closing]`), and its part, `[data-sheet-middle]`. Values from the
+ * `[data-switching]`, `[data-peek]`, `[data-closing]`), and its part, `[data-sheet-middle]`. Values from the
  * tokens. In the stylesheet's `patterns` layer. The drawer's curves are the ones it was
  * tuned with (2026-11-22).
  */
@@ -32,6 +32,20 @@
   border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
 }
 [data-sheet][data-mode="floating"] > [data-sheet-middle] { flex: 0 1 auto; }
+
+/* Float panel pressed while open: only the bottom edge moves, from the height it stood at to the new mode's, on the
+   drawer's curve and time, the same both ways (sheet.tsx sets the two and lets go to auto at the end). The slide and the
+   fade go on beside it. The middle fills the height meanwhile, so the footer rides the bottom edge. Hide mid-move keeps
+   the height transitionable for the pattern to stop it where it is, and the sheet slides out at that height, the
+   footer still on its edge. Reduced motion never sets `data-switching`; turned on mid-move, it stops the height
+   at the new mode's at once, as the rules below no longer apply. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-sheet][data-switching] {
+    transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), height var(--duration-open) var(--ease-drawer);
+  }
+  [data-sheet][data-switching][data-closing] { transition: translate var(--duration-close) var(--ease-land), height var(--duration-open) var(--ease-drawer); }
+}
+[data-sheet][data-switching] > [data-sheet-middle] { flex: 1; }
 /* Alt held: see through to what runs under the column, such as an app's own dialog. */
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
 

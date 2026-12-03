@@ -44,11 +44,27 @@ export function pageWidth(): number {
   return typeof window === "undefined" ? 0 : Math.max(0, window.innerWidth - reserved);
 }
 
+/** Keeps the mode left, from a press of Float panel. Not kept where storage can't be written: the next load docks. */
+export function keepDock(mode: SheetMode): void {
+  try {
+    localStorage.setItem(DOCK_KEY, mode);
+  } catch {
+    // Not remembered.
+  }
+}
+
 /**
- * The sheet's place in a viewport: its mode, its width, and the width of the column the
- * page gives it (0 while it floats).
+ * The sheet's place in a viewport: its mode, its width, the width of the column the page
+ * gives it (0 while it floats), and whether the viewport is wide enough to dock, so Float
+ * panel is offered.
  */
-export type Column = { mode: SheetMode; width: number; columnWidth: number };
+export type Column = { mode: SheetMode; width: number; columnWidth: number; dockable: boolean };
+
+/**
+ * The sheet's place while the panel is open, and whether its mode last changed at a press of
+ * Float panel (`switching`), when its height moves, rather than with the viewport, when it doesn't.
+ */
+export type Place = Column & { switching: boolean };
 
 /**
  * The sheet's place for a viewport and the mode it was left in. Under `NARROW` it floats
@@ -57,8 +73,9 @@ export type Column = { mode: SheetMode; width: number; columnWidth: number };
  */
 export function columnFor(viewport: number, preference: SheetMode): Column {
   const width = Math.max(0, Math.min(viewport >= WIDE ? WIDE_WIDTH : WIDTH, viewport - SHEET_INSET * 2));
-  const mode = viewport >= NARROW ? preference : "floating";
-  return { mode, width, columnWidth: mode === "docked" ? width + SHEET_INSET * 2 : 0 };
+  const dockable = viewport >= NARROW;
+  const mode = dockable ? preference : "floating";
+  return { mode, width, columnWidth: mode === "docked" ? width + SHEET_INSET * 2 : 0, dockable };
 }
 
 /** Puts the root's right margin back as it was; null while nothing is reserved. */
@@ -92,16 +109,35 @@ export function releaseColumn(): void {
 }
 
 /**
+ * Takes the column, or gives it back, for the mode Float panel was just pressed to: in the
+ * press itself, so the page jumps in the click and the sheet's height is what moves, and the
+ * page map never measures the page at the width it is leaving.
+ */
+export function placeColumn(mode: SheetMode): void {
+  const width = columnFor(window.innerWidth, mode).columnWidth;
+  if (width === 0) releaseColumn();
+  else reserveColumn(width);
+}
+
+/**
  * Reserves the column while `open` and docked; returns the sheet's place. In a layout
  * effect, so the page has its new width before the frame is painted.
  */
-export function useColumn(open: boolean, preference: SheetMode): Column {
+export function useColumn(open: boolean, preference: SheetMode): Place {
   const [viewport, setViewport] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
   useEffect(() => {
     const resize = () => setViewport(window.innerWidth);
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
+  // What the place was last drawn from: the preference moving alone is a press of Float panel;
+  // anything that comes with the viewport is the window's. Kept in state, updated as it renders.
+  const [drawn, setDrawn] = useState({ viewport, preference, switching: false });
+  let switching = drawn.switching;
+  if (drawn.viewport !== viewport || drawn.preference !== preference) {
+    switching = drawn.viewport === viewport;
+    setDrawn({ viewport, preference, switching });
+  }
   const column = columnFor(viewport, preference);
   const margin = open ? column.columnWidth : 0;
   useLayoutEffect(() => {
@@ -109,5 +145,5 @@ export function useColumn(open: boolean, preference: SheetMode): Column {
     reserveColumn(margin);
     return releaseColumn;
   }, [margin]);
-  return column;
+  return { ...column, switching };
 }

@@ -435,6 +435,58 @@ describe("docked or floating, kept in this browser", () => {
     expect(localStorage.getItem(DOCK_KEY)).toBe("docked");
   });
 
+  const floatPanel = () => shadow().querySelector<HTMLButtonElement>("[data-dock]");
+
+  it("floats and docks again at Float panel, the page taking or giving back its column in the press, and keeps the choice", async () => {
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(floatPanel()?.getAttribute("aria-pressed")).toBe("false");
+    // The page's width as the sheet takes each mode: already the new mode's, before anything renders in it.
+    const atMode: [string | null, string][] = [];
+    const setAttribute = Element.prototype.setAttribute;
+    const set = vi.spyOn(Element.prototype, "setAttribute").mockImplementation(function (this: Element, name: string, value: string) {
+      if (name === "data-mode" && this.hasAttribute("data-sheet")) atMode.push([value, margin()]);
+      setAttribute.call(this, name, value);
+    });
+    try {
+      await click(floatPanel() as HTMLButtonElement);
+      expect(panel()?.getAttribute("data-mode")).toBe("floating");
+      expect(margin()).toBe("");
+      expect(localStorage.getItem(DOCK_KEY)).toBe("floating");
+      expect(floatPanel()?.getAttribute("aria-pressed")).toBe("true");
+      await click(floatPanel() as HTMLButtonElement);
+      expect(panel()?.getAttribute("data-mode")).toBe("docked");
+      expect(margin()).toBe("376px");
+      expect(localStorage.getItem(DOCK_KEY)).toBe("docked");
+    } finally {
+      set.mockRestore();
+    }
+    expect(atMode).toEqual([
+      ["floating", ""],
+      ["docked", "376px"],
+    ]);
+    // Focus stays on Float panel, in the same spot in both modes.
+    act(() => floatPanel()?.focus());
+    await click(floatPanel() as HTMLButtonElement);
+    expect(shadow().activeElement).toBe(floatPanel());
+  });
+
+  it("offers no Float panel under 720px, and moves focus on it to Hide marks as the window narrows", async () => {
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    act(() => floatPanel()?.focus());
+    resizeTo(700);
+    await settle();
+    expect(floatPanel()).toBeNull();
+    expect(shadow().activeElement?.textContent).toBe("Hide marks");
+    resizeTo(1024);
+    await settle();
+    expect(floatPanel()?.getAttribute("aria-pressed")).toBe("false");
+    expect(shadow().activeElement?.textContent).toBe("Hide marks");
+  });
+
   it("narrows under 360px to the window less its margins", async () => {
     resizeTo(320);
     await mount();

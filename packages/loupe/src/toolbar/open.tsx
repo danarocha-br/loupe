@@ -16,7 +16,7 @@ import type { LayerStatus } from "../layer-status.js";
 import { debugOf, type LoupeDebug } from "../runtime/debug.js";
 import type { Scope } from "../runtime/store.js";
 import { useDeselect } from "./deselect.js";
-import type { Column } from "./dock.js";
+import type { Place } from "./dock.js";
 import { Highlight } from "./highlight.js";
 import type { Theme } from "./surface/index.js";
 import { useInstanceMeta } from "./instance-meta.js";
@@ -33,7 +33,9 @@ export { registerFonts } from "@loupe/ui/fonts";
 
 export type ToolbarOpenProps = {
   host: Element;
-  column: Column;
+  column: Place;
+  /** Float panel pressed: docks the sheet or floats it. */
+  onDock(): void;
   onHide(): void;
   closing: boolean;
   theme: Theme;
@@ -67,7 +69,7 @@ function usePanelView(debug: LoupeDebug, layer: LayerStatus | null, selected: st
  * and its tool are the Toolbar's store's (toolbar-store.ts); what a row points at goes
  * from the panel's rows to the outlines through it, not through here.
  */
-export function ToolbarOpen({ host, column, onHide, closing, theme, onTheme, onShown }: ToolbarOpenProps) {
+export function ToolbarOpen({ host, column, onDock, onHide, closing, theme, onTheme, onShown }: ToolbarOpenProps) {
   const store = useToolbarStore();
   const selected = useToolbar((state) => state.selected);
   const mode = useToolbar((state) => state.mode);
@@ -126,6 +128,7 @@ export function ToolbarOpen({ host, column, onHide, closing, theme, onTheme, onS
         column={column}
         picking={picker.picking}
         onTool={tool}
+        onDock={onDock}
         onHide={onHide}
         closing={closing}
         theme={theme}

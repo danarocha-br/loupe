@@ -352,6 +352,38 @@ async function overlay(r: Recorder, url: string, theme: "light" | "dark"): Promi
   await context.close();
 }
 
+/**
+ * The sheet floating over the page in a window wide enough to dock: left floating in this
+ * browser (`loupe:dock`), so Float panel is drawn pressed. A base that reads `loupe:dock` but
+ * has no Float panel floats the sheet all the same, so it records these scenes too, and what
+ * the two share, an axe violation included, isn't new.
+ */
+async function floating(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
+  const prefix = `float/${theme}`;
+  if (!r.wants(prefix)) return;
+  const context = await r.context({ colorScheme: theme }, { "loupe:dock": "floating" });
+  const page = await context.newPage();
+  await r.flow(page, prefix, [
+    [
+      "list",
+      async () => {
+        await load(page, url);
+        await openSheet(page);
+        const drawn = await page.evaluate(() => {
+          const sheet = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-sheet][data-mode="floating"]');
+          const tool = sheet?.querySelector("[data-dock]");
+          return { floating: sheet != null, tool: tool != null, pressed: tool?.getAttribute("aria-pressed") === "true" };
+        });
+        if (!drawn.floating) throw new Error("the sheet isn't floating");
+        // Where there is a Float panel, it says the sheet floats.
+        if (drawn.tool && !drawn.pressed) throw new Error("Float panel isn't pressed while the sheet floats");
+      },
+    ],
+    ["inspector", () => inspectFirst(page)],
+  ]);
+  await context.close();
+}
+
 /** The Toolbar's shadow root's focused element matches `selector`, and `:focus-visible`: a keyboard put it there. */
 async function focused(page: Page, selector: string): Promise<void> {
   await page.waitForFunction(
@@ -692,7 +724,7 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
 }
 
 /** The prefixes of the scenes recorded on the fixture: the Toolbar's. */
-const FIXTURE_SCENES = ["toolbar/", "overlay/", "states/", "settings/", "pill/", "focus/"];
+const FIXTURE_SCENES = ["toolbar/", "overlay/", "float/", "states/", "settings/", "pill/", "focus/"];
 
 /**
  * Records the tree at `root` into `out`; `only` keeps the scenes whose name starts with one of
@@ -716,7 +748,7 @@ export async function record(root: string, out: string, only?: string, lenient =
     if (FIXTURE_SCENES.some((prefix) => recorder.wants(prefix))) {
       const fixture = await startFixture(root);
       servers.push(fixture);
-      for (const scenes of [toolbarStates, overlay, moreStates, settings, pillEdges, keyboardFocus]) {
+      for (const scenes of [toolbarStates, overlay, floating, moreStates, settings, pillEdges, keyboardFocus]) {
         for (const theme of ["light", "dark"] as const) await scenes(recorder, fixture.url, theme);
       }
       fixture.assertOwn();

@@ -300,6 +300,11 @@ export type HeaderWords = {
   select: string;
   /** Hide marks: its name, and its tooltip while the marks show and while they are hidden. */
   marks: { label: string; hide: string; show: string };
+  /**
+   * Float panel: its name, the same pressed or not, and its tooltip, what a press does: while docked, float the panel
+   * over the page; while floating, dock it beside the page.
+   */
+  dock: { label: string; float: string; dock: string };
   /** The button that hides the panel: its name and tooltip. */
   hide: { label: string; title: string };
   /** The strip under the header: picking with each tool, an app's dialog under the panel, and the marks hidden. */
