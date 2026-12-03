@@ -1,25 +1,39 @@
-// Tag: a few words that qualify what they sit beside, as a pill (ADR 0003). Presentational:
-// a `span` with its words, which a screen reader reads where they stand. No UI SDK part
-// fits, and none is needed. See tag.md.
+// Tag: a few words that qualify what they sit beside, on a 20px slab (ADR 0003).
+// Presentational: a `span` with its words, which a screen reader reads where they stand,
+// and an optional mark before them that it never reads. No UI SDK part fits, and none is
+// needed. See tag.md.
 
 import type { ReactNode } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
- * `plain`: a `sunk` pill, 11px muted. `amber`: out of date. `ring`: held aside, a pencil
+ * `plain`: `sunk`, muted. `ok`: it went right, on `ok-wash`. `idle`: set aside, an `idle`
  * ring. `dashed`: not there now. `empty`: nothing written, dashed in ink.
  */
-export type TagLook = "plain" | "amber" | "ring" | "dashed" | "empty";
+export type TagLook = "plain" | "ok" | "idle" | "dashed" | "empty";
 
 export type TagProps = {
   look?: TagLook;
+  /**
+   * A mark before the words (a glyph, a dot), which Tag hides from assistive technology
+   * whatever it is given: the words say what it means. With one, the tag is a status chip,
+   * its words in `label`; without, `meta`.
+   */
+  icon?: ReactNode;
   className?: string;
   children: ReactNode;
 } & DataAttributes;
 
-export function Tag({ look = "plain", className, children, ...rest }: TagProps) {
+export function Tag({ look = "plain", icon, className, children, ...rest }: TagProps) {
+  // One test for both, so the attribute and the mark never disagree (a `0` draws neither).
+  const marked = icon != null && icon !== false && icon !== "" && icon !== 0;
   return (
-    <span {...rest} data-tag-look={look} className={className}>
+    <span {...rest} data-tag-look={look} data-tag-icon={marked ? "" : undefined} className={className}>
+      {marked && (
+        <span data-tag-mark="" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {children}
     </span>
   );

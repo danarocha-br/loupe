@@ -1,27 +1,41 @@
 /*
- * Tag (ADR 0003): a pill of words, written against `[data-tag-look]`. (`data-tag` is the
- * page's pick tag's.) Values from the tokens. In the stylesheet's `primitives` layer.
+ * Tag (ADR 0003): a few words on a 20px slab, written against `[data-tag-look]` and
+ * `[data-tag-icon]`, with its mark in `[data-tag-mark]`. (`data-tag` is the page's pick
+ * tag's.) Values from the tokens. In the stylesheet's `primitives` layer.
  */
 
 /*
- * Every tag is a pill with a 1px transparent outline inside its edge: invisible here,
- * drawn by forced colours, which drop the fill, so the pill keeps its shape. The looks
- * that draw an edge colour or dash that same outline.
+ * Every tag is at least 20px high, with `sm` corners, 8px either side of its words: a min,
+ * not a height, so at a larger default text size its line grows and the slab with it. A 1px
+ * transparent outline sits inside its edge: invisible here, drawn by forced colours, which
+ * drop the fill, so the slab keeps its shape. The looks that draw an edge colour or dash that
+ * same outline. Without a mark it is a tag, its words in `meta`.
  */
 [data-tag-look] {
-  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; padding: var(--space-3xs) var(--space-md);
-  border-radius: var(--radius-pill); outline: 1px solid transparent; outline-offset: -1px;
+  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; box-sizing: border-box;
+  min-height: var(--height-sm); padding: 0 var(--space-md);
+  border-radius: var(--radius-sm); outline: 1px solid transparent; outline-offset: -1px;
   background: var(--sunk); color: var(--muted); font: var(--font-meta); white-space: nowrap;
 }
 
-/* Out of date: amber. */
-[data-tag-look="amber"] { background: var(--warn-bg); color: var(--warn-fg); }
+/* A plain tag: `sunk` in a `hairline` ring. */
+[data-tag-look="plain"]:not([data-tag-icon]) { outline-color: var(--hairline); }
 
-/* Held aside: no fill, a pencil ring. */
-[data-tag-look="ring"] { background: none; outline-color: var(--held); }
+/* With a mark it is a status chip: its words in `label`, `ink-soft`, its glyph in `icon`. */
+[data-tag-icon] { font: var(--font-label); color: var(--ink-soft); }
+[data-tag-icon] [data-icon] { color: var(--icon); }
+/* The mark's hidden wrapper takes no room of its own: the mark is the flex item's whole box. */
+[data-tag-mark] { display: inline-flex; flex: none; }
 
-/* Not there now: no fill, dashed. */
-[data-tag-look="dashed"] { background: none; outline-style: dashed; outline-color: var(--rule-strong); }
+/* It went right: `ok-text` on `ok-wash`, its glyph with it. */
+[data-tag-look="ok"] { background: var(--ok-wash); color: var(--ok-text); }
+[data-tag-look="ok"] [data-icon] { color: inherit; }
+
+/* Set aside: no fill, an `idle` ring. */
+[data-tag-look="idle"] { background: none; outline-color: var(--idle); }
+
+/* Not there now: no fill, dashed in `stroke`. */
+[data-tag-look="dashed"] { background: none; outline-style: dashed; outline-color: var(--stroke); }
 
 /* Nothing written: dashed in ink, its word in ink. */
 [data-tag-look="empty"] { background: none; outline-style: dashed; outline-color: var(--ink); color: var(--ink); }

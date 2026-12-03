@@ -17,7 +17,7 @@ export function MarksStates() {
       <Frame title="StatusChip: Supported with its tick, Inspect only, Not generated yet, a plain status">
         <div className="wb-marks">
           {STATUSES.map((status) => (
-            <StatusChip key={status.text} status={status} check={status.kind === "supported"} />
+            <StatusChip key={status.text} status={status} />
           ))}
         </div>
       </Frame>

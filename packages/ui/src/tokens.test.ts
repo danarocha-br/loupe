@@ -51,7 +51,7 @@ const PAIRS: readonly Pair[] = [
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
   // What a part is found by: a field's ring, an unticked box, a switch's off track, an unlit block's ring on the card.
-  { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field"], floor: 3 },
+  { role: "stroke", on: ["card", "tile", "sunk", "raised", "hover", "field", "nest"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },
   // What is in hand: an armed tile's outline, the preview outlines.
   { role: "select", on: ["ground", "card", "tile", "sunk", "select-wash"], floor: 3 },

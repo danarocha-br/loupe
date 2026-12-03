@@ -1,6 +1,6 @@
 // HeldForReview (ADR 0003, DESIGN.md "On this page"): the records Suspended for review:
 // a call site's total changed, or an id names more than one Instance. They apply
-// to nothing until discarded, which the idle ring says, in pencil. A row each:
+// to nothing until discarded, which the idle ring says. A row each:
 // what it names and Discard, why it is held, and what it would set. Nothing here opens a
 // menu or a dialog to reach one.
 //

@@ -25,7 +25,7 @@ describe("Identity", () => {
     const title = screen.shadow.querySelector("[data-identity-title]")!;
     expect(title.firstElementChild).toBe(screen.getByTestId("instance-id"));
     expect(title.lastElementChild?.contains(screen.getByText("Supported"))).toBe(true);
-    expect(screen.getByText("Supported").getAttribute("data-status")).toBe("supported");
+    expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
     const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
     expect([name.getAttribute("lang"), name.tabIndex, name.hasAttribute("data-view-heading")]).toEqual(["pt-BR", -1, true]);
     expect(heading.current).toBe(name);
@@ -96,7 +96,7 @@ describe("Identity", () => {
     );
     // Its component's name, Loupe's word: not read in the app's language.
     expect([screen.getByRole("heading", { level: 2 }).textContent, screen.getByRole("heading", { level: 2 }).getAttribute("lang")]).toEqual(["Button", null]);
-    expect(screen.getByText("Not on the page now").getAttribute("data-status")).toBe("plain");
+    expect(screen.getByText("Not on the page now").querySelector("[data-tag-mark] [data-dot]")?.getAttribute("data-dot")).toBe("off");
     expect(screen.getByTestId("instance-id").querySelector("svg")).toBeNull();
     expect(screen.getByText("It shows here again when it mounts.").tagName).toBe("P");
     expect(screen.getByTestId("held-values").textContent).toBe('variant: "outline"');

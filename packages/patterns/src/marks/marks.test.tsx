@@ -4,6 +4,7 @@
 // between its words, and a word beside a title or a name.
 
 import { afterEach, describe, expect, it } from "vitest";
+import { CheckIcon, EyeIcon, WarningIcon } from "@loupe/ui";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { MAP_HUES } from "../tokens.js";
 import { expectPatternCss } from "../css.fixture.js";
@@ -37,21 +38,38 @@ describe("Marks", () => {
     expect(screen.shadow.querySelectorAll("[data-keys]")).toHaveLength(1);
   });
 
-  it("says a verdict in words, Supported after a hidden tick, and a plain status by itself", async () => {
+  it("says a verdict in words, each after its hidden mark: Supported in ok, the others plain", async () => {
     const screen = renderInSurface(
-      <p>
-        <StatusChip status={{ kind: "supported", text: "Supported" }} check /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} title="Run loupe generate" />{" "}
-        <StatusChip status={{ text: "Not on the page now" }} />
-      </p>,
+      <>
+        <p>
+          <StatusChip status={{ kind: "supported", text: "Supported" }} /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} />{" "}
+          <StatusChip status={{ kind: "inspect-only", text: "Inspect only" }} /> <StatusChip status={{ text: "Not on the page now" }} />
+        </p>
+        {/* Each glyph as drawn alone, to tell the chips' marks apart. */}
+        <div hidden data-testid="glyphs">
+          <CheckIcon size={12} />
+          <WarningIcon size={12} />
+          <EyeIcon size={12} />
+        </div>
+      </>,
     );
-    const supported = screen.getByText("Supported");
-    expect([supported.getAttribute("data-status"), supported.querySelector("svg")?.getAttribute("aria-hidden")]).toEqual(["supported", "true"]);
-    expect(screen.getByTitle("Run loupe generate").getAttribute("data-status")).toBe("not-generated");
-    expect(screen.getByText("Not on the page now").getAttribute("data-status")).toBe("plain");
+    const [check, warning, eye] = [...screen.getByTestId("glyphs").children].map((glyph) => glyph.outerHTML);
+    // Each chip: its look, its mark's wrapper hidden, the mark itself (a glyph, or the off dot), its words.
+    const chip = (text: string) => {
+      const found = screen.getByText(text);
+      const wrapper = found.firstElementChild;
+      const drawn = wrapper?.firstElementChild;
+      return [found.getAttribute("data-tag-look"), wrapper?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.outerHTML, found.textContent];
+    };
+    expect(chip("Supported")).toEqual(["ok", "true", check, "Supported"]);
+    expect(chip("Not generated yet")).toEqual(["plain", "true", warning, "Not generated yet"]);
+    expect(chip("Inspect only")).toEqual(["plain", "true", eye, "Inspect only"]);
+    expect(chip("Not on the page now")).toEqual(["plain", "true", "off", "Not on the page now"]);
+    expect(new Set([check, warning, eye]).size).toBe(3);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("draws a tag in its kind's look: dashed for what isn't there now, amber for out of date", () => {
+  it("draws a tag in its kind's look: dashed for what isn't there now, an idle ring for what is held aside, out of date plain", () => {
     const screen = renderInSurface(
       <p>
         <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} /> <TagChip tag={{ kind: "stale", text: "Source changed" }} />{" "}
@@ -59,7 +77,7 @@ describe("Marks", () => {
       </p>,
     );
     const look = (text: string) => screen.getByText(text).getAttribute("data-tag-look");
-    expect([look("Not visible now"), look("Source changed"), look("Held for review")]).toEqual(["dashed", "amber", "ring"]);
+    expect([look("Not visible now"), look("Source changed"), look("Held for review")]).toEqual(["dashed", "plain", "idle"]);
   });
 
   it("breaks a name only where its words meet", () => {
@@ -89,8 +107,8 @@ describe("Marks", () => {
 describe("Marks' CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("var(--font-label)");
-    expect(CSS).toContain("var(--radius-pill)");
+    // The status chip is Tag's to draw: marks keeps no rule of its own on a Tag.
+    expect(CSS).not.toMatch(/\[data-tag-/);
     expect(CSS).toMatch(/\[data-meta="mono"\] \{[^}]*font: var\(--font-mono-small\)/);
   });
 });

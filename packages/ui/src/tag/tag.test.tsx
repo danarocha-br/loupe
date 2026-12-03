@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-// Tag, by role, inside a real shadow root (ADR 0003): words in a pill, read where they
-// stand, drawn by their look's attribute, keeping their pill under forced colours.
+// Tag, by role, inside a real shadow root (ADR 0003): words on a slab, read where they
+// stand, drawn by their look's attribute, keeping their slab under forced colours; with a
+// mark before them, a status chip whose mark is never read.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
+import { CheckIcon, WarningIcon } from "../icon/icon.js";
 import { Tag, type TagLook } from "./tag.js";
 import CSS from "./tag.css?inline";
 
 afterEach(cleanup);
 
-const LOOKS: TagLook[] = ["plain", "amber", "ring", "dashed", "empty"];
+const LOOKS: TagLook[] = ["plain", "ok", "idle", "dashed", "empty"];
 
 describe("Tag", () => {
   it("is its words, read in place in the row it qualifies", () => {
@@ -25,6 +27,51 @@ describe("Tag", () => {
     const tag = screen.getByText("State prop");
     expect([tag.tagName, tag.getAttribute("role"), tag.getAttribute("data-tag-look")]).toEqual(["SPAN", null, "plain"]);
     expect(tag.tabIndex).toBe(-1);
+    // No mark: a tag, not a status chip.
+    expect(tag.hasAttribute("data-tag-icon")).toBe(false);
+  });
+
+  it("with a mark is a status chip: the mark leads, hidden, and only the words are read", async () => {
+    // Each chip in a heading, whose name is computed from what it holds: what a reader hears.
+    const screen = renderInSurface(
+      <>
+        <h3>
+          <Tag look="ok" icon={<CheckIcon size={12} />}>
+            Supported
+          </Tag>
+        </h3>
+        <h3>
+          <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>
+        </h3>
+        <h3>
+          <Tag
+            icon={
+              <svg role="img" aria-label="Warning" width="12" height="12">
+                <circle cx="6" cy="6" r="5" />
+              </svg>
+            }
+          >
+            Named mark
+          </Tag>
+        </h3>
+      </>,
+    );
+    for (const words of ["Supported", "Not generated yet", "Named mark"]) {
+      const chip = screen.getByText(words);
+      const wrapper = chip.firstElementChild;
+      expect([chip.hasAttribute("data-tag-icon"), wrapper?.hasAttribute("data-tag-mark"), wrapper?.getAttribute("aria-hidden"), wrapper?.firstElementChild?.tagName.toLowerCase()]).toEqual([
+        true,
+        true,
+        "true",
+        "svg",
+      ]);
+      // Read as its words alone: the mark, named or not, adds nothing.
+      expect(screen.getByRole("heading", { level: 3, name: words })).toBeTruthy();
+    }
+    // Tag hides the mark itself: a glyph that names itself is still never read.
+    expect(screen.queryByRole("img", { name: "Warning" })).toBeNull();
+    expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
+    expect(await axeViolations(screen.host)).toEqual([]);
   });
 
   it("draws its look through an attribute, has no tooltip, and passes data-* through", () => {
@@ -46,12 +93,17 @@ describe("Tag", () => {
     expect(screen.shadow.querySelector("[data-tag]")).toBeNull();
   });
 
-  it("passes axe in every look", async () => {
+  it("passes axe in every look, with a mark and without", async () => {
     const screen = renderInSurface(
       <p>
         {LOOKS.map((look) => (
           <Tag key={look} look={look}>
             {look}
+          </Tag>
+        ))}
+        {LOOKS.map((look) => (
+          <Tag key={`${look}-icon`} look={look} icon={<CheckIcon size={12} />}>
+            {look} chip
           </Tag>
         ))}
       </p>,
@@ -72,8 +124,10 @@ describe("Tag's CSS", () => {
   it("names states, not Loupe's classes or ARIA, and takes its type, colours and corners from the tokens", () => {
     expect(body).not.toMatch(/(^|[\s>+~,(])\.[a-z]/im);
     expect(body).not.toMatch(/aria-|\[data-tag\]/);
-    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px/i);
+    expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px|radius-pill|height: *\d/i);
     expect(body).toContain("var(--font-meta)");
+    expect(body).toMatch(/\[data-tag-icon\] \{[^}]*font: var\(--font-label\)/);
+    expect(body).toMatch(/\[data-tag-look\] \{[^}]*min-height: var\(--height-sm\)[^}]*border-radius: var\(--radius-sm\)/);
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-tag-look="${look}"]`);
   });
 

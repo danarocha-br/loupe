@@ -1,24 +1,11 @@
 /*
- * Marks (ADR 0003): written against `[data-keys]`, `[data-status]` (its kind),
+ * Marks (ADR 0003): written against `[data-keys]`,
  * `[data-held-values]`, `[data-dot-title]`, `[data-meta]` and `[data-hue]`. Values from the tokens. In the
  * stylesheet's `patterns` layer.
  */
 
 /* A row of change numbers: side by side, never shrinking in a line. */
 [data-keys] { display: inline-flex; gap: var(--space-2xs); flex: none; }
-
-/*
- * A status chip: a full pill, 11px sans at 500 (Label), at least 16px high, so it grows with its
- * line at a larger default text size rather than spill its words; green for Supported, amber for
- * not generated. Its transparent outline is drawn by forced colours, which drop the fill.
- */
-[data-status] {
-  display: inline-flex; align-items: center; gap: var(--space-xs); flex: none; min-height: 16px; padding: 0 7px 0 6px;
-  border-radius: var(--radius-pill); background: var(--sunk); font: var(--font-label); color: var(--muted); white-space: nowrap;
-  outline: 1px solid transparent; outline-offset: -1px;
-}
-[data-status="supported"] { background: var(--ok-bg); color: var(--ok-fg); }
-[data-status="not-generated"] { background: var(--warn-bg); color: var(--warn-fg); }
 
 /* A held record's values: a line each, 11px mono, muted, 6px over what follows. */
 [data-held-values] { list-style: none; margin: 0; padding: 0 0 var(--space-sm); font: var(--font-mono-small); color: var(--muted); }
