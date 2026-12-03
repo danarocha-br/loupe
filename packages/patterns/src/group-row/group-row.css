@@ -8,7 +8,7 @@
  */
 
 /* The row is what its narrow layout asks the width of, in ems of the panel's body text. */
-[data-group-row] { position: relative; container: group-row / inline-size; font: var(--font-body); }
+[data-group-row] { container: group-row / inline-size; font: var(--font-body); }
 
 /*
  * The trigger: the swatch in an 18px column under the card head's glyph, the name, then the bar
@@ -59,6 +59,7 @@
   [data-group-row] [data-fold-trigger] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr); grid-template-areas: "mark name name name" ". bar n ." ". sub sub sub"; }
   [data-group-row] [data-fold-trigger][data-open] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr) auto; grid-template-areas: "mark name name name go" ". bar n . ." ". sub sub sub sub"; }
   [data-group-bar], [data-group-count] { margin-top: var(--space-2xs); }
+  [data-group-bar] { margin-left: 0; }
   [data-group-count] { min-width: 0; text-align: left; }
 }
 
