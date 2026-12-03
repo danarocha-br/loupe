@@ -78,7 +78,7 @@ describe("Identity", () => {
     expect(crumbs).toEqual(["MembersList", "MemberRow", "MemberRowMenu"]);
     // Each a step further in than the last; the elbows are CSS, so the rows hold their buttons alone.
     const rows = [...inside.querySelectorAll("li")];
-    expect(inside.querySelector("ol")?.style.getPropertyValue("--steps")).toBe("2");
+    expect(inside.querySelector("ol")?.style.getPropertyValue("--step-count")).toBe("2");
     expect(rows.map((row) => row.style.getPropertyValue("--depth"))).toEqual(["0", "1", "2"]);
     expect(rows.every((row) => row.children.length === 1)).toBe(true);
     await user.click(screen.getByRole("button", { name: "MemberRow" }));
@@ -154,7 +154,7 @@ describe("Identity's CSS", () => {
     // Its foot is set from the row's middle, not by a height of its own.
     expect(CSS).toContain("inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);");
     // In a deep tree the steps shrink to half the list between them; the elbow and its length follow the step.
-    expect(CSS).toContain("--step: min(var(--loupe-px) * 13 + var(--space-xs), 50% / var(--steps));");
+    expect(CSS).toContain("--step: min(var(--loupe-px) * 13 + var(--space-xs), 50% / var(--step-count));");
     expect(CSS).toContain("padding-left: calc(var(--depth) * var(--step) + var(--space-xs));");
     expect(CSS).toContain("inset-inline-start: calc((var(--depth) - 1) * var(--step) + var(--space-xs));");
     expect(CSS).toContain("width: calc(var(--step) - var(--space-xs) - var(--loupe-px));");

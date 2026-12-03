@@ -359,11 +359,13 @@ export const IDENTITY: IdentityView = {
   ],
 };
 
+const LONG_ID = "app/billing/workspace-member-row-actions-menu.tsx › WorkspaceMemberRowActionsMenu › Button[1]#caio";
+
 /** That Button inside long names, at a long call site, for a card too narrow for any of them. */
 export const IDENTITY_LONG: IdentityView = {
   ...IDENTITY,
-  whereTitle: "app/billing/workspace-member-row-actions-menu.tsx:137",
-  id: "app/billing/workspace-member-row-actions-menu.tsx › WorkspaceMemberRowActionsMenu › Button[1]#caio",
+  whereTitle: `app/billing/workspace-member-row-actions-menu.tsx:137\n${LONG_ID}`,
+  id: LONG_ID,
   name: "Remove Caio from the workspace and revoke the invitation",
   nameTitle: "Remove Caio from the workspace and revoke the invitation",
   keys: [1, 2, 3, 12],
