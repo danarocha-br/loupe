@@ -100,10 +100,12 @@
 
 /*
  * Forced colours drop the shadow that edges the capsules: each keeps a border they draw. The
- * mode's ring is ButtonText and twice as thick, the armed one's Highlight.
+ * swatch draws in `CanvasText`, as Swatch has it: its hue would sit unchecked on the reader's
+ * own canvas. The mode's ring is ButtonText and twice as thick, the armed one's Highlight.
  */
 @media (forced-colors: active) {
   [data-header-capsule] { border: 1px solid transparent; }
+  [data-header-capsule] [data-swatch] { color: CanvasText; }
   [data-select-tool][data-checked]::after { forced-color-adjust: none; border-width: 2px; border-color: ButtonText; }
   [data-select-tool][data-armed]::after { forced-color-adjust: none; border-width: 2px; border-color: Highlight; }
 }

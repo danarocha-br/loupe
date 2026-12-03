@@ -286,10 +286,12 @@ describe("PanelHeader's CSS", () => {
     expect(declared('[data-strip="pick"] [data-strip-glyph]').color).toBe("var(--select)");
   });
 
-  it("keeps a border forced colours draw on the capsules, and the mode's and armed rings", () => {
+  it("keeps a border forced colours draw on the capsules, the swatch in CanvasText, and the mode's and armed rings", () => {
     const forced = forcedColorRules(CSS);
     const border = forced.find((rule) => rule.selector === "[data-header-capsule]");
     expect(border?.declares.border).toContain("solid transparent");
+    // The hue's rule beats Swatch's own `CanvasText`, being in the patterns layer, so the capsule says it again.
+    expect(forced.find((rule) => rule.selector === "[data-header-capsule] [data-swatch]")?.declares.color?.toLowerCase()).toBe("canvastext");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");
   });

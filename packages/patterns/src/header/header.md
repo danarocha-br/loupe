@@ -60,7 +60,7 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 
 The tiles (the capsules, Back and the mark) and the tool boxes are minimum heights that follow the reader's text size, never under their token; the tool boxes keep their 28px width.
 
-Under forced colours the capsules keep a transparent border, which they draw, and the strip keeps Card's outline; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
+Under forced colours the capsules keep a transparent border, which they draw, the swatch draws in `CanvasText` in place of its hue, and the strip keeps Card's outline; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
 
 ## ARIA and keys
 
