@@ -63,7 +63,7 @@
 
 /*
  * The strip: a salmon well 8px under the header, in Small. Its kind's glyph, its line and its
- * aside at the right on one row; the second line under the line, from the glyph's column on.
+ * aside at the right on one row; the second line under the line, from the line's column on.
  */
 [data-strip-region] { flex: none; }
 [data-strip] {

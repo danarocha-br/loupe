@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { STATUSES, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, TAGS, WORDS } from "@loupe/patterns/testing";
 import { LAUNCHER_WORDS, OUTLINE_WORDS, SHEET_WORDS } from "./chrome.js";
+import type { StripState } from "./types.js";
 import { COMMAND_WORDS, COPY_WORDS, FOOTER_WORDS, HEADER_WORDS, INSPECTOR_WORDS, inspectOnlyTag, LIST_WORDS, NOT_GENERATED, TAGS as PANEL_TAGS, stripView, SUPPORTED } from "./words.js";
 
 const REAL: Record<keyof typeof WORDS, unknown> = {
@@ -78,7 +79,7 @@ describe("the patterns' sample words", () => {
   });
 
   it("spell out each strip as panel-view's `stripView()` builds it: its kind, its line, its aside and its second line", () => {
-    const still = { picking: false, mode: "one" as const, covered: false, marksHidden: false };
+    const still: StripState = { picking: false, mode: "one", covered: false, marksHidden: false };
     expect(stripView({ ...still, picking: true })).toEqual(STRIP_PICK_ONE);
     expect(stripView({ ...still, picking: true, mode: "many" })).toEqual(STRIP_PICK_MANY);
     expect(stripView({ ...still, covered: true })).toEqual(STRIP_COVERED);
