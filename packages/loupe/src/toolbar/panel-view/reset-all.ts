@@ -5,7 +5,7 @@
 import { callSiteLabels } from "../../call-site.js";
 import type { ScopeTarget } from "../../runtime/store.js";
 import type { Keys } from "./keys.js";
-import { changeDetail, reached } from "./list.js";
+import { changeDetail, reachedBy } from "./list.js";
 import type { Page } from "./page.js";
 import type { Reads } from "./reads.js";
 import { glyphOf } from "./rows.js";
@@ -32,7 +32,7 @@ function changeGlyph(props: readonly string[], first: string | null, reads: Read
 /** The confirm for the page as it is now: what Reset all would drop, counted and listed. */
 export function resetAllView(page: Page, reads: Reads, keys: Keys, states: readonly StateItem[]): ResetAllView {
   const changes = keys.changes.map((change): ResetItem => {
-    const first = reached(change, page)[0] ?? null;
+    const first = reachedBy(change.record.target, change.record.excluded, page)[0] ?? null;
     return {
       kind: "change",
       component: componentOf(change.record.target),

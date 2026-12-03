@@ -5,6 +5,7 @@
 // footer and the list inert, and hands focus back to ↺ on Cancel or Escape, and to Undo on
 // Reset all.
 
+import { within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import { act, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -101,7 +102,7 @@ describe("ResetAllConfirm", () => {
     expect(marks[0]?.querySelector("svg[data-icon]")).not.toBeNull();
     expect(marks[3]?.querySelector('[data-dot="idle"]')).not.toBeNull();
     // Its answers, the least destructive first.
-    const answers = [...dialog.querySelectorAll("[data-alert-dialog-actions] button")];
+    const answers = within(dialog).getAllByRole("button");
     expect(answers.map((button) => button.textContent)).toEqual(["Cancel", "Reset all"]);
     expect(answers[1]?.getAttribute("data-look")).toBe("primary");
   });
@@ -167,7 +168,7 @@ describe("ResetAllConfirm", () => {
     const screen = renderInSurface(<Harness onConfirm={onConfirm} />);
     await user.click(screen.getByRole("button", { name: "Reset all" }));
     const dialog = screen.getByRole("alertdialog");
-    await user.click(dialog.querySelector("[data-reset-confirm-reset]") as HTMLElement);
+    await user.click(within(dialog).getByRole("button", { name: "Reset all" }));
     expect(onConfirm).toHaveBeenLastCalledWith(true);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));

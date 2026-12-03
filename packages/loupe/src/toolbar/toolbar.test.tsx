@@ -378,6 +378,8 @@ describe("the Toolbar", () => {
     expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "held-open"]);
     expect(rows[1]?.textContent).toContain("open held at true");
     expect(shadow().activeElement?.textContent).toBe("Cancel");
+    // The sheet's middle behind it is inert, which its CSS dims.
+    expect(shadow().querySelector<HTMLElement>("[data-sheet-middle]")?.inert).toBe(true);
     // Cancel: nothing goes, focus back on ↺.
     await clickInPanel(screen().getByRole("button", { name: "Cancel" }));
     expect(screen().queryByRole("alertdialog")).toBeNull();
@@ -403,10 +405,14 @@ describe("the Toolbar", () => {
     await settle();
     await clickInPanel(panelButton("Reset all"));
     expect(screen().getByRole("alertdialog")).toBeTruthy();
+    expect(shadow().activeElement?.textContent).toBe("Cancel");
     // The app's own `__loupe` drops the record while the confirm stands.
     act(() => loupe.reset(ANA));
     await settle();
     expect(screen().queryByRole("alertdialog")).toBeNull();
+    // ↺ went with it: focus goes to the view's heading, not nowhere.
+    expect(panelButton("Reset all")).toBeUndefined();
+    expect(shadow().activeElement).toBe(viewHeading());
     // The next change brings ↺ back, and no confirm with it.
     act(() => {
       loupe.set(ANA, "variant", "outline");

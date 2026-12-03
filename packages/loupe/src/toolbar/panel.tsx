@@ -230,7 +230,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
           <StatusStrip view={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} />}
+      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
@@ -580,7 +580,13 @@ function Footer({
   theme,
   onTheme,
   copy,
-}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & { footer: PanelView["footer"]; copy: CopyFlowState }) {
+  heading,
+}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & {
+  footer: PanelView["footer"];
+  copy: CopyFlowState;
+  /** The view's heading: where focus goes when the confirm goes with nothing left to reset. */
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
@@ -604,7 +610,8 @@ function Footer({
   });
   // ↺ goes once Reset all has acted: the confirm hands focus to its Undo as it closes, the next
   // thing to do, drawn by the same render. Cancel and Escape name nothing, and the dialog gives
-  // focus back to ↺.
+  // focus back to ↺; when the view takes it down with nothing left to reset, ↺ is gone too, and
+  // focus goes to the view's heading.
   const undoButton = useRef<HTMLButtonElement>(null);
   const [answeredReset, setAnsweredReset] = useState(false);
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
@@ -631,8 +638,11 @@ function Footer({
       theme={theme}
       resetAllRef={resetAllButton}
       undoRef={undoButton}
-      confirmReturnFocus={answeredReset ? undoButton : undefined}
-      onResetAll={() => store.confirmResetAll(true)}
+      confirmReturnFocus={answeredReset ? undoButton : footer.resetAll.length === 0 ? heading : undefined}
+      onResetAll={() => {
+        setAnsweredReset(false);
+        store.confirmResetAll(true);
+      }}
       onConfirm={(answer) => {
         setAnsweredReset(answer);
         store.confirmResetAll(false);

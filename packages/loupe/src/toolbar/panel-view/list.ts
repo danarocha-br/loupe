@@ -5,7 +5,7 @@
 import type { ScopeTarget } from "../../runtime/store.js";
 import { formatCurrent } from "../format.js";
 import { callSiteLabels } from "../../call-site.js";
-import type { ChangeKey, Keys } from "./keys.js";
+import type { Keys } from "./keys.js";
 import { notGeneratedNotice } from "./notices.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
@@ -200,9 +200,6 @@ export function changeDetail(values: Readonly<Record<string, unknown>>, props: r
     .join(", ");
 }
 
-/** The mounted Instances a change reaches now, in page order: its own, or those its scope reaches. */
-export const reached = (change: Pick<ChangeKey, "record">, page: Page) => reachedBy(change.record.target, change.record.excluded, page);
-
 /** Each State prop an Instance Override holds: what the Proposal lists as a state shown, not a change. */
 export function stateItems(page: Page, reads: Reads): StateItem[] {
   const stateProps = new Map(page.rows.map((row) => [row.id, row.stateProps]));
@@ -218,7 +215,7 @@ export function stateItems(page: Page, reads: Reads): StateItem[] {
 }
 
 /** The mounted Instances a change reaches now, in page order: its own, or those its scope reaches. */
-function reachedBy(target: ScopeTarget, excluded: readonly string[], page: Page): string[] {
+export function reachedBy(target: ScopeTarget, excluded: readonly string[], page: Page): string[] {
   return page.rows
     .filter((candidate) => {
       if (candidate.rendered !== "client" || excluded.includes(candidate.id)) return false;

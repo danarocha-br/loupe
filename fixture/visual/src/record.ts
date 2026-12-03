@@ -563,7 +563,8 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
           page,
           () => {
             const root = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
-            return root?.activeElement?.matches("[data-reset-confirm] [data-alert-dialog-close]") === true;
+            const active = root?.activeElement;
+            return active?.matches("[data-reset-confirm] [data-alert-dialog-close]") === true && active.textContent?.trim() === "Cancel";
           },
           "the Reset all confirm, Cancel focused",
         );
