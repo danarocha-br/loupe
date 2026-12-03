@@ -54,6 +54,7 @@ export function CopyFlowStates() {
             undo={null}
             theme="light"
             onResetAll={() => {}}
+            onConfirm={() => {}}
             onUndo={() => {}}
             onTheme={() => {}}
             copy={

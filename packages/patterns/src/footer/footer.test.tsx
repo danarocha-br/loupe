@@ -14,7 +14,7 @@ import CSS from "./footer.css?inline";
 afterEach(cleanup);
 
 function draw(props: Partial<PanelFooterProps> = {}) {
-  const calls = { onResetAll: vi.fn(), onUndo: vi.fn(), onTheme: vi.fn() };
+  const calls = { onResetAll: vi.fn(), onConfirm: vi.fn(), onUndo: vi.fn(), onTheme: vi.fn() };
   const screen = renderInSurface(
     <PanelFooter footer={FOOTER} words={WORDS.footer} undo={null} theme="light" copy={<button type="button">Copy Proposal</button>} {...calls} {...props} />,
   );
@@ -45,7 +45,7 @@ describe("PanelFooter", () => {
     expect(empty.shadow.querySelector("[data-footer-held-open]")).toBeNull();
   });
 
-  it("resets all from ↺, named Reset all, and hides ↺ with nothing to reset", async () => {
+  it("asks before Reset all from ↺, named Reset all, and hides ↺ with nothing to reset", async () => {
     const user = userEvent.setup({ document });
     const { screen, onResetAll } = draw();
     const reset = screen.getByRole("button", { name: "Reset all", description: WORDS.footer.resetAllTitle });
@@ -65,7 +65,7 @@ describe("PanelFooter", () => {
     expect(undo.closest("[data-footer-undo]")?.textContent).toBe(`${UNDO_OFFER}Undo`);
     await user.click(undo);
     expect(onUndo).toHaveBeenCalledTimes(1);
-    screen.rerender(<PanelFooter footer={FOOTER} words={WORDS.footer} undo={null} theme="light" copy={null} onResetAll={() => {}} onUndo={() => {}} onTheme={() => {}} />);
+    screen.rerender(<PanelFooter footer={FOOTER} words={WORDS.footer} undo={null} theme="light" copy={null} onResetAll={() => {}} onConfirm={() => {}} onUndo={() => {}} onTheme={() => {}} />);
     expect(screen.shadow.querySelector("[data-footer-undo]")?.textContent).toBe("");
   });
 

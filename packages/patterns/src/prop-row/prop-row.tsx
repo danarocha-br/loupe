@@ -21,6 +21,7 @@ import {
   Field,
   FocusIcon,
   HalfCircleIcon,
+  type IconSize,
   LayerIcon,
   LockIcon,
   ResetIcon,
@@ -43,22 +44,28 @@ import {
 } from "@loupe/ui";
 import { Breakable, ChangeKey } from "../marks/marks.js";
 
-/** A prop's glyph by its kind, as `panelView()` decided it: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
-const GLYPHS: Record<PropGlyph, ReactNode> = {
-  size: <ResizeIcon size={18} />,
-  variant: <HalfCircleIcon size={18} />,
-  colour: <DropIcon size={18} />,
-  off: <CircleSlashIcon size={18} />,
-  focus: <FocusIcon size={18} />,
-  text: <TypeIcon size={18} />,
-  state: <StateIcon size={18} />,
-  toggle: <ToggleIcon size={18} />,
-  align: <AlignIcon size={18} />,
-  side: <SideIcon size={18} />,
-  layer: <LayerIcon size={18} />,
-  code: <BracesIcon size={18} />,
-  other: <SlidersIcon size={18} />,
+/** The icon for each prop glyph: the lookup that knows Loupe's words lives here, not with the glyphs, which know no Loupe word. */
+const GLYPHS: Record<PropGlyph, (props: { size: IconSize }) => ReactNode> = {
+  size: ResizeIcon,
+  variant: HalfCircleIcon,
+  colour: DropIcon,
+  off: CircleSlashIcon,
+  focus: FocusIcon,
+  text: TypeIcon,
+  state: StateIcon,
+  toggle: ToggleIcon,
+  align: AlignIcon,
+  side: SideIcon,
+  layer: LayerIcon,
+  code: BracesIcon,
+  other: SlidersIcon,
 };
+
+/** A prop's glyph by its kind, as `panelView()` decided it: 18px on a row, smaller where a line of text carries it. */
+export function propGlyph(glyph: PropGlyph, size: IconSize = 18): ReactNode {
+  const Glyph = GLYPHS[glyph];
+  return <Glyph size={size} />;
+}
 
 export type PropRowProps = {
   item: PropItem;
@@ -149,7 +156,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   return (
     <Row
       look={look}
-      glyph={look === "pair" ? undefined : GLYPHS[item.glyph]}
+      glyph={look === "pair" ? undefined : propGlyph(item.glyph)}
       data-prop={item.name}
       data-overridden={item.overridden ? "" : undefined}
     >

@@ -38,6 +38,8 @@ export type PanelInput = {
   selected: string | null;
   /** The scope the user picked. `PanelView.scope` says which one applies. */
   scope: Scope;
+  /** Reset all was pressed and waits for its answer: the footer's confirm stands while there is something to drop. */
+  confirming?: boolean;
 } & (
   | {
       /**
@@ -108,6 +110,8 @@ export type StateItem = {
   detail: string;
   /** The Instance's name, or its label when it shows none. */
   where: string;
+  /** Its component's name, as written in code. */
+  component: string;
 };
 
 /** "Not on the page now": the selected Instance has gone. */

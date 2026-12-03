@@ -56,12 +56,12 @@ export type ToolbarOpenProps = {
  * taking `ToolbarOpen` with it, whose memoised `<Panel>` keeps a hover from
  * re-rendering the whole Panel (ADR 0003, `hover-render.test.tsx`).
  */
-function usePanelView(debug: LoupeDebug, layer: LayerStatus | null, selected: string | null, scope: Scope, version: number): PanelView {
+function usePanelView(debug: LoupeDebug, layer: LayerStatus | null, selected: string | null, scope: Scope, confirming: boolean, version: number): PanelView {
   const last = useRef<PanelView | null>(null);
   // `version` is the trigger: it moves whenever the registry or the page changes.
   const view = useMemo(() => {
-    return panelView({ debug, layer, selected, scope, previous: last.current });
-  }, [debug, layer, selected, scope, version]);
+    return panelView({ debug, layer, selected, scope, confirming, previous: last.current });
+  }, [debug, layer, selected, scope, confirming, version]);
   last.current = view;
   return view;
 }
@@ -76,6 +76,7 @@ export function ToolbarOpen({ host, column, onDock, onHide, restored, closing, t
   const selected = useToolbar((state) => state.selected);
   const mode = useToolbar((state) => state.mode);
   const scope = useToolbar(scopeOf);
+  const confirming = useToolbar((state) => state.confirming);
   // What a row or a block pointed at goes with the panel, as this component's own state
   // did: an element the panel removes says no leave or blur, and the store outlives it.
   useEffect(() => () => store.hover([]), [store]);
@@ -88,7 +89,7 @@ export function ToolbarOpen({ host, column, onDock, onHide, restored, closing, t
   const signal = useMemo(() => createPageSignal({ doc: document, debug: () => debug, host: () => host }), [debug, host]);
   const version = usePageVersion(signal);
   const layer = useLayerStatus(version);
-  const view = usePanelView(debug, layer, selected, scope, version);
+  const view = usePanelView(debug, layer, selected, scope, confirming, version);
   useInstanceMeta(view.metaAnchor);
   const picker = usePicker(debug, host, (id) => {
     store.select(id);

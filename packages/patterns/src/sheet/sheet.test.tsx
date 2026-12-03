@@ -282,6 +282,16 @@ describe("Sheet's CSS", () => {
     }
   });
 
+  it("dims its middle to Inert only while the middle is inert, under a modal dialog", () => {
+    const rules = styleRules(CSS).filter((rule) => rule.declares.opacity === "var(--opacity-inert)");
+    expect(rules.map((rule) => rule.selector)).toEqual(["[data-sheet] > [data-sheet-middle][inert]"]);
+    const screen = renderInSurface(sheet());
+    const middle = screen.shadow.querySelector<HTMLElement>("[data-sheet-middle]");
+    expect(middle?.matches(rules[0]!.selector)).toBe(false);
+    middle?.setAttribute("inert", "");
+    expect(middle?.matches(rules[0]!.selector)).toBe(true);
+  });
+
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {
     const screen = renderInSurface(sheet());
     const forced = forcedColorRules(CSS);

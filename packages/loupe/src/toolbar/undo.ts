@@ -1,6 +1,6 @@
-// Undo for what the panel drops at once (critique 2026-11-19): every reset and
-// Discard acts on the first click, and the footer then offers to put back what it
-// dropped. One offer at a time: a newer one replaces it. The offer has no timer
+// Undo for what the panel drops (critique 2026-11-19): every reset and Discard acts on
+// the first click, and Reset all on its confirm's answer, and the footer then offers to
+// put back what it dropped. One offer at a time: a newer one replaces it. The offer has no timer
 // (review 2026-11-20, WCAG 2.2.1): it stays until it is taken, replaced, or the
 // Overrides change some other way, after which putting the old records back would
 // undo that change too.

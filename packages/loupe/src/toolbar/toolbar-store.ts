@@ -1,6 +1,6 @@
 // The toolbar's store (ADR 0009): what the open panel's views share, one store per
-// Toolbar. The selection and its tool, Hide marks, the Instances a row names and the
-// component a row or the page map points at. Each was state in one component, threaded
+// Toolbar. The selection and its tool, Hide marks, the Instances a row names, the
+// component a row or the page map points at, and the Reset all confirm. Each was state in one component, threaded
 // as props and callbacks through `ToolbarOpen` and `Panel` to the views that read it,
 // and a change re-rendered everything in between. A view reads the slice it draws
 // (`useToolbar`), so a row's hover renders the rows whose light changes and the
@@ -32,6 +32,8 @@ type ToolbarState = {
   hovered: readonly string[];
   /** The component a row or a block of the page map points at: both light it. */
   lit: string | null;
+  /** Reset all was pressed: its confirm stands over the footer until it is answered. */
+  confirming: boolean;
 };
 
 export type ToolbarStore = {
@@ -42,6 +44,8 @@ export type ToolbarStore = {
   /** The scope the select tool and the widen link choose. */
   setScope(scope: Scope): void;
   toggleMarks(): void;
+  /** Stands the Reset all confirm over the footer, or takes it down (false). */
+  confirmResetAll(open: boolean): void;
   /** Outline these Instances; the same ids again change nothing, as the pointer crosses a row's children. */
   hover(ids: readonly string[]): void;
   /** A row or a block pointed at, or left (null): it lights, and its Instances are outlined. */
@@ -57,7 +61,7 @@ export type ToolbarStore = {
   keepOpener(place: Place | null): void;
 };
 
-const INITIAL: ToolbarState = { selected: null, mode: "one", widened: false, marksHidden: false, hovered: [], lit: null };
+const INITIAL: ToolbarState = { selected: null, mode: "one", widened: false, marksHidden: false, hovered: [], lit: null, confirming: false };
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
@@ -85,6 +89,7 @@ export function createToolbarStore(): ToolbarStore {
     select: (id, mode) => set({ selected: id, widened: false, ...(mode ? { mode } : {}) }),
     setScope: (scope) => set({ mode: scope === "instance" ? "one" : "many", widened: scope === "page" }),
     toggleMarks: () => set({ marksHidden: !state.marksHidden }),
+    confirmResetAll: (open) => set({ confirming: open }),
     hover: (ids) => {
       if (!sameIds(state.hovered, ids)) set({ hovered: ids });
     },
