@@ -72,21 +72,21 @@
 @media (hover: hover) { [data-identity-inside] button:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /*
- * Each Instance after the first is a step in (`--depth`), joined to the one above by an elbow:
- * a step is the 13px elbow's room, in `size()`, and 4px, after 4px at the left. The indent stops
- * at half the list, so a deep tree keeps room for its names. The elbow's two borders are its
+ * Each Instance after the first is a step in from the one above (`--depth` of them), joined to
+ * it by an elbow. A step is the 13px elbow's room, in `size()`, and 4px, after 4px at the left.
+ * In a tree too deep for that, its `--steps` shrink to take half the list between them, so each
+ * name still sits in from its parent, behind a shorter elbow. The elbow's two borders are its
  * line, which forced colours keep, and it stretches with a row that wraps, turning just under
  * the row's middle.
  */
 [data-identity-inside] li:not(:first-child) {
-  --step: calc(var(--loupe-px) * 13 + var(--space-xs));
-  --indent: min(var(--depth) * var(--step) + var(--space-xs), 50%);
-  padding-left: var(--indent);
+  --step: min(var(--loupe-px) * 13 + var(--space-xs), 50% / var(--steps));
+  padding-left: calc(var(--depth) * var(--step) + var(--space-xs));
 }
 [data-identity-inside] li:not(:first-child)::before {
   content: ""; position: absolute;
   inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);
-  inset-inline-start: calc(var(--indent) - var(--step));
-  width: calc(var(--loupe-px) * 12);
+  inset-inline-start: calc((var(--depth) - 1) * var(--step) + var(--space-xs));
+  width: calc(var(--step) - var(--space-xs) - var(--loupe-px));
   border-inline-start: 1px solid var(--tree); border-block-end: 1px solid var(--tree); border-end-start-radius: calc(var(--loupe-px) * 3);
 }

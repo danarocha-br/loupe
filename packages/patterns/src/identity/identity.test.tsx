@@ -78,6 +78,7 @@ describe("Identity", () => {
     expect(crumbs).toEqual(["MembersList", "MemberRow", "MemberRowMenu"]);
     // Each a step further in than the last; the elbows are CSS, so the rows hold their buttons alone.
     const rows = [...inside.querySelectorAll("li")];
+    expect(inside.querySelector("ol")?.style.getPropertyValue("--steps")).toBe("2");
     expect(rows.map((row) => row.style.getPropertyValue("--depth"))).toEqual(["0", "1", "2"]);
     expect(rows.every((row) => row.children.length === 1)).toBe(true);
     await user.click(screen.getByRole("button", { name: "MemberRow" }));
@@ -90,14 +91,14 @@ describe("Identity", () => {
     expect(screen.getByRole("button", { name: "WorkspaceMemberRowActionsMenuWithInvitationControls" }).parentElement?.style.getPropertyValue("--depth")).toBe("2");
   });
 
-  it("says when its component isn't generated, with the command that would read it, under the verdict's one mark", () => {
+  it("says when its component isn't generated, with the command that would read it, and no mark of its own", () => {
     const screen = renderInSurface(
       <Identity words={WORDS.inspector} identity={{ ...IDENTITY, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />,
     );
     const block = screen.getByTestId("not-generated");
     expect(block.textContent).toBe("Not generated yet Run npx loupe generate from the repo root to read its props.");
     expect(block.querySelector("[data-identity-not-generated-title]")?.textContent).toBe("Not generated yet");
-    // No chip, dot or glyph of its own: the verdict on the first line carries the warning.
+    // No chip, dot or glyph of its own: the verdict chip on the first line carries the warning.
     expect(block.querySelector("[data-tag-look], [data-dot], [data-icon]")).toBeNull();
     // The one mark is the verdict chip's glyph.
     expect(screen.shadow.querySelectorAll("[data-identity-status] [data-tag-mark] [data-icon]")).toHaveLength(1);
@@ -152,9 +153,11 @@ describe("Identity's CSS", () => {
     expect(CSS).toMatch(/border-inline-start: 1px solid var\(--tree\); border-block-end: 1px solid var\(--tree\); border-end-start-radius: calc\(var\(--loupe-px\) \* 3\);/);
     // Its foot is set from the row's middle, not by a height of its own.
     expect(CSS).toContain("inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);");
-    // The indent stops at half the list, so a deep tree keeps room for its names; the elbow follows it.
-    expect(CSS).toContain("--indent: min(var(--depth) * var(--step) + var(--space-xs), 50%);");
-    expect(CSS).toContain("inset-inline-start: calc(var(--indent) - var(--step));");
+    // In a deep tree the steps shrink to half the list between them; the elbow and its length follow the step.
+    expect(CSS).toContain("--step: min(var(--loupe-px) * 13 + var(--space-xs), 50% / var(--steps));");
+    expect(CSS).toContain("padding-left: calc(var(--depth) * var(--step) + var(--space-xs));");
+    expect(CSS).toContain("inset-inline-start: calc((var(--depth) - 1) * var(--step) + var(--space-xs));");
+    expect(CSS).toContain("width: calc(var(--step) - var(--space-xs) - var(--loupe-px));");
   });
 
   it("flows the change numbers after the name's last word, and keeps a name with none a block", () => {
