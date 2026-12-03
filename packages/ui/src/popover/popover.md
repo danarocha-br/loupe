@@ -36,7 +36,7 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 ## ARIA and keys
 
 - A `dialog`, named by `label`. It isn't modal: the page and the panel stay usable, and Tab can leave it.
-- **Escape** closes it and returns focus to `returnFocus`, from anywhere on the page. UI SDK takes the key at the document, after the window's capture: a window-level capture listener that claims the key while it is open, so the selection beneath never hears the key. The app hears it, already handled.
+- **Escape** closes it and returns focus to `returnFocus`, from anywhere on the page. UI SDK takes the key at the document, after the window's capture, so a window-level capture listener can claim the key while it is open and keep it from whatever lies beneath. The app hears it, already handled.
 - A press outside it closes it and leaves focus where the press put it. A press inside, or on `inside`, doesn't.
 - Focus leaving it closes it, unless it moves to `inside`.
 
