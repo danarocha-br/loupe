@@ -6,6 +6,8 @@
 .wb-site { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg) var(--space-2xl) var(--space-xl); border-radius: var(--radius-card); background: var(--nest); }
 .wb-popover { padding: var(--space-2xl); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--popover-shadow); }
 .wb-toast-room { padding-top: 64px; }
+/* The sheet's middle at its top, drawn static: its grey, its cards 8px in. */
+.wb-middle-top { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); border-radius: var(--radius-well); background: var(--ground); }
 .wb-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--font-control); color: var(--ink); }
 .wb-name { max-width: 96px; font: var(--font-title); color: var(--ink); }
 .wb-titles { display: flex; flex-direction: column; gap: 8px; font: var(--font-title); color: var(--ink); }

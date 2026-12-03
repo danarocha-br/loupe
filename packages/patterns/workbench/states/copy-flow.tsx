@@ -6,9 +6,9 @@ import { useSaid } from "./said.js";
 
 /**
  * Copy Proposal's parts: the copy button round at rest and split in play, in each state, the
- * toast over the footer as a copy lands, and the popover's bodies (the details form and Not
- * copied) in a card as the popover draws them, without the popover. Its state machine is the
- * view's: here each part is drawn. A split frame passes `open`, so it stands without a pointer
+ * toast over the footer as a copy lands, the details form in a card as the popover draws it,
+ * without the popover, and the refused card on the middle's grey, as it stands at the top of
+ * the middle. Its state machine is the view's: here each part is drawn. A split frame passes `open`, so it stands without a pointer
  * over it; a round one stays round until one is.
  */
 export function CopyFlowStates() {
@@ -82,12 +82,21 @@ export function CopyFlowStates() {
           />
         </div>
       </Frame>
-      <Frame title="NotCopied: with the Proposal's text, and without">
-        <div className="wb-popover">
-          <NotCopied said={WORDS.copy.notCopiedText(REFUSED.reason, true)} text={REFUSED.text} busy={false} words={WORDS.copy} onRetry={() => say("try again")} />
+      <Frame title="NotCopied: the refused card at the top of the middle, with the Proposal's text">
+        <div className="wb-middle-top">
+          <NotCopied
+            said={WORDS.copy.notCopiedText(REFUSED.reason, true)}
+            text={REFUSED.text}
+            busy={false}
+            words={WORDS.copy}
+            onRetry={() => say("try again")}
+            onClose={() => say("close")}
+          />
         </div>
-        <div className="wb-popover">
-          <NotCopied said={REFUSED.reason} text="" busy={false} words={WORDS.copy} onRetry={() => say("try again")} />
+      </Frame>
+      <Frame title="NotCopied: the refused card without the Proposal's text">
+        <div className="wb-middle-top">
+          <NotCopied said={REFUSED.reason} text="" busy={false} words={WORDS.copy} onRetry={() => say("try again")} onClose={() => say("close")} />
         </div>
       </Frame>
       <Said />

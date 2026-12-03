@@ -2,9 +2,10 @@
 // in the column the page makes room for, with a pinned header card (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
 // card (light or dark, ↺ for Reset all, the count, Copy Proposal, and the undo offer),
-// and a scrolling middle of cards. The middle holds either the page's numbered changes
-// and component list (nothing selected) or the inspector: one card of property rows, at
-// This instance or, with Select multiple, a group or page scope (PER-134). The scope is
+// and a scrolling middle of cards. The middle holds a refused copy's card first, while it
+// stands, then either the page's numbered changes and component list (nothing selected) or
+// the inspector: one card of property rows, at This instance or, with Select multiple, a
+// group or page scope (PER-134). The scope is
 // the select tool, as in Figma: there is no scope control in the middle, only a link
 // that widens a call site to the page.
 //
@@ -20,7 +21,7 @@ import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
 import { type Column, SHEET_INSET } from "./dock.js";
-import { CopyFlow } from "./copy-flow.js";
+import { CopyFlow, type CopyFlowState, CopyRefused, useCopyFlow } from "./copy-flow.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
 import { Button, Card, Toggle, useAnnounce, useAnnounceChange } from "@loupe/ui";
@@ -181,6 +182,8 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
   const heading = useRef<HTMLHeadingElement>(null);
   const peeking = usePeek();
   const covered = useCoveredDialog(column, version);
+  // Copy Proposal draws in two places: its button in the footer, a refusal's card at the top of the middle.
+  const copy = useCopyFlow();
   const notices = view.notices.map((notice) => <Notice key={notice.kind} notice={notice} words={COMMAND_WORDS} onCopy={copyToClipboard} />);
   // The notices' cards come and go with the view; what they say is announced from here.
   useAnnounceChange(view.announcements.alert, { politeness: "assertive" });
@@ -217,8 +220,9 @@ export function Panel({ debug, view, version, column, picking, onTool, onHide, c
           <StatusStrip parts={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} />}
+      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} />}
     >
+      <CopyRefused flow={copy} />
       {body.kind === "list" ? (
         <ComponentList debug={debug} body={body} notices={notices} heading={heading} middle={middle} onTool={onTool} mode={mode} picking={picking} />
       ) : body.kind === "gone" ? (
@@ -565,7 +569,8 @@ function Footer({
   version,
   theme,
   onTheme,
-}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & { footer: PanelView["footer"] }) {
+  copy,
+}: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & { footer: PanelView["footer"]; copy: CopyFlowState }) {
   const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
@@ -585,7 +590,7 @@ function Footer({
   // or to the view's heading when ↺ stays hidden.
   const resetAllButton = useRef<HTMLButtonElement>(null);
   const focusResetAll = useRef(false);
-  // Copy Proposal's popovers stand over the whole footer.
+  // Copy Proposal's details stand over the whole footer.
   const frame = useRef<HTMLElement>(null);
   useEffect(() => {
     const button = resetAllButton.current;
@@ -618,7 +623,7 @@ function Footer({
         takeUndo();
       }}
       onTheme={onTheme}
-      copy={<CopyFlow nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} frame={frame} />}
+      copy={<CopyFlow flow={copy} nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} frame={frame} />}
     />
   );
 }

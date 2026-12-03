@@ -70,8 +70,19 @@ async function until(done: () => boolean, tries = 100): Promise<void> {
 const shadow = () => document.querySelector(`[${HOST_ATTRIBUTE}]`)?.shadowRoot as ShadowRoot;
 /** The toolbar's shadow root, queried by role. */
 const screen = () => within(shadow() as unknown as HTMLElement);
-/** The popover over the footer: the details to copy with, or why a copy failed. */
+/** The popover over the footer: the details to copy with. */
 const popover = () => screen().queryByRole("dialog");
+/** A refused copy's card, at the top of the middle. */
+const card = () => shadow().querySelector<HTMLElement>("[data-not-copied]");
+/** The card's heading, where focus moves as it comes. */
+const cardHeading = () => within(card() as HTMLElement).getByRole("heading", { level: 3 });
+/** The Proposal's text in the card, to copy by hand. */
+const byHand = () => (card() ? within(card() as HTMLElement).queryByRole("textbox", { name: "The Proposal" }) : null) as HTMLTextAreaElement;
+/** Esc, as a browser sends it: composed, so it reaches the window escape.ts listens on. */
+const escape = (target: Element) =>
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+  });
 const toast = () => shadow().querySelector<HTMLElement>("[data-copy-toast]");
 /** What a screen reader hears from the toolbar's announcer, since the toolbar mounted. */
 let heard: Heard;
@@ -161,7 +172,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Copy Proposal (Copy flow v2 · A: a round button that splits, and a small popover)", () => {
+describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small popover, and a refused copy's card)", () => {
   it("copies in one click under the suggested title, then says so on the button and in a toast", async () => {
     // Nothing to copy yet: both halves stay in the Tab order, off, and say why; a press does nothing.
     for (const half of [copy(), more()]) {
@@ -321,11 +332,11 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, and a sm
     vi.spyOn(proposal, "collectProposal").mockRejectedValue(new Error("The project server didn’t answer."));
     await change();
     act(() => copy().click());
-    await until(() => popover() !== null);
-    expect(within(popover() as HTMLElement).getByText("The project server didn’t answer.")).toBeDefined();
+    await until(() => card() !== null);
+    expect(within(card() as HTMLElement).getByText("The project server didn’t answer.")).toBeDefined();
     await until(() => heard.assertive.length > 0);
     expect(heard.assertive).toEqual(["The project server didn’t answer."]);
-    expect(field("The Proposal")).toBeNull();
+    expect(byHand()).toBeNull();
     expect(button("Select all")).toBeUndefined();
     expect(button("Try again")).toBeDefined();
   });
@@ -346,7 +357,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, and a sm
     expect(copies).toEqual([]);
   });
 
-  it("says Not copied when the browser refuses the clipboard, shows the text, and tries again", async () => {
+  it("says Not copied when the browser refuses the clipboard, in a card at the top of the middle that stands until it is closed", async () => {
     let refuse = true;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -355,67 +366,145 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, and a sm
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await change();
+    act(() => copy().focus());
     act(() => copy().click());
-    await until(() => popover() !== null && field<HTMLTextAreaElement>("The Proposal")?.value !== "");
+    await until(() => (byHand()?.value ?? "") !== "");
 
     expect(copy().getAttribute("aria-label")).toBe("Not copied");
     expect(split().getAttribute("data-state")).toBe("failed");
     expect(split().hasAttribute("data-open")).toBe(true);
-    // The refusal came from the main half: the chevron opened nothing.
+    // A card, not a popover: the chevron opened nothing.
+    expect(popover()).toBeNull();
     expect(more().getAttribute("aria-expanded")).toBe("false");
-    expect(popover()).toBe(screen().getByRole("dialog", { name: "Couldn’t copy automatically" }));
-    expect(shadow().activeElement).toBe(button("Try again"));
-    expect(within(popover() as HTMLElement).getByRole("heading").textContent).toBe("Couldn’t copy automatically");
-    // Shown in the popover, and said once by the announcer: focus on Try again says nothing of why.
-    expect(within(popover() as HTMLElement).getByText("Write permission denied. Your Proposal is below.")).toBeDefined();
+    // At the top of the middle, before the notices and the list.
+    expect(shadow().querySelector("[data-sheet-middle]")?.firstElementChild).toBe(card());
+    // Focus moves to its heading.
+    expect(cardHeading().textContent).toBe("Couldn’t copy automatically");
+    expect(shadow().activeElement).toBe(cardHeading());
+    expect(within(card() as HTMLElement).getByText("Not copied")).toBeDefined();
+    // Shown in the card, and said once, assertively: the heading says nothing of why.
+    expect(within(card() as HTMLElement).getByText("Write permission denied. Your Proposal is below.")).toBeDefined();
     await until(() => heard.assertive.length > 0);
     expect(heard.assertive).toEqual(["Write permission denied. Your Proposal is below."]);
-    const text = field<HTMLTextAreaElement>("The Proposal");
-    expect(text.readOnly).toBe(true);
-    expect(text.value.startsWith("# Button variant in MemberRow\n")).toBe(true);
+    expect(byHand().readOnly).toBe(true);
+    expect(byHand().value.startsWith("# Button variant in MemberRow\n")).toBe(true);
     expect(String(info.mock.calls[0]?.[0])).toMatch(/^\[loupe\] Proposal:\n\n# Button variant in MemberRow\n/);
 
-    // Escape closes the popover alone: whatever is selected stays selected.
-    act(() => (button("Try again") as HTMLButtonElement).focus());
+    // It stands: a press elsewhere, and time, leave it.
     act(() => {
-      (button("Try again") as HTMLButtonElement).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+      shadow().querySelector("[data-footer-count]")?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
     });
-    expect(popover()).toBeNull();
+    await settle();
+    expect(card()).not.toBeNull();
+
+    // Escape closes it, and focus goes back to Copy.
+    act(() => (button("Try again") as HTMLButtonElement).focus());
+    escape(button("Try again") as HTMLButtonElement);
+    expect(card()).toBeNull();
+    // Split now by focus within it, not by the card.
     expect(split().hasAttribute("data-open")).toBe(false);
     expect(copy().getAttribute("aria-label")).toBe("Copy Proposal");
-    // Focus goes back to the half the copy came from, not the chevron.
     expect(shadow().activeElement).toBe(copy());
-    act(() => copy().click());
-    await until(() => popover() !== null && field<HTMLTextAreaElement>("The Proposal")?.value !== "");
-    act(() => button("Select all")?.click());
-    const again = field<HTMLTextAreaElement>("The Proposal");
-    expect([again.selectionStart, again.selectionEnd]).toEqual([0, again.value.length]);
 
+    // Refused again, then its ×: the card goes, and focus goes back to Copy.
+    act(() => copy().click());
+    await until(() => card() !== null);
+    expect(shadow().activeElement).toBe(cardHeading());
+    act(() => button("Select all")?.click());
+    expect([byHand().selectionStart, byHand().selectionEnd]).toEqual([0, byHand().value.length]);
+    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
+    expect(card()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
+
+    // Refused again, then Try again refused once more: the card stays, focus stays on Try again, and the reason is said again.
+    act(() => copy().click());
+    await until(() => card() !== null);
+    await settle();
+    const said = heard.assertive.length;
+    act(() => (button("Try again") as HTMLButtonElement).focus());
+    act(() => button("Try again")?.click());
+    await until(() => heard.assertive.length === said + 1);
+    expect(card()).not.toBeNull();
+    expect(shadow().activeElement).toBe(button("Try again"));
+
+    // Try again landing: the card goes, focus goes back to Copy, and the button says Copied.
     refuse = false;
     act(() => button("Try again")?.click());
     await until(() => copies.length === 1);
     await settle();
-    expect(popover()).toBeNull();
+    expect(card()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
     expect(copy().getAttribute("aria-label")).toBe("Copied");
   });
 
-  it("names the secure origin when the page has no clipboard at all, pointing at the chevron from the details", async () => {
+  it("takes the card away when a copy from the button lands, leaving focus where it is", async () => {
+    let refuse = true;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => (refuse ? Promise.reject(new Error("Write permission denied.")) : void copies.push(text)) },
+    });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await change();
+    act(() => copy().click());
+    await until(() => card() !== null);
+    refuse = false;
+    act(() => copy().focus());
+    act(() => copy().click());
+    await until(() => copies.length === 1);
+    await settle();
+    expect(card()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
+  });
+
+  it("closes the card on an Esc from the app's page, leaving focus in the page; its × always hands focus to Copy", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => Promise.reject(new Error("Write permission denied.")) } });
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await change();
+    act(() => copy().click());
+    await until(() => card() !== null);
+    const pageButton = container.querySelector("button") as HTMLButtonElement;
+    act(() => pageButton.focus());
+    escape(pageButton);
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(pageButton);
+    expect(shadow().activeElement).toBeNull();
+
+    // Its ×, pressed with focus elsewhere (WebKit doesn't focus a pressed button): focus goes to Copy.
+    act(() => copy().click());
+    await until(() => card() !== null);
+    act(() => pageButton.focus());
+    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
+    expect(card()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
+  });
+
+  it("names the secure origin when the page has no clipboard at all, moving focus from the details to the card", async () => {
     Reflect.deleteProperty(navigator, "clipboard");
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await change();
     await openDetails();
     act(() => button("Copy with these details")?.click());
-    await until(() => popover() !== null && within(popover() as HTMLElement).queryByRole("heading") !== null);
+    await until(() => card() !== null && popover() === null);
+    await settle();
 
-    // The details closed and the refusal opened: focus is on its Try again, not back on the chevron.
-    expect(shadow().activeElement).toBe(button("Try again"));
-    expect(within(popover() as HTMLElement).getByText(`${BLOCKED} Your Proposal is below.`)).toBeDefined();
+    // The details closed and the card came: focus is on its heading, not back on the chevron.
+    expect(shadow().activeElement).toBe(cardHeading());
+    expect(within(card() as HTMLElement).getByText(`${BLOCKED} Your Proposal is below.`)).toBeDefined();
     await until(() => heard.assertive.length > 0);
     expect(heard.assertive).toEqual([`${BLOCKED} Your Proposal is below.`]);
-    // A refusal from the details shows its warning on the button too, and the chevron says it opened it.
+    // A refusal from the details shows its warning on the button too; the chevron's popover is closed.
     expect(copy().getAttribute("aria-label")).toBe("Not copied");
     expect(split().getAttribute("data-state")).toBe("failed");
-    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+
+    // The details opened again over the card, then closed with Esc: focus goes back to the chevron, and the card stays.
+    await openDetails();
+    escape(field("Title"));
+    expect(popover()).toBeNull();
+    expect(card()).not.toBeNull();
+    expect(shadow().activeElement).toBe(more());
   });
 });

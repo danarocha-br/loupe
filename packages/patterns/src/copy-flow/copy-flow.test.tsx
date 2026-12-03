@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Copy Proposal's parts, by role, inside a real shadow root (ADR 0003): the copy button,
-// round and split, in each state, the details' form, a refused copy's body, and the toast. Each draws and
+// round and split, in each state, the details' form, a refused copy's card, and the toast. Each draws and
 // calls back; the copy, its state and its timers are the view's (copy.test.tsx).
 
 import { act, type ReactNode } from "react";
@@ -187,12 +187,22 @@ describe("DetailsForm", () => {
 describe("NotCopied", () => {
   const said = WORDS.copy.notCopiedText(REFUSED.reason, true);
 
-  it("says why under its heading, holds the Proposal to copy by hand, and selects it all", async () => {
+  it("is a card: its heading, why and its tag; the Proposal to copy by hand; Try again, Select all and its close", async () => {
     const user = userEvent.setup({ document });
     const onRetry = vi.fn();
-    const screen = renderInSurface(<NotCopied said={said} text={REFUSED.text} busy={false} words={WORDS.copy} onRetry={onRetry} />);
-    expect(screen.getByRole("heading", { level: 3, name: WORDS.copy.notCopied })).toBeTruthy();
+    const onClose = vi.fn();
+    const screen = renderInSurface(<NotCopied said={said} text={REFUSED.text} busy={false} words={WORDS.copy} onRetry={onRetry} onClose={onClose} />);
+    const card = screen.shadow.querySelector("[data-not-copied]") as HTMLElement;
+    expect(card.hasAttribute("data-card")).toBe(true);
+    const heading = screen.getByRole("heading", { level: 3, name: WORDS.copy.notCopied });
+    // Focusable for the view to move focus to, out of the Tab order.
+    expect(heading.getAttribute("tabindex")).toBe("-1");
     expect(screen.getByText(said).tagName).toBe("P");
+    expect(screen.getByText(WORDS.copy.notCopiedTag).hasAttribute("data-tag-look")).toBe(true);
+    expect(screen.getByRole("heading", { level: 4, name: WORDS.copy.byHand })).toBeTruthy();
+    // In the spec's order: the heading, why, the tag; then the text by hand (its field's hidden name first), Try again, Select all, and the ×.
+    expect(card.textContent).toBe(`${WORDS.copy.notCopied}${said}${WORDS.copy.notCopiedTag}${WORDS.copy.byHand}${WORDS.copy.proposal}${REFUSED.text}${WORDS.copy.retry}${WORDS.copy.selectAll}`);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([WORDS.copy.retry, WORDS.copy.selectAll, WORDS.copy.closeCard]);
     const text = screen.getByRole("textbox", { name: "The Proposal" }) as HTMLTextAreaElement;
     expect(text.readOnly).toBe(true);
     expect(text.value).toBe(REFUSED.text);
@@ -201,13 +211,18 @@ describe("NotCopied", () => {
     expect([text.selectionStart, text.selectionEnd]).toEqual([0, REFUSED.text.length]);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+    const close = screen.getByRole("button", { name: WORDS.copy.closeCard });
+    expect(close.getAttribute("title")).toBe(WORDS.copy.closeCard);
+    await user.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("offers only another try when the Proposal wasn't built", async () => {
-    const screen = renderInSurface(<NotCopied said={REFUSED.reason} text="" busy words={WORDS.copy} onRetry={() => {}} />);
+  it("offers only another try, and its close, when the Proposal wasn't built", async () => {
+    const screen = renderInSurface(<NotCopied said={REFUSED.reason} text="" busy words={WORDS.copy} onRetry={() => {}} onClose={() => {}} />);
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Try again"]);
+    expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Try again", WORDS.copy.closeCard]);
     expect(screen.getByRole("button", { name: "Try again" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.shadow.querySelector("[data-copy-actions]")?.hasAttribute("data-alone")).toBe(true);
     expect(await axeViolations(screen.host)).toEqual([]);

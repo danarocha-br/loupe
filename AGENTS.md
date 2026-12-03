@@ -49,7 +49,7 @@ A refactor keeps the layout identical to main. Prove it with `pnpm visual` befor
 - every `@loupe/patterns` workbench page (`patterns/<pattern>`), the same way;
 - the Toolbar on the fixture, light and dark:
   - the pill, hovered, then the hand harness's ten states, from the list to Hide marks (`toolbar/<theme>/…`), and the sheet over the page at 700 × 860 (`overlay/<theme>/…`);
-  - Undo after Reset all, the Alt peek (a lone Alt held past its 200ms), the copy toast, and Gone, an Inspector whose Instance unmounted (`states/<theme>/…`);
+  - Undo after Reset all, the Alt peek (a lone Alt held past its 200ms), the copy toast, Gone, an Inspector whose Instance unmounted, and a refused copy's card, the clipboard made to refuse it (`states/<theme>/…`);
   - the pill, the list and the Inspector at a 20px default text size (Chromium's own setting), under forced colours and in a 320px window (`settings/<theme>/<20px|forced|320>/…`);
   - the pill docked at each side (`pill/<theme>/<side>`);
   - keyboard focus from real keys, so `:focus-visible` matches: the pill and the list's heading after Alt+Shift+L, a row reached by Tab, and Copy Proposal's details, their Title field focused after Tab to ⌃ and Enter (`focus/<theme>/…`).

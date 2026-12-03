@@ -1,17 +1,17 @@
 // Copy Proposal's drawn parts (ADR 0002, ADR 0003; Paper's "Copy flow v2 · A"): the copy
 // button in the footer, round at rest and split while in play, its main half copying in one
-// click and its chevron opening the details; the details' form, a title and a designer; a refused copy's body, why, the
-// Proposal's text to copy by hand and another try; and the toast once a copy lands.
+// click and its chevron opening the details; the details' form, a title and a designer; a refused copy's card, why, the
+// Proposal's text to copy by hand, another try and a close; and the toast once a copy lands.
 //
 // They draw `panelView()`'s words (`CopyWords`) and build none. They make no copy: each calls
-// back, and the view runs the copy, keeps its state (which half opened the popover, the
-// timers that turn the button back and take the toast away, the form's text, whether the
-// split stays open), places the popovers and hands focus back, and says each copy and
-// refusal. See copy-flow.md.
+// back, and the view runs the copy, keeps its state (the timers that turn the button back
+// and take the toast away, the form's text, whether the split stays open, whether the
+// refused card stands), places the popover and the card and moves focus, and says each copy
+// and refusal. See copy-flow.md.
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Button, CheckIcon, ChevronIcon, CopyIcon, Field, lookAttributes, ResetIcon, WarningIcon } from "@loupe/ui";
+import { Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, ResetIcon, Tag, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -153,35 +153,55 @@ export function DetailsForm({ title, designer, missing, busy, words, titleRef, o
 }
 
 export type NotCopiedProps = {
-  /** Why, as the popover says it (`CopyWords.notCopiedText`). */
+  /** Why, as the card says it (`CopyWords.notCopiedText`). */
   said: string;
   /** The Proposal's text to copy by hand; empty when it wasn't built. */
   text: string;
   busy: boolean;
   words: CopyWords;
-  /** Try again, which takes focus as the popover opens. */
-  retryRef?: Ref<HTMLButtonElement>;
+  /** The card, for the view to tell whether focus is in it. */
+  ref?: Ref<HTMLDivElement>;
+  /** Its heading, which takes focus as the card comes: focusable, out of the Tab order. */
+  headingRef?: Ref<HTMLHeadingElement>;
   onRetry(): void;
+  /** The ×: the view takes the card away and hands focus back to Copy. */
+  onClose(): void;
 };
 
-/** A refused copy: why, the Proposal's text to copy by hand when it was built, and another try. */
-export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCopiedProps) {
+/**
+ * A refused copy, as a card at the top of the middle: its heading, why, a "Not copied" tag;
+ * then, when the Proposal was built, its text to copy by hand; Try again, and Select all
+ * with the text; and a × that closes it. Its words and when it stands are the view's.
+ */
+export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, onClose }: NotCopiedProps) {
   const field = useRef<HTMLTextAreaElement>(null);
   const hasText = text !== "";
   // Said by the announcer as the refusal lands (the view's); here it is for the eye.
   return (
-    <>
-      <div data-not-copied="">
+    <Card ref={ref} data-not-copied="">
+      <div data-not-copied-head="">
         <span data-not-copied-badge="" aria-hidden="true">
           <WarningIcon size={14} />
         </span>
         <div data-not-copied-why="">
-          <h3>{words.notCopied}</h3>
+          <h3 ref={headingRef} tabIndex={-1}>
+            {words.notCopied}
+          </h3>
           <p>{said}</p>
+          <Tag data-not-copied-tag="">{words.notCopiedTag}</Tag>
         </div>
       </div>
-      {hasText && <Field ref={field} label={words.proposal} labelHidden look="well" multiline readOnly spellCheck={false} value={text} />}
+      {hasText && (
+        <div data-not-copied-text="">
+          <h4>{words.byHand}</h4>
+          <Field ref={field} label={words.proposal} labelHidden look="well" multiline readOnly spellCheck={false} value={text} />
+        </div>
+      )}
       <div data-copy-actions="" data-alone={hasText ? undefined : ""}>
+        <Button look="secondary" aria-disabled={busy || undefined} onClick={onRetry}>
+          <ResetIcon size={14} />
+          {words.retry}
+        </Button>
         {hasText && (
           <Button
             size="lg"
@@ -193,12 +213,11 @@ export function NotCopied({ said, text, busy, words, retryRef, onRetry }: NotCop
             {words.selectAll}
           </Button>
         )}
-        <Button ref={retryRef} look="secondary" aria-disabled={busy || undefined} onClick={onRetry}>
-          <ResetIcon size={14} />
-          {words.retry}
-        </Button>
       </div>
-    </>
+      <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.closeCard} title={words.closeCard} onClick={onClose}>
+        <CloseIcon size={14} />
+      </Button>
+    </Card>
   );
 }
 

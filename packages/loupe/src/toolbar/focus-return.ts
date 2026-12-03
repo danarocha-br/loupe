@@ -18,6 +18,9 @@ export function focusViewHeading(root: ParentNode | null | undefined): boolean {
   return heading != null;
 }
 
+/** What has focus in the document or shadow root a node is drawn in. */
+export const activeIn = (node: Node): Element | null => (node.getRootNode() as Document | ShadowRoot).activeElement;
+
 /** A control of the list, by the attributes that name it: never its words, which are the app's and change with an edit. */
 export type Place = { tag: string; keys: [string, string][] };
 
