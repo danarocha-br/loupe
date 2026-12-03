@@ -12,8 +12,6 @@ colors:
   muted: "#5E5E5E"
   faint: "#686868"
   icon-faint: "#878787"
-  line-faint: "#A0A0A0"
-  tree-ink: "#4A4A4A"
   tree: "#C4C2BD"
   rule: "#1B222014"
   rule-strong: "#CFCBC4"
@@ -94,8 +92,6 @@ colors:
   muted-dark: "#A8A8A8"
   faint-dark: "#989898"
   icon-faint-dark: "#7A7A7A"
-  line-faint-dark: "#6E7572"
-  tree-ink-dark: "#C4C9C6"
   tree-dark: "#4A4A4A"
   rule-dark: "#FFFFFF12"
   rule-strong-dark: "#4A514E"
@@ -559,7 +555,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Card** (`card`): a content card: the Inspector, the list, notices, flags, the page map, the hint. **Tile** (`tile`): a chrome tile: the header's tiles, the footer, start tiles, popovers. **Raised** (`raised`): a surface standing on a card: a call-site card, a secondary button.
 - **Sunk** (`sunk`): a control set into a card: an option chip, Discard, a tag, an instance chip, a thumbnail's well, and the neutral reasons ("Not generated yet", "out of date").
 - **Hover** (`hover`): whatever the pointer is on, a row or a control. **Nest** (`nest`): a block nested inside a card, the "Inside" tree.
-- **Well** (`well`): read-only text to copy: the command, the Proposal box. **Field** (`field`): a text field's ground. **Kbd** (`kbd`): a key cap.
+- **Well** (`well`): read-only text to copy: the command, the Proposal box, and the identity's not-generated block, which names its command. **Field** (`field`): a text field's ground. **Kbd** (`kbd`): a key cap.
 - **Mixed** (`mixed`, ringed in `mixed-edge`): "On some", a value that differs across Instances, on its chip and in the legend.
 - **Track** (`track`): the empty part of a meter. **Sketch** (`sketch`): the drawn page inside a start tile's thumbnail. **Unlit** (`unlit`): the page map's blocks for what isn't lit, each found by its `stroke` ring, since the fill alone barely leaves the card. **Thumb** (`thumb`): a switch's thumb while it is off.
 
@@ -570,7 +566,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Faint** (`faint`): counts, meta, file:line, notes, the legend, left-out rows, a change line's old value, "picked". The quietest text, still at text's floor on every ground it sits on.
 
 ### Icons and small marks
-- **Icon** (`icon`): a part's glyph: section and prop icons, the back chevron, a status chip's icon. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.
+- **Icon** (`icon`): a part's glyph: section and prop icons, the back chevron, a status chip's icon; and, as words, the second nearest name in the "Inside" tree. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.
 - **Tool** (`tool`): a control drawn as a bare glyph: dock, close, theme, undo, Hide marks' eye, a group's chevron.
 - **Default** (`default`): the dot that marks the code's default value.
 
@@ -628,8 +624,6 @@ Where Paper's two pages ("Light direction · Every flow" and "Dark direction · 
 The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. They still draw today, beside the roles above, and keep their values in the front matter. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
 
 - `sunk-hover` → `hover`
-- `line-faint` → `faint`
-- `tree-ink` → `icon`
 - `rule-strong` → `stroke`
 - `divider` → `hairline`
 - `band` → `logo`
@@ -664,9 +658,9 @@ The panel's redesign retires these names, each onto the role its consumers move 
 Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a refused copy's title, and Meta on a 15px line for the toast's subline.
 - **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
-- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, and a start tile's name.
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value, the Instances in the "Inside" tree. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, a start tile's name, the nearest Instance in "Inside" and the title of the identity's not-generated block.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
-- **Label** (500, 11px/16px): field labels, the "Inside" label, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, a tag's words (State prop, Not mounted), a start tile's hint.
+- **Label** (500, 11px/16px): field labels, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, the "Inside" label, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
 - **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line, keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
@@ -694,7 +688,7 @@ A salmon status strip appears under the header for transient states: a select to
 
 Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Every card with a title heads it at level 2, the notices' too, a flat outline (the start's tiles have none); On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
-Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend, the "Inside" tree and Inspect only's rows all start 42px in, on the names' edge. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
+Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
 Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
 
@@ -794,9 +788,11 @@ Five looks at two heights, the ink primary kept for the one exit (`Button` in `@
 - **Theme:** a tool toggle in the footer, a half-filled circle in a 36px (`lg`) box, level with the round copy button; pressed in dark, with no mark of its own, since the whole panel says it.
 
 ### Identity
-The top of the Inspector card, by what it shows (Back and the component are the header's): where it is written, a file icon, "member-row-menu.tsx" and its line, set apart in `line-faint`, in 11px mono ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in teal, `ok-text` on `ok-wash`). Then the Instance's visible name as the headline, in full however many lines it takes, and at the end of its line the number of every change the Instance holds, a badge each, wrapping with it. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated warning, and the actions that can act (Hold open, Reset this Instance while it holds a change).
+The top of the Inspector card, by what it shows (Back and the component are the header's): the card starts at where it is written, a 12px file glyph in `icon-faint` and "member-row-menu.tsx:37" in Mono Small, `faint` ("· use 2 of 3" only when its function uses the component more than once; the full path and key in the tooltip), and at its right the verdict chip ("✓ Supported" in teal, `ok-text` on `ok-wash`). A where line that wraps keeps the glyph and the chip beside its first line. Then the Instance's visible name as the headline, in full however many lines it takes, and at the end of its line the number of every change the Instance holds, a badge each, wrapping with it. Then only the exceptions: tags ("On the server", "Source changed", "Not visible now"), the scopes acting on it unless the scope section names one, the not-generated block, and the actions that can act (Hold open, Reset this Instance while it holds a change). The card's text starts 14px in and ends 12px from its foot, these parts 6px apart.
 
-At its foot, edge to edge in the nest wash, **Inside**: the adapted Instances around it as a tree, outermost first, each a step further in with an elbow; the older ones faint, its parent in `tree-ink`, the Instance itself in ink at 500. Each is a link that selects it.
+**Not generated:** a block on `well` in a `hairline` ring with 10px corners: "Not generated yet" in Body Strong, then in `muted` the command that would read its props, in mono and `ink`. It is neutral, since amber means changed, and has no mark of its own: the verdict chip above carries the warning.
+
+At its foot, edge to edge on `nest`, **Inside**: the adapted Instances around it as a tree, outermost first, each after the first a step further in (a 13px elbow's room and 4px), joined to the one above by an elbow; in a tree too deep for that, the steps shrink to take half the list between them, so each name still sits in from its parent, behind a shorter elbow. The elbow is two 1px borders in `tree` with a 3px corner, its lengths in `size()`: it stretches with a name that wraps, turning just under its middle, and keeps its line under forced colours. It is decoration, the names carrying the structure. The nearest Instance, its parent, is in `ink` at 500, the one above that in `icon`, the older ones `faint`. Each is a link that selects it.
 
 Once the Instance is gone it keeps its component and call site, under a "Not on the page now" chip, with what it still holds and Reset this Instance.
 
@@ -855,7 +851,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 
 ### Notices and status
 - **Status strip:** salmon with its ring, 14px corners, 12px text, keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
-- **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners.
+- **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners: a flag write the dev server refused.
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.

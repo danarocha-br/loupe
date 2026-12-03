@@ -3,12 +3,9 @@ import * as system from "../../src/index.js";
 import type { ChevronDirection, IconProps, IconSize } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
-/** The glyph outside the rule, until it is replaced: the tree's elbow. */
-const OUTSIDE = ["ElbowIcon"];
-
-/** Every glyph on the rule, by its name: `ResetIcon`, `ChevronIcon`. */
+/** Every glyph, by its name: `ResetIcon`, `ChevronIcon`. */
 const GLYPHS: [string, ComponentType<IconProps>][] = Object.entries(system)
-  .filter(([name]) => /Icon$/.test(name) && !OUTSIDE.includes(name))
+  .filter(([name]) => /Icon$/.test(name))
   .map(([name, icon]): [string, ComponentType<IconProps>] => [name, icon as ComponentType<IconProps>])
   .sort(([a], [b]) => a.localeCompare(b));
 
@@ -24,7 +21,7 @@ function Swatch({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-/** Every glyph at each step, in ink and in muted; the chevron's four directions; the two outside the rule. */
+/** Every glyph at each step, in ink and in muted; and the chevron's four directions. */
 export function IconStates() {
   return (
     <States>
@@ -55,13 +52,6 @@ export function IconStates() {
               <Glyph size={18} />
             </Swatch>
           ))}
-        </div>
-      </Frame>
-      <Frame title="Outside the rule, until it is replaced: the tree's elbow">
-        <div className="wb-icons">
-          <Swatch name="ElbowIcon">
-            <system.ElbowIcon />
-          </Swatch>
         </div>
       </Frame>
     </States>

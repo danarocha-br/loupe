@@ -195,6 +195,12 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-select-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
     ],
   },
+  "tree elbows": {
+    what: "the Inside tree's elbows: two borders, which forced colours keep and redraw",
+    draws: [
+      { selector: "[data-identity-inside] li:not(:first-child)::before", body: /border-inline-start: 1px solid var\(--tree\);[^}]*border-block-end: 1px solid var\(--tree\)/, in: "always" },
+    ],
+  },
   "the pick": {
     what: "the picked Instance's outline on the page: no wash, the outline alone",
     draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],

@@ -4,6 +4,6 @@
  * `patterns` layer.
  */
 
-/* Under the identity's actions, 10px down: why it is alone, in 12px muted, and the move 6px under it. */
-[data-no-group] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); padding-top: var(--space-lg); font: var(--font-small); }
+/* Under the identity's actions, 10px down (the block's 6px gap and 4 of its own): why it is alone, in 12px muted, and the move 6px under it. */
+[data-no-group] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); padding-top: var(--space-xs); font: var(--font-small); }
 [data-no-group-why] { color: var(--muted); }

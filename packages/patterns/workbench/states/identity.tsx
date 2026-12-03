@@ -1,10 +1,10 @@
 import { Button, Card } from "@loupe/ui";
 import { Frame, States } from "@loupe/ui/workbench";
 import { Identity } from "../../src/index.js";
-import { GONE, IDENTITY, NOT_GENERATED, WORDS } from "../../src/samples.js";
+import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** Identity: the Inspector's head, from its where line, with what it is inside, its change numbers and tags; a long headline at 288; bare; not generated yet; and gone. */
+/** Identity: the Inspector's head, from its where line, with what it is inside, its change numbers and tags; at 288, a long headline, where line and Inside, its elbows stretching with names that wrap; bare; not generated yet; and gone. */
 export function IdentityStates() {
   const { say, Said } = useSaid();
   const bare = { ...IDENTITY, keys: [], tags: [], chips: [], crumbs: [] };
@@ -17,7 +17,7 @@ export function IdentityStates() {
       </Frame>
       <Frame title="Identity at 288: a long headline, its change numbers wrapping with it" width={288}>
         <Card look="divided">
-          <Identity identity={{ ...bare, name: "Remove Caio from the workspace and revoke the invitation", keys: [1, 2, 3, 12] }} words={WORDS.inspector} />
+          <Identity identity={IDENTITY_LONG} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
         </Card>
       </Frame>
       <Frame title="Identity: nothing reaches it">

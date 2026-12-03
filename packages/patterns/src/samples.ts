@@ -359,6 +359,26 @@ export const IDENTITY: IdentityView = {
   ],
 };
 
+const LONG_ID = "app/billing/workspace-member-row-actions-menu.tsx › WorkspaceMemberRowActionsMenu › Button[1]#caio";
+
+/** That Button inside long names, at a long call site, for a card too narrow for any of them. */
+export const IDENTITY_LONG: IdentityView = {
+  ...IDENTITY,
+  whereTitle: `app/billing/workspace-member-row-actions-menu.tsx:137\n${LONG_ID}`,
+  id: LONG_ID,
+  name: "Remove Caio from the workspace and revoke the invitation",
+  nameTitle: "Remove Caio from the workspace and revoke the invitation",
+  keys: [1, 2, 3, 12],
+  where: { file: "workspace-member-row-actions-menu.tsx", line: ":137 · use 2 of 3" },
+  tags: [],
+  chips: [],
+  crumbs: [
+    { id: "actions", label: "WorkspaceMemberRowActionsMenuWithInvitationControls" },
+    { id: "row", label: "WorkspaceMembersSettingsTableRow" },
+    { id: "list", label: "MembersList" },
+  ],
+};
+
 /** The same Button once it is gone: its call site, and what it still holds. The view adds Reset this Instance. */
 export const GONE: IdentityView = {
   status: NOT_ON_THE_PAGE,
