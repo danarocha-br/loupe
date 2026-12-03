@@ -35,12 +35,12 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 
 | Attribute | Draws |
 | --- | --- |
-| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its four corners `--radius-3xl`, lifted by `--lift-window`, whose ring is its edge. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`) on `--duration-open` and `--ease-drawer`. |
+| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its four corners `--radius-3xl`, lifted by `--lift-window`, whose ring is its edge. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`, its width and 68px out, past the reach of its lift) on `--duration-open` and `--ease-drawer`. |
 | `data-mode="docked"` | Docked: the sheet as it is, the window's height. |
 | `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that. |
 | `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
-| `data-closing` | Hide pressed: out of the right edge on `--duration-close` and `--ease-land`, no pointer. |
+| `data-closing` | Hide pressed: back out of the right edge, as far as it came, on `--duration-close` and `--ease-land`, no pointer. |
 | `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--stroke`. |
 
 Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.

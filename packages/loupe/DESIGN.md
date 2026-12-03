@@ -866,7 +866,7 @@ Hide in the header collapses the panel to a flat dark pill with Loupe's L, the f
 - **Closing, quicker**, in either mode: the sheet slides back out of the window over `close` (220ms) on `land`, `cubic-bezier(0.23, 1, 0.32, 1)`; it ends on the slide's own `transitionend` (300ms at most), then the pill slides out of its side again (240ms). Docked, the page takes its column back in the same task the panel goes, so there is never a frame with an empty column. Hide pressed mid-open turns the slide round from where it is.
 - **Switching modes while open** (Float panel): no drawer. The page takes or gives back its column in the press, and only the sheet's bottom edge moves (Layout).
 - **Reduced motion:** nothing travels; the sheet, in either mode, and the pill fade (`fade`, 150ms, ease-out), a switch of modes changes the height at once, a dock is instant and the neck lets go at once once it is parked.
-- Nothing animates on the page's first load: a panel left open, docked or floating, is simply there, once its chunk has loaded.
+- Nothing animates on the page's first load: a panel left open is simply there, once its chunk has loaded.
 
 ### Undo
 Reset all, Reset this Instance, Reset this scope and Discard act immediately; the footer then offers "Reset N Overrides · Undo" ("Discarded N held Overrides · Undo") on its own line. The offer has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time.
