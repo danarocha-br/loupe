@@ -1,4 +1,4 @@
-// Sheet (ADR 0003, DESIGN.md "Layout", "Opening and closing"): the panel's sheet, 8px in
+// Sheet (ADR 0003, DESIGN.md "Layout", "Collapsed"): the panel's sheet, 8px in
 // from the window's top, right and bottom. Docked, it runs the window's height in the
 // column the page makes room for (dock.ts); floating, it stands over the page and hugs its
 // content, up to the window's height less its margins. The header at its top and the

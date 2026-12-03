@@ -225,10 +225,13 @@ describe("Sheet's CSS", () => {
     expect(others).not.toMatch(/transition:[^;]*height/);
   });
 
-  it("stands 8px in from the window's top, right and bottom, 8px inside, in either mode; floating, it hugs its content in the target's corners and lift", () => {
-    expect(CSS).toMatch(/\[data-sheet\] \{[^}]*top: var\(--space-md\); right: var\(--space-md\); bottom: var\(--space-md\);[^}]*padding: var\(--space-md\);/);
+  it("stands 8px in from the window's top, right and bottom, 8px inside, on the ground, with a window's corners and lift in either mode; floating, it hugs its content", () => {
+    const sheet = /\[data-sheet\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
+    for (const value of ["top: var(--space-md); right: var(--space-md); bottom: var(--space-md);", "padding: var(--space-md)", "background: var(--ground)", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(sheet).toContain(value);
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
-    for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(floating).toContain(value);
+    for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
+    // The modes differ in their height alone: neither draws a corner or a lift of its own.
+    expect(CSS.match(/border-radius|box-shadow/g)).toEqual(["border-radius", "box-shadow"]);
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

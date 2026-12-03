@@ -284,14 +284,10 @@ components:
     backgroundColor: "{colors.ground}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "24px 0 0 24px"
+    rounded: "{rounded.3xl}"
     width: "360px"
   panel-wide:
     width: "400px"
-  panel-floating:
-    backgroundColor: "{colors.ground}"
-    rounded: "{rounded.3xl}"
-    width: "360px"
   header:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.card}"
@@ -674,11 +670,11 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 
 ## Layout
 
-The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's top, right and bottom, and always on the right, in one of two modes, kept in this browser (`loupe:dock`, beside `loupe:open`), docked on a first visit. **Docked**, it runs the window's height, and while the panel is open the page gives it a column of 376px (416px) by taking a matching right margin on the document root, so the product reflows beside it the way it would beside DevTools; the sheet's two left corners are rounded at 24px. **Floating**, it stands over the page, which keeps its whole width, and hugs its content up to the window's height less 16px, its four corners rounded at 22px and lifted by `lift-window`. Under two sheet widths of viewport (720px) the sheet floats whatever was kept, and what was kept stays as it was; under 360px it narrows to the viewport less its margins, so at 320px the sheet is 304px and nothing of it is off-screen. **Float panel**, in the header, switches the two and keeps the choice; it is offered only from 720px. The page takes or gives back its column in the press itself, so the page jumps in the click and the sheet is what moves: only its bottom edge, its height going from where it stands to the new mode's over `open` on `drawer`, the same both ways, and turning round from where it is when pressed again. The height snaps on a change of content and when the window crosses 720px, and changes at once under reduced motion; mid-move, other cards in the middle, a resized window or reduced motion turned on let it go to its new height at once.
+The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's top, right and bottom, and always on the right, in one of two modes, kept in this browser (`loupe:dock`, beside `loupe:open`), docked on a first visit. In both it is a window on `ground`, its four corners `3xl` 22, lifted by `lift-window`, whose faint ring is its edge. **Docked**, it runs the window's height, and while the panel is open the page gives it a column of 376px (416px) by taking a matching right margin on the document root, so the product reflows beside it the way it would beside DevTools. **Floating**, it stands over the page, which keeps its whole width, and hugs its content up to the window's height less 16px. Under two sheet widths of viewport (720px) the sheet floats whatever was kept, and what was kept stays as it was; under 360px it narrows to the viewport less its margins, so at 320px the sheet is 304px and nothing of it is off-screen. **Float panel**, in the header, switches the two and keeps the choice; it is offered only from 720px. The page takes or gives back its column in the press itself, so the page jumps in the click and the sheet is what moves: only its bottom edge, its height going from where it stands to the new mode's over `open` on `drawer`, the same both ways, and turning round from where it is when pressed again. The height snaps on a change of content and when the window crosses 720px, and changes at once under reduced motion; mid-move, other cards in the middle, a resized window or reduced motion turned on let it go to its new height at once.
 
 The sheet is three parts on the grey ground, top to bottom:
 - **The header card** (40px, in the sheet's 8px padding, 18px corners): at its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `muted`, the route its tooltip and cut short first; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right the two select tools in their own pill, a short divider, then Hide marks, Float panel and Hide, each a round tool in its 28px box. Float panel (the window with its right pane, one glyph in both states) is pressed, `chosen` as Hide marks is, while the sheet floats; its name stays "Float panel", and its tooltip says what a press does, "Float the panel over the page" or "Dock the panel beside the page". It isn't drawn under 720px, and focus on it as the window narrows goes to Hide marks.
-- **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges.
+- **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges, its thin scrollbar in `stroke` at the sheet's edge.
 - **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one.
 
 A salmon status strip appears under the header for transient states: a select tool waiting for a click, an app dialog under the panel, marks hidden on the page.
@@ -697,7 +693,7 @@ Three levels: the window floats over the page, cards and tiles stand in it, and 
 Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
 - **Card** (`lift-card`): what stands in the window: cards, header tiles, the footer, start tiles, call-site cards, a secondary button and the hint. In light a faint ring and a 1px drop; in dark, none.
 - **Popover** (`lift-popover`): the popovers and the alert dialog, standing on the footer, and the page map while it floats over the middle. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
-- **Window** (`lift-window`): what floats over the page, the sheet and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
+- **Window** (`lift-window`): what stands off the page: the sheet, docked or floating, and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
@@ -866,10 +862,11 @@ Hide in the header collapses the panel to a flat dark pill with Loupe's L, the f
 - **Open or closed, kept** in this browser (`loupe:open`, next to `loupe:launcher`): a reload opens the panel only if it was left open. A first visit starts collapsed.
 - **Light until opened** (2026-11-23): the pill loads only itself and the stylesheet. The open panel is a chunk of its own, loaded on the first open, or earlier, when the page is idle or the pointer is over the pill, so a click never waits for it; what watches the page for the Proposal starts on the first open, or the first change made through `__loupe`.
 - **Hover** lightens its fill (`band-hover`); focus draws a 2px coral outline 2px out, following its corners.
-- **Opening: a handle and its drawer.** The pill tucks into its side (160ms; a free pill settles away to 0.9 and fades) as the panel slides out of the window's right edge, 300ms on the drawer curve, `cubic-bezier(0.32, 0.72, 0, 1)`. The page makes room in the click itself, before the panel draws, so the page map is drawn at its final shape from the first frame.
-- **Closing, quicker:** the panel slides back out of the window in 220ms on `cubic-bezier(0.23, 1, 0.32, 1)`; it ends on the slide's own `transitionend` (300ms at most), and the page takes its column back in the same task the panel goes, so there is never a frame with an empty column; then the pill slides out of its side again (240ms). Hide pressed mid-open turns the slide round from where it is.
-- **Reduced motion:** nothing travels; the panel and the pill fade (150ms), a dock is instant and the neck lets go at once once it is parked.
-- Nothing animates on the page's first load: a panel left open is simply there, once its chunk has loaded.
+- **Opening: a handle and its drawer**, the same in either mode. The pill tucks into its side (160ms; a free pill settles away to 0.9 and fades) as the sheet slides in from past the window's right edge, over `open` (300ms) on `drawer`, `cubic-bezier(0.32, 0.72, 0, 1)`. Docked, the page makes room in the click itself, before the panel draws, so the page map is drawn at its final shape from the first frame; floating, the sheet comes in over the page, which keeps its width.
+- **Closing, quicker**, in either mode: the sheet slides back out of the window over `close` (220ms) on `land`, `cubic-bezier(0.23, 1, 0.32, 1)`; it ends on the slide's own `transitionend` (300ms at most), then the pill slides out of its side again (240ms). Docked, the page takes its column back in the same task the panel goes, so there is never a frame with an empty column. Hide pressed mid-open turns the slide round from where it is.
+- **Switching modes while open** (Float panel): no drawer. The page takes or gives back its column in the press, and only the sheet's bottom edge moves (Layout).
+- **Reduced motion:** nothing travels; the sheet, in either mode, and the pill fade (`fade`, 150ms, ease-out), a switch of modes changes the height at once, a dock is instant and the neck lets go at once once it is parked.
+- Nothing animates on the page's first load: a panel left open, docked or floating, is simply there, once its chunk has loaded.
 
 ### Undo
 Reset all, Reset this Instance, Reset this scope and Discard act immediately; the footer then offers "Reset N Overrides · Undo" ("Discarded N held Overrides · Undo") on its own line. The offer has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time.
