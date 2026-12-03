@@ -23,11 +23,12 @@
 [data-site-names] { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; font: var(--font-small); color: var(--muted); }
 [data-site-names] > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A filled 6px dot per Instance in the row's hue, 4px apart, seven to a line; each button is its dot's size, with a 12 × 20 target. */
+/* A filled 6px dot per Instance in the row's hue, 4px apart, seven to a line; each button is its dot's size, with a 10 × 20 target. */
 [data-site-dots] { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); max-width: 66px; }
 [data-site-dots] button { position: relative; display: flex; border-radius: var(--radius-full); color: var(--hue); }
-[data-site-dots] button::before { content: ""; position: absolute; inset: -7px -3px; }
-/* A wrapped line's targets reach over the dots above, so every dot is drawn over every target: a press on one is its own. */
-[data-site-dots] [data-dot] { position: relative; z-index: 1; }
+/* A press goes to the nearest dot: each has a cell reaching half the gap round it, where the neighbours' begin. */
+[data-site-dots] button::before { content: ""; position: absolute; inset: calc(var(--space-xs) / -2); z-index: 1; }
+/* The target's reach above and below the dot. It lies under every cell, so on a wrapped line it never takes a nearer dot's press. */
+[data-site-dots] button::after { content: ""; position: absolute; inset: -7px calc(var(--space-xs) / -2); }
 
 [data-site-card] > [data-icon] { color: var(--icon-faint); pointer-events: none; }

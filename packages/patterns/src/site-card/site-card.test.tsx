@@ -91,8 +91,13 @@ describe("SiteCard's CSS", () => {
     expect(declares("[data-site-dots] button")?.color).toBe("var(--hue)");
   });
 
-  it("draws every dot over the targets, a wrapped line's among them, and keeps that order inside the dots", () => {
-    expect(declares("[data-site-dots] [data-dot]")).toMatchObject({ position: "relative", "z-index": "1" });
-    expect(declares("[data-site-dots]")?.isolation).toBe("isolate");
+  // jsdom lays nothing out, so these hold what a press going to the nearest dot rests on.
+  it("ends each dot's target halfway to its neighbours, and lays its own cell over every target's reach", () => {
+    const cell = declares("[data-site-dots] button::before");
+    const reach = declares("[data-site-dots] button::after");
+    expect(declares("[data-site-dots]")).toMatchObject({ gap: "var(--space-xs)", isolation: "isolate" });
+    expect(cell).toMatchObject({ inset: "calc(var(--space-xs) / -2)", "z-index": "1" });
+    expect(reach?.inset).toBe("-7px calc(var(--space-xs) / -2)");
+    expect(reach?.["z-index"]).toBeUndefined();
   });
 });

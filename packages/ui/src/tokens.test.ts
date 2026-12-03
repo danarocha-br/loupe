@@ -47,7 +47,7 @@ const PAIRS: readonly Pair[] = [
   // Marks, controls and focus, 3:1. The logo's mark is a glyph, not words.
   { role: "on-logo", on: ["logo"], floor: 3 },
   { role: "icon", on: ["ground", "card", "tile", "sunk", "hover", "nest"], floor: 3 },
-  { role: "icon-faint", on: ["ground", "card", "tile", "sunk", "hover"], floor: 3 },
+  { role: "icon-faint", on: ["ground", "card", "tile", "raised", "sunk", "hover"], floor: 3 },
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
   // What a part is found by: a field's ring, an unticked box, a switch's off track, an unlit block's ring on the card.
