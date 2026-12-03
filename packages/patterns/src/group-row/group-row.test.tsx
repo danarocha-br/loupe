@@ -36,7 +36,7 @@ describe("GroupRow", () => {
     expect(row.querySelector("[data-group-bar]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("breaks a long name only between its words, and marks an inspect-only component with the eye, its name and its reason", () => {
+  it("breaks a long name between its words, and marks an inspect-only component with the eye, its name and its reason", () => {
     const { screen, row, trigger } = draw(MENU_ITEM_GROUP);
     expect(row.querySelector("[data-group-name]")?.querySelectorAll("wbr")).toHaveLength(2);
     expect(row.hasAttribute("data-inspect-only")).toBe(true);

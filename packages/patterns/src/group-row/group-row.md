@@ -29,7 +29,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 | `data-lit`, a pointer over the trigger | The `hover` wash in `xl` corners, 2px inside the row, the card's ground ringing it; the whole row stays the target. |
 | Fold's `data-open` | The chevron, in `tool`, pointing down after the count. No wash and no edge: the opened row lies on the card's white. Closed, no chevron. |
 | `data-inspect-only` | The name in `muted`, the swatch and the bar's share at `--opacity-hidden`; an eye in `icon-faint` after the name, and "inspect only" for assistive technology. |
-| `data-group-name` | Title, breaking between its words, and within one only where the row is narrower than it. |
+| `data-group-name` | Title, breaking between its words, and within one only where its column is narrower than the word. |
 | `data-group-bar` | 56 × 3px on `track` with `2xs` corners, its share in its hue. |
 | `data-group-count` | Mono, tabular, `faint`, four figures wide at least, so the closed rows' bars stand in one column; the open row's bar and count move left to make room for its chevron. |
 | `data-group-notes`, `data-note` | Under the name, the row's width: Meta, `muted`, wrapping, a `·` after each but the last (drawn with CSS, its alternative text empty). `overrides` in `changed-text`; `not-generated`, `stale` and `not-mounted` neutral, since amber means changed. Hidden while empty. |
