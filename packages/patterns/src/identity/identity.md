@@ -18,7 +18,7 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
 - `identity`: `panelView()`'s `IdentityView`, the Inspector's or "Not on the page now"'s:
   - `status` (a verdict or a plain status), `keys`;
   - `name`, `nameTitle`, and `ownName`, true when the name is the app's own words;
-  - `where`: `{ file, line }`, after a file icon, the line set apart; or one line of words. `whereTitle`, `id` (null once gone);
+  - `where`: `{ file, line }`, or one line of words, drawn as one line after a file glyph. `whereTitle`, `id` (null once gone);
   - `note` (once gone), `tags`, `chips`, `held` (what a gone Instance still holds), `notGenerated` (`{ tag, command }`);
   - `crumbs`, nearest first.
 - `words`: `inside`, `run` and `fromRootToReadProps`, `change(n)` for its change numbers.
@@ -30,12 +30,13 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
 
 | Attribute | Draws |
 | --- | --- |
-| `data-identity` | The block, padded 10px over its first line and 10px to its left; `data-inside` when Inside closes it, flush at its foot. |
-| `data-identity-title`, `data-identity-status` | The first line: where it is written, then the verdict at the right, each centred in a 28px line (`height-md`). Top-aligned, so a where line that wraps leaves the verdict at its top. Left out when it has neither. |
-| `data-identity-where`, `data-identity-line` | 11px mono, muted, the line in `line-faint`. |
+| `data-identity` | The block, padded 14px over its first line and at its sides, 12px at its foot, its parts 6px apart; `data-inside` when Inside closes it, flush at its foot. |
+| `data-identity-title`, `data-identity-status` | The first line: where it is written, then the verdict at the right, each at least a chip tall (`height-sm`, 20px). Top-aligned, so a where line that wraps keeps the verdict beside its first line. Left out when it has neither. |
+| `data-identity-where` | A 12px file glyph in `icon-faint`, then 11px mono, `faint`, centred in the 20px line. |
 | `data-identity-headline`, `data-identity-name` | The headline, 17px at 600, balanced, in full however long: the name, then the change numbers (Marks' `Keys`, a Badge each). Before numbers the name is inline, so they flow after its last word and wrap with it, and its focus ring hugs it; with none it is a block, its ring as wide as the line. `dir="auto"` on the line, so it takes the name's direction. |
-| `data-identity-tags`, `data-identity-held`, `data-identity-warn`, `data-identity-actions`, `data-identity-note` | The exceptions, each 10px under what is above. |
-| `data-identity-inside` | Inside, edge to edge in the nest wash: a 42px label column, each Instance a step in with an elbow, the parent in `tree-ink`, the Instance itself in ink at 500. |
+| `data-identity-tags`, `data-identity-held`, `data-identity-actions`, `data-identity-note` | The exceptions, each a line of its own. |
+| `data-identity-not-generated`, `data-identity-not-generated-title`, `data-identity-command` | Not generated yet: a block on `well` in a `hairline` ring, 10px corners. The tag's words as its title, 13px at 500 in `ink`; then 12px `muted` words around the command, in mono and `ink`, its spaces kept. Neutral, and with no mark: the verdict chip carries the warning. |
+| `data-identity-inside` | Inside, edge to edge on `nest`: its label, then the Instances, outermost first, in 13px `faint`; the second nearest in `icon`; the nearest, its parent, in `ink` at 500. Each after the first is a step in (its `--depth`: 4px and a 13px elbow's room), after an elbow: the row's `::before`, its start and foot borders 1px in `tree` with a 3px corner, in `size()`. It stretches with a name that wraps, turning at the row's middle; forced colours keep its borders. |
 
 The headline is the view's level-2 heading (`data-view-heading`, which the Toolbar finds it by), `tabindex="-1"` so focus can land on it, with the app's `lang` for a name the app wrote; its line is `dir="auto"`. The change numbers are images named "Change n", after the heading and outside it, so the heading's name is the Instance's alone. Inside's Instances are buttons in an ordered list.
 

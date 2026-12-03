@@ -389,10 +389,3 @@ export const SlidersIcon = ({ size }: IconProps) => (
     <Circle cx="5.5" cy="11" r="2" />
   </Icon>
 );
-
-/** The tree's elbow, from a parent to the component inside it. Outside the rule, until the tree's elbows are drawn in CSS. */
-export const ElbowIcon = () => (
-  <svg className="icon" data-icon="" width="13" height="14" viewBox="0 0 13 14" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true" focusable="false">
-    <path d="M1 0V8a4 4 0 0 0 4 4H12" />
-  </svg>
-);

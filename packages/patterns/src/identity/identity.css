@@ -4,17 +4,16 @@
  * tokens. In the stylesheet's `patterns` layer.
  */
 
-/* Padded on its own, 10px over the where line and 10px to its left; flush at its foot once Inside closes it. */
-[data-identity] { display: flex; flex-direction: column; padding: var(--space-lg) var(--space-2xl) var(--space-2xl) var(--space-lg); }
+/* The card's text, 14px from its top and sides and 12px from its foot, its parts 6px apart; flush at its foot once Inside closes it. */
+[data-identity] { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-2xl) var(--space-2xl) var(--space-xl); }
 [data-identity][data-inside] { padding-bottom: 0; }
 
 /*
- * The title line: where it is written, then its verdict at the right, each centred in a line
- * as tall as an md control (28px), as Back's was. Top-aligned, so a where line that wraps
- * leaves the verdict at its top.
+ * The first line: where it is written, then its verdict at the right, each at least a chip
+ * tall (20px). Top-aligned, so a where line that wraps keeps the verdict beside its first line.
  */
 [data-identity-title] { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
-[data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: var(--height-md); margin-left: auto; }
+[data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: var(--height-sm); margin-left: auto; }
 
 /*
  * The headline: the whole name, however long, the one place it is read in full, with its
@@ -22,47 +21,65 @@
  * its last word and wrap with it, onto a line of their own when it leaves no room; with none it
  * is a block, its focus ring as wide as the line.
  */
-[data-identity-headline] {
-  min-width: 0; margin: var(--space-md) 0 0 var(--space-xs); overflow-wrap: anywhere; text-wrap: balance;
-  font: var(--font-headline); color: var(--ink);
-}
+[data-identity-headline] { min-width: 0; margin: 0; overflow-wrap: anywhere; text-wrap: balance; font: var(--font-headline); color: var(--ink); }
 [data-identity-name] { display: inline; font: inherit; color: inherit; outline-offset: 4px; }
 [data-identity-name]:only-child { display: block; }
 [data-identity-headline] [data-keys] { flex-wrap: wrap; vertical-align: middle; }
 
-/* Where it is written: the file in muted mono, its line set apart in `line-faint`. */
+/*
+ * Where it is written: its file and line after a file glyph, faint mono. The 16px line sits in
+ * the middle of a chip's 20, and the 12px glyph in the middle of its first line.
+ */
 [data-identity-where] {
-  display: flex; align-items: center; gap: var(--space-xs); min-width: 0; min-height: var(--height-md); margin-left: var(--space-xs); overflow-wrap: anywhere;
-  font: var(--font-mono-small); line-height: 1.6364; color: var(--muted); font-variant-numeric: tabular-nums;
+  display: flex; align-items: flex-start; gap: var(--space-sm); min-width: 0; padding-block: var(--space-2xs); overflow-wrap: anywhere;
+  font: var(--font-mono-small); color: var(--faint); font-variant-numeric: tabular-nums;
 }
-[data-identity-where] [data-icon] { color: var(--faint); }
-[data-identity-line] { color: var(--line-faint); }
+[data-identity-where] [data-icon] { margin-top: calc(var(--loupe-px) * 2); color: var(--icon-faint); }
 
 /* Once it is gone: what it says, as a paragraph. */
-[data-identity-note] { margin: 0; padding: var(--space-sm) 0 0 var(--space-xs); font: var(--font-small); color: var(--muted); }
+[data-identity-note] { margin: 0; font: var(--font-small); color: var(--muted); }
 
-/* The exceptions, and the actions that can act: each a wrapping line 10px under what is above. */
-[data-identity-tags], [data-identity-actions] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding: var(--space-lg) 0 0 var(--space-xs); }
-[data-identity-held] { list-style: none; margin: 0; padding: var(--space-sm) 0 0 var(--space-xs); font: var(--font-mono-small); color: var(--muted); }
+/* The exceptions, and the actions that can act: each a wrapping line. */
+[data-identity-tags], [data-identity-actions] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+[data-identity-held] { list-style: none; margin: 0; padding: 0; font: var(--font-mono-small); color: var(--muted); }
 
-/* Not generated yet: an amber well with the command that would read it. */
-[data-identity-warn] {
-  display: flex; gap: var(--space-lg); margin: var(--space-lg) 0 0 var(--space-xs); padding: var(--space-lg) var(--space-xl);
-  border-radius: var(--radius-well); background: var(--warn-bg); color: var(--warn-fg); font: var(--font-small);
+/*
+ * Not generated yet: what it is, then the command that would read it, in a well. Neutral, since
+ * amber means changed; the verdict on the first line carries the warning glyph.
+ */
+[data-identity-not-generated] {
+  padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-lg); background: var(--well); box-shadow: inset 0 0 0 1px var(--hairline);
+  font: var(--font-small); color: var(--muted); overflow-wrap: anywhere;
 }
-[data-identity-warn] [data-dot] { margin-top: 5px; }
-[data-identity-command] { font: var(--font-mono); line-height: inherit; white-space: pre-wrap; }
+[data-identity-not-generated-title] { display: block; font: var(--font-body-strong); color: var(--ink); }
+[data-identity-command] { font: var(--font-mono); line-height: inherit; color: var(--ink); white-space: pre-wrap; }
 
-/* Inside: the adapted Instances around it, outermost first, each a step in from the last, edge to edge in the nest wash. */
+/*
+ * Inside: the adapted Instances around it, outermost first, edge to edge on `nest`, after the
+ * label. The nearest, its parent, is in ink at 500.
+ */
 [data-identity-inside] {
-  position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr);
-  margin: var(--space-lg) calc(-1 * var(--space-2xl)) 0 calc(-1 * var(--space-lg)); padding: var(--space-lg) var(--space-2xl) 9px; background: var(--nest);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-xl);
+  margin: var(--space-sm) calc(-1 * var(--space-2xl)) 0; padding: var(--space-lg) var(--space-2xl) var(--space-xl); background: var(--nest);
 }
-[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-label); color: var(--faint); }
-[data-identity-inside] ol { list-style: none; margin: 0; padding: 0; }
-[data-identity-inside] li { display: flex; align-items: flex-start; min-height: 20px; }
-[data-identity-inside] svg { flex: none; margin: -2px 2px 0 3px; color: var(--tree); }
-[data-identity-inside] button { min-height: 20px; font: var(--font-small); line-height: 1.6667; color: var(--faint); text-align: left; overflow-wrap: anywhere; }
-[data-identity-inside] li:nth-last-child(2) button { color: var(--tree-ink); }
-[data-identity-inside] li:last-child button { color: var(--ink); font-weight: 500; }
+[data-identity-inside-label] { padding-top: var(--space-2xs); font: var(--font-meta); color: var(--faint); }
+[data-identity-inside] ol { display: flex; flex-direction: column; gap: var(--space-2xs); list-style: none; margin: 0; padding: 0; }
+[data-identity-inside] li { position: relative; display: flex; min-height: var(--height-sm); }
+[data-identity-inside] button { min-width: 0; font: var(--font-body); color: var(--faint); text-align: left; overflow-wrap: anywhere; }
+[data-identity-inside] li:nth-last-child(2) button { color: var(--icon); }
+[data-identity-inside] li:last-child button { color: var(--ink); font: var(--font-body-strong); }
 @media (hover: hover) { [data-identity-inside] button:hover { text-decoration: underline; text-underline-offset: 3px; } }
+
+/*
+ * Each Instance after the first is a step in (`--depth`), joined to the one above by an elbow,
+ * in `size()`: 4px, then the 13px elbow's room, a step. Its two borders are its line, which
+ * forced colours keep, and it stretches with a row that wraps, turning at the row's middle.
+ */
+[data-identity-inside] li:not(:first-child) { padding-left: calc(var(--depth) * (var(--loupe-px) * 13 + var(--space-xs)) + var(--space-xs)); }
+[data-identity-inside] li:not(:first-child)::before {
+  content: ""; position: absolute;
+  inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);
+  inset-inline-start: calc((var(--depth) - 1) * (var(--loupe-px) * 13 + var(--space-xs)) + var(--space-xs));
+  width: calc(var(--loupe-px) * 12);
+  border-inline-start: 1px solid var(--tree); border-block-end: 1px solid var(--tree); border-end-start-radius: calc(var(--loupe-px) * 3);
+}

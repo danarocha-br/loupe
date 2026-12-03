@@ -16,10 +16,7 @@ const SOURCE = readFileSync(`${process.cwd()}/src/icon/icon.tsx`, "utf8");
 
 afterEach(cleanup);
 
-/** Outside the rule, until it is replaced: the tree's elbow. */
-const OUTSIDE = ["ElbowIcon"];
-
-const glyphs = Object.entries(icons).filter(([name, value]) => typeof value === "function" && !OUTSIDE.includes(name)) as [string, ComponentType<IconProps>][];
+const glyphs = Object.entries(icons).filter(([, value]) => typeof value === "function") as [string, ComponentType<IconProps>][];
 
 const STEPS: IconSize[] = [12, 14, 16, 18];
 const SHAPES = "path, rect, circle, ellipse, line, polyline, polygon";
@@ -156,12 +153,6 @@ describe("Icon", () => {
     expect(screen.getByRole("button").textContent).toBe("Reset");
     expect(screen.getByRole("button", { name: "Reset" })).toBeTruthy();
     expect(await axeViolations(screen.host)).toEqual([]);
-  });
-
-  it("hides the elbow, as every glyph", () => {
-    const screen = renderInSurface(<icons.ElbowIcon />);
-    expect(screen.queryAllByRole("img")).toEqual([]);
-    expect(screen.shadow.querySelector("[data-icon]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("sizes each step in size(), takes its colour from what it sits in, and never shrinks in a line", () => {

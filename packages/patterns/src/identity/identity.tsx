@@ -1,17 +1,17 @@
 // Identity (ADR 0003, DESIGN.md "Identity"): the top of the Inspector card, which says
 // what is selected. Where it is written, with its verdict at its right; its visible name
 // as the headline, its change numbers at the end of its line; then only the exceptions:
-// tags, the scopes acting on it, the not-generated warning and the actions that can act on
-// it; and at its foot, the adapted Instances it is inside. The same block heads "Not on the
-// page now".
+// tags, the scopes acting on it, what to run when it isn't generated and the actions that
+// can act on it; and at its foot, the adapted Instances it is inside. The same block heads
+// "Not on the page now".
 //
 // It draws `panelView()`'s `IdentityView`, in its words, and builds none. Back and the
 // component are the header's (header/). The actions are the view's (they write, and offer to
 // undo): it places them. See identity.md.
 
-import type { ReactNode, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import type { IdentityView, InspectorWords } from "../view.js";
-import { Dot, ElbowIcon, FileIcon, Tag } from "@loupe/ui";
+import { FileIcon, Tag } from "@loupe/ui";
 import { Keys, StatusChip, TagChip } from "../marks/marks.js";
 
 export type IdentityProps = {
@@ -38,18 +38,8 @@ export function Identity({ identity, words, nameLang, heading, actions, children
         <div data-identity-title="">
           {where && (
             <div data-identity-where="" data-testid="instance-id" data-id={id ?? undefined} title={whereTitle}>
-              {typeof where === "string" ? (
-                where
-              ) : (
-                <>
-                  <FileIcon size={12} />
-                  {/* The file names the place, the line finds it: set apart, lighter. */}
-                  <span>
-                    {where.file}
-                    <span data-identity-line="">{where.line}</span>
-                  </span>
-                </>
-              )}
+              <FileIcon size={12} />
+              <span>{typeof where === "string" ? where : `${where.file}${where.line}`}</span>
             </div>
           )}
           <div data-identity-status="">{status && <StatusChip status={status} />}</div>
@@ -82,11 +72,9 @@ export function Identity({ identity, words, nameLang, heading, actions, children
         </ul>
       )}
       {notGenerated && (
-        <div data-identity-warn="" data-testid="not-generated">
-          <Dot tone="changed" />
-          <span>
-            <StatusChip status={notGenerated.tag} /> {words.run} <span data-identity-command="">{notGenerated.command}</span> {words.fromRootToReadProps}
-          </span>
+        <div data-identity-not-generated="" data-testid="not-generated">
+          <span data-identity-not-generated-title="">{notGenerated.tag.text}</span> {words.run} <span data-identity-command="">{notGenerated.command}</span>{" "}
+          {words.fromRootToReadProps}
         </div>
       )}
       {actions && <div data-identity-actions="">{actions}</div>}
@@ -95,10 +83,9 @@ export function Identity({ identity, words, nameLang, heading, actions, children
         <div data-identity-inside="" data-testid="inside">
           <span data-identity-inside-label="">{words.inside}</span>
           <ol>
-            {/* Outermost first, each a step further in than the last; the Instance itself last. */}
-            {[...crumbs].reverse().map((crumb, index) => (
-              <li key={crumb.id} style={{ paddingLeft: index === 0 ? 0 : (index - 1) * 18 }}>
-                {index > 0 && <ElbowIcon />}
+            {/* Outermost first, each after the first a step further in, joined by an elbow; its parent last. */}
+            {[...crumbs].reverse().map((crumb, depth) => (
+              <li key={crumb.id} style={{ "--depth": depth } as CSSProperties}>
                 <button type="button" onClick={() => onCrumb?.(crumb.id)}>
                   {crumb.label}
                 </button>
