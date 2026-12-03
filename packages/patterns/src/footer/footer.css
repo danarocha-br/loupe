@@ -4,6 +4,9 @@
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
+ * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), with `[data-reset-items]`, a
+ *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-mark]` and
+ *   `[data-reset-text]`.
  * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
  * the stylesheet's `patterns` layer.
  */
@@ -31,6 +34,33 @@
 [data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 [data-footer-theme], [data-footer-reset] { flex: none; }
 [data-footer-count] { flex: 1 1 0; font: var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/*
+ * The Reset all confirm stands on the footer, as Copy's details do: 8px in from each side, 10px
+ * over it, as tall as what it lists up to the window's top less 8px, past which its list
+ * scrolls and its answers stay pinned. The footer is its anchor. Where anchor positioning is
+ * missing, the browser centres it in the window.
+ */
+[data-footer] { anchor-name: --footer; }
+@supports (position-area: top) {
+  [data-reset-confirm]:not([data-static]) {
+    position-anchor: --footer; position-area: top center;
+    inset: auto var(--space-md) var(--space-lg); margin: 0; width: auto; height: auto;
+    max-height: calc(100% - var(--space-lg) - var(--space-md));
+  }
+}
+
+/* What it drops: a row each, led by the component's name in Code Name, then its mark, then what it is. */
+[data-reset-items] { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+[data-reset-item] {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-sm); row-gap: var(--space-2xs);
+  min-height: 24px; font: var(--font-small); color: var(--ink);
+}
+[data-reset-component] { font: var(--font-code-name); color: var(--ink); overflow-wrap: anywhere; }
+[data-reset-mark] { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; color: var(--icon); }
+[data-reset-text] { min-width: 0; font: var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+/* Why a record is held is words, not code: the Small type. */
+[data-reset-item="review"] [data-reset-text] { flex-basis: 100%; font: var(--font-small); color: var(--muted); }
 
 /* Forced colours drop the shadow that edges the card: it keeps a border they draw. */
 @media (forced-colors: active) {

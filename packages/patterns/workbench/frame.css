@@ -26,3 +26,7 @@
 @supports not (anchor-name: --sheet-middle) {
   .wb-middle { position: relative; }
 }
+/* Stands in for the sheet's foot, where the Reset all confirm stands on the footer: as tall as a short window's sheet,
+   the confirm at its foot 8px in, shrinking to it so what it lists scrolls. */
+.wb-confirm-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 420px; padding: var(--space-md); border-radius: var(--radius-well); background: var(--ground); }
+.wb-confirm-stage > [data-alert-dialog] { flex: 0 1 auto; min-height: 0; }

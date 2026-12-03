@@ -1,8 +1,8 @@
 /*
  * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-mode]`,
  * `[data-restored]`, `[data-switching]`, `[data-peek]`, `[data-closing]`), and its part,
- * `[data-sheet-middle]`. Values from the tokens. In the stylesheet's `patterns` layer. The
- * drawer's curves are the ones it was tuned with (2026-11-22).
+ * `[data-sheet-middle]` (`[inert]` under a modal dialog). Values from the tokens. In the
+ * stylesheet's `patterns` layer. The drawer's curves are the ones it was tuned with (2026-11-22).
  */
 
 /* A grey sheet 8px in from the window's top, right and bottom, white cards on it, 8px in and 8px apart; its width is
@@ -50,6 +50,8 @@
 [data-sheet][data-switching] > [data-sheet-middle] { flex: 1; }
 /* Alt held: see through to what runs under the column, such as an app's own dialog. */
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
+/* Inert under the Reset all confirm, the middle is dimmed: faded words that fail contrast are let off only while nothing can reach them. */
+[data-sheet] > [data-sheet-middle][inert] { opacity: var(--opacity-inert); }
 
 /* The middle scrolls between the header and the footer, its cards 8px apart and 8px in. It runs to the sheet's sides,
    so its scrollbar is at the sheet's edge and a card's ring isn't clipped; its own padding keeps the cards 8px in.

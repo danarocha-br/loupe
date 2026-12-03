@@ -127,7 +127,7 @@ function SampleSheet({ mode, switching, onDock = () => {}, peeking, closing, lab
           <StatusStrip view={strip} />
         </>
       }
-      footer={<PanelFooter footer={FOOTER_EMPTY} words={WORDS.footer} undo={null} theme="light" onResetAll={() => {}} onUndo={() => {}} onTheme={() => {}} copy={null} />}
+      footer={<PanelFooter footer={FOOTER_EMPTY} words={WORDS.footer} undo={null} theme="light" onResetAll={() => {}} onConfirm={() => {}} onUndo={() => {}} onTheme={() => {}} copy={null} />}
     >
       <Card>
         <CardHead>

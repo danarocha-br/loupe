@@ -30,6 +30,7 @@ export {
 } from "./copy-flow/copy-flow.js";
 export { FlagRow, type FlagRowProps, FlagsCard, type FlagsCardProps } from "./flags-card/flags-card.js";
 export { PanelFooter, type PanelFooterProps } from "./footer/footer.js";
+export { ResetAllConfirm, type ResetAllConfirmProps } from "./footer/reset-all-confirm.js";
 export { GroupRow, type GroupRowProps } from "./group-row/group-row.js";
 export { PanelHeader, type PanelHeaderProps, StatusStrip, type StatusStripProps } from "./header/header.js";
 export { HeldForReview, type HeldForReviewProps } from "./held-for-review/held-for-review.js";

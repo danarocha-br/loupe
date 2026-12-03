@@ -4,7 +4,8 @@
 
 import type { ScopeTarget } from "../../runtime/store.js";
 import { formatCurrent } from "../format.js";
-import type { Keys } from "./keys.js";
+import { callSiteLabels } from "../../call-site.js";
+import type { ChangeKey, Keys } from "./keys.js";
 import { notGeneratedNotice } from "./notices.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
@@ -172,24 +173,35 @@ export function changeItems(keys: Keys, page: Page, reads: Reads): ChangeItem[] 
   return keys.changes.map(({ n, record, props }): ChangeItem => {
     const reached = reachedBy(record.target, record.excluded, page);
     const [first] = reached;
-    const detail = props
-      .map((prop) => {
-        const from = first ? (reads.appValue(first, prop)?.label ?? NOT_SET) : null;
-        const to = formatCurrent(record.values[prop]);
-        return from === null ? `${prop} → ${to}` : `${prop} ${from} → ${to}`;
-      })
-      .join(", ");
     const named = first ? reads.name(first) : null;
     return {
       n,
       props: props.join(", "),
-      detail,
+      detail: changeDetail(record.values, props, first ?? null, reads),
       where: named ? reachText(named, reached.length) : targetLabel(record.target),
       select: first ?? null,
       reached,
     };
   });
 }
+
+/**
+ * What a change sets, each prop from the app's value to the Override's: 'variant "ghost" →
+ * "outline"', the app's value read from `first`, the first mounted Instance it reaches; with
+ * none mounted, each prop and the Override's value alone.
+ */
+export function changeDetail(values: Readonly<Record<string, unknown>>, props: readonly string[], first: string | null, reads: Reads): string {
+  return props
+    .map((prop) => {
+      const from = first ? (reads.appValue(first, prop)?.label ?? NOT_SET) : null;
+      const to = formatCurrent(values[prop]);
+      return from === null ? `${prop} → ${to}` : `${prop} ${from} → ${to}`;
+    })
+    .join(", ");
+}
+
+/** The mounted Instances a change reaches now, in page order: its own, or those its scope reaches. */
+export const reached = (change: Pick<ChangeKey, "record">, page: Page) => reachedBy(change.record.target, change.record.excluded, page);
 
 /** Each State prop an Instance Override holds: what the Proposal lists as a state shown, not a change. */
 export function stateItems(page: Page, reads: Reads): StateItem[] {
@@ -200,7 +212,8 @@ export function stateItems(page: Page, reads: Reads): StateItem[] {
     const held = Object.keys(record.values).filter((prop) => stateProps.get(id)?.includes(prop));
     const mounted = page.rows.some((row) => row.id === id && row.rendered === "client");
     const where = (mounted ? reads.name(id) : null) ?? targetLabel(record.target);
-    return held.map((prop) => ({ detail: stateDetail(prop, formatCurrent(record.values[prop])), where }));
+    const { component } = callSiteLabels(id);
+    return held.map((prop) => ({ detail: stateDetail(prop, formatCurrent(record.values[prop])), where, component }));
   });
 }
 

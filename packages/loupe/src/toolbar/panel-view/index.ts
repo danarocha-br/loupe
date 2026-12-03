@@ -8,6 +8,7 @@ import { changeKeys } from "./keys.js";
 import { changeItems, hueOf, listBody, stateItems } from "./list.js";
 import { type Page, readPage } from "./page.js";
 import { present, scopeView } from "./scopes.js";
+import { resetAllView } from "./reset-all.js";
 import { share } from "./share.js";
 import type { GoneBody, InspectorBody, ListBody, PanelInput, PanelView, SeenComponents } from "./types.js";
 import { layerNotice, noticesSaid, overridesOffNotice } from "./notices.js";
@@ -68,6 +69,9 @@ function decide(input: PanelInput): PanelView {
   const overridesOff = page.status.overrides ? null : overridesOffNotice(page.status.reason);
   const body = selected === null ? listBody(page, reads, keys) : inspectorBody(selected, row, page, reads, { scope, scoped }, keys);
   const count = footerCount(changes.length, states.length);
+  // `discard` takes a record's target, so it also drops a record whose Instance
+  // isn't mounted, where `reset(id)` throws (PER-128).
+  const resetAll = page.overrideCount > 0 && page.status.overrides ? page.records.map((record) => record.target) : [];
   return {
     scope,
     seen: page.seen,
@@ -85,10 +89,9 @@ function decide(input: PanelInput): PanelView {
     footer: {
       count,
       countText: footerCountText(count),
-      // `discard` takes a record's target, so it also drops a record whose Instance
-      // isn't mounted, where `reset(id)` throws (PER-128).
-      resetAll: page.overrideCount > 0 && page.status.overrides ? page.records.map((record) => record.target) : [],
-      confirm: null,
+      resetAll,
+      // The confirm stands only while there is something for it to drop.
+      confirm: input.confirming === true && resetAll.length > 0 ? resetAllView(page, reads, keys, states) : null,
       copyEnabled: page.records.length > 0,
     },
     body,

@@ -312,6 +312,43 @@ describe("the list", () => {
   });
 });
 
+describe("the Reset all confirm", () => {
+  it("stands only while asked for and while there is something to drop", () => {
+    render();
+    expect(panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm).toBeNull();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    expect(view().footer.confirm).toBeNull();
+    expect(panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm).not.toBeNull();
+  });
+
+  it("lists changes, then states held open, then records held for review, each led by its component, and counts them", () => {
+    render();
+    click("Abrir");
+    act(() => {
+      loupe.set(CONFIRM, "variant", "default");
+    });
+    click("Fechar");
+    // The call site's total changes: the record is held for review.
+    render({ confirmTotal: 4 });
+    act(() => {
+      loupe.set(DIALOG, "open", true);
+      loupe.set(ANA, "variant", "default");
+      loupe.set(ANA, "size", "sm");
+      loupe.set(BIA, "variant", "outline");
+    });
+    const confirm = panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm;
+    expect(confirm?.heading).toBe("Reset everything on /?");
+    expect(confirm?.sentence).toBe("2 changes, 1 held-open state and 1 held for review go back to the app’s values.");
+    expect(confirm?.items.map((item) => item.kind)).toEqual(["change", "change", "held-open", "review"]);
+    expect(confirm?.items[0]).toEqual({ kind: "change", component: "Button", text: 'variant "ghost" → "default", size not set → "sm"', glyph: "other" });
+    expect(confirm?.items[1]).toEqual({ kind: "change", component: "Button", text: 'variant "ghost" → "outline"', glyph: "variant" });
+    expect(confirm?.items[2]).toEqual({ kind: "held-open", component: "Dialog", text: "open held at true" });
+    expect(confirm?.items[3]).toEqual({ kind: "review", component: "Button", text: "Code changed here: this call site had 3 uses, now 4." });
+  });
+});
+
 describe("the Inspector", () => {
   it("shows an Instance's identity, call site and Coverage, with the library's props on one line", () => {
     render();

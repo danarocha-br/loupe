@@ -435,7 +435,8 @@ const inspector = (page: Page) => until(page, () => document.querySelector("[dat
 
 /**
  * The states the hand harness had no step for: Undo after a reset, the Alt peek, the copy
- * toast, Gone (the selected Instance unmounted under the Inspector), and a refused copy's card.
+ * toast, Gone (the selected Instance unmounted under the Inspector), a refused copy's card, and
+ * the Reset all confirm.
  */
 async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `states/${theme}`;
@@ -446,7 +447,7 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
   const page = await context.newPage();
   await r.flow(page, prefix, [
     [
-      // A change, then Reset all: the footer offers to put it back.
+      // A change, then Reset all, its confirm answered: the footer offers to put it back.
       "undo",
       async () => {
         await load(page, url);
@@ -455,6 +456,18 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
         await click(page.locator('[data-loupe-toolbar] [data-prop] [role="radio"][aria-checked="false"]').first());
         await hasButton(page, "Reset this Instance");
         await press(page, "Reset all");
+        // ↺ asks first, and its confirm's own Reset all answers it. A base from before the
+        // confirm acts at once, and goes straight to Undo.
+        await until(
+          page,
+          () => {
+            const root = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
+            return root?.querySelector("[data-reset-confirm-reset]") != null || [...(root?.querySelectorAll("button") ?? [])].some((b) => b.textContent?.trim() === "Undo");
+          },
+          "the Reset all confirm, or Undo",
+        );
+        const confirm = inToolbar(page, "[data-reset-confirm-reset]");
+        if ((await confirm.count()) > 0) await click(confirm);
         await hasButton(page, "Undo");
       },
     ],
@@ -536,6 +549,24 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
           "the refused card, its heading focused",
         );
         await steadyProposal(page);
+      },
+    ],
+    [
+      // The refused card closed, then ↺: the Reset all confirm stands over the footer, on Cancel,
+      // the list behind it inert and dimmed, which axe's colour contrast then leaves out. Last:
+      // a base from before the confirm can't draw it.
+      "reset-confirm",
+      async () => {
+        await click(inToolbar(page, "[data-not-copied-close]"));
+        await press(page, "Reset all");
+        await until(
+          page,
+          () => {
+            const root = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
+            return root?.activeElement?.matches("[data-reset-confirm] [data-alert-dialog-close]") === true;
+          },
+          "the Reset all confirm, Cancel focused",
+        );
       },
     ],
   ]);

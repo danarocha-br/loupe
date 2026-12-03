@@ -1,18 +1,21 @@
-// PanelFooter (ADR 0003, DESIGN.md "Layout", "Undo"): the panel's pinned footer card. One row:
-// light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal
-// in its slot; and, after a reset, what it dropped and Undo.
+// PanelFooter (ADR 0003, DESIGN.md "Layout", "Reset all", "Undo"): the panel's pinned footer
+// card. One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then
+// Copy Proposal in its slot; the Reset all confirm over it while ↺'s question stands; and,
+// after a reset, what it dropped and Undo.
 //
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
-// nothing: Reset all, Undo and the theme call back, and the view keeps the offer, moves
-// focus between Reset all and Undo through the refs, and says the count as it changes.
+// nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
+// confirm and the offer, moves focus between ↺, the confirm and Undo through the refs, and
+// says the count as it changes.
 // Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, type RefObject, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
 import { Button, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
+import { ResetAllConfirm } from "./reset-all-confirm.js";
 
 export type PanelFooterProps = {
-  /** `panelView()`'s footer: the count, and what Reset all discards. */
+  /** `panelView()`'s footer: the count, what Reset all discards, and its confirm while it stands. */
   footer: FooterView;
   words: FooterWords;
   /** What the last reset dropped, said beside its Undo; null while there is no offer. */
@@ -22,14 +25,37 @@ export type PanelFooterProps = {
   ref?: Ref<HTMLElement>;
   resetAllRef?: Ref<HTMLButtonElement>;
   undoRef?: Ref<HTMLButtonElement>;
+  /** Where focus goes as the confirm closes; back to ↺ while it holds nothing. */
+  confirmReturnFocus?: RefObject<HTMLElement | null>;
+  /** ↺ pressed: the view stands the confirm. */
   onResetAll(): void;
+  /** The confirm answered: Reset all (true), or Cancel or Escape (false). */
+  onConfirm(reset: boolean): void;
   onUndo(): void;
   onTheme(): void;
   /** Copy Proposal, at the row's end. */
   copy: ReactNode;
 };
 
-export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undoRef, onResetAll, onUndo, onTheme, copy }: PanelFooterProps) {
+export function PanelFooter({
+  footer,
+  words,
+  undo,
+  theme,
+  ref,
+  resetAllRef,
+  undoRef,
+  confirmReturnFocus,
+  onResetAll,
+  onConfirm,
+  onUndo,
+  onTheme,
+  copy,
+}: PanelFooterProps) {
+  // The confirm last drawn, kept for its closing render: the view takes it down with the answer.
+  const [shown, setShown] = useState(footer.confirm);
+  if (footer.confirm !== null && footer.confirm !== shown) setShown(footer.confirm);
+  const confirm = footer.confirm ?? shown;
   return (
     <footer ref={ref} data-footer="">
       <span data-footer-undo="">
@@ -59,7 +85,16 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
         </Toggle>
         {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
         {footer.resetAll.length > 0 && (
-          <Button look="tool" iconOnly data-footer-reset="" ref={resetAllRef} title={words.resetAllTitle} onClick={onResetAll}>
+          <Button
+            look="tool"
+            iconOnly
+            data-footer-reset=""
+            ref={resetAllRef}
+            title={words.resetAllTitle}
+            aria-haspopup="dialog"
+            aria-expanded={footer.confirm !== null}
+            onClick={onResetAll}
+          >
             <ResetIcon size={18} />
             <span className="sr-only">{words.resetAll}</span>
           </Button>
@@ -83,6 +118,10 @@ export function PanelFooter({ footer, words, undo, theme, ref, resetAllRef, undo
         </span>
         {copy}
       </div>
+      {/* In the footer, so it stands over it: the rest of the footer and the page behind it go inert. */}
+      {confirm !== null && (
+        <ResetAllConfirm confirm={confirm} words={words} open={footer.confirm !== null} onAnswer={onConfirm} returnFocus={confirmReturnFocus} />
+      )}
     </footer>
   );
 }

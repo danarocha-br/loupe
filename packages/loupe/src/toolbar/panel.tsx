@@ -16,12 +16,13 @@
 // It renders `PanelView` (PER-214): every decision and word comes from
 // `panelView()`, and each button makes the `__loupe` call its data names.
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
 import { type Column, type Place, SHEET_INSET } from "./dock.js";
 import { CopyFlow, type CopyFlowState, CopyRefused, useCopyFlow } from "./copy-flow.js";
+import { useEscape } from "./escape.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
 import { Button, Card, Toggle, useAnnounce, useAnnounceChange } from "@loupe/ui";
@@ -587,9 +588,21 @@ function Footer({
   useEffect(() => {
     if (offer !== null) keepUndoWhile(recordsKey(debug));
   }, [offer, version, debug]);
-  // ↺ goes once Reset all has acted: focus moves to its Undo, the next thing to do.
+  // ↺ asks first: its confirm stands over the footer while the store says so, and the view
+  // lists what it would drop. It goes with the panel: the next open starts without it.
+  const store = useToolbarStore();
+  useEffect(() => () => store.confirmResetAll(false), [store]);
+  useEscape("confirm", footer.confirm !== null, () => {
+    // The dialog takes Escape itself (ui/alert-dialog) and hands focus back to ↺; claimed only
+    // so no layer beneath it hears the key.
+  });
+  // ↺ goes once Reset all has acted: focus moves to its Undo, the next thing to do. The
+  // confirm hands it there as it closes; the Undo it names is drawn by then.
   const undoButton = useRef<HTMLButtonElement>(null);
   const focusUndo = useRef(false);
+  // The confirm's last answer: Reset all hands focus to the Undo its closing render draws; Cancel
+  // and Escape name nothing, and the dialog gives focus back to ↺.
+  const [answeredReset, setAnsweredReset] = useState(false);
   useEffect(() => {
     if (!focusUndo.current || offer === null) return;
     focusUndo.current = false;
@@ -619,8 +632,13 @@ function Footer({
       theme={theme}
       resetAllRef={resetAllButton}
       undoRef={undoButton}
-      onResetAll={() => {
-        // Kept so the footer can put them back: Reset all asks nothing yet, so it is undoable.
+      confirmReturnFocus={answeredReset ? undoButton : undefined}
+      onResetAll={() => store.confirmResetAll(true)}
+      onConfirm={(answer) => {
+        setAnsweredReset(answer);
+        store.confirmResetAll(false);
+        if (!answer) return;
+        // Kept so the footer can put them back: Reset all asks first, and is undoable too.
         const saved = debug.records();
         const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
         for (const target of footer.resetAll) debug.discard(target);

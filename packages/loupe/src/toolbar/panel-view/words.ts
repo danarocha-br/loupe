@@ -9,7 +9,21 @@ import type { LastSeen } from "../../runtime/registry.js";
 import type { Props, Scope, ScopeTarget, Status, Suspension } from "../../runtime/store.js";
 import { formatCurrent, formatDefault, plural } from "../format.js";
 import type { StripState } from "./types.js";
-import type { CommandWords, CopyWords, FooterView, FooterWords, HeaderWords, InspectOnlyReason, InspectorWords, ListWords, StatusTag, StripView, Tag, ValueText } from "@loupe/patterns";
+import type {
+  CommandWords,
+  CopyWords,
+  FooterView,
+  FooterWords,
+  HeaderWords,
+  InspectOnlyReason,
+  InspectorWords,
+  ListWords,
+  ResetCount,
+  StatusTag,
+  StripView,
+  Tag,
+  ValueText,
+} from "@loupe/patterns";
 
 export const NOT_SET = "not set";
 export const THIS_INSTANCE = "This instance";
@@ -208,11 +222,25 @@ export function stripText(strip: StripView | null): string {
   return strip.detail ? `${line}. ${strip.detail}` : line;
 }
 
+/** "a", "a and b", "a, b and c". */
+const listed = (parts: readonly string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
+
+/** What the Reset all confirm says answering drops, each kind it drops counted: "2 changes and 1 held-open state go back to the app’s values." */
+function resetSentence({ changes, heldOpen, review }: ResetCount): string {
+  const parts = [
+    changes > 0 ? plural(changes, "change") : null,
+    heldOpen > 0 ? plural(heldOpen, "held-open state") : null,
+    review > 0 ? `${review} held for review` : null,
+  ].filter((part) => part !== null);
+  return `${listed(parts)} ${changes + heldOpen + review === 1 ? "goes" : "go"} back to the app’s values.`;
+}
+
 /** The footer's words around its count (the patterns' contract, `FooterWords`). */
 export const FOOTER_WORDS: FooterWords = {
   resetAll: "Reset all",
   resetAllTitle: "Reset all…",
   cancel: "Cancel",
+  confirm: { heading: (route) => `Reset everything on ${route}?`, sentence: resetSentence },
   noChanges: "No changes",
   countSeparator: "·",
   nothingToCopy: "Nothing to copy yet",

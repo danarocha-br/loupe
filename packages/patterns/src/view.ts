@@ -68,11 +68,40 @@ export type FooterView = {
   countText: string;
   /** Every record "Reset all" discards; empty while there is nothing to reset, and ↺ is hidden. */
   resetAll: ScopeTarget[];
-  /** The Reset all confirm while it stands: always null, since Reset all still acts at once. */
-  confirm: null;
+  /** The Reset all confirm while it stands, and null while it doesn't. */
+  confirm: ResetAllView | null;
   /** Copy Proposal is on while there is a record. */
   copyEnabled: boolean;
 };
+
+/**
+ * The Reset all confirm (DESIGN.md "Reset all"): its question, what answering drops counted by
+ * kind, and a row for each thing it drops, changes first, then the states held open, then the
+ * records held for review.
+ */
+export type ResetAllView = {
+  /** "Reset everything on /billing?", which names it. */
+  heading: string;
+  /** "2 changes, 1 held-open state and 1 held for review go back to the app's values.", which describes it. */
+  sentence: string;
+  items: ResetItem[];
+};
+
+/**
+ * One thing Reset all drops, led by its component's name as written in code: a numbered change,
+ * with its prop's glyph; a State prop held open, which the lock marks; or a record held for
+ * review, which review's own ring marks.
+ */
+export type ResetItem =
+  /** `text` is each prop from the app's value to the Override's: 'size "md" → "sm"'. */
+  | { kind: "change"; component: string; text: string; glyph: PropGlyph }
+  /** `text` is the state held: "open held at true". */
+  | { kind: "held-open"; component: string; text: string }
+  /** `text` is why it is held. */
+  | { kind: "review"; component: string; text: string };
+
+/** What Reset all drops, by kind: what the confirm's sentence counts. */
+export type ResetCount = { changes: number; heldOpen: number; review: number };
 
 export type GroupItem = {
   component: string;
@@ -340,8 +369,13 @@ export type FooterWords = {
   /** ↺'s name, and its tooltip. */
   resetAll: string;
   resetAllTitle: string;
-  /** The Reset all confirm's way out. */
+  /** The Reset all confirm's way out; its way on is `resetAll`. */
   cancel: string;
+  /**
+   * The Reset all confirm's question, naming the page by its route ("Reset everything on
+   * /billing?"), and what answering drops, counted by kind.
+   */
+  confirm: { heading(route: string): string; sentence(count: ResetCount): string };
   /** The count's changes with nothing changed: "No changes". */
   noChanges: string;
   /** Between the count's changes and what is held open: "·". */
