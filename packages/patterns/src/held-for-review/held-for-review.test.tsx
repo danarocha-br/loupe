@@ -33,6 +33,7 @@ describe("HeldForReview", () => {
     expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["item", "item"]);
     expect(rows[0]?.textContent).toBe(HELD[0]?.label + "Discard" + HELD[0]?.why + 'variant "outline"');
     expect(screen.getAllByTestId("held-values").map((values) => values.children.length)).toEqual([1, 2]);
+    expect(screen.getAllByRole("list")).toEqual([screen.shadow.querySelector("[data-held-list]"), ...screen.getAllByTestId("held-values")]);
   });
 
   it("discards a record through its callback", async () => {

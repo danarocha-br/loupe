@@ -30,7 +30,7 @@ export function HeldForReview({ items, meta, words, onDiscard }: HeldForReviewPr
         </DotTitle>
         <Meta>{meta}</Meta>
       </CardHead>
-      <ul data-held-list="">
+      <ul role="list" data-held-list="">
         {items.map((item) => (
           <Row key={JSON.stringify(item.target)} as="li" look="item" data-held-item="">
             <div data-held-target="">

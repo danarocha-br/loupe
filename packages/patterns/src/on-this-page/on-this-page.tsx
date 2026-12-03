@@ -90,7 +90,7 @@ export function OnThisPage({ words, summary, map, pageMap, children, headingRef,
       >
         {pageMap}
       </div>
-      <ul data-on-this-page-rows="" aria-label={words.onPage.rows} onMouseDown={onPress} onMouseOver={onRowPointer} onMouseLeave={() => say("pointer", null)} onFocus={onRowFocus} onBlur={onBlur}>
+      <ul role="list" data-on-this-page-rows="" aria-label={words.onPage.rows} onMouseDown={onPress} onMouseOver={onRowPointer} onMouseLeave={() => say("pointer", null)} onFocus={onRowFocus} onBlur={onBlur}>
         {children}
       </ul>
     </Card>

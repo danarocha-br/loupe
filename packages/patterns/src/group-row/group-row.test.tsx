@@ -104,6 +104,7 @@ describe("GroupRow", () => {
     expect(gone.textContent).toBe("2" + "member-row-menu.tsx:42#m1" + "No Instance mounted");
     expect(screen.getByRole("img", { name: "Change 2" })).toBeTruthy();
     expect(screen.getByTestId("held-values").textContent).toBe('children "Remover" · Current "Remove" (last seen)');
+    expect(screen.getAllByRole("list")).toEqual(expect.arrayContaining([screen.shadow.querySelector("[data-group-unmounted]"), screen.getByTestId("held-values")]));
     await user.click(gone);
     expect(onInstance).toHaveBeenCalledWith("item-2");
   });

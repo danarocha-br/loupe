@@ -95,6 +95,7 @@ describe("ResetAllConfirm", () => {
     // In the footer, which it stands over.
     expect(dialog.closest("[data-footer]")).not.toBeNull();
     expect(dialog.getAttribute("data-reset-confirm")).toBe("modal");
+    expect(screen.getAllByRole("list")).toContain(screen.shadow.querySelector("[data-reset-items]"));
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "change", "held-open", "review"]);
     expect(rows.map((row) => row.textContent)).toEqual(RESET_ALL_SHORT.items.map((item) => item.component + item.text));

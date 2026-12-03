@@ -65,7 +65,7 @@ export function Identity({ identity, words, nameLang, heading, actions, children
         </div>
       )}
       {held && held.length > 0 && (
-        <ul data-identity-held="" data-testid="held-values">
+        <ul role="list" data-identity-held="" data-testid="held-values">
           {held.map((value, index) => (
             <li key={index}>{value}</li>
           ))}
@@ -82,7 +82,7 @@ export function Identity({ identity, words, nameLang, heading, actions, children
       {crumbs.length > 0 && (
         <div data-identity-inside="" data-testid="inside">
           <span data-identity-inside-label="">{words.inside}</span>
-          <ol style={{ "--step-count": crumbs.length - 1 } as CSSProperties}>
+          <ol role="list" style={{ "--step-count": crumbs.length - 1 } as CSSProperties}>
             {/* Outermost first, each after the first a step further in, joined by an elbow; its parent last. */}
             {[...crumbs].reverse().map((crumb, depth) => (
               <li key={crumb.id} style={{ "--depth": depth } as CSSProperties}>
