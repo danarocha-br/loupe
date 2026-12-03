@@ -128,7 +128,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     what: "a swatch keeps its look's shape: filled, a dashed border, a solid border, half filled, all in currentColor, which is CanvasText",
     draws: [
       // The header's capsule colours its swatch with its component's hue, so it says CanvasText again.
-      { selector: "[data-header-capsule] [data-swatch]", body: /color: CanvasText/, in: "forced" },
+      { selector: "[data-header-capsule] [data-swatch]", body: /(^|;)\s*color: CanvasText/, in: "forced" },
       { selector: '[data-swatch="fill"]', body: /background: currentColor/, in: "always" },
       { selector: '[data-swatch="dashed"]', body: /border: [\d.]+px dashed currentColor/, in: "always" },
       { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid currentColor/, in: "always" },

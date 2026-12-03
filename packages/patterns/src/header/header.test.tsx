@@ -286,12 +286,22 @@ describe("PanelHeader's CSS", () => {
     expect(declared('[data-strip="pick"] [data-strip-glyph]').color).toBe("var(--select)");
   });
 
-  it("keeps a border forced colours draw on the capsules, the swatch in CanvasText, and the mode's and armed rings", () => {
+  it("draws the capsule's swatch in CanvasText under forced colours, after every rule that gives it its hue", () => {
+    const { screen } = draw({ view: HEADER_INSTANCE });
+    const swatch = screen.shadow.querySelector("[data-header-capsule] [data-swatch]")!;
+    // The hue's rule beats Swatch's own `CanvasText`, being in the patterns layer. The forced one beats it in turn only
+    // by coming after it at the same selector, so these two, in this order, are all that colour the swatch.
+    const colouring = styleRules(CSS).filter((rule) => rule.declares.color !== undefined && swatch.matches(rule.selector));
+    expect(colouring.map((rule) => [rule.selector, rule.forced, rule.declares.color?.toLowerCase()])).toEqual([
+      ["[data-header-capsule] [data-swatch]", false, "var(--hue)"],
+      ["[data-header-capsule] [data-swatch]", true, "canvastext"],
+    ]);
+  });
+
+  it("keeps a border forced colours draw on the capsules, and the mode's and armed rings", () => {
     const forced = forcedColorRules(CSS);
     const border = forced.find((rule) => rule.selector === "[data-header-capsule]");
     expect(border?.declares.border).toContain("solid transparent");
-    // The hue's rule beats Swatch's own `CanvasText`, being in the patterns layer, so the capsule says it again.
-    expect(forced.find((rule) => rule.selector === "[data-header-capsule] [data-swatch]")?.declares.color?.toLowerCase()).toBe("canvastext");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");
   });

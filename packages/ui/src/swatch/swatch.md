@@ -10,8 +10,9 @@ A small square mark set before words, in the colour it stands for: a component's
 ```
 
 ```css
-/* The caller gives it its colour: here the row's hue. */
+/* The caller gives it its colour: here the row's hue. A filled swatch says CanvasText again under forced colours. */
 [data-row-swatch] { color: var(--hue); }
+@media (forced-colors: active) { [data-row-swatch] { color: CanvasText; } }
 ```
 
 ## Interface
@@ -29,7 +30,7 @@ A small square mark set before words, in the colour it stands for: a component's
 | `data-swatch="outline"` | 10px, a 1.5px solid border and nothing inside. |
 | `data-swatch="half"` | 10px, a 1.5px solid border, its left half filled. |
 
-Every look has `2xs` corners. Every look draws in `currentColor`, and 1.5px is its one stroke width. Under forced colours each keeps its own shape: the dashed and solid squares are borders, which forced colours keep in `CanvasText`; the filled and half-filled squares opt out of forced colours (which would drop their fills) and take `CanvasText` as their colour. So a legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop.
+Every look has `2xs` corners. Every look draws in `currentColor`, and 1.5px is its one stroke width. Under forced colours each keeps its own shape: the dashed and solid squares are borders, which forced colours keep in `CanvasText`; the filled and half-filled squares opt out of forced colours (which would drop their fills) and take `CanvasText` as their colour. So a legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop. A `color` a caller sets on a filled or half-filled swatch itself, from a later layer, beats that `CanvasText`, and the opt-out leaves it on the reader's canvas, so the caller says `color: CanvasText` again under forced colours.
 
 ## ARIA and keys
 
