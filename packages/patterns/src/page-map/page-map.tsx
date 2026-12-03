@@ -29,6 +29,11 @@ export type PageMapProps = {
   onSelect(id: string): void;
 };
 
+/** Whether the box `inner` lies within `outer`, edges included. */
+function holds(outer: MapBox, inner: MapBox): boolean {
+  return inner.left >= outer.left && inner.top >= outer.top && inner.left + inner.width <= outer.left + outer.width && inner.top + inner.height <= outer.top + outer.height;
+}
+
 /**
  * Where the arrow keys go from the block `from`, among `order` (the blocks as a page
  * reads, top to bottom and left to right): Right and Down to the next, Left and Up to
@@ -110,6 +115,10 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const isLit = (b: (typeof blocks)[number]) => b.group.component === lit;
   const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
   const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || Number(isLit(a)) - Number(isLit(b))).map((b, at) => [b.id, at + 1]));
+  // A smaller block inside a lit one is stacked over it, so unlit it draws its ring alone: its fill
+  // would hide the hue of a wrapper its children nearly fill, or of a block drawn at the 5px minimum.
+  const lights = blocks.filter(isLit);
+  const overLit = (b: (typeof blocks)[number]) => !isLit(b) && lights.some((l) => area(b) < area(l) && holds(l.box, b.box));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
   // reads the blocks in the DOM's order, and the stacking is `z-index`'s.
   blocks.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
@@ -131,6 +140,7 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
             data-map-block={b.id}
             data-hue={b.group.hue}
             data-lit={isLit(b) ? "" : undefined}
+            data-over-lit={overLit(b) ? "" : undefined}
             style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
             title={b.group.mapTitle}
             tabIndex={b.id === tabStop ? 0 : -1}

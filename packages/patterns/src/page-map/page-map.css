@@ -35,6 +35,9 @@
 /* A component pointed at: its blocks take its hue, a 35% fill and a solid ring. Only a lit block draws one. */
 [data-map-block][data-lit] { background: color-mix(in srgb, var(--hue) 35%, transparent); box-shadow: inset 0 0 0 1.5px var(--hue); }
 
+/* An unlit block over a lit one it sits inside draws its ring alone, so the hue under it shows. */
+[data-map-block][data-over-lit] { background: transparent; }
+
 /* Each block's name: read, not shown. */
 [data-map-name] { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 

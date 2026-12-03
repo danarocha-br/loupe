@@ -35,6 +35,7 @@ Nothing is drawn while no Instance has a box.
 | `data-map-fit` | The page's own shape (`--ratio`), as large as the card allows 8px in, centred. |
 | `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 5px: `unlit` with a 1.5px `stroke` ring, which is what it is found by. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. Among blocks of one size the lit ones are on top: components that render one element share its box, and an opaque unlit block would hide the lit one. |
 | `data-map-block[data-lit]` | A component pointed at: its blocks take its hue (`--hue`), a 35% fill and a solid 1.5px ring, over `DURATION.map` (140ms). The rest stay unlit. The toolbar says `data-lit` too, while any is lit. |
+| `data-map-block[data-over-lit]` | An unlit block inside a lit, larger one, and so stacked over it: its ring and no fill, so the hue under it shows through a wrapper its children nearly fill, or a block drawn at the 5px minimum. |
 | `data-map-name` | The block's name, visually hidden. |
 
 ## ARIA and keys
@@ -51,4 +52,4 @@ Every block takes a 1px `CanvasText` border, once the fills and rings go; a lit 
 
 ## Tests
 
-`page-map.test.tsx` draws the map from sample boxes inside a real shadow root: the toolbar and its names, the app's language, where a block sits, the one Tab stop, every key, lighting from focus and the pointer, Enter and Space, nothing without a box, how a block draws unlit and lit, with and without forced colours, and axe.
+`page-map.test.tsx` draws the map from sample boxes inside a real shadow root: the toolbar and its names, the app's language, where a block sits, the one Tab stop, every key, lighting from focus and the pointer, Enter and Space, nothing without a box, which block lies on top and which unlit ones draw no fill, how a block draws unlit and lit, with and without forced colours, and axe.

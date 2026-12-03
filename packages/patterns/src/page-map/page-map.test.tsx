@@ -115,6 +115,20 @@ describe("PageMap", () => {
     }
   });
 
+  it("marks an unlit block inside a lit one, which would hide its hue, and no other", () => {
+    // Button 3 sits inside the card, as a child its wrapper nearly fills; Button 2 only overlaps it.
+    const boxes = new Map([...MAP_BOXES, ["card-1", { left: 0, top: 90, width: 200, height: 100 }], ["btn-2", { left: 180, top: 80, width: 40, height: 20 }], ["btn-3", { left: 0, top: 90, width: 199, height: 99 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const over = () => screen.getAllByRole("button").filter((one) => one.hasAttribute("data-over-lit"));
+    expect(over()).toEqual([]);
+    act(() => block(/Card 1 of 1/).focus());
+    expect(over()).toEqual([block(/Button 3 of 3/)]);
+    // Lit itself, it keeps its fill, and the larger card under it isn't over anything.
+    act(() => block(/Button 3 of 3/).focus());
+    expect(over()).toEqual([]);
+  });
+
   it("names each block's Instance in data-map-block, for a view to find it again whatever its words", () => {
     const screen = renderInSurface(<Sheet />);
     expect(screen.getByRole("button", { name: /Button 2 of 3/ }).getAttribute("data-map-block")).toBe("btn-2");
@@ -236,6 +250,7 @@ describe("PageMap's CSS", () => {
     expect(drawn("[data-map-block]")).toContain("inset 0 0 0 1.5px var(--stroke)");
     expect(drawn("[data-map-block]")).not.toContain("--hue");
     expect(drawn("[data-map-block][data-lit]")).toContain("var(--hue)");
+    expect(drawn("[data-map-block][data-over-lit]")).toBe(JSON.stringify({ background: "transparent" }));
     // No block is faded: one faded would lose the ring it is found by.
     expect(styleRules(CSS).filter((rule) => "opacity" in rule.declares)).toEqual([]);
   });
