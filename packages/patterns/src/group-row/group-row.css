@@ -7,6 +7,9 @@
  * stylesheet's `patterns` layer.
  */
 
+/* The row is what its narrow layout asks the width of, in ems of the panel's body text. */
+[data-group-row] { position: relative; container: group-row / inline-size; font: var(--font-body); }
+
 /*
  * The trigger: the swatch in an 18px column under the card head's glyph, the name, then the bar
  * and the count at the right, all on the name's line; the notes under them, the row's width, so
@@ -46,6 +49,18 @@
 /* No chevron while closed: the trigger's expanded state says it. Open, it points down. */
 [data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; align-self: center; color: var(--tool); }
 [data-group-row] [data-fold-trigger]:not([data-open]) > [data-chevron] { display: none; }
+
+/*
+ * A row too narrow for its name beside them, as in a 320px window at twice the default text:
+ * the bar and the count take a line of their own under the name. In ems, so it comes with
+ * the reader's text rather than at a width in px.
+ */
+@container group-row (max-width: 15em) {
+  [data-group-row] [data-fold-trigger] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr); grid-template-areas: "mark name name name" ". bar n ." ". sub sub sub"; }
+  [data-group-row] [data-fold-trigger][data-open] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr) auto; grid-template-areas: "mark name name name go" ". bar n . ." ". sub sub sub sub"; }
+  [data-group-bar], [data-group-count] { margin-top: var(--space-2xs); }
+  [data-group-count] { min-width: 0; text-align: left; }
+}
 
 /* Inspect only: a greyed name, its swatch and its bar's share faded; the eye and the name's words say it. */
 [data-group-row][data-inspect-only] [data-group-name] { color: var(--muted); }

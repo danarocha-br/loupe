@@ -127,6 +127,14 @@ describe("GroupRow", () => {
 });
 
 describe("GroupRow's CSS", () => {
+  it("gives the bar and the count a line of their own in a row too narrow for the name beside them", () => {
+    // jsdom lays nothing out and asks no container its width: the rules are read as written.
+    expect(CSS).toMatch(/\[data-group-row\] \{[^}]*container: group-row \/ inline-size/);
+    const narrow = CSS.match(/@container group-row \(max-width: 15em\) \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(narrow).toContain('grid-template-areas: "mark name name name" ". bar n ." ". sub sub sub"');
+    expect(narrow).toContain('grid-template-areas: "mark name name name go" ". bar n . ." ". sub sub sub sub"');
+  });
+
   it("draws amber on the changed Instances' note alone", () => {
     // Amber means changed: "Not generated yet" and "Source changed" are why a prop can't be set, drawn neutral.
     const amber = styleRules(CSS).filter((rule) => /changed|warn/.test(rule.declares.color ?? ""));

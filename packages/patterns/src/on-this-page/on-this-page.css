@@ -10,7 +10,7 @@
 /* The head: the layers glyph over the rows' swatches, the heading, and at the right the count in mono. */
 [data-on-this-page] > [data-card-head] { align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
 [data-on-this-page] > [data-card-head] > [data-icon] { color: var(--icon); }
-[data-on-this-page] > [data-card-head] > h2 { min-width: 0; font: var(--font-body-strong); color: var(--ink-soft); }
+[data-on-this-page] > [data-card-head] > h2 { min-width: 0; font: var(--font-body-strong); color: var(--ink-soft); text-wrap: balance; }
 [data-on-this-page] > [data-card-head] > [data-meta] { margin-left: auto; }
 [data-on-this-page-rows] { list-style: none; margin: 0; padding: 0; }
 [data-on-this-page-rows] > * { border-top: 1px solid var(--rule); }
