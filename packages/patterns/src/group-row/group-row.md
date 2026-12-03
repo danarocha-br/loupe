@@ -1,6 +1,6 @@
 # GroupRow
 
-One component on the page, a row of "On this page" (DESIGN.md "On this page", Rows option B): its name, a bar in its hue for its share of the most used component, its count, and under the name only what is exceptional. Opened, its call sites as cards (SiteCard), then the Instances that hold an Override but aren't mounted now.
+One component on the page, a row of "On this page" (DESIGN.md "On this page", Rows option B): a swatch in its hue, its name, a bar for its share of the most used component, its count, and under the name only what is exceptional. Opened, its call sites as cards (SiteCard), then the Instances that hold an Override but aren't mounted now.
 
 ```tsx
 <GroupRow
@@ -25,17 +25,18 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 
 | Attribute | Draws |
 | --- | --- |
-| `data-group-row`, `data-hue` | The list item, its `--hue` one of the map's. |
-| `data-lit`, Fold's `data-open` | The hover wash; open, a 3px bar in its hue at its left edge too. |
-| `data-inspect-only` | The bar at 55%; an eye after the name, and "inspect only" for assistive technology. |
-| `data-group-name` | 13px at 500, breaking only between its words. |
-| `data-group-bar` | A 4px bar on `rule`, its share in its hue; 6px open. |
-| `data-group-count` | 12px mono (`--font-mono`), tabular, ink. The chevron is `icon-faint`, ink once open. |
-| `data-group-notes`, `data-note` | 12px muted, 2px by 10px apart: `not-generated` in `changed-text`, `overrides` in ink at 500, `stale` in amber after an amber dot. Hidden while empty. |
-| `data-group-sites`, `data-group-sites-head` | Opened: "3 call sites · pick one to inspect" in meta, faint, over the cards, 6px apart, padded 10px 14px 12px. |
+| `data-group-row`, `data-hue` | The list item, its `--hue` one of the map's: the Swatch's, the bar's share's and the call sites' dots'. |
+| `data-lit`, a pointer over the trigger | The `hover` wash in `xl` corners, 2px inside the row, the card's ground ringing it; the whole row stays the target. |
+| Fold's `data-open` | The chevron, in `tool`, pointing down after the count. No wash and no edge: the opened row lies on the card's white. Closed, no chevron. |
+| `data-inspect-only` | The name in `muted`, the swatch and the bar's share at `--opacity-hidden`; an eye in `icon-faint` after the name, and "inspect only" for assistive technology. |
+| `data-group-name` | Title, breaking only between its words. |
+| `data-group-bar` | 56 × 3px on `track` with `2xs` corners, its share in its hue. |
+| `data-group-count` | Mono, tabular, `faint`, four figures wide at least, so the bars stand in one column. |
+| `data-group-notes`, `data-note` | Under the name, the row's width: Meta, `muted`, wrapping, a `·` after each but the last (drawn with CSS, its alternative text empty). `overrides` in `changed-text`; `not-generated`, `stale` and `not-mounted` neutral, since amber means changed. Hidden while empty. |
+| `data-group-sites`, `data-group-sites-head` | Opened: "3 call sites · pick one to inspect" in Small, `faint`, over the cards, 8px apart, 6px in from the row's sides. |
 | `data-group-unmounted`, `data-group-site` | An unmounted Instance: its change numbers, its call site and key in 11px mono, its tags, 32px at least; what it holds under it (Marks' `HeldValues`). |
 
-The trigger's grid is `name n go / bar n go / sub sub sub`, columns `1fr 40px 30px`, 44px at least, padded 6px 12px 10px 14px.
+The trigger's grid is `mark name bar count / . notes notes notes`, with a chevron column once open: an 18px swatch column under the card head's glyph, 10px gaps (12 either side of the bar), 12px 14px padding, 42px for a row with no notes. The swatch, the bar, the count and the chevron stand on the name's line, and the notes run under them, so "Not generated yet · Source changed" holds one line. Under forced colours the wash drops and the swatch is `CanvasText`.
 
 ## ARIA and keys
 
@@ -45,4 +46,4 @@ The trigger's grid is `name n go / bar n go / sub sub sub`, columns `1fr 40px 30
 
 ## Tests
 
-`group-row.test.tsx`: the name, count and notes, the hue, the eye, its name and its reason, the `not-generated` note with no chip, lit, pointing, opening to the call sites and picking, an unmounted Instance, and axe closed and open.
+`group-row.test.tsx`: the name, count and notes, the hue and the hidden swatch, the eye, its name and its reason, the `not-generated` note with no chip and no dot, amber on the changed Instances' note alone, lit, pointing, opening to the call sites and picking, an unmounted Instance, and axe closed and open.

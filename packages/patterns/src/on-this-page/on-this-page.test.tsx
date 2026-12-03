@@ -50,6 +50,8 @@ describe("OnThisPage", () => {
     const screen = draw({ headingRef });
     const heading = screen.getByRole("heading", { level: 2, name: "On this page · most used first" });
     expect(heading.parentElement?.textContent).toBe("On this page · most used first" + "2 components");
+    // The layers glyph before it is drawing alone.
+    expect(heading.previousElementSibling?.getAttribute("aria-hidden")).toBe("true");
     const map = screen.getByRole("toolbar", { name: "Page map" });
     const rows = screen.getByRole("list", { name: "Components on this page" });
     expect(map.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

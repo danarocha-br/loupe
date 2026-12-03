@@ -7,52 +7,68 @@
  * stylesheet's `patterns` layer.
  */
 
-[data-group-row] { position: relative; }
-
-/* The trigger: the name over the bar, the count and the chevron at the right, the notes under all three. */
+/*
+ * The trigger: the swatch in an 18px column under the card head's glyph, the name, then the bar
+ * and the count at the right, all on the name's line; the notes under them, the row's width, so
+ * two stay on one line. The chevron's column comes only with the chevron, once open.
+ */
 [data-group-row] [data-fold-trigger] {
-  display: grid; grid-template-columns: minmax(0, 1fr) 40px 30px; grid-template-areas: "name n go" "bar n go" "sub sub sub";
-  align-items: start; min-height: 44px; padding: var(--space-sm) var(--space-xl) var(--space-lg) var(--space-2xl);
+  display: grid; grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto auto;
+  grid-template-areas: "mark name bar n" ". sub sub sub";
+  align-items: start; column-gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl);
+  border-radius: var(--radius-2xl);
+}
+[data-group-row] [data-fold-trigger][data-open] {
+  grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "mark name bar n go" ". sub sub sub sub";
 }
 [data-group-row] [data-fold-trigger]:focus-visible { outline-offset: -2px; }
-@media (hover: hover) { [data-group-row] [data-fold-trigger]:hover { background: var(--hover); } }
-/* Lit from the map, or open: the hover wash; open, a 3px bar in its hue at its left edge too. */
-[data-group-row][data-lit] [data-fold-trigger], [data-group-row] [data-fold][data-open] { background: var(--hover); }
-[data-group-row] [data-fold][data-open]::before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px;
-  border-radius: 0 var(--radius-edge) var(--radius-edge) 0; background: var(--hue);
-}
+/*
+ * Pointed, or lit from the map: the hover wash, in 12px corners 2px inside the row, the card's
+ * ground ringing it, so the whole row stays the target. Open, the row lies on the card's white.
+ */
+@media (hover: hover) { [data-group-row] [data-fold-trigger]:hover { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); } }
+[data-group-row][data-lit] [data-fold-trigger] { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); }
 
-/* The name, 13px at 500, breaking only between its words; the eye after it when it is inspect only. */
-[data-group-name] { grid-area: name; display: flex; align-items: center; gap: var(--space-sm); min-width: 0; overflow-wrap: break-word; font: var(--font-body); font-weight: 500; }
-[data-group-name] [data-icon] { color: var(--muted); }
+/* Its hue's square, centred on the name's first line. */
+[data-group-row] [data-fold-trigger] > [data-swatch] { grid-area: mark; justify-self: center; margin-top: calc((var(--loupe-px) * 18 - 10px) / 2); color: var(--hue); }
 
-/* Its share of the most used component: a 4px bar in its hue, 6px open; paler while inspect only. */
-[data-group-bar] { grid-area: bar; position: relative; height: 4px; margin-top: var(--space-sm); border-radius: var(--radius-pill); background: var(--rule); }
+/* The name, Title, breaking only between its words; the eye after it when it is inspect only. */
+[data-group-name] { grid-area: name; display: flex; align-items: center; gap: var(--space-md); min-width: 0; overflow-wrap: break-word; font: var(--font-title); }
+[data-group-name] [data-icon] { color: var(--icon-faint); }
+
+/* Its share of the most used component: a 56px bar on its track, the share in its hue. */
+[data-group-bar] { grid-area: bar; align-self: center; position: relative; width: 56px; height: 3px; margin: 0 var(--space-2xs); border-radius: var(--radius-2xs); background: var(--track); }
 [data-group-bar] i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hue); }
-[data-group-row][data-inspect-only] [data-group-bar] i { opacity: 0.55; }
-[data-group-row] [data-fold-trigger][data-open] [data-group-bar] { height: 6px; margin-top: 5px; }
 
-/* Its count, 12px mono; the chevron faint, in ink once open. */
-[data-group-count] { grid-area: n; margin-top: var(--space-sm); text-align: right; font: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
-[data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; justify-self: end; margin-top: var(--space-md); color: var(--icon-faint); }
-[data-group-row] [data-fold-trigger][data-open] > [data-chevron] { color: var(--ink); }
+/* Its count in mono, four figures wide, so the bars stand in one column. */
+[data-group-count] { grid-area: n; align-self: center; min-width: 4ch; text-align: right; font: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--faint); }
 
-/* Under the name, only what is exceptional: 12px, muted; Instances changed in ink at 500, Source changed and Not generated yet in amber. */
+/* No chevron while closed: the trigger's expanded state says it. Open, it points down. */
+[data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; align-self: center; color: var(--tool); }
+[data-group-row] [data-fold-trigger]:not([data-open]) > [data-chevron] { display: none; }
+
+/* Inspect only: a greyed name, its swatch and its bar's share faded; the eye and the name's words say it. */
+[data-group-row][data-inspect-only] [data-group-name] { color: var(--muted); }
+[data-group-row][data-inspect-only] [data-fold-trigger] > [data-swatch], [data-group-row][data-inspect-only] [data-group-bar] i { opacity: var(--opacity-hidden); }
+
+/*
+ * Under the name, only what is exceptional, on one line, a middle dot between: muted, the
+ * changed Instances alone in `changed-text`, since amber means changed.
+ */
 [data-group-notes] {
-  grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-lg); margin-top: var(--space-sm);
-  font: var(--font-small); color: var(--muted); font-variant-numeric: tabular-nums;
+  grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); margin-top: var(--space-2xs);
+  font: var(--font-meta); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 [data-group-notes]:empty { display: none; }
-[data-group-notes] span { display: inline-flex; align-items: center; gap: var(--space-sm); }
-[data-note="overrides"] { color: var(--ink); font-weight: 500; }
-[data-note="stale"] { color: var(--warn-fg); }
-/* Not generated yet: the verdict the row says in words, in the target's note colour (its look slice moves the others to it). */
-[data-note="not-generated"] { color: var(--changed-text); }
+[data-note] { display: inline-flex; align-items: center; gap: var(--space-xs); }
+/* The dot is drawing alone: where `content` takes an alternative text, it is empty. */
+[data-note]:not(:last-child)::after { content: "·"; content: "·" / ""; color: var(--muted); }
+[data-note="overrides"] { color: var(--changed-text); }
 
-/* Opened: "3 call sites · pick one to inspect" over a card per call site, 6px apart. */
-[data-group-sites] { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg) var(--space-2xl) var(--space-xl); }
-[data-group-sites-head] { padding-bottom: var(--space-2xs); font: var(--font-meta); color: var(--faint); }
+/* Opened: "3 call sites · pick one to inspect" over a card per call site, 8px apart and 6px in from the card's sides. */
+[data-group-sites] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-sm); }
+[data-group-sites-head] { padding: 0 var(--space-md); font: var(--font-small); color: var(--faint); }
 
 /* Then the Instances that hold an Override but aren't mounted: their numbers, their call site and key, their tags. */
 [data-group-unmounted] { list-style: none; margin: 0; display: flex; flex-direction: column; gap: var(--space-2xs); padding: 0 var(--space-2xl) var(--space-xl); }

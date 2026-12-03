@@ -21,7 +21,7 @@
 
 /*
  * A component's hue, one of the map's seven by its place in the list (`GroupItem.hue`): set
- * as `--hue` on its row, whose bar, edge and dots take it, and on its blocks on the map.
+ * as `--hue` on its row, whose swatch, bar and dots take it, and on its blocks on the map.
  */
 [data-hue="0"] { --hue: var(--map-hue-0); }
 [data-hue="1"] { --hue: var(--map-hue-1); }

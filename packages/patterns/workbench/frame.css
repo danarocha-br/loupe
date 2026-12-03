@@ -3,7 +3,9 @@
    stands on the ground, the primitives and the patterns as a view does. Values from the
    tokens. The fixture's `/workbench` drew the patterns in frames like these until ADR 0012
    moved them here. */
-.wb-site { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg) var(--space-2xl) var(--space-xl); border-radius: var(--radius-card); background: var(--nest); }
+/* "On this page" is a card: a row, and an opened row's call-site cards, stand on its white, as the list draws them. */
+.wb-rows { overflow: hidden; border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card); }
+.wb-site { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-sm); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card); }
 .wb-popover { padding: var(--space-2xl); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--popover-shadow); }
 .wb-toast-room { padding-top: 64px; }
 /* The sheet's middle at its top, drawn static: its grey, its cards 8px in. */

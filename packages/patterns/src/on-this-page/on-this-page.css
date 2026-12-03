@@ -2,13 +2,18 @@
  * OnThisPage (ADR 0003): the list's main card, written against `[data-on-this-page]` and its
  * parts, the map's place (`[data-on-this-page-map]`) and the rows' list
  * (`[data-on-this-page-rows]`), with `[data-map]` for where the view puts the map. A `list`
- * Card whose parts sit flush: the last row reaches the card's foot. Values from the tokens.
- * In the stylesheet's `patterns` layer.
+ * Card whose parts sit flush, its head and each row on a hairline of its own: the last row
+ * reaches the card's foot. Values from the tokens. In the stylesheet's `patterns` layer.
  */
 
-[data-card][data-on-this-page] { gap: 0; padding-bottom: 0; }
-[data-on-this-page] > [data-card-head] { align-items: center; padding-bottom: 0; }
+[data-card][data-on-this-page] { gap: 0; padding: 0; }
+/* The head: the layers glyph over the rows' swatches, the heading, and at the right the count in mono. */
+[data-on-this-page] > [data-card-head] { align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
+[data-on-this-page] > [data-card-head] > [data-icon] { color: var(--icon); }
+[data-on-this-page] > [data-card-head] > h2 { min-width: 0; font: var(--font-body-strong); color: var(--ink-soft); }
+[data-on-this-page] > [data-card-head] > [data-meta] { margin-left: auto; }
 [data-on-this-page-rows] { list-style: none; margin: 0; padding: 0; }
+[data-on-this-page-rows] > * { border-top: 1px solid var(--rule); }
 
 /* The card names itself an anchor, for the map's place to take its sides from: never the scrollbar's. */
 [data-on-this-page] { anchor-name: --on-this-page; }

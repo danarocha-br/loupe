@@ -7,7 +7,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP, NOT_GENERATED_GROUP, WORDS } from "../samples.js";
 import { GroupRow } from "./group-row.js";
 import CSS from "./group-row.css?inline";
@@ -31,6 +31,7 @@ describe("GroupRow", () => {
     const { row, trigger } = draw(BUTTON_GROUP);
     expect(trigger.textContent).toBe("Button ×6" + "1 Instance changed");
     expect(row.getAttribute("data-hue")).toBe("0");
+    expect(row.querySelector("[data-swatch]")?.getAttribute("aria-hidden")).toBe("true");
     expect(row.querySelector("[data-group-bar] i")?.getAttribute("style")).toBe("width: 100%;");
     expect(row.querySelector("[data-group-bar]")?.getAttribute("aria-hidden")).toBe("true");
   });
@@ -55,8 +56,9 @@ describe("GroupRow", () => {
       ["not-generated", "Not generated yet"],
       ["stale", "Source changed"],
     ]);
-    // A status chip is a Tag with a mark: the row has none.
+    // A status chip is a Tag with a mark: the row has none, and no dot before a note.
     expect(row.querySelector("[data-tag-icon]")).toBeNull();
+    expect(row.querySelector("[data-note] [data-dot]")).toBeNull();
     expect(trigger.getAttribute("title")).toBe("npx loupe generate");
   });
 
@@ -125,6 +127,12 @@ describe("GroupRow", () => {
 });
 
 describe("GroupRow's CSS", () => {
+  it("draws amber on the changed Instances' note alone", () => {
+    // Amber means changed: "Not generated yet" and "Source changed" are why a prop can't be set, drawn neutral.
+    const amber = styleRules(CSS).filter((rule) => /changed|warn/.test(rule.declares.color ?? ""));
+    expect(amber.map((rule) => rule.selector)).toEqual(['[data-note="overrides"]']);
+  });
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });
