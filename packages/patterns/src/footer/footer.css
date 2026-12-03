@@ -6,7 +6,7 @@
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
  * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-items]`, a
  *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-mark]` and
- *   `[data-reset-text]`.
+ *   `[data-reset-text]`; and its answer that acts, `[data-reset-confirm-reset]`, which draws as AlertDialog's.
  * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
  * the stylesheet's `patterns` layer.
  */

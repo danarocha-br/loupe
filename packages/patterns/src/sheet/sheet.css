@@ -50,7 +50,7 @@
 [data-sheet][data-switching] > [data-sheet-middle] { flex: 1; }
 /* Alt held: see through to what runs under the column, such as an app's own dialog. */
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
-/* Inert under the Reset all confirm, the middle is dimmed: faded words that fail contrast are let off only while nothing can reach them. */
+/* Inert under a modal dialog (the Reset all confirm), the middle is dimmed: faded words that fail contrast are let off only while nothing can reach them. */
 [data-sheet] > [data-sheet-middle][inert] { opacity: var(--opacity-inert); }
 
 /* The middle scrolls between the header and the footer, its cards 8px apart and 8px in. It runs to the sheet's sides,

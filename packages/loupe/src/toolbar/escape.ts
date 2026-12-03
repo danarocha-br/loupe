@@ -1,9 +1,9 @@
 // Esc at the window, in one place (ADR 0003, "Esc between layers"). Five of Loupe's
-// layers answer it: the Reset all confirm, picking, Copy Proposal (its popover and its refused
-// card), focus on loan from the page (the Alt+Shift+L shortcut, `shortcut.ts`) and the selection. Each claims
-// Esc while it is up, and one key press goes to the topmost claim that takes it, so
-// none has to look for another in the DOM. UI SDK's popups keep their own Esc; the
-// app keeps every Esc no claim takes.
+// layers answer it: the Reset all confirm, picking, Copy Proposal (its popover and its
+// refused card), focus on loan from the page (the Alt+Shift+L shortcut, `shortcut.ts`)
+// and the selection. Each claims Esc while it is up, and one key press goes to the
+// topmost claim that takes it, so none has to look for another in the DOM. UI SDK's
+// popups keep their own Esc; the app keeps every Esc no claim takes.
 
 import { useEffect, useRef } from "react";
 

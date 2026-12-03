@@ -608,15 +608,16 @@ function Footer({
     // The dialog takes Escape itself (ui/alert-dialog) and hands focus back to ↺; claimed only
     // so no layer beneath it hears the key.
   });
-  // ↺ goes once Reset all has acted: the confirm hands focus to its Undo as it closes, the next
-  // thing to do, drawn by the same render. Cancel and Escape name nothing, and the dialog gives
-  // focus back to ↺; when the view takes it down with nothing left to reset, ↺ is gone too, and
-  // focus goes to the view's heading.
+  // Where the confirm hands focus as it closes: after Reset all, ↺ is gone, and focus moves to
+  // its Undo, the next thing to do, drawn by the same render; after Cancel or Escape, back to ↺,
+  // named, since a click needn't have focused it (Safari, Firefox on macOS); and when the view
+  // takes it down with nothing left to reset, ↺ is gone too, so to the view's heading.
   const undoButton = useRef<HTMLButtonElement>(null);
+  const resetAllButton = useRef<HTMLButtonElement>(null);
   const [answeredReset, setAnsweredReset] = useState(false);
+  const confirmReturn = answeredReset ? undoButton : footer.resetAll.length > 0 ? resetAllButton : heading;
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
   // or to the view's heading when ↺ stays hidden.
-  const resetAllButton = useRef<HTMLButtonElement>(null);
   const focusResetAll = useRef(false);
   // Copy Proposal's details stand over the whole footer.
   const frame = useRef<HTMLElement>(null);
@@ -638,7 +639,7 @@ function Footer({
       theme={theme}
       resetAllRef={resetAllButton}
       undoRef={undoButton}
-      confirmReturnFocus={answeredReset ? undoButton : footer.resetAll.length === 0 ? heading : undefined}
+      confirmReturnFocus={confirmReturn}
       onResetAll={() => {
         setAnsweredReset(false);
         store.confirmResetAll(true);

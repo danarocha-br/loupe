@@ -385,8 +385,10 @@ describe("the Toolbar", () => {
     expect(screen().queryByRole("alertdialog")).toBeNull();
     expect(loupe.records()).toHaveLength(2);
     expect(shadow().activeElement).toBe(reset);
-    // Esc: the same, and the selection under it stays.
+    // Esc: the same, and the selection under it stays. Focus goes back to ↺ even where the
+    // click that opened it didn't focus it, as Safari's and Firefox's on macOS don't.
     const inspecting = viewHeading().textContent;
+    act(() => viewHeading().focus());
     await clickInPanel(reset);
     const cancel = screen().getByRole("button", { name: "Cancel" });
     act(() => cancel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true })));
