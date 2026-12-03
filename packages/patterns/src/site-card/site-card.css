@@ -26,9 +26,9 @@
 /* A filled 6px dot per Instance in the row's hue, 4px apart, seven to a line; each button is its dot's size, with a 10 × 20 target. */
 [data-site-dots] { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); max-width: 66px; }
 [data-site-dots] button { position: relative; display: flex; border-radius: var(--radius-full); color: var(--hue); }
-/* Each dot has a cell reaching half the gap round it, where its neighbours' begin: along a line or between lines, a press goes to the nearer of two. */
+/* Each dot has a cell reaching half the gap round it, where its neighbours' begin: of two side by side, or one above the other, a press goes to the nearer. */
 [data-site-dots] button::before { content: ""; position: absolute; inset: calc(var(--space-xs) / -2); z-index: 1; }
-/* The target's reach above and below the dot. It lies under every cell, so on a wrapped line it never takes a nearer dot's press. */
+/* The target's reach above and below the dot. It lies under every cell, so on a wrapped line it never takes a press in another dot's cell. */
 [data-site-dots] button::after { content: ""; position: absolute; inset: -7px calc(var(--space-xs) / -2); }
 
 [data-site-card] > [data-icon] { color: var(--icon-faint); pointer-events: none; }

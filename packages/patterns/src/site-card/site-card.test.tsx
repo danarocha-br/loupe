@@ -91,7 +91,7 @@ describe("SiteCard's CSS", () => {
     expect(declares("[data-site-dots] button")?.color).toBe("var(--hue)");
   });
 
-  // jsdom lays nothing out, so these hold what a press going to the nearest dot rests on.
+  // jsdom lays nothing out, so these hold what the targets' split between neighbouring dots rests on.
   it("ends each dot's target halfway to its neighbours, and lays its own cell over every target's reach", () => {
     const button = declares("[data-site-dots] button");
     const cell = declares("[data-site-dots] button::before");
