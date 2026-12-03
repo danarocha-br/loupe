@@ -11,7 +11,7 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
   theme={theme}
   resetAllRef={resetAll}
   undoRef={undo}
-  confirmReturnFocus={undoAfterReset}
+  confirmReturnFocus={confirmReturn}
   onResetAll={standConfirm}
   onConfirm={(reset) => (reset ? resetAllUndoably() : takeConfirmDown())}
   onUndo={takeUndo}
