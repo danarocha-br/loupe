@@ -2,8 +2,9 @@
 // button that opens into a split while the pointer is over it, focus is within it, or the
 // details or the refused card stand. Its main half copies in one click, under the title given
 // so far or the suggested one; its chevron opens a small popover over the footer for a title
-// and a designer, and focus goes back to the chevron as it closes. Copied, the button shows a
-// tick and a toast says what went. Refused, it shows a warning, and a card at the top of the
+// and a designer, and focus goes back to the chevron as it closes, or on to the card a refusal
+// of their copy brings. Copied, the button shows a tick and a toast says what went. Refused,
+// it shows a warning, and a card at the top of the
 // middle, before the notices, says why, holds the Proposal's text to copy by hand, and tries
 // again: focus moves to its heading, and it stands until a copy lands or its × or Esc closes
 // it, when focus goes back to Copy.
@@ -14,7 +15,7 @@
 // the form's text and what is announced. The panel holds it (`useCopyFlow`), since its two
 // places, the footer and the middle, are drawn apart.
 
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useEscape } from "./escape.js";
 import { activeIn } from "./focus-return.js";
 import { type CopyDetails, CopyFailed, copyForm, copyProposal, formDetails, suggestTitle } from "./copy.js";
@@ -54,12 +55,17 @@ export function useCopyFlow() {
   const cardHeading = useRef<HTMLHeadingElement>(null);
   const announce = useAnnounce();
   // Where the details hand focus as they close: the chevron, or the card a refusal from them brought.
-  // Written after each render, once the card's refs are set: UI SDK reads it only after the render
-  // that closes the details, which is the one that mounts the card.
-  const detailsReturn = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    detailsReturn.current = closedOnRefusal.current ? cardHeading.current : chevron.current;
-  });
+  // A getter, not a plain ref: UI SDK reads it in the layout effect that closes the details, in
+  // the commit that mounts the card, before any effect of the panel's could write the card's heading
+  // into a ref. Read then, the getter finds the heading already set.
+  const detailsReturn = useMemo<RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        return closedOnRefusal.current ? cardHeading.current : chevron.current;
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (copied === null) return;

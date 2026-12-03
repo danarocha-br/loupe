@@ -486,12 +486,17 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await change();
     await openDetails();
+    const chevronFocused: unknown[] = [];
+    const onChevronFocus = (event: Event) => chevronFocused.push(event.target);
+    more().addEventListener("focus", onChevronFocus);
     act(() => button("Copy with these details")?.click());
     await until(() => card() !== null && popover() === null);
     await settle();
+    more().removeEventListener("focus", onChevronFocus);
 
-    // The details closed and the card came: focus is on its heading, not back on the chevron.
+    // The details closed and the card came: focus is on its heading, and never went back to the chevron on the way.
     expect(shadow().activeElement).toBe(cardHeading());
+    expect(chevronFocused).toEqual([]);
     expect(within(card() as HTMLElement).getByText(`${BLOCKED} Your Proposal is below.`)).toBeDefined();
     await until(() => heard.assertive.length > 0);
     expect(heard.assertive).toEqual([`${BLOCKED} Your Proposal is below.`]);
