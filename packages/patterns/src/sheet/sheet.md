@@ -5,6 +5,7 @@ The panel's sheet (DESIGN.md "Layout", "Collapsed"): a grey sheet 8px in from th
 ```tsx
 <Sheet
   mode={column.mode}
+  restored={restored}
   switching={column.switching}
   peeking={peeking}
   closing={closing}
@@ -18,11 +19,12 @@ The panel's sheet (DESIGN.md "Layout", "Collapsed"): a grey sheet 8px in from th
 </Sheet>
 ```
 
-The view keeps what moves it: it decides the mode from the one kept in this browser (`loupe:dock`, docked on a first visit) and the window's width (under 720px it floats, whatever was kept), measures the column (`dock.ts`), holds Alt for a peek, and on Hide waits for the drawer's own `transitionend` before the page takes its column back (`index.tsx`). The pattern says it through attributes, and its CSS times the drawer.
+The view keeps what moves it: it says whether the sheet came back with the page's load or a press opened it, decides the mode from the one kept in this browser (`loupe:dock`, docked on a first visit) and the window's width (under 720px it floats, whatever was kept), measures the column (`dock.ts`), holds Alt for a peek, and on Hide waits for the drawer's own `transitionend` before the page takes its column back (`index.tsx`). The pattern says it through attributes, and its CSS times the drawer.
 
 ## Interface
 
 - `mode`: `docked`, in the column the page makes room for, or `floating`, over the page.
+- `restored`: the sheet was left open and came back with the page as it loaded, so it is simply there in its first frame and doesn't slide or fade in; false (the default) when a press opened it, and the drawer comes in.
 - `switching`: the last change of `mode` was a press of Float panel, so the height moves; false (the default) when the window changed it, crossing 720px, and the height is the new mode's at once.
 - `peeking`: Alt held, to see through to what runs under the column.
 - `closing`: Hide was pressed: the drawer slides out, and the sheet is inert meanwhile.
@@ -35,9 +37,10 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 
 | Attribute | Draws |
 | --- | --- |
-| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its four corners `--radius-3xl`, lifted by `--lift-window`, whose ring is its edge. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`, its width and 68px out, past the reach of its lift) on `--duration-open` and `--ease-drawer`. |
+| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its four corners `--radius-3xl`, lifted by `--lift-window`, whose ring is its edge. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. Opened by a press, it slides in from the right (`@starting-style`, its width and 68px out, past the reach of its lift) on `--duration-open` and `--ease-drawer`. |
 | `data-mode="docked"` | Docked: the sheet as it is, the window's height. |
 | `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that. |
+| `data-restored` | Left open, back with the page's load: no starting style, so it is drawn where it ends from its first frame, with no slide and no fade. It changes nothing once the sheet is there. |
 | `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
 | `data-closing` | Hide pressed: back out of the right edge, as far as it came, on `--duration-close` and `--ease-land`, no pointer. |

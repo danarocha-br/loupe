@@ -1,8 +1,8 @@
 /*
  * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-mode]`,
- * `[data-switching]`, `[data-peek]`, `[data-closing]`), and its part, `[data-sheet-middle]`. Values from the
- * tokens. In the stylesheet's `patterns` layer. The drawer's curves are the ones it was
- * tuned with (2026-11-22).
+ * `[data-restored]`, `[data-switching]`, `[data-peek]`, `[data-closing]`), and its part,
+ * `[data-sheet-middle]`. Values from the tokens. In the stylesheet's `patterns` layer. The
+ * drawer's curves are the ones it was tuned with (2026-11-22).
  */
 
 /* A grey sheet 8px in from the window's top, right and bottom, white cards on it, 8px in and 8px apart; its width is
@@ -19,12 +19,14 @@
 }
 /* The drawer, in either mode: it slides out of the window's right edge as the pill tucks away, and back into it on
    Hide, quicker. It travels its width and 68px, past its 8px inset and the reach of the window lift (dark's drop blurs
-   60px), so no shadow is left at the edge to vanish as the sheet unmounts. Reduced motion fades it instead. */
-@starting-style { [data-sheet] { translate: calc(100% + 68px) 0; } }
+   60px), so no shadow is left at the edge to vanish as the sheet unmounts. Reduced motion fades it instead. A sheet
+   left open is simply there as the page loads (`data-restored`): it has no starting style, so it doesn't slide or fade
+   in. */
+@starting-style { [data-sheet]:not([data-restored]) { translate: calc(100% + 68px) 0; } }
 [data-sheet][data-closing] { translate: calc(100% + 68px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
 @media (prefers-reduced-motion: reduce) {
   [data-sheet] { transition: opacity var(--duration-fade) var(--ease-out); }
-  @starting-style { [data-sheet] { translate: none; opacity: 0; } }
+  @starting-style { [data-sheet]:not([data-restored]) { translate: none; opacity: 0; } }
   [data-sheet][data-closing] { translate: none; opacity: 0; transition: opacity var(--duration-fade) var(--ease-out); }
 }
 

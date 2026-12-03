@@ -89,6 +89,8 @@ type PanelProps = {
   /** Float panel pressed: docks the sheet or floats it. */
   onDock(): void;
   onHide(): void;
+  /** Left open, the panel came back with the page as it loaded: its sheet is simply there, with no slide. */
+  restored?: boolean;
   /** Hide was pressed: the panel slides back out of the window, and goes once it has. */
   closing?: boolean;
   theme: "light" | "dark";
@@ -176,7 +178,7 @@ function useFocusFollows(middle: RefObject<HTMLDivElement | null>, heading: RefO
   });
 }
 
-export function Panel({ debug, view, version, column, picking, onTool, onDock, onHide, closing, theme, onTheme }: PanelProps) {
+export function Panel({ debug, view, version, column, picking, onTool, onDock, onHide, restored, closing, theme, onTheme }: PanelProps) {
   const store = useToolbarStore();
   const mode = useToolbar((state) => state.mode);
   const marksHidden = useToolbar((state) => state.marksHidden);
@@ -201,6 +203,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
   return (
     <Sheet
       mode={column.mode}
+      restored={restored === true}
       switching={column.switching}
       peeking={peeking}
       closing={closing === true}

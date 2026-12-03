@@ -56,11 +56,11 @@ describe("Sheet", () => {
     const screen = renderInSurface(sheet());
     const region = screen.getByRole("region", { name: "Loupe" });
     expect(region.getAttribute("data-mode")).toBe("docked");
-    for (const state of ["peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(false);
+    for (const state of ["restored", "peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(false);
     expect(region.hasAttribute("inert")).toBe(false);
-    screen.rerender(sheet({ mode: "floating", peeking: true, closing: true }));
+    screen.rerender(sheet({ mode: "floating", restored: true, peeking: true, closing: true }));
     expect(region.getAttribute("data-mode")).toBe("floating");
-    for (const state of ["peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(true);
+    for (const state of ["restored", "peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(true);
   });
 
   it("takes nothing while it closes: inert, so focus and a click can't land in a drawer on its way out", () => {
@@ -249,6 +249,30 @@ describe("Sheet's CSS", () => {
     // In and out alike, from its 8px inset.
     expect(travels).toHaveLength(2);
     for (const px of travels) expect(px).toBeGreaterThanOrEqual(SPACE.md + Math.max(...reaches));
+  });
+
+  // jsdom applies no starting style, so what each `@starting-style` rule would select is read from the CSS and matched.
+  const startingSelectors = [...CSS.matchAll(/@starting-style \{((?:\s*[^{}]+\{[^}]*\})*)\s*\}/g)].flatMap(([, rules = ""]) =>
+    [...rules.matchAll(/([^{}]+)\{/g)].map(([, selector = ""]) => selector.trim()),
+  );
+
+  it("starts a sheet a press opened from out of the window, or see-through under reduced motion, so it comes in", () => {
+    // One for the slide, one for the fade.
+    expect(startingSelectors).toHaveLength(2);
+    const screen = renderInSurface(sheet());
+    const region = screen.getByRole("region", { name: "Loupe" });
+    expect(region.hasAttribute("data-restored")).toBe(false);
+    for (const selector of startingSelectors) expect(region.matches(selector), selector).toBe(true);
+  });
+
+  it("draws a sheet left open where it ends from its first frame as the page loads, docked or floating: no slide, no fade", () => {
+    for (const mode of ["docked", "floating"] as const) {
+      const screen = renderInSurface(sheet({ mode, restored: true }));
+      const region = screen.getByRole("region", { name: "Loupe" });
+      expect(region.hasAttribute("data-restored")).toBe(true);
+      for (const selector of startingSelectors) expect(region.matches(selector), `${mode}: ${selector}`).toBe(false);
+      cleanup();
+    }
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

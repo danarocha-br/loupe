@@ -108,6 +108,7 @@ async function reload() {
 const shadow = () => document.querySelector(`[${HOST_ATTRIBUTE}]`)?.shadowRoot as ShadowRoot;
 const pill = () => shadow().querySelector<HTMLButtonElement>("[data-launcher]");
 const panel = () => shadow().querySelector("[data-sheet]");
+const hideButton = () => [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
 const heading = () => shadow().querySelector<HTMLElement>("[data-view-heading]");
 const click = async (element: Element) => {
   act(() => element.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true })));
@@ -328,8 +329,7 @@ describe("open or closed, kept in this browser", () => {
     await until(() => panel() !== null);
     expect(pill()).toBeNull();
 
-    const hide = [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
-    await click(hide);
+    await click(hideButton());
     expect(panel()).toBeNull();
     expect(localStorage.getItem(OPEN_KEY)).toBe("closed");
 
@@ -364,6 +364,38 @@ describe("open or closed, kept in this browser", () => {
       release();
       vi.doUnmock("./open.js");
     }
+  });
+
+  // Whether the sheet slides or fades in is its pattern's CSS, on `data-restored` (sheet.test.tsx); here, who sets it.
+  it("draws a panel left open as simply there on the page's load, docked or floating: its sheet comes in with no slide", async () => {
+    localStorage.setItem(OPEN_KEY, "open");
+    await mount();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("docked");
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+
+    localStorage.setItem(DOCK_KEY, "floating");
+    await reload();
+    await until(() => panel() !== null);
+    expect(panel()?.getAttribute("data-mode")).toBe("floating");
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+  });
+
+  it("slides the sheet in when a press opens it, on a first visit and after a panel left open was hidden", async () => {
+    await mount();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(false);
+
+    // Left open, it loads still; hidden and opened again, it comes in.
+    await reload();
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(true);
+    await click(hideButton());
+    expect(panel()).toBeNull();
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    expect(panel()?.hasAttribute("data-restored")).toBe(false);
   });
 
   it("starts closed when storage can't be read", async () => {
