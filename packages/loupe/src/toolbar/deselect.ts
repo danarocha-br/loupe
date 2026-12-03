@@ -39,8 +39,8 @@ function appOverlayOpen(): boolean {
  * is selected and no select tool is armed (picking has its own Esc and clicks).
  *
  * Esc is left to the app while it has a menu or dialog open, and to a text field
- * with focus; Loupe's own layers above the selection, picking and Copy Proposal's
- * popover, take it first (escape.ts). Only a pointer click counts: one
+ * with focus; Loupe's own layers above the selection, picking, Copy Proposal's
+ * popover or refused card, and focus on loan, take it first (escape.ts). Only a pointer click counts: one
  * from the keyboard (Enter on an app's button) or from a script has no
  * `detail`. Nothing in the panel counts.
  */

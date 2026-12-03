@@ -44,7 +44,7 @@ function deepActive(): Element | null {
 /**
  * Alt+Shift+L: focus goes to the toolbar through `focusToolbar`, and the element that
  * had it is remembered; from inside the toolbar the same keys, or Esc (the "focus" layer
- * of escape.ts: below picking and the copy popover, above the selection), put focus back
+ * of escape.ts: below picking and Copy, above the selection), put focus back
  * there. Focus moving to the page by any other way, a click or a Tab out, forgets it,
  * so a later Esc is not pulled back to a place the designer has left.
  */

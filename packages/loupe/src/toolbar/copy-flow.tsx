@@ -54,6 +54,8 @@ export function useCopyFlow() {
   const cardHeading = useRef<HTMLHeadingElement>(null);
   const announce = useAnnounce();
   // Where the details hand focus as they close: the chevron, or the card a refusal from them brought.
+  // A getter, not a plain ref: UI SDK reads it in the commit that closes the details, the one
+  // that mounts the card, so the card's heading exists only then, and no write before it could name it.
   const detailsReturn = useMemo<RefObject<HTMLElement | null>>(
     () => ({
       get current() {
@@ -95,7 +97,7 @@ export function useCopyFlow() {
   };
   // The popover takes Escape itself (ui/popover) and hands focus back; the card's Esc is this
   // one's. Claimed while either stands (escape.ts), so the selection beneath keeps the key.
-  useEscape("popover", details || failure !== null, () => {
+  useEscape("copy", details || failure !== null, () => {
     if (!details) closeCard("escape");
   });
 
