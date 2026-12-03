@@ -602,7 +602,7 @@ In dark the fills turn over: near-white with near-black on it.
 - **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
 
 ### Opacity
-Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), a hidden component's swatch, decoration only; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.
+Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), decoration only: an inspect-only component's swatch and usage-bar share in "On this page", greyed with its name; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.
 
 ### On the page
 - **Page Ink** (`page-ink`), **Page Line** (`page-line`) and **Page Fill** (`page-fill`): the outlines over the host product, fixed values in both panel themes because they sit on the app, not on the panel. The selected Instance's outline is solid `page-ink`, haloed in `page-halo`, and its size tag is `page-ink` with **Page On Ink** (`page-on-ink`) figures, the band's near-black; the other Instances a selection or a change reaches are dashed `page-line`; left-out and hovered Instances are dashed **Page Hover** (`page-hover`) grey. `page-on-ink` on `page-ink` holds text's floor for the tag's 11px figures, where the white it replaced did not (PER-245, 2026-11-24).
@@ -665,16 +665,16 @@ The panel's redesign retires these names, each onto the role its consumers move 
 Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 11/16, 12/17, 13/18, 14/18, 17/22, and 16/22 for a touch field; inside a fixed-height control the extra leading never shows. 400 to read, 500 for names and controls, 600 for the headline alone. A part keeps one weight across its states: a chosen chip or a pointed row shows its state by fill, so nothing reflows. No step is tracked or set in capitals, and none is under 11px. A few parts still set a weight or a line over their step until each moves in its own change: Control at 600 for Undo and the toast's title, Body at 600 for a refused copy's title, and Meta on a 15px line for the toast's subline.
 - **Headline** (600, 17px/22px, balanced): the selected Instance's visible name, in full; the Gone headline.
 - **Title** (500, 14px/18px): card and section titles, the scope's name, "Inspect only · 6", the popover's title.
-- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value, the Instances in the "Inside" tree. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, a start tile's name, the nearest Instance in "Inside" and the title of the identity's not-generated block.
+- **Body** (400, 13px/18px): the base text, hint text, checkbox rows, a text field's value, the Instances in the "Inside" tree. **Body Strong** (500, 13px/18px): `lg` buttons, 36px high (the primary, secondary and Select all), the split's Copy, a start tile's name, the nearest Instance in "Inside" and the title of the identity's not-generated block, and On this page's heading.
 - **Control** (500, 12px/17px): buttons 28px high, Widen, the count toggle, section-header labels. **Small** (400, 12px/17px): option chips, helper lines and sublines, a field's hint or error, and every explanatory paragraph (notices, the appears note, held, No Adapter, Gone).
 - **Label** (500, 11px/16px): field labels, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, the "Inside" label, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
-- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags) and the Proposal's text in a refused copy.
+- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), On this page's count ("6 components") and the Proposal's text in a refused copy.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
-**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands) and for the faint words beside a name (a prop's reason, "picked"). Names a designer reads on screen, a component's or a card's, stay in sans.
+**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands), for the faint words beside a name (a prop's reason, "picked") and for On this page's count at its head's right. Names a designer reads on screen, a component's or a card's, stay in sans.
 
 **The Tabular Figures Rule.** Every counted or keyed number (the footer's count, ×N, Instance counts, change numbers, a chip's count, "Reaches 4 of 4", the size tag on the page) uses `font-variant-numeric: tabular-nums`, set where it is drawn: it is a rule on the number, not a step.
 
@@ -695,7 +695,7 @@ A salmon status strip appears under the header for transient states, pinned ther
 
 Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Every card with a title heads it at level 2, the notices' too, a flat outline (the start's tiles have none); On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
-Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
+Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart; On this page's head and rows, each on its hairline, pad 12px above and below instead. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
 Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
 
@@ -913,7 +913,7 @@ Reset this Instance, Reset this scope and Discard act immediately, and Reset all
 - **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and a lit map block's hue, with their fixed named values.
 - **Do** copy in one click from Copy Proposal's main half, and keep the title and designer behind the chevron.
 - **Do** let a value, a name or a prop wrap rather than cut it short; component and prop names break only where their words meet (`AlertDialog·Content`). Keep an ellipsis to a call site's names, a copied title in the toast, and folds that open on the rest.
-- **Do** give every fold a chevron that turns as it opens.
+- **Do** give every fold a chevron that turns as it opens. A row of "On this page" is the exception: closed it draws none, since its call sites are the list's own depth, and open its chevron points down.
 
 ### Don't:
 - **Don't** use coral for a failure, or set `error` red as words: a failure marks in `error`, a warning in `changed`.

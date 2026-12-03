@@ -18,7 +18,7 @@ A small square mark set before words, in the colour it stands for: a component's
 
 - `look`: `fill` (the default), `dashed`, `outline` or `half`.
 - It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(--hue)`, a role). A swatch has no colour of its own, and a `[data-hue]` sets only `--hue`, not `color`.
-- `className` and any `data-*` attribute pass through. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (a hidden component's swatch at `OPACITY.hidden`) are the caller's.
+- `className` and any `data-*` attribute pass through. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (an inspect-only component's swatch at `OPACITY.hidden`) are the caller's.
 
 ## States
 

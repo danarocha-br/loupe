@@ -31,7 +31,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 | `data-inspect-only` | The name in `muted`, the swatch and the bar's share at `--opacity-hidden`; an eye in `icon-faint` after the name, and "inspect only" for assistive technology. |
 | `data-group-name` | Title, breaking only between its words. |
 | `data-group-bar` | 56 × 3px on `track` with `2xs` corners, its share in its hue. |
-| `data-group-count` | Mono, tabular, `faint`, four figures wide at least, so the bars stand in one column. |
+| `data-group-count` | Mono, tabular, `faint`, four figures wide at least, so the closed rows' bars stand in one column; the open row's bar and count move left to make room for its chevron. |
 | `data-group-notes`, `data-note` | Under the name, the row's width: Meta, `muted`, wrapping, a `·` after each but the last (drawn with CSS, its alternative text empty). `overrides` in `changed-text`; `not-generated`, `stale` and `not-mounted` neutral, since amber means changed. Hidden while empty. |
 | `data-group-sites`, `data-group-sites-head` | Opened: "3 call sites · pick one to inspect" in Small, `faint`, over the cards, 8px apart, 6px in from the row's sides. |
 | `data-group-unmounted`, `data-group-site` | An unmounted Instance: its change numbers, its call site and key in 11px mono, its tags, 32px at least; what it holds under it (Marks' `HeldValues`). |

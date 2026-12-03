@@ -9,7 +9,7 @@ export function SiteCardStates() {
   return (
     <States>
       {[BUTTON_GROUP, MENU_ITEM_GROUP].map((group) => (
-        <Frame key={group.component} title={`SiteCard: ${group.component}'s call sites, on an opened row's card`}>
+        <Frame key={group.component} title={`SiteCard: ${group.component}'s call sites, on an opened row's wash`}>
           <div className="wb-site" data-hue={group.hue}>
             {group.sites.map((site) => (
               <SiteCard key={site.anchor} site={site} onSite={(picked) => say(`select ${picked.label}`)} onInstance={(id) => say(`select ${id}`)} onHover={() => {}} />

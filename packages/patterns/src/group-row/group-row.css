@@ -18,10 +18,7 @@
   align-items: start; column-gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl);
   border-radius: var(--radius-2xl);
 }
-[data-group-row] [data-fold-trigger][data-open] {
-  grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "mark name bar n go" ". sub sub sub sub";
-}
+[data-group-row] [data-fold-trigger][data-open] { grid-template-areas: "mark name bar n go" ". sub sub sub sub"; }
 [data-group-row] [data-fold-trigger]:focus-visible { outline-offset: -2px; }
 /*
  * Pointed, or lit from the map: the hover wash, in 12px corners 2px inside the row, the card's
@@ -35,13 +32,15 @@
 
 /* The name, Title, breaking only between its words; the eye after it when it is inspect only. */
 [data-group-name] { grid-area: name; display: flex; align-items: center; gap: var(--space-md); min-width: 0; overflow-wrap: break-word; font: var(--font-title); }
+/* Narrower than its longest word, as at 320px and a 20px text, it breaks that word rather than run under the bar. */
+[data-group-name] > span { min-width: 0; }
 [data-group-name] [data-icon] { color: var(--icon-faint); }
 
 /* Its share of the most used component: a 56px bar on its track, the share in its hue. */
 [data-group-bar] { grid-area: bar; align-self: center; position: relative; width: 56px; height: 3px; margin: 0 var(--space-2xs); border-radius: var(--radius-2xs); background: var(--track); }
 [data-group-bar] i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hue); }
 
-/* Its count in mono, four figures wide, so the bars stand in one column. */
+/* Its count in mono, four figures wide at least, so the closed rows' bars stand in one column. */
 [data-group-count] { grid-area: n; align-self: center; min-width: 4ch; text-align: right; font: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--faint); }
 
 /* No chevron while closed: the trigger's expanded state says it. Open, it points down. */
@@ -53,8 +52,8 @@
 [data-group-row][data-inspect-only] [data-fold-trigger] > [data-swatch], [data-group-row][data-inspect-only] [data-group-bar] i { opacity: var(--opacity-hidden); }
 
 /*
- * Under the name, only what is exceptional, on one line, a middle dot between: muted, the
- * changed Instances alone in `changed-text`, since amber means changed.
+ * Under the name, only what is exceptional, a middle dot between, wrapping where the row
+ * can't hold them: muted, the changed Instances alone in `changed-text`, since amber means changed.
  */
 [data-group-notes] {
   grid-area: sub; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); margin-top: var(--space-2xs);
