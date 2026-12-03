@@ -108,6 +108,7 @@ async function reload() {
 const shadow = () => document.querySelector(`[${HOST_ATTRIBUTE}]`)?.shadowRoot as ShadowRoot;
 const pill = () => shadow().querySelector<HTMLButtonElement>("[data-launcher]");
 const panel = () => shadow().querySelector("[data-sheet]");
+const hideButton = () => [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
 const heading = () => shadow().querySelector<HTMLElement>("[data-view-heading]");
 const click = async (element: Element) => {
   act(() => element.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true })));
@@ -328,8 +329,7 @@ describe("open or closed, kept in this browser", () => {
     await until(() => panel() !== null);
     expect(pill()).toBeNull();
 
-    const hide = [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
-    await click(hide);
+    await click(hideButton());
     expect(panel()).toBeNull();
     expect(localStorage.getItem(OPEN_KEY)).toBe("closed");
 
@@ -391,8 +391,7 @@ describe("open or closed, kept in this browser", () => {
     await reload();
     await until(() => panel() !== null);
     expect(panel()?.hasAttribute("data-restored")).toBe(true);
-    const hide = [...shadow().querySelectorAll("button")].find((button) => button.textContent === "Hide panel") as HTMLButtonElement;
-    await click(hide);
+    await click(hideButton());
     expect(panel()).toBeNull();
     await click(pill() as HTMLButtonElement);
     await until(() => panel() !== null);

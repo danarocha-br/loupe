@@ -252,7 +252,9 @@ describe("Sheet's CSS", () => {
   });
 
   // jsdom applies no starting style, so what each `@starting-style` rule would select is read from the CSS and matched.
-  const startingSelectors = [...CSS.matchAll(/@starting-style \{\s*([^{}]+?)\s*\{/g)].map(([, selector = ""]) => selector);
+  const startingSelectors = [...CSS.matchAll(/@starting-style \{((?:\s*[^{}]+\{[^}]*\})*)\s*\}/g)].flatMap(([, rules = ""]) =>
+    [...rules.matchAll(/([^{}]+)\{/g)].map(([, selector = ""]) => selector.trim()),
+  );
 
   it("starts a sheet a press opened from out of the window, or see-through under reduced motion, so it comes in", () => {
     // One for the slide, one for the fade.

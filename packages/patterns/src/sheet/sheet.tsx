@@ -5,8 +5,9 @@
 // footer at its foot stay; the middle between them scrolls, its cards keeping their height.
 //
 // It draws what the view says through attributes and builds no word: the view says whether it
-// came back with the page's load (no slide in then), decides the mode, measures the column, holds Alt for a peek, and slides the drawer out on Hide and
-// waits for it (index.tsx); the CSS times the drawer from `data-closing`. Its name is `panelView()`'s
+// came back with the page's load, and is simply there with no slide in, decides the mode,
+// measures the column, holds Alt for a peek, and slides the drawer out on Hide and waits for
+// it (index.tsx); the CSS times the drawer from `data-closing`. Its name is `panelView()`'s
 // (`SheetWords`). See sheet.md.
 //
 // The one move it makes itself is its height's, when Float panel switches its mode while it is

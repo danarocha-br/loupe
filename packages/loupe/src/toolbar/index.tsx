@@ -113,7 +113,8 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   // one store for this Toolbar, kept while the panel is closed and opened again.
   const [store] = useState(createToolbarStore);
   const [hidden, setHidden] = useState(() => !storedOpen());
-  // Left open, the panel comes back with the page as it loads, simply there; once a press opens it, it slides in.
+  // Left open, the panel comes back with the page as it loads, simply there; once a press
+  // opens it, it slides in.
   const [restored, setRestored] = useState(!hidden);
   // Docked or floating, as it was left in this browser (`loupe:dock`): docked on a first visit.
   const [dock, setDock] = useState(storedDock);
