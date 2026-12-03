@@ -129,6 +129,13 @@ describe("PageMap", () => {
     expect(over()).toEqual([]);
   });
 
+  it("counts a block flush with a lit one's edges as inside it, measured a hair past them", () => {
+    const boxes = new Map([...MAP_BOXES, ["card-1", { left: 0, top: 90, width: 200, height: 100 }], ["btn-3", { left: -0.01, top: 89.99, width: 200.02, height: 50 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
+    expect(screen.getByRole("button", { name: /Button 3 of 3/ }).hasAttribute("data-over-lit")).toBe(true);
+  });
+
   it("names each block's Instance in data-map-block, for a view to find it again whatever its words", () => {
     const screen = renderInSurface(<Sheet />);
     expect(screen.getByRole("button", { name: /Button 2 of 3/ }).getAttribute("data-map-block")).toBe("btn-2");

@@ -1,8 +1,9 @@
 /*
  * PageMap (ADR 0003): the page map, written against `[data-page-map]` and its parts
  * (`[data-map-fit]`, `[data-map-block]`, `[data-map-name]`), with `[data-lit]` for the
- * component pointed at and `[data-hue]` (Marks) for each block's hue. Values from the
- * tokens. In the stylesheet's `patterns` layer.
+ * component pointed at, `[data-over-lit]` for an unlit block inside one of its blocks and
+ * `[data-hue]` (Marks) for each block's hue. Values from the tokens. In the stylesheet's
+ * `patterns` layer.
  */
 
 /*

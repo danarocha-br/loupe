@@ -29,9 +29,15 @@ export type PageMapProps = {
   onSelect(id: string): void;
 };
 
-/** Whether the box `inner` lies within `outer`, edges included. */
+/** Whether the box `inner` lies within `outer`, edges included, to half a pixel: a measured box flush with an edge can come out a hair past it. */
 function holds(outer: MapBox, inner: MapBox): boolean {
-  return inner.left >= outer.left && inner.top >= outer.top && inner.left + inner.width <= outer.left + outer.width && inner.top + inner.height <= outer.top + outer.height;
+  const slack = 0.5;
+  return (
+    inner.left >= outer.left - slack &&
+    inner.top >= outer.top - slack &&
+    inner.left + inner.width <= outer.left + outer.width + slack &&
+    inner.top + inner.height <= outer.top + outer.height + slack
+  );
 }
 
 /**
@@ -111,14 +117,14 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   // Above the blocks larger than it, so a small block inside a large one stays on top to be pointed at. The
   // map is a stacking context of its own (page-map.css), so these ranks never reach what overlays it.
   // Among blocks of one size, the lit ones are on top: components that render one element share its
-  // box, and an unlit block's fill is opaque, so one over a lit block would hide it.
+  // box, and an unlit block's fill there is opaque, so one over a lit block would hide it.
   const isLit = (b: (typeof blocks)[number]) => b.group.component === lit;
   const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
   const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || Number(isLit(a)) - Number(isLit(b))).map((b, at) => [b.id, at + 1]));
   // A smaller block inside a lit one is stacked over it, so unlit it draws its ring alone: its fill
   // would hide the hue of a wrapper its children nearly fill, or of a block drawn at the 5px minimum.
-  const lights = blocks.filter(isLit);
-  const overLit = (b: (typeof blocks)[number]) => !isLit(b) && lights.some((l) => area(b) < area(l) && holds(l.box, b.box));
+  const litBlocks = blocks.filter(isLit);
+  const overLit = (b: (typeof blocks)[number]) => !isLit(b) && litBlocks.some((outer) => area(b) < area(outer) && holds(outer.box, b.box));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
   // reads the blocks in the DOM's order, and the stacking is `z-index`'s.
   blocks.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
