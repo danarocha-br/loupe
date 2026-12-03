@@ -4,6 +4,7 @@
 // (docked or floating, peeking, closing) as attributes; inert while it closes; and its height
 // moving when Float panel switches its mode, and only then.
 
+import { SHADOW, SPACE } from "@loupe/ui/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
@@ -225,10 +226,29 @@ describe("Sheet's CSS", () => {
     expect(others).not.toMatch(/transition:[^;]*height/);
   });
 
-  it("stands 8px in from the window's top, right and bottom, 8px inside, in either mode; floating, it hugs its content in the target's corners and lift", () => {
-    expect(CSS).toMatch(/\[data-sheet\] \{[^}]*top: var\(--space-md\); right: var\(--space-md\); bottom: var\(--space-md\);[^}]*padding: var\(--space-md\);/);
+  it("stands 8px in from the window's top, right and bottom, 8px inside, on the ground, with a window's corners and lift in either mode; floating, it hugs its content", () => {
+    const sheet = /\[data-sheet\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
+    for (const value of ["top: var(--space-md); right: var(--space-md); bottom: var(--space-md);", "padding: var(--space-md)", "background: var(--ground)", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(sheet).toContain(value);
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
-    for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(floating).toContain(value);
+    for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
+    // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does.
+    const drawing = [...CSS.matchAll(/\[data-sheet\](?:\[[^\]]+\])*\s*\{([^}]*)\}/g)].filter(([, declared = ""]) => /border-radius|box-shadow/.test(declared));
+    expect(drawing).toHaveLength(1);
+  });
+
+  it("slides far enough out of the window that none of its lift shows at the edge", () => {
+    // How far a drop reaches left of the sheet, its blur and spread less its offset; a ring drawn inside reaches nothing.
+    const reaches = Object.values(SHADOW)
+      .flatMap((theme) => theme["lift-window"].split(/,(?![^()]*\))/))
+      .filter((layer) => !layer.includes("inset"))
+      .map((layer) => {
+        const [x = 0, , blur = 0, spread] = layer.trim().split(/\s+/).map((length) => parseFloat(length));
+        return blur + (spread || 0) - x;
+      });
+    const travels = [...CSS.matchAll(/\[data-sheet\][^{]*\{ translate: calc\(100% \+ (\d+)px\) 0;/g)].map(([, px]) => Number(px));
+    // In and out alike, from its 8px inset.
+    expect(travels).toHaveLength(2);
+    for (const px of travels) expect(px).toBeGreaterThanOrEqual(SPACE.md + Math.max(...reaches));
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

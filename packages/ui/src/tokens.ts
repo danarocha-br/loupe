@@ -265,7 +265,7 @@ const LIGHT_SHADOW = {
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
   /** A popover, standing on the footer, and the page map while it floats over the middle. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
-  /** What floats over the page: the sheet and the pill. */
+  /** What stands off the page: the sheet, docked or floating, and the pill. */
   "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,
   /** The inverted bars: the toast and the undo bar. */
   "lift-bar": `0 8px 24px ${alpha(pine[24], 0.28)}`,
@@ -398,7 +398,7 @@ export const RADIUS = {
   status: 14,
   /** The header, the footer, the copy popover. */
   card: 18,
-  /** The sheet's left corners. */
+  /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,
   /** Tags, status chips and the split copy, until they move onto the scale. */
   pill: 999,
@@ -470,7 +470,7 @@ export const DURATION = {
   untuck: 240,
   /** The pill travelling to its place. */
   settle: 260,
-  /** The drawer sliding out of the window's edge. */
+  /** The drawer sliding out of the window's edge, and the sheet's height when its mode switches. */
   open: 300,
   /** How long the page map stays once pointer and focus have left the rows and the map. A delay, not a move: it holds under reduced motion. */
   linger: 300,
@@ -484,7 +484,7 @@ export const DURATION = {
 export const EASE = {
   out: "ease-out",
   in: "ease-in",
-  /** The drawer: fast out of the edge, a long settle. */
+  /** The drawer: fast out of the edge, a long settle; and the sheet's height when its mode switches. */
   drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
   /** Quick out and a soft landing: the pill travelling, tucking, the drawer closing. */
   land: "cubic-bezier(0.23, 1, 0.32, 1)",

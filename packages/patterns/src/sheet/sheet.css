@@ -6,19 +6,22 @@
  */
 
 /* A grey sheet 8px in from the window's top, right and bottom, white cards on it, 8px in and 8px apart; its width is
-   the view's, which it sets. Docked, it runs the window's height, in the column the page makes room for (dock.ts).
-   Its text is the panel's base: Body in `--ink`; paragraphs keep their last word company, headings balance instead. */
+   the view's, which it sets. A window of its own in either mode: its four corners round, lifted off what is behind it
+   (the lift carries its edge's ring). Docked, it runs the window's height, in the column the page makes room for
+   (dock.ts). Its text is the panel's base: Body in `--ink`; paragraphs keep their last word company, headings balance
+   instead. */
 [data-sheet] {
   position: fixed; top: var(--space-md); right: var(--space-md); bottom: var(--space-md); z-index: 2147483647;
   display: flex; flex-direction: column; overflow: hidden; padding: var(--space-md); background: var(--ground);
-  border-radius: var(--radius-sheet) 0 0 var(--radius-sheet); box-shadow: 0 0 0 1px var(--edge), 0 8px 24px var(--edge);
+  border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
   font: var(--font-body); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty;
   transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer);
 }
-/* The drawer: it slides out of the window's right edge as the pill tucks away, and back into it on Hide, quicker;
-   past its 8px inset and its shadow, so nothing of it shows at the edge. */
-@starting-style { [data-sheet] { translate: calc(100% + 16px) 0; } }
-[data-sheet][data-closing] { translate: calc(100% + 16px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
+/* The drawer, in either mode: it slides out of the window's right edge as the pill tucks away, and back into it on
+   Hide, quicker. It travels its width and 68px, past its 8px inset and the reach of the window lift (dark's drop blurs
+   60px), so no shadow is left at the edge to vanish as the sheet unmounts. Reduced motion fades it instead. */
+@starting-style { [data-sheet] { translate: calc(100% + 68px) 0; } }
+[data-sheet][data-closing] { translate: calc(100% + 68px) 0; pointer-events: none; transition: translate var(--duration-close) var(--ease-land); }
 @media (prefers-reduced-motion: reduce) {
   [data-sheet] { transition: opacity var(--duration-fade) var(--ease-out); }
   @starting-style { [data-sheet] { translate: none; opacity: 0; } }
@@ -26,11 +29,8 @@
 }
 
 /* Floating over the page: it hugs its content, up to the window's height less its margins, and the middle scrolls
-   past that. A window of its own, its four corners round and lifted off what it covers. */
-[data-sheet][data-mode="floating"] {
-  bottom: auto; max-height: calc(100% - 2 * var(--space-md));
-  border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
-}
+   past that. */
+[data-sheet][data-mode="floating"] { bottom: auto; max-height: calc(100% - 2 * var(--space-md)); }
 [data-sheet][data-mode="floating"] > [data-sheet-middle] { flex: 0 1 auto; }
 
 /* Float panel pressed while open: only the bottom edge moves, from the height it stood at to the new mode's, on the
@@ -55,7 +55,7 @@
 [data-sheet-middle] {
   anchor-name: --sheet-middle; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--space-md);
   margin: 0 calc(-1 * var(--space-md)); padding: var(--space-md);
-  scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-width: thin; scrollbar-color: var(--stroke) transparent;
 }
 /* Cards keep their height and the middle scrolls: a card that clips its overflow would otherwise shrink to nothing. */
 [data-sheet-middle] > * { flex: none; }

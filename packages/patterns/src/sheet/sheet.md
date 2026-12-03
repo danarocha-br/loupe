@@ -1,6 +1,6 @@
 # Sheet
 
-The panel's sheet (DESIGN.md "Layout", "Opening and closing"): a grey sheet 8px in from the window's top, right and bottom, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header card and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. It slides out of the window's right edge as it opens, and back into it on Hide, quicker. When Float panel switches its mode while it is open, only its bottom edge moves: its height goes from where it stands to the new mode's.
+The panel's sheet (DESIGN.md "Layout", "Collapsed"): a grey sheet 8px in from the window's top, right and bottom, a window with four round corners and a lift of its own, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header card and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. In either mode it slides out of the window's right edge as it opens, and back into it on Hide, quicker. When Float panel switches its mode while it is open, only its bottom edge moves: its height goes from where it stands to the new mode's.
 
 ```tsx
 <Sheet
@@ -35,13 +35,13 @@ The view keeps what moves it: it decides the mode from the one kept in this brow
 
 | Attribute | Draws |
 | --- | --- |
-| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its left corners `--radius-sheet`, edged by `--edge`. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`) on `--duration-open` and `--ease-drawer`. |
+| `data-sheet` | The sheet: fixed 8px in from the window's top, right and bottom, 8px inside, on `--ground`, its four corners `--radius-3xl`, lifted by `--lift-window`, whose ring is its edge. Its text is the panel's base, Body in `--ink`, paragraphs `text-wrap: pretty`. It slides in from the right (`@starting-style`, its width and 68px out, past the reach of its lift) on `--duration-open` and `--ease-drawer`. |
 | `data-mode="docked"` | Docked: the sheet as it is, the window's height. |
-| `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that; four `--radius-3xl` corners and the `--lift-window` lift. |
+| `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that. |
 | `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
-| `data-closing` | Hide pressed: out of the right edge on `--duration-close` and `--ease-land`, no pointer. |
-| `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--rule-strong`. |
+| `data-closing` | Hide pressed: back out of the right edge, as far as it came, on `--duration-close` and `--ease-land`, no pointer. |
+| `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--stroke`. |
 
 Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
 
