@@ -76,3 +76,8 @@
 [data-group-site] { flex: 1; min-width: 0; font: var(--font-mono-small); color: var(--muted); overflow-wrap: anywhere; }
 /* What it holds sits on the list's own 2px rhythm: the 6px under held values is for a card's last line. */
 [data-group-unmounted] [data-held-values] { padding-bottom: 0; }
+
+/* Forced colours: the swatch draws in `CanvasText`, as Swatch has it: its hue would sit unchecked on the reader's own canvas. */
+@media (forced-colors: active) {
+  [data-group-row] [data-fold-trigger] > [data-swatch] { color: CanvasText; }
+}
