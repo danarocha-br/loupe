@@ -95,7 +95,7 @@
 [data-strip-text] { font: var(--font-title); color: var(--ink); }
 [data-strip="pick"] [data-strip-text] { font: var(--font-body); color: var(--ink-soft); }
 [data-strip="pick"] [data-strip-glyph] { width: auto; margin-right: var(--space-2xs); color: var(--select); }
-/* The aside's one space, beside its key, is widened to the 6px of a gap: its words stay one line of text. */
+/* The aside's one space, beside its key, is widened by 2px, to about a gap: its words stay one line of text. */
 [data-strip-aside] { white-space: nowrap; word-spacing: var(--space-2xs); }
 [data-strip-detail] { grid-column: 2 / -1; }
 
