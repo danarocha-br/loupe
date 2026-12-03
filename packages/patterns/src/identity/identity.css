@@ -9,11 +9,12 @@
 [data-identity][data-inside] { padding-bottom: 0; }
 
 /*
- * The first line: where it is written, then its verdict at the right, each at least a chip
- * tall (20px). Top-aligned, so a where line that wraps keeps the verdict beside its first line.
+ * The first line: where it is written, then its verdict at the right, each at least as tall as
+ * the where line's first row (its 16px line in `size()` and 2px each side: 20px at the default
+ * text size). Top-aligned, so a where line that wraps keeps the verdict beside its first row.
  */
 [data-identity-title] { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
-[data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: var(--height-sm); margin-left: auto; }
+[data-identity-status] { display: flex; flex: none; align-items: center; gap: var(--space-md); min-height: calc(var(--loupe-px) * 16 + 2 * var(--space-2xs)); margin-left: auto; }
 
 /*
  * The headline: the whole name, however long, the one place it is read in full, with its
@@ -27,8 +28,8 @@
 [data-identity-headline] [data-keys] { flex-wrap: wrap; vertical-align: middle; }
 
 /*
- * Where it is written: its file and line after a file glyph, faint mono. The 16px line sits in
- * the middle of a chip's 20, and the 12px glyph in the middle of its first line.
+ * Where it is written: its file and line after a file glyph, faint mono, 2px over and under its
+ * lines, and the 12px glyph in the middle of the first.
  */
 [data-identity-where] {
   display: flex; align-items: flex-start; gap: var(--space-sm); min-width: 0; padding-block: var(--space-2xs); overflow-wrap: anywhere;
@@ -45,7 +46,7 @@
 
 /*
  * Not generated yet: what it is, then the command that would read it, in a well. Neutral, since
- * amber means changed; the verdict on the first line carries the warning glyph.
+ * amber means changed, and with no mark of its own: the verdict chip on the first line says it.
  */
 [data-identity-not-generated] {
   padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-lg); background: var(--well); box-shadow: inset 0 0 0 1px var(--hairline);
@@ -71,15 +72,21 @@
 @media (hover: hover) { [data-identity-inside] button:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /*
- * Each Instance after the first is a step in (`--depth`), joined to the one above by an elbow,
- * in `size()`: 4px, then the 13px elbow's room, a step. Its two borders are its line, which
- * forced colours keep, and it stretches with a row that wraps, turning at the row's middle.
+ * Each Instance after the first is a step in (`--depth`), joined to the one above by an elbow:
+ * a step is the 13px elbow's room, in `size()`, and 4px, after 4px at the left. The indent stops
+ * at half the list, so a deep tree keeps room for its names. The elbow's two borders are its
+ * line, which forced colours keep, and it stretches with a row that wraps, turning just under
+ * the row's middle.
  */
-[data-identity-inside] li:not(:first-child) { padding-left: calc(var(--depth) * (var(--loupe-px) * 13 + var(--space-xs)) + var(--space-xs)); }
+[data-identity-inside] li:not(:first-child) {
+  --step: calc(var(--loupe-px) * 13 + var(--space-xs));
+  --indent: min(var(--depth) * var(--step) + var(--space-xs), 50%);
+  padding-left: var(--indent);
+}
 [data-identity-inside] li:not(:first-child)::before {
   content: ""; position: absolute;
   inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);
-  inset-inline-start: calc((var(--depth) - 1) * (var(--loupe-px) * 13 + var(--space-xs)) + var(--space-xs));
+  inset-inline-start: calc(var(--indent) - var(--step));
   width: calc(var(--loupe-px) * 12);
   border-inline-start: 1px solid var(--tree); border-block-end: 1px solid var(--tree); border-end-start-radius: calc(var(--loupe-px) * 3);
 }

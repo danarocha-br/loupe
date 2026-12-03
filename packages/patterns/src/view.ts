@@ -174,7 +174,7 @@ export type IdentityView = {
   nameTitle: string;
   /** The headline is the app's own words, in whatever script it writes: the view gives it the app's language. */
   ownName: boolean;
-  /** Where it is written: a file and its line, set apart; or one line of words. */
+  /** Where it is written: a file and its line, apart; or one line of words. */
   where: { file: string; line: string } | string | null;
   /** The full path and key, on hover. */
   whereTitle: string;

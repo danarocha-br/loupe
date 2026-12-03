@@ -1,7 +1,7 @@
 import { Button, Card } from "@loupe/ui";
 import { Frame, States } from "@loupe/ui/workbench";
 import { Identity } from "../../src/index.js";
-import { GONE, IDENTITY, NOT_GENERATED, WORDS } from "../../src/samples.js";
+import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /** Identity: the Inspector's head, from its where line, with what it is inside, its change numbers and tags; at 288, a long headline, where line and Inside, its elbows stretching with names that wrap; bare; not generated yet; and gone. */
@@ -17,22 +17,7 @@ export function IdentityStates() {
       </Frame>
       <Frame title="Identity at 288: a long headline, its change numbers wrapping with it" width={288}>
         <Card look="divided">
-          <Identity
-            identity={{
-              ...bare,
-              name: "Remove Caio from the workspace and revoke the invitation",
-              keys: [1, 2, 3, 12],
-              where: { file: "workspace-member-row-actions-menu.tsx", line: ":137 · use 2 of 3" },
-              // Names too long for a line, so Inside's elbows stretch with them.
-              crumbs: [
-                { id: "actions", label: "WorkspaceMemberRowActionsMenuWithInvitationControls" },
-                { id: "row", label: "WorkspaceMembersSettingsTableRow" },
-                { id: "list", label: "MembersList" },
-              ],
-            }}
-            words={WORDS.inspector}
-            onCrumb={(id) => say(`select ${id}`)}
-          />
+          <Identity identity={IDENTITY_LONG} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
         </Card>
       </Frame>
       <Frame title="Identity: nothing reaches it">

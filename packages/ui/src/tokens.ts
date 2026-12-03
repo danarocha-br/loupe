@@ -352,9 +352,9 @@ export const TYPE = {
   control: { family: "sans", weight: 500, size: 12, lineHeight: 17 },
   /** Option chips, a field's hint or error, a refused copy's reason, every explanatory paragraph. */
   small: { family: "sans", weight: 400, size: 12, lineHeight: 17 },
-  /** Field labels, the "Inside" label, status chips. */
+  /** Field labels, status chips. */
   label: { family: "sans", weight: 500, size: 11, lineHeight: 16 },
-  /** Counts beside titles, legend labels, a tag's words. */
+  /** Counts beside titles, legend labels, the "Inside" label, a tag's words. */
   meta: { family: "sans", weight: 400, size: 11, lineHeight: 16 },
   /** A text field on a touch screen: 16px or more, so the browser doesn't zoom in on focus. */
   fieldTouch: { family: "sans", weight: 400, size: 16, lineHeight: 22 },

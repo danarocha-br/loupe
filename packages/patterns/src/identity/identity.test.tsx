@@ -10,7 +10,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
-import { GONE, IDENTITY, NOT_GENERATED, WORDS } from "../samples.js";
+import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, WORDS } from "../samples.js";
 import { Identity } from "./identity.js";
 import CSS from "./identity.css?inline";
 
@@ -84,6 +84,12 @@ describe("Identity", () => {
     expect(onCrumb).toHaveBeenCalledWith("row");
   });
 
+  it("keeps a long call site and long names whole, for the card to wrap", () => {
+    const screen = renderInSurface(<Identity words={WORDS.inspector} identity={IDENTITY_LONG} />);
+    expect(screen.getByTestId("instance-id").textContent).toBe("workspace-member-row-actions-menu.tsx:137 · use 2 of 3");
+    expect(screen.getByRole("button", { name: "WorkspaceMemberRowActionsMenuWithInvitationControls" }).parentElement?.style.getPropertyValue("--depth")).toBe("2");
+  });
+
   it("says when its component isn't generated, with the command that would read it, under the verdict's one mark", () => {
     const screen = renderInSurface(
       <Identity words={WORDS.inspector} identity={{ ...IDENTITY, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />,
@@ -146,6 +152,9 @@ describe("Identity's CSS", () => {
     expect(CSS).toMatch(/border-inline-start: 1px solid var\(--tree\); border-block-end: 1px solid var\(--tree\); border-end-start-radius: calc\(var\(--loupe-px\) \* 3\);/);
     // Its foot is set from the row's middle, not by a height of its own.
     expect(CSS).toContain("inset-block: calc(var(--loupe-px) * 3) calc(50% - var(--loupe-px) * 2);");
+    // The indent stops at half the list, so a deep tree keeps room for its names; the elbow follows it.
+    expect(CSS).toContain("--indent: min(var(--depth) * var(--step) + var(--space-xs), 50%);");
+    expect(CSS).toContain("inset-inline-start: calc(var(--indent) - var(--step));");
   });
 
   it("flows the change numbers after the name's last word, and keeps a name with none a block", () => {

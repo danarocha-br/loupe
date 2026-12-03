@@ -35,6 +35,8 @@ const PAIRS: readonly Pair[] = [
   { role: "muted", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "mixed", "changed-wash", "error-wash"], floor: 4.5 },
   // Counts, meta and the legend: faint is the quietest text, still 4.5:1 wherever it sits.
   { role: "faint", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "changed-wash", "error-wash"], floor: 4.5 },
+  // The one glyph role written as words: the second nearest name in the "Inside" tree.
+  { role: "icon", on: ["nest"], floor: 4.5 },
   { role: "on-primary", on: ["primary"], floor: 4.5 },
   { role: "ink-soft", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "changed-wash", "error-wash"], floor: 4.5 },
   { role: "select-text", on: ["card", "tile", "select-wash"], floor: 4.5 },
