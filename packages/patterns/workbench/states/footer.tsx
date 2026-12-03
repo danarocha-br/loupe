@@ -6,8 +6,8 @@ import type { ResetAllView } from "../../src/view.js";
 import { useSaid } from "./said.js";
 
 /**
- * PanelFooter: two changes and a state held open, ↺ asking first, with the undo offer after
- * Reset all and the theme working; nothing changed, ↺ gone and nothing to copy; at 288 with
+ * PanelFooter: two changes and a state held open, with the undo offer after Reset all (↺ asks
+ * first) and the theme working; nothing changed, ↺ gone and nothing to copy; at 288 with
  * Copy split open; and the Reset all confirm drawn static where it stands, short, and long
  * enough that what it lists scrolls with its answers pinned.
  */
@@ -28,10 +28,10 @@ export function FooterStates() {
       onDetails={() => say("details")}
     />
   );
-  const still = { words: WORDS.footer, undo: null, theme: "light", onResetAll() {}, onConfirm() {}, onUndo() {}, onTheme() {} } as const;
+  const drawnOnly = { words: WORDS.footer, undo: null, theme: "light", onResetAll() {}, onConfirm() {}, onUndo() {}, onTheme() {} } as const;
   return (
     <States>
-      <Frame title="PanelFooter: two changes, a state held open, ↺ asking first, the undo offer after Reset all">
+      <Frame title="PanelFooter: two changes, a state held open, the undo offer after Reset all">
         <PanelFooter
           footer={{ ...FOOTER, confirm }}
           words={WORDS.footer}
@@ -48,10 +48,10 @@ export function FooterStates() {
         />
       </Frame>
       <Frame title="PanelFooter: no changes, nothing to reset or copy">
-        <PanelFooter {...still} footer={FOOTER_EMPTY} copy={split(true)} />
+        <PanelFooter {...drawnOnly} footer={FOOTER_EMPTY} copy={split(true)} />
       </Frame>
       <Frame title="PanelFooter at 288, Copy split open" width={288}>
-        <PanelFooter {...still} footer={FOOTER} copy={split(false, true)} />
+        <PanelFooter {...drawnOnly} footer={FOOTER} copy={split(false, true)} />
       </Frame>
       <Frame title="ResetAllConfirm: changes, a state held open and a record held for review, standing over the footer" width={360}>
         <div className="wb-confirm-stage">

@@ -70,7 +70,7 @@ function decide(input: PanelInput): PanelView {
   const body = selected === null ? listBody(page, reads, keys) : inspectorBody(selected, row, page, reads, { scope, scoped }, keys);
   const count = footerCount(changes.length, states.length);
   // `discard` takes a record's target, so it also drops a record whose Instance
-  // isn't mounted, where `reset(id)` throws (PER-128).
+  // isn't mounted, where `reset(id)` throws.
   const resetAll = page.overrideCount > 0 && page.status.overrides ? page.records.map((record) => record.target) : [];
   return {
     scope,

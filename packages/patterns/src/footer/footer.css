@@ -4,7 +4,7 @@
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
- * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), with `[data-reset-items]`, a
+ * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-items]`, a
  *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-mark]` and
  *   `[data-reset-text]`.
  * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
@@ -41,10 +41,10 @@
  * scrolls and its answers stay pinned. The footer is its anchor. Where anchor positioning is
  * missing, the browser centres it in the window.
  */
-[data-footer] { anchor-name: --footer; }
+[data-footer] { anchor-name: --footer; anchor-scope: --footer; }
 @supports (position-area: top) {
-  [data-reset-confirm]:not([data-static]) {
-    position-anchor: --footer; position-area: top center;
+  [data-reset-confirm="modal"] {
+    position-anchor: --footer; position-area: top center; justify-self: stretch;
     inset: auto var(--space-md) var(--space-lg); margin: 0; width: auto; height: auto;
     max-height: calc(100% - var(--space-lg) - var(--space-md));
   }

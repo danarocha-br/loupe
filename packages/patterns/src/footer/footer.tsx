@@ -53,9 +53,9 @@ export function PanelFooter({
   copy,
 }: PanelFooterProps) {
   // The confirm last drawn, kept for its closing render: the view takes it down with the answer.
-  const [shown, setShown] = useState(footer.confirm);
-  if (footer.confirm !== null && footer.confirm !== shown) setShown(footer.confirm);
-  const confirm = footer.confirm ?? shown;
+  const [lastConfirm, setLastConfirm] = useState(footer.confirm);
+  if (footer.confirm !== null && footer.confirm !== lastConfirm) setLastConfirm(footer.confirm);
+  const confirm = footer.confirm ?? lastConfirm;
   return (
     <footer ref={ref} data-footer="">
       <span data-footer-undo="">

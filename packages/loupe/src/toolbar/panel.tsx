@@ -592,22 +592,21 @@ function Footer({
   // lists what it would drop. It goes with the panel: the next open starts without it.
   const store = useToolbarStore();
   useEffect(() => () => store.confirmResetAll(false), [store]);
+  // Nothing left for it to drop (Overrides went off, or the records went some other way): the
+  // view takes it down, and so does the store, so the next change can't stand it again unasked.
+  const confirming = useToolbar((state) => state.confirming);
+  useEffect(() => {
+    if (confirming && footer.confirm === null) store.confirmResetAll(false);
+  }, [confirming, footer.confirm, store]);
   useEscape("confirm", footer.confirm !== null, () => {
     // The dialog takes Escape itself (ui/alert-dialog) and hands focus back to ↺; claimed only
     // so no layer beneath it hears the key.
   });
-  // ↺ goes once Reset all has acted: focus moves to its Undo, the next thing to do. The
-  // confirm hands it there as it closes; the Undo it names is drawn by then.
+  // ↺ goes once Reset all has acted: the confirm hands focus to its Undo as it closes, the next
+  // thing to do, drawn by the same render. Cancel and Escape name nothing, and the dialog gives
+  // focus back to ↺.
   const undoButton = useRef<HTMLButtonElement>(null);
-  const focusUndo = useRef(false);
-  // The confirm's last answer: Reset all hands focus to the Undo its closing render draws; Cancel
-  // and Escape name nothing, and the dialog gives focus back to ↺.
   const [answeredReset, setAnsweredReset] = useState(false);
-  useEffect(() => {
-    if (!focusUndo.current || offer === null) return;
-    focusUndo.current = false;
-    undoButton.current?.focus();
-  }, [offer]);
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
   // or to the view's heading when ↺ stays hidden.
   const resetAllButton = useRef<HTMLButtonElement>(null);
@@ -642,7 +641,6 @@ function Footer({
         const saved = debug.records();
         const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
         for (const target of footer.resetAll) debug.discard(target);
-        focusUndo.current = true;
         offerUndo(FOOTER_WORDS.offer.reset(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
       }}
       onUndo={() => {

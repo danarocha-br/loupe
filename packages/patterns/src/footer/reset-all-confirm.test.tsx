@@ -91,6 +91,7 @@ describe("ResetAllConfirm", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     // In the footer, which it stands over.
     expect(dialog.closest("[data-footer]")).not.toBeNull();
+    expect(dialog.getAttribute("data-reset-confirm")).toBe("modal");
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "change", "held-open", "review"]);
     expect(rows.map((row) => row.textContent)).toEqual(RESET_ALL_SHORT.items.map((item) => item.component + item.text));
@@ -185,7 +186,7 @@ describe("ResetAllConfirm", () => {
       const screen = renderInSurface(<ResetAllConfirm static confirm={confirm} words={WORDS.footer} />);
       const dialog = screen.getByRole("alertdialog", { name: confirm.heading });
       expect(dialog.hasAttribute("aria-modal")).toBe(false);
-      expect(dialog.hasAttribute("data-reset-confirm")).toBe(true);
+      expect(dialog.getAttribute("data-reset-confirm")).toBe("static");
       expect(screen.getAllByRole("listitem")).toHaveLength(confirm.items.length);
       expect(await axeViolations(screen.host)).toEqual([]);
       cleanup();

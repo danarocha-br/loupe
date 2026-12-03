@@ -77,7 +77,8 @@ export function ResetAllConfirm(props: ResetAllConfirmProps) {
       </AlertDialogClose>
     </>
   );
-  const shared = { heading: confirm.heading, sentence: confirm.sentence, actions, "data-reset-confirm": "" };
+  // `modal` stands on the footer; `static` stands where its frame puts it.
+  const shared = { heading: confirm.heading, sentence: confirm.sentence, actions, "data-reset-confirm": props.static ? "static" : "modal" };
   if (props.static) {
     return (
       <AlertDialog static {...shared}>

@@ -7,7 +7,7 @@
 import { SHADOW, SPACE } from "@loupe/ui/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { atRest, expectPatternCss, forcedColorRules } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
 import { Sheet, type SheetProps } from "./sheet.js";
 import CSS from "./sheet.css?inline";
@@ -273,6 +273,16 @@ describe("Sheet's CSS", () => {
       for (const selector of startingSelectors) expect(region.matches(selector), `${mode}: ${selector}`).toBe(false);
       cleanup();
     }
+  });
+
+  it("dims its middle to Inert only while the middle is inert, under a modal dialog", () => {
+    const rules = styleRules(CSS).filter((rule) => rule.declares.opacity === "var(--opacity-inert)");
+    expect(rules.map((rule) => rule.selector)).toEqual(["[data-sheet] > [data-sheet-middle][inert]"]);
+    const screen = renderInSurface(sheet());
+    const middle = screen.shadow.querySelector<HTMLElement>("[data-sheet-middle]");
+    expect(middle?.matches(rules[0]!.selector)).toBe(false);
+    middle?.setAttribute("inert", "");
+    expect(middle?.matches(rules[0]!.selector)).toBe(true);
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {

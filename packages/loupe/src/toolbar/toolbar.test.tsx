@@ -395,6 +395,27 @@ describe("the Toolbar", () => {
     expect(shadow().activeElement).toBe(reset);
   });
 
+  it("takes the confirm down when what it would drop goes some other way, and doesn't stand it again unasked", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    await settle();
+    await clickInPanel(panelButton("Reset all"));
+    expect(screen().getByRole("alertdialog")).toBeTruthy();
+    // The app's own `__loupe` drops the record while the confirm stands.
+    act(() => loupe.reset(ANA));
+    await settle();
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+    // The next change brings ↺ back, and no confirm with it.
+    act(() => {
+      loupe.set(ANA, "variant", "outline");
+    });
+    await settle();
+    expect(panelButton("Reset all").getAttribute("aria-expanded")).toBe("false");
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+  });
+
   it("says a change made while the Undo offer is up, after Reset all has said its offer", async () => {
     await mount();
     act(() => {
