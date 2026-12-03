@@ -44,8 +44,10 @@
 [data-header-capsule] [data-swatch] { color: var(--hue); }
 
 /* Back: a square header tile, as the capsule beside it. */
-[data-header-back] { border-radius: var(--radius-2xl); background: var(--tile); color: var(--icon); }
-[data-header-lead] [data-header-back] { width: max(var(--height-lg), calc(var(--loupe-px) * 36)); height: max(var(--height-lg), calc(var(--loupe-px) * 36)); }
+[data-header-back] {
+  width: max(var(--height-lg), calc(var(--loupe-px) * 36)); height: max(var(--height-lg), calc(var(--loupe-px) * 36));
+  border-radius: var(--radius-2xl); background: var(--tile); color: var(--icon);
+}
 :host([data-loupe-theme="dark"]) [data-header-back] { box-shadow: var(--lift-card); }
 @media (hover: hover) { [data-header-back]:hover { background: var(--hover); color: var(--ink); } }
 
@@ -56,6 +58,9 @@
  */
 [data-header-tools] { flex: none; display: flex; align-items: center; }
 [data-header-tools] [data-button] { height: max(var(--height-md), calc(var(--loupe-px) * 28)); }
+/* The boxes touch, so a focused one stands over its neighbours: its ring is outside it, where a checked tool's fill would
+   paint over it. */
+[data-header-tools] [data-button]:focus-visible { position: relative; z-index: 1; }
 [data-select-tools] { display: flex; flex-wrap: nowrap; gap: 0; }
 /*
  * The mode and the armed tool, as the start's tiles draw them: checked is a `tile` box with a 1px
@@ -90,6 +95,7 @@
 [data-strip-text] { font: var(--font-title); color: var(--ink); }
 [data-strip="pick"] [data-strip-text] { font: var(--font-body); color: var(--ink-soft); }
 [data-strip="pick"] [data-strip-glyph] { width: auto; margin-right: var(--space-2xs); color: var(--select); }
+/* The aside's one space, beside its key, is widened to the 6px of a gap: its words stay one line of text. */
 [data-strip-aside] { white-space: nowrap; word-spacing: var(--space-2xs); }
 [data-strip-detail] { grid-column: 2 / -1; }
 

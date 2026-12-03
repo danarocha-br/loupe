@@ -1,6 +1,6 @@
 # Sheet
 
-The panel's sheet (DESIGN.md "Layout", "Collapsed"): a grey sheet 8px in from the window's top, right and bottom, a window with four round corners and a lift of its own, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header card and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. In either mode it slides out of the window's right edge as it opens, and back into it on Hide, quicker. When Float panel switches its mode while it is open, only its bottom edge moves: its height goes from where it stands to the new mode's.
+The panel's sheet (DESIGN.md "Layout", "Collapsed"): a grey sheet 8px in from the window's top, right and bottom, a window with four round corners and a lift of its own, in one of two modes. **Docked**, it runs the window's height in the column the page makes room for; **floating**, it stands over the page and hugs its content, up to the window's height less its margins. The header and its strip at its top and the footer card at its foot stay; the middle between them scrolls, its cards keeping their height. In either mode it slides out of the window's right edge as it opens, and back into it on Hide, quicker. When Float panel switches its mode while it is open, only its bottom edge moves: its height goes from where it stands to the new mode's.
 
 ```tsx
 <Sheet

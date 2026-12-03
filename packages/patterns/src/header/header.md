@@ -48,7 +48,7 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 | `data-header-mark` | Loupe's mark: a 20px `logo` tile, `--radius-sm`, holding the 14px magnifier in `on-logo`. |
 | `data-header-name`, `data-header-route` | The name in Title, `ink`; the route in mono, `faint`. One line, cut short from its end with an ellipsis, so the route goes first, then the name. |
 | `data-header-back` | Back: a 36px square header tile (Button's `secondary`, at `--radius-2xl` on `tile`), a 14px left chevron in `icon`; hover fills `hover`. |
-| `data-header-tools` | The tools at the right: 28px `md` boxes that touch, each an 18px glyph, hover filling `hover` and inking it. They never shrink or wrap. |
+| `data-header-tools` | The tools at the right: 28px `md` boxes that touch, each an 18px glyph, hover filling `hover` and inking it. They never shrink or wrap. A focused one stands over its neighbours, so its ring shows whole. |
 | `data-select-tools` | The select tools, two boxes of the row, with no wash or divider of their own. |
 | `data-select-tool` with `data-checked` | The mode: a `tile` box, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |

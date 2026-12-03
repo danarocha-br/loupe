@@ -245,12 +245,19 @@ describe("PanelHeader's CSS", () => {
     expect(declared("[data-select-tools]").background).toBeUndefined();
   });
 
+  it("lifts a focused tool over the box it touches, so no neighbour paints over its ring", () => {
+    const { screen } = draw();
+    const rule = declared("[data-header-tools] [data-button]:focus-visible");
+    expect([rule.position, rule["z-index"]]).toEqual(["relative", "1"]);
+    expect(screen.shadow.querySelectorAll("[data-header-tools] [data-button]")).toHaveLength(5);
+  });
+
   it("grows the tiles and the tool boxes with the reader's text size, never under their token", () => {
     const least = (token: string, px: number) => `max(var(--height-${token}), calc(var(--loupe-px) * ${px}))`;
     expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg", 36));
     expect(declared("[data-header-capsule]").height).toBeUndefined();
     expect(declared("[data-header-mark]").width).toBe(least("sm", 20));
-    expect(declared("[data-header-lead] [data-header-back]").height).toBe(least("lg", 36));
+    expect([declared("[data-header-back]").width, declared("[data-header-back]").height]).toEqual([least("lg", 36), least("lg", 36)]);
     expect(declared("[data-header-tools] [data-button]").height).toBe(least("md", 28));
     // A box keeps its width, so the tools never take more of the row.
     expect(declared("[data-header-tools] [data-button]").width).toBeUndefined();

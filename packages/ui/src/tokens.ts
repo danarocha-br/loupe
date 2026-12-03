@@ -384,7 +384,7 @@ export const RADIUS = {
   well: 12,
   /** The toast. */
   status: 14,
-  /** The header, the footer, the copy popover. */
+  /** The footer, until it moves onto the scale. */
   card: 18,
   /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,

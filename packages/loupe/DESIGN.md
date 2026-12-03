@@ -458,10 +458,13 @@ components:
     height: "130px"
   status-line:
     backgroundColor: "{colors.card}"
-    textColor: "{colors.ink-soft}"
-    typography: "{typography.body}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title}"
     rounded: "{rounded.2xl}"
     padding: "12px 14px"
+  status-line-picking:
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.body}"
   kbd:
     backgroundColor: "{colors.kbd}"
     textColor: "{colors.ink}"
