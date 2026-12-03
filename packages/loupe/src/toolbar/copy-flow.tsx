@@ -14,7 +14,7 @@
 // the form's text and what is announced. The panel holds it (`useCopyFlow`), since its two
 // places, the footer and the middle, are drawn apart.
 
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEscape } from "./escape.js";
 import { activeIn } from "./focus-return.js";
 import { type CopyDetails, CopyFailed, copyForm, copyProposal, formDetails, suggestTitle } from "./copy.js";
@@ -54,16 +54,12 @@ export function useCopyFlow() {
   const cardHeading = useRef<HTMLHeadingElement>(null);
   const announce = useAnnounce();
   // Where the details hand focus as they close: the chevron, or the card a refusal from them brought.
-  // A getter, not a plain ref: UI SDK reads it in the commit that closes the details, the one
-  // that mounts the card, so the card's heading exists only then, and no write before it could name it.
-  const detailsReturn = useMemo<RefObject<HTMLElement | null>>(
-    () => ({
-      get current() {
-        return closedOnRefusal.current ? cardHeading.current : chevron.current;
-      },
-    }),
-    [],
-  );
+  // Written after each render, once the card's refs are set: UI SDK reads it only after the render
+  // that closes the details, which is the one that mounts the card.
+  const detailsReturn = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    detailsReturn.current = closedOnRefusal.current ? cardHeading.current : chevron.current;
+  });
 
   useEffect(() => {
     if (copied === null) return;
