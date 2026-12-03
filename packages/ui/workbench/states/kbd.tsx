@@ -10,7 +10,7 @@ export function KbdStates() {
           Click an Instance on the page · <Kbd>Esc</Kbd> cancels
         </p>
         <p className="wb-status">
-          A dialog on the page runs under the panel · hold <Kbd>Alt</Kbd> to see through
+          A dialog runs under the panel · hold <Kbd>Alt</Kbd>
         </p>
       </Frame>
     </States>

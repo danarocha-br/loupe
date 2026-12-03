@@ -163,7 +163,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
 }
 
 export type StatusStripProps = {
-  /** What the strip says, `panelView()`'s; null while there is nothing to say. */
+  /** What the strip says, panel-view's `stripView()`; null while there is nothing to say. */
   view: StripView | null;
 };
 

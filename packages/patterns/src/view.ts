@@ -288,7 +288,8 @@ export type HeaderView =
 export type StripPart = string | { key: string };
 
 /**
- * The status strip under the header, what the page is doing (DESIGN.md "Status strip"): decided by `panelView()`.
+ * The status strip under the header, what the page is doing (DESIGN.md "Status strip"): decided by panel-view's
+ * `stripView()` from the view's own state (picking, a dialog under the panel, the marks hidden), beside `panelView()`.
  * `kind` chooses its glyph, which is for the eye alone: `pick`, picking with a select tool; `covered`, a dialog of
  * the app's under the panel; `marks-hidden`, Hide marks pressed. `text` is its line, `aside` what sits at the line's
  * right, its keys drawn in `kbd` (empty for none), and `detail` an optional second line.
@@ -296,7 +297,7 @@ export type StripPart = string | { key: string };
 export type StripView = {
   kind: "pick" | "covered" | "marks-hidden";
   text: string;
-  aside: StripPart[];
+  aside: readonly StripPart[];
   detail: string | null;
 };
 
@@ -326,9 +327,9 @@ export type HeaderWords = {
    */
   strip: {
     pick: Record<SelectMode, string>;
-    cancel: StripPart[];
+    cancel: readonly StripPart[];
     covered: string;
-    peek: StripPart[];
+    peek: readonly StripPart[];
     marksHidden: string;
     stays: string;
   };

@@ -30,7 +30,7 @@ The panel's pinned header card (DESIGN.md "Layout", "Select tools" and "Hide mar
   - `dock`: Float panel, `{ floating }` pressed while the sheet floats over the page; null where the window is too narrow to dock (under 720px, the view's call), and the tool isn't drawn.
   - `words`: `panelView()`'s `HeaderWords`: Back's name and tooltip, each tool's name and tooltip (the list's `ListWords.tools`), the group's name, Hide marks', Float panel's and Hide's.
   - `onTool(mode)`, `onMarks()`, `onDock()`, `onBack()`, `onHide()`: the view picks, hides the marks, docks or floats the sheet (taking or giving back the page's column in the press, and keeping the choice in `loupe:dock`), goes back to the list and hides the panel.
-- `StatusStrip`: `view`, `panelView()`'s `StripView`, or null while there is nothing to say:
+- `StatusStrip`: `view`, a `StripView` decided by panel-view's `stripView()` from the view's own state, or null while there is nothing to say:
   - `kind`: `pick` (a select tool armed), `covered` (a dialog of the app's under the panel) or `marks-hidden` (Hide marks pressed). It chooses the glyph, and nothing else.
   - `text`: its line ("Click an Instance on the page", "A dialog runs under the panel", "Outlines are hidden on the page").
   - `aside`: what sits at the line's right, words or `{ key }` drawn in `kbd` ("**Esc** cancels", "hold **Alt**"); empty for none.
@@ -70,7 +70,7 @@ Under forced colours the card and the capsule keep a transparent border, which t
 - Hide marks is a toggle button (`aria-pressed`); Hide is a button, "Hide panel".
 - Float panel is a toggle button named "Float panel" in both states, `aria-pressed` while the sheet floats: the press says nothing more, its pressed state is the announcement, and it stays in the same spot in both modes, so focus stays on it. Its tooltip says what a press does: "Float the panel over the page", or "Dock the panel beside the page". When the window narrows past docking while it has focus, focus goes to Hide marks, never to Hide panel, where a stray Enter would close the panel.
 - Tab order: Back, the select tools (one stop), Hide marks, Float panel, Hide panel, then the strip's region and the card under it.
-- The strip carries no role: the view says it through the announcer as it changes, as `panelView()`'s `stripText` puts it, one message: the line, the aside after " · ", each key by name, then the second line ("Outlines are hidden on the page. The selection stays."). The glyph is `aria-hidden`: the words say the kind. Read in place, the line and the aside are apart (a hidden space), and the second line is its own line. Its region stays while it is empty, so the strip comes and goes inside it.
+- The strip carries no role: the view says it through the announcer as it changes, as panel-view's `stripText` puts it, one message: the line, the aside after " · ", each key by name, then the second line ("Outlines are hidden on the page. The selection stays."). The glyph is `aria-hidden`: the words say the kind. Read in place, the line and the aside are apart (a hidden space), and the second line is its own line. Its region stays while it is empty, so the strip comes and goes inside it.
 
 ## Tests
 

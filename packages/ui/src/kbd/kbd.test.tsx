@@ -26,7 +26,7 @@ describe("Kbd", () => {
   it("passes axe", async () => {
     const screen = renderInSurface(
       <p>
-        hold <Kbd>Alt</Kbd> to see through
+        hold <Kbd>Alt</Kbd>
       </p>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);

@@ -1,6 +1,6 @@
 # Kbd
 
-A key named in running text: the status strip's "**Esc** cancels" and "hold **Alt** to see through". It is the native `kbd` element.
+A key named in running text: the status strip's "**Esc** cancels" and "hold **Alt**". It is the native `kbd` element.
 
 ```tsx
 <>Click an Instance on the page · <Kbd>Esc</Kbd> cancels</>

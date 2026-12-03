@@ -933,7 +933,7 @@ export const HEADER_INSTANCE_LONG: HeaderView = {
   title: "NotificationPreferencesChannelToggleGroup",
 };
 
-/** The strip while Select one is armed, as `panelView()`'s `stripView` builds it: the line, and Esc at its right. */
+/** The strip while Select one is armed, as panel-view's `stripView()` builds it: the line, and Esc at its right. */
 export const STRIP_PICK_ONE: StripView = { kind: "pick", text: WORDS.header.strip.pick.one, aside: WORDS.header.strip.cancel, detail: null };
 
 /** The strip while Select multiple is armed: a longer line, which wraps beside its aside at 288px. */
