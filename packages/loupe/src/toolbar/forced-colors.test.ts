@@ -201,6 +201,15 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-identity-inside] li:not(:first-child)::before", body: /border-inline-start: 1px solid var\(--tree\);[^}]*border-block-end: 1px solid var\(--tree\)/, in: "always" },
     ],
   },
+  "the page map": {
+    what: "the map's card, a transparent outline forced colours draw; each block a CanvasText border, a lit one filled and bordered Highlight, with no ring of its own, its focus ring Highlight too",
+    draws: [
+      { selector: "[data-page-map]", body: /outline: 1px solid transparent/, in: "always" },
+      { selector: "[data-map-block]", body: /border: 1px solid CanvasText/, in: "forced" },
+      { selector: "[data-map-block][data-lit]", body: /forced-color-adjust: none;[^}]*border-color: Highlight;[^}]*background: Highlight;[^}]*box-shadow: none/, in: "forced" },
+      { selector: "[data-map-block][data-lit]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
+    ],
+  },
   "the pick": {
     what: "the picked Instance's outline on the page: no wash, the outline alone",
     draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],

@@ -62,7 +62,7 @@ function useSettledBoxes(signal: PageSignal | null, debug: LoupeDebug, ids: read
 type Props = {
   debug: LoupeDebug;
   groups: GroupItem[];
-  /** The component pointed at, here or on its row: its blocks light, the rest fade. */
+  /** The component pointed at, here or on its row: its blocks light in its hue, the rest stay unlit. */
   lit: string | null;
   onPoint(group: GroupItem | null): void;
   onSelect(id: string | null): void;

@@ -162,6 +162,13 @@ describe("OnThisPage's CSS", () => {
     expect(places[1]?.declares).toMatchObject({ opacity: "0", "pointer-events": "none" });
   });
 
+  it("floats the map on the place's own ground, so the lift's ring inside the edge, dark's, stays in sight", () => {
+    const declared = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares;
+    expect(JSON.stringify(declared("[data-on-this-page-map]"))).toMatch(/var\(--card\).*var\(--lift-popover\)/);
+    // An inset shadow paints under the children: one with a ground would hide it.
+    expect(declared("[data-on-this-page] > [data-on-this-page-map] > *")).toEqual({ "background-color": "transparent" });
+  });
+
   it("falls back, where CSS anchor positioning is missing, to the middle itself: over it, never over the header", () => {
     /** What a CSS string declares inside its `@supports not (anchor-name: …)` blocks, by selector. */
     const fallback = (css: string) => {

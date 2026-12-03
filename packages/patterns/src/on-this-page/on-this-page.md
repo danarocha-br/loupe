@@ -25,7 +25,7 @@ The list's main card (DESIGN.md "On this page"): "On this page · most used firs
 | --- | --- |
 | `data-on-this-page` | A `list` Card whose parts sit flush (no gap) and whose last row reaches its foot; the head centred, with nothing under it. |
 | `data-on-this-page` | Also an anchor (`--on-this-page`): the map's place takes its sides from the card, never from the middle's scrollbar. |
-| `data-on-this-page-map` | The map's place: out of the list's flow (`position: absolute`), over the sheet's middle, its top or bottom placed against the anchor the Sheet names (`--sheet-middle`), 8px in as a card is. A card of its own with a popover's lift. A wheel over it scrolls neither it nor the page under the sheet (`overscroll-behavior: contain`). Nothing while the map draws nothing. |
+| `data-on-this-page-map` | The map's place: out of the list's flow (`position: absolute`), over the sheet's middle, its top or bottom placed against the anchor the Sheet names (`--sheet-middle`), 8px in as a card is. It floats PageMap's card: the `card` ground, the `2xl` corners and a popover's lift are the place's, and what it holds draws no ground, so the ring the lift draws inside the edge in dark stays in sight. A wheel over it scrolls neither it nor the page under the sheet (`overscroll-behavior: contain`). Nothing while the map draws nothing. |
 | `data-map="top"` | At the middle's top, over whatever is there (the start's tiles at scroll-top). |
 | `data-map="bottom"` | At the middle's bottom, over the footer's edge. |
 | `data-map="hidden"` | See-through (`opacity: 0`) and let through by the pointer, but still in the Tab order and read by a screen reader. It fades out where it was over `DURATION.map` (140ms), and only then goes back to the top to wait; shown, it is in its place at once and fades in. |
@@ -42,4 +42,4 @@ Where CSS anchor positioning is missing (`@supports not (anchor-name: …)`), th
 
 ## Tests
 
-`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, its fallback without anchor positioning, and axe, hidden and shown.
+`on-this-page.test.tsx`: the heading, its name and its count, its ref and focus, the map and the rows in order, the map in each place, one Tab stop before the rows and in the Tab order while hidden, where the pointer and keyboard focus are (a click's focus left to the pointer), the map out of the list's flow in every place, floated on the place's own ground, its fallback without anchor positioning, and axe, hidden and shown.

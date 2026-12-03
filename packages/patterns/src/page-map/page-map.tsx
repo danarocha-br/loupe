@@ -1,8 +1,8 @@
 // PageMap (ADR 0003, ADR 0006, DESIGN.md "On this page"): every component on screen as a
-// tinted block where it sits, fit into a dotted well, drawn over the middle of "On this
-// page" while a row or the map is pointed at or focused (OnThisPage places it): the rows are
-// its legend. Point to find, click to inspect. Nothing is drawn while nothing has
-// a box (an Instance that isn't mounted, or a page with no layout).
+// block where it sits, fit into a dotted card, drawn over the middle of "On this page" while
+// a row or the map is pointed at or focused (OnThisPage places it): the component pointed at
+// lights in its hue, and the rows are its legend. Point to find, click to inspect. Nothing is
+// drawn while nothing has a box (an Instance that isn't mounted, or a page with no layout).
 //
 // It draws the boxes the view measured on the page (`boxes`) and the words `panelView()`
 // decided, and reads neither the page nor the runtime: pointing and choosing go out
@@ -18,7 +18,7 @@ export type PageMapProps = {
   groups: readonly GroupItem[];
   /** Each mounted Instance's box on the page, by id: one that has none isn't drawn. */
   boxes: ReadonlyMap<string, MapBox>;
-  /** The component pointed at, here or on its row: its blocks light, the rest fade. */
+  /** The component pointed at, here or on its row: its blocks light in its hue, the rest stay unlit. */
   lit: string | null;
   words: Pick<ListWords, "onPage">;
   /** The app's language, for what an Instance shows on screen. */
@@ -28,6 +28,17 @@ export type PageMapProps = {
   /** A block pressed: inspect its Instance. */
   onSelect(id: string): void;
 };
+
+/** Whether the box `inner` lies within `outer`, edges included, to half a pixel: a measured box flush with an edge can come out a hair past it. */
+function holds(outer: MapBox, inner: MapBox): boolean {
+  const slack = 0.5;
+  return (
+    inner.left >= outer.left - slack &&
+    inner.top >= outer.top - slack &&
+    inner.left + inner.width <= outer.left + outer.width + slack &&
+    inner.top + inner.height <= outer.top + outer.height + slack
+  );
+}
 
 /**
  * Where the arrow keys go from the block `from`, among `order` (the blocks as a page
@@ -105,7 +116,15 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const pageHeight = Math.max(...all.map((b) => b.top + b.height)) + minTop;
   // Above the blocks larger than it, so a small block inside a large one stays on top to be pointed at. The
   // map is a stacking context of its own (page-map.css), so these ranks never reach what overlays it.
-  const stack = new Map([...blocks].sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height).map((b, at) => [b.id, at + 1]));
+  // Among blocks of one size, the lit ones are on top: components that render one element share its
+  // box, and an unlit block's fill there is opaque, so one over a lit block would hide it.
+  const isLit = (b: (typeof blocks)[number]) => b.group.component === lit;
+  const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
+  const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || Number(isLit(a)) - Number(isLit(b))).map((b, at) => [b.id, at + 1]));
+  // A smaller block inside a lit one is stacked over it, so unlit it draws its ring alone: its fill
+  // would hide the hue of a wrapper its children nearly fill, or of a block drawn at the 5px minimum.
+  const litBlocks = blocks.filter(isLit);
+  const overLit = (b: (typeof blocks)[number]) => !isLit(b) && litBlocks.some((outer) => area(b) < area(outer) && holds(outer.box, b.box));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
   // reads the blocks in the DOM's order, and the stacking is `z-index`'s.
   blocks.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
@@ -113,7 +132,7 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const tabStop = current !== null && order.includes(current) ? current : order[0];
   return (
     <div data-page-map="" role="toolbar" aria-label={words.onPage.map} data-lit={lit ? "" : undefined} onMouseLeave={() => onPoint(null)}>
-      {/* The page's shape, fit into the well: blocks sit at their place in it. */}
+      {/* The page's shape, fit into the card: blocks sit at their place in it. */}
       <div data-map-fit="" style={{ "--ratio": pageWidth / pageHeight } as CSSProperties}>
         {blocks.map((b) => (
           <button
@@ -126,7 +145,8 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
             // The Instance it stands for: what a view finds it by again, its words being the app's, which change.
             data-map-block={b.id}
             data-hue={b.group.hue}
-            data-lit={lit === b.group.component ? "" : undefined}
+            data-lit={isLit(b) ? "" : undefined}
+            data-over-lit={overLit(b) ? "" : undefined}
             style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
             title={b.group.mapTitle}
             tabIndex={b.id === tabStop ? 0 : -1}

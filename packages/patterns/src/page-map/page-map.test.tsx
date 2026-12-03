@@ -9,7 +9,7 @@ import { act, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
 import { type MapBox, PageMap, stepFrom } from "./page-map.js";
 import CSS from "./page-map.css?inline";
@@ -49,7 +49,7 @@ const setup = () => userEvent.setup({ document });
 const lit = (screen: ReturnType<typeof renderInSurface>) => screen.getAllByRole("button").filter((block) => block.hasAttribute("data-lit"));
 
 describe("PageMap", () => {
-  it("is one named toolbar of blocks, each named for its own Instance and tinted in its component's hue", () => {
+  it("is one named toolbar of blocks, each named for its own Instance and carrying its component's hue", () => {
     const screen = renderInSurface(<Sheet />);
     expect(screen.getByRole("toolbar", { name: "Page map" })).toBeTruthy();
     expect(
@@ -96,6 +96,44 @@ describe("PageMap", () => {
     const z = (name: RegExp) => Number(screen.getByRole("button", { name }).style.zIndex);
     expect(z(/Button 3 of 3/)).toBeGreaterThan(z(/Card 1 of 1/));
     expect(z(/Button 1 of 3/)).toBeGreaterThan(z(/Card 1 of 1/));
+  });
+
+  it("puts the lit one of two blocks that share a box on top, a smaller block inside still over both", () => {
+    // The card renders the first button's element, as a wrapper does; a third Button sits inside them.
+    const shared = { left: 0, top: 90, width: 200, height: 100 };
+    const boxes = new Map([...MAP_BOXES, ["btn-1", shared], ["card-1", shared], ["btn-3", { left: 20, top: 120, width: 30, height: 20 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const z = (name: RegExp) => Number(block(name).style.zIndex);
+    for (const [lit, under] of [
+      [/Button 1 of 3/, /Card 1 of 1/],
+      [/Card 1 of 1/, /Button 1 of 3/],
+    ] as const) {
+      act(() => block(lit).focus());
+      expect(z(lit), String(lit)).toBeGreaterThan(z(under));
+      expect(z(/Button 3 of 3/), String(lit)).toBeGreaterThan(z(lit));
+    }
+  });
+
+  it("marks an unlit block inside a lit one, which would hide its hue, and no other", () => {
+    // Button 3 sits inside the card, as a child its wrapper nearly fills; Button 2 only overlaps it.
+    const boxes = new Map([...MAP_BOXES, ["card-1", { left: 0, top: 90, width: 200, height: 100 }], ["btn-2", { left: 180, top: 80, width: 40, height: 20 }], ["btn-3", { left: 0, top: 90, width: 199, height: 99 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const over = () => screen.getAllByRole("button").filter((one) => one.hasAttribute("data-over-lit"));
+    expect(over()).toEqual([]);
+    act(() => block(/Card 1 of 1/).focus());
+    expect(over()).toEqual([block(/Button 3 of 3/)]);
+    // Lit itself, it keeps its fill, and the larger card under it isn't over anything.
+    act(() => block(/Button 3 of 3/).focus());
+    expect(over()).toEqual([]);
+  });
+
+  it("counts a block flush with a lit one's edges as inside it, measured a hair past them", () => {
+    const boxes = new Map([...MAP_BOXES, ["card-1", { left: 0, top: 90, width: 200, height: 100 }], ["btn-3", { left: -0.01, top: 89.99, width: 200.02, height: 50 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
+    expect(screen.getByRole("button", { name: /Button 3 of 3/ }).hasAttribute("data-over-lit")).toBe(true);
   });
 
   it("names each block's Instance in data-map-block, for a view to find it again whatever its words", () => {
@@ -210,5 +248,29 @@ describe("PageMap", () => {
 describe("PageMap's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
+  });
+
+  it("draws a block unlit, found by its stroke ring, and gives it its hue only while lit", () => {
+    const blocks = styleRules(CSS).filter((rule) => !rule.forced && rule.selector.startsWith("[data-map-block]"));
+    const drawn = (selector: string) => JSON.stringify(blocks.find((rule) => rule.selector === selector)?.declares);
+    expect(drawn("[data-map-block]")).toContain("var(--unlit)");
+    expect(drawn("[data-map-block]")).toContain("inset 0 0 0 1.5px var(--stroke)");
+    expect(drawn("[data-map-block]")).not.toContain("--hue");
+    expect(drawn("[data-map-block][data-lit]")).toContain("var(--hue)");
+    expect(drawn("[data-map-block][data-over-lit]")).toBe(JSON.stringify({ background: "transparent" }));
+    // No block is faded: one faded would lose the ring it is found by.
+    expect(styleRules(CSS).filter((rule) => "opacity" in rule.declares)).toEqual([]);
+  });
+
+  it("keeps its forced colours on the blocks it draws: a border each, the lit ones filled", () => {
+    const screen = renderInSurface(<Sheet />);
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
+    const forced = forcedColorRules(CSS);
+    expect(forced.map((rule) => rule.selector)).toEqual(["[data-map-block]", "[data-map-block][data-lit]", "[data-map-block][data-lit]:focus-visible"]);
+    for (const rule of forced) {
+      for (const selector of selectorsOf(rule.selector)) expect(screen.shadow.querySelector(atRest(selector)), selector).not.toBeNull();
+    }
+    expect(forced[1]?.declares["forced-color-adjust"]).toBe("none");
+    expect(forced[1]?.declares["box-shadow"]).toBe("none");
   });
 });
