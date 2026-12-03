@@ -32,7 +32,7 @@ A call site of a component, in an opened row of "On this page" (DESIGN.md "On th
 - The card's button is named by `site.inspect` ("Inspect member-row-menu.tsx:37: Ana Souza, Bruno Lima +2"); each dot by its Instance's `inspect`, with its name in the tooltip.
 - Tab reaches the card, then each dot. Enter or Space presses.
 - The Dot inside each button is `aria-hidden`: the button's name says which Instance it is.
-- A dot's target is 10 × 20px, under WCAG 2.5.8's 24 × 24. The next dot's begins where it ends, 10px along. On a wrapped line, 10px down, the lines' targets overlap above and below, and each dot's own 10 × 10 cell lies over them all: a press between two lines goes to the nearer dot.
+- A dot's target is 10 × 20px, under WCAG 2.5.8's 24 × 24. The next dot's begins where it ends, 10px along. On a wrapped line, 10px down, the lines' targets overlap above and below, and each dot's own 10 × 10 cell lies over them all: of two dots, one above the other, a press goes to the nearer.
 - It leans on the criterion's exception for an equivalent control: one Instance can also be picked on the page, with Select one. That covers a dot only where its Instance on the page meets 2.5.8 itself, by its size or its spacing. For a small, crowded Instance the dot falls short.
 
 ## Tests
