@@ -290,7 +290,8 @@ describe("PanelHeader's CSS", () => {
     const { screen } = draw({ view: HEADER_INSTANCE });
     const swatch = screen.shadow.querySelector("[data-header-capsule] [data-swatch]")!;
     // The hue's rule beats Swatch's own `CanvasText`, being in the patterns layer. The forced one beats it in turn only
-    // by coming after it at the same selector, so these two, in this order, are all that colour the swatch.
+    // by coming after it at the same selector: so these two, in this order, are the only rules in header.css that
+    // colour the swatch.
     const colouring = styleRules(CSS).filter((rule) => rule.declares.color !== undefined && swatch.matches(rule.selector));
     expect(colouring.map((rule) => [rule.selector, rule.forced, rule.declares.color?.toLowerCase()])).toEqual([
       ["[data-header-capsule] [data-swatch]", false, "var(--hue)"],
