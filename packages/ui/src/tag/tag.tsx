@@ -16,7 +16,8 @@ export type TagProps = {
   look?: TagLook;
   /**
    * A mark before the words (a glyph, a dot), which Tag hides from assistive technology
-   * whatever it is given: the words say what it means. With one, the tag is a status chip, its words in `label`; without, `meta`.
+   * whatever it is given: the words say what it means. With one, the tag is a status chip,
+   * its words in `label`; without, `meta`.
    */
   icon?: ReactNode;
   className?: string;
@@ -24,9 +25,11 @@ export type TagProps = {
 } & DataAttributes;
 
 export function Tag({ look = "plain", icon, className, children, ...rest }: TagProps) {
+  // One test for both, so the attribute and the mark never disagree (a `0` draws neither).
+  const marked = icon != null && icon !== false && icon !== "" && icon !== 0;
   return (
-    <span {...rest} data-tag-look={look} data-tag-icon={icon ? "" : undefined} className={className}>
-      {icon && (
+    <span {...rest} data-tag-look={look} data-tag-icon={marked ? "" : undefined} className={className}>
+      {marked && (
         <span data-tag-mark="" aria-hidden="true">
           {icon}
         </span>

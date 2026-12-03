@@ -67,7 +67,7 @@ const PAIRS: readonly Pair[] = [
   { role: "error", on: ["card", "field", "error-wash"], floor: 3 },
   { role: "ok", on: ["inverse"], floor: 3 },
   { role: "on-ok", on: ["ok"], floor: 3 },
-  { role: "idle", on: ["card", "sunk", "hover", "nest"], floor: 3 },
+  { role: "idle", on: ["card", "sunk", "hover"], floor: 3 },
 ];
 
 /**

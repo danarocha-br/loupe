@@ -4,6 +4,7 @@
 // between its words, and a word beside a title or a name.
 
 import { afterEach, describe, expect, it } from "vitest";
+import { CheckIcon, EyeIcon, WarningIcon } from "@loupe/ui";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { MAP_HUES } from "../tokens.js";
 import { expectPatternCss } from "../css.fixture.js";
@@ -39,22 +40,32 @@ describe("Marks", () => {
 
   it("says a verdict in words, each after its hidden mark: Supported in ok, the others plain", async () => {
     const screen = renderInSurface(
-      <p>
-        <StatusChip status={{ kind: "supported", text: "Supported" }} /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} />{" "}
-        <StatusChip status={{ kind: "inspect-only", text: "Inspect only" }} /> <StatusChip status={{ text: "Not on the page now" }} />
-      </p>,
+      <>
+        <p>
+          <StatusChip status={{ kind: "supported", text: "Supported" }} /> <StatusChip status={{ kind: "not-generated", text: "Not generated yet" }} />{" "}
+          <StatusChip status={{ kind: "inspect-only", text: "Inspect only" }} /> <StatusChip status={{ text: "Not on the page now" }} />
+        </p>
+        {/* Each glyph as drawn alone, to tell the chips' marks apart. */}
+        <div hidden data-testid="glyphs">
+          <CheckIcon size={12} />
+          <WarningIcon size={12} />
+          <EyeIcon size={12} />
+        </div>
+      </>,
     );
-    // Each chip: its look, its mark hidden, the mark itself (a glyph, or the off dot), its words.
+    const [check, warning, eye] = [...screen.getByTestId("glyphs").children].map((glyph) => glyph.outerHTML);
+    // Each chip: its look, its mark's wrapper hidden, the mark itself (a glyph, or the off dot), its words.
     const chip = (text: string) => {
       const found = screen.getByText(text);
-      const mark = found.firstElementChild;
-      const drawn = mark?.firstElementChild;
-      return [found.getAttribute("data-tag-look"), mark?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.tagName.toLowerCase(), found.textContent];
+      const wrapper = found.firstElementChild;
+      const drawn = wrapper?.firstElementChild;
+      return [found.getAttribute("data-tag-look"), wrapper?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.outerHTML, found.textContent];
     };
-    expect(chip("Supported")).toEqual(["ok", "true", "svg", "Supported"]);
-    expect(chip("Not generated yet")).toEqual(["plain", "true", "svg", "Not generated yet"]);
-    expect(chip("Inspect only")).toEqual(["plain", "true", "svg", "Inspect only"]);
+    expect(chip("Supported")).toEqual(["ok", "true", check, "Supported"]);
+    expect(chip("Not generated yet")).toEqual(["plain", "true", warning, "Not generated yet"]);
+    expect(chip("Inspect only")).toEqual(["plain", "true", eye, "Inspect only"]);
     expect(chip("Not on the page now")).toEqual(["plain", "true", "off", "Not on the page now"]);
+    expect(new Set([check, warning, eye]).size).toBe(3);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 

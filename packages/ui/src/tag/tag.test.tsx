@@ -31,38 +31,47 @@ describe("Tag", () => {
     expect(tag.hasAttribute("data-tag-icon")).toBe(false);
   });
 
-  it("with a mark is a status chip: the mark leads, hidden, and only the words are read", () => {
+  it("with a mark is a status chip: the mark leads, hidden, and only the words are read", async () => {
+    // Each chip in a heading, whose name is computed from what it holds: what a reader hears.
     const screen = renderInSurface(
-      <p>
-        <Tag look="ok" icon={<CheckIcon size={12} />}>
-          Supported
-        </Tag>{" "}
-        <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>{" "}
-        <Tag
-          icon={
-            <svg role="img" aria-label="Warning" width="12" height="12">
-              <circle cx="6" cy="6" r="5" />
-            </svg>
-          }
-        >
-          Named mark
-        </Tag>
-      </p>,
+      <>
+        <h3>
+          <Tag look="ok" icon={<CheckIcon size={12} />}>
+            Supported
+          </Tag>
+        </h3>
+        <h3>
+          <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>
+        </h3>
+        <h3>
+          <Tag
+            icon={
+              <svg role="img" aria-label="Warning" width="12" height="12">
+                <circle cx="6" cy="6" r="5" />
+              </svg>
+            }
+          >
+            Named mark
+          </Tag>
+        </h3>
+      </>,
     );
     for (const words of ["Supported", "Not generated yet", "Named mark"]) {
       const chip = screen.getByText(words);
-      const mark = chip.firstElementChild;
-      expect([chip.hasAttribute("data-tag-icon"), mark?.hasAttribute("data-tag-mark"), mark?.getAttribute("aria-hidden"), mark?.firstElementChild?.tagName.toLowerCase(), chip.textContent]).toEqual([
+      const wrapper = chip.firstElementChild;
+      expect([chip.hasAttribute("data-tag-icon"), wrapper?.hasAttribute("data-tag-mark"), wrapper?.getAttribute("aria-hidden"), wrapper?.firstElementChild?.tagName.toLowerCase()]).toEqual([
         true,
         true,
         "true",
         "svg",
-        words,
       ]);
+      // Read as its words alone: the mark, named or not, adds nothing.
+      expect(screen.getByRole("heading", { level: 3, name: words })).toBeTruthy();
     }
     // Tag hides the mark itself: a glyph that names itself is still never read.
     expect(screen.queryByRole("img", { name: "Warning" })).toBeNull();
     expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
+    expect(await axeViolations(screen.host)).toEqual([]);
   });
 
   it("draws its look through an attribute, has no tooltip, and passes data-* through", () => {

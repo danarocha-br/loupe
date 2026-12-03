@@ -1,7 +1,7 @@
 /*
  * Tag (ADR 0003): a few words on a 20px slab, written against `[data-tag-look]` and
- * `[data-tag-icon]`, with its mark in `[data-tag-mark]`. (`data-tag` is the page's pick tag's.) Values from the tokens. In the
- * stylesheet's `primitives` layer.
+ * `[data-tag-icon]`, with its mark in `[data-tag-mark]`. (`data-tag` is the page's pick
+ * tag's.) Values from the tokens. In the stylesheet's `primitives` layer.
  */
 
 /*
