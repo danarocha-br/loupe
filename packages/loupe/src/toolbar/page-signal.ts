@@ -8,7 +8,7 @@
 //   A walk of the page's fibers is good until it moves (`runtime/debug.ts`), so a
 //   version costs at most one walk, however many views ask.
 // - Layout ticks come on a version, any other change to the page's DOM (a text, an
-//   attribute: neither changes which Instances there are, either can move a box), a
+//   attribute, the root's included: none changes which Instances there are, each can move a box), a
 //   resize, a watched node changing size, a scroll once it has settled, and every
 //   frame while the page plays an animation or a transition, which moves boxes
 //   without resizing anything. A still page is never measured.
@@ -232,6 +232,9 @@ export function createPageSignal({ doc, debug, host = () => null }: PageSignalOp
             } else requestLayout();
           });
     if (doc.body) mutations?.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true });
+    // The root's own attributes move the page too: its style (the column the docked panel
+    // takes, which moves a centred page with nothing resizing) or a class on it.
+    mutations?.observe(doc.documentElement, { attributes: true });
     resize =
       typeof ResizeObserver === "undefined"
         ? null

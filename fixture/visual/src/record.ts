@@ -354,8 +354,9 @@ async function overlay(r: Recorder, url: string, theme: "light" | "dark"): Promi
 
 /**
  * The sheet floating over the page in a window wide enough to dock: left floating in this
- * browser (`loupe:dock`), so Float panel is drawn pressed. The base, which has no Float panel,
- * can't drive it: the scenes are new there.
+ * browser (`loupe:dock`), so Float panel is drawn pressed. A base that reads `loupe:dock` but
+ * has no Float panel floats the sheet all the same, so it records these scenes too, and what
+ * the two share, an axe violation included, isn't new.
  */
 async function floating(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `float/${theme}`;
@@ -368,8 +369,14 @@ async function floating(r: Recorder, url: string, theme: "light" | "dark"): Prom
       async () => {
         await load(page, url);
         await openSheet(page);
-        const pressed = await page.evaluate(() => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-sheet][data-mode="floating"] [data-dock][aria-pressed="true"]') != null);
-        if (!pressed) throw new Error("no floating sheet with Float panel pressed");
+        const drawn = await page.evaluate(() => {
+          const sheet = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-sheet][data-mode="floating"]');
+          const tool = sheet?.querySelector("[data-dock]");
+          return { floating: sheet != null, tool: tool != null, pressed: tool?.getAttribute("aria-pressed") === "true" };
+        });
+        if (!drawn.floating) throw new Error("the sheet isn't floating");
+        // Where there is a Float panel, it says the sheet floats.
+        if (drawn.tool && !drawn.pressed) throw new Error("Float panel isn't pressed while the sheet floats");
       },
     ],
     ["inspector", () => inspectFirst(page)],

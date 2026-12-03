@@ -42,7 +42,8 @@ function heightAs(sheet: HTMLElement, mode: SheetMode): number {
  * `data-switching` stands, and let go to auto on the height's own `transitionend`. Pressed again
  * mid-move, it turns round from where it is. Instant under reduced motion and for any other change
  * of mode (the window crossing 720px); a change of content never moves it, as the height is auto
- * but for the move. Hide mid-move stops the height where it is, and the drawer slides out at it.
+ * but for the move, and one mid-move (other cards, a resized window) lets it go at once. Hide
+ * mid-move stops the height where it is, and the drawer slides out at it.
  */
 function useSwitchHeight(sheet: RefObject<HTMLElement | null>, mode: SheetMode, switching: boolean, closing: boolean): void {
   const drawn = useRef(mode);
@@ -70,10 +71,20 @@ function useSwitchHeight(sheet: RefObject<HTMLElement | null>, mode: SheetMode, 
     };
     const timer = setTimeout(() => end.current?.(false), SWITCH_MS);
     element.addEventListener("transitionend", onEnd);
+    // Mid-move, other cards in the middle (a pick) or a resized window give the sheet another
+    // height than the one it moves to: it lets go to that one at once.
+    const letGo = () => end.current?.(false);
+    const middle = element.querySelector(":scope > [data-sheet-middle]");
+    const cards = typeof MutationObserver === "function" && middle ? new MutationObserver(letGo) : null;
+    if (middle) cards?.observe(middle, { childList: true });
+    const view = element.ownerDocument.defaultView;
+    view?.addEventListener("resize", letGo);
     end.current = (hold) => {
       end.current = null;
       clearTimeout(timer);
       element.removeEventListener("transitionend", onEnd);
+      cards?.disconnect();
+      view?.removeEventListener("resize", letGo);
       // Set to where it stands, the height's transition stops there. Held, `data-switching` stays, so the
       // middle still fills the height and the footer slides out on the bottom edge.
       if (hold) {

@@ -169,6 +169,30 @@ describe("Sheet's height as Float panel switches its mode", () => {
     expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
   });
 
+  it("lets go at once when other cards come mid-move, so the height is theirs", async () => {
+    const screen = renderInSurface(sheet({ switching: true }));
+    screen.rerender(sheet({ switching: true, mode: "floating" }));
+    const element = region(screen);
+    expect(element.style.height).toBe("300px");
+    screen.rerender(
+      <Sheet mode="floating" switching peeking={false} closing={false} width={SHEET_OUTER_WIDTH} words={WORDS.sheet} header={<header>The header</header>} footer={<footer>The footer</footer>}>
+        <p>A card that came with a pick</p>
+      </Sheet>,
+    );
+    // The cards' change is heard as a microtask: before the frame is painted.
+    await Promise.resolve();
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+  });
+
+  it("lets go at once when the window resizes mid-move, so it never stands taller than the window", () => {
+    const screen = renderInSurface(sheet({ switching: true, mode: "floating" }));
+    screen.rerender(sheet({ switching: true, mode: "docked" }));
+    const element = region(screen);
+    expect(element.style.height).toBe("784px");
+    window.dispatchEvent(new Event("resize"));
+    expect([element.style.height, element.hasAttribute("data-switching")]).toEqual(["", false]);
+  });
+
   it("stops the height where it is when Hide is pressed mid-move, and lets it go if shown again", () => {
     const screen = renderInSurface(sheet({ switching: true }));
     const element = region(screen);
@@ -192,6 +216,10 @@ describe("Sheet's CSS", () => {
   });
 
   it("moves the height on the drawer's time and curve only while switching, the middle filling it so the footer rides the bottom edge", () => {
+    // Only where motion is wanted: reduced motion turned on mid-move stops the height at once.
+    const moving = /@media \(prefers-reduced-motion: no-preference\) \{((?:[^{}]*\{[^}]*\})*)\s*\}/.exec(CSS)?.[1] ?? "";
+    expect(moving).toMatch(/\[data-sheet\]\[data-switching\] \{[^}]*height/);
+    expect(moving).toMatch(/\[data-sheet\]\[data-switching\]\[data-closing\] \{[^}]*height/);
     const switching = /\[data-sheet\]\[data-switching\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
     expect(switching).toContain("height var(--duration-open) var(--ease-drawer)");
     expect(/\[data-sheet\]\[data-switching\]\[data-closing\] \{[^}]*height var\(--duration-open\) var\(--ease-drawer\)/.test(CSS)).toBe(true);
