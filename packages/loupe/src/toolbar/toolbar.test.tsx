@@ -359,6 +359,28 @@ describe("the Toolbar", () => {
     expect(panelButton("Reset all").title).toBe("Reset all…");
   });
 
+  it("lists a scope that only leaves an Instance out, drops it with the rest, and Undo puts it back", async () => {
+    await mount();
+    act(() => {
+      loupe.exclude(ANA, "page");
+      loupe.set(BIA, "variant", "outline");
+    });
+    await settle();
+    const before = loupe.records();
+    expect(before).toHaveLength(2);
+    await clickInPanel(panelButton("Reset all"));
+    const dialog = screen().getByRole("alertdialog");
+    expect(dialog.textContent).toContain("2 changes go back to the app’s values.");
+    expect([...dialog.querySelectorAll("[data-reset-text]")].map((text) => text.textContent)).toEqual([
+      'variant "ghost" → "outline"',
+      "Left out of All on page",
+    ]);
+    await clickInPanel(dialog.querySelector<HTMLElement>("[data-reset-confirm-reset]") as HTMLElement);
+    expect(loupe.records()).toEqual([]);
+    await clickInPanel(panelButton("Undo"));
+    expect(loupe.records()).toEqual(before);
+  });
+
   it("asks before Reset all drops anything: what goes, listed, and Cancel or Esc drop nothing", async () => {
     await mount();
     act(() => {

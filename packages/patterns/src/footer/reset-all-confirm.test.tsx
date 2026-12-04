@@ -186,6 +186,17 @@ describe("ResetAllConfirm", () => {
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
+  it("names the route a row is on beside its component when it isn't this page's, and asks with no route then", () => {
+    const screen = renderInSurface(<ResetAllConfirm static confirm={RESET_ALL_LONG} words={WORDS.footer} />);
+    expect(screen.getByRole("alertdialog", { name: "Reset everything?" })).toBeTruthy();
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.querySelector("[data-reset-route]")?.textContent ?? null)).toEqual(
+      RESET_ALL_LONG.items.map((item) => (item.kind === "held-open" ? null : item.elsewhere)),
+    );
+    // Read in order: the component, where it is, then what goes.
+    expect(rows[3]?.textContent).toBe("Inputon /settingsdisabled false → true");
+  });
+
   it("draws static for a workbench: open in place, not modal, short and long, with no axe violations", async () => {
     for (const confirm of [RESET_ALL_SHORT, RESET_ALL_LONG]) {
       const screen = renderInSurface(<ResetAllConfirm static confirm={confirm} words={WORDS.footer} />);

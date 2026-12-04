@@ -342,10 +342,49 @@ describe("the Reset all confirm", () => {
     expect(confirm?.heading).toBe("Reset everything on /?");
     expect(confirm?.sentence).toBe("2 changes, 1 held-open state and 1 held for review go back to the app’s values.");
     expect(confirm?.items.map((item) => item.kind)).toEqual(["change", "change", "held-open", "review"]);
-    expect(confirm?.items[0]).toEqual({ kind: "change", component: "Button", text: 'variant "ghost" → "default", size not set → "sm"', glyph: "other" });
-    expect(confirm?.items[1]).toEqual({ kind: "change", component: "Button", text: 'variant "ghost" → "outline"', glyph: "variant" });
+    expect(confirm?.items[0]).toEqual({
+      kind: "change",
+      component: "Button",
+      text: 'variant "ghost" → "default", size not set → "sm"',
+      glyph: "other",
+      elsewhere: null,
+    });
+    expect(confirm?.items[1]).toEqual({ kind: "change", component: "Button", text: 'variant "ghost" → "outline"', glyph: "variant", elsewhere: null });
     expect(confirm?.items[2]).toEqual({ kind: "held-open", component: "Dialog", text: "open held at true" });
-    expect(confirm?.items[3]).toEqual({ kind: "review", component: "Button", text: "Code changed here: this call site had 3 uses, now 4." });
+    expect(confirm?.items[3]).toEqual({ kind: "review", component: "Button", text: "Code changed here: this call site had 3 uses, now 4.", elsewhere: null });
+  });
+
+  it("names this page's route only while everything it lists is on it, and a row on another route names its own", () => {
+    render();
+    act(() => {
+      loupe.set(ANA, "variant", "default", "page");
+    });
+    const confirm = () => panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm;
+    expect(confirm()?.heading).toBe("Reset everything on /?");
+    expect(confirm()?.items).toEqual([{ kind: "change", component: "Button", text: 'variant "ghost" → "default"', glyph: "variant", elsewhere: null }]);
+    act(() => history.pushState(null, "", "/outro"));
+    try {
+      // The page record is /'s; Reset all drops it from here too, so the question names no route.
+      expect(confirm()?.heading).toBe("Reset everything?");
+      expect(confirm()?.items[0]).toMatchObject({ kind: "change", component: "Button", elsewhere: "on /" });
+    } finally {
+      act(() => history.pushState(null, "", "/"));
+    }
+  });
+
+  it("lists a scope that only leaves an Instance out as a change, worded as the Inspector's chip", () => {
+    render();
+    act(() => {
+      loupe.exclude(BIA, "page");
+      loupe.set(ANA, "variant", "default");
+    });
+    const confirm = panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm;
+    expect(confirm?.sentence).toBe("2 changes go back to the app’s values.");
+    expect(confirm?.items).toEqual([
+      { kind: "change", component: "Button", text: 'variant "ghost" → "default"', glyph: "variant", elsewhere: null },
+      { kind: "change", component: "Button", text: "Left out of All on page", glyph: "other", elsewhere: null },
+    ]);
+    expect(inspector(view(BIA)).chips).toContain("Left out of All on page");
   });
 });
 
