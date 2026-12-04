@@ -3,7 +3,7 @@
 A short line spoken over the panel, on an `inverse` slab: what just happened, and the one thing to do about it. The undo offer and the copied toast draw on it. It is Loupe's own, not UI SDK's toast: it has no live role and no timer, so it says nothing itself and stands until its caller takes it away.
 
 ```tsx
-<Bar lead={<CheckIcon size={16} />} title="Reset 3 Overrides" action={<Button onClick={undo}>Undo</Button>} />
+<Bar lead={<CheckIcon size={16} />} title="Reset 3 Overrides" action={<Button look="secondary" size="lg" round onClick={undo}>Undo</Button>} />
 <Bar aria-hidden lead={<BarOk />} title="Copied “Button variant”" detail="Paste it into your coding agent." />
 ```
 

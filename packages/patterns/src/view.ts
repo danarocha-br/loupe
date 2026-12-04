@@ -434,9 +434,9 @@ export type CopyWords = {
   retry: string;
   /** The Proposal's text in a refused copy, as its field is named. */
   proposal: string;
-  /** Under the toast's line: what to do with the copy. */
+  /** Under the toast's title: what to do with the copy. */
   pasteIt: string;
-  /** Around the copied title on the toast's line: `Copied “title”`. */
+  /** Around the copied title in the toast's title: `Copied “title”`. */
   quote: { open: string; close: string };
   /** What a screen reader hears once a copy lands: the toast's words. */
   copiedText(title: string): string;

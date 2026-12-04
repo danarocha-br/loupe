@@ -1,15 +1,16 @@
 import { Frame, States } from "@loupe/ui/workbench";
 import { useState } from "react";
 import { CopySplit, type CopyState, CopyToast, DetailsForm, NotCopied, PanelFooter } from "../../src/index.js";
-import { COPIED_TITLE, FOOTER, REFUSED, WORDS } from "../../src/samples.js";
+import { COPIED_TITLE, FOOTER, REFUSED, UNDO_OFFER, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /**
  * Copy Proposal's parts: the copy button round at rest and split in play, in each state, the
- * toast over the footer as a copy lands, the details form in a card as the popover draws it,
- * without the popover, and the refused card on the middle's grey, as it stands at the top of
- * the middle. Its state machine is the view's: here each part is drawn. A split frame passes `open`, so it stands without a pointer
- * over it; a round one stays round until one is.
+ * toast in the footer's bar slot as a copy lands, alone and stacked over an undo bar, the
+ * details form in a card as the popover draws it, without the popover, and the refused card on
+ * the middle's grey, as it stands at the top of the middle. Its state machine is the view's:
+ * here each part is drawn. A split frame passes `open`, so it stands without a pointer over it;
+ * a round one stays round until one is.
  */
 export function CopyFlowStates() {
   const { say, Said } = useSaid();
@@ -28,6 +29,18 @@ export function CopyFlowStates() {
       onDetails={() => say("details")}
     />
   );
+  // The footer as a copy lands: the tick on Copy, and the toast in its bar slot.
+  const landed = {
+    footer: FOOTER,
+    words: WORDS.footer,
+    theme: "light",
+    toast: <CopyToast title={COPIED_TITLE} words={WORDS.copy} />,
+    copy: split("copied"),
+    onResetAll() {},
+    onConfirm() {},
+    onUndo: () => say("undo"),
+    onTheme() {},
+  } as const;
   return (
     <States>
       <Frame title="CopySplit: round, at rest">
@@ -46,25 +59,11 @@ export function CopyFlowStates() {
       <Frame title="CopySplit: nothing to copy">
         <div className="wb-line">{split("idle", { nothingToCopy: true })}</div>
       </Frame>
-      <Frame title="CopyToast: over the footer as a copy lands">
-        <div className="wb-toast-room">
-          <PanelFooter
-            footer={FOOTER}
-            words={WORDS.footer}
-            undo={null}
-            theme="light"
-            onResetAll={() => {}}
-            onConfirm={() => {}}
-            onUndo={() => {}}
-            onTheme={() => {}}
-            copy={
-              <>
-                {split("copied")}
-                <CopyToast title={COPIED_TITLE} words={WORDS.copy} />
-              </>
-            }
-          />
-        </div>
+      <Frame title="CopyToast: in the footer's bar slot as a copy lands">
+        <PanelFooter {...landed} undo={null} />
+      </Frame>
+      <Frame title="CopyToast: stacked above the undo bar, never over it">
+        <PanelFooter {...landed} undo={UNDO_OFFER} />
       </Frame>
       <Frame title="DetailsForm: copied with no title, until one is typed">
         <div className="wb-popover">

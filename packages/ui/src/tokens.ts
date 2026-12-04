@@ -71,11 +71,6 @@ const LIGHT_COLOR = {
   kbd: stone[94],
   "on-primary-rule": alpha(grey[100], 0.18),
   "on-primary-wash": alpha(grey[100], 0.22),
-  toast: "#1B2220",
-  "copied-badge": "#27917E",
-  "on-toast": "#FFFFFF",
-  "toast-muted": "#A3AAA7",
-  "toast-edge": "rgba(255, 255, 255, 0.06)",
   "band-hover": "#2E3835",
   // The roles new with the redesign. Above are the kept names, on ramp steps, and the
   // retiring ones, which keep their old values until their consumers move.
@@ -156,11 +151,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     kbd: grey[32],
     "on-primary-rule": alpha(grey[19], 0.2),
     "on-primary-wash": alpha(grey[19], 0.12),
-    toast: "#2E3432",
-    "copied-badge": "#2FA58F",
-    "on-toast": "#F6F3EF",
-    "toast-muted": "#A3AAA7",
-    "toast-edge": "rgba(255, 255, 255, 0.08)",
     "band-hover": "#35403C",
     tile: grey[27],
     raised: grey[29],
@@ -225,12 +215,7 @@ export const RETIRING = {
   "link-edge": "select-edge",
   "warn-fg": "changed-text",
   "warn-bg": "changed-wash-strong",
-  toast: "inverse",
-  "on-toast": "on-inverse",
-  "toast-muted": "on-inverse-muted",
-  "copied-badge": "ok",
   "shown-edge": null,
-  "toast-edge": null,
   "band-hover": null,
 } as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
 
@@ -240,7 +225,6 @@ export type RetiringRole = keyof typeof RETIRING;
 const LIGHT_SHADOW = {
   shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",
   "popover-shadow": "0 0 0 1px rgba(27, 34, 32, 0.08), 0 16px 40px rgba(27, 34, 32, 0.18), 0 2px 6px rgba(27, 34, 32, 0.08)",
-  "toast-shadow": "0 8px 24px rgba(27, 34, 32, 0.28)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
   "launcher-edge": "none",
   // The redesign's lifts, beside the old ones until their consumers move. A lift may carry a
@@ -268,7 +252,6 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   dark: {
     shadow: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
     "popover-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3)",
-    "toast-shadow": "0 8px 24px rgba(0, 0, 0, 0.5)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
     "launcher-edge": "drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35))",
     "lift-card": "none",

@@ -479,10 +479,12 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
       false,
     ],
     [
-      // Undo taken, then Copy Proposal: its toast, 3s into its 4s.
+      // Undo taken, then Copy Proposal: its toast, 3s into its 4s, alone in the bar slot.
       "copy-toast",
       async () => {
         await page.keyboard.up("Alt");
+        // The undo bar's round Undo, by its name, which a base from before the bar slot gives
+        // its underlined Undo too.
         await press(page, "Undo");
         // Copy Proposal stays off until the footer has counted Undo's change, which it does on a
         // timer: `disabled` before the footer took one row, `aria-disabled` since.

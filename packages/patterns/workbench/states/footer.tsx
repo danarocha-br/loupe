@@ -6,8 +6,9 @@ import type { ResetAllView } from "../../src/view.js";
 import { useSaid } from "./said.js";
 
 /**
- * PanelFooter: two changes and a state held open, with the undo offer after Reset all (↺ asks
- * first) and the theme working; nothing changed, ↺ gone and nothing to copy; at 288 with
+ * PanelFooter: two changes and a state held open, with the undo bar in its bar slot after Reset
+ * all (↺ asks first; Undo takes the bar away) and the theme working; the undo bar drawn alone,
+ * as it stands over the card; nothing changed, ↺ gone and nothing to copy; at 288 with
  * Copy split open; and the Reset all confirm drawn static where it stands, short, and long
  * enough that what it lists scrolls with its answers pinned.
  */
@@ -31,7 +32,7 @@ export function FooterStates() {
   const drawnOnly = { words: WORDS.footer, undo: null, theme: "light", onResetAll() {}, onConfirm() {}, onUndo() {}, onTheme() {} } as const;
   return (
     <States>
-      <Frame title="PanelFooter: two changes, a state held open, the undo offer after Reset all">
+      <Frame title="PanelFooter: two changes, a state held open, the undo bar after Reset all">
         <PanelFooter
           footer={{ ...FOOTER, confirm }}
           words={WORDS.footer}
@@ -46,6 +47,9 @@ export function FooterStates() {
           onTheme={() => setDark(!dark)}
           copy={split(false)}
         />
+      </Frame>
+      <Frame title="PanelFooter: the undo bar over the card, after a reset dropped all there was">
+        <PanelFooter {...drawnOnly} footer={FOOTER_EMPTY} undo={UNDO_OFFER} copy={split(true)} />
       </Frame>
       <Frame title="PanelFooter: no changes, nothing to reset or copy">
         <PanelFooter {...drawnOnly} footer={FOOTER_EMPTY} copy={split(true)} />

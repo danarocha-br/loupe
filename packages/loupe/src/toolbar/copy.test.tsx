@@ -200,6 +200,10 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     // A one-click copy opens nothing: the split stands only under the pointer or focus.
     expect(split().hasAttribute("data-open")).toBe(false);
     expect(toast()?.textContent).toBe("Copied “Button variant in MemberRow”Paste it into your coding agent");
+    // On Bar, in the footer's bar slot over the card, never in it or over the middle.
+    expect(toast()?.hasAttribute("data-bar")).toBe(true);
+    expect(toast()?.parentElement?.hasAttribute("data-footer-slot")).toBe(true);
+    expect(toast()?.parentElement?.nextElementSibling?.matches("footer[data-footer]")).toBe(true);
     // The toast is for the eye: the announcer says it, once.
     await until(() => copied().length > 0);
     expect(copied()).toEqual(["Copied “Button variant in MemberRow”. Paste it into your coding agent."]);
@@ -208,6 +212,38 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     // The tick stands for 2.5s, then the button is ready again.
     await until(() => copy().getAttribute("aria-label") === "Copy Proposal");
     expect(split().getAttribute("data-state")).toBe("idle");
+  });
+
+  it("keeps a control focused in the middle in view as the toast comes back when the details close", async () => {
+    const scrolled: Element[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      await change();
+      act(() => copy().click());
+      await until(() => toast() !== null);
+      // The details hide the toast while they stand, inside its 4 seconds.
+      await openDetails();
+      expect(toast()).toBeNull();
+      scrolled.length = 0;
+      // Focus moving into the middle closes them (Tab out, or a press there), and the toast comes
+      // back over the footer with focus already on the control.
+      const control = shadow().querySelector<HTMLElement>("[data-sheet-middle] button") as HTMLElement;
+      act(() => {
+        control.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+        control.focus();
+      });
+      await settle();
+      expect(popover()).toBeNull();
+      expect(toast()).not.toBeNull();
+      expect(shadow().activeElement).toBe(control);
+      expect(scrolled).toContain(control);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it("announces each copy once, two of the same title in a row included", async () => {

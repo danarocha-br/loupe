@@ -1,7 +1,8 @@
 // PanelFooter (ADR 0003, DESIGN.md "Layout", "Reset all", "Undo"): the panel's pinned footer
 // card. One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then
-// Copy Proposal in its slot; the Reset all confirm over it while ↺'s question stands; and,
-// after a reset, what it dropped and Undo.
+// Copy Proposal in its slot; and the Reset all confirm over it while ↺'s question stands. Over
+// the card, never in its place, its bar slot: after a reset, an undo bar, what it dropped and
+// a round Undo; and above that, while one stands, the view's copied toast.
 //
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
@@ -12,15 +13,20 @@
 
 import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
-import { Button, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
+import { Bar, Button, CheckIcon, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
 import { ResetAllConfirm } from "./reset-all-confirm.js";
 
 export type PanelFooterProps = {
   /** `panelView()`'s footer: the count, what Reset all discards, and its confirm while it stands. */
   footer: FooterView;
   words: FooterWords;
-  /** What the last reset dropped, said beside its Undo; null while there is no offer. */
+  /** What the last reset dropped, the undo bar's words beside its Undo; null while there is no offer. */
   undo: string | null;
+  /**
+   * The copied toast while it stands (the view's `CopyToast`): in the bar slot, over the undo
+   * bar when there is one, never over it or the card.
+   */
+  toast?: ReactNode;
   theme: "light" | "dark";
   /** The footer card: Copy Proposal's popovers stand over it. */
   ref?: Ref<HTMLElement>;
@@ -42,6 +48,7 @@ export function PanelFooter({
   footer,
   words,
   undo,
+  toast,
   theme,
   ref,
   resetAllRef,
@@ -70,71 +77,84 @@ export function PanelFooter({
     root?.activeElement?.scrollIntoView?.({ block: "nearest" });
   }, [asking]);
   return (
-    <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>
-      <span data-footer-undo="">
+    <>
+      {/*
+       * The bar slot: pinned over the card, in the sheet's flow, so a bar takes room from the
+       * middle rather than standing over it or the card: nothing focused is ever covered. Empty,
+       * it takes none. The toast stacks above the undo bar; Undo comes before the row in Tab
+       * order. Each bar is said by the view's announcer, as it comes: the slot has no live role.
+       */}
+      <div data-footer-slot="">
+        {toast}
         {undo !== null && (
-          <>
-            <span data-footer-undo-what="">{undo}</span>
-            <button type="button" data-footer-undo-button="" ref={undoRef} onClick={onUndo}>
-              {words.undo}
-            </button>
-          </>
+          <Bar
+            data-footer-undo=""
+            lead={<CheckIcon size={16} />}
+            title={undo}
+            action={
+              <Button look="secondary" size="lg" round data-footer-undo-button="" ref={undoRef} onClick={onUndo}>
+                {words.undo}
+              </Button>
+            }
+          />
         )}
-      </span>
-      <div data-footer-row="" ref={row}>
-        {/* Pressed in dark, unmarked: the whole panel says it. */}
-        <Toggle
-          look="tool"
-          size="lg"
-          iconOnly
-          marksPressed={false}
-          data-footer-theme=""
-          pressed={theme === "dark"}
-          onPressedChange={() => onTheme()}
-          title={theme === "dark" ? words.theme.toLight : words.theme.toDark}
-        >
-          <HalfCircleIcon size={18} />
-          <span className="sr-only">{words.theme.label}</span>
-        </Toggle>
-        {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
-        {footer.resetAll.length > 0 && (
-          <Button
-            look="tool"
-            iconOnly
-            data-footer-reset=""
-            ref={resetAllRef}
-            title={words.resetAllTitle}
-            aria-haspopup="dialog"
-            aria-expanded={asking}
-            onClick={onResetAll}
-          >
-            <ResetIcon size={18} />
-            <span className="sr-only">{words.resetAll}</span>
-          </Button>
-        )}
-        {/*
-         * The words seen are the words heard, `countText`; the view says them as they change.
-         * Each part has its own element, a space apart, so the look can colour what is held
-         * open and choose where the count may wrap.
-         */}
-        <span data-footer-count="">
-          <span data-footer-changes="">{footer.count.changes}</span>
-          {footer.count.heldOpen !== null && (
-            <>
-              {" "}
-              <span data-footer-held-open="">
-                <span data-footer-separator="">{words.countSeparator}</span>{" "}
-                <span data-footer-held-open-words="">{footer.count.heldOpen}</span>
-              </span>
-            </>
-          )}
-        </span>
-        {copy}
       </div>
-      {/* In the footer, so it stands over it: the rest of the footer and the page behind it go inert. */}
-      {confirm !== null && (
-        <ResetAllConfirm confirm={confirm} words={words} open={asking} onAnswer={onConfirm} returnFocus={confirmReturnFocus} />
-      )}
-    </footer>
+      <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>
+        <div data-footer-row="" ref={row}>
+          {/* Pressed in dark, unmarked: the whole panel says it. */}
+          <Toggle
+            look="tool"
+            size="lg"
+            iconOnly
+            marksPressed={false}
+            data-footer-theme=""
+            pressed={theme === "dark"}
+            onPressedChange={() => onTheme()}
+            title={theme === "dark" ? words.theme.toLight : words.theme.toDark}
+          >
+            <HalfCircleIcon size={18} />
+            <span className="sr-only">{words.theme.label}</span>
+          </Toggle>
+          {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
+          {footer.resetAll.length > 0 && (
+            <Button
+              look="tool"
+              iconOnly
+              data-footer-reset=""
+              ref={resetAllRef}
+              title={words.resetAllTitle}
+              aria-haspopup="dialog"
+              aria-expanded={asking}
+              onClick={onResetAll}
+            >
+              <ResetIcon size={18} />
+              <span className="sr-only">{words.resetAll}</span>
+            </Button>
+          )}
+          {/*
+           * The words seen are the words heard, `countText`; the view says them as they change.
+           * Each part has its own element, a space apart, so the look can colour what is held
+           * open and choose where the count may wrap.
+           */}
+          <span data-footer-count="">
+            <span data-footer-changes="">{footer.count.changes}</span>
+            {footer.count.heldOpen !== null && (
+              <>
+                {" "}
+                <span data-footer-held-open="">
+                  <span data-footer-separator="">{words.countSeparator}</span>{" "}
+                  <span data-footer-held-open-words="">{footer.count.heldOpen}</span>
+                </span>
+              </>
+            )}
+          </span>
+          {copy}
+        </div>
+        {/* In the footer, so it stands over it: the rest of the footer and the page behind it go inert. */}
+        {confirm !== null && (
+          <ResetAllConfirm confirm={confirm} words={words} open={asking} onAnswer={onConfirm} returnFocus={confirmReturnFocus} />
+        )}
+      </footer>
+    </>
   );
 }

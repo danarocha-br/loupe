@@ -349,7 +349,7 @@ describe("the Toolbar", () => {
     const saidBefore = twoChanges();
     await clickInPanel(panelButton("Undo"));
     expect(loupe.records().map((record) => record.values)).toEqual(before.map((record) => record.values));
-    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
     // The count says what Undo put back, in the words it shows, once.
     expect(shadow().querySelector("[data-footer-count]")?.textContent).toBe("2 changes");
     for (let i = 0; i < 40 && twoChanges() === saidBefore; i++) await settle();
@@ -611,7 +611,7 @@ describe("controls at This instance", () => {
     expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 2 OverridesUndo");
     await clickInPanel(panelButton("Undo"));
     expect(loupe.props(BIA).overrides).toEqual({ children: "Bianca", variant: "default" });
-    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
   });
 
   it("keeps the undo offer until the Overrides change some other way", async () => {
@@ -626,7 +626,7 @@ describe("controls at This instance", () => {
     // A new change ends it: putting the old records back would undo this one too.
     await type(textField(), "Bianca");
     await settle();
-    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
     expect(loupe.props(BIA).overrides).toEqual({ children: "Bianca" });
   });
 
@@ -645,7 +645,7 @@ describe("controls at This instance", () => {
     act(() => loupe.set(BIA, "variant", "ghost"));
     await settle();
     await settle();
-    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("");
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
     expect(loupe.records().map((record) => record.target)).toEqual([{ scope: "instance", id: BIA }]);
   });
 
@@ -1460,10 +1460,63 @@ describe("keyboard focus (review 2026-11-20)", () => {
     focusIn(panelButton("Reset all"));
     await resetAll();
     expect(shadow().activeElement?.textContent).toBe("Undo");
+    // Undo is the undo bar's, in the bar slot over the footer card, never in it: between the
+    // middle and the card, in the sheet's flow, so it covers neither.
+    const slot = shadow().activeElement?.closest("[data-footer-slot]");
+    const card = shadow().querySelector("footer[data-footer]");
+    expect(slot?.nextElementSibling).toBe(card);
+    expect(slot?.previousElementSibling?.hasAttribute("data-sheet-middle")).toBe(true);
+    expect(card?.contains(shadow().activeElement as Node)).toBe(false);
     await clickInPanel(panelButton("Undo"));
     await settle();
     expect(loupe.props(ANA).overrides).toEqual({ variant: "default" });
     expect(shadow().activeElement).toBe(panelButton("Reset all"));
+  });
+
+  it("moves focus to the view's heading once Undo is taken, while ↺ stays hidden", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    await settle();
+    focusIn(panelButton("Reset all"));
+    await resetAll();
+    expect(shadow().activeElement?.textContent).toBe("Undo");
+    // Overrides go off under the offer: Undo puts nothing back, and ↺ stays hidden.
+    act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
+    await settle();
+    await clickInPanel(panelButton("Undo"));
+    await settle();
+    expect(loupe.records()).toEqual([]);
+    expect(panelButton("Reset all")).toBeUndefined();
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
+    expect(shadow().activeElement).toBe(viewHeading());
+  });
+
+  it("keeps a control focused in the middle in view as the undo bar takes its room", async () => {
+    const scrolled: Element[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      await mount();
+      await select(BIA);
+      await clickInPanel(pill("variant", '"default"'));
+      scrolled.length = 0;
+      // Reset this Instance takes its own button away, and focus moves to the view's heading, in
+      // the middle, as the undo bar comes over the footer.
+      await clickInPanel(panelButton("Reset this Instance"));
+      await settle();
+      expect(shadow().querySelector("[data-footer-undo]")).not.toBeNull();
+      const middle = shadow().querySelector("[data-sheet-middle]") as HTMLElement;
+      const focused = shadow().activeElement as Element;
+      expect(middle.contains(focused)).toBe(true);
+      expect(scrolled).toContain(focused);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it("speaks English whatever the app's language, and reads the app's own names in the app's", async () => {

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // PanelFooter, by role, inside a real shadow root (ADR 0003): one row of light or dark, ↺
-// (Reset all), the count seen as it is said, and Copy Proposal in its slot; and the undo
-// offer after a reset.
+// (Reset all), the count seen as it is said, and Copy Proposal in its slot; and its bar slot
+// over it: the undo bar after a reset, and the copied toast above it.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
-import { FOOTER, FOOTER_EMPTY, UNDO_OFFER, WORDS } from "../samples.js";
+import { COPIED_TITLE, FOOTER, FOOTER_EMPTY, UNDO_OFFER, WORDS } from "../samples.js";
+import { CopyToast } from "../copy-flow/copy-flow.js";
 import { PanelFooter, type PanelFooterProps } from "./footer.js";
 import CSS from "./footer.css?inline";
 
@@ -58,15 +59,40 @@ describe("PanelFooter", () => {
     expect(empty.queryByRole("button", { name: "Reset all" })).toBeNull();
   });
 
-  it("offers Undo beside what a reset dropped, and draws nothing in its place without an offer", async () => {
+  it("offers Undo on a bar over the card, beside what a reset dropped, and draws no bar without an offer", async () => {
     const user = userEvent.setup({ document });
     const { screen, onUndo } = draw({ undo: UNDO_OFFER });
     const undo = screen.getByRole("button", { name: "Undo" });
-    expect(undo.closest("[data-footer-undo]")?.textContent).toBe(`${UNDO_OFFER}Undo`);
+    const bar = undo.closest("[data-footer-undo]") as HTMLElement;
+    // On Bar: a tick hidden from a screen reader, the offer's words, a round Undo.
+    expect(bar.hasAttribute("data-bar")).toBe(true);
+    expect(bar.querySelector("[data-bar-lead]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(bar.querySelector("[data-bar-title]")?.textContent).toBe(UNDO_OFFER);
+    expect([undo.getAttribute("data-look"), undo.getAttribute("data-size"), undo.hasAttribute("data-round")]).toEqual(["secondary", "lg", true]);
+    // No live role of its own: the view's announcer says the offer.
+    expect(bar.closest("[role], [aria-live]")).toBeNull();
+    expect(bar.querySelector("[role], [aria-live]")).toBeNull();
+    // Above the card, never in it: the footer stays whole.
+    const card = screen.shadow.querySelector("[data-footer]") as HTMLElement;
+    expect(card.contains(bar)).toBe(false);
+    expect(bar.parentElement?.hasAttribute("data-footer-slot")).toBe(true);
+    expect(bar.parentElement?.nextElementSibling).toBe(card);
     await user.click(undo);
     expect(onUndo).toHaveBeenCalledTimes(1);
     screen.rerender(<PanelFooter footer={FOOTER} words={WORDS.footer} undo={null} theme="light" copy={null} onResetAll={() => {}} onConfirm={() => {}} onUndo={() => {}} onTheme={() => {}} />);
-    expect(screen.shadow.querySelector("[data-footer-undo]")?.textContent).toBe("");
+    expect(screen.shadow.querySelector("[data-footer-undo]")).toBeNull();
+    expect(screen.shadow.querySelector("[data-footer-slot]")?.childElementCount).toBe(0);
+  });
+
+  it("stacks the copied toast above the undo bar in the slot, never over it or the card", () => {
+    const { screen } = draw({ undo: UNDO_OFFER, toast: <CopyToast title={COPIED_TITLE} words={WORDS.copy} /> });
+    const slot = screen.shadow.querySelector("[data-footer-slot]") as HTMLElement;
+    expect([...slot.children].map((bar) => (bar.hasAttribute("data-copy-toast") ? "toast" : bar.hasAttribute("data-footer-undo") ? "undo" : "?"))).toEqual(["toast", "undo"]);
+    // Both in the sheet's flow, so neither stands over the middle or the card; empty, it takes no room.
+    const slotRules = styleRules(CSS).filter((rule) => rule.selector.startsWith("[data-footer-slot]"));
+    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]")?.declares.flex).toBe("none");
+    expect(slotRules.every((rule) => rule.declares.position === undefined)).toBe(true);
+    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]:empty")?.declares.display).toBe("none");
   });
 
   it("presses the theme in dark, its tooltip naming the other", async () => {
@@ -93,8 +119,8 @@ describe("PanelFooter", () => {
     expect(screen.shadow.querySelector("[tabindex]:not([tabindex='0']):not([tabindex='-1'])")).toBeNull();
   });
 
-  it("has no axe violations, with changes and an offer, and with nothing", async () => {
-    const { screen } = draw({ undo: UNDO_OFFER });
+  it("has no axe violations, with changes, an offer and the toast, and with nothing", async () => {
+    const { screen } = draw({ undo: UNDO_OFFER, toast: <CopyToast title={COPIED_TITLE} words={WORDS.copy} /> });
     expect(await axeViolations(screen.host)).toEqual([]);
     cleanup();
     const empty = draw({ footer: FOOTER_EMPTY, theme: "dark" }).screen;

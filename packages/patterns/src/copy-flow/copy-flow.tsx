@@ -1,7 +1,8 @@
 // Copy Proposal's drawn parts (ADR 0002, ADR 0003; Paper's "Copy flow v2 · A"): the copy
 // button in the footer, round at rest and split while in play, its main half copying in one
 // click and its chevron opening the details; the details' form, a title and a designer; a refused copy's card, why, the
-// Proposal's text to copy by hand, another try and a close; and the toast once a copy lands.
+// Proposal's text to copy by hand, another try and a close; and the toast once a copy lands,
+// on Bar, which the footer's bar slot holds.
 //
 // They draw `panelView()`'s words (`CopyWords`) and build none. They make no copy: each calls
 // back, and the view runs the copy, keeps its state (the timers that turn the button back
@@ -11,7 +12,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, ResetIcon, Tag, WarningIcon } from "@loupe/ui";
+import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, ResetIcon, Tag, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -227,23 +228,26 @@ export type CopyToastProps = {
   words: CopyWords;
 };
 
-/** Over the footer once a copy lands: what went, and what to do with it. For the eye: the announcer says it. */
+/**
+ * Once a copy lands, on Bar in the footer's bar slot: the `ok` badge, what went, and what to do
+ * with it. For the eye: hidden from a screen reader, as the announcer says it.
+ */
 export function CopyToast({ title, words }: CopyToastProps) {
   return (
-    <div data-copy-toast="" aria-hidden="true">
-      <span data-toast-badge="">
-        <CheckIcon size={14} />
-      </span>
-      <span data-toast-what="">
-        <span data-toast-line="">
+    <Bar
+      data-copy-toast=""
+      aria-hidden
+      lead={<BarOk />}
+      title={
+        <>
           {words.copied}
           {words.quote.open}
           {/* `bdi`: the title is the app's words, whatever their direction. */}
           <bdi data-toast-title="">{title}</bdi>
           {words.quote.close}
-        </span>
-        <span data-toast-sub="">{words.pasteIt}</span>
-      </span>
-    </div>
+        </>
+      }
+      detail={words.pasteIt}
+    />
   );
 }
