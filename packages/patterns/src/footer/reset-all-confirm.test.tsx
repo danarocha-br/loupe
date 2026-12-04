@@ -191,8 +191,8 @@ describe("ResetAllConfirm", () => {
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
   });
 
-  /** What is asked to come into view, and how: jsdom draws no layout, so its `scrollIntoView` does nothing. */
-  const scrolls = () => {
+  /** What is asked to come into view, and how: jsdom draws no layout, and the test setup's `scrollIntoView` does nothing. */
+  const scrollRequests = () => {
     const asked: [string, unknown][] = [];
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element, how?: unknown) {
       asked.push([this.textContent ?? "", how]);
@@ -200,9 +200,9 @@ describe("ResetAllConfirm", () => {
     return asked;
   };
 
-  it("marks the footer as asking only while it stands, and brings what takes focus in it after into view", async () => {
+  it("marks the footer as asking only while it stands, and brings what takes focus after it into view", async () => {
     const user = setup();
-    const scrolled = scrolls();
+    const scrolled = scrollRequests();
     const screen = renderInSurface(<Harness />);
     const footer = screen.shadow.querySelector<HTMLElement>("[data-footer]")!;
     const ask = screen.getByRole("button", { name: "Reset all" });
@@ -219,16 +219,16 @@ describe("ResetAllConfirm", () => {
     }
   });
 
-  it("leaves focus the view sends outside the footer where it lands, unscrolled", async () => {
+  it("brings into view what takes focus outside the footer too, as the view's heading does when the confirm goes with nothing left", async () => {
     const user = setup();
-    const scrolled = scrolls();
+    const scrolled = scrollRequests();
     const screen = renderInSurface(<Harness handsToList />);
     await user.click(screen.getByRole("button", { name: "Reset all" }));
     await painted();
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
     await painted();
     expect(screen.shadow.activeElement?.textContent).toBe("A row");
-    expect(scrolled).toEqual([]);
+    expect(scrolled).toEqual([["A row", { block: "nearest" }]]);
   });
 
   it("has no axe violations while it stands", async () => {

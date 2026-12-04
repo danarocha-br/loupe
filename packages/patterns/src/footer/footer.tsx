@@ -6,8 +6,8 @@
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
 // confirm and the offer, moves focus between ↺, the confirm and Undo through the refs, and
-// says the count as it changes. One move is its own: while the confirm stands it is
-// `data-asking`, and as it closes it brings into view what took focus in it.
+// says the count as it changes. One move is its own: while the confirm stands the footer is
+// `data-asking`, and as the confirm closes the footer brings into view what took focus.
 // Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
 import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
@@ -58,17 +58,16 @@ export function PanelFooter({
   if (footer.confirm !== null && footer.confirm !== lastConfirm) setLastConfirm(footer.confirm);
   const confirm = footer.confirm ?? lastConfirm;
   // Closed, the footer is back in its place, which a low window may have scrolled away, and the confirm hands focus on
-  // without scrolling: what took it in the footer is brought into view. Focus sent elsewhere is the view's to show.
+  // without scrolling: what took it, ↺, Undo or the view's heading, is brought into view.
   const asking = footer.confirm !== null;
   const wasAsking = useRef(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const closed = wasAsking.current && !asking;
     wasAsking.current = asking;
-    const card = row.current?.parentElement;
-    if (!closed || !card) return;
-    const focused = (card.getRootNode() as ShadowRoot | Document).activeElement;
-    if (card.contains(focused)) focused?.scrollIntoView?.({ block: "nearest" });
+    if (!closed) return;
+    const root = row.current?.getRootNode() as ShadowRoot | Document | undefined;
+    root?.activeElement?.scrollIntoView?.({ block: "nearest" });
   }, [asking]);
   return (
     <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>
