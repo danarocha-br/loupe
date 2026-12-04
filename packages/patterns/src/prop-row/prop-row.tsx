@@ -128,7 +128,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   // The app pushing back on a held value is news while the row is in view: said as it lands.
   useAnnounceChange(item.held?.text ?? "");
   const toggle = switchOf(item.control);
-  // On the line Reset is its glyph alone, what it does in the tooltip; the held notice words it.
+  // On the line Reset is its glyph alone, what it does in the tooltip; the held notice words it, except on a switch row.
   const glyphOnly = toggle !== null || reset?.inNotice === false;
   const resetButton = reset && (
     <Button
@@ -153,12 +153,19 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
     </Button>
   );
   // At a scope a switch speaks for its members while they agree; the counts show only once they differ.
-  const mixed = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
+  const differ = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
   // The chips show the chosen option and the field shows the text: the line keeps the value only for a row without either.
   const shown = item.control === null || item.control.kind === "refused";
   // A changed row whose control shows the new value says only what it was; without one, the change line says both.
   const was = item.change && !shown ? words.was(item.change.from) : null;
   const lineReset = reset !== null && !reset.inNotice;
+  // What the prop was and the way back to it, kept together at the line's end.
+  const past = (was !== null || lineReset) && (
+    <span data-prop-was="">
+      {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
+      {lineReset && resetButton}
+    </span>
+  );
   return (
     <Row
       look={look}
@@ -181,19 +188,14 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
               <ValueView value={item.value} words={words} />
             </RowValue>
           )}
-          {item.counts !== null && (!toggle || mixed) && <RowMeta data-testid="counts">{item.counts}</RowMeta>}
+          {item.counts !== null && (!toggle || differ) && <RowMeta data-testid="counts">{item.counts}</RowMeta>}
           {item.empty && item.counts !== null && <EmptyTag words={words} />}
           {item.reason && <RowMeta>{item.reason}</RowMeta>}
-          {/* What the prop was and the way back to it, kept together at the line's end. */}
-          {(was !== null || lineReset) && (
-            <span data-prop-was="">
-              {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
-              {lineReset && resetButton}
-            </span>
-          )}
-          {/* The switch shows true or false itself; no word repeats it. */}
+          {!toggle && past}
+          {/* The switch shows true or false itself; no word repeats it. What it was stands beside it, whole: the name gives way. */}
           {toggle && (
             <RowAction>
+              {past}
               <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />
             </RowAction>
           )}

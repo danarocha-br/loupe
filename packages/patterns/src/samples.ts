@@ -356,6 +356,24 @@ export const SWITCH_CHANGED: PropItem = {
   reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled"), inNotice: false },
 };
 
+/** A true/false prop changed at group scope, one of four keeping its own value: its counts stay, as a switch counts nothing itself. */
+export const SWITCH_AT_SCOPE: PropItem = {
+  ...SWITCH_CHANGED,
+  counts: "true 3 · false 1",
+  source: "from All in MemberRowMenu",
+  control: {
+    kind: "options",
+    key: "group",
+    write: write("focusableWhenDisabled", "group"),
+    options: [
+      { value: true, label: "true", pressed: true, count: 3, mixed: false, isDefault: false },
+      { value: false, label: "false", pressed: false, count: 1, mixed: true, isDefault: true },
+    ],
+  },
+  reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled", "group"), inNotice: false },
+  keeping: { text: "1 of 4 keeps its own value", ids: ["4"], select: "4" },
+};
+
 /** Inspect only, in a pair: the value, and why it can't change here. */
 export const TYPE_INSPECT_ONLY: PropItem = {
   ...base("type", "other"),

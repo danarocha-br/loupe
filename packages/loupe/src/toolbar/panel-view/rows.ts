@@ -92,9 +92,16 @@ function knownDefault(row: PropRow): { value: unknown } | null {
   return { value: known.value };
 }
 
+/** Two options, true and false: drawn as a switch, not as chips. */
+export function isSwitchControl(control: Control | null): boolean {
+  if (control?.kind !== "options" || control.options.length !== 2) return false;
+  const values = control.options.map((option) => option.value);
+  return values.includes(true) && values.includes(false);
+}
+
 /**
  * Pills for a closed set of options, each with its count at a scope, and marked when only
- * some of the scope's `inScope` members hold it; a field for label text (PER-113).
+ * some of the scope's `inScope` members hold it; a field for label text.
  */
 function control(row: PropRow, value: unknown, write: Write, key: string, scoped: { counts: Map<string, Counted>; inScope: number } | null): Control {
   if (row.options) {
@@ -186,7 +193,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   // The pressed pill: this scope's Override, else the one value every member shares.
   const value: unknown = overridden ? values[row.name] : only && !only.unset ? only.value : undefined;
   const write: Write = { id, prop: row.name, scope };
-  const shownBy: Control | null = row.state
+  const scopeControl: Control | null = row.state
     ? { kind: "refused", refusal: "state-only", text: STATE_SCOPE_REASON }
     : textRefusal
       ? { kind: "refused", refusal: "per-call-site", text: textRefusal }
@@ -194,18 +201,18 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
         ? // Keyed by scope, not by whether it holds an Override: the first keystroke sets this scope's value.
           control(row, value, write, scope, { counts, inScope })
         : null;
-  // A change its control shows: the row says what it was, where the counts stood.
-  const changedInView = overridden && shownBy !== null && shownBy.kind !== "refused";
+  // On a changed row of chips, what it was stands where the counts did: each chip counts. A switch and a field have nothing else that does.
+  const countedByChips = overridden && scopeControl?.kind === "options" && !isSwitchControl(scopeControl);
   // Text with no control here still shows what it says, not only that it matches.
   const said = only && !textRefusal ? sameOnAll(inScope) : countsText(new Map([...counts].map(([label, entry]) => [label, entry.count])));
   return {
     ...common(row, overridden),
     empty: row.text === true && overridden && values[row.name] === "",
     value: null,
-    counts: changedInView ? null : said,
+    counts: countedByChips ? null : said,
     source: sourceText(overridden ? view.name : THE_APP),
     wider: false,
-    control: shownBy,
+    control: scopeControl,
     current: null,
     key: overridden ? key : null,
     // The app's value when every member shares one, else how they differ.

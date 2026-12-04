@@ -24,10 +24,10 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 
 ## What it draws, in order
 
-1. **The line**: the change's number (`ChangeKey`, a Badge), when `item.key` gives one, and otherwise nothing, a State prop held alone among them: its "State prop" tag names it, the holding notice speaking once the app tries another value; the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts, when `panelView()` gives them, and the reason, both Row's `RowMeta` (faint mono small); then at the right what it was, `was "ghost"` (`words.was`, a `RowMeta` in `changed-text`), and Reset, kept together; and the switch, last. What it was is on the line only where a control shows the new value (chips, a switch, the field). Reset on the line is its glyph alone, round beside a switch.
+1. **The line**: the change's number (`ChangeKey`, a Badge), when `item.key` gives one, and otherwise nothing, a State prop held alone among them: its "State prop" tag names it, the holding notice speaking once the app tries another value; the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts, when `panelView()` gives them, and the reason, both Row's `RowMeta` (faint mono small); then at the right what it was, `was "ghost"` (`words.was`, a `RowMeta` in `changed-text`), and Reset, kept together; and the switch, last. What it was is on the line only where a control shows the new value (chips, a switch, the field). Reset on the line is its glyph alone, round beside a switch. On a switch row both stand before the switch, in its action, and don't wrap: the name gives way.
 2. **Under the line**: where a control shows the new value and the value comes from a wider scope than the one in view (`item.wider`), "from All in MemberRowMenu". Where no control shows it, the change line instead, 2px under: `"ghost" → "outline"`, the first value in `changed-text`, then "· from All on page" only when `item.wider`.
 3. **The control**, 10px under the head: chips (ChipGroup), a value only some Instances hold marked `mixed` (`option.mixed`), a one-line Field, or the reason it gets none, after a lock.
-4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset, glyph and word, under it, and the note of who keeps their own value.
+4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset, glyph and word (on a switch row the round glyph), under it, and the note of who keeps their own value.
 
 ## States and ARIA
 
@@ -35,7 +35,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 | --- | --- |
 | `data-prop` | The prop's name: the row, for the view's and the tests' queries. |
 | `data-overridden` | Overridden at this scope: the row is washed `changed-wash`, its glyph `changed`, and a 6px `changed` dot follows its name (drawn in the name's padding; `CanvasText` under forced colours). |
-| `data-prop-head`, `data-prop-was` | The head, and what it was with Reset at its line's end, wrapping under a long name together. |
+| `data-prop-head`, `data-prop-was` | The head, and what it was with Reset at its line's end, wrapping under a long name together; beside a switch, in its action. |
 | `data-prop-change`, `data-prop-arrow`, `data-prop-to` | The change line: mono 11px in `changed-text`, the arrow faint, the new value in ink at 500. |
 | `data-prop-source` | Where a wider value comes from, muted: on the change line, or on its own line under the head. |
 | `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: Small text, the held notice among it, its two values in mono ink; the keeping note a `select-text` link, underlined. |
@@ -45,5 +45,5 @@ Every control is named by the prop's name as the row shows it, so the name a voi
 
 ## Keys
 
-- **Reset** is named by the prop it resets (`reset.name`: "Reset variant", "Reset to group value for variant"), so a card of them doesn't read as one name repeated. On the line, and beside a switch, it is its glyph alone: that name is its hidden text, and its tooltip is `reset.label` ("Reset", "Reset to group value", "Reset to page value"), the words the name starts with. In the held notice it shows `reset.label` beside the glyph. It keeps focus in the row: it moves to the chips' checked chip, the switch or the field.
+- **Reset** is named by the prop it resets (`reset.name`: "Reset variant", "Reset to group value for variant"), so a card of them doesn't read as one name repeated. On the line, and beside a switch, it is its glyph alone: that name is its hidden text, and its tooltip is `reset.label` ("Reset", "Reset to group value", "Reset to page value"), the words the name starts with. In the held notice it shows `reset.label` beside the glyph, except on a switch row. It keeps focus in the row: it moves to the chips' checked chip, the switch or the field.
 - **Enter** in the text field does nothing: label text is one line.

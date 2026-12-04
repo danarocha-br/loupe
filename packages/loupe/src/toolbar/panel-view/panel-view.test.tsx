@@ -753,6 +753,22 @@ describe("group and page scopes", () => {
     expect(inspector(shown).legend).toMatchObject({ several: true, some: true, app: true });
   });
 
+  it("keeps the counts on a changed field or switch at a scope, which nothing else there counts", () => {
+    render();
+    act(() => {
+      loupe.set(BIA, "children", "Edit", "group");
+      loupe.set(ANA, "children", "Ana");
+      loupe.set(DIALOG, "modal", false, "group");
+    });
+    const children = prop(inspector(view(BIA, "group")), "children");
+    expect(children.control?.kind).toBe("text");
+    expect(children.change).not.toBeNull();
+    expect(children.counts).toBe('"Ana" 1 · "Edit" 3');
+    const modal = prop(inspector(view(DIALOG, "group")), "modal");
+    expect(modal.change).not.toBeNull();
+    expect(modal.counts).toBe("Same on all 1");
+  });
+
   it("marks the values only some Instances hold, and has the legend say so", () => {
     render();
     // Nothing here marks a default: while all four show the same, there is no mark to explain.

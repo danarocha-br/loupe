@@ -579,7 +579,7 @@ export type PropItem = {
   value: ValueText | null;
   /**
    * At a group or page scope, how the members' values differ: "SAME ON ALL 4". Null on a row
-   * the scope changes, where a control shows the value: `was …` takes its place.
+   * of chips the scope changes: each chip counts, and `was …` takes the counts' place.
    */
   counts: string | null;
   /** Why it has no control, a word at the row's right: "FUNCTION", "set by the library". */
@@ -606,7 +606,7 @@ export type PropItem = {
   held: { before: string; value: string; middle: string; tried: string; after: string; text: string } | null;
   /**
    * Reset: `label`, where it resets to, its tooltip on the row's line and its words in the
-   * held notice; its name, the prop it resets after that ("Reset variant"), so a row's Reset
+   * held notice (a switch row's is the glyph alone there too); its name, the prop it resets after that ("Reset variant"), so a row's Reset
    * tells apart from the next. `inNotice`: it sits in the held notice, not on the line.
    */
   reset: { label: string; name: string; write: Write; inNotice: boolean } | null;
