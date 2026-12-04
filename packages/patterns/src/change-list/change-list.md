@@ -18,9 +18,9 @@ Nothing is drawn with no change.
 
 | Attribute | Draws |
 | --- | --- |
-| `data-change-list` | Card `list`; its head the title and Marks' `Meta`. |
-| `data-change-items` | An ordered list with no markers: each row's Badge numbers it. |
-| `data-change` | Each row, a button on its hairline, padded 8px by 14px: its number (Marks' `ChangeKey`, a Badge) in a column of its own, 10px before the rest; the hover wash under the pointer; its focus ring 2px inside; off at 45% when nothing it reaches is mounted, its Badge disabled (hollow). |
+| `data-change-list` | A `list` Card whose parts sit flush: its head, padded 12px by 14px, then the rows; the last reaches the card's foot. The head is the title (`--font-body-strong`, `ink-soft`) and Marks' `Meta` at the right, on a line of its own where both don't fit. |
+| `data-change-items` | An ordered list with no markers: each row's Badge numbers it. A hairline above each row. |
+| `data-change` | Each row, a button in 12px corners, padded 12px by 14px: its number (Marks' `ChangeKey`, a Badge) in a column of its own, 8px before the rest. Pointed, the `hover` wash 2px inside the row, the card's ground ringing it; its focus ring 2px inside. Off when nothing it reaches is mounted: its words at 45%, its Badge disabled (hollow), not dimmed again. |
 | `data-change-what`, `data-change-where` | What it changes in 12px mono, breaking anywhere; what it reaches under it, 12px muted. |
 
 A row is the button itself, so its hover and focus reach the card's edges. Row draws a line, not a control, so it isn't one here.
