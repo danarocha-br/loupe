@@ -22,6 +22,7 @@ import { type CopyDetails, CopyFailed, copyForm, copyProposal, formDetails, sugg
 import { COPY_WORDS } from "./panel-view/index.js";
 import { CopySplit, CopyToast, DetailsForm, NotCopied } from "@loupe/patterns";
 import { focusField, Popover, PopoverPanel, useAnnounce } from "@loupe/ui";
+import { DURATION } from "@loupe/ui/tokens";
 
 /** How long the button shows its tick and says Copied, and the toast stays. */
 const COPIED_MS = 2500;
@@ -149,10 +150,11 @@ export function useCopyFlow() {
 
 /**
  * The footer's part: the button and the details' popover. `nothingToCopy`, the
- * tooltip that says so while there is nothing to copy, else null; `frame`, the footer the
- * popover stands over.
+ * tooltip that says so while there is nothing to copy, else null; `over`, what the popover
+ * stands over: the footer, or its bar slot while an undo bar stands there. Read as the details
+ * open, and again whenever it changes while they stand.
  */
-export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; nothingToCopy: string | null; frame: RefObject<HTMLElement | null> }) {
+export function CopyFlow({ flow, nothingToCopy, over }: { flow: CopyFlowState; nothingToCopy: string | null; over: RefObject<HTMLElement | null> }) {
   const { details, toggleDetails, closeDetails, failure, copied, busy, split, chevron, main, titleField, detailsReturn, run } = flow;
   // The warning stands while the refusal does, whichever half it came from.
   const state = failure !== null ? "failed" : copied !== null ? "copied" : "idle";
@@ -173,7 +175,7 @@ export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; 
       />
       {/* A press on the split is its own: the chevron toggles, the main half copies again. */}
       <Popover open={details} onOpenChange={(open) => !open && closeDetails()} inside={split}>
-        <PopoverPanel label={COPY_WORDS.details} anchor={frame} returnFocus={detailsReturn} initialFocus={titleField}>
+        <PopoverPanel label={COPY_WORDS.details} anchor={over} returnFocus={detailsReturn} initialFocus={titleField}>
           <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
         </PopoverPanel>
       </Popover>
@@ -183,12 +185,33 @@ export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; 
 
 /**
  * The footer's bar slot's part: the toast, for 4 seconds after a copy lands, while neither a
- * refusal nor the details stand. The announcer has said the copy already.
+ * refusal nor the details stand. The announcer has said the copy already. As it goes it is kept
+ * while it fades, `leaving`, then taken out: at once under reduced motion, and when another
+ * copy's toast replaces it.
  */
 export function CopyLanded({ flow }: { flow: CopyFlowState }) {
   const toast = copyLanded(flow);
-  return toast && <CopyToast title={toast.title} words={COPY_WORDS} />;
+  const [last, setLast] = useState(toast);
+  // The toast still drawn as it fades, once the view has taken it away.
+  const [leaving, setLeaving] = useState<Landed | null>(null);
+  if (toast !== last) {
+    setLast(toast);
+    setLeaving(toast === null && last !== null && moves() ? last : null);
+  }
+  useEffect(() => {
+    if (leaving === null) return;
+    const timer = setTimeout(() => setLeaving(null), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const shown = toast ?? leaving;
+  return shown && <CopyToast title={shown.title} leaving={toast === null} words={COPY_WORDS} />;
 }
+
+/** Whether the page plays the toast's exit: not under reduced motion, nor where nothing plays (a test's DOM). */
+const moves = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** As long as a leaving toast fades (copy-flow.css), and a frame more. */
+const LEAVE_MS = DURATION.close + 80;
 
 /** The copy the toast shows, while it shows one. */
 export const copyLanded = ({ toast, failure, details }: CopyFlowState): Landed | null => (failure === null && !details ? toast : null);

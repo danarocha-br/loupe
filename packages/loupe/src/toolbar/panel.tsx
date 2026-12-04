@@ -656,8 +656,12 @@ function Footer({
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
   // or to the view's heading when ↺ stays hidden.
   const focusResetAll = useRef(false);
-  // Copy Proposal's details stand over the whole footer.
+  // Copy Proposal's details stand over the whole footer, or over its bar slot while an undo bar
+  // stands there, so they never cover it. The popover reads which again whenever it changes,
+  // should the bar go while the details stand.
   const frame = useRef<HTMLElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
+  const detailsOver = offer !== null ? slot : frame;
   useEffect(() => {
     const button = resetAllButton.current;
     if (!focusResetAll.current || offer !== null) return;
@@ -670,6 +674,7 @@ function Footer({
   return (
     <PanelFooter
       ref={frame}
+      slotRef={slot}
       footer={footer}
       words={FOOTER_WORDS}
       undo={offer?.text ?? null}
@@ -697,7 +702,7 @@ function Footer({
         takeUndo();
       }}
       onTheme={onTheme}
-      copy={<CopyFlow flow={copy} nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} frame={frame} />}
+      copy={<CopyFlow flow={copy} nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} over={detailsOver} />}
     />
   );
 }

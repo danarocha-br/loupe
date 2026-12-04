@@ -143,8 +143,12 @@ export function DetailsForm({ title, designer, missing, busy, words, titleRef, o
         onSubmit();
       }}
     >
-      <Field ref={titleRef} label={words.title} name="title" required error={missing ? words.titleMissing : undefined} value={title} onValueChange={onTitle} />
-      <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
+      <div data-copy-part="">
+        <Field ref={titleRef} label={words.title} name="title" required error={missing ? words.titleMissing : undefined} value={title} onValueChange={onTitle} />
+      </div>
+      <div data-copy-part="">
+        <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
+      </div>
       <Button type="submit" look="primary" data-copy-submit="" aria-disabled={busy || undefined}>
         <CopyIcon size={16} />
         {words.copyWith}
@@ -179,10 +183,10 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
   const hasText = text !== "";
   // Said by the announcer as the refusal lands (the view's); here it is for the eye.
   return (
-    <Card ref={ref} data-not-copied="">
+    <Card ref={ref} look="divided" data-not-copied="">
       <div data-not-copied-head="">
         <span data-not-copied-badge="" aria-hidden="true">
-          <WarningIcon size={14} />
+          <WarningIcon size={18} />
         </span>
         <div data-not-copied-why="">
           <h3 ref={headingRef} tabIndex={-1}>
@@ -205,7 +209,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
         </Button>
         {hasText && (
           <Button
-            size="lg"
+            look="primary"
             onClick={() => {
               field.current?.focus();
               field.current?.select();
@@ -214,10 +218,11 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
             {words.selectAll}
           </Button>
         )}
+        {/* Last in the Tab order; drawn at the card's top right (copy-flow.css). */}
+        <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.closeCard} title={words.closeCard} onClick={onClose}>
+          <CloseIcon size={14} />
+        </Button>
       </div>
-      <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.closeCard} title={words.closeCard} onClick={onClose}>
-        <CloseIcon size={14} />
-      </Button>
     </Card>
   );
 }
@@ -225,17 +230,22 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
 export type CopyToastProps = {
   /** The title the copy went under. */
   title: string;
+  /** Its time is up, or the details or a refusal took its place: it fades where it stood, out of reach. */
+  leaving?: boolean;
   words: CopyWords;
 };
 
 /**
  * Once a copy lands, on Bar in the footer's bar slot: the `ok` badge, what went, and what to do
- * with it. For the eye: hidden from a screen reader, as the announcer says it.
+ * with it. For the eye: hidden from a screen reader, as the announcer says it. `leaving`, it
+ * fades out where it stood, inert, for as long as the view keeps it.
  */
-export function CopyToast({ title, words }: CopyToastProps) {
+export function CopyToast({ title, leaving = false, words }: CopyToastProps) {
   return (
     <Bar
       data-copy-toast=""
+      data-leaving={leaving ? "" : undefined}
+      inert={leaving || undefined}
       aria-hidden
       lead={<BarOk />}
       title={

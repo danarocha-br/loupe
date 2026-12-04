@@ -12,7 +12,7 @@
 // its bar slot's room eases open and shut as bars come and go, an undo bar fading out as it
 // leaves. Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
-import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
 import { Bar, Button, CheckIcon, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
 import { DURATION } from "@loupe/ui/tokens";
@@ -26,7 +26,7 @@ const ROOM_MS = DURATION.open + 80;
 const LEAVE_MS = DURATION.close + 80;
 
 const heightOf = (element: HTMLElement) => element.getBoundingClientRect().height;
-/** A leaving undo bar taken out of the slot once it has faded, and nothing else changed. */
+/** A leaving bar (an undo bar, or the view's toast) taken out of the slot once it has faded, and nothing else changed. */
 const leavingBarGone = (record: MutationRecord) =>
   record.type === "childList" &&
   record.addedNodes.length === 0 &&
@@ -101,6 +101,8 @@ export type PanelFooterProps = {
   theme: "light" | "dark";
   /** The footer card: Copy Proposal's popovers stand over it. */
   ref?: Ref<HTMLElement>;
+  /** The bar slot over the card: Copy Proposal's details stand over it while an undo bar stands there. */
+  slotRef?: Ref<HTMLDivElement>;
   resetAllRef?: Ref<HTMLButtonElement>;
   undoRef?: Ref<HTMLButtonElement>;
   /** Where focus goes as the confirm closes; back to ↺ while it holds nothing. */
@@ -122,6 +124,7 @@ export function PanelFooter({
   toast,
   theme,
   ref,
+  slotRef,
   resetAllRef,
   undoRef,
   confirmReturnFocus,
@@ -150,6 +153,7 @@ export function PanelFooter({
   const offer = undo ?? leavingOffer;
   const leaving = undo === null;
   const slot = useRef<HTMLDivElement>(null);
+  useImperativeHandle(slotRef, () => slot.current as HTMLDivElement, []);
   useSlotRoom(slot);
   useEffect(() => {
     const bar = leavingOffer === null ? null : slot.current?.querySelector<HTMLElement>("[data-footer-undo][data-leaving]");

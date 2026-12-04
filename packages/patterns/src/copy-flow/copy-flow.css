@@ -9,99 +9,184 @@
  * a Bar (ui/bar/) with `[data-toast-title]` in its title. The copy button's state
  * (`[data-state]`) changes its glyph alone, which the markup draws. The details' popover is
  * Popover's (ui/popover/), the card Card's (ui/card/), the tag Tag's (ui/tag/), the fields
- * Field's (ui/field/). Values from the tokens. In the stylesheet's `patterns` layer.
+ * Field's (ui/field/), each in a `[data-copy-part]`. Values from the tokens. In the stylesheet's `patterns` layer.
  */
 
-/* The split: a 40px ink pill, its main half copying, a rule, then the chevron in a wash. */
+/*
+ * The copy button, one drawing that eases between round and split: a 36px ink pill (`height-lg`,
+ * `full`) in three lanes, the main half, a rule and the chevron. Split, the main half is its glyph
+ * and its words in Body Strong, 12px in and 10px before the rule, the glyph 6px from them; the
+ * rule is 1px, 18 high; the chevron a 28px round `tool` (`height-md`) 4px (`xs`) from the pill's
+ * end, concentric with it, in a wash. Its words and the chevron's lane run on 0 wide when it is
+ * round (below), so its width eases between the two as its lanes do: over `land`'s 220ms as it
+ * opens, over the drawer's 300ms as it closes, and the count's lane moves with it. Clipped, not
+ * hidden: the chevron stays in the Tab order at rest, and `overflow: clip` is no scroll box, so
+ * focus moving into it never scrolls the pill. Under reduced motion it snaps.
+ */
 [data-copy-split] {
-  position: relative; flex: none; min-width: 0; display: flex; align-items: center; overflow: hidden;
-  border-radius: var(--radius-pill); background: var(--primary); color: var(--on-primary);
+  --copy-glyph: calc(var(--loupe-px) * 16);
+  position: relative; flex: none; min-width: 0; display: grid; align-items: center;
+  grid-template-columns: auto 1px calc(var(--height-md) + var(--space-xs));
+  height: var(--height-lg); overflow: clip;
+  border-radius: var(--radius-full); background: var(--primary); color: var(--on-primary);
+  transition: grid-template-columns var(--duration-close) var(--ease-land);
 }
-[data-copy-split] button { height: 40px; color: inherit; }
 [data-copy-split] [data-copy] {
-  width: auto; min-width: 0; gap: var(--space-md); padding: 0 var(--space-xl);
-  border-radius: 0; background: none; filter: none; font: var(--font-body-strong);
+  display: grid; grid-template-columns: var(--copy-glyph) 1fr; column-gap: var(--space-sm); justify-content: start;
+  width: auto; min-width: 0; height: var(--height-lg); padding: 0 var(--space-lg) 0 var(--space-xl);
+  border-radius: var(--radius-full); background: none; color: inherit; filter: none; font: var(--font-body-strong);
+  transition:
+    background-color var(--duration-hover) var(--ease-out), grid-template-columns var(--duration-close) var(--ease-land),
+    column-gap var(--duration-close) var(--ease-land), padding var(--duration-close) var(--ease-land);
 }
-[data-copy-rule] { flex: none; width: 1px; height: 20px; background: var(--on-primary-rule); }
-[data-copy-split] [data-copy-details] { flex: none; display: grid; place-items: center; width: 41px; background: var(--on-primary-wash); }
+/*
+ * Hidden while its lane is shut, so the round button's tree is its name alone: visibility steps,
+ * so the words show from the moment the lane opens and until it has shut.
+ */
+[data-copy-words] { min-width: 0; overflow: clip; transition: visibility var(--duration-close) var(--ease-land); }
+[data-copy-rule] { width: 1px; height: calc(var(--loupe-px) * 18); background: var(--on-primary-rule); }
+[data-copy-split] [data-copy-details] {
+  display: grid; place-items: center; width: var(--height-md); height: var(--height-md);
+  border-radius: var(--radius-full); background: var(--on-primary-wash); color: inherit;
+}
 @media (hover: hover) {
   [data-copy-split]:not([data-off]) [data-copy]:hover { background: var(--on-primary-wash); }
   [data-copy-split]:not([data-off]) [data-copy-details]:hover { background: var(--on-primary-rule); }
 }
 
 /*
- * At rest, with no focus within it, nothing of it open and, where a pointer can hover, none
- * over it: its main half is the round 36px ink Button (its primary `lg` round icon-only look),
- * its glyph alone. Its words go, and the rule and the chevron fold away from the eye, the
- * chevron still in the Tab order, so Tab from the main half, or Shift+Tab into the chevron,
- * opens the split. A tap leaves no hover behind: where nothing hovers, only focus and `open`
- * open it. The two blocks below are one drawing, `:hover` aside: change them together.
+ * At rest, with no focus within it, nothing of it open and, where a pointer can hover, none over
+ * it: the round 36px ink button, its glyph alone at its centre. The words' lane and the gap
+ * before it run to 0, the rule's and the chevron's lanes to 0, clipped by the pill. A tap leaves
+ * no hover behind: where nothing hovers, only focus and `open` open it. The two blocks below are
+ * one drawing, `:hover` aside: change them together.
  */
 @media (hover: hover) {
-  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy] {
-    width: revert-layer; min-width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
-    border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) {
+    grid-template-columns: auto 0px 0px;
+    transition-duration: var(--duration-open); transition-timing-function: var(--ease-drawer);
   }
-  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy-words] { display: none; }
-  [data-copy-split]:not(:hover, :focus-within, [data-open]) :is([data-copy-rule], [data-copy-details]) {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy] {
+    grid-template-columns: var(--copy-glyph) 0fr; column-gap: 0;
+    padding: 0 calc((var(--height-lg) - var(--copy-glyph)) / 2);
+    transition-duration: var(--duration-hover), var(--duration-open), var(--duration-open), var(--duration-open);
+    transition-timing-function: var(--ease-out), var(--ease-drawer), var(--ease-drawer), var(--ease-drawer);
+  }
+  [data-copy-split]:not(:hover, :focus-within, [data-open]) [data-copy-words] {
+    visibility: hidden; transition-duration: var(--duration-open); transition-timing-function: var(--ease-drawer);
   }
 }
 @media not (hover: hover) {
+  [data-copy-split]:not(:focus-within, [data-open]) {
+    grid-template-columns: auto 0px 0px;
+    transition-duration: var(--duration-open); transition-timing-function: var(--ease-drawer);
+  }
   [data-copy-split]:not(:focus-within, [data-open]) [data-copy] {
-    width: revert-layer; min-width: revert-layer; height: revert-layer; gap: revert-layer; padding: revert-layer;
-    border-radius: revert-layer; background: revert-layer; filter: revert-layer; font: revert-layer;
+    grid-template-columns: var(--copy-glyph) 0fr; column-gap: 0;
+    padding: 0 calc((var(--height-lg) - var(--copy-glyph)) / 2);
+    transition-duration: var(--duration-hover), var(--duration-open), var(--duration-open), var(--duration-open);
+    transition-timing-function: var(--ease-out), var(--ease-drawer), var(--ease-drawer), var(--ease-drawer);
   }
-  [data-copy-split]:not(:focus-within, [data-open]) [data-copy-words] { display: none; }
-  [data-copy-split]:not(:focus-within, [data-open]) :is([data-copy-rule], [data-copy-details]) {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+  [data-copy-split]:not(:focus-within, [data-open]) [data-copy-words] {
+    visibility: hidden; transition-duration: var(--duration-open); transition-timing-function: var(--ease-drawer);
   }
+}
+/*
+ * Compact: where the footer's row is too narrow for the count's first line and the split side by
+ * side (a 320px window at a 20px default text size), the split keeps its glyph, its rule and its
+ * chevron, and lets its words go, so it stays on the row. Its name is the same. 16.5em of the
+ * row's own text size: 264px at 16px, where "2 changes ·" and the split with "Copy" just fit,
+ * and 330px at 20px.
+ */
+@container footer-row (width < 16.5em) {
+  [data-copy-split] [data-copy] {
+    grid-template-columns: var(--copy-glyph) 0fr; column-gap: 0;
+    padding: 0 calc((var(--height-lg) - var(--copy-glyph)) / 2);
+  }
+  [data-copy-split] [data-copy-words] { visibility: hidden; }
+}
+/* Under reduced motion it snaps: only the hover's wash fades, the first of the main half's transitions. */
+@media (prefers-reduced-motion: reduce) {
+  [data-copy-split], [data-copy-words] { transition-property: none; }
+  [data-copy-split] [data-copy] { transition-property: background-color; }
 }
 
 /* Off, the button fades as one: its halves keep their own opacity. */
 [data-copy-split][data-off] { opacity: 0.45; }
 [data-copy-split][data-off] button { opacity: 1; cursor: default; }
-[data-copy-split] button:focus-visible { outline-offset: -3px; border-radius: var(--radius-pill); }
+/* Each half's ring inside its own edge, which the pill would clip: the chevron's round it, 1px out, in its 4px. */
+[data-copy-split] [data-copy]:focus-visible { outline-offset: -3px; }
+[data-copy-split] [data-copy-details]:focus-visible { outline-offset: 1px; }
 /*
  * Forced colours: the button keeps one edge in the system's button colour, round or split, and its main half none of
- * its own. An outline inside its edge, so the edge adds nothing to its size: 36px round, 40px split.
+ * its own. An outline inside its edge, so the edge adds nothing to its size: 36px, round or split.
  */
 @media (forced-colors: active) {
   [data-copy-split] { outline: 1px solid ButtonText; outline-offset: -1px; }
   [data-copy-split] [data-copy] { border: 0; }
 }
 
-/* The details: a title, a designer and the copy, 12px apart, the copy as wide as the fields. */
-[data-copy-form] { display: flex; flex-direction: column; gap: var(--space-xl); }
-[data-copy-submit] { width: 100%; }
+/*
+ * The details, Paper's: the form fills the popover to its edges (the slot it fills, so it takes
+ * the popover's padding), in parts on hairlines, as the refused card's are: the title and the
+ * designer (`data-copy-part`), each 14px in, then the copy across, 12px from the popover's edges,
+ * so its corners are concentric with the popover's (22 less 12 is its 10).
+ */
+[data-popover]:has(> [data-copy-form]) { padding: 0; }
+[data-copy-form] { display: flex; flex-direction: column; }
+[data-copy-part] { padding: var(--space-2xl); }
+[data-copy-part] + [data-copy-part] { border-block: 1px solid var(--rule); }
+[data-copy-submit] { margin: var(--space-xl); }
 
 /*
- * A refused copy: a card at the top of the middle, its × (a 28px tool) at its top right, its
- * head clear of it. A badge in the error's colours level with its heading, why and the "Not
- * copied" tag under it; then "Copy it by hand" over the Proposal's text, and Try again with
- * Select all at 112px beside it.
+ * A refused copy, Paper's: a card in parts on hairlines (Card's `divided`), its × (a 28px tool,
+ * last in the actions so last in the Tab order) at the card's top right, level with the heading's
+ * line, as far from the card's end as from its top.
+ * - Its head on the error's wash, 14px in and clear of the ×: the warning, 18px in `error`, 10px
+ *   from the words; the heading in Title, `ink`, the "Not copied" tag at the end of its line (it
+ *   comes after why in the document, and wraps under the heading where the line runs out); why
+ *   under them in Small, `muted`.
+ * - "Copy it by hand", in Title, `ink`, over the Proposal's text, 8px apart, both in the head's
+ *   words' lane: 14px, the 18px warning and 10px in.
+ * - Try again and Select all, side by side and as wide, 8px apart, 10px from the card's edges;
+ *   Try again across alone.
  */
-[data-not-copied] { position: relative; }
-[data-not-copied-head] { display: flex; gap: var(--space-lg); padding-right: var(--height-md); }
-[data-not-copied-badge] {
-  flex: none; display: grid; place-items: center; width: 24px; height: 24px;
-  border-radius: var(--radius-pill); background: var(--error-wash); color: var(--error);
+[data-not-copied] { --not-copied-close: calc(var(--space-2xl) + var(--loupe-px) * 9 - var(--height-md) / 2); position: relative; }
+[data-not-copied-head] {
+  display: flex; align-items: flex-start; gap: var(--space-lg);
+  padding: var(--space-2xl); padding-inline-end: calc(var(--not-copied-close) + var(--height-md) + var(--space-xs));
+  background: var(--error-wash);
 }
-[data-not-copied-why] { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
-/* Body at 600. It takes focus as the card comes, ringed as the list's heading is when the keyboard brought it. */
-[data-not-copied-why] h3 { padding-top: 1px; font: var(--font-body); font-weight: 600; color: var(--ink); }
-[data-not-copied-why] p { font: var(--font-small); color: var(--muted); }
-[data-not-copied-tag] { margin-top: var(--space-2xs); }
-[data-not-copied-text] { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-md); }
-[data-not-copied-text] h4 { font: var(--font-small); font-weight: 500; color: var(--muted); }
-[data-not-copied-close] { position: absolute; top: var(--space-md); right: var(--space-md); }
-/* Try again across, Select all at 112px beside it once there is text to select. */
-[data-copy-actions] { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: var(--space-md); margin-top: var(--space-md); }
+[data-not-copied-badge] {
+  flex: none; display: grid; place-items: center;
+  width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--error);
+}
+[data-not-copied-why] { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+/* It takes focus as the card comes, ringed as the list's heading is when the keyboard brought it. */
+[data-not-copied-why] h3 { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--font-title); color: var(--ink); }
+[data-not-copied-why] p { order: 1; flex: 1 1 100%; font: var(--font-small); color: var(--muted); }
+[data-not-copied-text] {
+  display: flex; flex-direction: column; gap: var(--space-md);
+  padding: var(--space-2xl); padding-inline-start: calc(var(--space-2xl) + var(--loupe-px) * 18 + var(--space-lg));
+}
+[data-not-copied-text] h4 { margin: 0; font: var(--font-title); color: var(--ink); }
+[data-not-copied] [data-not-copied-close] { position: absolute; top: var(--not-copied-close); inset-inline-end: var(--not-copied-close); }
+[data-copy-actions] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); padding: var(--space-lg); }
 [data-copy-actions][data-alone] { grid-template-columns: minmax(0, 1fr); }
 
-/* The toast is Bar's (ui/bar/), in the footer's bar slot: it rises into place. */
+/*
+ * The toast is Bar's (ui/bar/), in the footer's bar slot: it rises into place. Leaving
+ * (`data-leaving`, inert), it is out of the slot's flow where it stood, at the room's top, so the
+ * room closes on it at once; it sinks 8px and fades over the drawer's closing time, as a leaving
+ * undo bar does, under an undo bar that stays. Under reduced motion it comes and goes at once.
+ */
 [data-copy-toast] { animation: loupe-toast-in var(--duration-toast) var(--ease-out); }
 @keyframes loupe-toast-in { from { opacity: 0; transform: translateY(4px); } }
+[data-copy-toast][data-leaving] {
+  position: absolute; inset-inline: 0; top: 0; animation: none;
+  opacity: 0; translate: 0 var(--space-md);
+  transition: opacity var(--duration-close) var(--ease-land), translate var(--duration-close) var(--ease-land);
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-copy-toast] { animation: none; }

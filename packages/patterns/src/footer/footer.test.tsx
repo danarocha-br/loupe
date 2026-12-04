@@ -264,7 +264,7 @@ describe("PanelFooter's CSS", () => {
   it("keeps a toast at the room's top while an undo bar leaves from under it, standing over that bar", () => {
     const rules = styleRules(CSS);
     const declares = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares ?? {};
-    expect(declares("[data-footer-slot]:has(> [data-leaving])")["justify-content"]).toBe("flex-start");
+    expect(declares("[data-footer-slot]:has(> [data-footer-undo][data-leaving])")["justify-content"]).toBe("flex-start");
     expect(declares("[data-footer-slot] > :not([data-leaving])")).toMatchObject({ position: "relative", "z-index": "1" });
     // Within the slot alone: never over the card, which sticks over it while Reset all asks.
     expect(declares("[data-footer-slot]").isolation).toBe("isolate");
