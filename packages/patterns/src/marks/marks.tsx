@@ -86,7 +86,7 @@ export function TagChip({ tag }: { tag: TagText }) {
 /** A held record's values, a line each, in small mono: what it would set, beside what the app last showed. */
 export function HeldValues({ values }: { values: readonly string[] }) {
   return (
-    <ul data-held-values="" data-testid="held-values">
+    <ul role="list" data-held-values="" data-testid="held-values">
       {values.map((value, index) => (
         <li key={index}>{value}</li>
       ))}

@@ -21,7 +21,7 @@ export function AppearsOnInteraction({ components, words }: AppearsOnInteraction
         <h2>{words.interaction.title}</h2>
         <Meta>{words.interaction.meta}</Meta>
       </CardHead>
-      <ul data-interaction-list="" aria-label={words.interaction.title}>
+      <ul role="list" data-interaction-list="" aria-label={words.interaction.title}>
         {components.map((component) => (
           <Row key={component} as="li" look="item" glyph={<Swatch look="dashed" data-interaction-swatch="" />}>
             {component}

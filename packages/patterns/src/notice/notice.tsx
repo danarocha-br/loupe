@@ -34,7 +34,7 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
       </CardHead>
       <p data-notice-body="">{notice.body}</p>
       {notice.rows.length > 0 && (
-        <ul data-notice-rows="">
+        <ul role="list" data-notice-rows="">
           {notice.rows.map((row) => (
             <Row as="li" look="ruled" key={row.key}>
               <RowLine>

@@ -54,7 +54,7 @@ function mark(item: ResetItem): ReactNode {
 /** What it drops, a row each. */
 function Items({ items }: { items: readonly ResetItem[] }) {
   return (
-    <ul data-reset-items="">
+    <ul role="list" data-reset-items="">
       {items.map((item, at) => (
         <li key={at} data-reset-item={item.kind}>
           {/* The spaces keep a screen reader's words apart; a flex row draws none. */}
