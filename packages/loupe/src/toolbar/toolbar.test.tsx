@@ -1253,7 +1253,8 @@ describe("the Text row (PER-137)", () => {
 });
 
 describe("held for review", () => {
-  it("Discard clears a record held for review", async () => {
+  /** An Override on the dialog's confirm Button, then held: its call site's code changed. Returns the card. */
+  async function holdConfirm(): Promise<HTMLElement> {
     await mount();
     act(() => pageButton("Abrir").click());
     await settle();
@@ -1267,7 +1268,46 @@ describe("held for review", () => {
     await mount(() => {}, { confirmTotal: 4 });
     act(() => pageButton("Abrir").click());
     await settle();
-    const review = screen().getByRole("heading", { level: 2, name: "Held for review" }).closest("[data-card]") as HTMLElement;
+    return reviewCard();
+  }
+  const reviewCard = () => screen().getByRole("heading", { level: 2, name: "Held for review" }).closest("[data-card]") as HTMLElement;
+  const kept = () => loupe.records().map(({ target, values, suspended }) => ({ target, values, suspended: suspended !== null }));
+
+  it("Keep applies a record held for changed code again, and offers to put it back in review", async () => {
+    const review = await holdConfirm();
+    const held = loupe.records();
+    expect(loupe.props(CONFIRM).sources.variant).toBe("app");
+    // Named by the record it keeps in full, its call site's path included, after the word it shows.
+    const keep = within(review).getByRole("button", { name: `Keep ${CONFIRM}` });
+    expect(keep.textContent).toBe("Keep");
+    act(() => keep.focus());
+    await clickInPanel(keep);
+    expect(kept()).toEqual(held.map(({ target, values }) => ({ target, values, suspended: false })));
+    expect(loupe.props(CONFIRM).sources.variant).toBe("instance");
+    // The card went with its record: the keyboard is on the view's heading, and the offer is
+    // what is said, not the count it moved.
+    expect(screen().queryByRole("heading", { level: 2, name: "Held for review" })).toBeNull();
+    expect(shadow().activeElement).toBe(viewHeading());
+    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Kept 1 held OverrideUndo");
+    expect(await saidTimes("Kept 1 held Override"), JSON.stringify(heard)).toBe(1);
+
+    // Undo puts it back in review, applying to nothing.
+    await clickInPanel(panelButton("Undo"));
+    expect(kept()).toEqual(held.map(({ target, values }) => ({ target, values, suspended: true })));
+    expect(loupe.props(CONFIRM).sources.variant).toBe("app");
+    expect(within(reviewCard()).getByRole("button", { name: `Keep ${CONFIRM}` })).toBeTruthy();
+  });
+
+  it("offers no Keep once Overrides are off, since nothing can be written", async () => {
+    await holdConfirm();
+    act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
+    await settle();
+    expect(within(reviewCard()).queryByRole("button", { name: `Keep ${CONFIRM}` })).toBeNull();
+    expect(within(reviewCard()).getByRole("button", { name: `Discard ${CONFIRM}` })).toBeTruthy();
+  });
+
+  it("Discard clears a record held for review", async () => {
+    const review = await holdConfirm();
     expect(review.textContent).toContain("Code changed here");
     // Above the start's tiles and the list's heading: one Shift+Tab up from where focus lands.
     expect(review.compareDocumentPosition(startTile("Select one")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

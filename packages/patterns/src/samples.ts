@@ -103,7 +103,7 @@ export const WORDS: {
     start: { tools: "Start selecting" },
     tools: TOOLS,
     onPage: { title: "On this page · most used first", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
-    held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
+    held: { title: "Held for review", keep: "Keep", keepName: (label) => `Keep ${label}`, discard: "Discard", discardName: (label) => `Discard ${label}` },
     interaction: {
       title: "Appears on interaction",
       meta: "Not on screen yet",
@@ -156,6 +156,7 @@ export const WORDS: {
     offer: {
       reset: (count) => `Reset ${count} ${count === 1 ? "Override" : "Overrides"}`,
       discard: (count) => `Discarded ${count} ${count === 1 ? "held Override" : "held Overrides"}`,
+      keep: (count) => `Kept ${count} ${count === 1 ? "held Override" : "held Overrides"}`,
     },
     theme: { label: "Dark theme", toLight: "Switch to light", toDark: "Switch to dark" },
   },
@@ -661,6 +662,7 @@ export const HELD: HeldItem[] = [
     full: "All from app/billing/invite-form.tsx › InviteForm › Button[1]",
     why: "Code changed here: this call site had 2 uses, now 3.",
     values: ['variant "outline"'],
+    keepable: true,
   },
   {
     target: { scope: "instance", id: "app/billing/members.tsx › Members › Badge[1]#ana" },
@@ -668,6 +670,7 @@ export const HELD: HeldItem[] = [
     full: "app/billing/members.tsx › Members › Badge[1]#ana",
     why: "Matches more than one Instance (ana): discard it and set it again on the one you mean.",
     values: ['tone "danger" · Current "neutral" (last seen)', 'children "Owner" · Current "Admin" (last seen)'],
+    keepable: false,
   },
 ];
 

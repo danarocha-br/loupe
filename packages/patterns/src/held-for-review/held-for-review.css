@@ -1,7 +1,7 @@
 /*
  * HeldForReview (ADR 0003): the held records' card, written against `[data-held-for-review]`
- * and its parts (`[data-held-list]`, `[data-held-item]`,
- * `[data-held-target]`, `[data-held-why]`). A `list` Card whose parts sit flush: its head,
+ * and its parts (`[data-held-list]`, `[data-held-item]`, `[data-held-target]`,
+ * `[data-held-why]`, `[data-held-actions]`). A `list` Card whose parts sit flush: its head,
  * then each record on the changed wash, a Row `item` (ui/row/) whose hairline parts it from
  * what is above; the last reaches the card's foot. Forced colours drop the wash and keep the
  * hairlines. Values from the tokens. In the stylesheet's `patterns` layer.
@@ -18,9 +18,10 @@
 /* A held record: padded 14px, its parts 8px apart. */
 [data-held-item] { --row-gap: var(--space-md); padding: var(--space-2xl); background: var(--changed-wash); }
 
-/* What it names, in Code Name, breaking anywhere, and Discard at the right. */
-[data-held-target] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); }
-[data-held-target] > span { min-width: 0; font: var(--font-code-name); overflow-wrap: anywhere; }
+/* What it names, in Code Name, breaking anywhere. */
+[data-held-target] { font: var(--font-code-name); overflow-wrap: anywhere; }
 [data-held-why] { font: var(--font-small); color: var(--muted); overflow-wrap: break-word; }
-/* What it would set: 12px mono in ink, a line each, closing the record. */
+/* What it would set: 12px mono in ink, a line each. */
 [data-held-item] [data-held-values] { padding: 0; font: var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+/* Its answers close the record, Keep before Discard, wrapping where both don't fit. */
+[data-held-actions] { display: flex; flex-wrap: wrap; gap: var(--space-md); }

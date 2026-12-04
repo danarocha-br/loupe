@@ -28,6 +28,7 @@ const PROBES: Record<string, unknown[][]> = {
   "inspector.hold": [["open"]],
   "footer.offer.reset": [[1], [2]],
   "footer.offer.discard": [[1], [3]],
+  "footer.offer.keep": [[1], [3]],
   "footer.confirm.heading": [["/billing"], [null]],
   "footer.confirm.elsewhere": [["/settings"]],
   "footer.confirm.sentence": [
@@ -40,6 +41,7 @@ const PROBES: Record<string, unknown[][]> = {
   ],
   "copy.copiedText": [["Quieter menus"]],
   "command.copiedText": [["pnpm exec loupe generate"]],
+  "list.held.keepName": [["All from app/billing/invite-form.tsx › InviteForm › Button[1]"]],
   "list.held.discardName": [["All from app/billing/invite-form.tsx › InviteForm › Button[1]"]],
   "copy.notCopiedText": [
     ["The page isn’t focused.", true],

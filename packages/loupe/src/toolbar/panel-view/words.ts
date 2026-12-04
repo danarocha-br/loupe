@@ -165,7 +165,7 @@ export const LIST_WORDS: ListWords = {
     },
   },
   onPage: { title: "On this page · most used first", rows: "Components on this page", map: "Page map", inspectOnly: "inspect only" },
-  held: { title: "Held for review", discard: "Discard", discardName: (label) => `Discard ${label}` },
+  held: { title: "Held for review", keep: "Keep", keepName: (label) => `Keep ${label}`, discard: "Discard", discardName: (label) => `Discard ${label}` },
   interaction: { title: "Appears on interaction", meta: "Not on screen yet", seen: TEXT.seenNotMounted },
   changes: { title: "Changes", meta: "numbered as in the Proposal" },
   change: INSPECTOR_WORDS.change,
@@ -249,7 +249,11 @@ export const FOOTER_WORDS: FooterWords = {
   countSeparator: "·",
   nothingToCopy: "Nothing to copy yet",
   undo: "Undo",
-  offer: { reset: (count) => `Reset ${plural(count, "Override")}`, discard: (count) => `Discarded ${plural(count, "held Override")}` },
+  offer: {
+    reset: (count) => `Reset ${plural(count, "Override")}`,
+    discard: (count) => `Discarded ${plural(count, "held Override")}`,
+    keep: (count) => `Kept ${plural(count, "held Override")}`,
+  },
   theme: { label: "Dark theme", toLight: "Switch to light", toDark: "Switch to dark" },
 };
 

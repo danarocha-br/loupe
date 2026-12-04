@@ -253,6 +253,7 @@ describe("the list", () => {
         full: CONFIRM,
         why: "Code changed here: this call site had 3 uses, now 4.",
         values: ['variant "default"'],
+        keepable: true,
       },
     ]);
     expect(group(open, "Button")?.instances.find((item) => item.id === CONFIRM)?.tags).toEqual([{ kind: "suspended", text: "Held for review" }]);
@@ -280,6 +281,8 @@ describe("the list", () => {
     expect(held?.why).toBe(`Matches more than one Instance (${CONFIRM}): discard it and set it again on the one you mean.`);
     // Its id is mounted, on two elements: there is no last-seen Current value to show.
     expect(held?.values).toEqual(['variant "default"']);
+    // Keeping it would put it back on a guess: Discard is its only answer.
+    expect(held?.keepable).toBe(false);
   });
 
   it("counts the page's changes, and names every record Reset all discards", () => {

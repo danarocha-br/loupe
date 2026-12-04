@@ -345,6 +345,11 @@ function ComponentList({
         items={body.suspended}
         meta={body.suspendedMeta}
         words={LIST_WORDS}
+        onKeep={(target) => {
+          keepUndoably(debug, target, FOOTER_WORDS.offer.keep);
+          // As Discard: the record leaves the card, which may go with it.
+          heading.current?.focus();
+        }}
         onDiscard={(target) => {
           dropUndoably(debug, target, FOOTER_WORDS.offer.discard);
           // The card may go with its last record: the keyboard stays in the panel, on the view's heading.
@@ -426,20 +431,31 @@ function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, offer: Und
 }
 
 /**
- * Drops one record and offers to put it back. Nothing in the panel asks before it
- * drops a designer's work, so every reset and Discard is undoable, as Reset all is.
+ * Makes one write to one record and offers to put the record back as it was. Nothing in the
+ * panel asks before it changes a designer's work, so every reset, Keep and Discard is
+ * undoable, as Reset all is.
  */
-function dropUndoably(debug: LoupeDebug, target: ScopeTarget, text: (count: number) => string) {
+function writeUndoably(debug: LoupeDebug, target: ScopeTarget, write: () => void, text: (count: number) => string) {
   const key = JSON.stringify(target);
   const saved = debug.records().filter((record) => JSON.stringify(record.target) === key);
   try {
-    debug.discard(target);
+    write();
   } catch {
-    // Nothing was dropped (Overrides went off), so there is nothing to offer back.
+    // Nothing was written (Overrides went off), so there is nothing to offer back.
     return;
   }
   const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
   offerUndo(text(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
+}
+
+/** Drops one record. */
+function dropUndoably(debug: LoupeDebug, target: ScopeTarget, text: (count: number) => string) {
+  writeUndoably(debug, target, () => debug.discard(target), text);
+}
+
+/** Applies a record held for changed code again. Undo puts it back in review. */
+function keepUndoably(debug: LoupeDebug, target: ScopeTarget, text: (count: number) => string) {
+  writeUndoably(debug, target, () => debug.reapply(target), text);
 }
 
 /** `discard` also drops the record of an Instance that isn't mounted, where `reset(id)` throws (PER-128). */

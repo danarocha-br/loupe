@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // HeldForReview, by role, inside a real shadow root (ADR 0003): a level-2 heading after its
-// pause glyph, its count, and a list item per held record with what it names, Discard, why
-// it is held and what it would set; Discard goes out through its callback.
+// pause glyph, its count, and a list item per held record with what it names, why it is held,
+// what it would set, Keep where it can be kept, and Discard; each goes out through its callback.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,9 +14,10 @@ import CSS from "./held-for-review.css?inline";
 afterEach(cleanup);
 
 function draw(items = HELD) {
+  const onKeep = vi.fn();
   const onDiscard = vi.fn();
-  const screen = renderInSurface(<HeldForReview items={items} meta={HELD_META} words={WORDS.list} onDiscard={onDiscard} />);
-  return { screen, onDiscard };
+  const screen = renderInSurface(<HeldForReview items={items} meta={HELD_META} words={WORDS.list} onKeep={onKeep} onDiscard={onDiscard} />);
+  return { screen, onKeep, onDiscard };
 }
 
 describe("HeldForReview", () => {
@@ -29,11 +30,11 @@ describe("HeldForReview", () => {
     expect(screen.getByText(HELD_META).getAttribute("data-meta")).toBe("mono");
   });
 
-  it("lists each record as a Row item: what it names, Discard, why it is held, and what it would set", () => {
+  it("lists each record as a Row item: what it names, why it is held, what it would set, and its answers", () => {
     const { screen } = draw();
     const rows = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-row"));
     expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["item", "item"]);
-    expect(rows[0]?.textContent).toBe(HELD[0]?.label + "Discard" + HELD[0]?.why + 'variant "outline"');
+    expect(rows[0]?.textContent).toBe(`${HELD[0]?.label}${HELD[0]?.why}variant "outline"KeepDiscard`);
     expect(screen.getAllByTestId("held-values").map((values) => values.children.length)).toEqual([1, 2]);
     expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list", "list", "list"]);
   });
@@ -43,6 +44,35 @@ describe("HeldForReview", () => {
     const { screen, onDiscard } = draw();
     await user.click(screen.getByRole("button", { name: `Discard ${HELD[1]?.full}` }));
     expect(onDiscard).toHaveBeenCalledWith(HELD[1]?.target);
+  });
+
+  it("offers Keep, the primary button before Discard, only on a record that can be kept", () => {
+    const { screen } = draw();
+    const rows = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-row"));
+    const buttons = rows.map((row) => [...row.querySelectorAll("button")].map((button) => [button.textContent, button.dataset.look, button.dataset.size]));
+    expect(HELD.map((item) => item.keepable)).toEqual([true, false]);
+    expect(buttons).toEqual([
+      [
+        ["Keep", "primary", "md"],
+        ["Discard", "soft", "md"],
+      ],
+      [["Discard", "soft", "md"]],
+    ]);
+  });
+
+  it("keeps a record through its callback, and nothing else", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onKeep, onDiscard } = draw();
+    await user.click(screen.getByRole("button", { name: `Keep ${HELD[0]?.full}` }));
+    expect(onKeep.mock.calls).toEqual([[HELD[0]?.target]]);
+    expect(onDiscard).not.toHaveBeenCalled();
+  });
+
+  it("names each Keep by the record it keeps in full, its file's path included, after the word it shows", () => {
+    const { screen } = draw(HELD.map((item) => ({ ...item, keepable: true })));
+    const keeps = screen.getAllByRole("button", { name: /^Keep / });
+    expect(keeps.map((button) => button.getAttribute("aria-label"))).toEqual(HELD.map((item) => `Keep ${item.full}`));
+    expect(keeps.map((button) => button.textContent)).toEqual(["Keep", "Keep"]);
   });
 
   it("names each Discard by the record it drops in full, its file's path included, after the word it shows", () => {
