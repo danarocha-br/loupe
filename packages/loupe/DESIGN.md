@@ -17,11 +17,8 @@ colors:
   rule-strong: "#CFCBC4"
   edge: "#1B222014"
   hairline: "#1B222014"
-  shown-edge: "#FFA8A2"
   accent: "#FE4437"
   select: "#1F7AC7"
-  link: "#014886"
-  link-edge: "rgba(1, 72, 134, 0.16)"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
@@ -87,11 +84,8 @@ colors:
   rule-strong-dark: "#4A514E"
   edge-dark: "#FFFFFF12"
   hairline-dark: "#FFFFFF12"
-  shown-edge-dark: "#8C3F31"
   accent-dark: "#FF6A5C"
   select-dark: "#6CC5EE"
-  link-dark: "#8DC2F5"
-  link-edge-dark: "rgba(141, 194, 245, 0.24)"
   primary-dark: "#F2F2F2"
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
@@ -640,11 +634,8 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `band` → `logo`
 - `on-band` → `on-logo`
 - `accent` → `focus` (its focus uses), `select` (the rest)
-- `link` → `select-text`
-- `link-edge` → `select-edge`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `shown-edge`: dropped
 - `band-hover`: dropped
 
 ## Typography
@@ -778,13 +769,13 @@ Five looks at two heights, the ink primary kept for the main action: the one exi
 - **Heights:** `md` 28px with `md` corners and Control words (Widen, Keep, Discard, Reset, Hold open, the well's Copy, a tool); `lg` 36px with `lg` corners and Body Strong words (the primary, secondary, Select all, the bar's Undo, the theme). A corner follows the height; `round` makes it `full` at any width, and `iconOnly` makes it square.
 - **Primary:** `primary` fill, `on-primary` words, no lift: Copy with these details, a held record's Keep (`md`), and the round copy button at rest (`lg`, round, icon only). Hover brightens in light (1.3) and dims in dark (0.92).
 - **Secondary:** `raised`, `ink` words, the card's lift in light and an `edge` ring in dark: Try again, Clear flag previews, Cancel.
-- **Soft:** a `sunk` fill, `ink` words: Discard, Reset, Select all.
+- **Soft:** a `sunk` fill, `ink` words: Discard, Reset this scope, Reset this Instance, Select all.
 - **Select:** `select-wash` with a `select-edge` ring and `select-text` words: Widen and Narrow, with their arrows, out to widen and in to narrow: "Widen to All on page · 7", "Narrow to All in MemberRowMenu". Hover lays its wash twice.
 - **Tool:** a bare glyph in `tool`, in a 28px (`md`) box past the 24px target; hover fills `hover` and inks the glyph (the header's Hide panel, Hide marks and Float panel, the footer's ↺ and, in a 36px box, its light or dark).
 - **Reset all:** ↺, a tool in the footer named "Reset all", its tooltip "Reset all…", `aria-haspopup="dialog"` and `aria-expanded` while its confirm stands; hidden while there is nothing to reset, since an off glyph says nothing. It asks first: a modal alert dialog (`ResetAllConfirm`, on AlertDialog) stands on the footer, 8px in from its sides and 10px above it, in the popover's look. "Reset everything on /billing?" (Title), or "Reset everything?" when anything it lists is on another route (Reset all drops every record, whatever route it is on), the sentence counting what goes ("2 changes, 1 held-open state and 1 held for review go back to the app’s values.", Body `muted`), then a row for each thing it drops: changes first, then scopes that only leave Instances out (a change worded as the Inspector's chip, "Left out of All on page"), then states held open, then records held for review, each led by its component in Code Name, then its route when that isn't this page's ("on /settings", Small `muted`), then its mark (the prop's glyph, the lock, or review's idle ring, in `icon`) and what it is in Mono (why a record is held in Small `muted`, on a line of its own). Past the window's height the list scrolls and Cancel and Reset all (primary) stay pinned. Everything behind it is inert, the app's page included, and the list under it is dimmed to Inert (0.4), which `inert` exempts from the contrast floor. It opens on Cancel; Cancel or Esc close it, dropping nothing, and focus goes back to ↺; Reset all moves it to Undo. Should what it lists go some other way while it stands (the app's own `__loupe`, Overrides going off), it goes too, and focus moves to the view's heading.
 - **Hover / Focus:** secondary and soft fill `hover`; focus is a 2px `focus` outline at 2px offset on every focusable element, inset where a row runs edge to edge. Disabled drops to 45% opacity. Under forced colours every look but the tool keeps a `ButtonText` edge.
 - **Back:** a 36px square header tile in the header, before the component's capsule (`tile`, `2xl` corners, the card's lift; a secondary button), a left chevron in `icon` only. Named "All components", its tooltip naming Esc.
-- **Reset:** a soft `md` button with the reset icon at the right of a prop's head ("Reset", "Reset to group value"); on a switch row, round and icon-only, beside the switch.
+- **Reset:** a prop's own, a `tool` `md` button at the right of its head, the reset icon in `changed` before its words in `changed-text` ("Reset", "Reset to group value"), taking no more height than the line; on a switch row, round and icon-only, beside the switch; a held State prop's sits under its notice.
 - **Toggle:** a button that stays pressed (`Toggle` in `@loupe/ui`; `toggle.md`), in these looks and sizes at rest. Pressed, whatever the look, it is `chosen` with `on-chosen` words and glyph, under the pointer too; in the `changed` tone, for a toggle that holds a change, it is `changed-wash-strong` with `changed-text` words and a 12px lock in `changed` before them. One whose pressed shows elsewhere draws no mark. Under forced colours a drawn pressed state is `Highlight` with `HighlightText`.
 - **Hold open:** a soft `md` toggle in the identity at a scope wider than the Instance: "Hold open" in both states, and while it holds, pressed in the `changed` tone, with its lock. One name, so a screen reader says pressed or not, not a second name.
 - **Theme:** a tool toggle in the footer, a half-filled circle in a 36px (`lg`) box, level with the round copy button; pressed in dark, with no mark of its own, since the whole panel says it.
@@ -805,15 +796,16 @@ Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." 
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
-- **Glyph:** an 18px icon in ink, in the row's 18px glyph column, for what the prop does: a State prop's own, whatever its name; otherwise read from its name's words, the first that fits: a class name or a style (braces), a size, a colour (tone, colour, theme: a drop), a variant (intent, appearance, kind), focus, an off state (disabled, hidden, read-only), the side it opens on (side, placement, position), its alignment, whether it draws over the page (modal, overlay), label text, any other true/false prop (a toggle), or anything else.
+- **Glyph:** an 18px icon in `icon` (`changed` on a row changed at this scope), in the row's 18px glyph column, for what the prop does: a State prop's own, whatever its name; otherwise read from its name's words, the first that fits: a class name or a style (braces), a size, a colour (tone, colour, theme: a drop), a variant (intent, appearance, kind), focus, an off state (disabled, hidden, read-only), the side it opens on (side, placement, position), its alignment, whether it draws over the page (modal, overlay), label text, any other true/false prop (a toggle), or anything else.
+- **Changed:** a row changed at this scope is washed `changed-wash`, with a 6px `changed` dot after its name, on the name's first line.
 - **Head:** the change's number on a badge (when overridden; a held State prop has none of its own, so held alone its row is unnumbered: its "State prop" tag names it, and the holding notice speaks once the app tries another value), the prop's name as written in code, in Code Name (13px/500 mono, breaking anywhere when it has no gap), with its label in the tooltip (`children`, "Text"), a "State prop" tag, then on the right its value (12px mono, ink) when no control shows it, its counts at a scope and its reason as faint Mono Small meta (what the reason means is the line under the row, or else the name's tooltip), and Reset. At a 20px default text size the meta wraps under the name.
-- **Change line:** 2px under the head, `"ghost" → "outline"` in 11px mono, the arrow faint, the new value in ink at 600, then "· from All on page" only when the value comes from a wider scope than the one in view.
-- **Chips:** 13px under the head, the options wrap in a row 6px apart, each a 28px (`md`) `sunk` chip with an 8px corner and a hairline ring, 12px muted. Four marks, so a designer never has to guess, and every state at one weight: the chip that shows now is `chosen` with `on-chosen` text; the app's own value, once overridden, gets a 1px dashed `changed` ring and `changed-text` words; the design system's default, when the metadata knows it, a 4px `default` dot after its label (`on-chosen-muted` once chosen); a value some Instances hold and others don't is `mixed` in its `mixed-edge` ring. A chip's count is Mono Small, `faint`. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
+- **Change line:** 2px under the head, `"ghost" → "outline"` in 11px mono, the value it changed from in `changed-text`, the arrow faint, the new value in ink at 500, then "· from All on page" only when the value comes from a wider scope than the one in view.
+- **Chips:** 10px under the head, the options wrap in a row 6px apart, each a 28px (`md`) `sunk` chip with an 8px corner and a hairline ring, 12px muted. Four marks, so a designer never has to guess, and every state at one weight: the chip that shows now is `chosen` with `on-chosen` text; the app's own value, once overridden, gets a 1px dashed `changed` ring and `changed-text` words; the design system's default, when the metadata knows it, a 4px `default` dot after its label (`on-chosen-muted` once chosen); a value some Instances hold and others don't is `mixed` in its `mixed-edge` ring. A chip's count is Mono Small, `faint`. At a scope each chip counts the Instances showing it now, a narrower Override's value included, so "Same on all 4" is only ever true.
 - **Legend:** after the option rows, when any chip marks a default, a row of its own says what the marks mean: Shows now (a filled `chosen` square), App's value (a dashed `changed` square, only while an Override is in view at This instance), Default (a dot). Appears on interaction marks each component with a dashed `faint` square.
 - **Keyboard:** a row of chips is one radio group (ChipGroup) and one Tab stop; the arrow keys move through it, and Space or Enter chooses. Choosing as focus moved would write an Override to every Instance in scope on each press.
 - **Long values** wrap inside their chip; nothing is cut short.
-- **Text field:** a Field on the `field` ground with a 1px `stroke` ring and 10px (`lg`) corners, 13px text, one line, 36px, that grows to fit its text; focus draws a 1.5px `focus` ring with a 3px `focus-wash` (light only); an overridden field keeps a `shown-edge` ring until focus is in it.
-- **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`."), and "1 of 4 keeps its own value", a navy link that selects them.
+- **Text field:** a Field on the `field` ground with a 1px `stroke` ring and 10px (`lg`) corners, 13px text, one line, 36px, that grows to fit its text; focus draws a 1.5px `focus` ring with a 3px `focus-wash` (light only).
+- **Under the control**, when they apply: "App value: …", why a field can't change it, a lock and the reason a prop gets no control, the holding notice for a State prop ("Your Override holds this at `true`; the app tried to set `false`.", Small `muted` on the row's wash, its two values in mono ink), and "1 of 4 keeps its own value", a link in `select-text`, underlined in `select-edge`, that selects them.
 
 ### Switches
 A true/false prop is a row like the others, its switch at the right edge in place of chips (State props, such as a menu's `open`, come first). A 36 × 22 `full` track with an 18px round thumb, `2xs` in from its edge, that casts the `thumb` lift. Off, the track is `stroke` and the thumb `thumb`, at the start; on, the track is `chosen` and the thumb `on-chosen`, slid to the end over 180ms. Its target is 24px tall. The switch says true or false itself; at a scope whose Instances differ, their counts show beside the name. Space or Enter turns it.
@@ -904,7 +896,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 
 ### Do:
 - **Do** mark every change with its number on a badge, the same number on its row, in the identity, in the change list and in the Proposal; keep numbers off the page.
-- **Do** keep `chosen` for what shows now, coral for what is in hand and the collapsed pill's focus, blue for every other focus, navy for links that move the selection.
+- **Do** keep `chosen` for what shows now, coral for what is in hand and the collapsed pill's focus, blue for every other focus and for links that move the selection.
 - **Do** put the selection in one Inspector card: identity, scope, one row per prop with a glyph, the legend, switch rows, Inspect only, on hairlines.
 - **Do** choose the scope with the header's select tools, and keep Widen and Narrow in the scope section.
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.

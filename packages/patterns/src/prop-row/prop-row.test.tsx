@@ -212,6 +212,9 @@ describe("PropRow", () => {
 describe("PropRow's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("[data-prop][data-overridden] [data-field-control]");
+    // A prop changed here is washed amber, and carries the changed dot; its field's edge stays Field's.
+    expect(CSS).toContain("[data-prop][data-overridden] { background: var(--changed-wash); }");
+    expect(CSS).toContain("[data-prop][data-overridden] [data-row-name]::after");
+    expect(CSS).not.toContain("[data-field-control]");
   });
 });

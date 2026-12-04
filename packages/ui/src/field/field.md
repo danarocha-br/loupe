@@ -33,7 +33,7 @@ The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-sm
 
 A field's ring is its 1px border; focused or invalid, a half pixel of inset box-shadow makes it 1.5px. Each focus ring also keeps a transparent 2px outline: forced colours drop the shadows and draw the outline (`Highlight`), and a field keeps a `CanvasText` edge. On a touch screen a field's text is 16px or more, so iOS doesn't zoom in on focus.
 
-A pattern's rule may still adjust the control (prop-row turns a changed prop's edge `shown-edge` while focus is elsewhere): the patterns' rules come after the `primitives` layer.
+A pattern's rule may still adjust the control: the patterns' rules come after the `primitives` layer.
 
 ## ARIA and keys
 

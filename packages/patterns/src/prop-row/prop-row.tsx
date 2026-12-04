@@ -130,6 +130,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   const toggle = switchOf(item.control);
   const resetButton = reset && (
     <Button
+      look="tool"
       round={toggle !== null}
       iconOnly={toggle !== null}
       title={toggle ? reset.label : undefined}
@@ -245,9 +246,9 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
 }
 
 /**
- * A closed set of options as chips: the value that shows now in salmon, the app's own
- * value ringed and tagged under an Override, the design system's default with a dot
- * after it, each with its count at a scope; a field for label text; or why neither.
+ * A closed set of options as chips: the value that shows now chosen, the app's own value in
+ * a dashed ring under an Override, the design system's default with a dot after it, each
+ * with its count at a scope; a field for label text; or why neither.
  */
 function ControlView({
   control,
