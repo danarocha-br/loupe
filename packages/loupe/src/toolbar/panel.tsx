@@ -1,8 +1,8 @@
 // The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
 // in the column the page makes room for, with a pinned header (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
-// card (light or dark, ↺ for Reset all, the count, Copy Proposal), with its bar slot over it
-// (the copied toast, over the undo offer), and a scrolling middle of cards. The middle holds a refused copy's card first, while it
+// card (light or dark, ↺ for Reset all, the count, Copy Proposal), with its bar slot over
+// it (the copied toast, over the undo offer), and a scrolling middle of cards. The middle holds a refused copy's card first, while it
 // stands, then either the page's numbered changes and component list (nothing selected) or
 // the inspector: one card of property rows, at This instance or, with Select multiple, a
 // group or page scope (PER-134). The scope is
@@ -21,7 +21,7 @@ import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
 import { type Column, type Place, SHEET_INSET } from "./dock.js";
-import { CopyFlow, type CopyFlowState, CopyLanded, CopyRefused, useCopyFlow } from "./copy-flow.js";
+import { CopyFlow, type CopyFlowState, CopyLanded, copyLanded, CopyRefused, type Landed, useCopyFlow } from "./copy-flow.js";
 import { useEscape } from "./escape.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
@@ -195,6 +195,9 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
   useAnnounceChange(view.announcements.status);
   const { body } = view;
   const opened = body.kind === "list" ? null : body.id;
+  // A bar coming into the footer's bar slot takes its room from the middle: what has focus there stays in view.
+  const offer = useUndoOffer();
+  useFocusKeptInView(middle, offer, copyLanded(copy));
   // The same selection changing kind counts as a new view: an Instance that unmounts swaps
   // the Inspector for Gone (and back when it mounts again), and takes the focused control with it.
   useFocusFollows(middle, heading, { opened, kind: body.kind }, store);
@@ -230,7 +233,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
           <StatusStrip view={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} middle={middle} />}
+      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
@@ -411,15 +414,15 @@ function useFooterAnnouncements(offer: UndoOffer | null, count: string): void {
 /**
  * A bar coming into the footer's bar slot takes its room from the middle, from its foot: a
  * control focused there, low in the middle, would scroll out of sight under the slot. It is
- * brought back into view, as little as it takes, in the same frame. `bars` names what the slot
- * holds.
+ * brought back into view, as little as it takes, in the same frame. `offer` and `toast` are
+ * what the slot holds.
  */
-function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, bars: string): void {
+function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, offer: UndoOffer | null, toast: Landed | null): void {
   useLayoutEffect(() => {
     const box = middle.current;
     const focused = box && activeIn(box);
     if (focused && box.contains(focused)) focused.scrollIntoView?.({ block: "nearest" });
-  }, [middle, bars]);
+  }, [middle, offer, toast]);
 }
 
 /**
@@ -596,18 +599,14 @@ function Footer({
   onTheme,
   copy,
   heading,
-  middle,
 }: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & {
   footer: PanelView["footer"];
   copy: CopyFlowState;
   /** The view's heading: where focus goes when the confirm goes with nothing left to reset. */
   heading: RefObject<HTMLHeadingElement | null>;
-  /** The middle, which the bar slot takes its room from. */
-  middle: RefObject<HTMLDivElement | null>;
 }) {
   const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
-  useFocusKeptInView(middle, `${offer?.id ?? ""} ${copy.toast?.at ?? ""}`);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
   // change to them moves the page's version; the footer's counts may read the same.
   useEffect(() => {

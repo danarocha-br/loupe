@@ -6,10 +6,11 @@ import { useSaid } from "./said.js";
 
 /**
  * Copy Proposal's parts: the copy button round at rest and split in play, in each state, the
- * toast in the footer's bar slot as a copy lands, alone and stacked over an undo bar, the details form in a card as the popover draws it,
- * without the popover, and the refused card on the middle's grey, as it stands at the top of
- * the middle. Its state machine is the view's: here each part is drawn. A split frame passes `open`, so it stands without a pointer
- * over it; a round one stays round until one is.
+ * toast in the footer's bar slot as a copy lands, alone and stacked over an undo bar, the
+ * details form in a card as the popover draws it, without the popover, and the refused card on
+ * the middle's grey, as it stands at the top of the middle. Its state machine is the view's:
+ * here each part is drawn. A split frame passes `open`, so it stands without a pointer over it;
+ * a round one stays round until one is.
  */
 export function CopyFlowStates() {
   const { say, Said } = useSaid();

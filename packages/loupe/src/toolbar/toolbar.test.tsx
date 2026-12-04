@@ -1473,6 +1473,26 @@ describe("keyboard focus (review 2026-11-20)", () => {
     expect(shadow().activeElement).toBe(panelButton("Reset all"));
   });
 
+  it("moves focus to the view's heading once Undo is taken, while ↺ stays hidden", async () => {
+    await mount();
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    await settle();
+    focusIn(panelButton("Reset all"));
+    await resetAll();
+    expect(shadow().activeElement?.textContent).toBe("Undo");
+    // Overrides go off under the offer: Undo puts nothing back, and ↺ stays hidden.
+    act(() => disableOverrides("React reported no fiber while an Adapter rendered."));
+    await settle();
+    await clickInPanel(panelButton("Undo"));
+    await settle();
+    expect(loupe.records()).toEqual([]);
+    expect(panelButton("Reset all")).toBeUndefined();
+    expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
+    expect(shadow().activeElement).toBe(viewHeading());
+  });
+
   it("keeps a control focused in the middle in view as the undo bar takes its room", async () => {
     const scrolled: Element[] = [];
     const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");

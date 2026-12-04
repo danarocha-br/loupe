@@ -30,7 +30,7 @@ const TOAST_MS = 4000;
 type From = "copy" | "details";
 type Failure = { reason: string; text: string; from: From };
 /** The last copy that landed; `at` tells two copies of the same title apart, so each restarts the timers. */
-type Landed = { title: string; at: number };
+export type Landed = { title: string; at: number };
 
 /** Copy Proposal's state, held by the panel for the footer's button and the middle's card. */
 export type CopyFlowState = ReturnType<typeof useCopyFlow>;
@@ -186,10 +186,12 @@ export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; 
  * refusal nor the details stand. The announcer has said the copy already.
  */
 export function CopyLanded({ flow }: { flow: CopyFlowState }) {
-  const { toast, failure, details } = flow;
-  if (toast === null || failure !== null || details) return null;
-  return <CopyToast title={toast.title} words={COPY_WORDS} />;
+  const toast = copyLanded(flow);
+  return toast && <CopyToast title={toast.title} words={COPY_WORDS} />;
 }
+
+/** The copy the toast shows, while it shows one. */
+export const copyLanded = ({ toast, failure, details }: CopyFlowState): Landed | null => (failure === null && !details ? toast : null);
 
 /**
  * The middle's part: a refused copy's card, while it stands. Focus moves to its heading as it

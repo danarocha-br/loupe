@@ -5,9 +5,8 @@
  * `[data-copy-details]`; the details' `[data-copy-form]` and `[data-copy-submit]`; a refused
  * copy's card, `[data-not-copied]` (`[data-not-copied-head]`, `[data-not-copied-badge]`,
  * `[data-not-copied-why]`, `[data-not-copied-tag]`, `[data-not-copied-text]`,
- * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]`, a Bar
- * (ui/bar/) with `[data-toast-title]` in its title. The
- * copy button's state (`[data-state]`) changes its glyph alone, which the markup draws. The
+ * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]`,
+ * a Bar (ui/bar/) with `[data-toast-title]` in its title. The copy button's state (`[data-state]`) changes its glyph alone, which the markup draws. The
  * details' popover is Popover's (ui/popover/), the card Card's (ui/card/), the tag Tag's
  * (ui/tag/), the fields Field's (ui/field/). Values from the
  * tokens. In the stylesheet's `patterns` layer.

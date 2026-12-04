@@ -88,10 +88,11 @@ describe("PanelFooter", () => {
     const { screen } = draw({ undo: UNDO_OFFER, toast: <CopyToast title={COPIED_TITLE} words={WORDS.copy} /> });
     const slot = screen.shadow.querySelector("[data-footer-slot]") as HTMLElement;
     expect([...slot.children].map((bar) => (bar.hasAttribute("data-copy-toast") ? "toast" : bar.hasAttribute("data-footer-undo") ? "undo" : "?"))).toEqual(["toast", "undo"]);
-    // Both in the sheet's flow, so neither stands over the middle or the card.
-    expect(CSS).toMatch(/\[data-footer-slot\] \{[^}]*flex: none/);
-    expect(CSS).not.toMatch(/\[data-footer-slot\][^{]*\{[^}]*position: (absolute|fixed)/);
-    expect(CSS).toMatch(/\[data-footer-slot\]:empty \{ display: none; \}/);
+    // Both in the sheet's flow, so neither stands over the middle or the card; empty, it takes no room.
+    const slotRules = styleRules(CSS).filter((rule) => rule.selector.startsWith("[data-footer-slot]"));
+    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]")?.declares.flex).toBe("none");
+    expect(slotRules.every((rule) => rule.declares.position === undefined)).toBe(true);
+    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]:empty")?.declares.display).toBe("none");
   });
 
   it("presses the theme in dark, its tooltip naming the other", async () => {
