@@ -252,7 +252,7 @@ function appOnly(current: Props): Resolved {
 export type StoreOptions = {
   /** Off from the start when the React self-check failed before anything rendered. */
   status?: Status;
-  /** Whether more than one mounted Instance holds this id now: what `restore` checks a held record against. */
+  /** Whether this id matches more than one mounted Instance now: what `restore` checks a held record against. */
   ambiguous?: (id: string) => boolean;
 };
 
@@ -492,9 +492,9 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
         entry.suspended = record.suspended ? structuredClone(record.suspended) : null;
         entry.pins.clear();
         repin(entry);
-        // A second Instance may have mounted while this record was away, where `suspendAmbiguous`
-        // couldn't reach it. One that wasn't held is left as it was: it may have been set on one
-        // of two duplicates already mounted.
+        // `suspendAmbiguous` can't reach a record that is away, so a held one is checked against
+        // what is mounted now: Reapply must not put it on one of two. One that wasn't held is left
+        // as it was: it may have been set on one of two duplicates already mounted.
         if (entry.suspended?.reason === "code-changed" && options.ambiguous) holdIfAmbiguous(entry, options.ambiguous);
         dropIfEmpty(entry);
         emit(record.target);

@@ -764,8 +764,10 @@ describe("Override store: restore, undo for a reset", () => {
     store.set(instance(ROW_1), "variant", "outline");
     store.set(group(), "size", "lg");
     store.exclude(group(), ROW_2);
-    store.set(page(), "size", "sm");
     store.observe(seen(4));
+    // Never held, though it names the id too.
+    store.set(page(), "size", "sm");
+    store.exclude(page(), ROW_2);
     const saved = store.records();
     expect(saved.map((record) => record.suspended?.reason)).toEqual(["code-changed", "code-changed", undefined]);
     for (const record of saved) store.reset(record.target);

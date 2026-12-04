@@ -112,7 +112,8 @@ export type LoupeDebug = {
   discard(target: ScopeTarget): RecordRow[];
   /**
    * Puts records `records()` returned back as they were: undo for `discard`. A "code changed" one
-   * whose id matches more than one mounted Instance by now comes back held as ambiguous.
+   * naming an id (its own, or one it leaves out) that matches more than one mounted Instance by
+   * now comes back held as ambiguous.
    */
   restore(records: readonly OverrideRecord[]): RecordRow[];
   /** An Instance that unmounted, as it last rendered: null while it is mounted or was never seen. */
