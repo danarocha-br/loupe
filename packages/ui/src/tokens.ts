@@ -382,7 +382,7 @@ export const RADIUS = {
   xs: 4,
   /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
   sm: 6,
-  /** h28 parts: option chips, md buttons (Widen, Discard, a tool), the page's outline. */
+  /** h28 parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline. */
   md: 8,
   /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo). */
   lg: 10,
@@ -403,7 +403,7 @@ export const RADIUS = {
 export const HEIGHT = {
   /** Tags, status chips, keys, the logo tile, the change badge. */
   sm: 20,
-  /** Option chips, md buttons (Widen, Held open, Discard, a tool), the split's chevron. */
+  /** Option chips, md buttons (Widen, Held open, Keep, Discard, a tool), the split's chevron. */
   md: 28,
   /** Header tiles, text fields, the command well, lg buttons (the primary, secondary, Undo). */
   lg: 36,

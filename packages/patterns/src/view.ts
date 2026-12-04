@@ -298,8 +298,11 @@ export type ListWords = {
    * rows' list; the page map's toolbar; and what an inspect-only row's name says after the component's.
    */
   onPage: { title: string; rows: string; map: string; inspectOnly: string };
-  /** "Held for review": its title, the button that drops a held record, and that button's name, what it drops after "Discard". */
-  held: { title: string; discard: string; discardName(label: string): string };
+  /**
+   * "Held for review": its title, and the buttons that answer a held record, Keep (it applies
+   * again) and Discard (it is dropped), each with its name, what it acts on after its word.
+   */
+  held: { title: string; keep: string; keepName(label: string): string; discard: string; discardName(label: string): string };
   /** "Appears on interaction": its title, what it counts, and what each row says under its name. */
   interaction: { title: string; meta: string; seen: string };
   /** The change list: its title, and what it says of its numbers. */
@@ -389,10 +392,13 @@ export type FooterWords = {
   countSeparator: string;
   /** Copy Proposal's tooltip while there is nothing to copy. */
   nothingToCopy: string;
-  /** The undo offer's button, after what a reset dropped. */
+  /** The undo offer's button, after what the offer says was done. */
   undo: string;
-  /** What the undo offer says was dropped: "Reset 2 Overrides" (Reset all, a scope's or an Instance's reset), "Discarded 1 held Override". */
-  offer: { reset(count: number): string; discard(count: number): string };
+  /**
+   * What the undo offer says was done: "Reset 2 Overrides" (Reset all, a scope's or an Instance's
+   * reset), "Discarded 1 held Override", "Kept 1 held Override".
+   */
+  offer: { reset(count: number): string; discard(count: number): string; keep(count: number): string };
   /** Light or dark: its name, and its tooltip in each theme. */
   theme: { label: string; toLight: string; toDark: string };
 };
@@ -669,10 +675,12 @@ export type OutlineWords = { size(name: string, width: number, height: number): 
 
 /**
  * A record Suspended for review, as "Held for review" lists it: what it applies to, its name,
- * what it names in full (its file's path included, for its Discard's name: two short names
- * can be the same), why it is held, and what it holds.
+ * what it names in full (its file's path included, for its Keep's and Discard's names: two short
+ * names can be the same), why it is held, what it holds, and whether it can be kept. Discard
+ * answers every record; Keep only one held for changed code, since keeping one whose id names
+ * more than one Instance would put it back on a guess.
  */
-export type HeldItem = { target: ScopeTarget; label: string; full: string; why: string; values: string[] };
+export type HeldItem = { target: ScopeTarget; label: string; full: string; why: string; values: string[]; keepable: boolean };
 
 /**
  * Why nothing on an Instance can change here, said once: its glyph, by the reason (rendered on

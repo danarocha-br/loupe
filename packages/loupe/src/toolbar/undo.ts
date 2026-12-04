@@ -1,9 +1,9 @@
-// Undo for what the panel drops (critique 2026-11-19): every reset and Discard acts on
-// the first click, and Reset all on its confirm's answer, and the footer then offers to
-// put back what it dropped. One offer at a time: a newer one replaces it. The offer has no timer
-// (review 2026-11-20, WCAG 2.2.1): it stays until it is taken, replaced, or the
-// Overrides change some other way, after which putting the old records back would
-// undo that change too.
+// Undo for what the panel drops or keeps (critique 2026-11-19): every reset, Keep and
+// Discard acts on the first click, and Reset all on its confirm's answer, and the footer
+// then offers to put things back as they were. One offer at a time: a newer one replaces
+// it. The offer has no timer (review 2026-11-20, WCAG 2.2.1): it stays until it is taken,
+// replaced, or the Overrides change some other way, after which putting the old records
+// back would undo that change too.
 
 import { useSyncExternalStore } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
@@ -29,15 +29,15 @@ export function recordsKey(debug: LoupeDebug): string {
 }
 
 /**
- * Offers to undo what was just dropped: `text` says what, `undo` puts it back, and
- * `after` is `recordsKey()` right after the drop, so the offer ends once they move on.
+ * Offers to undo what was just done: `text` says what, `undo` puts things back, and
+ * `after` is `recordsKey()` right after it, so the offer ends once they move on.
  */
 export function offerUndo(text: string, undo: () => void, after: string): void {
   offer = { id: next++, text, undo, after };
   emit();
 }
 
-/** Puts back what the current offer dropped, once. */
+/** Undoes what the current offer was made for, once. */
 export function takeUndo(): void {
   const taken = offer;
   dismissUndo();
@@ -50,7 +50,7 @@ export function dismissUndo(): void {
   emit();
 }
 
-/** Ends the offer once the Overrides are no longer as the drop left them. */
+/** Ends the offer once the Overrides are no longer as its write left them. */
 export function keepUndoWhile(now: string): void {
   if (offer !== null && offer.after !== now) dismissUndo();
 }

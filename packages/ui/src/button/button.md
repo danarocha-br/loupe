@@ -34,7 +34,7 @@ Every state is an attribute, and `button.css` styles the attributes:
 
 | `data-look` | Draws | Hover |
 | --- | --- | --- |
-| `primary` | The `primary` fill, `on-primary` words. Copy with these details. | Brightens in light (1.3), dims in dark (0.92). |
+| `primary` | The `primary` fill, `on-primary` words. Copy with these details, a held record's Keep. | Brightens in light (1.3), dims in dark (0.92). |
 | `secondary` | `raised`, `ink` words, the card's lift in light and an `edge` ring in dark. Cancel, Try again, Clear flag previews. | `hover`. |
 | `soft` | A `sunk` fill, `ink` words. Discard, Reset. | `hover`. |
 | `select` | `select-wash`, a `select-edge` ring, `select-text` words. Widen, Narrow. | Its wash laid twice. |

@@ -1,6 +1,6 @@
 # PanelFooter
 
-The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal in its slot. ↺ asks first: its confirm, `ResetAllConfirm`, stands over the footer until it is answered. Over the card, never in its place, its bar slot: after a reset, an undo bar, what it dropped and a round Undo; and above that, while one stands, the view's copied toast.
+The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal in its slot. ↺ asks first: its confirm, `ResetAllConfirm`, stands over the footer until it is answered. Over the card, never in its place, its bar slot: after a reset, a Discard or a Keep, an undo bar, what was done and a round Undo; and above that, while one stands, the view's copied toast.
 
 ```tsx
 <PanelFooter
@@ -25,7 +25,7 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
 
 - `footer`: `panelView()`'s `FooterView`: `count`, the count's two parts as drawn (`changes`, "2 changes" or "No changes", and `heldOpen`, "1 held open" or null), `countText`, the same with `words.countSeparator` as one phrase, which the view says, `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (the Reset all confirm, `ResetAllView`, while it stands, else null) and `copyEnabled`, which the view reads for Copy Proposal.
 - `words`: `panelView()`'s `FooterWords`: ↺'s name and tooltip, the count's separator ("·"), Undo, the theme's name and tooltips, and the words the confirm and Copy Proposal take ("Cancel", "No changes", "Nothing to copy yet"). The confirm's question and sentence are `words.confirm`'s, which `panelView()` fills in as `confirm.heading` and `confirm.sentence`; its answer that acts is `words.resetAll`.
-- `undo`: what the last reset dropped, the undo bar's words beside its Undo; null while there is no offer, and the bar isn't drawn.
+- `undo`: what the last reset, Discard or Keep did, the undo bar's words beside its Undo; null while there is no offer, and the bar isn't drawn.
 - `toast`: the copied toast while it stands, the view's `CopyToast`, drawn in the bar slot above the undo bar.
 - `theme`: `light` or `dark`; the theme toggle is pressed in dark.
 - `ref`: the footer card, which Copy Proposal's popovers stand over. `resetAllRef` and `undoRef`: the view moves focus between them as an offer comes and goes. `confirmReturnFocus`: where focus goes as the confirm closes, read after its closing render: Undo after Reset all, ↺ after Cancel or Escape, the view's heading when the view takes it down with nothing left to reset. Without one, back to what had focus as it opened.
@@ -38,7 +38,7 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
 | Attribute | Draws |
 | --- | --- |
 | `data-footer-slot` | The bar slot, over the card and never in its place: in the sheet's flow, so a bar takes its room from the middle and stands over no control. The toast above the undo bar, 8px apart and 8px over the card. Empty, it takes no room. |
-| `data-footer-undo`, `data-footer-undo-button` | The undo bar, a Bar (ui/bar/): a tick, what a reset dropped as its title, and a round Undo (Button `secondary`, `lg`) as its action. |
+| `data-footer-undo`, `data-footer-undo-button` | The undo bar, a Bar (ui/bar/): a tick, what was done as its title, and a round Undo (Button `secondary`, `lg`) as its action. |
 | `data-footer` | The card: at the sheet's foot, in its 8px padding, 14px inside, `--radius-card`. |
 | `data-footer-row` | The theme, ↺, the count, then Copy Proposal, 8px apart, on one line. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own: nothing clips. |
 | `data-footer-theme` | The theme: Toggle's `tool` look, icon only, a bare glyph in a 36px (`lg`) box, level with the round copy button; pressed in dark, unmarked. |

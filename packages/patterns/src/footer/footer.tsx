@@ -1,8 +1,8 @@
 // PanelFooter (ADR 0003, DESIGN.md "Layout", "Reset all", "Undo"): the panel's pinned footer
 // card. One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then
 // Copy Proposal in its slot; and the Reset all confirm over it while ↺'s question stands. Over
-// the card, never in its place, its bar slot: after a reset, an undo bar, what it dropped and
-// a round Undo; and above that, while one stands, the view's copied toast.
+// the card, never in its place, its bar slot: after a reset, a Discard or a Keep, an undo bar,
+// what was done and a round Undo; and above that, while one stands, the view's copied toast.
 //
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
@@ -20,7 +20,7 @@ export type PanelFooterProps = {
   /** `panelView()`'s footer: the count, what Reset all discards, and its confirm while it stands. */
   footer: FooterView;
   words: FooterWords;
-  /** What the last reset dropped, the undo bar's words beside its Undo; null while there is no offer. */
+  /** What the last reset, Discard or Keep did, the undo bar's words beside its Undo; null while there is no offer. */
   undo: string | null;
   /**
    * The copied toast while it stands (the view's `CopyToast`): in the bar slot, over the undo
