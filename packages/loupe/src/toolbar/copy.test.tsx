@@ -228,7 +228,8 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
       await openDetails();
       expect(toast()).toBeNull();
       scrolled.length = 0;
-      // A press on a control in the middle closes them, and the toast comes back over the footer.
+      // Focus moving into the middle closes them (Tab out, or a press there), and the toast comes
+      // back over the footer with focus already on the control.
       const control = shadow().querySelector<HTMLElement>("[data-sheet-middle] button") as HTMLElement;
       act(() => {
         control.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
