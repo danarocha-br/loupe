@@ -1,15 +1,15 @@
 // HeldForReview (ADR 0003, DESIGN.md "On this page"): the records Suspended for review:
 // a call site's total changed, or an id names more than one Instance. They apply
-// to nothing until discarded, which the idle ring says. A row each:
-// what it names and Discard, why it is held, and what it would set. Nothing here opens a
-// menu or a dialog to reach one.
+// to nothing until discarded, which the pause glyph before the title and the count's
+// words say. A row each: what it names and Discard, why it is held, and what it would
+// set. Nothing here opens a menu or a dialog to reach one.
 //
 // It draws `panelView()`'s held records and `ListWords`, and builds none: Discard goes out
 // through `onDiscard`, which makes the write in the view. See held-for-review.md.
 
 import type { HeldItem, ListWords, ScopeTarget } from "../view.js";
-import { Button, Card, CardHead, Row } from "@loupe/ui";
-import { DotTitle, HeldValues, Meta } from "../marks/marks.js";
+import { Button, Card, CardHead, PauseIcon, Row } from "@loupe/ui";
+import { HeldValues, Meta } from "../marks/marks.js";
 
 export type HeldForReviewProps = {
   items: HeldItem[];
@@ -25,10 +25,9 @@ export function HeldForReview({ items, meta, words, onDiscard }: HeldForReviewPr
   return (
     <Card look="list" data-held-for-review="">
       <CardHead>
-        <DotTitle tone="idle">
-          <h2>{words.held.title}</h2>
-        </DotTitle>
-        <Meta>{meta}</Meta>
+        <PauseIcon size={18} />
+        <h2>{words.held.title}</h2>
+        <Meta mono>{meta}</Meta>
       </CardHead>
       <ul role="list" data-held-list="">
         {items.map((item) => (

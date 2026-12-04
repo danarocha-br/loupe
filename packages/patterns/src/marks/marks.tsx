@@ -105,7 +105,7 @@ export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }
 /** The dot a notice's tone draws: a failure's `error`, a warning's `changed`. The contract's tones stay what `panelView()` names them. */
 export const NOTICE_DOT = { alert: "error", amber: "changed" } as const satisfies Record<NoticeView["tone"], DotTone>;
 
-/** A card's title that leads with a dot: the notice's tone, the held record's idle ring. Its words may be a heading. */
+/** A card's title that leads with a dot, as a notice's does in its tone. Its words may be a heading. */
 export function DotTitle({ tone, children }: { tone: DotTone; children: ReactNode }) {
   return (
     <div data-dot-title="">

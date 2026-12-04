@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // HeldForReview, by role, inside a real shadow root (ADR 0003): a level-2 heading after its
-// idle ring, its count, and a list item per held record with what it names, Discard, why
+// pause glyph, its count, and a list item per held record with what it names, Discard, why
 // it is held and what it would set; Discard goes out through its callback.
 
 import { userEvent } from "@testing-library/user-event";
@@ -20,11 +20,13 @@ function draw(items = HELD) {
 }
 
 describe("HeldForReview", () => {
-  it("heads its card after an idle ring, with its count", () => {
+  it("heads its card after the pause glyph, hidden from assistive technology, with its count in mono", () => {
     const { screen } = draw();
     const heading = screen.getByRole("heading", { level: 2, name: "Held for review" });
-    expect(heading.previousElementSibling?.getAttribute("data-dot")).toBe("idle");
-    expect(screen.getByText(HELD_META)).toBeTruthy();
+    const glyph = heading.previousElementSibling;
+    expect(glyph?.hasAttribute("data-icon")).toBe(true);
+    expect(glyph?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(HELD_META).getAttribute("data-meta")).toBe("mono");
   });
 
   it("lists each record as a Row item: what it names, Discard, why it is held, and what it would set", () => {

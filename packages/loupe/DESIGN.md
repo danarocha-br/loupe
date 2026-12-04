@@ -500,6 +500,19 @@ components:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.2xl}"
     height: "108px"
+  held-record:
+    backgroundColor: "{colors.changed-wash}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono}"
+    padding: "14px"
+  change-row:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono}"
+    padding: "12px 14px"
+  change-row-pointed:
+    backgroundColor: "{colors.hover}"
+    rounded: "{rounded.xl}"
   launcher:
     backgroundColor: "{colors.band}"
     textColor: "{colors.on-band}"
@@ -587,7 +600,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 In dark the fills turn over: near-white with near-black on it.
 
 ### Changed and status
-- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
+- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, Held for review's pause glyph, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
 - **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
 - **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
 - **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
@@ -677,7 +690,7 @@ A status strip, a card, appears 8px under the header for transient states, pinne
 
 Inside the middle, with nothing selected: the notices, held for review, the start's tiles, "On this page · most used first", the change list, "Appears on interaction" and Feature flags. Every card with a title heads it at level 2, the notices' too, a flat outline (the start's tiles have none); On this page's is the list's heading, where focus lands. With a selection, one Inspector card whose parts sit on 1px `rule` hairlines: the identity, a note when one applies, under Select multiple the scope section, one row per prop with options or a text field, the legend, one row per true/false prop (State props first), then "Inspect only · N" folded to one row. Cards keep their height and the middle scrolls: a card never shrinks to fit.
 
-Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart; On this page's head and rows, each on its hairline, pad 12px above and below instead. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
+Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart; On this page's and the change list's heads and rows, each on its hairline, pad 12px above and below instead, as does Held for review's head; a held record pads 14px all round. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
 Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
 
@@ -820,6 +833,11 @@ After an element picker's outlines (the designer's reference, 2026-11-20). The s
 ### Hide marks
 To judge the page with nothing on it, before any change has landed too. The eye in the header takes off the page the selection's outlines and tag and a change's outlines, even in the moment they show. The selection, the panel and its change numbers stay, so editing goes on. What follows the pointer still shows: a hovered row's outline and, while a select tool is armed, the pick's preview and tag. Pressed, the tool is filled `chosen` with the struck-through eye in `on-chosen`, and the strip says "Outlines are hidden on the page", with "The selection stays." under it. Pressed again, the outlines come back. Kept until the page reloads, never stored.
 
+### Held for review and the change list
+The list's other two cards of records, each a head and then its parts flush on 1px `rule` hairlines, the last reaching the card's foot. Either head puts its count or note on a line of its own where both don't fit.
+- **Held for review:** over the start's tiles. Its head is the pause glyph in `changed`, "Held for review" in Title and, at its right, the count in Mono Small, `changed-text` ("2 · apply to nothing"). Each record lies on `changed-wash`, padded 14px, its parts 8px apart: what it names in Code Name, breaking anywhere, with Discard (soft, `md`) at its right; why it is held in Small `muted`; and what it would set in Mono, `ink`, a line each. Forced colours drop the wash and keep the hairlines.
+- **Changes:** under On this page. Its head is "Changes" in Body Strong and `ink-soft` and, at its right, "numbered as in the Proposal" in Meta, `faint`. Each row is a button padded 12px by 14px: the change's badge, 8px, then what changed in Mono, `ink`, over where it applies in Small `muted`. Pointed, it takes the `hover` wash in `xl` corners, 2px inside its edges, as a row of On this page does. A change that reaches nothing mounted is off: its badge hollow and its words at 45%, the badge not dimmed a second time.
+
 ### On this page
 The list's main card: its head, then one row per component, most used first, each part after the head on a 1px `rule` hairline; the page map draws over the middle. The head is the layers glyph in `icon` over the rows' swatches, "On this page · most used first" in Body Strong and `ink-soft`, the list's heading, and at its right its count in Mono Small, `faint` ("5 components"; each row counts its own Instances).
 - **Page map:** a 108px card (`2xl` corners, a dotted grid in `grid`, the card's lift) holding the page's own shape, as large as it fits. Each mounted Instance is a block where it sits (`xs` corners), `unlit` and found by its 1.5px `stroke` ring. Pointing at a block or its row lights that component's blocks in its hue (a 35% fill, a solid 1.5px ring), the rest staying unlit (one inside a larger lit block draws its ring and no fill, so the hue shows), and outlines its Instances on the page; a click inspects the block's Instance. Nothing is drawn while nothing has a box. It draws over the middle, never in the list's flow, so the rows never move under the pointer: it floats there with a popover's lift in place of the card's, at the middle's top (over the start's tiles at scroll-top), or at its bottom when the row lies under the top. It shows while a row (its head, its opened card's call-site cards and dots) or the map is pointed at or focused: once the pointer has rested on a row 150ms (`rest`), at once on keyboard focus, and it goes 300ms (`linger`) after pointer and focus have left the rows and the map, fading over 140ms (`map`) each way. The delays hold under reduced motion. It is one Tab stop before the rows, always in the Tab order, and shows itself as it takes focus, as a skip link does (ADR 0006). Where CSS anchor positioning is missing, it is placed against the middle itself instead: still over the middle, never over the header, but scrolling with the list.
@@ -844,7 +862,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.
-- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for held for review, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
+- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for a record held for review in the Reset all confirm, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 
 ### Collapsed
