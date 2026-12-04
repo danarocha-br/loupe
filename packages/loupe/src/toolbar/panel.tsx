@@ -2,10 +2,10 @@
 // in the column the page makes room for, with a pinned header (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
 // card (light or dark, ↺ for Reset all, the count, Copy Proposal), with its bar slot over
-// it (the copied toast, over the undo offer), and a scrolling middle of cards. The middle holds a refused copy's card first, while it
-// stands, then either the page's numbered changes and component list (nothing selected) or
-// the inspector: one card of property rows, at This instance or, with Select multiple, a
-// group or page scope (PER-134). The scope is
+// it (the copied toast, over the undo offer), and a scrolling middle of cards. The middle
+// holds a refused copy's card first, while it stands, then either the page's numbered
+// changes and component list (nothing selected) or the inspector: one card of property
+// rows, at This instance or, with Select multiple, a group or page scope (PER-134). The scope is
 // the select tool, as in Figma: there is no scope control in the middle, only a link
 // that widens a call site to the page.
 //
@@ -195,7 +195,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
   useAnnounceChange(view.announcements.status);
   const { body } = view;
   const opened = body.kind === "list" ? null : body.id;
-  // A bar coming into the footer's bar slot takes its room from the middle: what has focus there stays in view.
+  // The undo offer, in the footer's bar slot: one subscription, for the slot and the footer.
   const offer = useUndoOffer();
   useFocusKeptInView(middle, offer, copyLanded(copy));
   // The same selection changing kind counts as a new view: an Instance that unmounts swaps
@@ -233,7 +233,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
           <StatusStrip view={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
+      footer={<Footer debug={debug} footer={view.footer} offer={offer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
@@ -597,15 +597,17 @@ function Footer({
   version,
   theme,
   onTheme,
+  offer,
   copy,
   heading,
 }: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & {
   footer: PanelView["footer"];
+  /** The undo offer, or null: the undo bar's words, and what Undo takes. */
+  offer: UndoOffer | null;
   copy: CopyFlowState;
   /** The view's heading: where focus goes when the confirm goes with nothing left to reset. */
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
-  const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
   // change to them moves the page's version; the footer's counts may read the same.

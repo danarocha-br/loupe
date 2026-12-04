@@ -214,6 +214,37 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(split().getAttribute("data-state")).toBe("idle");
   });
 
+  it("keeps a control focused in the middle in view as the toast comes back when the details close", async () => {
+    const scrolled: Element[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      await change();
+      act(() => copy().click());
+      await until(() => toast() !== null);
+      // The details hide the toast while they stand, inside its 4 seconds.
+      await openDetails();
+      expect(toast()).toBeNull();
+      scrolled.length = 0;
+      // A press on a control in the middle closes them, and the toast comes back over the footer.
+      const control = shadow().querySelector<HTMLElement>("[data-sheet-middle] button") as HTMLElement;
+      act(() => {
+        control.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+        control.focus();
+      });
+      await settle();
+      expect(popover()).toBeNull();
+      expect(toast()).not.toBeNull();
+      expect(shadow().activeElement).toBe(control);
+      expect(scrolled).toContain(control);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
   it("announces each copy once, two of the same title in a row included", async () => {
     await change();
     act(() => copy().click());
