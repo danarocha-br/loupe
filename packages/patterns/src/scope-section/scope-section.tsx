@@ -1,8 +1,9 @@
 // ScopeSection (ADR 0003, DESIGN.md "Scope (Select multiple)"): who a group or page change
 // reaches. The scope's name and a meter, a dot for each of the component's Instances on
 // the page in the component's hue (filled where the scope reaches, ringed where one is left
-// out, an empty ring beyond it); how far it reaches in words; Widen (or Narrow), Reset this scope while it holds
-// a change, and its Instances folded behind their count, each with a box to leave it out.
+// out, an empty ring for the rest: beyond the scope, or rendered on the server); how far it
+// reaches in words; Widen (or Narrow), Reset this scope while it holds a change, and its
+// Instances folded behind their count, each with a box to leave it out.
 // A page scope groups them by call site, so one box leaves a whole call site out, mixed
 // while some of it is out. Each box is `@loupe/ui`'s Checkbox, its row the target.
 //
@@ -16,7 +17,7 @@ import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
 export const METER_MAX = 12;
 
-/** The meter's dot at `index`: reached, left out of the scope, or on the page beyond it. */
+/** The meter's dot at `index`: reached, left out, or one the scope never changes (beyond it, or on the server). */
 function reachTone(index: number, { included, total }: MembersView["reach"]) {
   if (index < included) return "current";
   return index < total ? "current-ring" : "off";
