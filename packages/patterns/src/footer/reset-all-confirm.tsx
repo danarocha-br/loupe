@@ -1,9 +1,9 @@
 // ResetAllConfirm (ADR 0003, DESIGN.md "Reset all"): the question ↺ asks before Reset all
 // drops anything. An AlertDialog standing over the footer, modal, everything behind it inert:
 // "Reset everything on /billing?", a sentence counting what goes, and a row for each thing,
-// led by its component's name as written in code, then its mark and what it is: a change
-// with its prop's glyph, a state held open with the lock, a record held for review with
-// review's idle ring. Cancel, then Reset all; it opens on Cancel.
+// led by its component's name as written in code (then its route, when that isn't this page's),
+// then its mark and what it is: a change with its prop's glyph, a state held open with the lock,
+// a record held for review with review's idle ring. Cancel, then Reset all; it opens on Cancel.
 //
 // It draws `panelView()`'s confirm (`ResetAllView`) and `FooterWords`, and builds none. The
 // answer goes out through `onAnswer`; the view keeps the open state, makes the writes and
@@ -54,12 +54,14 @@ function mark(item: ResetItem): ReactNode {
 /** What it drops, a row each. */
 function Items({ items }: { items: readonly ResetItem[] }) {
   return (
-    <ul data-reset-items="">
+    <ul role="list" data-reset-items="">
       {items.map((item, at) => (
         <li key={at} data-reset-item={item.kind}>
+          {/* The spaces keep a screen reader's words apart; a flex row draws none. */}
           <span data-reset-component="">
             <Breakable text={item.component} />
-          </span>
+          </span>{" "}
+          {item.kind !== "held-open" && item.elsewhere !== null && <><span data-reset-elsewhere="">{item.elsewhere}</span>{" "}</>}
           <span data-reset-mark="" aria-hidden="true">
             {mark(item)}
           </span>

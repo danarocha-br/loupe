@@ -28,7 +28,8 @@ const PROBES: Record<string, unknown[][]> = {
   "inspector.hold": [["open"]],
   "footer.offer.reset": [[1], [2]],
   "footer.offer.discard": [[1], [3]],
-  "footer.confirm.heading": [["/billing"]],
+  "footer.confirm.heading": [["/billing"], [null]],
+  "footer.confirm.elsewhere": [["/settings"]],
   "footer.confirm.sentence": [
     [{ changes: 1, heldOpen: 0, review: 0 }],
     [{ changes: 0, heldOpen: 1, review: 0 }],

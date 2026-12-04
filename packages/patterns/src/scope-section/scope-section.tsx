@@ -109,7 +109,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
         <div data-scope-members="">
           <p data-scope-hint="">{words.untick}</p>
           {members.sites === null ? (
-            <ul data-scope-list="">{members.members.map(memberItem)}</ul>
+            <ul role="list" data-scope-list="">{members.members.map(memberItem)}</ul>
           ) : (
             members.sites.map((site) => {
               const ids = site.members.map((member) => member.id);
@@ -128,13 +128,13 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
                       </span>
                     </Checkbox>
                   </legend>
-                  <ul data-scope-list="">{site.members.map(memberItem)}</ul>
+                  <ul role="list" data-scope-list="">{site.members.map(memberItem)}</ul>
                 </fieldset>
               );
             })
           )}
           {members.server.length > 0 && (
-            <ul data-scope-list="" aria-label={words.serverRendered}>
+            <ul role="list" data-scope-list="" aria-label={words.serverRendered}>
               {members.server.map((server) => (
                 <li key={server.id}>
                   <span data-scope-server="" title={server.id}>
@@ -146,7 +146,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
             </ul>
           )}
           {members.outUnmounted.length > 0 && (
-            <ul data-scope-list="" aria-label={words.leftOutUnmounted}>
+            <ul role="list" data-scope-list="" aria-label={words.leftOutUnmounted}>
               {members.outUnmounted.map((out) => (
                 <li key={out.id}>
                   <span data-scope-out="">{out.id}</span>{" "}

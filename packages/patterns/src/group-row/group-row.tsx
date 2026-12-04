@@ -73,7 +73,7 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
             </div>
           )}
           {unmounted.length > 0 && (
-            <ul data-group-unmounted="">
+            <ul role="list" data-group-unmounted="">
               {unmounted.map((item) => (
                 <li key={item.id}>
                   <button type="button" data-instance={item.id} onClick={() => onInstance(item.id)}>

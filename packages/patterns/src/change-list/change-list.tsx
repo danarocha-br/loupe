@@ -27,7 +27,7 @@ export function ChangeList({ changes, words, onSelect, onHover }: ChangeListProp
         <h2>{words.changes.title}</h2>
         <Meta>{words.changes.meta}</Meta>
       </CardHead>
-      <ol data-change-items="" aria-label={words.changes.title}>
+      <ol role="list" data-change-items="" aria-label={words.changes.title}>
         {changes.map((change) => (
           <li key={change.n}>
             <button

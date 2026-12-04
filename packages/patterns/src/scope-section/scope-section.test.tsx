@@ -109,6 +109,7 @@ describe("ScopeSection", () => {
     await user.hover(screen.getByText("invite-form.tsx:12"));
     expect(onHover).toHaveBeenLastCalledWith(["eva", "fia"]);
     expect(screen.getByRole("list", { name: "Server-rendered" }).textContent).toBe("Footer Button" + "On the server");
+    expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list", "list", "list"]);
   });
 
   it("marks a call site with some Instances left out as mixed, and its box brings them back", async () => {
