@@ -44,7 +44,7 @@ The view keeps what moves it: it says whether the sheet came back with the page'
 | `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
 | `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
 | `data-closing` | Hide pressed: back out of the right edge, as far as it came, on `--duration-close` and `--ease-land`, no pointer. |
-| `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--stroke`. At least 36px high, following the reader's text size; where that doesn't fit, the sheet scrolls. |
+| `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--stroke`. At least 36px high, following the reader's text size; where that doesn't fit, the sheet scrolls. While it is `inert`, under a modal dialog (the Reset all confirm), it dims to `--opacity-inert` and the sheet holds where it is: a scroll would carry the dialog's anchor out of view. |
 
 Reduced motion fades the drawer in and out (`--duration-fade`) instead of sliding it, and a switch changes the height at once. Under forced colours, which drop the shadow that edges it, it keeps a transparent border they draw.
 

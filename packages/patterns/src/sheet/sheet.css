@@ -52,6 +52,9 @@
 [data-sheet][data-peek] { opacity: 0.08; pointer-events: none; }
 /* Inert under a modal dialog (the Reset all confirm), the middle is dimmed: faded words that fail contrast are let off only while nothing can reach them. */
 [data-sheet] > [data-sheet-middle][inert] { opacity: var(--opacity-inert); }
+/* The sheet holds where it is meanwhile: in a window too low for its middle, a scroll would carry the footer, the
+   dialog's anchor, out of view, and the dialog with it, the page still inert. */
+[data-sheet]:has(> [data-sheet-middle][inert]) { overflow-y: hidden; }
 
 /* The middle scrolls between the header and the footer, its cards 8px apart and 8px in. It runs to the sheet's sides,
    so its scrollbar is at the sheet's edge and a card's ring isn't clipped; its own padding keeps the cards 8px in.
