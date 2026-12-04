@@ -16,7 +16,7 @@
 /* What counts a card's title: 11px, faint, tabular figures, on one line. */
 [data-meta] { font: var(--font-meta); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Small mono, faint: a word that says why or which (a prop's reason, "picked"), and On this page's count. */
+/* Small mono, faint: a word that says why or which (a prop's reason, "picked"), and the counts of On this page and Held for review, which colours its own `changed-text`. */
 [data-meta="mono"] { font: var(--font-mono-small); }
 
 /*
