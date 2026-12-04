@@ -51,8 +51,9 @@
 
 /* At All on page, by call site: one box for the whole site, in the icon's column, its file and line in mono; its Instances under it. */
 [data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
-[data-scope-site] legend { width: 100%; }
-[data-scope-site] legend [data-checkbox-box] { margin-inline: var(--loupe-px); }
+/* The 16px box stands a pixel in, centred under the 18px icon, and its words stay in the body's column. */
+[data-scope-site] legend { width: 100%; padding-left: calc(var(--space-2xl) + var(--loupe-px)); }
+[data-scope-site] legend [data-checkbox] { gap: calc(var(--space-lg) + var(--loupe-px)); }
 [data-scope-site] legend [data-scope-who] { font: var(--font-code-name); }
 [data-scope-count-of] { font: var(--font-mono-small); color: var(--faint); }
 
