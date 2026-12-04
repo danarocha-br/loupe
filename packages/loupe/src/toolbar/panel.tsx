@@ -557,6 +557,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
             members={body.members}
             selected={body.id}
             words={INSPECTOR_WORDS}
+            hue={view.header.kind === "instance" ? view.header.hue : null}
             nameLang={appLang()}
             onScope={store.setScope}
             onReset={(target) => {

@@ -1,51 +1,66 @@
 /*
  * ScopeSection (ADR 0003): Select multiple's scope, written against `[data-scope-section]`
  * and its parts (`[data-scope-title]`, `[data-scope-meter]`, `[data-scope-members]`, …),
- * with `[data-in]`, `[data-out]` and `[data-picked]` for its states. Values from the
- * tokens. In the stylesheet's `patterns` layer.
+ * with `[data-out]` and `[data-picked]` for its states. The meter's dots are the Dot
+ * primitive, in `--hue` (Marks' `[data-hue]`). Values from the tokens. In the stylesheet's
+ * `patterns` layer.
  */
 
-/* The head: padded 14px, its parts 6px apart. */
-[data-scope-head] { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-2xl); }
-[data-scope-title] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 20px; }
-[data-scope-lead] { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
+/* The section's body column: past the head's 18px icon and the 10px after it. */
+[data-scope-section] { --scope-indent: calc(var(--loupe-px) * 18 + var(--space-lg)); }
+
+/* The head: padded 14px, its parts 8px apart. */
+[data-scope-head] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-2xl); }
+[data-scope-title] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+[data-scope-lead] { display: flex; align-items: center; gap: var(--space-lg); min-width: 0; }
+[data-scope-lead] > [data-icon] { color: var(--icon); }
 [data-scope-title] h3 { min-width: 0; overflow-wrap: anywhere; font: var(--font-title); }
 
-/* The meter: an 8px dot for each of the component's Instances on the page, coral for those it reaches. */
-[data-scope-meter] { display: flex; flex: none; gap: var(--space-xs); }
-[data-scope-meter] i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.25px var(--rule-strong); }
-[data-scope-meter] i[data-in] { background: var(--accent); box-shadow: none; }
+/* The meter: 6px dots, 4px apart, in the component's hue; the empty rings, for what the scope never changes, stay `stroke`. */
+[data-scope-meter] { display: flex; flex: none; align-items: center; gap: var(--space-xs); color: var(--hue, var(--ink)); }
 
-/* "Reaches 4 of 4 · 3 more on this page": faint, the count in ink; set in under the icon, 28px. */
-[data-scope-reach] { margin: 0 0 0 28px; font: var(--font-meta); color: var(--faint); }
-[data-scope-reach] b { font-weight: 600; color: var(--ink); }
+/* "Reaches 4 of 4 · 3 more on this page": 12px faint, the count in ink at 500. */
+[data-scope-reach] { margin: 0 0 0 var(--scope-indent); font: var(--font-small); color: var(--faint); }
+[data-scope-reach] b { font-weight: 500; color: var(--ink); }
 
-/* Widen, Reset this scope, and at the right the count that opens the Instances. */
-[data-scope-actions] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: var(--space-xs) 0 0 28px; }
-[data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 28px; margin-left: auto; font: var(--font-control); color: var(--ink); }
-[data-scope-count] [data-chevron] { color: var(--muted); }
+/* Widen, Reset this scope, and at the right the count that opens the Instances: "4 Instances ›". */
+[data-scope-actions] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-left: var(--scope-indent); }
+[data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--height-md); margin-left: auto; font: var(--font-control); color: var(--ink-soft); }
+[data-scope-count] [data-chevron] { color: var(--faint); }
 
 /* Its Instances, opened: on the nest wash, a Checkbox to leave each one out. */
-[data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0 var(--space-lg); border-top: 1px solid var(--rule); background: var(--nest); }
-[data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md); font: var(--font-meta); color: var(--faint); }
-[data-scope-list] { list-style: none; margin: 0; padding: 0; }
+[data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0; border-top: 1px solid var(--rule); background: var(--nest); }
+[data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md) calc(var(--space-2xl) + var(--scope-indent)); font: var(--font-small); color: var(--faint); }
+[data-scope-list] { display: flex; flex-direction: column; gap: var(--space-2xs); list-style: none; margin: 0; padding: 0; }
+/* Rows 32px high, set in under the section's body. */
 [data-scope-list] > li, [data-scope-site] legend { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2xl); }
-/* Each row is a Checkbox, the whole row its target; its words the name, then a tag and "picked" at the right. */
-[data-scope-members] [data-checkbox] { flex: 1; }
+[data-scope-list] > li { padding-left: calc(var(--space-2xl) + var(--scope-indent)); }
+/* Each row holds a Checkbox, its box and words the target, 10px from the box to the words; a tag and "picked" at the right. */
+[data-scope-members] [data-checkbox] { flex: 1; gap: var(--space-lg); }
 [data-scope-row] { display: flex; align-items: center; gap: var(--space-xl); }
 [data-scope-who] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body); color: var(--ink); }
-[data-scope-who][data-picked] { font-weight: 500; }
-[data-scope-who][data-out] { color: var(--faint); text-decoration: line-through; }
-[data-scope-count-of] { color: var(--muted); font-weight: 400; }
-[data-scope-server] { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+[data-scope-who][data-picked] { font: var(--font-body-strong); }
+[data-scope-who][data-out] { color: var(--faint); }
+[data-scope-server] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body-strong); color: var(--muted); }
 [data-scope-out] { font: var(--font-mono); line-height: inherit; color: var(--muted); }
 
-/* At All on page, by call site: one box for the whole site, its Instances set in under it. */
-[data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
-[data-scope-site] legend { width: 100%; }
-[data-scope-site] [data-scope-list] > li { padding-left: 42px; }
-
-/* Forced colours drop backgrounds and box-shadows: a reached dot keeps its state in a system colour. */
+/* Forced colours drop `faint` and `muted`: a left-out Instance draws in GrayText. */
 @media (forced-colors: active) {
-  [data-scope-meter] i[data-in] { forced-color-adjust: none; background: CanvasText; }
+  [data-scope-who][data-out], [data-scope-out] { color: GrayText; }
 }
+
+/* At All on page, by call site: one box for the whole site, in the icon's column, its file and line in mono; its Instances under it. */
+[data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
+/* The 16px box stands a pixel in, centred under the 18px icon, and its words stay in the body's column. */
+[data-scope-site] legend { width: 100%; padding-left: calc(var(--space-2xl) + var(--loupe-px)); }
+[data-scope-site] legend [data-checkbox] { gap: calc(var(--space-lg) + var(--loupe-px)); }
+[data-scope-site] legend [data-scope-who] { font: var(--font-code-name); }
+[data-scope-count-of] { font: var(--font-mono-small); color: var(--faint); }
+
+/* Every count here stands in tabular figures. After the `font` shorthands above, which would reset it. */
+[data-scope-reach], [data-scope-move], [data-scope-count], [data-scope-count-of] { font-variant-numeric: tabular-nums; }
+
+/* A line between one call site and the next, and before the lists after them. The site's is its legend's: a fieldset's own border runs through its legend. */
+[data-scope-site] ~ [data-scope-site] { margin-top: var(--space-md); }
+[data-scope-site] ~ [data-scope-site] legend { min-height: 40px; padding-top: var(--space-md); border-top: 1px solid var(--rule); }
+[data-scope-members] > :is([data-scope-site], [data-scope-list]) ~ [data-scope-list] { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--rule); }

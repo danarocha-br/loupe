@@ -14,7 +14,6 @@ colors:
   icon-faint: "#878787"
   tree: "#C4C2BD"
   rule: "#1B222014"
-  rule-strong: "#CFCBC4"
   edge: "#1B222014"
   hairline: "#1B222014"
   accent: "#FE4437"
@@ -81,7 +80,6 @@ colors:
   icon-faint-dark: "#7A7A7A"
   tree-dark: "#4A4A4A"
   rule-dark: "#FFFFFF12"
-  rule-strong-dark: "#4A514E"
   edge-dark: "#FFFFFF12"
   hairline-dark: "#FFFFFF12"
   accent-dark: "#FF6A5C"
@@ -531,7 +529,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It draws in
 **Key Characteristics:**
 - A grey ground with white cards on it: a header row of tiles and bare tools, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in `chosen`.
-- Coral is the working accent: ticked boxes, the scope meter, and the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
+- Coral is the working accent: the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
 - A change's number sits on a small `inverse` badge, which ties it to the Proposal.
 - Copy Proposal is a round button that opens into a split: one click copies, the chevron opens the details.
 - System sans for words, Geist Mono for evidence and the faint words beside a name.
@@ -631,7 +629,6 @@ Where Paper's two pages ("Light direction · Every flow" and "Dark direction · 
 The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. They still draw today, beside the roles above, and keep their values in the front matter. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
 
 - `sunk-hover` → `hover`
-- `rule-strong` → `stroke`
 - `band` → `logo`
 - `on-band` → `on-logo`
 - `accent` → `focus` (its focus uses), `select` (the rest)
@@ -657,7 +654,7 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Label** (500, 11px/16px): field labels, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, the "Inside" label, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
-- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), On this page's count ("6 components"), Held for review's ("2 · apply to nothing") and the Proposal's text in a refused copy.
+- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name, and so is a call site's in the scope's list), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), On this page's count ("6 components"), Held for review's ("2 · apply to nothing") and the Proposal's text in a refused copy.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
@@ -791,9 +788,9 @@ At its foot, edge to edge on `nest`, **Inside**: the adapted Instances around it
 Once the Instance is gone it keeps its component and call site, under a "Not on the page now" chip, with what it still holds and Reset this Instance.
 
 ### Scope (Select multiple)
-A section of the Inspector card under the identity: a layers icon and the scope's name ("All in MemberRowMenu"), and at the right a meter, one 8px dot for each of the component's Instances on the page (up to 12), coral for those it reaches. Under it, "Reaches **4 of 4** · 3 more on this page" in faint with the count in ink. Then on one line: Widen (or Narrow), Reset this scope only while the scope holds a change, and at the right "4 Instances" with a chevron that opens them.
+A section of the Inspector card under the identity: a layers icon in `icon` and the scope's name ("All in MemberRowMenu"), and at the right a meter, one 6px Dot for each of the component's Instances on the page (up to 12): filled in the component's hue for those it reaches, ringed in it for one left out, and an empty `stroke` ring for the rest: beyond a call site's scope, or rendered on the server. Under it, set in past the icon as all the section's body is, "Reaches **4 of 4** · 3 more on this page" in Small, `faint`, the count in `ink` at 500. Then on one line: Widen (or Narrow), Reset this scope only while the scope holds a change, and at the right "4 Instances" in `ink-soft` with a `faint` chevron that opens them.
 
-Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." and one row per Instance on a Checkbox (16px, a 1.5px `stroke` border, `chosen` when ticked), its visible name, and the picked one at 500, followed by "picked" in faint mono. A left-out Instance is struck through in faint. At All on page they are grouped by call site, one box leaving a whole call site out, mixed while some of it is out. Server-rendered Instances are listed by their name, tagged "On the server". It opens on its own while one is left out.
+Opened, on the nest wash: "Untick one to leave it out. It keeps its own value." in Small, `faint`, and one 32px row per Instance, `2xs` apart, on a Checkbox (16px, a 1.5px `stroke` border, `chosen` when ticked), 10px from its box to its visible name; the picked one is Body Strong, followed by "picked" in faint mono. A left-out Instance's name is `faint`, its box empty and tagged "Left out". At All on page they are grouped by call site, a line between one and the next: the site's box stands under the layers icon, its file and line in Code Name and its count in faint Mono Small, one box leaving a whole call site out, mixed while some of it is out. Server-rendered Instances are listed by their name, `muted` Body Strong, tagged "On the server", under a line. It opens on its own while one is left out.
 
 ### Property rows
 The Inspector's core: one row per prop, on hairlines.
@@ -855,7 +852,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Notice card:** a card with a dot and a title (an `error` dot for a failure, a `changed` one for a warning), a muted paragraph, and when there is something to run, a command in a 12px mono well with a Copy button. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.
-- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for a record held for review in the Reset all confirm, and an `off` ring in `stroke` for a flag the app decides. `current` and `current-ring` draw in the colour a pattern sets. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
+- **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for a record held for review in the Reset all confirm, and an `off` ring in `stroke` for a flag the app decides, or, in a scope's meter, an Instance beyond the scope or rendered on the server. `current` and `current-ring` draw in the colour a pattern sets, as the scope's meter sets the component's hue. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 
 ### Collapsed
@@ -889,7 +886,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the meter and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the scope meter's among them, and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled and dashed squares, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. In the scope's list a left-out Instance is `GrayText`. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
 - **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the toast appears without rising; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 
