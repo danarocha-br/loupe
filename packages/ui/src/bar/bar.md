@@ -14,6 +14,7 @@ A short line spoken over the panel, on an `inverse` slab: what just happened, an
 - `lead`: a glyph before the words, or `BarOk`, a tick on a round `ok` badge for something that went right. It is decoration, hidden from a screen reader: the title says it.
 - `action`: a control at the right, the caller's own (a round Undo). Bar places it; the caller names it and runs it.
 - `aria-hidden`: hides the whole bar, for a caller whose announcer already says it (the copied toast).
+- `inert`: takes the whole bar out of reach, its action included, for a bar on its way out that its caller still draws as it fades (the undo bar).
 - `className` and any `data-*` attribute pass through. Where the bar stands, how it comes and goes, and how long it stays are the caller's.
 
 ## States

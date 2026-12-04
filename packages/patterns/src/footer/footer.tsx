@@ -7,14 +7,78 @@
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
 // confirm and the offer, moves focus between ↺, the confirm and Undo through the refs, and
-// says the count as it changes. One move is its own: while the confirm stands the footer is
-// `data-asking`, and as the confirm closes the footer brings into view what took focus.
-// Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
+// says the count as it changes. Two moves are its own: while the confirm stands the footer is
+// `data-asking`, and as the confirm closes the footer brings into view what took focus; and
+// its bar slot's room eases open and shut as bars come and go, an undo bar fading out as it
+// leaves. Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
 import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
 import { Bar, Button, CheckIcon, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
+import { DURATION } from "@loupe/ui/tokens";
 import { ResetAllConfirm } from "./reset-all-confirm.js";
+
+/** Whether the page plays the slot's moves: not under reduced motion, where they snap, nor where nothing plays (a test's DOM). */
+const moves = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** In case a `transitionend` never comes (a hidden tab, transitions turned off). */
+const ROOM_MS = DURATION.open + 80;
+const LEAVE_MS = DURATION.close + 80;
+
+const heightOf = (element: HTMLElement) => element.getBoundingClientRect().height;
+
+/**
+ * The bar slot's room eases to what its bars take as they come and go, rather than snapping: on
+ * any change of what it holds, its height is set where it stood, then to its new one, which the
+ * CSS transitions while `data-moving` stands (`open` or `close`), and let go to auto on the
+ * height's `transitionend`. A change mid-move turns it round from where it is. It watches the
+ * slot's own DOM, so a toast the view brings or takes moves it too, and keeps the height it
+ * stands at between moves as a window or a text size changes it. Snaps under reduced motion.
+ */
+function useSlotRoom(slot: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const element = slot.current;
+    if (!element || typeof MutationObserver !== "function") return;
+    let last = heightOf(element);
+    // Ends the move under way, its height let go to auto. Null while nothing moves.
+    let end: (() => void) | null = null;
+    const move = () => {
+      // Mid-move, where it stands now; else as it last stood, before this change.
+      const from = end ? heightOf(element) : last;
+      end?.();
+      const to = heightOf(element);
+      last = to;
+      if (!moves() || Math.abs(to - from) < 1) return;
+      element.style.height = `${from}px`;
+      // Read once at the first height, so the move starts from it.
+      heightOf(element);
+      element.setAttribute("data-moving", to > from ? "open" : "close");
+      element.style.height = `${to}px`;
+      const onEnd = (event: TransitionEvent) => {
+        if (event.target === element && event.propertyName === "height") end?.();
+      };
+      const timer = setTimeout(() => end?.(), ROOM_MS);
+      element.addEventListener("transitionend", onEnd);
+      end = () => {
+        end = null;
+        clearTimeout(timer);
+        element.removeEventListener("transitionend", onEnd);
+        element.style.removeProperty("height");
+        element.removeAttribute("data-moving");
+      };
+    };
+    const changes = new MutationObserver(move);
+    changes.observe(element, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-leaving"] });
+    // Between moves, a narrower window or a larger text size gives it another height to start from.
+    const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(() => !end && (last = heightOf(element))) : null;
+    sizes?.observe(element);
+    return () => {
+      changes.disconnect();
+      sizes?.disconnect();
+      end?.();
+    };
+  }, [slot]);
+}
 
 export type PanelFooterProps = {
   /** `panelView()`'s footer: the count, what Reset all discards, and its confirm while it stands. */
@@ -67,6 +131,31 @@ export function PanelFooter({
   // Closed, the footer is back in its place, which a low window may have scrolled away, and the confirm hands focus on
   // without scrolling: what took it, ↺, Undo or the view's heading, is brought into view.
   const asking = footer.confirm !== null;
+  // The undo offer last drawn, kept while its bar leaves: drawn where it stood, inert and hidden, as it fades. At once
+  // under reduced motion, and when another offer replaces it.
+  const [lastUndo, setLastUndo] = useState(undo);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  if (undo !== lastUndo) {
+    setLastUndo(undo);
+    setLeaving(undo === null && lastUndo !== null && moves() ? lastUndo : null);
+  }
+  const offer = undo ?? leaving;
+  const slot = useRef<HTMLDivElement>(null);
+  useSlotRoom(slot);
+  useEffect(() => {
+    const bar = leaving === null ? null : slot.current?.querySelector<HTMLElement>("[data-footer-undo][data-leaving]");
+    if (!bar) return;
+    const gone = () => setLeaving(null);
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target === bar && event.propertyName === "opacity") gone();
+    };
+    const timer = setTimeout(gone, LEAVE_MS);
+    bar.addEventListener("transitionend", onEnd);
+    return () => {
+      clearTimeout(timer);
+      bar.removeEventListener("transitionend", onEnd);
+    };
+  }, [leaving]);
   const wasAsking = useRef(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -83,16 +172,27 @@ export function PanelFooter({
        * middle rather than standing over it or the card: nothing focused is ever covered. Empty,
        * it takes none. The toast stacks above the undo bar; Undo comes before the row in Tab
        * order. Each bar is said by the view's announcer, as it comes: the slot has no live role.
+       * A leaving undo bar is inert and hidden: nothing reaches it, or reads it, as it fades.
        */}
-      <div data-footer-slot="">
+      <div data-footer-slot="" ref={slot}>
         {toast}
-        {undo !== null && (
+        {offer !== null && (
           <Bar
             data-footer-undo=""
+            data-leaving={undo === null ? "" : undefined}
+            inert={undo === null || undefined}
+            aria-hidden={undo === null || undefined}
             lead={<CheckIcon size={16} />}
-            title={undo}
+            title={offer}
             action={
-              <Button look="secondary" size="lg" round data-footer-undo-button="" ref={undoRef} onClick={onUndo}>
+              <Button
+                look="secondary"
+                size="lg"
+                round
+                data-footer-undo-button=""
+                ref={undo === null ? undefined : undoRef}
+                onClick={onUndo}
+              >
                 {words.undo}
               </Button>
             }
@@ -104,7 +204,7 @@ export function PanelFooter({
           {/* Pressed in dark, unmarked: the whole panel says it. */}
           <Toggle
             look="tool"
-            size="lg"
+            size="md"
             iconOnly
             marksPressed={false}
             data-footer-theme=""

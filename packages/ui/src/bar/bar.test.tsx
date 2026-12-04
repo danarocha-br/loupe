@@ -87,6 +87,13 @@ describe("Bar", () => {
     expect(screen.queryByText("Copied")).not.toBeNull();
   });
 
+  it("takes itself and its action out of reach when inert, for a bar on its way out", () => {
+    const screen = renderInSurface(<Bar inert title="Reset 3 Overrides" action={<Button>Undo</Button>} />);
+    const bar = screen.shadow.querySelector<HTMLElement>("[data-bar]")!;
+    expect(bar.hasAttribute("inert")).toBe(true);
+    expect(screen.shadow.querySelector("button")?.closest("[inert]")).toBe(bar);
+  });
+
   it.each(["light", "dark"] as const)("passes axe in each of its states, %s", async (theme) => {
     const screen = renderInSurface(
       <div>
