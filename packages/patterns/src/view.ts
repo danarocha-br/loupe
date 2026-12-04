@@ -129,7 +129,7 @@ export type GroupItem = {
   /** The mounted Instances, outlined while the row is hovered. */
   outlineIds: string[];
   instances: InstanceItem[];
-  /** Its hue, one of the map's, by its place in the list: the row's bar and dots, and its blocks on the map. */
+  /** Its hue, one of the map's, by its place in the list: the row's swatch, bar and dots, and its blocks on the map. */
   hue: number;
   /** Its blocks' tooltip on the page map: "Button ×7". */
   mapTitle: string;

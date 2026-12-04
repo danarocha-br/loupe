@@ -1,13 +1,13 @@
 // GroupRow (ADR 0003, DESIGN.md "On this page"): one component on the page (Rows option B).
-// Its name, a bar in its hue for how much the page uses it next to the most used, its
-// count, and under the name only what is exceptional. Opened, its call sites as cards
+// A swatch in its hue, its name, a bar for how much the page uses it next to the most used,
+// its count, and under the name only what is exceptional. Opened, its call sites as cards
 // (SiteCard), then the Instances that hold an Override but aren't mounted now.
 //
 // It draws `panelView()`'s `GroupItem` and builds no words: pointing, picking and opening an
 // unmounted Instance go out through its callbacks. See group-row.md.
 
 import type { CallSiteItem, GroupItem, InspectorWords } from "../view.js";
-import { ChevronIcon, Dot, EyeIcon, Fold, FoldPanel, FoldTrigger } from "@loupe/ui";
+import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Swatch } from "@loupe/ui";
 import { Breakable, HeldValues, Keys, TagChip } from "../marks/marks.js";
 import { SiteCard } from "../site-card/site-card.js";
 
@@ -40,6 +40,7 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
           onBlur={() => onPoint(null)}
           title={group.statusTitle ?? undefined}
         >
+          <Swatch />
           {/* The whole name, wrapping where its words meet: a long one is never cut short (layout review). */}
           <span data-group-name="">
             <span>
@@ -56,7 +57,6 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
           <span data-group-notes="">
             {group.notes.map((note) => (
               <span key={note.kind} data-note={note.kind}>
-                {note.kind === "stale" && <Dot tone="changed" small />}
                 {note.text}
               </span>
             ))}

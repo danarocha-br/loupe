@@ -11,7 +11,7 @@
 
 import { type FocusEvent, type MouseEvent, type ReactNode, type Ref, useRef } from "react";
 import type { ListWords, MapPlace } from "../view.js";
-import { Card, CardHead } from "@loupe/ui";
+import { Card, CardHead, LayersIcon } from "@loupe/ui";
 import { Meta } from "../marks/marks.js";
 
 /**
@@ -70,11 +70,12 @@ export function OnThisPage({ words, summary, map, pageMap, children, headingRef,
   return (
     <Card look="list" data-on-this-page="" data-map={map}>
       <CardHead>
+        <LayersIcon size={18} />
         {/* The list's heading, focusable from script: focus lands here as the list opens. */}
         <h2 tabIndex={-1} ref={headingRef} data-view-heading="">
           {words.onPage.title}
         </h2>
-        <Meta>{summary}</Meta>
+        <Meta mono>{summary}</Meta>
       </CardHead>
       {/* Here in the DOM, so Tab reaches the map before the rows; drawn over the middle, out of the list's flow. */}
       <div

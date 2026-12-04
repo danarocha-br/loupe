@@ -23,9 +23,9 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
 - `DotTitle`: `tone` (a Dot tone: `error`, `changed`, `idle`…) and its words, which may be a heading.
-- `Meta`: its words, the count at the right of a card's head. `mono`: a word that says why or which, in small mono: a prop's reason ("FUNCTION", "set by the library"), the member that is "picked". Plain text, never a tag, so nothing it says hides in a tooltip.
+- `Meta`: its words, the count at the right of a card's head. `mono`: small mono, for a word that says why or which, and On this page's count ("9 components"): a prop's reason ("FUNCTION", "set by the library"), the member that is "picked". Plain text, never a tag, so nothing it says hides in a tooltip.
 - `hovering(onHover, ids)`: `onMouseOver` and `onFocus` call `onHover(ids)`; `onMouseLeave` and `onBlur` call it with none. `onMouseOver`, not `onMouseEnter`: React drops an enter that comes straight from an App Router page.
-- `[data-hue]`: no component. `data-hue="0"` to `"6"` sets `--hue` to that map hue (`--map-hue-0` …), for a component's row, its call sites' dots and its blocks on the page map.
+- `[data-hue]`: no component. `data-hue="0"` to `"6"` sets `--hue` to that map hue (`--map-hue-0` …), for a component's row (its swatch and bar), its call sites' dots and its blocks on the page map.
 
 ## States and ARIA
 
