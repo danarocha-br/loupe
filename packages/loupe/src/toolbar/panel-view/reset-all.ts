@@ -25,14 +25,15 @@ function componentOf(target: ScopeTarget): string {
 
 /**
  * The route a record is on: a page record's own; this page's while an Instance it names is mounted
- * here (a call site's, left out or not); else, for an Instance, the route it last mounted on. Null
- * where that isn't known: a call site with nothing mounted here, which can be on any route.
+ * here (a call site's, left out or not); else, for an Instance, the route it last mounted on, or
+ * this page's where that isn't known (after a reload), as the list files it. Null for a call site
+ * with nothing mounted here, which can be on any route.
  */
 function routeOf(record: RecordRow, page: Page, reads: Reads): string | null {
   const { target } = record;
   if (target.scope === "page") return target.route;
   if (target.scope === "group") return page.rows.some((row) => row.anchor === target.anchor) ? page.route : null;
-  return record.mounted.length > 0 ? page.route : (reads.lastSeen(target.id)?.route ?? null);
+  return record.mounted.length > 0 ? page.route : (reads.lastSeen(target.id)?.route ?? page.route);
 }
 
 /** A row's words for the route it is on, when that isn't this page's. */
@@ -67,10 +68,7 @@ export function resetAllView(page: Page, reads: Reads, keys: Keys, states: reado
     const { target } = record;
     if (target.scope === "instance" || record.suspended !== null || record.excluded.length === 0) return [];
     if (Object.keys(record.values).length > 0) return [];
-    const seen =
-      (target.scope === "group" ? page.rows.find((row) => row.anchor === target.anchor) : undefined) ??
-      record.excluded.map((id) => reads.lastSeen(id)).find((last) => last !== null) ??
-      null;
+    const seen = target.scope === "group" ? (page.rows.find((row) => row.anchor === target.anchor) ?? null) : null;
     const route = routeOf(record, page, reads);
     return [{ route, item: { kind: "change", component: componentOf(target), text: leftOutOf(target, seen), glyph: "other", elsewhere: elsewhereOf(route, page) } }];
   });

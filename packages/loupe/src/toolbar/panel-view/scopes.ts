@@ -61,8 +61,8 @@ export function labelsOf(row: Labelled | null): ScopeLabels {
 
 /**
  * What a call site's or a page's scope is called on an Instance's "Left out of …" chip, read
- * from one of its Instances, mounted or as it last rendered (`seen`). With none to read, a call
- * site goes without its ordinal.
+ * from one of its mounted Instances (`seen`). With none mounted, a call site goes without its
+ * ordinal.
  */
 export function leftOutOf(target: Exclude<ScopeTarget, { scope: "instance" }>, seen: Labelled | null): string {
   if (target.scope === "page") return leftOutChip(PAGE_LABEL);

@@ -57,10 +57,11 @@ function Items({ items }: { items: readonly ResetItem[] }) {
     <ul data-reset-items="">
       {items.map((item, at) => (
         <li key={at} data-reset-item={item.kind}>
+          {/* The spaces keep a screen reader's words apart; a flex row draws none. */}
           <span data-reset-component="">
             <Breakable text={item.component} />
-          </span>
-          {item.kind !== "held-open" && item.elsewhere !== null && <span data-reset-elsewhere="">{item.elsewhere}</span>}
+          </span>{" "}
+          {item.kind !== "held-open" && item.elsewhere !== null && <><span data-reset-elsewhere="">{item.elsewhere}</span>{" "}</>}
           <span data-reset-mark="" aria-hidden="true">
             {mark(item)}
           </span>

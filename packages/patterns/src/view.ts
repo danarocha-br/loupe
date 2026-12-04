@@ -95,7 +95,10 @@ export type ResetAllView = {
  * where its route isn't known.
  */
 export type ResetItem =
-  /** `text` is each prop from the app's value to the Override's: 'size "md" → "sm"'; or the scope left out of: "Left out of All on page". */
+  /**
+   * `text` is each prop from the app's value to the Override's: 'size "md" → "sm"'; or the scope
+   * left out of: "Left out of All on page", which sets no prop, so its glyph is `other`.
+   */
   | { kind: "change"; component: string; text: string; glyph: PropGlyph; elsewhere: string | null }
   /** `text` is the state held: "open held at true". Always on this page. */
   | { kind: "held-open"; component: string; text: string }

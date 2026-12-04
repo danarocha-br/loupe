@@ -97,7 +97,7 @@ describe("ResetAllConfirm", () => {
     expect(dialog.getAttribute("data-reset-confirm")).toBe("modal");
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-reset-item"))).toEqual(["change", "change", "held-open", "review"]);
-    expect(rows.map((row) => row.textContent)).toEqual(RESET_ALL_SHORT.items.map((item) => item.component + item.text));
+    expect(rows.map((row) => row.textContent)).toEqual(RESET_ALL_SHORT.items.map((item) => `${item.component} ${item.text}`));
     // A component's name breaks only where its words meet.
     expect(rows[2]?.querySelector("[data-reset-component]")?.innerHTML).toBe("Dropdown<wbr>Menu");
     // The marks repeat in a picture what the words say: a change's prop glyph, the lock, review's idle ring.
@@ -194,7 +194,7 @@ describe("ResetAllConfirm", () => {
       RESET_ALL_LONG.items.map((item) => (item.kind === "held-open" ? null : item.elsewhere)),
     );
     // Read in order: the component, where it is, then what goes.
-    expect(rows[3]?.textContent).toBe("Inputon /settingsdisabled false → true");
+    expect(rows[3]?.textContent).toBe("Input on /settings disabled false → true");
   });
 
   it("draws static for a workbench: open in place, not modal, short and long, with no axe violations", async () => {
