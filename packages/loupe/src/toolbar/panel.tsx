@@ -571,7 +571,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
           />
         )}
         {cards.map(propRow)}
-        {body.legend && <Legend words={INSPECTOR_WORDS} app={body.legend.app} />}
+        {body.legend && <Legend words={INSPECTOR_WORDS} marks={body.legend} />}
         {switches.map(propRow)}
         <InspectOnly key={body.id} inspect={body.inspectFold} row={row} />
       </Card>

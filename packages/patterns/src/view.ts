@@ -471,9 +471,12 @@ export type InspectorWords = {
   current: string;
   /** A value that is the component's default, for its tooltip. */
   defaultTitle: string;
-  /** A chip's marks, said to a screen reader and in its tooltip. */
+  /** A chip's marks, said to a screen reader and in its tooltip: the app's value, the design system's default, and a value some Instances hold and others don't. */
   appValue: string;
   designDefault: string;
+  onSome: string;
+  /** On a changed row, before the value the prop had: `was "ghost"`. */
+  was(value: string): string;
   /** Before the adapted Instances around it. */
   inside: string;
   /** "Run `loupe generate` from the repo root to read its props." */
@@ -485,8 +488,8 @@ export type InspectorWords = {
   resetScope: string;
   serverRendered: string;
   leftOutUnmounted: string;
-  /** What a chip's marks mean, said once under the options. */
-  legend: { shown: string; app: string; default: string };
+  /** What a chip's marks mean, said once under the options: what shows is `shown` on one Instance, `shownAll` across several, where `some` marks a value only some hold. */
+  legend: { shown: string; shownAll: string; some: string; app: string; default: string };
   /** At a wider scope, the toggle that holds a State prop: "Hold open", held or not (it is pressed while it holds). */
   hold(prop: string): string;
   /** Drops the selected Instance's own Overrides. */
@@ -538,6 +541,13 @@ export type SiteItem = {
   toggle: { action: "include" | "exclude"; ids: string[] };
 };
 
+/**
+ * Which marks the card's chips draw, so the legend says those: `several` at a scope, where
+ * what shows is on its Instances; `some`, a value only some of them hold; `app`, a ringed
+ * app's value; `default`, the design system's dot.
+ */
+export type LegendMarks = { several: boolean; some: boolean; app: boolean; default: boolean };
+
 /** The app's value as a row shows it: written, the metadata's default, or not set. */
 export type ValueText = { kind: "set" | "default" | "unset"; text: string };
 
@@ -567,7 +577,10 @@ export type PropItem = {
   empty: boolean;
   /** At This instance, the app's value on the row's line, unless an Override replaces it there. */
   value: ValueText | null;
-  /** At a group or page scope, how the members' values differ: "SAME ON ALL 4". */
+  /**
+   * At a group or page scope, how the members' values differ: "SAME ON ALL 4". Null on a row
+   * of chips the scope changes: each chip counts, and `was …` takes the counts' place.
+   */
   counts: string | null;
   /** Why it has no control, a word at the row's right: "FUNCTION", "set by the library". */
   reason: string | null;
@@ -575,11 +588,15 @@ export type PropItem = {
   explanation: string | null;
   /** The number of the change whose value this row shows; null when the app's value shows. */
   key: number | null;
-  /** While an Override's value shows: the app's value and the Override's, read as from → to. */
+  /**
+   * While an Override's value shows: the app's value and the Override's. A row whose control
+   * shows the Override's says only what it was (`InspectorWords.was`); one without reads
+   * both, as from → to.
+   */
   change: { from: string; to: string } | null;
   /** "from All in Members". */
   source: string | null;
-  /** The value comes from a wider scope than the one in view: the change line names `source`. */
+  /** The value comes from a wider scope than the one in view: the row names `source`, under its head. */
   wider: boolean;
   control: Control | null;
   /** "Current:" with the app's own value, under a row an Override holds. */
@@ -587,8 +604,11 @@ export type PropItem = {
   /** A State prop the app tried to change while an Override holds it: the notice's sentence around the two values. */
   /** `text`: the whole sentence, for the announcer; the rest draws it with its values in `code`. */
   held: { before: string; value: string; middle: string; tried: string; after: string; text: string } | null;
-  /** `inNotice`: Reset sits in the held notice, not on the row's line. */
-  /** Reset: what it shows, and its name, the prop it resets after that ("Reset variant"), so a row's Reset tells apart from the next. */
+  /**
+   * Reset: `label`, where it resets to, its tooltip on the row's line and its words in the
+   * held notice (a switch row's is the glyph alone there too); its name, the prop it resets after that ("Reset variant"), so a row's Reset
+   * tells apart from the next. `inNotice`: it sits in the held notice, not on the line.
+   */
   reset: { label: string; name: string; write: Write; inNotice: boolean } | null;
   /** The members a narrower scope keeps at their own value; `select` is the one the note selects. */
   keeping: { text: string; ids: string[]; select: string } | null;
@@ -600,8 +620,12 @@ export type Control =
       kind: "options";
       key: string;
       write: Write;
-      /** `isDefault`: the design system's default, which the metadata knows; shown with a dot. */
-      options: { value: OptionValue; label: string; pressed: boolean; count: number | null; isDefault: boolean }[];
+      /**
+       * `isDefault`: the design system's default, which the metadata knows; shown with a dot.
+       * `mixed`: at a scope, a value some of its Instances hold and others don't, other than
+       * the one that shows now.
+       */
+      options: { value: OptionValue; label: string; pressed: boolean; count: number | null; mixed: boolean; isDefault: boolean }[];
     }
   | { kind: "text"; key: string; write: Write; value: string }
   /** A prop this scope can't change: `refusal` says which rule, `text` says it. */

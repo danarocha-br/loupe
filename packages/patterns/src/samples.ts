@@ -87,6 +87,8 @@ export const WORDS: {
     defaultTitle: "The component’s default: the call site doesn’t set it",
     appValue: "the app’s value",
     designDefault: "the design system’s default",
+    onSome: "on some",
+    was: (value) => `was ${value}`,
     inside: "Inside",
     run: "Run",
     fromRootToReadProps: "from the repo root to read its props.",
@@ -95,7 +97,7 @@ export const WORDS: {
     resetScope: "Reset this scope",
     serverRendered: "Server-rendered",
     leftOutUnmounted: "Left out, not mounted",
-    legend: { shown: "Shows now", app: "App’s value", default: "Default" },
+    legend: { shown: "Shows now", shownAll: "Shows on all", some: "On some", app: "App’s value", default: "Default" },
     hold: (prop) => `Hold ${prop}`,
     resetInstance: "Reset this Instance",
   },
@@ -231,7 +233,7 @@ const base = (name: string, glyph: PropItem["glyph"]): PropItem => ({
   keeping: null,
 });
 
-const options = (prop: string, values: string[], pressed: string, extra: { isDefault?: string; scope?: Write["scope"]; counts?: Record<string, number> } = {}) => ({
+const options = (prop: string, values: string[], pressed: string, extra: { isDefault?: string; scope?: Write["scope"]; counts?: Record<string, number>; mixed?: string[] } = {}) => ({
   kind: "options" as const,
   key: extra.scope ?? "instance",
   write: write(prop, extra.scope),
@@ -240,6 +242,7 @@ const options = (prop: string, values: string[], pressed: string, extra: { isDef
     label: `"${value}"`,
     pressed: value === pressed,
     count: extra.counts ? (extra.counts[value] ?? 0) : null,
+    mixed: extra.mixed?.includes(value) ?? false,
     isDefault: value === extra.isDefault,
   })),
 });
@@ -257,7 +260,7 @@ export const VARIANT: PropItem = {
   reset: { label: "Reset", name: "Reset variant", write: write("variant"), inNotice: false },
 };
 
-/** The app's own value, from a group Override: its change line names where it comes from. */
+/** The app's own value, from a group Override: the row names where it comes from. */
 export const SIZE: PropItem = {
   ...base("size", "size"),
   key: 1,
@@ -275,8 +278,8 @@ export const DISABLED: PropItem = {
     key: "instance",
     write: write("disabled"),
     options: [
-      { value: true, label: "true", pressed: false, count: null, isDefault: false },
-      { value: false, label: "false", pressed: true, count: null, isDefault: true },
+      { value: true, label: "true", pressed: false, count: null, mixed: false, isDefault: false },
+      { value: false, label: "false", pressed: true, count: null, mixed: false, isDefault: true },
     ],
   },
 };
@@ -318,8 +321,57 @@ export const TONE_AT_SCOPE: PropItem = {
   ...base("tone", "colour"),
   counts: "2 neutral · 2 danger",
   source: "from the app",
-  control: options("tone", ["neutral", "danger"], "", { scope: "group", counts: { neutral: 2, danger: 2 } }),
+  control: options("tone", ["neutral", "danger"], "", { scope: "group", counts: { neutral: 2, danger: 2 }, mixed: ["neutral", "danger"] }),
   keeping: { text: "1 of 4 keeps its own value", ids: ["dani"], select: "dani" },
+};
+
+/** Changed at a scope: three show the new value, and one keeps its own. */
+export const SIZE_AT_SCOPE: PropItem = {
+  ...base("size", "size"),
+  overridden: true,
+  key: 1,
+  change: { from: '"md"', to: '"sm"' },
+  source: "from All in MemberRowMenu",
+  control: options("size", ["sm", "md", "lg"], "sm", { scope: "group", counts: { sm: 3, lg: 1 }, mixed: ["lg"] }),
+  reset: { label: "Reset", name: "Reset size", write: write("size", "group"), inNotice: false },
+  keeping: { text: "1 of 4 keeps its own value", ids: ["dani"], select: "dani" },
+};
+
+/** A true/false prop changed here, under a long name: what it was and Reset beside the switch. */
+export const SWITCH_CHANGED: PropItem = {
+  ...base("focusableWhenDisabled", "focus"),
+  overridden: true,
+  key: 4,
+  change: { from: "false", to: "true" },
+  source: "from This instance",
+  control: {
+    kind: "options",
+    key: "instance",
+    write: write("focusableWhenDisabled"),
+    options: [
+      { value: true, label: "true", pressed: true, count: null, mixed: false, isDefault: false },
+      { value: false, label: "false", pressed: false, count: null, mixed: false, isDefault: true },
+    ],
+  },
+  reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled"), inNotice: false },
+};
+
+/** A true/false prop changed at group scope, one of four keeping its own value: its counts stay, as a switch counts nothing itself. */
+export const SWITCH_AT_SCOPE: PropItem = {
+  ...SWITCH_CHANGED,
+  counts: "true 3 · false 1",
+  source: "from All in MemberRowMenu",
+  control: {
+    kind: "options",
+    key: "group",
+    write: write("focusableWhenDisabled", "group"),
+    options: [
+      { value: true, label: "true", pressed: true, count: 3, mixed: false, isDefault: false },
+      { value: false, label: "false", pressed: false, count: 1, mixed: true, isDefault: true },
+    ],
+  },
+  reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled", "group"), inNotice: false },
+  keeping: { text: "1 of 4 keeps its own value", ids: ["4"], select: "4" },
 };
 
 /** Inspect only, in a pair: the value, and why it can't change here. */
