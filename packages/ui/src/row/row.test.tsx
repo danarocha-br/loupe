@@ -197,6 +197,14 @@ describe("Row's CSS", () => {
     expect(body).toMatch(/\[data-row-value\] \{[^}]*flex: 1 1 auto/);
   });
 
+  it("keeps a pair's value to what the name's column leaves, so meta that doesn't fit wraps under rather than squeeze it", () => {
+    expect(body).toMatch(/\[data-row="pair"\] \{[^}]*--row-name-column: max\(96px, 38%\)/);
+    expect(body).toMatch(/\[data-row="pair"\] \[data-row-name\] \{ flex: 0 0 var\(--row-name-column\)/);
+    expect(body).toMatch(/\[data-row="pair"\] \[data-row-value\] \{ max-width: calc\(100% - var\(--row-name-column\) - var\(--space-md\)\)/);
+    // The line stays Row's wrapping flex line: a grid's `auto` meta column takes its text's whole width first.
+    expect(body).not.toMatch(/\[data-row="pair"\] \[data-row-line\] \{[^}]*(display|flex-wrap)/);
+  });
+
   it("draws its hairline as a border, which forced colours keep", () => {
     expect(body).toMatch(/\[data-row="ruled"\], \[data-row="pair"\], \[data-row="item"\] \{ border-top: 1px solid var\(--rule\); \}/);
     expect(body).not.toMatch(/box-shadow/);

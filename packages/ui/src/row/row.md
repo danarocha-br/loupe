@@ -24,7 +24,7 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
   - `look`, `inset` by default:
     - `inset`: padded 14px at the top and sides and 13px at the foot, so its glyph stands 15px under the hairline above it, as Paper draws it; what is under the line 13px apart. For a card with no padding of its own, the `divided` Card, which draws the hairline.
     - `ruled`: a 1px `rule` hairline above, 8px above and below, nothing at the sides; what is under the line 8px apart. For a padded card: a notice's modules, Feature flags.
-    - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, at least 96px or 38%) and the value (12px, ink), then anything else.
+    - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, 38% of the line and at least 96px) and the value (12px, ink), then anything else at the line's right. The value is no wider than what the name's column leaves, and wraps there; what doesn't fit beside the two, such as a long reason, goes to a line under them rather than squeeze it.
     - `item`: a 1px `rule` hairline above, padded 8px above and below and 14px at the sides; what is under the line 2px apart. For a `list` Card, whose rows run edge to edge. A caller with its own rhythm sets `--row-gap` and the padding above and below.
   - `glyph`: an icon of up to 18px, or a small mark such as a Swatch, in an 18px column of its own, 10px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology.
   - `as`: `div`, or `li` in a list.
