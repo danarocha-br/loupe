@@ -111,12 +111,16 @@ describe("PropRow", () => {
     expect(line.lastElementChild?.contains(screen.getByRole("switch"))).toBe(true);
   });
 
-  it("keeps a differing switch's counts beside what it was, which stands whole before the switch", () => {
+  it("puts a changed, differing switch's counts under the line, which holds what it was whole before the switch", () => {
     const { screen } = draw(SWITCH_AT_SCOPE);
     expect(screen.getByTestId("counts").textContent).toBe("true 3 · false 1");
     const action = screen.shadow.querySelector("[data-row-action]")!;
     expect([screen.getByTestId("was"), screen.getByRole("switch")].every((part) => action.contains(part))).toBe(true);
-    expect(action.contains(screen.getByTestId("counts"))).toBe(false);
+    expect(screen.shadow.querySelector("[data-row-line]")!.contains(screen.getByTestId("counts"))).toBe(false);
+    cleanup();
+    // Unchanged, they stay beside the name.
+    const unchanged = draw({ ...SWITCH_AT_SCOPE, change: null, overridden: false, key: null, reset: null }).screen;
+    expect(unchanged.shadow.querySelector("[data-row-line]")!.contains(unchanged.getByTestId("counts"))).toBe(true);
   });
 
   it("leaves a held switch's Reset a round glyph in its notice", () => {

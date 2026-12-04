@@ -47,6 +47,8 @@
 [data-prop-arrow] { font: var(--font-meta); color: var(--faint); }
 [data-prop-to] { color: var(--ink); font-weight: 500; }
 [data-prop-source] { font: var(--font-meta); color: var(--muted); }
+/* A changed switch's counts, under its line, written as the line writes them. */
+[data-prop-counts] { font: var(--font-mono-small); color: var(--faint); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Under the control: the app's own value, why the prop can change no further here, and the lock on a refused one. */
 [data-prop-current] { font: var(--font-mono); line-height: 1.3333; color: var(--ink); }
