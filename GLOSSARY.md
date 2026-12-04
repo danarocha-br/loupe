@@ -61,7 +61,7 @@ An Instance that a group or page Override skips. It falls back to the next scope
 _Avoid_: excluded
 
 **Suspended**:
-An Override that stopped applying until it is reapplied or discarded, because its call site's code changed or it matches more than one Instance.
+An Override that stopped applying until it is reapplied (Keep, in the panel) or discarded, because its call site's code changed or it matches more than one Instance.
 _Avoid_: disabled, paused
 
 **Flag preview**:

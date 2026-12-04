@@ -1298,6 +1298,26 @@ describe("held for review", () => {
     expect(within(reviewCard()).getByRole("button", { name: `Keep ${CONFIRM}` })).toBeTruthy();
   });
 
+  it("counts a held record that only leaves an Instance out as one, kept or discarded", async () => {
+    await mount();
+    act(() => pageButton("Abrir").click());
+    await settle();
+    act(() => {
+      loupe.exclude(CONFIRM, "group");
+    });
+    act(() => pageButton("Fechar").click());
+    await settle();
+    await mount(() => {}, { confirmTotal: 4 });
+    act(() => pageButton("Abrir").click());
+    await settle();
+    const offer = () => shadow().querySelector("[data-footer-undo]")?.textContent;
+    await clickInPanel(within(reviewCard()).getByRole("button", { name: /^Keep / }));
+    expect(offer()).toBe("Kept 1 held OverrideUndo");
+    await clickInPanel(panelButton("Undo"));
+    await clickInPanel(within(reviewCard()).getByRole("button", { name: /^Discard / }));
+    expect(offer()).toBe("Discarded 1 held OverrideUndo");
+  });
+
   it("offers no Keep once Overrides are off, since nothing can be written", async () => {
     await holdConfirm();
     act(() => disableOverrides("React reported no fiber while an Adapter rendered."));

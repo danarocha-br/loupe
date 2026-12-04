@@ -17,7 +17,7 @@ The records Suspended for review (DESIGN.md "On this page"): a call site's total
 - `items`: `panelView()`'s held records, each `{ target, label, full, why, values, keepable }`. Nothing is drawn while there are none.
 - `meta`: "2 · apply to nothing".
 - `words`: `held` (`title`, "Held for review"; `keep`, "Keep"; `keepName(label)`, its name, "Keep All from …"; `discard`, "Discard"; `discardName(label)`, "Discard All from …").
-- `onKeep(target)`: Keep pressed, drawn only on a `keepable` record (one held for changed code, with Overrides on: the runtime refuses a record that matches more than one Instance). The view applies it again and offers Undo, which puts it back in review, and moves focus to its heading, since the card may go with its last record. A call site is named by its place among its component's uses, so after one was added or removed before it, a kept value can land on another use.
+- `onKeep(target)`: Keep pressed, drawn only on a `keepable` record (one held for changed code, with Overrides on: the runtime refuses a record that matches more than one Instance). The view applies it again and offers Undo, which puts it back in review, and moves focus to its heading, since the card may go with its last record. A call site is named by its place among its component's uses, so after one was added or removed before it, a kept value, or a use left out, can land on another one.
 - `onDiscard(target)`: Discard pressed. The view drops the record, offers it back, and moves focus to its heading, the same way.
 
 ## States

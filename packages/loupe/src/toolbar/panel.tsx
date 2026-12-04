@@ -444,7 +444,8 @@ function writeUndoably(debug: LoupeDebug, target: ScopeTarget, write: () => void
     // Nothing was written (Overrides went off), so there is nothing to offer back.
     return;
   }
-  const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
+  // A record that only leaves Instances out sets no value, and still counts as one.
+  const count = saved.reduce((sum, record) => sum + Math.max(1, Object.keys(record.values).length), 0);
   offerUndo(text(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
 }
 
@@ -605,7 +606,7 @@ function useScopeAnnouncement(id: string, said: InspectorBody["said"]): void {
 /**
  * The footer: light or dark, ↺ (Reset all), how many changes the Proposal will list and
  * the states it holds open, Copy Proposal; and in its bar slot, over it, the undo offer after
- * a reset and the copied toast.
+ * a reset, a Discard or a Keep, and the copied toast.
  */
 function Footer({
   debug,

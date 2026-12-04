@@ -392,7 +392,7 @@ export type FooterWords = {
   countSeparator: string;
   /** Copy Proposal's tooltip while there is nothing to copy. */
   nothingToCopy: string;
-  /** The undo offer's button, after what a reset dropped. */
+  /** The undo offer's button, after what the offer says was done. */
   undo: string;
   /**
    * What the undo offer says was done: "Reset 2 Overrides" (Reset all, a scope's or an Instance's
