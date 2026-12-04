@@ -9,7 +9,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MembersView } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss, styleRules } from "../css.fixture.js";
+import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { MEMBERS, PAGE_MEMBERS, WORDS } from "../samples.js";
 import { METER_MAX, ScopeSection } from "./scope-section.js";
 import CSS from "./scope-section.css?inline";
@@ -159,5 +159,13 @@ describe("ScopeSection's CSS", () => {
   it("colours the meter's dots by the component's hue, and in ink without one", () => {
     const declares = styleRules(CSS).find((rule) => rule.selector === "[data-scope-meter]")?.declares;
     expect(declares?.color).toBe("var(--hue, var(--ink))");
+  });
+
+  it("draws a left-out Instance in GrayText under forced colours, its name or its id", () => {
+    const { screen } = draw({ ...MEMBERS, outUnmounted: [{ id: "gone", tag: { kind: "left-out-unmounted", text: "Left out, not mounted" } }] });
+    const forced = forcedColorRules(CSS);
+    expect(forced.map((rule) => rule.selector)).toEqual(["[data-scope-who][data-out], [data-scope-out]"]);
+    expect(forced[0]?.declares.color?.toLowerCase()).toBe("graytext");
+    expect([...screen.shadow.querySelectorAll(forced[0]?.selector ?? "")].map((part) => part.textContent)).toEqual(["Remove Dani", "gone"]);
   });
 });

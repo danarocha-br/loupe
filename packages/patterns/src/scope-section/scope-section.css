@@ -44,12 +44,20 @@
 [data-scope-server] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body-strong); color: var(--muted); }
 [data-scope-out] { font: var(--font-mono); line-height: inherit; color: var(--muted); }
 
+/* Forced colours drop `faint` and `muted`: a left-out Instance draws in GrayText. */
+@media (forced-colors: active) {
+  [data-scope-who][data-out], [data-scope-out] { color: GrayText; }
+}
+
 /* At All on page, by call site: one box for the whole site, in the icon's column, its file and line in mono; its Instances under it. */
 [data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
 [data-scope-site] legend { width: 100%; }
 [data-scope-site] legend [data-checkbox-box] { margin-inline: var(--loupe-px); }
 [data-scope-site] legend [data-scope-who] { font: var(--font-code-name); }
 [data-scope-count-of] { font: var(--font-mono-small); color: var(--faint); }
+
+/* Every count here stands in tabular figures. After the `font` shorthands above, which would reset it. */
+[data-scope-reach], [data-scope-move], [data-scope-count], [data-scope-count-of] { font-variant-numeric: tabular-nums; }
 
 /* A line between one call site and the next, and before the lists after them. The site's is its legend's: a fieldset's own border runs through its legend. */
 [data-scope-site] ~ [data-scope-site] { margin-top: var(--space-md); }
