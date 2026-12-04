@@ -5,7 +5,7 @@
 // reaches in words; Widen (or Narrow), Reset this scope while it holds a change, and its
 // Instances folded behind their count, each with a box to leave it out.
 // A page scope groups them by call site, so one box leaves a whole call site out, mixed
-// while some of it is out. Each box is `@loupe/ui`'s Checkbox, its row the target.
+// while some of it is out. Each box is `@loupe/ui`'s Checkbox, its words the target too.
 //
 // It draws `MembersView` in the Inspector's words, and builds none: a box, Widen and Reset
 // go out through its callbacks. See scope-section.md.

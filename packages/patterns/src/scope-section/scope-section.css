@@ -35,7 +35,7 @@
 /* Rows 32px high, set in under the section's body. */
 [data-scope-list] > li, [data-scope-site] legend { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2xl); }
 [data-scope-list] > li { padding-left: calc(var(--space-2xl) + var(--scope-indent)); }
-/* Each row is a Checkbox, the whole row its target, 10px from its box to its words; a tag and "picked" at the right. */
+/* Each row holds a Checkbox, its box and words the target, 10px from the box to the words; a tag and "picked" at the right. */
 [data-scope-members] [data-checkbox] { flex: 1; gap: var(--space-lg); }
 [data-scope-row] { display: flex; align-items: center; gap: var(--space-xl); }
 [data-scope-who] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body); color: var(--ink); }
