@@ -21,7 +21,7 @@ What a chip's marks mean, said once, on a row of its own under the Inspector's o
 | `data-legend-mark="app"` | A Swatch `dashed`, in `changed`. |
 | `data-legend-mark="default"` | A 4px dot in `faint`, 2px corners. |
 
-Under forced colours each square keeps its own shape (the Swatch's: filled, solid border, dashed border), and the dot is drawn in `CanvasText`.
+Under forced colours each square keeps its own shape (the Swatch's: filled, bordered, dashed), "on some" with a dotted border as its chip has, and the dot is drawn in `CanvasText`.
 
 ## ARIA and keys
 

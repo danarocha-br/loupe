@@ -24,13 +24,11 @@
   [data-prop][data-overridden] [data-row-name]::after { forced-color-adjust: none; background: CanvasText; }
 }
 
-/* What the prop was, in `changed-text`, and Reset after it, at the line's end; together they wrap under a long name, and the words wrap before they push. */
+/* What the prop was, in `changed-text`, and Reset after it, at the line's end: together they wrap under a long name. Beside a switch they stand in its action, whole. */
 [data-prop-was] { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--space-3xs); min-width: 0; margin-left: auto; }
 [data-prop-was] [data-row-meta] { color: var(--changed-text); }
-/* A switch follows at the line's gap: the pair before it keeps the free space. */
-[data-prop-was] + [data-row-action] { margin-left: 0; }
 
-/* Reset: the amber glyph, and in the held notice its word too. On the line it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge, as a value does. */
+/* Reset: the amber glyph, and in the held notice, except on a switch row, its word too. On the line it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge, as a value does. */
 [data-prop-reset] { color: var(--changed-text); }
 [data-prop-reset] svg { color: var(--changed); }
 @media (hover: hover) { [data-prop-reset]:not(:disabled):hover, [data-prop-reset]:not(:disabled):hover svg { color: var(--ink); } }

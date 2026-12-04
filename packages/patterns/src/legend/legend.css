@@ -13,7 +13,7 @@
 /*
  * Each mark as Swatch draws it, in the colour it stands for: a filled square in `chosen` for what shows now, an outlined one
  * filled `mixed` in `mixed-edge`, as its chip is, for a value on some Instances, a dashed one in `changed` for the app's value,
- * and a 4px dot in `faint` for the default. The squares keep their shapes under forced colours.
+ * and a 4px dot in `faint` for the default. The squares keep their shapes under forced colours, "on some" dotted there, as its chip is.
  */
 [data-legend-mark="shown"] { color: var(--chosen); }
 [data-legend-mark="some"] { color: var(--mixed-edge); background: var(--mixed); }
@@ -26,5 +26,6 @@
  */
 @media (forced-colors: active) {
   [data-legend-mark="shown"] { color: CanvasText; }
+  [data-legend-mark="some"] { border-style: dotted; }
   [data-legend-mark="default"] { forced-color-adjust: none; background: CanvasText; }
 }

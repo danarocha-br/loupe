@@ -26,7 +26,7 @@ import {
 import type { PropGlyph, PropItem } from "../view.js";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, SIZE_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
+import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
 import { PropRow, type PropRowProps } from "./prop-row.js";
 import CSS from "./prop-row.css?inline";
 
@@ -109,6 +109,21 @@ describe("PropRow", () => {
     const reset = screen.getByRole("button", { name: "Reset focusableWhenDisabled" });
     expect([reset.hasAttribute("data-round"), reset.getAttribute("title")]).toEqual([true, "Reset"]);
     expect(line.lastElementChild?.contains(screen.getByRole("switch"))).toBe(true);
+  });
+
+  it("keeps a differing switch's counts beside what it was, which stands whole before the switch", () => {
+    const { screen } = draw(SWITCH_AT_SCOPE);
+    expect(screen.getByTestId("counts").textContent).toBe("true 3 · false 1");
+    const action = screen.shadow.querySelector("[data-row-action]")!;
+    expect([screen.getByTestId("was"), screen.getByRole("switch")].every((part) => action.contains(part))).toBe(true);
+    expect(action.contains(screen.getByTestId("counts"))).toBe(false);
+  });
+
+  it("leaves a held switch's Reset a round glyph in its notice", () => {
+    const { screen } = draw({ ...OPEN, control: SWITCH_CHANGED.control });
+    const reset = screen.getByRole("button", { name: "Reset open" });
+    expect(screen.getByTestId("held").contains(reset)).toBe(true);
+    expect([reset.hasAttribute("data-round"), reset.getAttribute("title"), reset.textContent]).toEqual([true, "Reset", "Reset open"]);
   });
 
   it("marks a held State prop with nothing before its name: its tag and its notice say it", () => {
@@ -238,7 +253,7 @@ describe("PropRow", () => {
     const calls = { onSet: () => {}, onText: () => {}, onReset: () => {}, onSelect: () => {}, onHover: () => {} };
     const screen = renderInSurface(
       <>
-        {[...PROP_ITEMS, SWITCH_CHANGED, TONE_AT_SCOPE, SIZE_AT_SCOPE].map((item) => (
+        {[...PROP_ITEMS, SWITCH_CHANGED, SWITCH_AT_SCOPE, TONE_AT_SCOPE, SIZE_AT_SCOPE].map((item) => (
           <PropRow key={item.name} item={item} words={WORDS.inspector} {...calls} />
         ))}
         <PropRow item={TYPE_INSPECT_ONLY} look="pair" words={WORDS.inspector} {...calls} />
