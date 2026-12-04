@@ -24,12 +24,18 @@
   [data-prop][data-overridden] [data-row-name]::after { forced-color-adjust: none; background: CanvasText; }
 }
 
-/* Reset: the amber glyph and its word. On the line it takes no more height than the line has, and its word ends on the row's 14px edge, as a value does. */
+/* What the prop was, in `changed-text`, and Reset after it, at the line's end; together they wrap under a long name, and the words wrap before they push. */
+[data-prop-was] { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--space-3xs); min-width: 0; margin-left: auto; }
+[data-prop-was] [data-row-meta] { color: var(--changed-text); }
+/* A switch follows at the line's gap: the pair before it keeps the free space. */
+[data-prop-was] + [data-row-action] { margin-left: 0; }
+
+/* Reset: the amber glyph, and in the held notice its word too. On the line it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge, as a value does. */
 [data-prop-reset] { color: var(--changed-text); }
 [data-prop-reset] svg { color: var(--changed); }
 @media (hover: hover) { [data-prop-reset]:not(:disabled):hover, [data-prop-reset]:not(:disabled):hover svg { color: var(--ink); } }
 [data-row-line] [data-prop-reset] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); }
-[data-row-line] [data-prop-reset]:not([data-icon-only]) { margin-right: calc(-1 * var(--space-lg)); }
+[data-prop-was]:last-child [data-prop-reset] { margin-right: calc(-1 * (var(--space-sm) + var(--space-3xs))); }
 /* A line that wraps leaves Reset's box room above it. */
 [data-prop] [data-row-line]:has([data-prop-reset]) { row-gap: var(--space-xs); }
 
@@ -38,7 +44,7 @@
 [data-value="default"] { font: var(--font-small); }
 [data-row-value] [data-value] { font: inherit; }
 
-/* The change line: `"ghost" → "outline"`, the value it changed from in amber, the arrow faint, the new value in ink at 500, then where it comes from. */
+/* The change line, where no control shows the new value: `"ghost" → "outline"`, the value it changed from in amber, the arrow faint, the new value in ink at 500, then where it comes from. */
 [data-prop-change] { font: var(--font-mono-small); color: var(--changed-text); overflow-wrap: anywhere; }
 [data-prop-arrow] { font: var(--font-meta); color: var(--faint); }
 [data-prop-to] { color: var(--ink); font-weight: 500; }

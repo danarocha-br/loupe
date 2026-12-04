@@ -1,10 +1,10 @@
 import { Card } from "@loupe/ui";
 import { Frame, States } from "@loupe/ui/workbench";
 import { Legend, PropRow } from "../../src/index.js";
-import { GLYPH_ITEMS, PROP_ITEMS, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, WORDS } from "../../src/samples.js";
+import { GLYPH_ITEMS, PROP_ITEMS, SIZE_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** PropRow: a row per prop as the Inspector draws them, every other glyph, a scope's row, and a pair in Inspect only. Each write is said, not made. */
+/** PropRow: a row per prop as the Inspector draws them, every other glyph, a changed switch, a scope's rows, and a pair in Inspect only. Each write is said, not made. */
 export function PropRowStates() {
   const { say, Said } = useSaid();
   const calls = {
@@ -21,7 +21,7 @@ export function PropRowStates() {
           {PROP_ITEMS.map((item) => (
             <PropRow key={item.name} item={item} words={WORDS.inspector} {...calls} />
           ))}
-          <Legend words={WORDS.inspector} app />
+          <Legend words={WORDS.inspector} marks={{ several: false, some: false, app: true, default: true }} />
         </Card>
       </Frame>
       <Frame title="PropRow's other glyphs: colour, focus, a true/false prop, alignment, side, layer, code and anything else">
@@ -31,9 +31,15 @@ export function PropRowStates() {
           ))}
         </Card>
       </Frame>
-      <Frame title="PropRow at a scope: its counts per option; and a pair, as Inspect only lists it">
+      <Frame title="PropRow changed: a true/false prop with a long name, what it was and Reset beside its switch">
+        <Card look="divided">
+          <PropRow item={SWITCH_CHANGED} words={WORDS.inspector} {...calls} />
+        </Card>
+      </Frame>
+      <Frame title="PropRow at a scope: its counts per option, a value only some hold, changed and not; and a pair, as Inspect only lists it">
         <Card look="divided">
           <PropRow item={TONE_AT_SCOPE} words={WORDS.inspector} {...calls} />
+          <PropRow item={SIZE_AT_SCOPE} words={WORDS.inspector} {...calls} />
           <div className="wb-pairs">
             <PropRow item={TYPE_INSPECT_ONLY} look="pair" words={WORDS.inspector} {...calls} />
           </div>

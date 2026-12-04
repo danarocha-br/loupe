@@ -581,10 +581,10 @@ describe("controls at This instance", () => {
     expect(pageButton("bia").dataset.variant).toBe("default");
     // Only this Instance: the other rows keep the app's value.
     expect(pageButton("ana").dataset.variant).toBe("ghost");
-    // The row reads from the app's value to the Override's.
-    expect(row("variant").querySelector("[data-testid=change]")?.textContent).toBe('"ghost" → "default"');
+    // The chosen chip shows the Override's value; the row says what the app's was.
+    expect(row("variant").querySelector("[data-testid=was]")?.textContent).toBe('was "ghost"');
 
-    await clickInPanel(inRow("variant", "Reset"));
+    await clickInPanel(inRow("variant", "Reset variant"));
     expect(loupe.props(BIA).overrides).toEqual({});
     expect(pageButton("bia").dataset.variant).toBe("ghost");
   });
@@ -769,9 +769,9 @@ describe("group and page scopes", () => {
     await select(ANA);
     await clickInPanel(pill("variant", '"default"'));
     await type(textField(), "Ana");
-    // Each shows "Reset"; each is named apart.
-    expect(screen().getByRole("button", { name: "Reset variant" }).textContent).toBe("Reset");
-    expect(screen().getByRole("button", { name: "Reset children" }).textContent).toBe("Reset");
+    // Each is a bare glyph with "Reset" in its tooltip; each is named apart.
+    expect(screen().getByRole("button", { name: "Reset variant" }).getAttribute("title")).toBe("Reset");
+    expect(screen().getByRole("button", { name: "Reset children" }).getAttribute("title")).toBe("Reset");
     await clickInPanel(screen().getByRole("button", { name: "Reset variant" }));
     expect(loupe.props(ANA).overrides).toEqual({ children: "Ana" });
   });
@@ -794,7 +794,7 @@ describe("group and page scopes", () => {
     await select(ANA);
     await clickInPanel(selectTool("Select one"));
     await clickInPanel(pill("variant", '"ghost"'));
-    expect(inRow("variant", "Reset to group value")).toBeTruthy();
+    expect(inRow("variant", "Reset to group value for variant").title).toBe("Reset to group value");
 
     await clickInPanel(selectTool("Select multiple"));
     await clickInPanel(panelButton("Reset this scope"));
@@ -1229,7 +1229,7 @@ describe("the Text row (PER-137)", () => {
     expect(loupe.props(BIA).overrides).toEqual({ children: "" });
     expect(row("children").querySelector("[data-testid=empty]")?.textContent).toBe("empty");
 
-    await clickInPanel(inRow("children", "Reset"));
+    await clickInPanel(inRow("children", "Reset children"));
     expect(loupe.props(BIA).overrides).toEqual({});
     expect(textField().value).toBe("bia");
     expect(row("children").querySelector("[data-testid=empty]")).toBeNull();
@@ -1246,7 +1246,7 @@ describe("the Text row (PER-137)", () => {
       [{ scope: "group", anchor: members("Button", 1) }, { children: "Membro" }],
     ]);
     expect([...container.querySelectorAll("li button")].map((button) => button.textContent)).toEqual(["Membro", "Membro", "Membro", "Membro"]);
-    await clickInPanel(inRow("children", "Reset"));
+    await clickInPanel(inRow("children", "Reset children"));
     expect(loupe.records()).toEqual([]);
     expect(pageButton("ana")).toBeTruthy();
   });

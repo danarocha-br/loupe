@@ -17,6 +17,7 @@ import type {
   IdentityView,
   InspectOnlyView,
   InstanceNoteView,
+  LegendMarks,
   MembersView,
   NoGroupView,
   NoticeView,
@@ -173,11 +174,8 @@ export type InspectorBody = {
   inspectOnly: PropItem[];
   /** The fold of the props it shows but can't change here, as Inspect only draws it. */
   inspectFold: InspectOnlyView;
-  /**
-   * What a chip's marks mean, said under the option rows when one of them marks a default;
-   * `app` when a chip rings the app's value. Null otherwise.
-   */
-  legend: { app: boolean } | null;
+  /** What a chip's marks mean, said under the option rows when one marks a default or a value only some Instances hold. Null otherwise. */
+  legend: LegendMarks | null;
   /** What the identity block at the card's top says of it. */
   identity: IdentityView;
 };

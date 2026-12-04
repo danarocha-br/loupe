@@ -12,22 +12,34 @@ import { WORDS } from "../samples.js";
 
 afterEach(cleanup);
 
+const ONE = { several: false, some: false, app: true, default: true };
+
 describe("Legend", () => {
+  const marks = (legend: Element) => [...legend.querySelectorAll("[data-legend-mark]")].map((mark) => [mark.getAttribute("data-legend-mark"), mark.getAttribute("data-swatch")]);
+
   it("says what each mark means, the app's value only when a chip rings it", () => {
-    const screen = renderInSurface(<Legend words={WORDS.inspector} app />);
+    const screen = renderInSurface(<Legend words={WORDS.inspector} marks={ONE} />);
     const legend = screen.shadow.querySelector("[data-legend]") as HTMLElement;
     expect(legend.textContent).toBe("Shows now" + "App’s value" + "Default");
-    expect([...legend.querySelectorAll("[data-legend-mark]")].map((mark) => mark.getAttribute("data-legend-mark"))).toEqual(["shown", "app", "default"]);
-    expect(legend.querySelector('[data-legend-mark="shown"]')?.getAttribute("data-swatch")).toBe("fill");
-    expect(legend.querySelector('[data-legend-mark="app"]')?.getAttribute("data-swatch")).toBe("dashed");
+    expect(marks(legend)).toEqual([["shown", "fill"], ["app", "dashed"], ["default", null]]);
     cleanup();
-    const without = renderInSurface(<Legend words={WORDS.inspector} app={false} />);
+    const without = renderInSurface(<Legend words={WORDS.inspector} marks={{ ...ONE, app: false }} />);
     expect(without.shadow.querySelector("[data-legend]")?.textContent).toBe("Shows now" + "Default");
   });
 
+  it("speaks for all across several Instances, and marks a value only some hold", () => {
+    const screen = renderInSurface(<Legend words={WORDS.inspector} marks={{ ...ONE, several: true, some: true }} />);
+    const legend = screen.shadow.querySelector("[data-legend]") as HTMLElement;
+    expect(legend.textContent).toBe("Shows on all" + "On some" + "App’s value" + "Default");
+    expect(marks(legend)).toEqual([["shown", "fill"], ["some", "outline"], ["app", "dashed"], ["default", null]]);
+    cleanup();
+    const bare = renderInSurface(<Legend words={WORDS.inspector} marks={{ several: true, some: true, app: false, default: false }} />);
+    expect(bare.shadow.querySelector("[data-legend]")?.textContent).toBe("Shows on all" + "On some");
+  });
+
   it("is hidden from assistive technology: each chip says its own marks", async () => {
-    const screen = renderInSurface(<Legend words={WORDS.inspector} app />);
-    expect(screen.queryByText("Shows now")).toBeTruthy();
+    const screen = renderInSurface(<Legend words={WORDS.inspector} marks={{ ...ONE, several: true, some: true }} />);
+    expect(screen.queryByText("On some")).toBeTruthy();
     expect(screen.shadow.querySelector("[data-legend]")?.getAttribute("aria-hidden")).toBe("true");
     expect(await axeViolations(screen.host)).toEqual([]);
   });
@@ -38,6 +50,7 @@ describe("Legend's CSS", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("var(--chosen)");
     expect(CSS).toContain("var(--changed)");
+    expect(CSS).toContain("var(--mixed-edge)");
     expect(CSS).toMatch(/@media \(forced-colors: active\)/);
   });
 });
