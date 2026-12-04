@@ -210,6 +210,10 @@ describe("PanelFooter's bar slot as bars come and go", () => {
     ends(bar, "opacity");
     await changed();
     expect(slot.querySelector("[data-footer-undo]")).toBeNull();
+    // Out of the room's flow, its going leaves the closing move as it was: no fresh start.
+    expect([slot.style.height, slot.getAttribute("data-moving")]).toEqual(["0px", "close"]);
+    ends(slot, "height");
+    expect([slot.style.height, slot.hasAttribute("data-moving")]).toEqual(["", false]);
   });
 
   it("lets a leaving bar go once its time is up should the transitionend never come", async () => {
@@ -218,6 +222,9 @@ describe("PanelFooter's bar slot as bars come and go", () => {
       const screen = renderInSurface(footer({ undo: UNDO_OFFER }));
       screen.rerender(footer());
       expect(screen.shadow.querySelector("[data-footer-undo][data-leaving]")).not.toBeNull();
+      // The slot's move starts as its DOM changes are delivered, before the clock moves on.
+      await act(async () => {});
+      expect(slotOf(screen).getAttribute("data-moving")).toBe("close");
       await act(async () => vi.advanceTimersByTime(400));
       expect(screen.shadow.querySelector("[data-footer-undo]")).toBeNull();
       expect(slotOf(screen).hasAttribute("data-moving")).toBe(false);
@@ -255,6 +262,8 @@ describe("PanelFooter's CSS", () => {
     const declares = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares ?? {};
     expect(declares("[data-footer-slot]:has(> [data-leaving])")["justify-content"]).toBe("flex-start");
     expect(declares("[data-footer-slot] > :not([data-leaving])")).toMatchObject({ position: "relative", "z-index": "1" });
+    // Within the slot alone: never over the card, which sticks over it while Reset all asks.
+    expect(declares("[data-footer-slot]").isolation).toBe("isolate");
   });
 
   it("eases the slot's room on the copy split's pair, a leaving bar on the drawer's closing time, and snaps under reduced motion", () => {

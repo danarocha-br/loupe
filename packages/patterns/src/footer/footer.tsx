@@ -26,6 +26,11 @@ const ROOM_MS = DURATION.open + 80;
 const LEAVE_MS = DURATION.close + 80;
 
 const heightOf = (element: HTMLElement) => element.getBoundingClientRect().height;
+/** A leaving undo bar taken out of the slot once it has faded, and nothing else changed. */
+const leavingBarGone = (record: MutationRecord) =>
+  record.type === "childList" &&
+  record.addedNodes.length === 0 &&
+  [...record.removedNodes].every((node) => node instanceof Element && node.hasAttribute("data-leaving"));
 
 /**
  * The bar slot's room eases to what its bars take as they come and go, rather than snapping: on
@@ -68,7 +73,8 @@ function useSlotRoom(slot: RefObject<HTMLElement | null>): void {
         element.removeAttribute("data-moving");
       };
     };
-    const changes = new MutationObserver(move);
+    // A leaving bar is out of the room's flow, so its going changes nothing: the move it closed goes on.
+    const changes = new MutationObserver((records) => !records.every(leavingBarGone) && move());
     changes.observe(element, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-leaving"] });
     // Between moves, a narrower window or a larger text size gives it another height to start from.
     const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(() => !end && (last = heightOf(element))) : null;

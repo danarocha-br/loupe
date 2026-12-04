@@ -289,6 +289,8 @@ describe("AlertDialog's CSS", () => {
     const actions = rule("[data-alert-dialog-actions]");
     expect(actions).toMatch(/position: sticky; z-index: 1; bottom: calc\(-1 \* var\(--space-2xl\)\);/);
     expect(actions).toContain("background: var(--tile);");
+    // The body's ring inside its edge: the answers stand flush under it, and the box's scrolling clips at its edges.
+    expect(rule("[data-alert-dialog-body]:focus-visible")).toContain("outline-offset: -2px;");
   });
 
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {

@@ -25,10 +25,11 @@
  * pair, its opening the quicker) what is left sinks back into it: the room is clipped above
  * while it moves, and only above, so a bar's lift still shows. While an undo bar leaves from
  * under the toast, the toast keeps to the room's top, so it sinks with it rather than drop into
- * the leaving bar's place, and stands over that bar as it fades. The footer measures the room
+ * the leaving bar's place, and stands over that bar as it fades (within the slot alone, which
+ * isolates them: never over the card that sticks over it while Reset all asks). The footer measures the room
  * and times it (footer.tsx); it snaps under reduced motion.
  */
-[data-footer-slot] { position: relative; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
+[data-footer-slot] { position: relative; isolation: isolate; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
 [data-footer-slot]:empty:not([data-moving]) { display: none; }
 [data-footer-slot]:has(> [data-leaving]) { justify-content: flex-start; }
 [data-footer-slot] > * { flex: none; margin-bottom: var(--space-md); }

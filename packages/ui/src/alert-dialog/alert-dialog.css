@@ -4,8 +4,8 @@
  * `primitives` layer.
  *
  * UI SDK shows it in the top layer as a `[popover]`. Its reset of the browser's `[popover]`
- * rules is written into the host's document and never reaches the shadow root: the frame,
- * fill and scrolling are undone here. Where it stands is left to the browser's own rules,
+ * rules is written into the host's document and never reaches the shadow root: the frame and
+ * fill are undone here, and its scrolling is its own (below). Where it stands is left to the browser's own rules,
  * centred in the window, or to its caller's class.
  */
 
@@ -30,7 +30,12 @@
 [data-alert-dialog-heading] { order: 4; margin: 0; font: var(--font-title); color: var(--ink); }
 [data-alert-dialog-sentence] { order: 3; margin: 0; font: var(--font-body); color: var(--muted); }
 
+/*
+ * What it lists. Focused while it scrolls, its ring is drawn inside it: the answers stand flush
+ * under it, and a caller may run it to the box's edges, where the box's scrolling clips.
+ */
 [data-alert-dialog-body] { order: 2; flex: 1 1 auto; min-height: 0; overflow: auto; }
+[data-alert-dialog-body]:focus-visible { outline-offset: -2px; }
 
 /*
  * The answers, at the box's end, the least destructive first, 4px further from what is over
