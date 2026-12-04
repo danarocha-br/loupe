@@ -181,7 +181,7 @@ export function inspectorBody(
     },
     editable: editableRows,
     inspectOnly: inspectOnlyRows,
-    legend: legendOf(editableRows),
+    legend: legendOf(editableRows, scoped !== null),
     inspectFold: inspectOnlyView(inspectOnlyRows, {
       open: editableRows.length === 0,
       meta: page.status.overrides ? null : INSPECT_ONLY_OVERRIDES_OFF,
@@ -218,11 +218,16 @@ export function isSwitch(item: PropItem): boolean {
   return values.includes(true) && values.includes(false);
 }
 
-/** The legend under the option rows: when one of them marks a default, and whether one rings the app's value. */
-function legendOf(editable: readonly PropItem[]): InspectorBody["legend"] {
-  const options = editable.filter((item) => !isSwitch(item));
-  const marksDefault = options.some((item) => item.control?.kind === "options" && item.control.options.some((option) => option.isDefault));
-  return marksDefault ? { app: options.some((item) => item.change !== null && item.counts === null) } : null;
+/** The legend under the option rows: when a chip marks a default, or a value only some Instances hold, and which marks the chips draw. */
+function legendOf(editable: readonly PropItem[], several: boolean): InspectorBody["legend"] {
+  const chips = editable
+    .filter((item) => !isSwitch(item))
+    .flatMap((item) => (item.control?.kind === "options" ? item.control.options.map((option) => ({ ...option, app: item.change?.from })) : []));
+  const marksDefault = chips.some((chip) => chip.isDefault);
+  const some = chips.some((chip) => chip.mixed);
+  if (!marksDefault && !some) return null;
+  // The app's value is ringed on its chip while another one shows, as PropRow draws it.
+  return { several, some, app: chips.some((chip) => !chip.pressed && chip.label === chip.app), default: marksDefault };
 }
 
 /**
