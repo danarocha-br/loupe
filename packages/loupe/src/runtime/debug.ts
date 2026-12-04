@@ -110,7 +110,12 @@ export type LoupeDebug = {
   records(): RecordRow[];
   reapply(target: ScopeTarget): RecordRow[];
   discard(target: ScopeTarget): RecordRow[];
-  /** Puts records `records()` returned back as they were: undo for `discard`. */
+  /**
+   * Puts records `records()` returned back as they were: undo for `discard`. Where the target's
+   * record (the one there now, or the one since dropped) has been suspended since over something
+   * the restored one names (a call site whose total changed, or an ambiguous id, its own or one it
+   * leaves out), the restored one comes back suspended too.
+   */
   restore(records: readonly OverrideRecord[]): RecordRow[];
   /** An Instance that unmounted, as it last rendered: null while it is mounted or was never seen. */
   lastSeen(id: string): LastSeen | null;

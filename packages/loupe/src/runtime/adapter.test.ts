@@ -474,6 +474,98 @@ describe("createAdapter", () => {
       expect(loupe.records()[0]?.suspended).toMatchObject({ reason: "code-changed" });
     });
 
+    // The confirm Button, plus a second one from its call site with no key to tell them apart.
+    const twice = (total: number) => {
+      const confirmButton = () =>
+        h(Button, { variant: "default", [ANCHOR_ATTRIBUTE]: anchor(2), [SOURCE_ATTRIBUTE]: source(total) } as ButtonProps);
+      return h("div", null, confirmButton(), h("span", null, confirmButton()));
+    };
+
+    const secondDuplicate = { scope: "instance", id: duplicate(anchor(2)) } as const;
+    // At 3 uses, a record pinned at 2 is held for changed code.
+    const cases = [
+      ["held for changed code", 3],
+      ["not held", 2],
+    ] as const;
+
+    it.each(cases)("a discarded record %s comes back ambiguous when a second Instance took its id while it was away", (_, total) => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      render(dialog(true, total));
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(twice(total));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]).toMatchObject({
+        values: { variant: "destructive" },
+        suspended: { reason: "ambiguous", ids: [anchor(2)] },
+      });
+      expect(() => loupe.reapply(confirm)).toThrow(/more than one Instance/);
+      expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "default"]);
+    });
+
+    it("a discarded record comes back held for changed code when its call site changed while it was away", () => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(dialog(true, 3));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]?.suspended).toEqual({ reason: "code-changed", anchor: anchor(2), was: 2, now: 3 });
+      expect(buttons()[0]?.dataset.variant).toBe("default");
+      act(() => {
+        loupe.reapply(confirm);
+      });
+      expect(buttons()[0]?.dataset.variant).toBe("destructive");
+    });
+
+    it("it comes back ambiguous too when the second Instance has left again, as had it never been discarded", () => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(twice(2));
+      render(dialog(true));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [anchor(2)] });
+      expect(buttons()[0]?.dataset.variant).toBe("default");
+    });
+
+    it.each(cases)("a record %s, set on a duplicate that was mounted already, comes back as it was", (_, total) => {
+      render(twice(2));
+      act(() => {
+        loupe.set(duplicate(anchor(2)), "variant", "destructive");
+      });
+      render(twice(total));
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(secondDuplicate);
+      });
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()).toEqual(saved);
+      expect(buttons()[1]?.dataset.variant).toBe(total === 2 ? "destructive" : "default");
+    });
+
     it("a fresh registry, as after a reload, holds nothing", () => {
       render(dialog(true));
       act(() => {

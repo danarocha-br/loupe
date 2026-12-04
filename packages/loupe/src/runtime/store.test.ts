@@ -755,4 +755,113 @@ describe("Override store: restore, undo for a reset", () => {
     expect(store.resolve(row(1)).props).toEqual({ variant: "outline" });
     expect(changed).toEqual([instance(ROW_1)]);
   });
+
+  it("holds a record as ambiguous when an id it names became so while it was dropped, held or not before", () => {
+    const store = createOverrideStore();
+    const seen = (total: number) => ({ id: ROW_1, anchor: TRIGGER, total });
+    store.observe(seen(3));
+    store.set(instance(ROW_1), "variant", "outline");
+    store.set(group(), "size", "lg");
+    store.exclude(group(), ROW_2);
+    store.observe(seen(4));
+    store.set(instance(ROW_2), "variant", "ghost");
+    store.set(page(), "size", "sm");
+    const saved = store.records();
+    expect(saved.map((record) => record.suspended?.reason)).toEqual(["code-changed", undefined, "code-changed", undefined]);
+    // Dropped whole, and by resetting the last prop.
+    store.reset(instance(ROW_1));
+    store.reset(instance(ROW_2), "variant");
+    store.reset(group());
+    store.reset(page());
+
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.suspendAmbiguous((id) => id === ROW_2);
+    // None of them is listed, so no one is told.
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.records()).toEqual([]);
+
+    store.restore(saved);
+    const held = { reason: "ambiguous", ids: [ROW_2] };
+    expect(store.records().map((record) => record.suspended)).toEqual([saved[0]?.suspended, held, held, null]);
+    expect(() => store.reapply(group())).toThrow(/more than one Instance/);
+  });
+
+  it("holds a record for changed code when a call site it names changed while it was dropped, and no other", () => {
+    const store = createOverrideStore();
+    const seen = (id: string, anchor: string, total: number) => ({ id, anchor, total });
+    store.observe(seen(ROW_1, TRIGGER, 3));
+    store.observe(seen(ROW_2, TRIGGER, 3));
+    store.observe(seen(invite().id, OTHER_SITE, 2));
+    store.set(instance(ROW_1), "variant", "outline");
+    store.set(group(), "size", "lg");
+    store.set(instance(invite().id), "variant", "ghost");
+    store.set(page(), "size", "sm");
+    // A page record depends on the call sites of the Instances it leaves out.
+    store.set(page("Link"), "size", "sm");
+    store.exclude(page("Link"), ROW_2);
+    const saved = store.records();
+    for (const record of saved) store.reset(record.target);
+
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.observe(seen(ROW_1, TRIGGER, 4));
+    // It stays so once the total is back: which use each id names is the call order.
+    store.observe(seen(ROW_1, TRIGGER, 3));
+    expect(listener).not.toHaveBeenCalled();
+
+    store.restore(saved);
+    const held = { reason: "code-changed", anchor: TRIGGER, was: 3, now: 4 };
+    // The other call site's record, and the page's that names none, come back as they were.
+    expect(store.records().map((record) => [record.target, record.suspended])).toEqual([
+      [instance(ROW_1), held],
+      [instance(invite().id), null],
+      [group(), held],
+      [page(), null],
+      [page("Link"), held],
+    ]);
+    store.reapply(group());
+    expect(store.records()[2]?.suspended).toBeNull();
+    // A second Instance outranks the code change on a record dropped with it.
+    store.reset(instance(ROW_1));
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.restore(saved);
+    const again = store.records().find((record) => record.target.scope === "instance" && record.target.id === ROW_1);
+    expect(again?.suspended).toEqual({ reason: "ambiguous", ids: [ROW_1] });
+  });
+
+  it("keeps a record held for changed code when what it replaces was held so since it was listed", () => {
+    const store = createOverrideStore();
+    store.observe({ id: ROW_1, anchor: TRIGGER, total: 3 });
+    store.set(instance(ROW_1), "variant", "outline");
+    const saved = store.records();
+    store.observe({ id: ROW_1, anchor: TRIGGER, total: 4 });
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toEqual({ reason: "code-changed", anchor: TRIGGER, was: 3, now: 4 });
+    // Kept since, a listing from before it applies: Keep answered the change.
+    store.reapply(instance(ROW_1));
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toBeNull();
+  });
+
+  it("keeps a record ambiguous when what it replaces was held so since it was listed", () => {
+    const store = createOverrideStore();
+    store.set(instance(ROW_1), "variant", "outline");
+    const saved = store.records();
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [ROW_1] });
+  });
+
+  it("judges a target by its latest record: one set on a duplicate since an older was dropped comes back as it was", () => {
+    const store = createOverrideStore();
+    store.set(instance(ROW_1), "variant", "outline");
+    store.reset(instance(ROW_1));
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.set(instance(ROW_1), "variant", "secondary");
+    const saved = store.records();
+    store.reset(instance(ROW_1));
+    store.restore(saved);
+    expect(store.records()).toEqual(saved);
+  });
 });

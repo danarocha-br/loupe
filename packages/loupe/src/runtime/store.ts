@@ -110,15 +110,18 @@ export type OverrideStore = {
   applies(instance: InstanceIdentity): boolean;
   /** Instance records first, then group, then page. */
   records(): OverrideRecord[];
-  /** Suspends every record pinned to another total at this call site. */
+  /** Suspends every record pinned to another total at this call site, and marks dropped ones for `restore`. */
   observe(site: CallSiteSeen): void;
-  /** Suspends every record naming an id that `ambiguous` matches. */
+  /** Suspends every record naming an id that `ambiguous` matches, and marks dropped ones for `restore`. */
   suspendAmbiguous(ambiguous: (id: string) => boolean): void;
   /** Pins a "code changed" record to its call sites' current totals and applies it again. */
   reapply(target: ScopeTarget): void;
   /**
    * Puts records back as `records()` listed them: values, exclusions and
    * suspension. Each replaces whatever its target holds now. Undo for a reset.
+   * A suspension the target's record (the one there now, or the one last dropped)
+   * has picked up since the listing still counts: a restored one naming that
+   * changed call site, or that ambiguous id, comes back suspended too.
    */
   restore(records: readonly OverrideRecord[]): void;
   subscribe(listener: StoreListener): () => void;
@@ -235,6 +238,11 @@ type Entry = {
   suspended: Suspension | null;
 };
 
+/** Entries by scope, each under its key. */
+type ByScope = Record<Scope, Map<string, Entry>>;
+
+const byScope = (): ByScope => ({ instance: new Map(), group: new Map(), page: new Map() });
+
 const describeTarget = (target: ScopeTarget): string =>
   target.scope === "page" ? `page ${target.component} on ${target.route}` : `${target.scope} ${keyOf(target)}`;
 
@@ -254,11 +262,13 @@ export type StoreOptions = {
 
 export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   let status: Status = options.status ?? { overrides: true };
-  const scopes: Record<Scope, Map<string, Entry>> = {
-    instance: new Map(),
-    group: new Map(),
-    page: new Map(),
-  };
+  const scopes = byScope();
+  /**
+   * The last record dropped from each target, read while the target holds none. It applies
+   * to nothing, but `observe` and `suspendAmbiguous` still reach it, so `restore` knows
+   * what changed while it was away.
+   */
+  const dropped = byScope();
   const listeners = new Set<StoreListener>();
   /** The latest total seen per call-site anchor, and the anchor of every id seen. */
   const totals = new Map<string, number>();
@@ -318,7 +328,39 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return entry;
   };
 
-  const allEntries = (): Entry[] => PRECEDENCE.flatMap((scope) => [...scopes[scope].values()]);
+  const entriesIn = (records: ByScope): Entry[] => PRECEDENCE.flatMap((scope) => [...records[scope].values()]);
+
+  /**
+   * Checks a record against a call site's total, pinning one it names and hadn't seen.
+   * True when that suspends it; false when it doesn't, or it is suspended already.
+   */
+  const suspendIfChanged = (entry: Entry, anchor: string, total: number): boolean => {
+    if (entry.suspended) return false;
+    // A record set before this call site was seen is pinned now.
+    if (!entry.pins.has(anchor) && namedAnchors(entry).has(anchor)) entry.pins.set(anchor, total);
+    const was = entry.pins.get(anchor);
+    if (was === undefined || was === total) return false;
+    entry.suspended = { reason: "code-changed", anchor, was, now: total };
+    return true;
+  };
+
+  /** Suspends a record naming an id that `ambiguous` matches. False when it names none, or is suspended for that already. */
+  const suspendIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
+    // Ambiguity outranks a code change: Reapply must not put it back on a guess.
+    if (entry.suspended?.reason === "ambiguous") return false;
+    const named = entry.target.scope === "instance" ? [entry.target.id] : [...entry.excluded];
+    const ids = named.filter(ambiguous).sort();
+    if (ids.length === 0) return false;
+    entry.suspended = { reason: "ambiguous", ids };
+    return true;
+  };
+
+  /** Runs `suspend` over every record, dropped ones included, and tells listeners of the listed ones it suspended. */
+  const suspendEach = (suspend: (entry: Entry) => boolean) => {
+    for (const entry of entriesIn(scopes)) if (suspend(entry)) emit(entry.target);
+    // No one is told: `records()` lists none of these.
+    for (const entry of entriesIn(dropped)) suspend(entry);
+  };
 
   const appliesNow = (entry: Entry, instance: InstanceIdentity): boolean => {
     if (entry.suspended) return false;
@@ -326,10 +368,14 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return pinned === undefined || instance.total == null || pinned === instance.total;
   };
 
+  const drop = (entry: Entry) => {
+    const key = keyOf(entry.target);
+    scopes[entry.target.scope].delete(key);
+    dropped[entry.target.scope].set(key, entry);
+  };
+
   const dropIfEmpty = (entry: Entry) => {
-    if (entry.values.size === 0 && entry.excluded.size === 0) {
-      scopes[entry.target.scope].delete(keyOf(entry.target));
-    }
+    if (entry.values.size === 0 && entry.excluded.size === 0) drop(entry);
   };
 
   /** The records that reach this Instance, narrowest first. */
@@ -387,7 +433,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       const entry = find(target);
       if (!entry) return;
       if (prop === undefined) {
-        scopes[target.scope].delete(keyOf(target));
+        drop(entry);
       } else {
         if (!entry.values.delete(prop)) return;
         dropIfEmpty(entry);
@@ -432,33 +478,15 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       );
     },
 
-    observe(site) {
-      anchors.set(site.id, site.anchor);
-      if (site.total === null) return;
-      totals.set(site.anchor, site.total);
-      for (const entry of allEntries()) {
-        if (entry.suspended) continue;
-        // A record set before this call site was seen is pinned now.
-        if (!entry.pins.has(site.anchor) && namedAnchors(entry).has(site.anchor)) {
-          entry.pins.set(site.anchor, site.total);
-        }
-        const was = entry.pins.get(site.anchor);
-        if (was === undefined || was === site.total) continue;
-        entry.suspended = { reason: "code-changed", anchor: site.anchor, was, now: site.total };
-        emit(entry.target);
-      }
+    observe({ id, anchor, total }) {
+      anchors.set(id, anchor);
+      if (total === null) return;
+      totals.set(anchor, total);
+      suspendEach((entry) => suspendIfChanged(entry, anchor, total));
     },
 
     suspendAmbiguous(ambiguous) {
-      for (const entry of allEntries()) {
-        // Ambiguity outranks a code change: Reapply must not put it back on a guess.
-        if (entry.suspended?.reason === "ambiguous") continue;
-        const named = entry.target.scope === "instance" ? [entry.target.id] : [...entry.excluded];
-        const ids = named.filter(ambiguous).sort();
-        if (ids.length === 0) continue;
-        entry.suspended = { reason: "ambiguous", ids };
-        emit(entry.target);
-      }
+      suspendEach((entry) => suspendIfAmbiguous(entry, ambiguous));
     },
 
     reapply(target) {
@@ -479,12 +507,21 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     restore(saved) {
       assertOverridesOn(status);
       for (const record of saved) {
+        // How this target's record stands now, or stood once dropped. Read before it is replaced.
+        const since = (find(record.target) ?? dropped[record.target.scope].get(keyOf(record.target)))?.suspended;
         const entry = findOrCreate(record.target);
         entry.values = new Map(Object.entries(record.values));
         entry.excluded = new Set(record.excluded);
         entry.suspended = record.suspended ? structuredClone(record.suspended) : null;
         entry.pins.clear();
         repin(entry);
+        // `pins` are of the totals now, so a change seen since the record was listed is carried over.
+        if (since?.reason === "code-changed" && !entry.suspended && namedAnchors(entry).has(since.anchor)) {
+          entry.suspended = structuredClone(since);
+        }
+        // `~n` is mount order, so an id a second Instance has mounted under since stays ambiguous.
+        // One that was shared already when the record was set doesn't count: that was a choice.
+        if (since?.reason === "ambiguous") suspendIfAmbiguous(entry, (id) => since.ids.includes(id));
         dropIfEmpty(entry);
         emit(record.target);
       }
