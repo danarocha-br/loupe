@@ -777,7 +777,7 @@ describe("Override store: restore, undo for a reset", () => {
     const listener = vi.fn();
     store.subscribe(listener);
     store.suspendAmbiguous((id) => id === ROW_2);
-    // Nothing the store holds changed.
+    // None of them is listed, so no one is told.
     expect(listener).not.toHaveBeenCalled();
     expect(store.records()).toEqual([]);
 
@@ -796,7 +796,7 @@ describe("Override store: restore, undo for a reset", () => {
     expect(store.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [ROW_1] });
   });
 
-  it("forgets what was dropped once the target holds a record again: that one was set knowing the page", () => {
+  it("judges a target by its latest record: one set on a duplicate since an older was dropped comes back as it was", () => {
     const store = createOverrideStore();
     store.set(instance(ROW_1), "variant", "outline");
     store.reset(instance(ROW_1));

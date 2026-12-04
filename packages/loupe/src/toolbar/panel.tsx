@@ -431,7 +431,8 @@ function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, offer: Und
 }
 
 /**
- * Makes one write to one record and offers to put the record back as it was. Nothing in the
+ * Makes one write to one record and offers to put the record back as it was, or held for
+ * review where a second Instance has since taken its id (`store.restore`). Nothing in the
  * panel asks before it changes a designer's work, so every reset, Keep and Discard is
  * undoable, as Reset all is.
  */

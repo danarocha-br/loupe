@@ -60,7 +60,7 @@ afterEach(() => {
 /** Lets the lazy Toolbar, its effects and its once-a-frame refresh settle. */
 const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 50)));
 
-async function mount(onRowClick: (member: string) => void = () => {}, page: { confirmTotal?: number; loose?: boolean } = {}) {
+async function mount(onRowClick: (member: string) => void = () => {}, page: { confirmTotal?: number; twice?: boolean; loose?: boolean } = {}) {
   act(() =>
     root.render(
       <>
@@ -1296,6 +1296,35 @@ describe("held for review", () => {
     expect(kept()).toEqual(held.map(({ target, values }) => ({ target, values, suspended: true })));
     expect(loupe.props(CONFIRM).sources.variant).toBe("app");
     expect(within(reviewCard()).getByRole("button", { name: `Keep ${CONFIRM}` })).toBeTruthy();
+  });
+
+  /** What the card offers a record whose id came to match two Instances. */
+  const expectDiscardOnly = () => {
+    expect(loupe.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [CONFIRM] });
+    expect(within(reviewCard()).queryByRole("button", { name: `Keep ${CONFIRM}` })).toBeNull();
+    expect(within(reviewCard()).getByRole("button", { name: `Discard ${CONFIRM}` })).toBeTruthy();
+  };
+
+  it("Undo puts a discarded record back with no Keep once a second Instance has taken its id", async () => {
+    const review = await holdConfirm();
+    await clickInPanel(within(review).getByRole("button", { name: `Discard ${CONFIRM}` }));
+    await mount(() => {}, { confirmTotal: 4, twice: true });
+    await clickInPanel(panelButton("Undo"));
+    expectDiscardOnly();
+  });
+
+  it("Undo after Reset all holds a record that applied, once a second Instance has taken its id", async () => {
+    await mount();
+    act(() => pageButton("Abrir").click());
+    await settle();
+    act(() => {
+      loupe.set(CONFIRM, "variant", "default");
+    });
+    await settle();
+    await resetAll();
+    await mount(() => {}, { twice: true });
+    await clickInPanel(panelButton("Undo"));
+    expectDiscardOnly();
   });
 
   it("counts a held record that only leaves an Instance out as one, kept or discarded", async () => {

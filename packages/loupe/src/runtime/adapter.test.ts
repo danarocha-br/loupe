@@ -483,12 +483,12 @@ describe("createAdapter", () => {
 
     const secondDuplicate = { scope: "instance", id: duplicate(anchor(2)) } as const;
     // At 3 uses, a record pinned at 2 is held for changed code.
-    const records = [
+    const cases = [
       ["held for changed code", 3],
       ["not held", 2],
     ] as const;
 
-    it.each(records)("a discarded record %s comes back ambiguous when a second Instance took its id while it was away", (_, total) => {
+    it.each(cases)("a discarded record %s comes back ambiguous when a second Instance took its id while it was away", (_, total) => {
       render(dialog(true));
       act(() => {
         loupe.set(anchor(2), "variant", "destructive");
@@ -528,7 +528,7 @@ describe("createAdapter", () => {
       expect(buttons()[0]?.dataset.variant).toBe("default");
     });
 
-    it.each(records)("a record %s, set on a duplicate that was mounted already, comes back as it was", (_, total) => {
+    it.each(cases)("a record %s, set on a duplicate that was mounted already, comes back as it was", (_, total) => {
       render(twice(2));
       act(() => {
         loupe.set(duplicate(anchor(2)), "variant", "destructive");

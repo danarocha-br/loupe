@@ -238,6 +238,11 @@ type Entry = {
   suspended: Suspension | null;
 };
 
+/** Entries by scope, each under its key. */
+type ByScope = Record<Scope, Map<string, Entry>>;
+
+const byScope = (): ByScope => ({ instance: new Map(), group: new Map(), page: new Map() });
+
 const describeTarget = (target: ScopeTarget): string =>
   target.scope === "page" ? `page ${target.component} on ${target.route}` : `${target.scope} ${keyOf(target)}`;
 
@@ -257,21 +262,13 @@ export type StoreOptions = {
 
 export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   let status: Status = options.status ?? { overrides: true };
-  const scopes: Record<Scope, Map<string, Entry>> = {
-    instance: new Map(),
-    group: new Map(),
-    page: new Map(),
-  };
+  const scopes = byScope();
   /**
-   * Records as they were when dropped, until their target holds one again. They apply
-   * to nothing, but `suspendAmbiguous` still reaches them, so `restore` knows of an
-   * Instance that mounted while one was away.
+   * The last record dropped from each target, read while the target holds none. It applies
+   * to nothing, but `suspendAmbiguous` still reaches it, so `restore` knows of an Instance
+   * that mounted while it was away.
    */
-  const dropped: Record<Scope, Map<string, Entry>> = {
-    instance: new Map(),
-    group: new Map(),
-    page: new Map(),
-  };
+  const dropped = byScope();
   const listeners = new Set<StoreListener>();
   /** The latest total seen per call-site anchor, and the anchor of every id seen. */
   const totals = new Map<string, number>();
@@ -288,7 +285,6 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     if (!entry) {
       entry = { target: { ...target }, values: new Map(), excluded: new Set(), pins: new Map(), suspended: null };
       scopes[target.scope].set(keyOf(target), entry);
-      dropped[target.scope].delete(keyOf(target));
     }
     return entry;
   };
@@ -332,11 +328,10 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return entry;
   };
 
-  const entriesIn = (byScope: Record<Scope, Map<string, Entry>>): Entry[] =>
-    PRECEDENCE.flatMap((scope) => [...byScope[scope].values()]);
+  const entriesIn = (records: ByScope): Entry[] => PRECEDENCE.flatMap((scope) => [...records[scope].values()]);
 
-  /** Holds a record naming an id that `ambiguous` matches. False when it names none, or is held for that already. */
-  const holdIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
+  /** Suspends a record naming an id that `ambiguous` matches. False when it names none, or is suspended for that already. */
+  const suspendIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
     // Ambiguity outranks a code change: Reapply must not put it back on a guess.
     if (entry.suspended?.reason === "ambiguous") return false;
     const named = entry.target.scope === "instance" ? [entry.target.id] : [...entry.excluded];
@@ -480,9 +475,9 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     },
 
     suspendAmbiguous(ambiguous) {
-      for (const entry of entriesIn(scopes)) if (holdIfAmbiguous(entry, ambiguous)) emit(entry.target);
-      // No one is told: nothing the store holds changed.
-      for (const entry of entriesIn(dropped)) holdIfAmbiguous(entry, ambiguous);
+      for (const entry of entriesIn(scopes)) if (suspendIfAmbiguous(entry, ambiguous)) emit(entry.target);
+      // No one is told: `records()` lists none of these.
+      for (const entry of entriesIn(dropped)) suspendIfAmbiguous(entry, ambiguous);
     },
 
     reapply(target) {
@@ -513,7 +508,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
         repin(entry);
         // `~n` is mount order, so an id a second Instance has mounted under since stays ambiguous.
         // One that was shared already when the record was set doesn't count: that was a choice.
-        if (since?.reason === "ambiguous") holdIfAmbiguous(entry, (id) => since.ids.includes(id));
+        if (since?.reason === "ambiguous") suspendIfAmbiguous(entry, (id) => since.ids.includes(id));
         dropIfEmpty(entry);
         emit(record.target);
       }
