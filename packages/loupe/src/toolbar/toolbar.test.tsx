@@ -1327,6 +1327,22 @@ describe("held for review", () => {
     expectDiscardOnly();
   });
 
+  it("Undo after Reset all holds a record that applied, once its call site's code has changed", async () => {
+    await mount();
+    act(() => pageButton("Abrir").click());
+    await settle();
+    act(() => {
+      loupe.set(CONFIRM, "variant", "default");
+    });
+    await settle();
+    await resetAll();
+    await mount(() => {}, { confirmTotal: 4 });
+    await clickInPanel(panelButton("Undo"));
+    expect(loupe.records()[0]?.suspended).toEqual({ reason: "code-changed", anchor: CONFIRM, was: 3, now: 4 });
+    expect(loupe.props(CONFIRM).sources.variant).toBe("app");
+    expect(within(reviewCard()).getByRole("button", { name: `Keep ${CONFIRM}` })).toBeTruthy();
+  });
+
   it("counts a held record that only leaves an Instance out as one, kept or discarded", async () => {
     await mount();
     act(() => pageButton("Abrir").click());

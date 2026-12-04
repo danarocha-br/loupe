@@ -787,6 +787,52 @@ describe("Override store: restore, undo for a reset", () => {
     expect(() => store.reapply(group())).toThrow(/more than one Instance/);
   });
 
+  it("holds a record for changed code when a call site it names changed while it was dropped, and no other", () => {
+    const store = createOverrideStore();
+    const seen = (id: string, anchor: string, total: number) => ({ id, anchor, total });
+    store.observe(seen(ROW_1, TRIGGER, 3));
+    store.observe(seen(invite().id, OTHER_SITE, 2));
+    store.set(instance(ROW_1), "variant", "outline");
+    store.set(group(), "size", "lg");
+    store.set(instance(invite().id), "variant", "ghost");
+    store.set(page(), "size", "sm");
+    const saved = store.records();
+    for (const record of saved) store.reset(record.target);
+
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.observe(seen(ROW_1, TRIGGER, 4));
+    // It stays so once the total is back: which use each id names is the call order.
+    store.observe(seen(ROW_1, TRIGGER, 3));
+    expect(listener).not.toHaveBeenCalled();
+
+    store.restore(saved);
+    const held = { reason: "code-changed", anchor: TRIGGER, was: 3, now: 4 };
+    // The other call site's record, and the page's, which names none, come back as they were.
+    expect(store.records().map((record) => [record.target, record.suspended])).toEqual([
+      [instance(ROW_1), held],
+      [instance(invite().id), null],
+      [group(), held],
+      [page(), null],
+    ]);
+    store.reapply(group());
+    expect(store.records()[2]?.suspended).toBeNull();
+  });
+
+  it("keeps a record held for changed code when what it replaces was held so since it was listed", () => {
+    const store = createOverrideStore();
+    store.observe({ id: ROW_1, anchor: TRIGGER, total: 3 });
+    store.set(instance(ROW_1), "variant", "outline");
+    const saved = store.records();
+    store.observe({ id: ROW_1, anchor: TRIGGER, total: 4 });
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toEqual({ reason: "code-changed", anchor: TRIGGER, was: 3, now: 4 });
+    // Kept since, a listing from before it applies: Keep answered the change.
+    store.reapply(instance(ROW_1));
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toBeNull();
+  });
+
   it("keeps a record ambiguous when what it replaces was held so since it was listed", () => {
     const store = createOverrideStore();
     store.set(instance(ROW_1), "variant", "outline");

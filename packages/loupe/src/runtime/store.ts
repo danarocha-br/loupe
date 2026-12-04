@@ -110,7 +110,7 @@ export type OverrideStore = {
   applies(instance: InstanceIdentity): boolean;
   /** Instance records first, then group, then page. */
   records(): OverrideRecord[];
-  /** Suspends every record pinned to another total at this call site. */
+  /** Suspends every record pinned to another total at this call site, and marks dropped ones for `restore`. */
   observe(site: CallSiteSeen): void;
   /** Suspends every record naming an id that `ambiguous` matches, and marks dropped ones for `restore`. */
   suspendAmbiguous(ambiguous: (id: string) => boolean): void;
@@ -119,9 +119,9 @@ export type OverrideStore = {
   /**
    * Puts records back as `records()` listed them: values, exclusions and
    * suspension. Each replaces whatever its target holds now. Undo for a reset.
-   * Where the record the target holds, or last dropped, is ambiguous over an id the
-   * restored one names, that comes back held as ambiguous too: a second Instance
-   * has mounted under it since.
+   * What has suspended the record the target holds, or last dropped, since still
+   * counts: a restored one naming that changed call site, or that ambiguous id,
+   * comes back suspended too.
    */
   restore(records: readonly OverrideRecord[]): void;
   subscribe(listener: StoreListener): () => void;
@@ -265,8 +265,8 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   const scopes = byScope();
   /**
    * The last record dropped from each target, read while the target holds none. It applies
-   * to nothing, but `suspendAmbiguous` still reaches it, so `restore` knows of an Instance
-   * that mounted while it was away.
+   * to nothing, but `observe` and `suspendAmbiguous` still reach it, so `restore` knows
+   * what changed while it was away.
    */
   const dropped = byScope();
   const listeners = new Set<StoreListener>();
@@ -329,6 +329,20 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   };
 
   const entriesIn = (records: ByScope): Entry[] => PRECEDENCE.flatMap((scope) => [...records[scope].values()]);
+
+  /**
+   * Checks a record against a call site's total, pinning one it names and hadn't seen.
+   * True when that suspends it; false when it doesn't, or it is suspended already.
+   */
+  const suspendIfChanged = (entry: Entry, anchor: string, total: number): boolean => {
+    if (entry.suspended) return false;
+    // A record set before this call site was seen is pinned now.
+    if (!entry.pins.has(anchor) && namedAnchors(entry).has(anchor)) entry.pins.set(anchor, total);
+    const was = entry.pins.get(anchor);
+    if (was === undefined || was === total) return false;
+    entry.suspended = { reason: "code-changed", anchor, was, now: total };
+    return true;
+  };
 
   /** Suspends a record naming an id that `ambiguous` matches. False when it names none, or is suspended for that already. */
   const suspendIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
@@ -461,17 +475,9 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       anchors.set(site.id, site.anchor);
       if (site.total === null) return;
       totals.set(site.anchor, site.total);
-      for (const entry of entriesIn(scopes)) {
-        if (entry.suspended) continue;
-        // A record set before this call site was seen is pinned now.
-        if (!entry.pins.has(site.anchor) && namedAnchors(entry).has(site.anchor)) {
-          entry.pins.set(site.anchor, site.total);
-        }
-        const was = entry.pins.get(site.anchor);
-        if (was === undefined || was === site.total) continue;
-        entry.suspended = { reason: "code-changed", anchor: site.anchor, was, now: site.total };
-        emit(entry.target);
-      }
+      for (const entry of entriesIn(scopes)) if (suspendIfChanged(entry, site.anchor, site.total)) emit(entry.target);
+      // No one is told: `records()` lists none of these.
+      for (const entry of entriesIn(dropped)) suspendIfChanged(entry, site.anchor, site.total);
     },
 
     suspendAmbiguous(ambiguous) {
@@ -506,6 +512,10 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
         entry.suspended = record.suspended ? structuredClone(record.suspended) : null;
         entry.pins.clear();
         repin(entry);
+        // `pins` are of the totals now, so a change seen since the record was listed is carried over.
+        if (since?.reason === "code-changed" && !entry.suspended && namedAnchors(entry).has(since.anchor)) {
+          entry.suspended = structuredClone(since);
+        }
         // `~n` is mount order, so an id a second Instance has mounted under since stays ambiguous.
         // One that was shared already when the record was set doesn't count: that was a choice.
         if (since?.reason === "ambiguous") suspendIfAmbiguous(entry, (id) => since.ids.includes(id));

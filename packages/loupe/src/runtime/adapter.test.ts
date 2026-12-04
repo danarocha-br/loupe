@@ -510,6 +510,27 @@ describe("createAdapter", () => {
       expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "default"]);
     });
 
+    it("a discarded record comes back held for changed code when its call site changed while it was away", () => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(dialog(true, 3));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]?.suspended).toEqual({ reason: "code-changed", anchor: anchor(2), was: 2, now: 3 });
+      expect(buttons()[0]?.dataset.variant).toBe("default");
+      act(() => {
+        loupe.reapply(confirm);
+      });
+      expect(buttons()[0]?.dataset.variant).toBe("destructive");
+    });
+
     it("it comes back ambiguous too when the second Instance has left again, as had it never been discarded", () => {
       render(dialog(true));
       act(() => {
