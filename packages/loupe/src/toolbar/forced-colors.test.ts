@@ -157,11 +157,13 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "idle and left-out rows": {
-    what: "the idle ring of a held Override, a left-out or hovered Instance on the page: GrayText, or a border they keep",
+    what: "the idle ring of a held Override, a left-out Instance in the scope's list, a left-out or hovered Instance on the page: GrayText, or a border they keep",
     draws: [
       { selector: '[data-dot="idle"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" },
       { selector: '[data-ring="hover"]', body: /border-color: GrayText/, in: "forced" },
+      { selector: "[data-scope-who][data-out]", body: /color: GrayText/, in: "forced" },
+      { selector: "[data-scope-out]", body: /color: GrayText/, in: "forced" },
     ],
   },
   "tags and keys": {
