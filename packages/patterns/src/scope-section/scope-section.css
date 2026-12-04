@@ -16,7 +16,7 @@
 [data-scope-lead] > [data-icon] { color: var(--icon); }
 [data-scope-title] h3 { min-width: 0; overflow-wrap: anywhere; font: var(--font-title); }
 
-/* The meter: 6px dots, 4px apart, in the component's hue; an empty ring beyond the scope stays `stroke`. */
+/* The meter: 6px dots, 4px apart, in the component's hue; the empty rings, for what the scope never changes, stay `stroke`. */
 [data-scope-meter] { display: flex; flex: none; align-items: center; gap: var(--space-xs); color: var(--hue, var(--ink)); }
 
 /* "Reaches 4 of 4 · 3 more on this page": 12px faint, the count in ink at 500. */
