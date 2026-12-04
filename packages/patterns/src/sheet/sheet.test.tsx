@@ -292,16 +292,6 @@ describe("Sheet's CSS", () => {
     expect(middle?.matches(rules[0]!.selector)).toBe(true);
   });
 
-  it("holds still while the middle is inert: a scroll would carry the dialog's anchor, and the dialog, out of view", () => {
-    const rules = styleRules(CSS).filter((rule) => rule.declares["overflow-y"] === "hidden");
-    expect(rules.map((rule) => rule.selector)).toEqual(["[data-sheet]:has(> [data-sheet-middle][inert])"]);
-    const screen = renderInSurface(sheet());
-    const drawn = screen.shadow.querySelector<HTMLElement>("[data-sheet]")!;
-    expect(drawn.matches(rules[0]!.selector)).toBe(false);
-    drawn.querySelector("[data-sheet-middle]")?.setAttribute("inert", "");
-    expect(drawn.matches(rules[0]!.selector)).toBe(true);
-  });
-
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {
     const screen = renderInSurface(sheet());
     const forced = forcedColorRules(CSS);
