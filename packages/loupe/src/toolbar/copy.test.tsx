@@ -246,6 +246,24 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     }
   });
 
+  it("keeps the toast as it leaves, inert, then takes it out", async () => {
+    // A page that plays motion: jsdom has no matchMedia, and the toast then goes at once.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    try {
+      await change();
+      act(() => copy().click());
+      await until(() => toast() !== null);
+      expect(toast()?.hasAttribute("data-leaving")).toBe(false);
+      // The details take the toast away: it fades, reached by nothing, then goes.
+      await openDetails();
+      expect(toast()?.hasAttribute("data-leaving")).toBe(true);
+      expect(toast()?.hasAttribute("inert")).toBe(true);
+      await until(() => toast() === null);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("announces each copy once, two of the same title in a row included", async () => {
     await change();
     act(() => copy().click());

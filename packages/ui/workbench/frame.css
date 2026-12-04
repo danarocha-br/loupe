@@ -11,7 +11,7 @@
 .wb-fold-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-label); color: var(--faint); }
 .wb-fold-line .wb-fold-row { font: var(--font-control); }
 .wb-fold-body { padding: 4px 0 4px 12px; font: var(--font-small); color: var(--muted); }
-.wb-footer { padding: 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow); }
+.wb-footer { padding: var(--space-2xl); border-radius: var(--radius-2xl); background: var(--tile); box-shadow: var(--lift-card); }
 .wb-mark { display: inline-flex; align-items: center; gap: 6px; font: var(--font-control); color: var(--ink); }
 .wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--chosen); color: var(--on-chosen); font: var(--font-small); }
 .wb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; color: var(--ink); }

@@ -214,13 +214,10 @@ export type RetiringRole = keyof typeof RETIRING;
 
 /** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
-  shadow: "0 0 0 1px rgba(27, 34, 32, 0.05), 0 1px 2px rgba(27, 34, 32, 0.06), 0 4px 12px rgba(27, 34, 32, 0.04)",
-  "popover-shadow": "0 0 0 1px rgba(27, 34, 32, 0.08), 0 16px 40px rgba(27, 34, 32, 0.18), 0 2px 6px rgba(27, 34, 32, 0.08)",
   /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
   "launcher-edge": "none",
-  // The redesign's lifts, beside the old ones until their consumers move. A lift may carry a
-  // faint ring of its own; a part's ring without a lift (a chip's, a well's, a tag's) is drawn
-  // by `edge` or `hairline`. Keys, hovers and the armed tile take none.
+  // The lifts. A lift may carry a faint ring of its own; a part's ring without a lift (a chip's,
+  // a well's, a tag's) is drawn by `edge` or `hairline`. Keys, hovers and the armed tile take none.
   /**
    * What stands in the window: cards, header tiles, the footer, start tiles, call-site cards,
    * a secondary button and the hint. In light only, since dark separates parts by fill.
@@ -241,8 +238,6 @@ export type ShadowRole = keyof typeof LIGHT_SHADOW;
 export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   light: LIGHT_SHADOW,
   dark: {
-    shadow: "0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25)",
-    "popover-shadow": "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3)",
     /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
     "launcher-edge": "drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35))",
     "lift-card": "none",
@@ -358,11 +353,9 @@ export const RADIUS = {
   well: 12,
   /** The toast. */
   status: 14,
-  /** The footer, until it moves onto the scale. */
-  card: 18,
   /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,
-  /** Tags, status chips and the split copy, until they move onto the scale. */
+  /** Dots, the launcher, page tags and a changed prop's mark, until they move onto the scale. */
   pill: 999,
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the

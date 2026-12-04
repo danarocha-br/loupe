@@ -2,18 +2,18 @@
 
 Copy Proposal's drawn parts (ADR 0002; Paper's "Copy flow v2 · A"; DESIGN.md "Copy Proposal"). The copy button sits at the end of the footer's row: round at rest, it opens into a split while the pointer is over it, focus is within it, or the details or a refusal stand. Its main half copies in one click, under the title given so far or the suggested one; its chevron opens the details, a title and a designer. A copy that lands shows a tick on the button for a moment and a toast, on Bar in the footer's bar slot, says what went; a refused one shows a warning on it, and a card at the top of the panel's middle says why, holds the Proposal's text to copy by hand, tries again, and closes.
 
-The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows and whether the split stays open, whether the card stands, where focus goes, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the details' popover (ui/popover/) over the footer, and the card at the top of the middle, before the notices. The popover hands focus back to the chevron as it closes, or to the card's heading when a refusal of the details' copy brought the card.
+The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows and whether the split stays open, whether the card stands, where focus goes, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the details' popover (ui/popover/) over the footer, or over the footer's bar slot (PanelFooter's `slotRef`) while an undo bar stands in it, so they stand clear of it; and the card at the top of the middle, before the notices. The popover hands focus back to the chevron as it closes, or to the card's heading when a refusal of the details' copy brought the card.
 
 ```tsx
 <CopySplit ref={split} mainRef={main} chevronRef={chevron} state={state} busy={busy} nothingToCopy={nothingToCopy} expanded={detailsOpen} open={popoverOpen} words={copyWords} onCopy={copyNow} onDetails={toggleDetails} />
 <Popover open={details} …>
-  <PopoverPanel label={copyWords.details} anchor={frame} returnFocus={detailsReturn} initialFocus={titleField}>
+  <PopoverPanel label={copyWords.details} anchor={undoStands ? slot : footer} returnFocus={detailsReturn} initialFocus={titleField}>
     <DetailsForm title={title} designer={designer} missing={missing} busy={busy} words={copyWords} titleRef={titleField} onTitle={…} onDesigner={…} onSubmit={…} />
   </PopoverPanel>
 </Popover>
 {failure && <NotCopied ref={card} headingRef={cardHeading} said={copyWords.notCopiedText(reason, text !== "")} text={text} busy={busy} words={copyWords} onRetry={tryAgain} onClose={closeCard} />}
-// In the footer's bar slot (PanelFooter's `toast`), above the undo bar:
-{toast && <CopyToast title={toast.title} words={copyWords} />}
+// In the footer's bar slot (PanelFooter's `toast`), above the undo bar; kept as it fades, then taken out:
+{shown && <CopyToast title={shown.title} leaving={toast === null} words={copyWords} />}
 ```
 
 ## Interface
@@ -22,24 +22,26 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 - `CopySplit`: `state` (`idle`, `copied` or `failed`), `busy`, `nothingToCopy` (`FooterWords.nothingToCopy` while there is nothing to copy, else null), `expanded` (the details stand open: the chevron's `aria-expanded`), `open` (the details or the refused card stand: the split stays open), `ref` (the split, which a press on stays the popover's own), `mainRef` and `chevronRef` (for focus to go back to), `onCopy()`, `onDetails()`.
 - `DetailsForm`: `title`, `designer`, `missing` (copied with no title), `busy`, `titleRef`, `onTitle(title)`, `onDesigner(designer)`, `onSubmit()` (the view checks the title).
 - `NotCopied`: `said` (why, `CopyWords.notCopiedText`), `text` (the Proposal's, empty when it wasn't built), `busy`, `ref` (the card), `headingRef` (its heading, for focus to move to), `onRetry()`, `onClose()` (its ×).
-- `CopyToast`: `title`, the one the copy went under.
+- `CopyToast`: `title`, the one the copy went under; `leaving`, while it fades out (the view keeps it that long, then takes it out).
 
 ## States
 
 | Attribute | Draws |
 | --- | --- |
-| `data-copy-split` | At rest, the main half alone: the round 36px ink Button (`primary`, `lg`, round, icon only), its glyph alone. The split's words go, and the rule and the chevron fold away from the eye, the chevron still in the Tab order. |
-| `:hover` (where a pointer can hover), `:focus-within`, `data-open` | The split: a 40px ink pill as wide as its words, its main half (its glyph and "Copy" in Body Strong), a 1px rule, the 41px chevron in a wash. Under a pointer, each half washes. |
+| `data-copy-split` | At rest, the round 36px ink button (`primary`, `full`), its glyph alone at its centre: the words' lane, the rule's and the chevron's run to 0 wide inside a pill that clips them (`overflow: clip`), the chevron still in the Tab order. The words (`data-copy-words`) are hidden while their lane is shut, so the round button's tree is its name alone; they show from the moment it opens until it has shut. |
+| `:hover` (where a pointer can hover), `:focus-within`, `data-open` | The split: the same 36px pill as wide as its words, its main half (its glyph and "Copy" in Body Strong, 12px in, 10px before the rule), a 1px rule 18 high, the 28px round chevron in `on-primary-wash` 4px (`xs`) from its end. Its width eases open over `land` (220ms) and shut over `drawer` (300ms), and the count's lane moves with it; under reduced motion it snaps. Under a pointer, the main half washes and the chevron's wash deepens. |
 | `data-off` | Nothing to copy: the button fades to 0.45 as one, round or split, and nothing in it hovers. |
+| `@container footer-row` under 16.5em | Compact: where the footer's row is too narrow for the count's first line and the split side by side, the split lets its words go and keeps its glyph, rule and chevron, so it stays on the row. Its name is the same. |
 | `data-state` | Styles nothing: the markup changes the glyph alone, the copy icon (`idle`), a tick (`copied`), a warning (`failed`), on the same ink in every state. |
-| `data-copy-form`, `data-copy-submit` | The title, the designer and the copy, 12px apart; the copy as wide as the fields. |
-| `data-not-copied` | A Card (`plain`), its × (`data-not-copied-close`, Button `tool`) at its top right. |
-| `data-not-copied-head`, `data-not-copied-badge`, `data-not-copied-why`, `data-not-copied-tag` | A 24px badge, the warning in `error` on `error-wash`, level with the heading (Body at 600, `ink`); why under it in Small, `muted`; then the "Not copied" Tag. |
-| `data-not-copied-text` | "Copy it by hand" (Small at 500, `muted`) over the Proposal's text in Field's `well`. |
-| `data-copy-actions` (`data-alone`) | Try again (`secondary`) across, Select all (soft, `lg`) at 112px beside it; alone, Try again across. |
+| `data-copy-form`, `data-copy-part`, `data-copy-submit` | The form fills the popover to its edges (it takes the popover's padding), in parts on hairlines: the title and the designer, each 14px in, then the copy across, 12px from the popover's edges, so its corners are concentric with the popover's. |
+| `data-not-copied` | A Card (`divided`: in parts on hairlines), its × (`data-not-copied-close`, Button `tool`, 28px), last in the actions so last in the Tab order, drawn at the card's top right, level with the heading's line, as far from the card's end as from its top. |
+| `data-not-copied-head`, `data-not-copied-badge`, `data-not-copied-why`, `data-not-copied-tag` | The head, on `error-wash`, 14px in and clear of the ×: the warning, an 18px glyph in `error`, 10px from the words; the heading in Title, `ink`, with the "Not copied" Tag at the end of its line (it wraps under the heading where the line runs out); why under them in Small, `muted`. |
+| `data-not-copied-text` | "Copy it by hand" (Title, `ink`) over the Proposal's text in Field's `well`, 8px apart, in the head's words' lane. |
+| `data-copy-actions` (`data-alone`) | Try again (`secondary`) and Select all (`primary`), side by side and as wide, 8px apart, 10px from the card's edges; alone, Try again across. |
 | `data-copy-toast`, `data-toast-title` | A Bar (ui/bar/), hidden whole from a screen reader, rising 4px into place over `--duration-toast`: its lead the `ok` badge (`BarOk`), `Copied “title”` its title, the title in a `bdi`, and what to do with it as its detail. The footer's bar slot holds it, above the undo bar when one stands. |
+| `data-copy-toast[data-leaving]` | Leaving, inert: out of the slot's flow at the room's top, so the room closes on it at once, it sinks 8px and fades over `close` (220ms) on `land`, as a leaving undo bar does, under an undo bar that stays. |
 
-Under forced colours the button keeps one `ButtonText` edge, drawn inside it, so it stays 36px round and 40px split. Under reduced motion the toast appears in place.
+Under forced colours the button keeps one `ButtonText` edge, drawn inside it, so it stays 36px, round or split. Under reduced motion the split snaps, and the toast comes and goes in place.
 
 ## ARIA and keys
 
@@ -51,4 +53,4 @@ Under forced colours the button keeps one `ButtonText` edge, drawn inside it, so
 
 ## Tests
 
-`copy-flow.test.tsx`: each half and its callback, one name round and split, each state's glyph, words and `aria-expanded`, off and busy, and the CSS that keeps the chevron in the Tab order at rest; the form's fields, edits, submit by button and Enter, and the missing title; the refused card with and without the text, its order, Select all, Try again and its close; the toast's words and its hiding; and axe for each. The flow itself (copying, timers, focus, announcements) is the view's, in `copy.test.tsx`.
+`copy-flow.test.tsx`: each half and its callback, one name round and split, each state's glyph, words and `aria-expanded`, off and busy, and the CSS that keeps the chevron in the Tab order at rest, eases the split's width and lets its words go where the row is narrow; the form's fields, edits, submit by button and Enter, and the missing title; the refused card with and without the text, its order, Select all, Try again and its close; the toast's words, its hiding and its leaving; and axe for each. The flow itself (copying, timers, focus, announcements) is the view's, in `copy.test.tsx`.

@@ -16,7 +16,7 @@
 // It renders `PanelView` (PER-214): every decision and word comes from
 // `panelView()`, and each button makes the `__loupe` call its data names.
 
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
@@ -656,8 +656,13 @@ function Footer({
   // Undo goes once it is taken: focus moves back to ↺, which has something to reset again,
   // or to the view's heading when ↺ stays hidden.
   const focusResetAll = useRef(false);
-  // Copy Proposal's details stand over the whole footer.
+  // Copy Proposal's details stand over the whole footer, or over its bar slot while an undo bar
+  // stands there, so they never cover it. A new ref as the bar comes or goes: the popover reads
+  // it again, should the bar go while the details stand.
   const frame = useRef<HTMLElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
+  const undoStands = offer !== null;
+  const detailsOver = useMemo(() => (undoStands ? slot : frame), [undoStands]);
   useEffect(() => {
     const button = resetAllButton.current;
     if (!focusResetAll.current || offer !== null) return;
@@ -670,6 +675,7 @@ function Footer({
   return (
     <PanelFooter
       ref={frame}
+      slotRef={slot}
       footer={footer}
       words={FOOTER_WORDS}
       undo={offer?.text ?? null}
@@ -697,7 +703,7 @@ function Footer({
         takeUndo();
       }}
       onTheme={onTheme}
-      copy={<CopyFlow flow={copy} nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} frame={frame} />}
+      copy={<CopyFlow flow={copy} nothingToCopy={footer.copyEnabled ? null : FOOTER_WORDS.nothingToCopy} over={detailsOver} />}
     />
   );
 }

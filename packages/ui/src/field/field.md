@@ -26,7 +26,7 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 | Attribute | On | Draws |
 | --- | --- | --- |
 | `data-look="field"` | the field | A box on the `field` ground in a 1px `stroke` ring, `lg` corners (10px), `--font-body`, at least 36px (`lg`), a multiline one as tall as its text. Focused, a 1.5px `focus` ring and the `focus-wash` (none in dark). |
-| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `well` ground in an `edge` ring, `lg` corners, its 11px mono text (`--font-mono-small`) fading out at its foot. Focused, a 1.5px inset `focus` ring. |
+| `data-look="well"` | the field | A 130px window (`--field-well-height`) on the `well` ground in an `edge` ring, `lg` corners, its 11px mono text (`--font-mono-small`) fading out at its foot, 1.5px inside its edge, so the ring and the focus ring show over the fade. Focused, a 1.5px inset `focus` ring. |
 | `data-invalid` (UI SDK's) | the field | The field's ring turns `error`, 1.5px, and stays so with focus in it, where a 1.5px `focus` ring stands round it, then the wash. |
 
 The label is `--font-label` in `muted`, the marker `faint`; a hint is `--font-small` in `muted`, an error `--font-small` in `ink`: `error` red is a mark's colour and is never set as words, since the dark one is under 4.5:1 on the grounds a field sits on.

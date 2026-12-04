@@ -26,12 +26,13 @@
  * while it moves, and only above, so a bar's lift still shows. While an undo bar leaves from
  * under the toast, the toast keeps to the room's top, so it sinks with it rather than drop into
  * the leaving bar's place, and stands over that bar as it fades (within the slot alone, which
- * isolates them: never over the card that sticks over it while Reset all asks). The footer
+ * isolates them: never over the card that sticks over it while Reset all asks). A leaving toast
+ * keeps to the room's top itself (copy-flow.css), over an undo bar that stays. The footer
  * measures the room and times it (footer.tsx); it snaps under reduced motion.
  */
 [data-footer-slot] { position: relative; isolation: isolate; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
 [data-footer-slot]:empty:not([data-moving]) { display: none; }
-[data-footer-slot]:has(> [data-leaving]) { justify-content: flex-start; }
+[data-footer-slot]:has(> [data-footer-undo][data-leaving]) { justify-content: flex-start; }
 [data-footer-slot] > * { flex: none; margin-bottom: var(--space-md); }
 [data-footer-slot] > :not([data-leaving]) { position: relative; z-index: 1; }
 [data-footer-slot][data-moving] { clip-path: inset(0 -48px -48px); }
@@ -77,10 +78,11 @@
  * The row lays it out as narrow as that break lets it be, and it grows to its one line where
  * the row has room (`max-content`), the rest going to the margins that centre it: so as the row
  * runs out (a 320px window, whose footer card is 288px wide, a larger text size, the open split),
- * "· N held open" goes under it and the row grows. Where even that can't fit, Copy wraps to a
- * line of its own: nothing clips.
+ * "· N held open" goes under it and the row grows. The row is a container, `footer-row`, for
+ * the split's compact drawing (copy-flow.css): narrow, it lets its words go and stays on the row.
+ * Where even that can't fit, Copy wraps to a line of its own: nothing clips.
  */
-[data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+[data-footer-row] { container: footer-row / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 [data-footer-theme], [data-footer-reset] { flex: none; }
 [data-footer-reset], [data-footer-theme] + [data-footer-count] { margin-inline-start: auto; }
 [data-footer-count] {

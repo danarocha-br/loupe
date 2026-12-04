@@ -244,6 +244,14 @@ describe("CopyToast", () => {
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
+  it("leaving, is marked so and reached by nothing", () => {
+    const screen = renderInSurface(<CopyToast title={COPIED_TITLE} leaving words={WORDS.copy} />);
+    const toast = screen.shadow.querySelector("[data-copy-toast]") as HTMLElement;
+    expect(toast.hasAttribute("data-leaving")).toBe(true);
+    expect(toast.hasAttribute("inert")).toBe(true);
+    expect(toast.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("says in words what the toast shows, for the announcer", () => {
     expect(WORDS.copy.copiedText(COPIED_TITLE)).toBe(`Copied “${COPIED_TITLE}”. ${WORDS.copy.pasteIt}.`);
   });
@@ -258,14 +266,49 @@ describe("Copy Proposal's CSS", () => {
   it("at rest folds the chevron away from the eye alone, so Tab still reaches it", () => {
     const rules = styleRules(CSS);
     // One rest drawing where a pointer can hover and one where none can: a tap leaves no hover behind.
-    const folded = rules.filter((rule) => rule.selector.includes("[data-copy-details]") && rule.declares.clip !== undefined);
+    const folded = rules.filter((rule) => rule.selector.startsWith("[data-copy-split]:not(") && rule.declares["grid-template-columns"] === "auto 0px 0px");
     expect(folded.map((rule) => rule.selector.includes(":hover")).sort()).toEqual([false, true]);
     for (const rule of folded) {
-      expect(rule.selector).toContain(":not(");
       expect(rule.selector).toContain(":focus-within");
       expect(rule.selector).toContain("[data-open]");
-      expect(rule.declares.display).toBeUndefined();
+    }
+    // Its words hide with their lane, so the round button's tree is its name alone.
+    for (const rule of folded) {
+      const words = rules.find((other) => other.selector === `${rule.selector} [data-copy-words]`);
+      expect(words?.declares.visibility).toBe("hidden");
+    }
+    // Its lanes run to 0 inside a pill that clips them: the chevron isn't hidden, so Tab reaches it.
+    expect(rules.find((rule) => rule.selector === "[data-copy-split]")?.declares.overflow).toBe("clip");
+    for (const rule of rules.filter((rule) => rule.selector.includes("[data-copy-details]"))) {
+      expect(rule.declares.display).not.toBe("none");
       expect(rule.declares.visibility).toBeUndefined();
     }
+  });
+
+  it("eases its width open over land and shut over the drawer, and snaps under reduced motion", () => {
+    const rules = styleRules(CSS);
+    expect(rules.find((rule) => rule.selector === "[data-copy-split]")?.declares.transition).toBe(
+      "grid-template-columns var(--duration-close) var(--ease-land)",
+    );
+    for (const rule of rules.filter((rule) => rule.declares["grid-template-columns"] === "auto 0px 0px")) {
+      expect(rule.declares["transition-duration"]).toBe("var(--duration-open)");
+      expect(rule.declares["transition-timing-function"]).toBe("var(--ease-drawer)");
+    }
+    // Snapped, the hover's wash still fades: it is the first of the main half's transitions, so it keeps the first duration.
+    expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\[data-copy-split\], \[data-copy-words\] \{ transition-property: none; \}\s*\[data-copy-split\] \[data-copy\] \{ transition-property: background-color; \}/);
+    for (const rule of rules.filter((rule) => rule.selector.endsWith("[data-copy]") && rule.declares["transition-duration"])) {
+      expect(rule.declares["transition-duration"]).toMatch(/^var\(--duration-hover\)/);
+    }
+  });
+
+  it("lets the split's words go where the footer's row is too narrow for them, so it stays on the row", () => {
+    expect(CSS).toMatch(/@container footer-row \(width < 16\.5em\)\s*\{\s*\[data-copy-split\] \[data-copy\] \{\s*grid-template-columns: var\(--copy-glyph\) 0fr;/);
+    expect(CSS).toMatch(/@container footer-row \(width < 16\.5em\)[^@]*\[data-copy-split\] \[data-copy-words\] \{ visibility: hidden; \}/);
+  });
+
+  it("keeps a leaving toast at the room's top, out of its flow, as it sinks and fades", () => {
+    const declares = styleRules(CSS).find((rule) => rule.selector === "[data-copy-toast][data-leaving]")?.declares ?? {};
+    expect(declares).toMatchObject({ position: "absolute", top: "0", opacity: "0", translate: "0 var(--space-md)" });
+    expect(declares.transition).toBe("opacity var(--duration-close) var(--ease-land), translate var(--duration-close) var(--ease-land)");
   });
 });
