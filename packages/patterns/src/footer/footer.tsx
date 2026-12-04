@@ -49,10 +49,11 @@ function useSlotRoom(slot: RefObject<HTMLElement | null>): void {
       const to = heightOf(element);
       last = to;
       if (!moves() || Math.abs(to - from) < 1) return;
+      // Moving first: an emptied slot stays drawn while its room closes, so it has a first height.
+      element.setAttribute("data-moving", to > from ? "open" : "close");
       element.style.height = `${from}px`;
       // Read once at the first height, so the move starts from it.
       heightOf(element);
-      element.setAttribute("data-moving", to > from ? "open" : "close");
       element.style.height = `${to}px`;
       const onEnd = (event: TransitionEvent) => {
         if (event.target === element && event.propertyName === "height") end?.();
@@ -134,18 +135,20 @@ export function PanelFooter({
   // The undo offer last drawn, kept while its bar leaves: drawn where it stood, inert and hidden, as it fades. At once
   // under reduced motion, and when another offer replaces it.
   const [lastUndo, setLastUndo] = useState(undo);
-  const [leaving, setLeaving] = useState<string | null>(null);
+  // The offer an undo bar still draws as it leaves, once the view has taken it away.
+  const [leavingOffer, setLeavingOffer] = useState<string | null>(null);
   if (undo !== lastUndo) {
     setLastUndo(undo);
-    setLeaving(undo === null && lastUndo !== null && moves() ? lastUndo : null);
+    setLeavingOffer(undo === null && lastUndo !== null && moves() ? lastUndo : null);
   }
-  const offer = undo ?? leaving;
+  const offer = undo ?? leavingOffer;
+  const leaving = undo === null;
   const slot = useRef<HTMLDivElement>(null);
   useSlotRoom(slot);
   useEffect(() => {
-    const bar = leaving === null ? null : slot.current?.querySelector<HTMLElement>("[data-footer-undo][data-leaving]");
+    const bar = leavingOffer === null ? null : slot.current?.querySelector<HTMLElement>("[data-footer-undo][data-leaving]");
     if (!bar) return;
-    const gone = () => setLeaving(null);
+    const gone = () => setLeavingOffer(null);
     const onEnd = (event: TransitionEvent) => {
       if (event.target === bar && event.propertyName === "opacity") gone();
     };
@@ -155,7 +158,7 @@ export function PanelFooter({
       clearTimeout(timer);
       bar.removeEventListener("transitionend", onEnd);
     };
-  }, [leaving]);
+  }, [leavingOffer]);
   const wasAsking = useRef(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -179,9 +182,9 @@ export function PanelFooter({
         {offer !== null && (
           <Bar
             data-footer-undo=""
-            data-leaving={undo === null ? "" : undefined}
-            inert={undo === null || undefined}
-            aria-hidden={undo === null || undefined}
+            data-leaving={leaving ? "" : undefined}
+            inert={leaving || undefined}
+            aria-hidden={leaving || undefined}
             lead={<CheckIcon size={16} />}
             title={offer}
             action={
@@ -190,7 +193,7 @@ export function PanelFooter({
                 size="lg"
                 round
                 data-footer-undo-button=""
-                ref={undo === null ? undefined : undoRef}
+                ref={leaving ? undefined : undoRef}
                 onClick={onUndo}
               >
                 {words.undo}

@@ -280,6 +280,17 @@ describe("AlertDialog", () => {
 });
 
 describe("AlertDialog's CSS", () => {
+  it("scrolls whole when capped lower than its question and answers, opening at its end, its answers pinned", () => {
+    const rule = (selector: string) => CSS.match(new RegExp(`(?:^|\\n)${selector.replace(/[[\]-]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
+    // A box's scroll starts at its end where its parts run from the end; `order` puts them back.
+    expect(rule("[data-alert-dialog]")).toMatch(/flex-direction: column-reverse;[\s\S]*overflow: auto;/);
+    const order = ["heading", "sentence", "body", "actions"].map((part) => rule(`[data-alert-dialog-${part}]`).match(/order: (\d)/)?.[1]);
+    expect(order).toEqual(["4", "3", "2", "1"]);
+    const actions = rule("[data-alert-dialog-actions]");
+    expect(actions).toMatch(/position: sticky; z-index: 1; bottom: calc\(-1 \* var\(--space-2xl\)\);/);
+    expect(actions).toContain("background: var(--tile);");
+  });
+
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {
     const at = STYLESHEET.indexOf(CSS);
     expect(at).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));

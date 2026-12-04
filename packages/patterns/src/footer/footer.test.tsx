@@ -93,8 +93,10 @@ describe("PanelFooter", () => {
     // leaving undo bar leaves the flow, so its room closes as it fades.
     const slotRules = styleRules(CSS).filter((rule) => rule.selector.startsWith("[data-footer-slot]"));
     expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]")?.declares).toMatchObject({ flex: "none", position: "relative" });
-    expect(slotRules.filter((rule) => rule.selector !== "[data-footer-slot]").every((rule) => rule.declares.position === undefined)).toBe(true);
-    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]:empty")?.declares.display).toBe("none");
+    // Its bars stay in its flow: relative, to stand over a leaving bar, at most.
+    expect(slotRules.filter((rule) => rule.selector !== "[data-footer-slot]").every((rule) => [undefined, "relative"].includes(rule.declares.position))).toBe(true);
+    // Empty, it is drawn only while its room closes on the last bar to go.
+    expect(slotRules.find((rule) => rule.selector === "[data-footer-slot]:empty:not([data-moving])")?.declares.display).toBe("none");
     const outOfFlow = styleRules(CSS).filter((rule) => rule.declares.position === "absolute" || rule.declares.position === "fixed");
     expect(outOfFlow.map((rule) => rule.selector)).toEqual(["[data-footer-undo][data-leaving]", "[data-reset-mark]"]);
   });
@@ -248,6 +250,13 @@ describe("PanelFooter's bar slot as bars come and go", () => {
 });
 
 describe("PanelFooter's CSS", () => {
+  it("keeps a toast at the room's top while an undo bar leaves from under it, standing over that bar", () => {
+    const rules = styleRules(CSS);
+    const declares = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares ?? {};
+    expect(declares("[data-footer-slot]:has(> [data-leaving])")["justify-content"]).toBe("flex-start");
+    expect(declares("[data-footer-slot] > :not([data-leaving])")).toMatchObject({ position: "relative", "z-index": "1" });
+  });
+
   it("eases the slot's room on the copy split's pair, a leaving bar on the drawer's closing time, and snaps under reduced motion", () => {
     const rules = styleRules(CSS);
     const declares = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares ?? {};
@@ -276,9 +285,10 @@ describe("PanelFooter's CSS", () => {
     expect(footer.matches(rules[0]!.selector)).toBe(false);
   });
 
-  it("keeps rows of the confirm's list in a window too low for it, opening a box that scrolls whole at its end, its answers pinned", () => {
+  it("keeps rows of the confirm's list in a window too low for it", () => {
     // Measured in Chromium at 800 × 300 and a 32px default text size: the list keeps a row's first
-    // line and a third of the next, the box opens on that row and the answers, the question above.
+    // line and a third of the next, and AlertDialog's box, scrolling whole, opens on that row and
+    // the answers, the question above (alert-dialog.test.tsx).
     const rules = styleRules(CSS).filter((rule) => !rule.forced);
     const declares = (selector: string): Record<string, string> =>
       Object.assign({}, ...rules.filter((rule) => rule.selector === selector).map((rule) => rule.declares));
@@ -286,14 +296,5 @@ describe("PanelFooter's CSS", () => {
     expect(declares(body)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 18)");
     expect(declares(body)["max-height"]).toBe("calc(var(--loupe-px) * 236)");
     expect(declares(`${body}:has([data-reset-item] + [data-reset-item])`)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 27)");
-    const box = '[data-reset-confirm="modal"]';
-    expect(declares(box)).toMatchObject({ "flex-direction": "column-reverse", overflow: "auto" });
-    // `order` undoes the reversal: the parts draw top to bottom as the document has them.
-    const order = ["heading", "sentence", "body", "actions"].map((part) => Number(declares(`${box} > [data-alert-dialog-${part}]`).order));
-    expect(order).toEqual([4, 3, 2, 1]);
-    const actions = declares(`${box} > [data-alert-dialog-actions]`);
-    expect(actions).toMatchObject({ position: "sticky", "z-index": "1", background: "var(--tile)" });
-    // Stuck at the box's border, past its padding, which a sticky box otherwise keeps clear.
-    expect(actions.bottom).toBe("calc(-1 * var(--space-2xl))");
   });
 });

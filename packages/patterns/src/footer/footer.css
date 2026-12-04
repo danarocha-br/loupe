@@ -19,15 +19,20 @@
 /*
  * The bar slot: over the card, in the sheet's flow, so its bars take room from the middle and
  * never stand over a control. The toast over the undo bar, each 8px over what is under it.
- * Empty, it takes no room. Its bars sit at its foot, so as its room opens (`data-moving="open"`,
- * on `land`) a bar rises out of the card, and as it closes (`close`, on `drawer`, the copy
- * split's pair) what is left sinks back into it: the room is clipped above while it moves, and
- * only above, so a bar's lift still shows. The footer measures the room and times it
- * (footer.tsx); it snaps under reduced motion.
+ * Empty, it takes no room, but while its room closes on the last bar to go. Its bars sit at its
+ * foot, so as its room opens (`data-moving="open"`, over `close`'s 220ms on `land`) a bar rises
+ * out of the card, and as it closes (`close`, over `open`'s 300ms on `drawer`: the copy split's
+ * pair, its opening the quicker) what is left sinks back into it: the room is clipped above
+ * while it moves, and only above, so a bar's lift still shows. While an undo bar leaves from
+ * under the toast, the toast keeps to the room's top, so it sinks with it rather than drop into
+ * the leaving bar's place, and stands over that bar as it fades. The footer measures the room
+ * and times it (footer.tsx); it snaps under reduced motion.
  */
 [data-footer-slot] { position: relative; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
-[data-footer-slot]:empty { display: none; }
+[data-footer-slot]:empty:not([data-moving]) { display: none; }
+[data-footer-slot]:has(> [data-leaving]) { justify-content: flex-start; }
 [data-footer-slot] > * { flex: none; margin-bottom: var(--space-md); }
+[data-footer-slot] > :not([data-leaving]) { position: relative; z-index: 1; }
 [data-footer-slot][data-moving] { clip-path: inset(0 -48px -48px); }
 [data-footer-slot][data-moving="open"] { transition: height var(--duration-close) var(--ease-land); }
 [data-footer-slot][data-moving="close"] { transition: height var(--duration-open) var(--ease-drawer); }
@@ -153,8 +158,9 @@
  * box's own cap, the window's, takes over, and the list gives up its height to it, but never
  * below a row's first line, and a third of the next where there is one: so a large text size in
  * a low window still shows what Reset all drops, not only the question and its answers. Where
- * even that can't fit, the box scrolls as a whole, and opens at its end: the rows and the
- * answers, the question above them.
+ * even that can't fit, the box scrolls as a whole, as AlertDialog does, and opens at its end:
+ * the rows and the answers, the question above them. The list is this pattern's own, in
+ * AlertDialog's body, so it sizes and edges that part.
  */
 [data-reset-confirm] > [data-alert-dialog-body] {
   min-height: calc(2 * var(--space-xl) + var(--loupe-px) * 18);
@@ -162,24 +168,6 @@
 }
 [data-reset-confirm] > [data-alert-dialog-body]:has([data-reset-item] + [data-reset-item]) {
   min-height: calc(2 * var(--space-xl) + var(--loupe-px) * 27);
-}
-/*
- * A box's scroll starts at its end where its parts run from the end (`column-reverse`), so they
- * do, and `order` puts them back: they draw top to bottom as the document has them. Its answers
- * stay pinned at its foot as it scrolls (UI SDK moves focus between them without scrolling), on
- * the tile, which reaches to the box's edges under them, the rows scrolling out of sight behind
- * (over them: `order` paints them first).
- * Where the box fits, nothing moves: the answers stand where AlertDialog puts them.
- */
-[data-reset-confirm="modal"] { flex-direction: column-reverse; overflow: auto; overscroll-behavior: contain; }
-[data-reset-confirm="modal"] > [data-alert-dialog-heading] { order: 4; }
-[data-reset-confirm="modal"] > [data-alert-dialog-sentence] { order: 3; }
-[data-reset-confirm="modal"] > [data-alert-dialog-body] { order: 2; }
-[data-reset-confirm="modal"] > [data-alert-dialog-actions] {
-  order: 1; position: sticky; z-index: 1; bottom: calc(-1 * var(--space-2xl));
-  margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-2xl)) calc(-1 * var(--space-2xl));
-  padding: calc(var(--space-md) + var(--space-xs)) var(--space-2xl) var(--space-2xl);
-  background: var(--tile);
 }
 
 /* Forced colours drop the shadow that edges the card: it keeps a border they draw. */
