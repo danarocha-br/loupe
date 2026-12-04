@@ -6,7 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { FOOTER, FOOTER_EMPTY, UNDO_OFFER, WORDS } from "../samples.js";
 import { PanelFooter, type PanelFooterProps } from "./footer.js";
 import CSS from "./footer.css?inline";
@@ -106,5 +106,14 @@ describe("PanelFooter's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("var(--font-title)");
+  });
+
+  it("keeps the footer at the sheet's foot while the confirm stands: its anchor can't be scrolled out of view", () => {
+    const rules = styleRules(CSS).filter((rule) => rule.declares.position === "sticky");
+    expect(rules.map((rule) => rule.selector)).toEqual(["[data-footer][data-asking]"]);
+    expect(rules[0]?.declares.bottom).toMatch(/^0(px)?$/);
+    // It is the confirm that makes it so: a footer with none drawn stays in its place (reset-all-confirm.test.tsx).
+    const footer = draw().screen.shadow.querySelector<HTMLElement>("[data-footer]")!;
+    expect(footer.matches(rules[0]!.selector)).toBe(false);
   });
 });

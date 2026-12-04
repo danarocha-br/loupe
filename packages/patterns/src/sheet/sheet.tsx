@@ -3,6 +3,7 @@
 // column the page makes room for (dock.ts); floating, it stands over the page and hugs its
 // content, up to the window's height less its margins. The header at its top and the
 // footer at its foot stay; the middle between them scrolls, its cards keeping their height.
+// Only in a window too low to leave the middle its least height does the whole sheet scroll.
 //
 // It draws what the view says through attributes and builds no word: the view says whether it
 // came back with the page's load, and is simply there with no slide in, decides the mode,
@@ -134,7 +135,7 @@ export type SheetProps = {
   words: SheetWords;
   /** The middle, which scrolls: the view brings it back to the top on a new selection. */
   middleRef?: Ref<HTMLDivElement>;
-  /** The header card and the strip under it. */
+  /** The header and the strip under it. */
   header: ReactNode;
   /** The footer card. */
   footer: ReactNode;

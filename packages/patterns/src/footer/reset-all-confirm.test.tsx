@@ -34,20 +34,33 @@ function inert(element: Element | null): boolean {
 }
 
 /** The list, then the footer as a view draws it: ↺ stands the confirm, and its answer takes it down, Reset all offering Undo. */
-function Harness({ onConfirm = () => {}, confirm = RESET_ALL_SHORT }: { onConfirm?(reset: boolean): void; confirm?: ResetAllView }) {
+function Harness({
+  onConfirm = () => {},
+  confirm = RESET_ALL_SHORT,
+  handsToList = false,
+}: {
+  onConfirm?(reset: boolean): void;
+  confirm?: ResetAllView;
+  /** The view sends focus outside the footer instead, to the list's row. */
+  handsToList?: boolean;
+}) {
   const [standing, setStanding] = useState(false);
   const [undo, setUndo] = useState<string | null>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLButtonElement>(null);
   const reset = useRef(false);
   const [returnTo] = useState(() => ({
     get current() {
+      if (handsToList) return row.current;
       return reset.current ? undoButton.current : null;
     },
   }));
   return (
     <>
       <div data-list="">
-        <button type="button">A row</button>
+        <button type="button" ref={row}>
+          A row
+        </button>
       </div>
       <PanelFooter
         footer={{ ...FOOTER, confirm: standing ? confirm : null }}
@@ -177,6 +190,46 @@ describe("ResetAllConfirm", () => {
     expect(onConfirm).toHaveBeenLastCalledWith(true);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+  });
+
+  /** What is asked to come into view, and how: jsdom draws no layout, and the test setup's `scrollIntoView` does nothing. */
+  const scrollRequests = () => {
+    const asked: [string, unknown][] = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element, how?: unknown) {
+      asked.push([this.textContent ?? "", how]);
+    });
+    return asked;
+  };
+
+  it("marks the footer as asking only while it stands, and brings what takes focus after it into view", async () => {
+    const user = setup();
+    const scrolled = scrollRequests();
+    const screen = renderInSurface(<Harness />);
+    const footer = screen.shadow.querySelector<HTMLElement>("[data-footer]")!;
+    const ask = screen.getByRole("button", { name: "Reset all" });
+    expect(footer.hasAttribute("data-asking")).toBe(false);
+    for (const [answer, takes] of [["Cancel", "Reset all"], ["Reset all", WORDS.footer.undo]] as const) {
+      await user.click(ask);
+      await painted();
+      expect(footer.hasAttribute("data-asking")).toBe(true);
+      expect(scrolled).toEqual([]);
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: answer }));
+      await painted();
+      expect(footer.hasAttribute("data-asking")).toBe(false);
+      expect(scrolled.splice(0)).toEqual([[takes, { block: "nearest" }]]);
+    }
+  });
+
+  it("brings into view what takes focus outside the footer too, as the view's heading does when the confirm goes with nothing left", async () => {
+    const user = setup();
+    const scrolled = scrollRequests();
+    const screen = renderInSurface(<Harness handsToList />);
+    await user.click(screen.getByRole("button", { name: "Reset all" }));
+    await painted();
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await painted();
+    expect(screen.shadow.activeElement?.textContent).toBe("A row");
+    expect(scrolled).toEqual([["A row", { block: "nearest" }]]);
   });
 
   it("has no axe violations while it stands", async () => {

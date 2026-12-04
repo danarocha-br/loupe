@@ -9,8 +9,9 @@ import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { EyeOffIcon, WindowsIcon } from "@loupe/ui";
+import { HEIGHT } from "@loupe/ui/tokens";
 import { HEADER_INSTANCE, HEADER_PAGE, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, WORDS } from "../samples.js";
 import type { StripView } from "../view.js";
 import { PanelHeader, type PanelHeaderProps, StatusStrip } from "./header.js";
@@ -221,8 +222,88 @@ describe("StatusStrip", () => {
 });
 
 describe("PanelHeader's CSS", () => {
+  /** What the rules for a selector declare, outside forced colours. */
+  const declared = (selector: string) =>
+    Object.assign({}, ...styleRules(CSS).filter((rule) => !rule.forced && rule.selector === selector).map((rule) => rule.declares)) as Record<string, string>;
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    for (const step of ["title", "mono"]) expect(CSS).toContain(`var(--font-${step})`);
+    for (const step of ["title", "mono", "body", "small"]) expect(CSS).toContain(`var(--font-${step})`);
+  });
+
+  it("draws the tools as md boxes that touch, none of them round, no divider between them", () => {
+    const { screen } = draw();
+    const tools = [...screen.shadow.querySelectorAll<HTMLElement>("[data-header-tools] [data-button]")];
+    expect(tools.map((tool) => [tool.getAttribute("data-look"), tool.getAttribute("data-size"), tool.hasAttribute("data-round"), tool.hasAttribute("data-icon-only")])).toEqual(
+      Array(5).fill(["tool", "md", false, true]),
+    );
+    // The select tools' group and the two toggles and Hide: nothing else sits among them.
+    const row = [...screen.shadow.querySelector("[data-header-tools]")!.children];
+    expect(row.map((child) => child.hasAttribute("data-select-tools") || child.hasAttribute("data-button"))).toEqual([true, true, true, true]);
+    expect(declared("[data-header-tools]").gap).toBeUndefined();
+    expect(declared("[data-select-tools]").gap).toMatch(/^0(px)?$/);
+    expect(declared("[data-select-tools]")["flex-wrap"]).toBe("nowrap");
+    expect(declared("[data-select-tools]").background).toBeUndefined();
+  });
+
+  it("lifts a focused tool over the box it touches, so no neighbour paints over its ring", () => {
+    const { screen } = draw();
+    const rule = declared("[data-header-tools] [data-button]:focus-visible");
+    expect([rule.position, rule["z-index"]]).toEqual(["relative", "1"]);
+    expect(screen.shadow.querySelectorAll("[data-header-tools] [data-button]")).toHaveLength(5);
+  });
+
+  it("grows the tiles and the tool boxes with the reader's text size, never under their token", () => {
+    const least = (step: keyof typeof HEIGHT) => `max(var(--height-${step}), calc(var(--loupe-px) * ${HEIGHT[step]}))`;
+    expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg"));
+    expect(declared("[data-header-capsule]").height).toBeUndefined();
+    expect(declared("[data-header-mark]").width).toBe(least("sm"));
+    expect([declared("[data-header-back]").width, declared("[data-header-back]").height]).toEqual([least("lg"), least("lg")]);
+    expect(declared("[data-header-tools] [data-button]").height).toBe(least("md"));
+    // Every scaled height in the file, these and any added: its number is its token's, so a step revalued can't leave
+    // the larger text sizes on the old one.
+    const scaled = [...CSS.matchAll(/max\(var\(--height-(\w+)\), calc\(var\(--loupe-px\) \* (\d+)\)\)/g)];
+    expect(scaled.length).toBeGreaterThanOrEqual(6);
+    expect(scaled.map(([, step, px]) => [step, Number(px)])).toEqual(scaled.map(([, step]) => [step, HEIGHT[step as keyof typeof HEIGHT]]));
+    // And no token's height is scaled without that floor.
+    expect(CSS.match(new RegExp(`calc\\(var\\(--loupe-px\\) \\* (${Object.values(HEIGHT).join("|")})\\)`, "g"))).toHaveLength(scaled.length);
+    // A box keeps its width, so the tools never take more of the row.
+    expect(declared("[data-header-tools] [data-button]").width).toBeUndefined();
+  });
+
+  it("cuts a capsule's one line of words short from its end, so the route goes first, then the name", () => {
+    expect(declared("[data-header-capsule]")["white-space"]).toBe("nowrap");
+    expect([declared("[data-header-words]").overflow, declared("[data-header-words]")["text-overflow"]]).toEqual(["hidden", "ellipsis"]);
+    expect(declared("[data-header-words]")["min-width"]).toMatch(/^0(px)?$/);
+    expect(declared("[data-header-tools]").flex).toMatch(/^(none|0 0 auto)$/);
+  });
+
+  it("draws the strip on Card, drawing no surface of its own, the picking dot in the colour of what is in hand", () => {
+    const screen = renderInSurface(<StatusStrip view={STRIP_PICK_ONE} />);
+    expect(screen.shadow.querySelector("[data-strip]")?.getAttribute("data-card")).toBe("plain");
+    const strip = declared("[data-strip]");
+    expect([strip.background, strip["border-radius"], strip["box-shadow"]]).toEqual([undefined, undefined, undefined]);
+    expect(declared('[data-strip="pick"] [data-strip-glyph]').color).toBe("var(--select)");
+  });
+
+  it("draws the capsule's swatch in CanvasText under forced colours, after every rule that gives it its hue", () => {
+    const { screen } = draw({ view: HEADER_INSTANCE });
+    const swatch = screen.shadow.querySelector("[data-header-capsule] [data-swatch]")!;
+    // The hue's rule beats Swatch's own `CanvasText`, being in the patterns layer. The forced one beats it in turn only
+    // by coming after it at the same selector: so these two, in this order, are the only rules in header.css that
+    // colour the swatch.
+    const colouring = styleRules(CSS).filter((rule) => rule.declares.color !== undefined && swatch.matches(rule.selector));
+    expect(colouring.map((rule) => [rule.selector, rule.forced, rule.declares.color?.toLowerCase()])).toEqual([
+      ["[data-header-capsule] [data-swatch]", false, "var(--hue)"],
+      ["[data-header-capsule] [data-swatch]", true, "canvastext"],
+    ]);
+  });
+
+  it("keeps a border forced colours draw on the capsules, and the mode's and armed rings", () => {
+    const forced = forcedColorRules(CSS);
+    const border = forced.find((rule) => rule.selector === "[data-header-capsule]");
+    expect(border?.declares.border).toContain("solid transparent");
+    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
+    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");
   });
 });

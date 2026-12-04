@@ -1,6 +1,6 @@
 # Card
 
-The surface the sheet's content stands on: the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+The surface the sheet's content stands on: the status strip under the header, the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
 
 ```tsx
 <Card look="list">
@@ -27,7 +27,7 @@ CardHead takes `className`, `data-*` and its children: the title at the left and
 ## Which variants are a look, and which stay the view's
 
 - **A look:** `.section, .card` became `plain`; `.section.list-card` and the change list (`.section.changes`) became `list`; the Inspector's `.inspector` became `divided`. Each is a way the card's padding meets its rows, with no domain word in it.
-- **The view's:** the notice card is a `plain` card whose parts sit 8px apart (`.notice-card`): a dot and a title, a paragraph, ruled rows and a command are a composition, the notices' pattern. On this page is a `list` card with its map flush under its head (`.on-page`); Gone's identity is a `plain` card padded as the Inspector's identity is (`.identity`).
+- **The view's:** the notice card is a `plain` card whose parts sit 8px apart (`.notice-card`): a dot and a title, a paragraph, ruled rows and a command are a composition, the notices' pattern. On this page is a `list` card with its map flush under its head (`.on-page`); Gone's identity is a `plain` card padded as the Inspector's identity is (`.identity`). The status strip is a `plain` card laid out and padded by its pattern, its words in their own steps.
 - **Not a card:** the note an Instance can carry (`.note-card` before) sits inside the Inspector, and the One Card Deep rule keeps a card off a card: it is a Row with a glyph.
 
 ## States
