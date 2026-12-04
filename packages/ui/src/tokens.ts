@@ -354,7 +354,7 @@ export const RADIUS = {
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** The command, held-notice and flags wells, notices. */
+  /** The command and flags wells, notices. */
   well: 12,
   /** The toast. */
   status: 14,
