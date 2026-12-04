@@ -43,9 +43,9 @@ export type ResetAllConfirmProps = SharedProps &
 function mark(item: ResetItem): ReactNode {
   switch (item.kind) {
     case "change":
-      return propGlyph(item.glyph, 16);
+      return propGlyph(item.glyph, 18);
     case "held-open":
-      return <LockIcon size={16} />;
+      return <LockIcon size={18} />;
     case "review":
       return <Dot tone="idle" />;
   }

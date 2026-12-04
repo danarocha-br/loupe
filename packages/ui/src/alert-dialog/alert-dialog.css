@@ -4,32 +4,52 @@
  * `primitives` layer.
  *
  * UI SDK shows it in the top layer as a `[popover]`. Its reset of the browser's `[popover]`
- * rules is written into the host's document and never reaches the shadow root: the frame,
- * fill and scrolling are undone here. Where it stands is left to the browser's own rules,
- * centred in the window, or to its caller's class.
+ * rules is written into the host's document and never reaches the shadow root: the frame and
+ * fill are undone here, and its scrolling is its own (below). Where it stands is left to the
+ * browser's own rules, centred in the window, or to its caller's class.
  */
 
 /*
  * The popover's look: the window's corners (`3xl`), the tile's ground, and the popover's
  * lift, whose ring is the `edge`. A column, so the body between the sentence and the
  * answers scrolls when the caller caps its height, and the answers stay pinned.
+ *
+ * Capped lower than even its question and answers (a large text size in a low window), the
+ * box scrolls as a whole and opens at its end, on what it lists and its answers, the question
+ * above them. A box's scroll starts at its end where its parts run from the end
+ * (`column-reverse`), so they do, and `order` puts them back: they draw top to bottom as the
+ * document has them. Where the box fits, nothing scrolls and nothing moves.
  */
 [data-alert-dialog] {
-  box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-md);
-  max-width: none; overflow: visible; padding: var(--space-2xl); border: 0;
+  box-sizing: border-box; display: flex; flex-direction: column-reverse; gap: var(--space-md);
+  max-width: none; overflow: auto; overscroll-behavior: contain; padding: var(--space-2xl); border: 0;
   border-radius: var(--radius-3xl); background: var(--tile); color: var(--ink); box-shadow: var(--lift-popover);
 }
 
 /* The question, then what answering does. */
-[data-alert-dialog-heading] { margin: 0; font: var(--font-title); color: var(--ink); }
-[data-alert-dialog-sentence] { margin: 0; font: var(--font-body); color: var(--muted); }
+[data-alert-dialog-heading] { order: 4; margin: 0; font: var(--font-title); color: var(--ink); }
+[data-alert-dialog-sentence] { order: 3; margin: 0; font: var(--font-body); color: var(--muted); }
 
-[data-alert-dialog-body] { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/*
+ * What it lists. Focused while it scrolls, its ring is drawn inside it: the answers stand flush
+ * under it, and a caller may run it to the box's edges, where the box's scrolling clips.
+ */
+[data-alert-dialog-body] { order: 2; flex: 1 1 auto; min-height: 0; overflow: auto; }
+[data-alert-dialog-body]:focus-visible { outline-offset: -2px; }
 
-/* The answers, at the box's end, the least destructive first. */
+/*
+ * The answers, at the box's end, the least destructive first, 4px further from what is over
+ * them. Pinned at its foot as the box scrolls (UI SDK moves focus between them without
+ * scrolling), on the tile, which reaches the box's edges under them, what scrolls passing out of
+ * sight behind them (over it: `order` paints them first). A sticky box keeps clear of its
+ * scroller's padding, so they stick past it, at the border.
+ */
 [data-alert-dialog-actions] {
+  order: 1; position: sticky; z-index: 1; bottom: calc(-1 * var(--space-2xl));
   display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm);
-  margin-top: var(--space-xs);
+  margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-2xl)) calc(-1 * var(--space-2xl));
+  padding: calc(var(--space-md) + var(--space-xs)) var(--space-2xl) var(--space-2xl);
+  background: var(--tile);
 }
 
 /* Forced colours drop the shadow that edges it: the box keeps a border they draw. */

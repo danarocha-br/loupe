@@ -24,19 +24,19 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 
 ## What it draws, in order
 
-1. **The line**: the change's number (`ChangeKey`, a Badge), when `item.key` gives one, and otherwise nothing, a State prop held alone among them: its "State prop" tag names it, the holding notice speaking once the app tries another value; the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope and the reason, both Row's `RowMeta` (faint mono small); and at the right Reset (round and icon-only beside a switch) or the switch.
-2. **The change line**, 2px under it: `"ghost" → "outline"`, then "· from All on page" only when `item.wider`.
-3. **The control**, 13px under the head: chips (ChipGroup), a one-line Field, or the reason it gets none, after a lock.
-4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset in it, and the note of who keeps their own value.
+1. **The line**: the change's number (`ChangeKey`, a Badge), when `item.key` gives one, and otherwise nothing, a State prop held alone among them: its "State prop" tag names it, the holding notice speaking once the app tries another value; the prop's name as written in code (`children`), with `panelView()`'s `title` in the tooltip (its label, `Text`, and what its reason means when no line under the row says it); "empty" for label text left empty; "State prop"; the value when no control shows it; the counts at a scope and the reason, both Row's `RowMeta` (faint mono small); and at the right Reset (round and icon-only beside a switch) or the switch. Reset is a `tool` Button, its glyph in `changed` and its words in `changed-text`.
+2. **The change line**, 2px under it: `"ghost" → "outline"`, the first value in `changed-text`, then "· from All on page" only when `item.wider`.
+3. **The control**, 10px under the head: chips (ChipGroup), a one-line Field, or the reason it gets none, after a lock.
+4. **Under the control**: "App value: …", the holding notice with its two values in `code` and Reset under it, and the note of who keeps their own value.
 
 ## States and ARIA
 
 | Attribute | Draws |
 | --- | --- |
 | `data-prop` | The prop's name: the row, for the view's and the tests' queries. |
-| `data-overridden` | Overridden at this scope: a text field's edge turns `shown-edge` until focus is in it, when the field's `focus` ring shows. |
-| `data-prop-head`, `data-prop-change`, `data-prop-arrow`, `data-prop-to`, `data-prop-source` | The head and the change line: mono 11px, the arrow faint, the new value in ink at 600. |
-| `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: Small text; the held notice in a `well`; the keeping note in navy, underlined. |
+| `data-overridden` | Overridden at this scope: the row is washed `changed-wash`, its glyph `changed`, and a 6px `changed` dot follows its name (drawn in the name's padding; `CanvasText` under forced colours). |
+| `data-prop-head`, `data-prop-change`, `data-prop-arrow`, `data-prop-to`, `data-prop-source` | The head and the change line: mono 11px in `changed-text`, the arrow faint, the new value in ink at 500, where it comes from muted. |
+| `data-prop-current`, `data-prop-explain`, `data-prop-refusal`, `data-prop-held`, `data-prop-keeping` | What is under the control: Small text, the held notice among it, its two values in mono ink; the keeping note a `select-text` link, underlined. |
 | `data-value` | A value that is the component's default (with its tooltip) or not set: muted. |
 
 Every control is named by the prop's name as the row shows it, so the name a voice command says reaches it. The chips are a radio group named by the prop, one Tab stop: arrow keys move, Space or Enter chooses (manual activation, so a scope is never written on each key). A chip's marks, "the app’s value" and "the design system’s default", are part of its name. The switch is named by the prop. The field is named by the prop (`children`) and described by its label (`Text`), both hidden (Field's `labelHidden` and `hintHidden`): the row shows the name, with the label in its tooltip. A held value the app pushes back on is announced as it lands.

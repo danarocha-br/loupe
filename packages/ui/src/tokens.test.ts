@@ -44,7 +44,7 @@ const PAIRS: readonly Pair[] = [
   { role: "icon", on: ["nest"], floor: 4.5 },
   { role: "on-primary", on: ["primary"], floor: 4.5 },
   { role: "ink-soft", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "changed-wash", "error-wash"], floor: 4.5 },
-  { role: "select-text", on: ["card", "tile", "select-wash"], floor: 4.5 },
+  { role: "select-text", on: ["card", "tile", "select-wash", "changed-wash"], floor: 4.5 },
   { role: "changed-text", on: ["card", "tile", "ground", "hover", "changed-wash", "changed-wash-strong"], floor: 4.5 },
   { role: "ok-text", on: ["ok-wash", "card"], floor: 4.5 },
   { role: "on-chosen", on: ["chosen"], floor: 4.5 },
@@ -58,7 +58,7 @@ const PAIRS: readonly Pair[] = [
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
   // What a part is found by: a field's ring, an unticked box, a switch's off track.
-  { role: "stroke", on: ["ground", "card", "tile", "sunk", "raised", "hover", "field", "nest"], floor: 3 },
+  { role: "stroke", on: ["ground", "card", "tile", "sunk", "raised", "hover", "field", "nest", "changed-wash"], floor: 3 },
   // The page map's unlit block on the map's card, found by its ring.
   { role: "stroke", round: "unlit", on: ["card"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },
@@ -70,7 +70,7 @@ const PAIRS: readonly Pair[] = [
     on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "well", "field", "changed-wash", "error-wash", "ok-wash", "select-wash", "primary", "inverse"],
     floor: 3,
   },
-  { role: "chosen", on: ["ground", "card", "sunk"], floor: 3 },
+  { role: "chosen", on: ["ground", "card", "sunk", "changed-wash"], floor: 3 },
   { role: "changed", on: ["card", "tile", "sunk", "hover", "changed-wash", "changed-wash-strong"], floor: 3 },
   // A mark, never words: no role sets error-red text.
   { role: "error", on: ["card", "field", "error-wash"], floor: 3 },

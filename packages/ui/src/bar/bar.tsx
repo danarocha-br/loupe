@@ -18,6 +18,8 @@ export type BarProps = {
   action?: ReactNode;
   /** Hides the whole bar from a screen reader, for a caller whose announcer already said it. */
   "aria-hidden"?: boolean;
+  /** Takes the bar out of reach and out of the accessibility tree, for a bar on its way out. */
+  inert?: boolean;
   className?: string;
 } & DataAttributes;
 

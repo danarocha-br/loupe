@@ -1,46 +1,94 @@
 /*
- * PanelFooter (ADR 0003): written against `[data-footer-slot]`, the bar slot over the card, which
- * holds the copied toast and `[data-footer-undo]`, the undo bar (Bar's, ui/bar/), with
- * `[data-footer-undo-button]`, its round Undo (Button's `secondary` look at `lg`); and against
+ * PanelFooter (ADR 0003): written against `[data-footer-slot]`, the bar slot over the card, with
+ * `[data-moving]` while its room moves, which holds the copied toast and `[data-footer-undo]`,
+ * the undo bar (Bar's, ui/bar/), `[data-leaving]` as it goes, with `[data-footer-undo-button]`,
+ * its round Undo (Button's `secondary` look at `lg`); and against
  * `[data-footer]` and its parts:
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
- * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-sentence]` and `[data-reset-items]`, a
+ * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-sentence]`,
+ *   its body, AlertDialog's `[data-alert-dialog-body]`, and in it `[data-reset-items]`, a
  *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-elsewhere]`, `[data-reset-mark]` and
  *   `[data-reset-text]`; and its answer that acts, `[data-reset-confirm-reset]`, which draws as AlertDialog's.
  * - `[data-asking]`, on the footer while the confirm stands.
- * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
+ * The theme is Toggle's `tool` look at `md`, ↺ Button's `tool` look at `md`, both 28px boxes. Values from the tokens. In
  * the stylesheet's `patterns` layer.
  */
 
 /*
  * The bar slot: over the card, in the sheet's flow, so its bars take room from the middle and
- * never stand over a control. The toast over the undo bar, each 8px apart and 8px over the
- * card. Empty, it takes no room.
+ * never stand over a control. The toast over the undo bar, each 8px over what is under it.
+ * Empty, it takes no room, but while its room closes on the last bar to go. Its bars sit at its
+ * foot, so as its room opens (`data-moving="open"`, over `close`'s 220ms on `land`) a bar rises
+ * out of the card, and as it closes (`close`, over `open`'s 300ms on `drawer`: the copy split's
+ * pair, its opening the quicker) what is left sinks back into it: the room is clipped above
+ * while it moves, and only above, so a bar's lift still shows. While an undo bar leaves from
+ * under the toast, the toast keeps to the room's top, so it sinks with it rather than drop into
+ * the leaving bar's place, and stands over that bar as it fades (within the slot alone, which
+ * isolates them: never over the card that sticks over it while Reset all asks). The footer
+ * measures the room and times it (footer.tsx); it snaps under reduced motion.
  */
-[data-footer-slot] { flex: none; display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-md); }
-[data-footer-slot]:empty { display: none; }
+[data-footer-slot] { position: relative; isolation: isolate; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
+[data-footer-slot]:empty:not([data-moving]) { display: none; }
+[data-footer-slot]:has(> [data-leaving]) { justify-content: flex-start; }
+[data-footer-slot] > * { flex: none; margin-bottom: var(--space-md); }
+[data-footer-slot] > :not([data-leaving]) { position: relative; z-index: 1; }
+[data-footer-slot][data-moving] { clip-path: inset(0 -48px -48px); }
+[data-footer-slot][data-moving="open"] { transition: height var(--duration-close) var(--ease-land); }
+[data-footer-slot][data-moving="close"] { transition: height var(--duration-open) var(--ease-drawer); }
 
-/* The footer card: at the foot of the sheet, in its padding. */
+/*
+ * The undo bar fades in as its room opens. Taken, replaced by nothing or gone with its
+ * Overrides, it leaves (`data-leaving`, inert): out of the slot's flow where it stood, so its
+ * room closes at once, it sinks 8px and fades over the drawer's closing time. Under reduced
+ * motion it comes and goes at once.
+ */
+[data-footer-undo] { animation: loupe-bar-in var(--duration-toast) var(--ease-out); }
+@keyframes loupe-bar-in { from { opacity: 0; } }
+[data-footer-undo][data-leaving] {
+  position: absolute; inset-inline: 0; bottom: 0; animation: none;
+  opacity: 0; translate: 0 var(--space-md);
+  transition: opacity var(--duration-close) var(--ease-land), translate var(--duration-close) var(--ease-land);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-footer-undo] { animation: none; }
+}
+
+/*
+ * The footer card: at the foot of the sheet, in its padding, in the window's corners. At least
+ * 48 tall (`xl`), never fixed: at a larger text size, or as the count wraps, it grows. The round
+ * copy button sits 6px from its end, top and foot; the theme 8px from its start.
+ */
 [data-footer] {
-  position: relative; flex: none; display: flex; flex-direction: column; gap: var(--space-lg);
-  padding: var(--space-2xl);
-  border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
+  position: relative; flex: none; display: flex; flex-direction: column; justify-content: center;
+  box-sizing: border-box; min-height: var(--height-xl);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
+  border-radius: var(--radius-2xl); background: var(--tile); box-shadow: var(--lift-card);
 }
 /* While ↺'s question stands, the footer, the confirm's anchor, stays in view: in a window too low for the panel, where
    the whole sheet scrolls, it sticks to the sheet's foot, so no scroll or shrinking window carries the confirm off. */
 [data-footer][data-asking] { position: sticky; bottom: 0; }
 
 /*
- * The row: light or dark, ↺, the count, then Copy Proposal, one line. The count takes what the
- * others leave, its words wrapping in it as Copy opens into its split. Where even its longest
- * word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy
- * wraps to a line of its own: nothing clips.
+ * The row, Paper's: light or dark at its start, Copy Proposal at its end, and between them ↺ and
+ * the count, together, centred in what the two leave. The count is Title in `ink`, tabular, its
+ * "· N held open" in `changed-text`. It breaks after "·" alone: each space is its own element's.
+ * The row lays it out as narrow as that break lets it be, and it grows to its one line where
+ * the row has room (`max-content`), the rest going to the margins that centre it: so as the row
+ * runs out (a 320px window, whose footer card is 288px wide, a larger text size, the open split),
+ * "· N held open" goes under it and the row grows. Where even that can't fit, Copy wraps to a
+ * line of its own: nothing clips.
  */
 [data-footer-row] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 [data-footer-theme], [data-footer-reset] { flex: none; }
-[data-footer-count] { flex: 1 1 0; font: var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
+[data-footer-reset], [data-footer-theme] + [data-footer-count] { margin-inline-start: auto; }
+[data-footer-count] {
+  flex: 1 1 min-content; max-width: max-content; margin-inline-end: auto;
+  font: var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+[data-footer-held-open] { color: var(--changed-text); white-space: normal; }
+[data-footer-held-open-words] { white-space: nowrap; }
 
 /*
  * The Reset all confirm stands on the footer, as Copy's details do: 8px in from each side, 10px
@@ -65,12 +113,30 @@
 /* The sentence's counts. */
 [data-reset-sentence] { font-variant-numeric: tabular-nums; }
 
-/* What it drops: a row each, led by the component's name in Code Name, then its mark, then what it is. */
-[data-reset-items] { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
-[data-reset-item] {
-  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-sm); row-gap: var(--space-2xs);
-  min-height: 24px; font: var(--font-small); color: var(--ink);
+/*
+ * What it drops, Paper's: the list runs to the box's edges, between a rule under the sentence
+ * and one over the answers, a row each on a rule of its own, 12px over and under, the text 14px
+ * in. Each row's mark stands in an 18px lane at its start (it comes after the name in the
+ * document, and is hidden from a screen reader); the row's words go after it, the component
+ * in Code Name, then its route in Small `muted` when it isn't this page's, then what it is in
+ * Mono, or, for a record held for review, why, in Small `muted` on a line of its own. A state
+ * held open is on the changed wash, its lock in `changed`, its words in `changed-text`. The rows
+ * stay unpositioned, the list being the marks' containing block: Chromium paints a box's outline
+ * before the positioned boxes in it, so a positioned row's wash and rule would cover the list's
+ * focus ring.
+ */
+[data-reset-confirm] > [data-alert-dialog-body] {
+  position: relative;
+  margin: var(--space-xs) calc(-1 * var(--space-2xl)) 0;
+  border-block: 1px solid var(--rule);
 }
+[data-reset-items] { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+[data-reset-item] {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); row-gap: var(--space-2xs);
+  padding-block: var(--space-xl); padding-inline: calc(var(--space-2xl) + var(--loupe-px) * 18 + var(--space-lg)) var(--space-2xl);
+  font: var(--font-small); color: var(--ink);
+}
+[data-reset-item] + [data-reset-item] { border-top: 1px solid var(--rule); }
 /*
  * The name breaks where its words meet (`Breakable`), and mid-word only when one word is wider
  * than the box: that is the confirm's own `overflow-wrap: anywhere`, which every row inherits.
@@ -78,10 +144,40 @@
 [data-reset-component] { font: var(--font-code-name); color: var(--ink); }
 /* The route a row is on, when it isn't this page's: Small `muted`, beside the name. */
 [data-reset-elsewhere] { font: var(--font-small); color: var(--muted); }
-[data-reset-mark] { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; color: var(--icon); }
+/*
+ * The mark's lane: 18px, level with the row's first line (Code Name's, 18px at the default text
+ * size): its top is where the row sets it, at the top of the row's words, whatever the row's own
+ * alignment.
+ */
+[data-reset-mark] {
+  position: absolute; inset-inline-start: var(--space-2xl); align-self: flex-start;
+  display: flex; align-items: center; justify-content: center;
+  width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon);
+}
 [data-reset-text] { min-width: 0; font: var(--font-mono); color: var(--ink); }
-/* Why a record is held is words, not code: the Small type. */
+/* Why a record is held is words, not code: the Small type, on a line of its own. */
 [data-reset-item="review"] [data-reset-text] { flex-basis: 100%; font: var(--font-small); color: var(--muted); }
+[data-reset-item="held-open"] { background: var(--changed-wash); }
+[data-reset-item="held-open"] [data-reset-mark] { color: var(--changed); }
+[data-reset-item="held-open"] [data-reset-text] { color: var(--changed-text); }
+
+/*
+ * Past about five rows (five 43px rows and half the next, at the default text size, more with a
+ * larger one) the list scrolls inside the box, its answers pinned under it. In a lower window the
+ * box's own cap, the window's, takes over, and the list gives up its height to it, but never
+ * below a row's first line, and a third of the next where there is one: so a large text size in
+ * a low window still shows what Reset all drops, not only the question and its answers. Where
+ * even that can't fit, the box scrolls as a whole, as AlertDialog does, and opens at its end:
+ * the rows and the answers, the question above them. The list is this pattern's own, in
+ * AlertDialog's body, so it sizes and edges that part, and positions its own marks against it.
+ */
+[data-reset-confirm] > [data-alert-dialog-body] {
+  min-height: calc(2 * var(--space-xl) + var(--loupe-px) * 18);
+  max-height: calc(var(--loupe-px) * 236);
+}
+[data-reset-confirm] > [data-alert-dialog-body]:has([data-reset-item] + [data-reset-item]) {
+  min-height: calc(2 * var(--space-xl) + var(--loupe-px) * 27);
+}
 
 /* Forced colours drop the shadow that edges the card: it keeps a border they draw. */
 @media (forced-colors: active) {

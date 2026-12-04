@@ -106,6 +106,31 @@ export function RowStates() {
           </Row>
         </Card>
       </Frame>
+      <Frame title="Pair with meta at 344: beside the value where it fits, on a line under where it doesn't, the value whole" width={344}>
+        <Card>
+          <Row look="pair">
+            <RowLine>
+              <RowName>onClick</RowName>
+              <RowValue>ƒ close</RowValue>
+              <RowMeta>FUNCTION</RowMeta>
+            </RowLine>
+          </Row>
+          <Row look="pair">
+            <RowLine>
+              <RowName>type</RowName>
+              <RowValue>"button"</RowValue>
+              <RowMeta>set by the library</RowMeta>
+            </RowLine>
+          </Row>
+          <Row look="pair">
+            <RowLine>
+              <RowName>aria-label</RowName>
+              <RowValue>"More actions for this member"</RowValue>
+              <RowMeta>set by the library</RowMeta>
+            </RowLine>
+          </Row>
+        </Card>
+      </Frame>
       <Frame title="Item, in a list card: edge to edge, a line under the name">
         <Card look="list">
           <CardHead>
