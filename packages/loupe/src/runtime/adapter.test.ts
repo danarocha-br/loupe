@@ -481,18 +481,24 @@ describe("createAdapter", () => {
       return h("div", null, confirmButton(), h("span", null, confirmButton()));
     };
 
-    it("a discarded record held for changed code comes back ambiguous when its id matches two Instances by then", () => {
+    const secondDuplicate = { scope: "instance", id: duplicate(anchor(2)) } as const;
+    // At 3 uses, a record pinned at 2 is held for changed code.
+    const records = [
+      ["held for changed code", 3],
+      ["not held", 2],
+    ] as const;
+
+    it.each(records)("a discarded record %s comes back ambiguous when a second Instance took its id while it was away", (_, total) => {
       render(dialog(true));
       act(() => {
         loupe.set(anchor(2), "variant", "destructive");
       });
-      render(dialog(true, 3));
+      render(dialog(true, total));
       const saved = loupe.records();
-      expect(saved[0]?.suspended).toMatchObject({ reason: "code-changed" });
       act(() => {
         loupe.discard(confirm);
       });
-      render(twice(3));
+      render(twice(total));
       act(() => {
         loupe.restore(saved);
       });
@@ -504,20 +510,39 @@ describe("createAdapter", () => {
       expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "default"]);
     });
 
-    it("a record that was not held comes back applying, set on a duplicate that was mounted already", () => {
+    it("it comes back ambiguous too when the second Instance has left again, as had it never been discarded", () => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(twice(2));
+      render(dialog(true));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [anchor(2)] });
+      expect(buttons()[0]?.dataset.variant).toBe("default");
+    });
+
+    it.each(records)("a record %s, set on a duplicate that was mounted already, comes back as it was", (_, total) => {
       render(twice(2));
       act(() => {
         loupe.set(duplicate(anchor(2)), "variant", "destructive");
       });
+      render(twice(total));
       const saved = loupe.records();
       act(() => {
-        loupe.discard({ scope: "instance", id: duplicate(anchor(2)) });
+        loupe.discard(secondDuplicate);
       });
       act(() => {
         loupe.restore(saved);
       });
-      expect(loupe.records()[0]?.suspended).toBeNull();
-      expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "destructive"]);
+      expect(loupe.records()).toEqual(saved);
+      expect(buttons()[1]?.dataset.variant).toBe(total === 2 ? "destructive" : "default");
     });
 
     it("a fresh registry, as after a reload, holds nothing", () => {

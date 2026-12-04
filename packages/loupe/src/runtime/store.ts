@@ -112,15 +112,16 @@ export type OverrideStore = {
   records(): OverrideRecord[];
   /** Suspends every record pinned to another total at this call site. */
   observe(site: CallSiteSeen): void;
-  /** Suspends every record naming an id that `ambiguous` matches. */
+  /** Suspends every record naming an id that `ambiguous` matches, and marks dropped ones for `restore`. */
   suspendAmbiguous(ambiguous: (id: string) => boolean): void;
   /** Pins a "code changed" record to its call sites' current totals and applies it again. */
   reapply(target: ScopeTarget): void;
   /**
    * Puts records back as `records()` listed them: values, exclusions and
    * suspension. Each replaces whatever its target holds now. Undo for a reset.
-   * One held as "code changed" that names an ambiguous id by now comes back held
-   * as ambiguous instead, so Reapply can't put it on a guess.
+   * Where the record the target holds, or last dropped, is ambiguous over an id the
+   * restored one names, that comes back held as ambiguous too: a second Instance
+   * has mounted under it since.
    */
   restore(records: readonly OverrideRecord[]): void;
   subscribe(listener: StoreListener): () => void;
@@ -252,13 +253,21 @@ function appOnly(current: Props): Resolved {
 export type StoreOptions = {
   /** Off from the start when the React self-check failed before anything rendered. */
   status?: Status;
-  /** Whether this id matches more than one mounted Instance now: what `restore` checks a held record against. */
-  ambiguous?: (id: string) => boolean;
 };
 
 export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   let status: Status = options.status ?? { overrides: true };
   const scopes: Record<Scope, Map<string, Entry>> = {
+    instance: new Map(),
+    group: new Map(),
+    page: new Map(),
+  };
+  /**
+   * Records as they were when dropped, until their target holds one again. They apply
+   * to nothing, but `suspendAmbiguous` still reaches them, so `restore` knows of an
+   * Instance that mounted while one was away.
+   */
+  const dropped: Record<Scope, Map<string, Entry>> = {
     instance: new Map(),
     group: new Map(),
     page: new Map(),
@@ -279,6 +288,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     if (!entry) {
       entry = { target: { ...target }, values: new Map(), excluded: new Set(), pins: new Map(), suspended: null };
       scopes[target.scope].set(keyOf(target), entry);
+      dropped[target.scope].delete(keyOf(target));
     }
     return entry;
   };
@@ -322,7 +332,8 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return entry;
   };
 
-  const allEntries = (): Entry[] => PRECEDENCE.flatMap((scope) => [...scopes[scope].values()]);
+  const entriesIn = (byScope: Record<Scope, Map<string, Entry>>): Entry[] =>
+    PRECEDENCE.flatMap((scope) => [...byScope[scope].values()]);
 
   /** Holds a record naming an id that `ambiguous` matches. False when it names none, or is held for that already. */
   const holdIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
@@ -341,10 +352,14 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return pinned === undefined || instance.total == null || pinned === instance.total;
   };
 
+  const drop = (entry: Entry) => {
+    const key = keyOf(entry.target);
+    scopes[entry.target.scope].delete(key);
+    dropped[entry.target.scope].set(key, entry);
+  };
+
   const dropIfEmpty = (entry: Entry) => {
-    if (entry.values.size === 0 && entry.excluded.size === 0) {
-      scopes[entry.target.scope].delete(keyOf(entry.target));
-    }
+    if (entry.values.size === 0 && entry.excluded.size === 0) drop(entry);
   };
 
   /** The records that reach this Instance, narrowest first. */
@@ -402,7 +417,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       const entry = find(target);
       if (!entry) return;
       if (prop === undefined) {
-        scopes[target.scope].delete(keyOf(target));
+        drop(entry);
       } else {
         if (!entry.values.delete(prop)) return;
         dropIfEmpty(entry);
@@ -451,7 +466,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       anchors.set(site.id, site.anchor);
       if (site.total === null) return;
       totals.set(site.anchor, site.total);
-      for (const entry of allEntries()) {
+      for (const entry of entriesIn(scopes)) {
         if (entry.suspended) continue;
         // A record set before this call site was seen is pinned now.
         if (!entry.pins.has(site.anchor) && namedAnchors(entry).has(site.anchor)) {
@@ -465,7 +480,9 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     },
 
     suspendAmbiguous(ambiguous) {
-      for (const entry of allEntries()) if (holdIfAmbiguous(entry, ambiguous)) emit(entry.target);
+      for (const entry of entriesIn(scopes)) if (holdIfAmbiguous(entry, ambiguous)) emit(entry.target);
+      // No one is told: nothing the store holds changed.
+      for (const entry of entriesIn(dropped)) holdIfAmbiguous(entry, ambiguous);
     },
 
     reapply(target) {
@@ -486,16 +503,17 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     restore(saved) {
       assertOverridesOn(status);
       for (const record of saved) {
+        // How this target's record stands now, or stood once dropped. Read before it is replaced.
+        const since = (find(record.target) ?? dropped[record.target.scope].get(keyOf(record.target)))?.suspended;
         const entry = findOrCreate(record.target);
         entry.values = new Map(Object.entries(record.values));
         entry.excluded = new Set(record.excluded);
         entry.suspended = record.suspended ? structuredClone(record.suspended) : null;
         entry.pins.clear();
         repin(entry);
-        // `suspendAmbiguous` can't reach a record that is away, so a held one is checked against
-        // what is mounted now: Reapply must not put it on one of two. One that wasn't held is left
-        // as it was: it may have been set on one of two duplicates already mounted.
-        if (entry.suspended?.reason === "code-changed" && options.ambiguous) holdIfAmbiguous(entry, options.ambiguous);
+        // `~n` is mount order, so an id a second Instance has mounted under since stays ambiguous.
+        // One that was shared already when the record was set doesn't count: that was a choice.
+        if (since?.reason === "ambiguous") holdIfAmbiguous(entry, (id) => since.ids.includes(id));
         dropIfEmpty(entry);
         emit(record.target);
       }

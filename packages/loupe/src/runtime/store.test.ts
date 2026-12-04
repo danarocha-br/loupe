@@ -756,32 +756,55 @@ describe("Override store: restore, undo for a reset", () => {
     expect(changed).toEqual([instance(ROW_1)]);
   });
 
-  it("holds a code-changed record as ambiguous when an id it names matches two Instances by then, and no other", () => {
-    let ambiguous: string[] = [];
-    const store = createOverrideStore({ ambiguous: (id) => ambiguous.includes(id) });
+  it("holds a record as ambiguous when an id it names became so while it was dropped, held or not before", () => {
+    const store = createOverrideStore();
     const seen = (total: number) => ({ id: ROW_1, anchor: TRIGGER, total });
     store.observe(seen(3));
     store.set(instance(ROW_1), "variant", "outline");
     store.set(group(), "size", "lg");
     store.exclude(group(), ROW_2);
     store.observe(seen(4));
-    // Never held, though it names the id too.
+    store.set(instance(ROW_2), "variant", "ghost");
     store.set(page(), "size", "sm");
-    store.exclude(page(), ROW_2);
     const saved = store.records();
-    expect(saved.map((record) => record.suspended?.reason)).toEqual(["code-changed", "code-changed", undefined]);
-    for (const record of saved) store.reset(record.target);
+    expect(saved.map((record) => record.suspended?.reason)).toEqual(["code-changed", undefined, "code-changed", undefined]);
+    // Dropped whole, and by resetting the last prop.
+    store.reset(instance(ROW_1));
+    store.reset(instance(ROW_2), "variant");
+    store.reset(group());
+    store.reset(page());
 
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.suspendAmbiguous((id) => id === ROW_2);
+    // Nothing the store holds changed.
+    expect(listener).not.toHaveBeenCalled();
+    expect(store.records()).toEqual([]);
+
+    store.restore(saved);
+    const held = { reason: "ambiguous", ids: [ROW_2] };
+    expect(store.records().map((record) => record.suspended)).toEqual([saved[0]?.suspended, held, held, null]);
+    expect(() => store.reapply(group())).toThrow(/more than one Instance/);
+  });
+
+  it("keeps a record ambiguous when what it replaces was held so since it was listed", () => {
+    const store = createOverrideStore();
+    store.set(instance(ROW_1), "variant", "outline");
+    const saved = store.records();
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.restore(saved);
+    expect(store.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [ROW_1] });
+  });
+
+  it("forgets what was dropped once the target holds a record again: that one was set knowing the page", () => {
+    const store = createOverrideStore();
+    store.set(instance(ROW_1), "variant", "outline");
+    store.reset(instance(ROW_1));
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.set(instance(ROW_1), "variant", "secondary");
+    const saved = store.records();
+    store.reset(instance(ROW_1));
     store.restore(saved);
     expect(store.records()).toEqual(saved);
-
-    ambiguous = [ROW_2];
-    store.restore(saved);
-    expect(store.records().map((record) => record.suspended)).toEqual([
-      saved[0]?.suspended,
-      { reason: "ambiguous", ids: [ROW_2] },
-      null,
-    ]);
-    expect(() => store.reapply(group())).toThrow(/more than one Instance/);
   });
 });
