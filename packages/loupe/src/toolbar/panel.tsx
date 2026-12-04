@@ -1,8 +1,8 @@
 // The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
 // in the column the page makes room for, with a pinned header (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
-// card (light or dark, ↺ for Reset all, the count, Copy Proposal, and the undo offer),
-// and a scrolling middle of cards. The middle holds a refused copy's card first, while it
+// card (light or dark, ↺ for Reset all, the count, Copy Proposal), with its bar slot over it
+// (the copied toast, over the undo offer), and a scrolling middle of cards. The middle holds a refused copy's card first, while it
 // stands, then either the page's numbered changes and component list (nothing selected) or
 // the inspector: one card of property rows, at This instance or, with Select multiple, a
 // group or page scope (PER-134). The scope is
@@ -16,12 +16,12 @@
 // It renders `PanelView` (PER-214): every decision and word comes from
 // `panelView()`, and each button makes the `__loupe` call its data names.
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { LoupeDebug } from "../runtime/debug.js";
 import type { ScopeTarget } from "../runtime/store.js";
 import { attempt, PropRowView } from "./controls.js";
 import { type Column, type Place, SHEET_INSET } from "./dock.js";
-import { CopyFlow, type CopyFlowState, CopyRefused, useCopyFlow } from "./copy-flow.js";
+import { CopyFlow, type CopyFlowState, CopyLanded, CopyRefused, useCopyFlow } from "./copy-flow.js";
 import { useEscape } from "./escape.js";
 import { FlagsCard } from "./flags.js";
 import { usePeek } from "./peek.js";
@@ -63,7 +63,7 @@ import {
   StatusStrip,
 } from "@loupe/patterns";
 import { copyToClipboard } from "./clipboard.js";
-import { findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
+import { activeIn, findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
 import { PageMapView, useMapPlace } from "./page-map.js";
 import type { SelectMode } from "./picker.js";
 import { type ToolbarStore, useToolbar, useToolbarStore } from "./toolbar-store.js";
@@ -230,7 +230,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
           <StatusStrip view={strip} />
         </>
       }
-      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} />}
+      footer={<Footer debug={debug} footer={view.footer} version={version} theme={theme} onTheme={onTheme} copy={copy} heading={heading} middle={middle} />}
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
@@ -409,6 +409,20 @@ function useFooterAnnouncements(offer: UndoOffer | null, count: string): void {
 }
 
 /**
+ * A bar coming into the footer's bar slot takes its room from the middle, from its foot: a
+ * control focused there, low in the middle, would scroll out of sight under the slot. It is
+ * brought back into view, as little as it takes, in the same frame. `bars` names what the slot
+ * holds.
+ */
+function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, bars: string): void {
+  useLayoutEffect(() => {
+    const box = middle.current;
+    const focused = box && activeIn(box);
+    if (focused && box.contains(focused)) focused.scrollIntoView?.({ block: "nearest" });
+  }, [middle, bars]);
+}
+
+/**
  * Drops one record and offers to put it back. Nothing in the panel asks before it
  * drops a designer's work, so every reset and Discard is undoable, as Reset all is.
  */
@@ -571,7 +585,8 @@ function useScopeAnnouncement(id: string, said: InspectorBody["said"]): void {
 
 /**
  * The footer: light or dark, ↺ (Reset all), how many changes the Proposal will list and
- * the states it holds open, Copy Proposal, and the undo offer after a reset.
+ * the states it holds open, Copy Proposal; and in its bar slot, over it, the undo offer after
+ * a reset and the copied toast.
  */
 function Footer({
   debug,
@@ -581,14 +596,18 @@ function Footer({
   onTheme,
   copy,
   heading,
+  middle,
 }: Pick<PanelProps, "debug" | "version" | "theme" | "onTheme"> & {
   footer: PanelView["footer"];
   copy: CopyFlowState;
   /** The view's heading: where focus goes when the confirm goes with nothing left to reset. */
   heading: RefObject<HTMLHeadingElement | null>;
+  /** The middle, which the bar slot takes its room from. */
+  middle: RefObject<HTMLDivElement | null>;
 }) {
   const offer = useUndoOffer();
   useFooterAnnouncements(offer, footer.countText);
+  useFocusKeptInView(middle, `${offer?.id ?? ""} ${copy.toast?.at ?? ""}`);
   // The offer stays until the Overrides move on from what the drop left (undo.ts). Every
   // change to them moves the page's version; the footer's counts may read the same.
   useEffect(() => {
@@ -636,6 +655,7 @@ function Footer({
       footer={footer}
       words={FOOTER_WORDS}
       undo={offer?.text ?? null}
+      toast={<CopyLanded flow={copy} />}
       theme={theme}
       resetAllRef={resetAllButton}
       undoRef={undoButton}

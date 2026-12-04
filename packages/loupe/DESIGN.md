@@ -26,11 +26,6 @@ colors:
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
   on-primary-wash: "#FFFFFF38"
-  copied-badge: "#27917E"
-  toast: "#1B2220"
-  on-toast: "#FFFFFF"
-  toast-muted: "#A3AAA7"
-  toast-edge: "rgba(255, 255, 255, 0.06)"
   band: "#1B2220"
   band-hover: "#2E3835"
   on-band: "#F0F0F0"
@@ -101,11 +96,6 @@ colors:
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
   on-primary-wash-dark: "#1414141F"
-  copied-badge-dark: "#2FA58F"
-  toast-dark: "#2E3432"
-  on-toast-dark: "#F6F3EF"
-  toast-muted-dark: "#A3AAA7"
-  toast-edge-dark: "rgba(255, 255, 255, 0.08)"
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
   on-band-dark: "#F0F0F0"
@@ -392,11 +382,18 @@ components:
     textColor: "{colors.error}"
     rounded: "{rounded.full}"
     size: "24px"
-  copy-toast:
-    backgroundColor: "{colors.toast}"
-    textColor: "{colors.on-toast}"
-    rounded: "{rounded.status}"
-    padding: "8px 12px 9px"
+  bar:
+    backgroundColor: "{colors.inverse}"
+    textColor: "{colors.on-inverse}"
+    typography: "{typography.title}"
+    rounded: "{rounded.2xl}"
+    padding: "6px 14px"
+    height: "48px"
+  bar-ok:
+    backgroundColor: "{colors.ok}"
+    textColor: "{colors.on-ok}"
+    rounded: "{rounded.full}"
+    size: "28px"
   option-chip:
     backgroundColor: "{colors.sunk}"
     textColor: "{colors.muted}"
@@ -634,12 +631,7 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `link-edge` → `select-edge`
 - `warn-fg` → `changed-text`
 - `warn-bg` → `changed-wash-strong`
-- `toast` → `inverse`
-- `on-toast` → `on-inverse`
-- `toast-muted` → `on-inverse-muted`
-- `copied-badge` → `ok`
 - `shown-edge`: dropped
-- `toast-edge`: dropped
 - `band-hover`: dropped
 
 ## Typography
@@ -679,7 +671,7 @@ The sheet is 360px wide (400px from a 1600px viewport), 8px in from the window's
 The sheet is three parts on the grey ground, top to bottom:
 - **The header row** (36px, in the sheet's 8px padding, no card of its own): its tiles and tools straight on the ground. At its left a capsule, a 36px header tile (`tile`, `2xl` corners, the card's lift): while nothing is selected the page's, Loupe's mark (a 20px `logo` tile holding the magnifier in `on-logo`, decoration), the page's name in Title and its route in mono, `faint`, the route its tooltip and cut short first, then the name; with an Instance selected, Back and then the component's capsule, a swatch in its hue (the list's, kept once it is gone) and its name, cut short with the full name in its tooltip. Static text, never a control. On the right, in from the end by 8px, the two select tools, Hide marks, Float panel and Hide: five bare 18px glyphs in 28px `md` boxes that touch, no divider between them. They never shrink or wrap, so the capsule takes what they leave (160px of a 320px window, where Float panel isn't drawn). With a larger reader's text size the tiles and boxes grow with it, and keep these as their least; the tool boxes grow in height alone. Float panel (the window with its right pane, one glyph in both states) is pressed, `chosen` as Hide marks is, while the sheet floats; its name stays "Float panel", and its tooltip says what a press does, "Float the panel over the page" or "Dock the panel beside the page". It isn't drawn under 720px, and focus on it as the window narrows goes to Hide marks.
 - **The middle**, scrolling: cards in one column, 8px apart, 8px from the sheet's edges, its thin scrollbar in `stroke` at the sheet's edge. It keeps at least 36px, more with a larger text size, room for a line of its words; in a window too low to hold that beside the header, the strip and the footer (a large text size in a short window), the whole sheet scrolls instead, header, strip and footer with it, so nothing is cut off. While the Reset all confirm stands, the footer it stands on sticks to the sheet's foot, so no scroll carries the two out of view.
-- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The undo offer stands on its own line over the row when there is one, and the Reset all confirm stands on the card while ↺'s question waits.
+- **The footer card**, pinned, in the sheet's 8px padding: one row of light or dark (a 36px tool), ↺ (Reset all, a tool, there only while there is something to reset), the count in Title ("2 changes · 1 held open", "No changes"), then Copy Proposal, round at rest. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own. Nothing clips. The Reset all confirm stands on the card while ↺'s question waits. Over the card, never in its place, its **bar slot**: the undo bar after a reset, and the copied toast above it while it stands, each a Bar 8px apart and 8px over the card. It is in the sheet's flow, so a bar takes its room from the middle and never stands over a control; a control focused low in the middle is scrolled back into view as a bar comes. Empty, it takes no room.
 
 A status strip, a card, appears 8px under the header for transient states, pinned there in every body so it never scrolls away with the middle: a select tool waiting for a click ("Click an Instance on the page", **Esc** cancels), an app dialog under the panel ("A dialog runs under the panel", hold **Alt**), marks hidden on the page ("Outlines are hidden on the page", then "The selection stays." on a second line).
 
@@ -701,7 +693,7 @@ Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both theme
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
-A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `popover-shadow`, `toast-shadow`) draw until their consumers move onto the lifts.
+A lift may carry a faint ring of its own, as above; a part with no lift draws its ring in `edge` or `hairline` (a chip's, a well's, a tag's). Keys, hovers and the armed tile take no lift: a pointed part changes its fill (a start tile alone draws nothing under the pointer), and an armed tile its outline. The older shadows (`shadow`, `popover-shadow`) draw until their consumers move onto the lifts.
 
 ### Named Rules
 **The One Card Deep Rule.** A card never sits on a card. Inside one, a rule, a nest or a well sets a part apart (a command, the "Inside" tree, the members' fold), and the only things raised inside a card are the call-site cards of an opened list row and the start tiles, which are themselves buttons.
@@ -841,7 +833,7 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **At rest:** the round 36px ink Button (`primary`, `lg`, round, icon only) with the copy icon. It copies in one click under the title given so far, or the suggested one.
 - **The split:** while the pointer is over it, focus is within it, or the details or the refused card stand (`data-open`, as the view decides), it opens into a 40px `primary` pill: its main half ("Copy", the copy icon, 13px/500), a 1px rule, then a 41px chevron half on the `on-primary-wash` that opens the details. Tab reaches the round button, which opens the split, and the next Tab reaches the chevron. The main half keeps one name in both drawings, its state's ("Copy Proposal", "Copied", "Not copied"); the split's "Copy" starts it. Off while there is nothing to copy: both halves stay in the Tab order, `aria-disabled`, their tooltip "Nothing to copy yet", and the button fades to 45%.
 - **Its states:** it stays ink, round or split; only its glyph changes. A tick and "Copied" for 2.5 seconds after a copy, a warning and "Not copied" while a refusal stands. No green or amber button.
-- **Copied:** a toast stands over the footer for 4 seconds: a dark `toast` slab with 14px corners, a 24px teal badge with a check, "Copied “Button variant in MemberRowMenu”" (12px/600, the title cut with an ellipsis) and "Paste it into your coding agent" (11px, `toast-muted`). It rises in over 180ms. A status region that stays mounted says the same to a screen reader.
+- **Copied:** a toast stands in the footer's bar slot for 4 seconds, above the undo bar when one stands, never over it: a Bar, its lead the `ok` badge with a check, "Copied “Button variant in MemberRowMenu”" and under it "Paste it into your coding agent" in `on-inverse-muted`. It rises in over 180ms. It is hidden from a screen reader: the announcer says each copy once.
 - **Details:** the chevron opens a popover over the footer, 8px in from its sides and 10px above it, `tile` with 22px corners and the popover lift, no caret. It holds **Title** (prefilled from the first change until the designer writes their own) and **Designer** *optional* ("Who is asking for this?"), 36px fields on the `field` ground with a 1px `stroke` ring and 10px corners; focus draws a 1.5px `focus` ring and its wash. Then "Copy with these details" as a full-width primary. Pressed without a title, the field takes a 1.5px `error` ring and focus (while focus is in it, a 1.5px `focus` ring stands round the `error` one) and says "Give the Proposal a title: it heads the text your coding agent reads." under it in `ink`.
 - **Not copied:** a refused copy, from either half, shows the warning on the button, and a card at the top of the middle, before the notices, says why: a 24px badge with the warning in `error` on `error-wash`, "Couldn’t copy automatically" (13px/600, `ink`, level 3), the reason in `muted` ("The clipboard needs localhost or HTTPS. Your Proposal is below.") and a "Not copied" tag. Then, when it was built, "Copy it by hand" over the Proposal's text in a 130px well (Field's `well`: 11px mono on `well` in an `edge` ring with 10px corners, fading out at its foot), **Try again** (secondary) and **Select all** (soft); and a × at its top right. Focus moves to its heading as it comes. It stands until a copy lands (Try again's or Copy's), or its × or Esc closes it, and focus goes back to Copy (an Esc pressed in the app's page leaves focus there). The refusal is still said as an alert.
 - **Closing the details:** Esc anywhere, a press outside it and its split, focus leaving it, or the chevron again. Focus inside goes back to the chevron. The details are the Popover primitive, their fields Field (`ui/`).
@@ -873,7 +865,7 @@ Hide in the header collapses the panel to a flat dark pill with Loupe's L, the f
 - Nothing animates on the page's first load: a panel left open is simply there, once its chunk has loaded.
 
 ### Undo
-Reset this Instance, Reset this scope and Discard act immediately, and Reset all once its confirm is answered; the footer then offers "Reset N Overrides · Undo" ("Discarded N held Overrides · Undo") on its own line. The offer has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time.
+Reset this Instance, Reset this scope and Discard act immediately, and Reset all once its confirm is answered; the footer's bar slot then offers it back, an undo bar over the footer card, never in its place: a Bar with a tick (`aria-hidden`), "Reset N Overrides" ("Discarded N held Overrides") and a round **Undo** (`secondary`, `lg`). The offer is said once as it comes. It has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time.
 
 ### Access (review 2026-11-20)
 - **Focus follows the work:** a selection made in the panel and the "Inside" links move focus to the new view's heading; Back and Esc return it to the control the selection was clicked from (a change, a call site or its dot, a block of the page map), kept by what it names, through Hide and Show, or to its component's row when the list comes back with that row folded, and to the list's heading when that control has gone or the selection was made on the page; ↺ opens its confirm on Cancel, and Cancel or Esc give focus back to ↺; should the confirm go because nothing is left to reset, focus goes to the view's heading; Reset all moves it to its Undo and Undo back to ↺, or to the heading while ↺ stays hidden; a reset, Discard or Widen that removes its own button moves it to the heading, a row's Reset to the row's own control; an Instance that unmounts or mounts again under a focused control moves it to the new view's heading, and a focused row that goes with the page (its component unmounted) or is turned off (a change none of whose Instances is mounted) hands it to the row after it, else the one before (`focus-return.ts`); Hide and Show swap it between the panel's heading and the collapsed pill; the copy popover takes focus into its title field and gives it back to the chevron, and a refused copy's card takes it to its heading and gives it back to Copy as it goes. A pick on the page leaves the app's focus where it is. Every heading focus lands on draws the ring when the keyboard brought it there. A panel that fails to load says so, assertively, as the pill comes back.

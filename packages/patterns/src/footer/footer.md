@@ -1,6 +1,6 @@
 # PanelFooter
 
-The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal in its slot. ↺ asks first: its confirm, `ResetAllConfirm`, stands over the footer until it is answered. After a reset, what it dropped and Undo stand on a line of their own over the row.
+The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then Copy Proposal in its slot. ↺ asks first: its confirm, `ResetAllConfirm`, stands over the footer until it is answered. Over the card, never in its place, its bar slot: after a reset, an undo bar, what it dropped and a round Undo; and above that, while one stands, the view's copied toast.
 
 ```tsx
 <PanelFooter
@@ -8,6 +8,7 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
   footer={view.footer}
   words={footerWords}
   undo={offer?.text ?? null}
+  toast={<CopyLanded flow={copy} />}
   theme={theme}
   resetAllRef={resetAll}
   undoRef={undo}
@@ -24,7 +25,8 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
 
 - `footer`: `panelView()`'s `FooterView`: `count`, the count's two parts as drawn (`changes`, "2 changes" or "No changes", and `heldOpen`, "1 held open" or null), `countText`, the same with `words.countSeparator` as one phrase, which the view says, `resetAll` (every record Reset all discards; ↺ is hidden while it is empty), `confirm` (the Reset all confirm, `ResetAllView`, while it stands, else null) and `copyEnabled`, which the view reads for Copy Proposal.
 - `words`: `panelView()`'s `FooterWords`: ↺'s name and tooltip, the count's separator ("·"), Undo, the theme's name and tooltips, and the words the confirm and Copy Proposal take ("Cancel", "No changes", "Nothing to copy yet"). The confirm's question and sentence are `words.confirm`'s, which `panelView()` fills in as `confirm.heading` and `confirm.sentence`; its answer that acts is `words.resetAll`.
-- `undo`: what the last reset dropped, beside its Undo; null while there is no offer.
+- `undo`: what the last reset dropped, the undo bar's words beside its Undo; null while there is no offer, and the bar isn't drawn.
+- `toast`: the copied toast while it stands, the view's `CopyToast`, drawn in the bar slot above the undo bar.
 - `theme`: `light` or `dark`; the theme toggle is pressed in dark.
 - `ref`: the footer card, which Copy Proposal's popovers stand over. `resetAllRef` and `undoRef`: the view moves focus between them as an offer comes and goes. `confirmReturnFocus`: where focus goes as the confirm closes, read after its closing render: Undo after Reset all, ↺ after Cancel or Escape, the view's heading when the view takes it down with nothing left to reset. Without one, back to what had focus as it opened.
 - `onResetAll()`: ↺ pressed; the view stands the confirm. `onConfirm(reset)`: the confirm answered, Reset all (`true`) or Cancel or Escape (`false`); the view takes it down, and on Reset all resets and keeps the offer.
@@ -35,8 +37,9 @@ The panel's pinned footer card (DESIGN.md "Layout", "Reset all" and "Undo"). One
 
 | Attribute | Draws |
 | --- | --- |
-| `data-footer` | The card: at the sheet's foot, in its 8px padding, 14px inside, the undo offer 10px over its row, `--radius-card`. |
-| `data-footer-undo`, `data-footer-undo-what`, `data-footer-undo-button` | What a reset dropped, cut short, in Small; then Undo in Control at 600, underlined. Empty, it leaves the layout. |
+| `data-footer-slot` | The bar slot, over the card and never in its place: in the sheet's flow, so a bar takes its room from the middle and stands over no control. The toast above the undo bar, 8px apart and 8px over the card. Empty, it takes no room. |
+| `data-footer-undo`, `data-footer-undo-button` | The undo bar, a Bar (ui/bar/): a tick, what a reset dropped as its title, and a round Undo (Button `secondary`, `lg`) as its action. |
+| `data-footer` | The card: at the sheet's foot, in its 8px padding, 14px inside, `--radius-card`. |
 | `data-footer-row` | The theme, ↺, the count, then Copy Proposal, 8px apart, on one line. The count takes what the others leave, its words wrapping in it as Copy opens into its split; where even its longest word can't fit beside the open split (in a 320px window, whose footer card is 288px wide), Copy wraps to a line of its own: nothing clips. |
 | `data-footer-theme` | The theme: Toggle's `tool` look, icon only, a bare glyph in a 36px (`lg`) box, level with the round copy button; pressed in dark, unmarked. |
 | `data-footer-reset` | ↺: Button's `tool` look, icon-only, 28px. Not drawn while there is nothing to reset. |
@@ -56,11 +59,12 @@ Under forced colours the card keeps a transparent border, which they draw.
 - The count is its own visible words, with no hidden copy: its two parts read as `countText`, the phrase the view announces once as it changes.
 - ↺ is a button named "Reset all" by hidden text, its tooltip "Reset all…", `aria-haspopup="dialog"`, and `aria-expanded` while its confirm stands. With nothing to reset it isn't drawn, since an off glyph says nothing.
 - The confirm is a modal `alertdialog`, named by its question ("Reset everything on /billing?", or "Reset everything?" when anything it lists is on another route) and described by its sentence ("2 changes, 1 held-open state and 1 held for review go back to the app’s values."). It opens on Cancel; everything behind it is inert, the rest of the footer and the dimmed list included, and the host's page with them. What it lists is a `list`, each row read as the component, then what it drops; the marks are `aria-hidden`. Once the list scrolls it is a tab stop too, after the answers. Escape or Cancel close it, dropping nothing, and focus goes back to ↺; Reset all closes it and acts, and ↺ goes, so focus moves to Undo; when Undo is taken, back to ↺, or to the view's heading while ↺ stays hidden. Should the view take it down because nothing is left to drop, ↺ is gone too, and focus goes to the view's heading. A press outside it does nothing.
-- Tab goes theme, ↺, then Copy Proposal (and its ⌃): the document's order.
+- The bar slot has no live role, and neither has a bar: the view's announcer says the undo offer once as it comes, and each copy once (the toast is `aria-hidden`). The undo bar's tick is `aria-hidden`; its Undo is a button named "Undo". The offer has no timer (WCAG 2.2.1): it stands until it is taken, replaced, or the Overrides move on.
+- Tab goes Undo (while an offer stands), theme, ↺, then Copy Proposal (and its ⌃): the document's order. Nothing in the slot stands over a control, so focus is never covered by it.
 - The theme is a toggle button named "Dark theme" (`aria-pressed`); its tooltip says the theme a press switches to.
 
 ## Tests
 
-`footer.test.tsx`: the count drawn in its two parts as the phrase it says, "No changes" with no held-open part; ↺ named Reset all, its tooltip and callback, and hidden with nothing to reset; the undo offer and Undo; the theme's pressed state and tooltips; the row's order and its Tab order; and axe.
+`footer.test.tsx`: the count drawn in its two parts as the phrase it says, "No changes" with no held-open part; ↺ named Reset all, its tooltip and callback, and hidden with nothing to reset; the undo bar, its words and round Undo, and the slot empty without it; the toast stacked above the undo bar, the slot before the card; the theme's pressed state and tooltips; the row's order and its Tab order; and axe.
 
 `reset-all-confirm.test.tsx`: ↺'s `aria-haspopup` and `aria-expanded`; the dialog's name, description and modality, its rows in order with their marks, and its answers; Cancel first, also when the list scrolls; the rest of the footer and the list inert; Cancel and Escape dropping nothing with focus back on ↺; Reset all answering with focus on the Undo the same render draws; `data-asking` only while it stands, and what takes focus after it brought into view, outside the footer too; the static drawing, short and long; and axe, open and static. Axe in Chromium (`pnpm visual`'s `states/<theme>/reset-confirm`) proves `inert` exempts the dimmed list from colour contrast.

@@ -1,6 +1,6 @@
 # CopySplit, DetailsForm, NotCopied and CopyToast
 
-Copy Proposal's drawn parts (ADR 0002; Paper's "Copy flow v2 · A"; DESIGN.md "Copy Proposal"). The copy button sits at the end of the footer's row: round at rest, it opens into a split while the pointer is over it, focus is within it, or the details or a refusal stand. Its main half copies in one click, under the title given so far or the suggested one; its chevron opens the details, a title and a designer. A copy that lands shows a tick on the button for a moment and a toast says what went; a refused one shows a warning on it, and a card at the top of the panel's middle says why, holds the Proposal's text to copy by hand, tries again, and closes.
+Copy Proposal's drawn parts (ADR 0002; Paper's "Copy flow v2 · A"; DESIGN.md "Copy Proposal"). The copy button sits at the end of the footer's row: round at rest, it opens into a split while the pointer is over it, focus is within it, or the details or a refusal stand. Its main half copies in one click, under the title given so far or the suggested one; its chevron opens the details, a title and a designer. A copy that lands shows a tick on the button for a moment and a toast, on Bar in the footer's bar slot, says what went; a refused one shows a warning on it, and a card at the top of the panel's middle says why, holds the Proposal's text to copy by hand, tries again, and closes.
 
 The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine: it runs the copy, decides which state the button shows and whether the split stays open, whether the card stands, where focus goes, the timers that turn the button back and take the toast away, the form's text, and what the announcer says. It places the details' popover (ui/popover/) over the footer, and the card at the top of the middle, before the notices. The popover hands focus back to the chevron as it closes, or to the card's heading when a refusal of the details' copy brought the card.
 
@@ -12,6 +12,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
   </PopoverPanel>
 </Popover>
 {failure && <NotCopied ref={card} headingRef={cardHeading} said={copyWords.notCopiedText(reason, text !== "")} text={text} busy={busy} words={copyWords} onRetry={tryAgain} onClose={closeCard} />}
+// In the footer's bar slot (PanelFooter's `toast`), above the undo bar:
 {toast && <CopyToast title={toast.title} words={copyWords} />}
 ```
 
@@ -36,7 +37,7 @@ The parts draw and call back. The view (`copy-flow.tsx`) keeps the state machine
 | `data-not-copied-head`, `data-not-copied-badge`, `data-not-copied-why`, `data-not-copied-tag` | A 24px badge, the warning in `error` on `error-wash`, level with the heading (Body at 600, `ink`); why under it in Small, `muted`; then the "Not copied" Tag. |
 | `data-not-copied-text` | "Copy it by hand" (Small at 500, `muted`) over the Proposal's text in Field's `well`. |
 | `data-copy-actions` (`data-alone`) | Try again (`secondary`) across, Select all (soft, `lg`) at 112px beside it; alone, Try again across. |
-| `data-copy-toast`, `data-toast-badge`, `data-toast-what`, `data-toast-line`, `data-toast-title`, `data-toast-sub` | A dark well 10px over the footer, rising 4px into place over `--duration-toast`: a green badge, `Copied “title”` in Control at 600 with the title cut short, and what to do under it. |
+| `data-copy-toast`, `data-toast-title` | A Bar (ui/bar/), hidden whole from a screen reader, rising 4px into place over `--duration-toast`: its lead the `ok` badge (`BarOk`), `Copied “title”` its title, the title in a `bdi`, and what to do with it as its detail. The footer's bar slot holds it, above the undo bar when one stands. |
 
 Under forced colours the button keeps one `ButtonText` edge, drawn inside it, so it stays 36px round and 40px split. Under reduced motion the toast appears in place.
 

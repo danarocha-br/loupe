@@ -5,8 +5,8 @@
  * `[data-copy-details]`; the details' `[data-copy-form]` and `[data-copy-submit]`; a refused
  * copy's card, `[data-not-copied]` (`[data-not-copied-head]`, `[data-not-copied-badge]`,
  * `[data-not-copied-why]`, `[data-not-copied-tag]`, `[data-not-copied-text]`,
- * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]` with `[data-toast-badge]`,
- * `[data-toast-what]`, `[data-toast-line]`, `[data-toast-title]` and `[data-toast-sub]`. The
+ * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]`, a Bar
+ * (ui/bar/) with `[data-toast-title]` in its title. The
  * copy button's state (`[data-state]`) changes its glyph alone, which the markup draws. The
  * details' popover is Popover's (ui/popover/), the card Card's (ui/card/), the tag Tag's
  * (ui/tag/), the fields Field's (ui/field/). Values from the
@@ -100,23 +100,8 @@
 [data-copy-actions] { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: var(--space-md); margin-top: var(--space-md); }
 [data-copy-actions][data-alone] { grid-template-columns: minmax(0, 1fr); }
 
-/* The toast: a dark well 10px over the footer, rising into place. */
-[data-copy-toast] {
-  position: absolute; left: var(--space-md); right: var(--space-md); bottom: calc(100% + var(--space-lg)); z-index: 1;
-  display: flex; align-items: flex-start; gap: var(--space-lg); min-height: 50px; padding: var(--space-md) var(--space-xl) 9px;
-  border-radius: var(--radius-status); background: var(--toast); color: var(--on-toast); box-shadow: inset 0 0 0 1px var(--toast-edge), var(--toast-shadow);
-  animation: loupe-toast-in var(--duration-toast) var(--ease-out);
-}
-[data-toast-badge] {
-  flex: none; margin-top: 5px; display: grid; place-items: center; width: 24px; height: 24px;
-  border-radius: var(--radius-pill); background: var(--copied-badge); color: var(--on-toast);
-}
-[data-toast-what] { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
-/* Control at 600; the title cut short before its closing quote. */
-[data-toast-line] { display: flex; min-width: 0; font: var(--font-control); font-weight: 600; white-space: nowrap; }
-[data-toast-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Meta's 11px on a 15px line. */
-[data-toast-sub] { font: var(--font-meta); line-height: 1.3636; color: var(--toast-muted); }
+/* The toast is Bar's (ui/bar/), in the footer's bar slot: it rises into place. */
+[data-copy-toast] { animation: loupe-toast-in var(--duration-toast) var(--ease-out); }
 @keyframes loupe-toast-in { from { opacity: 0; transform: translateY(4px); } }
 
 @media (prefers-reduced-motion: reduce) {

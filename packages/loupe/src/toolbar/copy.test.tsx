@@ -200,6 +200,10 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     // A one-click copy opens nothing: the split stands only under the pointer or focus.
     expect(split().hasAttribute("data-open")).toBe(false);
     expect(toast()?.textContent).toBe("Copied “Button variant in MemberRow”Paste it into your coding agent");
+    // On Bar, in the footer's bar slot over the card, never in it or over the middle.
+    expect(toast()?.hasAttribute("data-bar")).toBe(true);
+    expect(toast()?.parentElement?.hasAttribute("data-footer-slot")).toBe(true);
+    expect(toast()?.parentElement?.nextElementSibling?.matches("footer[data-footer]")).toBe(true);
     // The toast is for the eye: the announcer says it, once.
     await until(() => copied().length > 0);
     expect(copied()).toEqual(["Copied “Button variant in MemberRow”. Paste it into your coding agent."]);

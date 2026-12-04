@@ -230,13 +230,17 @@ describe("NotCopied", () => {
 });
 
 describe("CopyToast", () => {
-  it("shows what went, the title isolated, and stays out of the accessibility tree", async () => {
+  it("shows what went on Bar, the ok badge first, the title isolated, and stays out of the accessibility tree", async () => {
     const screen = renderInSurface(<CopyToast title={COPIED_TITLE} words={WORDS.copy} />);
     const toast = screen.shadow.querySelector("[data-copy-toast]") as HTMLElement;
+    expect(toast.hasAttribute("data-bar")).toBe(true);
     expect(toast.getAttribute("aria-hidden")).toBe("true");
-    expect(toast.querySelector("[data-toast-line]")?.textContent).toBe(`Copied “${COPIED_TITLE}”`);
+    expect(toast.querySelector("[data-bar-lead] [data-bar-ok]")).not.toBeNull();
+    expect(toast.querySelector("[data-bar-title]")?.textContent).toBe(`Copied “${COPIED_TITLE}”`);
     expect(toast.querySelector("bdi")?.textContent).toBe(COPIED_TITLE);
-    expect(toast.querySelector("[data-toast-sub]")?.textContent).toBe(WORDS.copy.pasteIt);
+    expect(toast.querySelector("[data-bar-detail]")?.textContent).toBe(WORDS.copy.pasteIt);
+    // No action: nothing on it to reach, so its 4 seconds take nothing away (WCAG 2.2.1).
+    expect(toast.querySelector("[data-bar-action], button")).toBeNull();
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 

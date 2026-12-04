@@ -3,7 +3,8 @@
 // details or the refused card stand. Its main half copies in one click, under the title given
 // so far or the suggested one; its chevron opens a small popover over the footer for a title
 // and a designer, and focus goes back to the chevron as it closes, or on to the card a refusal
-// of the details' copy brings. Copied, the button shows a tick and a toast says what went.
+// of the details' copy brings. Copied, the button shows a tick and a toast says what went, in
+// the footer's bar slot, over the undo bar when one stands.
 // Refused, it shows a warning, and a card at the top of the middle, before the notices, says
 // why, holds the Proposal's text to copy by hand, and tries again: focus moves to its heading,
 // and it stands until a copy lands or its × or Esc closes it, when focus goes back to Copy.
@@ -147,12 +148,12 @@ export function useCopyFlow() {
 }
 
 /**
- * The footer's part: the button, the details' popover and the toast. `nothingToCopy`, the
+ * The footer's part: the button and the details' popover. `nothingToCopy`, the
  * tooltip that says so while there is nothing to copy, else null; `frame`, the footer the
  * popover stands over.
  */
 export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; nothingToCopy: string | null; frame: RefObject<HTMLElement | null> }) {
-  const { details, toggleDetails, closeDetails, failure, copied, toast, busy, split, chevron, main, titleField, detailsReturn, run } = flow;
+  const { details, toggleDetails, closeDetails, failure, copied, busy, split, chevron, main, titleField, detailsReturn, run } = flow;
   // The warning stands while the refusal does, whichever half it came from.
   const state = failure !== null ? "failed" : copied !== null ? "copied" : "idle";
   return (
@@ -176,9 +177,18 @@ export function CopyFlow({ flow, nothingToCopy, frame }: { flow: CopyFlowState; 
           <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
         </PopoverPanel>
       </Popover>
-      {toast !== null && failure === null && !details && <CopyToast title={toast.title} words={COPY_WORDS} />}
     </>
   );
+}
+
+/**
+ * The footer's bar slot's part: the toast, for 4 seconds after a copy lands, while neither a
+ * refusal nor the details stand. The announcer has said the copy already.
+ */
+export function CopyLanded({ flow }: { flow: CopyFlowState }) {
+  const { toast, failure, details } = flow;
+  if (toast === null || failure !== null || details) return null;
+  return <CopyToast title={toast.title} words={COPY_WORDS} />;
 }
 
 /**

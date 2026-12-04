@@ -1,6 +1,8 @@
 /*
- * PanelFooter (ADR 0003): written against `[data-footer]` and its parts:
- * - `[data-footer-undo]`, with `[data-footer-undo-what]` and `[data-footer-undo-button]`;
+ * PanelFooter (ADR 0003): written against `[data-footer-slot]`, the bar slot over the card, which
+ * holds the copied toast and `[data-footer-undo]`, the undo bar (Bar's, ui/bar/), with
+ * `[data-footer-undo-button]`, its round Undo (Button's `secondary` look at `lg`); and against
+ * `[data-footer]` and its parts:
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
@@ -12,7 +14,15 @@
  * the stylesheet's `patterns` layer.
  */
 
-/* The footer card: at the foot of the sheet, in its padding, the undo offer 10px over its row. */
+/*
+ * The bar slot: over the card, in the sheet's flow, so its bars take room from the middle and
+ * never stand over a control. The toast over the undo bar, each 8px apart and 8px over the
+ * card. Empty, it takes no room.
+ */
+[data-footer-slot] { flex: none; display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-md); }
+[data-footer-slot]:empty { display: none; }
+
+/* The footer card: at the foot of the sheet, in its padding. */
 [data-footer] {
   position: relative; flex: none; display: flex; flex-direction: column; gap: var(--space-lg);
   padding: var(--space-2xl);
@@ -21,13 +31,6 @@
 /* While ↺'s question stands, the footer, the confirm's anchor, stays in view: in a window too low for the panel, where
    the whole sheet scrolls, it sticks to the sheet's foot, so no scroll or shrinking window carries the confirm off. */
 [data-footer][data-asking] { position: sticky; bottom: 0; }
-
-/* What a reset dropped, cut short at the line's end, then its Undo: Control at 600, underlined. */
-[data-footer-undo] { min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-small); color: var(--muted); }
-/* Empty, it stays a live region, out of the layout but not out of the accessibility tree. */
-[data-footer-undo]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-[data-footer-undo-what] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-footer-undo-button] { min-height: 24px; font: var(--font-control); font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /*
  * The row: light or dark, ↺, the count, then Copy Proposal, one line. The count takes what the

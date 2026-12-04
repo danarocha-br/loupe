@@ -1018,8 +1018,8 @@ export const RESET_ALL_LONG: ResetAllView = {
   ],
 };
 
-/** What the footer's undo offer says after Reset all. */
-export const UNDO_OFFER = "Reset 3 Overrides";
+/** What the footer's undo bar says after Reset all dropped three Overrides: "Reset 3 Overrides", in the offer's own words. */
+export const UNDO_OFFER = WORDS.footer.offer.reset(3);
 
 /** The title a copy went under, as the toast shows it. */
 export const COPIED_TITLE = "Button variant in MemberRowMenu";
