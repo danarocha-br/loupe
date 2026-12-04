@@ -31,7 +31,7 @@ export function PropRowStates() {
           ))}
         </Card>
       </Frame>
-      <Frame title="PropRow changed: a true/false prop with a long name, what it was and Reset beside its switch; and at a scope that differs, its counts too">
+      <Frame title="PropRow changed: a true/false prop with a long name, what it was and Reset beside its switch; and at a scope that differs, its counts under the line">
         <Card look="divided">
           <PropRow item={SWITCH_CHANGED} words={WORDS.inspector} {...calls} />
           <PropRow item={SWITCH_AT_SCOPE} words={WORDS.inspector} {...calls} />

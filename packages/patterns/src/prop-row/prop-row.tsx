@@ -159,8 +159,11 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   // A changed row whose control shows the new value says only what it was; without one, the change line says both.
   const was = item.change && !shown ? words.was(item.change.from) : null;
   const lineReset = reset !== null && !reset.inNotice;
+  const counts = !toggle || differ ? item.counts : null;
+  // A changed switch's line has no room for its counts beside what it was: they go under it.
+  const countsUnder = toggle !== null && was !== null;
   // What the prop was and the way back to it, kept together at the line's end.
-  const past = (was !== null || lineReset) && (
+  const wasAndReset = (was !== null || lineReset) && (
     <span data-prop-was="">
       {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
       {lineReset && resetButton}
@@ -188,18 +191,23 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
               <ValueView value={item.value} words={words} />
             </RowValue>
           )}
-          {item.counts !== null && (!toggle || differ) && <RowMeta data-testid="counts">{item.counts}</RowMeta>}
+          {!countsUnder && counts !== null && <RowMeta data-testid="counts">{counts}</RowMeta>}
           {item.empty && item.counts !== null && <EmptyTag words={words} />}
           {item.reason && <RowMeta>{item.reason}</RowMeta>}
-          {!toggle && past}
+          {!toggle && wasAndReset}
           {/* The switch shows true or false itself; no word repeats it. What it was stands beside it, whole: the name gives way. */}
           {toggle && (
             <RowAction>
-              {past}
+              {wasAndReset}
               <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />
             </RowAction>
           )}
         </RowLine>
+        {countsUnder && counts !== null && (
+          <div data-prop-counts="" data-testid="counts">
+            {counts}
+          </div>
+        )}
         {/* A value from a wider scope than the one in view says so under the head. */}
         {was !== null && item.wider && (
           <div data-prop-source="" data-testid="source">
