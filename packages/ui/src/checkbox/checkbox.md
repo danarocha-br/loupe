@@ -19,7 +19,7 @@ Ticked, not, or mixed: a row that puts something in or leaves it out, such as on
 
 | Attribute | On | Is |
 | --- | --- | --- |
-| `data-checkbox` | `label` | The row: the box and its words, the target. Flex, the box on the first line and the words wrapping beside it, `xl` apart, in `body` and `ink` unless the caller says otherwise. |
+| `data-checkbox` | `label` | The row: the box and its words, the target. Flex, the box on the first line and the words wrapping beside it, `xl` apart, in `body` and `ink`. The caller may set that gap on this row, as well as its type and colour. |
 | `data-checkbox-box` | `button` | The box UI SDK renders, with `role="checkbox"`. |
 | `data-checkbox-tick` | `span` | UI SDK's indicator, inside the box while ticked or mixed. |
 | `data-checkbox-dash` | `span` | The mixed state's dash, inside the indicator. |
