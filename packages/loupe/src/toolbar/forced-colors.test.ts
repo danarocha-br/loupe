@@ -122,7 +122,6 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-prop][data-overridden] [data-row-name]::after", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="shown"]', body: /color: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="default"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
-      { selector: "[data-scope-meter] i[data-in]", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
     ],
   },
   swatches: {

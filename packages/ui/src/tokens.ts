@@ -53,7 +53,6 @@ const LIGHT_COLOR = {
   "icon-faint": grey[62],
   rule: alpha(pine[24], 0.08),
   ground: stone[98],
-  "rule-strong": "#CFCBC4",
   tree: stone[81],
   edge: alpha(pine[24], 0.08),
   hairline: alpha(pine[24], 0.08),
@@ -130,7 +129,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "icon-faint": grey[57],
     rule: alpha(grey[100], 0.07),
     ground: grey[23],
-    "rule-strong": "#4A514E",
     tree: grey[41],
     edge: alpha(grey[100], 0.07),
     hairline: alpha(grey[100], 0.07),
@@ -201,7 +199,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
  */
 export const RETIRING = {
   "sunk-hover": "hover",
-  "rule-strong": "stroke",
   band: "logo",
   "on-band": "on-logo",
   accent: ["focus", "select"],
