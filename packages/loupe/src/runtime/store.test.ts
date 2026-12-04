@@ -791,11 +791,15 @@ describe("Override store: restore, undo for a reset", () => {
     const store = createOverrideStore();
     const seen = (id: string, anchor: string, total: number) => ({ id, anchor, total });
     store.observe(seen(ROW_1, TRIGGER, 3));
+    store.observe(seen(ROW_2, TRIGGER, 3));
     store.observe(seen(invite().id, OTHER_SITE, 2));
     store.set(instance(ROW_1), "variant", "outline");
     store.set(group(), "size", "lg");
     store.set(instance(invite().id), "variant", "ghost");
     store.set(page(), "size", "sm");
+    // A page record depends on the call sites of the Instances it leaves out.
+    store.set(page("Link"), "size", "sm");
+    store.exclude(page("Link"), ROW_2);
     const saved = store.records();
     for (const record of saved) store.reset(record.target);
 
@@ -808,15 +812,22 @@ describe("Override store: restore, undo for a reset", () => {
 
     store.restore(saved);
     const held = { reason: "code-changed", anchor: TRIGGER, was: 3, now: 4 };
-    // The other call site's record, and the page's, which names none, come back as they were.
+    // The other call site's record, and the page's that names none, come back as they were.
     expect(store.records().map((record) => [record.target, record.suspended])).toEqual([
       [instance(ROW_1), held],
       [instance(invite().id), null],
       [group(), held],
       [page(), null],
+      [page("Link"), held],
     ]);
     store.reapply(group());
     expect(store.records()[2]?.suspended).toBeNull();
+    // A second Instance outranks the code change on a record dropped with it.
+    store.reset(instance(ROW_1));
+    store.suspendAmbiguous((id) => id === ROW_1);
+    store.restore(saved);
+    const again = store.records().find((record) => record.target.scope === "instance" && record.target.id === ROW_1);
+    expect(again?.suspended).toEqual({ reason: "ambiguous", ids: [ROW_1] });
   });
 
   it("keeps a record held for changed code when what it replaces was held so since it was listed", () => {

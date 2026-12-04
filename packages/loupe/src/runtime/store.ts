@@ -119,9 +119,9 @@ export type OverrideStore = {
   /**
    * Puts records back as `records()` listed them: values, exclusions and
    * suspension. Each replaces whatever its target holds now. Undo for a reset.
-   * What has suspended the record the target holds, or last dropped, since still
-   * counts: a restored one naming that changed call site, or that ambiguous id,
-   * comes back suspended too.
+   * A suspension the target's record (the one there now, or the one last dropped)
+   * has picked up since the listing still counts: a restored one naming that
+   * changed call site, or that ambiguous id, comes back suspended too.
    */
   restore(records: readonly OverrideRecord[]): void;
   subscribe(listener: StoreListener): () => void;
@@ -355,6 +355,13 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     return true;
   };
 
+  /** Runs `suspend` over every record, dropped ones included, and tells listeners of the listed ones it suspended. */
+  const suspendEach = (suspend: (entry: Entry) => boolean) => {
+    for (const entry of entriesIn(scopes)) if (suspend(entry)) emit(entry.target);
+    // No one is told: `records()` lists none of these.
+    for (const entry of entriesIn(dropped)) suspend(entry);
+  };
+
   const appliesNow = (entry: Entry, instance: InstanceIdentity): boolean => {
     if (entry.suspended) return false;
     const pinned = entry.pins.get(instance.anchor);
@@ -471,19 +478,15 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
       );
     },
 
-    observe(site) {
-      anchors.set(site.id, site.anchor);
-      if (site.total === null) return;
-      totals.set(site.anchor, site.total);
-      for (const entry of entriesIn(scopes)) if (suspendIfChanged(entry, site.anchor, site.total)) emit(entry.target);
-      // No one is told: `records()` lists none of these.
-      for (const entry of entriesIn(dropped)) suspendIfChanged(entry, site.anchor, site.total);
+    observe({ id, anchor, total }) {
+      anchors.set(id, anchor);
+      if (total === null) return;
+      totals.set(anchor, total);
+      suspendEach((entry) => suspendIfChanged(entry, anchor, total));
     },
 
     suspendAmbiguous(ambiguous) {
-      for (const entry of entriesIn(scopes)) if (suspendIfAmbiguous(entry, ambiguous)) emit(entry.target);
-      // No one is told: `records()` lists none of these.
-      for (const entry of entriesIn(dropped)) suspendIfAmbiguous(entry, ambiguous);
+      suspendEach((entry) => suspendIfAmbiguous(entry, ambiguous));
     },
 
     reapply(target) {
