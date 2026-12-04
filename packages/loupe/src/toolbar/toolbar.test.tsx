@@ -841,6 +841,10 @@ describe("group and page scopes", () => {
     await mount();
     await select(BIA);
     await clickInPanel(selectTool("Select multiple"));
+    // The scope's meter takes the component's hue, as the header's capsule does.
+    const hue = shadow().querySelector("[data-header-capsule]")?.getAttribute("data-hue");
+    expect(hue).toMatch(/^\d$/);
+    expect(shadow().querySelector("[data-scope-meter]")?.getAttribute("data-hue")).toBe(hue);
     await clickInPanel(scopeButton("page"));
     expect(ringKinds()).toHaveLength(5);
     expect(siteBox(MENU).getAttribute("aria-checked")).toBe("true");

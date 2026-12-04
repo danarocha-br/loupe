@@ -1,6 +1,7 @@
 // ScopeSection (ADR 0003, DESIGN.md "Scope (Select multiple)"): who a group or page change
 // reaches. The scope's name and a meter, a dot for each of the component's Instances on
-// the page; how far it reaches in words; Widen (or Narrow), Reset this scope while it holds
+// the page in the component's hue (filled where the scope reaches, ringed where one is left
+// out, an empty ring beyond it); how far it reaches in words; Widen (or Narrow), Reset this scope while it holds
 // a change, and its Instances folded behind their count, each with a box to leave it out.
 // A page scope groups them by call site, so one box leaves a whole call site out, mixed
 // while some of it is out. Each box is `@loupe/ui`'s Checkbox, its row the target.
@@ -9,17 +10,25 @@
 // go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
+import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
 export const METER_MAX = 12;
+
+/** The meter's dot at `index`: reached, left out of the scope, or on the page beyond it. */
+function reachTone(index: number, { included, total }: MembersView["reach"]) {
+  if (index < included) return "current";
+  return index < total ? "current-ring" : "off";
+}
 
 export type ScopeSectionProps = {
   members: MembersView;
   /** The Instance in hand: its row reads at 500, followed by "picked". */
   selected: string;
   words: InspectorWords;
+  /** The component's hue (`GroupItem.hue`), for the meter's dots; without one, they draw in ink. */
+  hue?: number | null;
   /** The app's language, for the names it wrote. */
   nameLang?: string;
   /** Widen or Narrow pressed. */
@@ -43,7 +52,7 @@ export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(sc
   );
 }
 
-export function ScopeSection({ members, selected, words, nameLang, onScope, onReset, onToggle, onHover }: ScopeSectionProps) {
+export function ScopeSection({ members, selected, words, hue, nameLang, onScope, onReset, onToggle, onHover }: ScopeSectionProps) {
   const { reach } = members;
   // Open while one is left out, as Figma keeps layers out of the properties until asked.
   const leftOut = members.members.some((member) => member.out);
@@ -80,9 +89,9 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onRe
             </h3>
           </div>
           {reach.page <= METER_MAX && (
-            <span data-scope-meter="" aria-hidden="true">
+            <span data-scope-meter="" data-hue={hue ?? undefined} aria-hidden="true">
               {Array.from({ length: reach.page }, (_, index) => (
-                <i key={index} data-in={index < reach.included ? "" : undefined} />
+                <Dot key={index} small tone={reachTone(index, reach)} />
               ))}
             </span>
           )}

@@ -18,12 +18,12 @@ export function ScopeSectionStates() {
     <States>
       <Frame title="ScopeSection: at this call site, one Instance left out">
         <Card look="divided">
-          <ScopeSection members={MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
+          <ScopeSection members={MEMBERS} selected={selected} words={WORDS.inspector} hue={0} {...calls} />
         </Card>
       </Frame>
       <Frame title="ScopeSection: at All on page, by call site, one partly left out">
         <Card look="divided">
-          <ScopeSection members={PAGE_MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
+          <ScopeSection members={PAGE_MEMBERS} selected={selected} words={WORDS.inspector} hue={0} {...calls} />
         </Card>
       </Frame>
       <Said />

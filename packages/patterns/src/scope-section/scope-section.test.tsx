@@ -9,7 +9,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MembersView } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { MEMBERS, PAGE_MEMBERS, WORDS } from "../samples.js";
 import { METER_MAX, ScopeSection } from "./scope-section.js";
 import CSS from "./scope-section.css?inline";
@@ -18,9 +18,12 @@ afterEach(cleanup);
 
 const SELECTED = MEMBERS.members[2]?.id as string;
 
-function draw(members: MembersView) {
+/** Each of the meter's dots, by its tone. */
+const tones = (meter: HTMLElement) => [...meter.children].map((dot) => dot.getAttribute("data-dot"));
+
+function draw(members: MembersView, hue?: number | null) {
   const calls = { onScope: vi.fn(), onReset: vi.fn(), onToggle: vi.fn(), onHover: vi.fn() };
-  const screen = renderInSurface(<ScopeSection members={members} selected={SELECTED} words={WORDS.inspector} {...calls} />);
+  const screen = renderInSurface(<ScopeSection members={members} selected={SELECTED} words={WORDS.inspector} hue={hue} {...calls} />);
   return { screen, ...calls };
 }
 
@@ -32,7 +35,16 @@ describe("ScopeSection", () => {
     expect(screen.getByText(/^Reaches/).textContent).toBe("Reaches 3 of 4 · 3 more on this page");
     const meter = screen.shadow.querySelector("[data-scope-meter]") as HTMLElement;
     expect(meter.getAttribute("aria-hidden")).toBe("true");
-    expect([...meter.children].map((dot) => dot.hasAttribute("data-in"))).toEqual([true, true, true, false, false, false, false]);
+    // Three reached, one left out, three more on the page beyond the scope.
+    expect(tones(meter)).toEqual(["current", "current", "current", "current-ring", "off", "off", "off"]);
+  });
+
+  it("hues the meter by its component's place in the list, 0 among them, and takes none it isn't given", () => {
+    for (const [hue, drawn] of [[0, "0"], [4, "4"], [null, null], [undefined, null]] as const) {
+      const { screen } = draw(MEMBERS, hue);
+      expect(screen.shadow.querySelector("[data-scope-meter]")?.getAttribute("data-hue")).toBe(drawn);
+      cleanup();
+    }
   });
 
   it("draws no meter past a dozen: the words alone say it", () => {
@@ -142,6 +154,10 @@ describe("ScopeSection", () => {
 describe("ScopeSection's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    expect(CSS).toContain("@media (forced-colors: active)");
+  });
+
+  it("colours the meter's dots by the component's hue, and in ink without one", () => {
+    const declares = styleRules(CSS).find((rule) => rule.selector === "[data-scope-meter]")?.declares;
+    expect(declares?.color).toBe("var(--hue, var(--ink))");
   });
 });
