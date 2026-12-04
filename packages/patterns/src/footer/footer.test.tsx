@@ -257,6 +257,10 @@ describe("PanelFooter's bar slot as bars come and go", () => {
 });
 
 describe("PanelFooter's CSS", () => {
+  // What every rule with a selector declares, merged, outside forced colours.
+  const declaredFor = (selector: string): Record<string, string> =>
+    Object.assign({}, ...styleRules(CSS).filter((rule) => !rule.forced && rule.selector === selector).map((rule) => rule.declares));
+
   it("keeps a toast at the room's top while an undo bar leaves from under it, standing over that bar", () => {
     const rules = styleRules(CSS);
     const declares = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares ?? {};
@@ -298,25 +302,22 @@ describe("PanelFooter's CSS", () => {
     // Measured in Chromium at 800 × 300 and a 32px default text size: the list keeps a row's first
     // line and a third of the next, and AlertDialog's box, scrolling whole, opens on that row and
     // the answers, the question above (alert-dialog.test.tsx).
-    const rules = styleRules(CSS).filter((rule) => !rule.forced);
-    const declares = (selector: string): Record<string, string> =>
-      Object.assign({}, ...rules.filter((rule) => rule.selector === selector).map((rule) => rule.declares));
     const body = "[data-reset-confirm] > [data-alert-dialog-body]";
-    expect(declares(body)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 18)");
-    expect(declares(body)["max-height"]).toBe("calc(var(--loupe-px) * 236)");
-    expect(declares(`${body}:has([data-reset-item] + [data-reset-item])`)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 27)");
+    expect(declaredFor(body)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 18)");
+    expect(declaredFor(body)["max-height"]).toBe("calc(var(--loupe-px) * 236)");
+    expect(declaredFor(`${body}:has([data-reset-item] + [data-reset-item])`)["min-height"]).toBe("calc(2 * var(--space-xl) + var(--loupe-px) * 27)");
   });
 
-  it("leaves the confirm's rows unpositioned, so its list's focus ring draws over them", () => {
+  it("leaves the confirm's rows unpositioned, the list holding their marks", () => {
     // Chromium paints a box's outline before the positioned boxes inside it: a positioned row's
     // wash and rule would cover the list's ring. The list holds the marks instead, and they scroll
     // with it.
-    const rules = styleRules(CSS).filter((rule) => !rule.forced);
-    const declares = (selector: string): Record<string, string> =>
-      Object.assign({}, ...rules.filter((rule) => rule.selector === selector).map((rule) => rule.declares));
-    expect(declares("[data-reset-confirm] > [data-alert-dialog-body]").position).toBe("relative");
-    expect(rules.filter((rule) => rule.selector.includes("[data-reset-item") && rule.declares.position !== undefined)).toEqual([]);
-    expect(declares("[data-reset-mark]")).toMatchObject({ position: "absolute", "inset-inline-start": "var(--space-2xl)" });
-    expect(declares("[data-reset-mark]").top).toBeUndefined();
+    expect(declaredFor("[data-reset-confirm] > [data-alert-dialog-body]").position).toBe("relative");
+    const rows = styleRules(CSS).filter((rule) => /\[data-reset-item[\]=]/.test(rule.selector));
+    expect(rows.filter((rule) => rule.declares.position !== undefined)).toEqual([]);
+    // The mark's top is where the row sets it, at the top of its words: its static position, at the
+    // row's start whatever the row's own alignment.
+    expect(declaredFor("[data-reset-mark]")).toMatchObject({ position: "absolute", "inset-inline-start": "var(--space-2xl)", "align-self": "flex-start" });
+    expect(declaredFor("[data-reset-mark]").top).toBeUndefined();
   });
 });

@@ -133,7 +133,7 @@
 [data-reset-items] { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 [data-reset-item] {
   display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); row-gap: var(--space-2xs);
-  padding: var(--space-xl) var(--space-2xl) var(--space-xl) calc(var(--space-2xl) + var(--loupe-px) * 18 + var(--space-lg));
+  padding-block: var(--space-xl); padding-inline: calc(var(--space-2xl) + var(--loupe-px) * 18 + var(--space-lg)) var(--space-2xl);
   font: var(--font-small); color: var(--ink);
 }
 [data-reset-item] + [data-reset-item] { border-top: 1px solid var(--rule); }
@@ -146,10 +146,11 @@
 [data-reset-elsewhere] { font: var(--font-small); color: var(--muted); }
 /*
  * The mark's lane: 18px, level with the row's first line (Code Name's, 18px at the default text
- * size): its top is where the row would set it, at the top of the row's words.
+ * size): its top is where the row sets it, at the top of the row's words, whatever the row's own
+ * alignment.
  */
 [data-reset-mark] {
-  position: absolute; inset-inline-start: var(--space-2xl);
+  position: absolute; inset-inline-start: var(--space-2xl); align-self: flex-start;
   display: flex; align-items: center; justify-content: center;
   width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon);
 }
@@ -168,7 +169,7 @@
  * a low window still shows what Reset all drops, not only the question and its answers. Where
  * even that can't fit, the box scrolls as a whole, as AlertDialog does, and opens at its end:
  * the rows and the answers, the question above them. The list is this pattern's own, in
- * AlertDialog's body, so it sizes and edges that part.
+ * AlertDialog's body, so it sizes and edges that part, and positions its own marks against it.
  */
 [data-reset-confirm] > [data-alert-dialog-body] {
   min-height: calc(2 * var(--space-xl) + var(--loupe-px) * 18);
