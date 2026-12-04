@@ -755,4 +755,31 @@ describe("Override store: restore, undo for a reset", () => {
     expect(store.resolve(row(1)).props).toEqual({ variant: "outline" });
     expect(changed).toEqual([instance(ROW_1)]);
   });
+
+  it("holds a code-changed record as ambiguous when an id it names matches two Instances by then, and no other", () => {
+    let ambiguous: string[] = [];
+    const store = createOverrideStore({ ambiguous: (id) => ambiguous.includes(id) });
+    const seen = (total: number) => ({ id: ROW_1, anchor: TRIGGER, total });
+    store.observe(seen(3));
+    store.set(instance(ROW_1), "variant", "outline");
+    store.set(group(), "size", "lg");
+    store.exclude(group(), ROW_2);
+    store.set(page(), "size", "sm");
+    store.observe(seen(4));
+    const saved = store.records();
+    expect(saved.map((record) => record.suspended?.reason)).toEqual(["code-changed", "code-changed", undefined]);
+    for (const record of saved) store.reset(record.target);
+
+    store.restore(saved);
+    expect(store.records()).toEqual(saved);
+
+    ambiguous = [ROW_2];
+    store.restore(saved);
+    expect(store.records().map((record) => record.suspended)).toEqual([
+      saved[0]?.suspended,
+      { reason: "ambiguous", ids: [ROW_2] },
+      null,
+    ]);
+    expect(() => store.reapply(group())).toThrow(/more than one Instance/);
+  });
 });

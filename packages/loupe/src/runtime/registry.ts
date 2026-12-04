@@ -106,15 +106,19 @@ export function registry(): Registry {
 
 function createRegistry(): Registry {
   const problem = internalsProblem();
+  const bases = new Map<string, number>();
   const value: Registry = {
-    store: createOverrideStore(problem === null ? {} : { status: { overrides: false, reason: problem } }),
+    store: createOverrideStore({
+      ...(problem === null ? {} : { status: { overrides: false, reason: problem } }),
+      ambiguous: (id) => [...bases].some(([base, sharing]) => sharing > 1 && sharesBase(id, base)),
+    }),
     instances: new Map(),
     departed: new Map(),
     listeners: new Set(),
     mountListeners: new Set(),
     version: 0,
     watchers: 0,
-    bases: new Map(),
+    bases,
     baseOf: new WeakMap(),
     instanceMeta: new Map(),
   };

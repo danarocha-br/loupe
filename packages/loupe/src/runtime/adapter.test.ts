@@ -474,6 +474,52 @@ describe("createAdapter", () => {
       expect(loupe.records()[0]?.suspended).toMatchObject({ reason: "code-changed" });
     });
 
+    // The confirm Button, plus a second one from its call site with no key to tell them apart.
+    const twice = (total: number) => {
+      const confirmButton = () =>
+        h(Button, { variant: "default", [ANCHOR_ATTRIBUTE]: anchor(2), [SOURCE_ATTRIBUTE]: source(total) } as ButtonProps);
+      return h("div", null, confirmButton(), h("span", null, confirmButton()));
+    };
+
+    it("a discarded record held for changed code comes back ambiguous when its id matches two Instances by then", () => {
+      render(dialog(true));
+      act(() => {
+        loupe.set(anchor(2), "variant", "destructive");
+      });
+      render(dialog(true, 3));
+      const saved = loupe.records();
+      expect(saved[0]?.suspended).toMatchObject({ reason: "code-changed" });
+      act(() => {
+        loupe.discard(confirm);
+      });
+      render(twice(3));
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]).toMatchObject({
+        values: { variant: "destructive" },
+        suspended: { reason: "ambiguous", ids: [anchor(2)] },
+      });
+      expect(() => loupe.reapply(confirm)).toThrow(/more than one Instance/);
+      expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "default"]);
+    });
+
+    it("a record that was not held comes back applying, set on a duplicate that was mounted already", () => {
+      render(twice(2));
+      act(() => {
+        loupe.set(duplicate(anchor(2)), "variant", "destructive");
+      });
+      const saved = loupe.records();
+      act(() => {
+        loupe.discard({ scope: "instance", id: duplicate(anchor(2)) });
+      });
+      act(() => {
+        loupe.restore(saved);
+      });
+      expect(loupe.records()[0]?.suspended).toBeNull();
+      expect(buttons().map((button) => button.dataset.variant)).toEqual(["default", "destructive"]);
+    });
+
     it("a fresh registry, as after a reload, holds nothing", () => {
       render(dialog(true));
       act(() => {

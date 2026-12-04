@@ -119,6 +119,8 @@ export type OverrideStore = {
   /**
    * Puts records back as `records()` listed them: values, exclusions and
    * suspension. Each replaces whatever its target holds now. Undo for a reset.
+   * One held as "code changed" that names an ambiguous id by now comes back held
+   * as ambiguous instead, so Reapply can't put it on a guess.
    */
   restore(records: readonly OverrideRecord[]): void;
   subscribe(listener: StoreListener): () => void;
@@ -250,6 +252,8 @@ function appOnly(current: Props): Resolved {
 export type StoreOptions = {
   /** Off from the start when the React self-check failed before anything rendered. */
   status?: Status;
+  /** Whether more than one mounted Instance holds this id now: what `restore` checks a held record against. */
+  ambiguous?: (id: string) => boolean;
 };
 
 export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
@@ -319,6 +323,17 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
   };
 
   const allEntries = (): Entry[] => PRECEDENCE.flatMap((scope) => [...scopes[scope].values()]);
+
+  /** Holds a record naming an id that `ambiguous` matches. False when it names none, or is held for that already. */
+  const holdIfAmbiguous = (entry: Entry, ambiguous: (id: string) => boolean): boolean => {
+    // Ambiguity outranks a code change: Reapply must not put it back on a guess.
+    if (entry.suspended?.reason === "ambiguous") return false;
+    const named = entry.target.scope === "instance" ? [entry.target.id] : [...entry.excluded];
+    const ids = named.filter(ambiguous).sort();
+    if (ids.length === 0) return false;
+    entry.suspended = { reason: "ambiguous", ids };
+    return true;
+  };
 
   const appliesNow = (entry: Entry, instance: InstanceIdentity): boolean => {
     if (entry.suspended) return false;
@@ -450,15 +465,7 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
     },
 
     suspendAmbiguous(ambiguous) {
-      for (const entry of allEntries()) {
-        // Ambiguity outranks a code change: Reapply must not put it back on a guess.
-        if (entry.suspended?.reason === "ambiguous") continue;
-        const named = entry.target.scope === "instance" ? [entry.target.id] : [...entry.excluded];
-        const ids = named.filter(ambiguous).sort();
-        if (ids.length === 0) continue;
-        entry.suspended = { reason: "ambiguous", ids };
-        emit(entry.target);
-      }
+      for (const entry of allEntries()) if (holdIfAmbiguous(entry, ambiguous)) emit(entry.target);
     },
 
     reapply(target) {
@@ -485,6 +492,10 @@ export function createOverrideStore(options: StoreOptions = {}): OverrideStore {
         entry.suspended = record.suspended ? structuredClone(record.suspended) : null;
         entry.pins.clear();
         repin(entry);
+        // A second Instance may have mounted while this record was away, where `suspendAmbiguous`
+        // couldn't reach it. One that wasn't held is left as it was: it may have been set on one
+        // of two duplicates already mounted.
+        if (entry.suspended?.reason === "code-changed" && options.ambiguous) holdIfAmbiguous(entry, options.ambiguous);
         dropIfEmpty(entry);
         emit(record.target);
       }
