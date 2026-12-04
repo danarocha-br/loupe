@@ -80,7 +80,7 @@ export type FooterView = {
  * records held for review.
  */
 export type ResetAllView = {
-  /** "Reset everything on /billing?", which names it. */
+  /** "Reset everything on /billing?", which names it; "Reset everything?" when anything it lists is on another route. */
   heading: string;
   /** "2 changes, 1 held-open state and 1 held for review go back to the app's values.", which describes it. */
   sentence: string;
@@ -88,17 +88,22 @@ export type ResetAllView = {
 };
 
 /**
- * One thing Reset all drops, led by its component's name as written in code: a numbered change,
- * with its prop's glyph; a State prop held open, which the lock marks; or a record held for
- * review, which review's own ring marks.
+ * One thing Reset all drops, led by its component's name as written in code: a change, with its
+ * prop's glyph, or a scope that only leaves Instances out; a State prop held open, which the lock
+ * marks; or a record held for review, which review's own ring marks. `elsewhere` names the route
+ * a change or a record is on when that isn't this page's ("on /settings"); null on this page, or
+ * where its route isn't known.
  */
 export type ResetItem =
-  /** `text` is each prop from the app's value to the Override's: 'size "md" → "sm"'. */
-  | { kind: "change"; component: string; text: string; glyph: PropGlyph }
-  /** `text` is the state held: "open held at true". */
+  /**
+   * `text` is each prop from the app's value to the Override's: 'size "md" → "sm"'; or the scope
+   * left out of: "Left out of All on page", which sets no prop, so its glyph is `other`.
+   */
+  | { kind: "change"; component: string; text: string; glyph: PropGlyph; elsewhere: string | null }
+  /** `text` is the state held: "open held at true". Always on this page. */
   | { kind: "held-open"; component: string; text: string }
   /** `text` is why it is held. */
-  | { kind: "review"; component: string; text: string };
+  | { kind: "review"; component: string; text: string; elsewhere: string | null };
 
 /** What Reset all drops, by kind: what the confirm's sentence counts. */
 export type ResetCount = { changes: number; heldOpen: number; review: number };
@@ -373,9 +378,11 @@ export type FooterWords = {
   cancel: string;
   /**
    * The Reset all confirm's question, naming the page by its route ("Reset everything on
-   * /billing?"), and what answering drops, counted by kind.
+   * /billing?") while everything it lists is on it, else none ("Reset everything?"); what
+   * answering drops, counted by kind; and the route a row is on, when it isn't this page's
+   * ("on /settings").
    */
-  confirm: { heading(route: string): string; sentence(count: ResetCount): string };
+  confirm: { heading(route: string | null): string; sentence(count: ResetCount): string; elsewhere(route: string): string };
   /** The count's changes with nothing changed: "No changes". */
   noChanges: string;
   /** Between the count's changes and what is held open: "·". */

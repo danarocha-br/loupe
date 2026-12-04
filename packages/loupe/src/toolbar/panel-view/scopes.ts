@@ -59,6 +59,17 @@ export function labelsOf(row: Labelled | null): ScopeLabels {
   return { instance: THIS_INSTANCE, group: row ? groupLabel(row) : null, page: PAGE_LABEL };
 }
 
+/**
+ * What a call site's or a page's scope is called on an Instance's "Left out of …" chip, read
+ * from one of its mounted Instances (`seen`). With none mounted, a call site goes without its
+ * ordinal.
+ */
+export function leftOutOf(target: Exclude<ScopeTarget, { scope: "instance" }>, seen: Labelled | null): string {
+  if (target.scope === "page") return leftOutChip(PAGE_LABEL);
+  const { enclosing, component } = callSiteLabels(target.anchor);
+  return leftOutChip(labelsOf(seen).group ?? groupName(enclosing, component, null));
+}
+
 /** Who `scope` reaches from `row`, or null when the Instance has no such scope. */
 export function scopeView(rows: readonly InstanceRow[], records: readonly RecordRow[], row: InstanceRow, scope: Scope): ScopeView | null {
   const identity = identityOf(row);

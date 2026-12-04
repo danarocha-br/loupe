@@ -240,7 +240,11 @@ export const FOOTER_WORDS: FooterWords = {
   resetAll: "Reset all",
   resetAllTitle: "Reset all…",
   cancel: "Cancel",
-  confirm: { heading: (route) => `Reset everything on ${route}?`, sentence: resetSentence },
+  confirm: {
+    heading: (route) => (route === null ? "Reset everything?" : `Reset everything on ${route}?`),
+    sentence: resetSentence,
+    elsewhere: (route) => `on ${route}`,
+  },
   noChanges: "No changes",
   countSeparator: "·",
   nothingToCopy: "Nothing to copy yet",
