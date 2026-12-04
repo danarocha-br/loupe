@@ -47,8 +47,12 @@
 /* An item: a list card's row, edge to edge on its hairline, its text 14px in; what is under the line 2px apart. */
 [data-row="item"] { --row-gap: var(--space-2xs); padding: var(--space-md) var(--space-2xl); }
 
-/* A pair: name and value in two mono columns, tight. */
-[data-row="pair"] { --row-gap: var(--space-2xs); padding: var(--space-sm) 0; }
-[data-row="pair"] [data-row-line] { display: grid; grid-template-columns: minmax(96px, 38%) minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-md); min-height: 24px; }
-[data-row="pair"] [data-row-name] { min-width: 0; font: var(--font-mono); color: var(--muted); overflow-wrap: normal; }
-[data-row="pair"] [data-row-value] { text-align: left; font: var(--font-mono); color: var(--ink); }
+/*
+ * A pair: name and value in two mono columns, tight. The value is no wider than what the
+ * name's column leaves, and wraps there; meta that doesn't fit beside the two goes to a line
+ * under them, rather than squeeze the value to a letter per line.
+ */
+[data-row="pair"] { --row-gap: var(--space-2xs); --row-name-column: max(96px, 38%); --row-column-gap: var(--space-md); padding: var(--space-sm) 0; }
+[data-row="pair"] [data-row-line] { align-items: baseline; column-gap: var(--row-column-gap); min-height: 24px; }
+[data-row="pair"] [data-row-name] { flex: 0 0 var(--row-name-column); min-width: 0; font: var(--font-mono); color: var(--muted); overflow-wrap: normal; }
+[data-row="pair"] [data-row-value] { max-width: calc(100% - var(--row-name-column) - var(--row-column-gap)); text-align: left; font: var(--font-mono); color: var(--ink); }
