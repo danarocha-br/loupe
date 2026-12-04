@@ -60,7 +60,7 @@ function Items({ items }: { items: readonly ResetItem[] }) {
           <span data-reset-component="">
             <Breakable text={item.component} />
           </span>
-          {item.kind !== "held-open" && item.elsewhere !== null && <span data-reset-route="">{item.elsewhere}</span>}
+          {item.kind !== "held-open" && item.elsewhere !== null && <span data-reset-elsewhere="">{item.elsewhere}</span>}
           <span data-reset-mark="" aria-hidden="true">
             {mark(item)}
           </span>

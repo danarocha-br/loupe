@@ -372,6 +372,37 @@ describe("the Reset all confirm", () => {
     }
   });
 
+  it("names the route an unmounted Instance last mounted on", () => {
+    render();
+    click("Abrir");
+    act(() => {
+      loupe.set(CONFIRM, "variant", "default");
+    });
+    // The URL moves before the old page's Instances unmount.
+    act(() => history.pushState(null, "", "/outro"));
+    try {
+      click("Fechar");
+      const confirm = panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm;
+      expect(confirm?.heading).toBe("Reset everything?");
+      // Unmounted, it has no app value to show, as in the list.
+      expect(confirm?.items).toEqual([{ kind: "change", component: "Button", text: 'variant → "default"', glyph: "variant", elsewhere: "on /" }]);
+    } finally {
+      act(() => history.pushState(null, "", "/"));
+    }
+  });
+
+  it("keeps this page's route for a call site whose only Instance here it leaves out", () => {
+    render();
+    act(() => {
+      loupe.exclude(MENU, "group");
+      loupe.set(ANA, "variant", "default");
+    });
+    const confirm = panelView({ debug: loupe, layer: null, selected: null, scope: "instance", seen, confirming: true }).footer.confirm;
+    expect(confirm?.heading).toBe("Reset everything on /?");
+    expect(confirm?.items[1]).toMatchObject({ kind: "change", elsewhere: null });
+    expect(confirm?.items[1]?.text).toBe(inspector(view(MENU)).chips[0]);
+  });
+
   it("lists a scope that only leaves an Instance out as a change, worded as the Inspector's chip", () => {
     render();
     act(() => {

@@ -190,7 +190,7 @@ describe("ResetAllConfirm", () => {
     const screen = renderInSurface(<ResetAllConfirm static confirm={RESET_ALL_LONG} words={WORDS.footer} />);
     expect(screen.getByRole("alertdialog", { name: "Reset everything?" })).toBeTruthy();
     const rows = screen.getAllByRole("listitem");
-    expect(rows.map((row) => row.querySelector("[data-reset-route]")?.textContent ?? null)).toEqual(
+    expect(rows.map((row) => row.querySelector("[data-reset-elsewhere]")?.textContent ?? null)).toEqual(
       RESET_ALL_LONG.items.map((item) => (item.kind === "held-open" ? null : item.elsewhere)),
     );
     // Read in order: the component, where it is, then what goes.

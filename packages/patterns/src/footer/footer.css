@@ -5,7 +5,7 @@
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
  *   (`[data-footer-separator]`, then `[data-footer-held-open-words]`).
  * - `[data-reset-confirm]`, the Reset all confirm (an AlertDialog), `modal` or `static`, with `[data-reset-sentence]` and `[data-reset-items]`, a
- *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-route]`, `[data-reset-mark]` and
+ *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-elsewhere]`, `[data-reset-mark]` and
  *   `[data-reset-text]`; and its answer that acts, `[data-reset-confirm-reset]`, which draws as AlertDialog's.
  * The theme is Toggle's `tool` look at `lg`, ↺ Button's `tool` look at `md`. Values from the tokens. In
  * the stylesheet's `patterns` layer.
@@ -70,7 +70,7 @@
  */
 [data-reset-component] { font: var(--font-code-name); color: var(--ink); }
 /* The route a row is on, when it isn't this page's: Small `muted`, beside the name. */
-[data-reset-route] { font: var(--font-small); color: var(--muted); }
+[data-reset-elsewhere] { font: var(--font-small); color: var(--muted); }
 [data-reset-mark] { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; color: var(--icon); }
 [data-reset-text] { min-width: 0; font: var(--font-mono); color: var(--ink); }
 /* Why a record is held is words, not code: the Small type. */
