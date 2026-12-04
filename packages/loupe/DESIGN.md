@@ -553,7 +553,7 @@ The roles never name a domain word. Where one stands for the glossary's, it maps
 
 | role | in the glossary |
 |---|---|
-| `changed`, with `-text`, `-wash` and `-wash-strong` | an Override, a State prop held open, a Flag preview, or the app's own value |
+| `changed`, with `-text`, `-wash` and `-wash-strong` | an Override, a State prop held open, a Flag preview, or the app's own value; and the card of records held for review |
 | `ok`, with `ok-text` and `ok-wash` | Supported, and a copy that landed |
 | `idle` | a Suspended Override, or one whose Instance is gone |
 | `chosen` | the value that shows now, or a control that is on |
@@ -665,11 +665,11 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Label** (500, 11px/16px): field labels, status chips (Supported, Inspect only, Not generated, Not on the page now), a change's number on its badge. **Meta** (400, 11px/16px): counts beside titles, legend labels, the "Inside" label, a tag's words (State prop, Not mounted), a start tile's hint.
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
-- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), On this page's count ("6 components") and the Proposal's text in a refused copy.
+- **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name), keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), On this page's count ("6 components"), Held for review's ("2 · apply to nothing") and the Proposal's text in a refused copy.
 - **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
-**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands), for the faint words beside a name (a prop's reason, "picked") and for On this page's count at its head's right. Names a designer reads on screen, a component's or a card's, stay in sans.
+**The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands), for the faint words beside a name (a prop's reason, "picked") and for the counts at the right of On this page's and Held for review's heads. Names a designer reads on screen, a component's or a card's, stay in sans.
 
 **The Tabular Figures Rule.** Every counted or keyed number (the footer's count, ×N, Instance counts, change numbers, a chip's count, "Reaches 4 of 4", the size tag on the page) uses `font-variant-numeric: tabular-nums`, set where it is drawn: it is a rule on the number, not a step.
 

@@ -96,7 +96,7 @@ export function HeldValues({ values }: { values: readonly string[] }) {
 
 /**
  * What counts a card's title, at the head's right: "9 components", "2 · apply to nothing".
- * `mono`: small mono, for a word that says why or which, a prop's reason ("FUNCTION") or the member that is "picked", and for On this page's count.
+ * `mono`: small mono, for a word that says why or which, a prop's reason ("FUNCTION") or the member that is "picked", and for the counts of On this page and Held for review.
  */
 export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }) {
   return <span data-meta={mono ? "mono" : ""}>{children}</span>;
