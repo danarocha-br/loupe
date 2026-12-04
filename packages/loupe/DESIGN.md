@@ -569,7 +569,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Ink** (`ink`): names, values, everything read first.
 - **Ink Soft** (`ink-soft`): titles, headings and status words: quieter than ink, louder than muted.
 - **Muted** (`muted`): secondary text, labels, an option at rest, explanations.
-- **Faint** (`faint`): counts, meta, file:line, notes, the legend, left-out rows, a change line's old value, "picked". The quietest text, still at text's floor on every ground it sits on.
+- **Faint** (`faint`): counts, meta, file:line, notes, the legend, left-out rows, "picked". The quietest text, still at text's floor on every ground it sits on.
 
 ### Icons and small marks
 - **Icon** (`icon`): a part's glyph: section and prop icons, the back chevron, a status chip's icon; and, as words, the second nearest name in the "Inside" tree. **Icon Faint** (`icon-faint`): a quiet glyph: a file icon, a row's chevron, the hidden eye.

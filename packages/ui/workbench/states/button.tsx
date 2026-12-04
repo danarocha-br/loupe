@@ -38,7 +38,7 @@ export function ButtonStates() {
             <Glyph />
             Copy
           </Button>
-          <Button round iconOnly title="Reset">
+          <Button look="tool" round iconOnly title="Reset">
             <Glyph />
             <span className="sr-only">Reset</span>
           </Button>
