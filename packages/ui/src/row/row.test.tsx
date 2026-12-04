@@ -200,7 +200,8 @@ describe("Row's CSS", () => {
   it("keeps a pair's value to what the name's column leaves, so meta that doesn't fit wraps under rather than squeeze it", () => {
     expect(body).toMatch(/\[data-row="pair"\] \{[^}]*--row-name-column: max\(96px, 38%\)/);
     expect(body).toMatch(/\[data-row="pair"\] \[data-row-name\] \{ flex: 0 0 var\(--row-name-column\)/);
-    expect(body).toMatch(/\[data-row="pair"\] \[data-row-value\] \{ max-width: calc\(100% - var\(--row-name-column\) - var\(--space-md\)\)/);
+    expect(body).toMatch(/\[data-row="pair"\] \[data-row-line\] \{[^}]*column-gap: var\(--row-column-gap\)/);
+    expect(body).toMatch(/\[data-row="pair"\] \[data-row-value\] \{ max-width: calc\(100% - var\(--row-name-column\) - var\(--row-column-gap\)\)/);
     // The line stays Row's wrapping flex line: a grid's `auto` meta column takes its text's whole width first.
     expect(body).not.toMatch(/\[data-row="pair"\] \[data-row-line\] \{[^}]*(display|flex-wrap)/);
   });
