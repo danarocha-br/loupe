@@ -3,7 +3,7 @@ import { SiteCard } from "../../src/index.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** SiteCard: a call site and its Instances, lifted on an opened row's wash in its component's hue. */
+/** SiteCard: a call site and its Instances, lifted on an opened row's card in its component's hue. */
 export function SiteCardStates() {
   const { say, Said } = useSaid();
   return (

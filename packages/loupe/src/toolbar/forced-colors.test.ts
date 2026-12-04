@@ -132,6 +132,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-swatch="outline"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
       { selector: '[data-swatch="half"]', body: /border: [\d.]+px solid currentColor;[^}]*linear-gradient\(to right, currentColor 50%, transparent 50%\)/, in: "always" },
       ...['[data-swatch="fill"]', '[data-swatch="half"]'].map((selector): Draws => ({ selector, body: /forced-color-adjust: none;[^}]*color: CanvasText/, in: "forced" })),
+      // The list's row colours its swatch with its component's hue, so it says CanvasText again.
+      { selector: "[data-group-row] [data-fold-trigger] > [data-swatch]", body: /color: CanvasText/, in: "forced" },
     ],
   },
   "bare chips": {

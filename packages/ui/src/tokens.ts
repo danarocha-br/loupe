@@ -385,7 +385,7 @@ export const SPACE = {
 
 /** Corner radii in px, per DESIGN.md's `rounded`. A pill is any height, fully round. */
 export const RADIUS = {
-  /** The 3px edge in its hue that marks an open row of "On this page", on its outer side. */
+  /** The legend's dot for the default. */
   edge: 2,
   swatch: 3,
   /** The size tag on the page. */
@@ -405,7 +405,7 @@ export const RADIUS = {
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the
   // padding between them.
-  /** The open row's edge bar, the usage bar, square swatches. */
+  /** The usage bar, square swatches. */
   "2xs": 2,
   /** The checkbox, the page map's blocks, thumbnail blocks, the size tag on the page. */
   xs: 4,
@@ -442,7 +442,7 @@ export const HEIGHT = {
 
 /** Opacities, by why a thing is faded. */
 export const OPACITY = {
-  /** A hidden component's swatch: decoration, never text. */
+  /** An inspect-only component's swatch and usage-bar share, greyed with its name: decoration, never text. */
   hidden: 0.6,
   /** The list under the Reset all confirm, only while it is `inert`: faded text fails contrast otherwise. */
   inert: 0.4,

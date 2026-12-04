@@ -11,7 +11,7 @@ export function GroupRowStates() {
   return (
     <States>
       <Frame title="GroupRow: a row per component; point at one to light it, open one for its call sites">
-        <ul className="wb-list">
+        <ul className="wb-list wb-rows">
           {[BUTTON_GROUP, MENU_ITEM_GROUP].map((group) => (
             <GroupRow
               key={group.component}
@@ -27,12 +27,12 @@ export function GroupRowStates() {
         </ul>
       </Frame>
       <Frame title="GroupRow: lit, as when its blocks on the page map are pointed at">
-        <ul className="wb-list">
+        <ul className="wb-list wb-rows">
           <GroupRow group={MENU_ITEM_GROUP} lit words={WORDS.inspector} onPoint={() => {}} onSite={(site) => say(`select ${site.label}`)} onInstance={(id) => say(`select ${id}`)} onHover={() => {}} />
         </ul>
       </Frame>
       <Frame title="GroupRow: never generated, its source changed since: the notes say both, the command in its tooltip">
-        <ul className="wb-list">
+        <ul className="wb-list wb-rows">
           <GroupRow group={NOT_GENERATED_GROUP} lit={false} words={WORDS.inspector} onPoint={() => {}} onSite={(site) => say(`select ${site.label}`)} onInstance={(id) => say(`select ${id}`)} onHover={() => {}} />
         </ul>
       </Frame>

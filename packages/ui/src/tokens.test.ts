@@ -45,7 +45,7 @@ const PAIRS: readonly Pair[] = [
   { role: "on-primary", on: ["primary"], floor: 4.5 },
   { role: "ink-soft", on: ["ground", "card", "tile", "raised", "sunk", "hover", "nest", "changed-wash", "error-wash"], floor: 4.5 },
   { role: "select-text", on: ["card", "tile", "select-wash"], floor: 4.5 },
-  { role: "changed-text", on: ["card", "tile", "ground", "changed-wash", "changed-wash-strong"], floor: 4.5 },
+  { role: "changed-text", on: ["card", "tile", "ground", "hover", "changed-wash", "changed-wash-strong"], floor: 4.5 },
   { role: "ok-text", on: ["ok-wash", "card"], floor: 4.5 },
   { role: "on-chosen", on: ["chosen"], floor: 4.5 },
   { role: "on-chosen-muted", on: ["chosen"], floor: 4.5 },
