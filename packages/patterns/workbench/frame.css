@@ -6,7 +6,8 @@
 /* "On this page" is a card: a row, and an opened row's call-site cards, stand on its white, as the list draws them. */
 .wb-rows { overflow: hidden; border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card); }
 .wb-site { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-sm); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card); }
-.wb-popover { padding: var(--space-2xl); border-radius: var(--radius-3xl); background: var(--tile); box-shadow: var(--lift-popover); }
+/* The details' popover: the form fills it to its edges, as it fills Popover's (copy-flow.css). */
+.wb-popover { padding: 0; border-radius: var(--radius-3xl); background: var(--tile); box-shadow: var(--lift-popover); }
 /* The sheet's middle at its top, drawn static: its grey, its cards 8px in. */
 .wb-middle-top { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); border-radius: var(--radius-well); background: var(--ground); }
 .wb-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--font-control); color: var(--ink); }
