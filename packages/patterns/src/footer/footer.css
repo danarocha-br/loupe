@@ -17,6 +17,9 @@
   padding: var(--space-2xl);
   border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow);
 }
+/* While ↺'s question stands, the footer, the confirm's anchor, stays in view: in a window too low for the panel, where
+   the whole sheet scrolls, it sticks to the sheet's foot, so no scroll or shrinking window carries the confirm off. */
+[data-footer][data-asking] { position: sticky; bottom: 0; }
 
 /* What a reset dropped, cut short at the line's end, then its Undo: Control at 600, underlined. */
 [data-footer-undo] { min-width: 0; display: flex; align-items: center; gap: var(--space-md); font: var(--font-small); color: var(--muted); }

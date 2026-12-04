@@ -9,7 +9,7 @@
 // says the count as it changes.
 // Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
-import { type ReactNode, type Ref, type RefObject, useState } from "react";
+import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
 import { Button, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
 import { ResetAllConfirm } from "./reset-all-confirm.js";
@@ -56,8 +56,17 @@ export function PanelFooter({
   const [lastConfirm, setLastConfirm] = useState(footer.confirm);
   if (footer.confirm !== null && footer.confirm !== lastConfirm) setLastConfirm(footer.confirm);
   const confirm = footer.confirm ?? lastConfirm;
+  // Closed, the footer is back in its place, which a low window may have scrolled away, and the confirm hands focus on
+  // without scrolling: what took it is brought into view.
+  const asking = footer.confirm !== null;
+  const asked = useRef(false);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!asking && asked.current) (row.current?.getRootNode() as ShadowRoot | Document | undefined)?.activeElement?.scrollIntoView?.({ block: "nearest" });
+    asked.current = asking;
+  }, [asking]);
   return (
-    <footer ref={ref} data-footer="">
+    <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>
       <span data-footer-undo="">
         {undo !== null && (
           <>
@@ -68,7 +77,7 @@ export function PanelFooter({
           </>
         )}
       </span>
-      <div data-footer-row="">
+      <div data-footer-row="" ref={row}>
         {/* Pressed in dark, unmarked: the whole panel says it. */}
         <Toggle
           look="tool"
@@ -92,7 +101,7 @@ export function PanelFooter({
             ref={resetAllRef}
             title={words.resetAllTitle}
             aria-haspopup="dialog"
-            aria-expanded={footer.confirm !== null}
+            aria-expanded={asking}
             onClick={onResetAll}
           >
             <ResetIcon size={18} />
@@ -120,7 +129,7 @@ export function PanelFooter({
       </div>
       {/* In the footer, so it stands over it: the rest of the footer and the page behind it go inert. */}
       {confirm !== null && (
-        <ResetAllConfirm confirm={confirm} words={words} open={footer.confirm !== null} onAnswer={onConfirm} returnFocus={confirmReturnFocus} />
+        <ResetAllConfirm confirm={confirm} words={words} open={asking} onAnswer={onConfirm} returnFocus={confirmReturnFocus} />
       )}
     </footer>
   );

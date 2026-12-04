@@ -178,6 +178,35 @@ describe("ResetAllConfirm", () => {
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
   });
 
+  it("marks the footer as asking only while it stands, and brings what takes focus after it back into view", async () => {
+    const user = setup();
+    // jsdom draws no layout and has no scrollIntoView: what is asked to come into view, and how.
+    const scrolled: [string, unknown][] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Element.prototype.scrollIntoView = function (this: Element, how?: unknown) {
+      scrolled.push([this.textContent ?? "", how]);
+    };
+    try {
+      const screen = renderInSurface(<Harness />);
+      const footer = screen.shadow.querySelector<HTMLElement>("[data-footer]")!;
+      const ask = screen.getByRole("button", { name: "Reset all" });
+      expect(footer.hasAttribute("data-asking")).toBe(false);
+      for (const [answer, takes] of [["Cancel", "Reset all"], ["Reset all", WORDS.footer.undo]] as const) {
+        await user.click(ask);
+        await painted();
+        expect(footer.hasAttribute("data-asking")).toBe(true);
+        expect(scrolled).toEqual([]);
+        await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: answer }));
+        await painted();
+        expect(footer.hasAttribute("data-asking")).toBe(false);
+        expect(scrolled.splice(0)).toEqual([[takes, { block: "nearest" }]]);
+      }
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
   it("has no axe violations while it stands", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
