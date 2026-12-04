@@ -6,7 +6,8 @@
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
 // confirm and the offer, moves focus between ↺, the confirm and Undo through the refs, and
-// says the count as it changes.
+// says the count as it changes. One move is its own: while the confirm stands it is
+// `data-asking`, and as it closes it brings into view what took focus in it.
 // Copy Proposal is the view's, drawn from the Copy flow's patterns. See footer.md.
 
 import { type ReactNode, type Ref, type RefObject, useEffect, useRef, useState } from "react";
@@ -57,13 +58,17 @@ export function PanelFooter({
   if (footer.confirm !== null && footer.confirm !== lastConfirm) setLastConfirm(footer.confirm);
   const confirm = footer.confirm ?? lastConfirm;
   // Closed, the footer is back in its place, which a low window may have scrolled away, and the confirm hands focus on
-  // without scrolling: what took it is brought into view.
+  // without scrolling: what took it in the footer is brought into view. Focus sent elsewhere is the view's to show.
   const asking = footer.confirm !== null;
-  const asked = useRef(false);
+  const wasAsking = useRef(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!asking && asked.current) (row.current?.getRootNode() as ShadowRoot | Document | undefined)?.activeElement?.scrollIntoView?.({ block: "nearest" });
-    asked.current = asking;
+    const closed = wasAsking.current && !asking;
+    wasAsking.current = asking;
+    const card = row.current?.parentElement;
+    if (!closed || !card) return;
+    const focused = (card.getRootNode() as ShadowRoot | Document).activeElement;
+    if (card.contains(focused)) focused?.scrollIntoView?.({ block: "nearest" });
   }, [asking]);
   return (
     <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>

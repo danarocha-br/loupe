@@ -112,7 +112,7 @@ describe("PanelFooter's CSS", () => {
     const rules = styleRules(CSS).filter((rule) => rule.declares.position === "sticky");
     expect(rules.map((rule) => rule.selector)).toEqual(["[data-footer][data-asking]"]);
     expect(rules[0]?.declares.bottom).toMatch(/^0(px)?$/);
-    // It is the confirm that makes it: a footer with none drawn stays in its place (reset-all-confirm.test.tsx).
+    // It is the confirm that makes it so: a footer with none drawn stays in its place (reset-all-confirm.test.tsx).
     const footer = draw().screen.shadow.querySelector<HTMLElement>("[data-footer]")!;
     expect(footer.matches(rules[0]!.selector)).toBe(false);
   });
