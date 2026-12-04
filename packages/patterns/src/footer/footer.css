@@ -26,8 +26,8 @@
  * while it moves, and only above, so a bar's lift still shows. While an undo bar leaves from
  * under the toast, the toast keeps to the room's top, so it sinks with it rather than drop into
  * the leaving bar's place, and stands over that bar as it fades (within the slot alone, which
- * isolates them: never over the card that sticks over it while Reset all asks). The footer measures the room
- * and times it (footer.tsx); it snaps under reduced motion.
+ * isolates them: never over the card that sticks over it while Reset all asks). The footer
+ * measures the room and times it (footer.tsx); it snaps under reduced motion.
  */
 [data-footer-slot] { position: relative; isolation: isolate; flex: none; display: flex; flex-direction: column; justify-content: flex-end; }
 [data-footer-slot]:empty:not([data-moving]) { display: none; }
@@ -120,15 +120,19 @@
  * document, and is hidden from a screen reader); the row's words go after it, the component
  * in Code Name, then its route in Small `muted` when it isn't this page's, then what it is in
  * Mono, or, for a record held for review, why, in Small `muted` on a line of its own. A state
- * held open is on the changed wash, its lock in `changed`, its words in `changed-text`.
+ * held open is on the changed wash, its lock in `changed`, its words in `changed-text`. The rows
+ * stay unpositioned, the list being the marks' containing block: Chromium paints a box's outline
+ * before the positioned boxes in it, so a positioned row's wash and rule would cover the list's
+ * focus ring.
  */
 [data-reset-confirm] > [data-alert-dialog-body] {
+  position: relative;
   margin: var(--space-xs) calc(-1 * var(--space-2xl)) 0;
   border-block: 1px solid var(--rule);
 }
 [data-reset-items] { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 [data-reset-item] {
-  position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); row-gap: var(--space-2xs);
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); row-gap: var(--space-2xs);
   padding: var(--space-xl) var(--space-2xl) var(--space-xl) calc(var(--space-2xl) + var(--loupe-px) * 18 + var(--space-lg));
   font: var(--font-small); color: var(--ink);
 }
@@ -140,9 +144,12 @@
 [data-reset-component] { font: var(--font-code-name); color: var(--ink); }
 /* The route a row is on, when it isn't this page's: Small `muted`, beside the name. */
 [data-reset-elsewhere] { font: var(--font-small); color: var(--muted); }
-/* The mark's lane: 18px, level with the row's first line (Code Name's, 18px at the default text size). */
+/*
+ * The mark's lane: 18px, level with the row's first line (Code Name's, 18px at the default text
+ * size): its top is where the row would set it, at the top of the row's words.
+ */
 [data-reset-mark] {
-  position: absolute; inset-inline-start: var(--space-2xl); top: var(--space-xl);
+  position: absolute; inset-inline-start: var(--space-2xl);
   display: flex; align-items: center; justify-content: center;
   width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon);
 }

@@ -5,8 +5,8 @@
  *
  * UI SDK shows it in the top layer as a `[popover]`. Its reset of the browser's `[popover]`
  * rules is written into the host's document and never reaches the shadow root: the frame and
- * fill are undone here, and its scrolling is its own (below). Where it stands is left to the browser's own rules,
- * centred in the window, or to its caller's class.
+ * fill are undone here, and its scrolling is its own (below). Where it stands is left to the
+ * browser's own rules, centred in the window, or to its caller's class.
  */
 
 /*
