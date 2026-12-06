@@ -306,7 +306,7 @@ export const TYPE = {
   codeName: { family: "mono", weight: 500, size: 13, lineHeight: 18 },
   /** Call sites, change lines, values, a component's ×N: what an engineer would paste. */
   mono: { family: "mono", weight: 400, size: 12, lineHeight: 17 },
-  /** file:line, keys, a prop's reason, "picked", the Proposal's text. */
+  /** file:line, keys, a prop's reason, "picked", the props Inspect only names, the Proposal's text. */
   monoSmall: { family: "mono", weight: 400, size: 11, lineHeight: 16 },
 } as const satisfies Record<string, TypeStyle>;
 
