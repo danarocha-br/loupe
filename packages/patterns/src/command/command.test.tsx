@@ -98,6 +98,6 @@ describe("CommandLine's CSS", () => {
   });
 
   it("keeps the well's edge under forced colours, which drop its fill and its ring", () => {
-    expect(forcedColorRules(CSS)).toEqual([{ selector: "[data-command]", declares: { border: "1px solid CanvasText" } }]);
+    expect(forcedColorRules(CSS)).toEqual([{ selector: "[data-command]", declares: { outline: "1px solid CanvasText", "outline-offset": "-1px" } }]);
   });
 });
