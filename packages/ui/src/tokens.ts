@@ -343,7 +343,7 @@ export const RADIUS = {
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
-  /** The flags card's wells and the warn strip, until they move onto the scale. */
+  /** The flags card's wells and the warn strip, and the workbench frames, until they move onto the scale. */
   well: 12,
   /** The toast. */
   status: 14,
