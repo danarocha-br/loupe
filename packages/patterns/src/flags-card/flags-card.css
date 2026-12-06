@@ -37,15 +37,8 @@
 [data-flag] [data-row-line]:has([data-flag-clear]) { row-gap: var(--space-xs); }
 [data-row-line] [data-flag-clear] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); margin-right: calc(-1 * var(--space-lg)); }
 
-/*
- * A flag's options sit 10px under what precedes them (the row's 4px and 6px more), at their own
- * widths, 6px apart, on as many lines as they need: a chip never
- * narrows past its longest word, so a label breaks only between words ("Of f" did), and a word wider
- * than the row still breaks, in its chip.
- */
-[data-flag] [data-chip-group] { margin-top: var(--space-sm); }
-[data-flag] [data-chip] { flex: none; min-width: auto; max-width: 100%; }
-[data-flag] [data-chip] [data-part="label"] { overflow-wrap: break-word; }
+/* A flag's options sit 10px under what precedes them (the row's 4px and 6px more). */
+[data-flag-options] { margin-top: var(--space-sm); }
 
 /* Previews off: one line on a part of its own, the lock in the glyph column and the chevron at the right; opened, why and the fix, 8px apart. */
 [data-flags-off] { padding: var(--space-xl) var(--space-2xl); }

@@ -153,6 +153,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
           label={row.key}
           value={row.checked === null ? null : String(row.checked)}
           busy={busy}
+          data-flag-options=""
           onChoose={(index) => {
             const option = row.options[Number(index)];
             if (option) onPreview(option.value);

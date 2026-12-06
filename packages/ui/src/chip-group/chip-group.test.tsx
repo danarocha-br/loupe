@@ -280,6 +280,16 @@ describe("ChipGroup's CSS", () => {
     expect(chip).toContain("background: var(--sunk)");
   });
 
+  // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each squeeze to its
+  // narrowest, breaking "Off" into "Of f"; the chip sits at its own width and the group wraps them.
+  it("keeps a chip's words whole: it sits at its own width, never narrows past a word, and breaks a longer one in itself", () => {
+    const chip = body('[data-look="chips"] [data-chip]');
+    expect(chip).toContain("flex: none");
+    expect(chip).toContain("min-width: auto");
+    expect(chip).toContain("max-width: 100%");
+    expect(body('[data-look="chips"] [data-part="label"]')).toContain("overflow-wrap: break-word");
+  });
+
   it("rings the app's value dashed in `changed`, and puts the default's dot in `on-chosen-muted` once chosen", () => {
     const app = body('[data-look="chips"] [data-chip][data-app-value]:not([data-checked])');
     expect(app).toContain("border: 1px dashed var(--changed)");

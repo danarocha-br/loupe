@@ -24,7 +24,7 @@
  */
 [data-look="chips"] [data-chip] {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
-  min-width: 0; min-height: var(--height-md); padding: var(--space-xs) var(--space-lg);
+  flex: none; min-width: auto; max-width: 100%; min-height: var(--height-md); padding: var(--space-xs) var(--space-lg);
   border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--sunk);
   color: var(--muted); font: var(--font-small); text-align: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -35,8 +35,12 @@
 }
 [data-look="chips"] [data-chip][data-checked] { border-color: transparent; background: var(--chosen); color: var(--on-chosen); }
 [data-look="chips"] [data-chip][data-disabled] { cursor: default; opacity: 0.45; }
-/* A long value wraps in its chip rather than losing its end: it is what the designer picks between. */
-[data-look="chips"] [data-part="label"] { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/*
+ * A chip sits at its own width and never narrows past its longest word, so a label breaks only between
+ * words ("Of f" did); a word wider than the group still breaks, in its chip (`max-width`, `break-word`).
+ * A long value wraps in its chip rather than losing its end: it is what the designer picks between.
+ */
+[data-look="chips"] [data-part="label"] { min-width: 0; white-space: pre-wrap; overflow-wrap: break-word; }
 
 /* The app's own value under an Override: a dashed `changed` ring and its text. Chosen wins. */
 [data-look="chips"] [data-chip][data-app-value]:not([data-checked]) { border: 1px dashed var(--changed); color: var(--changed-text); }
