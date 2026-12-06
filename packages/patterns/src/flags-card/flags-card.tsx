@@ -1,7 +1,8 @@
 // FlagsCard and FlagRow (ADR 0003, DESIGN.md "Notices and status"): the Feature flags card
 // (PER-132), the MVP's only rule preview (PER-92). Each flag the app declares, its options
-// as one radio group, and what shows now; Clear on a flag previewed, and Clear flag
-// previews under them all. While previews are off, one line says so, and why once opened.
+// as one radio group, and what shows now at the right of its line; Clear on a flag previewed,
+// and Clear flag previews under them all. While previews are off, one line says so, and why
+// once opened.
 //
 // It draws `panelView()`'s `FlagsCardView` and builds no words. It writes nothing: a preview
 // and a clear go out through its callbacks, which ask the flags store, in the view; `busy`
@@ -18,13 +19,16 @@ import {
   ChevronIcon,
   ClockIcon,
   Dot,
+  FlagIcon,
   Fold,
   FoldPanel,
   FoldTrigger,
+  LockIcon,
   ResetIcon,
   Row,
   RowAction,
   RowLine,
+  RowMeta,
   RowName,
   TagIcon,
   ToggleIcon,
@@ -51,17 +55,18 @@ export type FlagsCardProps = {
 
 export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, words, onCopy }: FlagsCardProps) {
   return (
-    <Card data-flags="" ref={ref}>
+    <Card look="divided" data-flags="" ref={ref}>
       <CardHead>
+        <FlagIcon size={18} />
         <h2>{flags.title}</h2>
-        {flags.meta && <Meta>{flags.meta}</Meta>}
+        {flags.meta && <Meta mono>{flags.meta}</Meta>}
       </CardHead>
       {flags.loading && <div data-flags-muted="">{flags.loading}</div>}
       {flags.off && (
         // One line until it's opened: the fix is an engineer's, and the list comes first.
         <Fold data-flags-off="">
           <FoldTrigger>
-            <Dot tone="changed" small />
+            <LockIcon size={18} />
             {flags.off.title}
             <span data-flags-muted="">{flags.off.why}</span>
             <ChevronIcon size={14} />
@@ -80,22 +85,28 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
         <FlagRow key={row.key} row={row} busy={busy} onPreview={(value) => onPreview(row.key, value)} onClear={(from) => onClear(row.key, from)} />
       ))}
       {flags.error && (
+        // A failure marks in `error` and its words stay ink: the wash and the dot say it failed.
         <div data-flags-error="">
-          <Dot tone="changed" />
+          <Dot tone="error" />
           {flags.error}
         </div>
       )}
-      {flags.lasts && (
-        <div data-flags-lasts="">
-          <ClockIcon size={18} />
-          <span>{flags.lasts}</span>
-        </div>
-      )}
-      {flags.clearAll && (
-        <Button look="secondary" data-flags-clear="" disabled={busy || !flags.clearAll.enabled} onClick={(event) => onClearAll(event.currentTarget)}>
-          <ResetIcon size={14} />
-          {flags.clearAll.label}
-        </Button>
+      {(flags.lasts || flags.clearAll) && (
+        <Row glyph={<ClockIcon size={18} />} data-flags-lasts="">
+          {flags.lasts && <div data-flags-muted="">{flags.lasts}</div>}
+          {flags.clearAll && (
+            <Button
+              look="secondary"
+              size="lg"
+              data-flags-clear=""
+              disabled={busy || !flags.clearAll.enabled}
+              onClick={(event) => onClearAll(event.currentTarget)}
+            >
+              <ResetIcon size={14} />
+              {flags.clearAll.label}
+            </Button>
+          )}
+        </Row>
       )}
     </Card>
   );
@@ -115,22 +126,22 @@ const FLAG_GLYPHS: Record<FlagRowView["glyph"], ReactNode> = {
   tag: <TagIcon size={18} />,
 };
 
-/** One flag: its glyph, its key, Clear while previewed, what it does, and its options as one radio group. */
+/** One flag: its glyph, its key, what shows now and Clear while previewed, what it does, and its options as one radio group. */
 export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
   return (
     <Row
-      look="ruled"
       glyph={FLAG_GLYPHS[row.glyph]}
       data-flag={row.key}
       data-flag-glyph={row.glyph}
       data-previewing={row.previewing ? "" : undefined}
     >
       <RowLine>
-        <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowName>{row.key}</RowName>
+        <Dot tone={row.previewing ? "changed" : "off"} small />
+        <RowMeta data-flag-state="">{row.state}</RowMeta>
         {row.clear && (
           <RowAction>
-            <Button disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
+            <Button look="tool" data-flag-clear="" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
               <ResetIcon size={14} />
               {row.clear}
             </Button>
@@ -139,28 +150,25 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
       </RowLine>
       {row.description && <div data-flags-muted="">{row.description}</div>}
       {row.note && <div data-flags-muted="">{row.note}</div>}
-      <div data-flag-foot="">
-        {row.options.length > 0 && (
-          // One of a flag's options, or none while the app decides: a radio group with nothing checked.
-          <ChipGroup
-            label={row.key}
-            value={row.checked === null ? null : String(row.checked)}
-            busy={busy}
-            onChoose={(index) => {
-              const option = row.options[Number(index)];
-              if (option) onPreview(option.value);
-            }}
-          >
-            {/* Chips take string values: each option by its place in the list. */}
-            {row.options.map((option, index) => (
-              <Chip key={JSON.stringify(option.value)} value={String(index)}>
-                {option.label}
-              </Chip>
-            ))}
-          </ChipGroup>
-        )}
-        <div data-flag-state="">{row.state}</div>
-      </div>
+      {row.options.length > 0 && (
+        // One of a flag's options, or none while the app decides: a radio group with nothing checked.
+        <ChipGroup
+          label={row.key}
+          value={row.checked === null ? null : String(row.checked)}
+          busy={busy}
+          onChoose={(index) => {
+            const option = row.options[Number(index)];
+            if (option) onPreview(option.value);
+          }}
+        >
+          {/* Chips take string values: each option by its place in the list. */}
+          {row.options.map((option, index) => (
+            <Chip key={JSON.stringify(option.value)} value={String(index)}>
+              {option.label}
+            </Chip>
+          ))}
+        </ChipGroup>
+      )}
     </Row>
   );
 }

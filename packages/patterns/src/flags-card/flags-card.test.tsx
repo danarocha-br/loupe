@@ -124,23 +124,33 @@ describe("FlagsCard's CSS", () => {
     expect(fills).toEqual([['[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle', "var(--changed)"]]);
   });
 
-  // jsdom lays nothing out, so the rules are read. A group sized to its content let each chip
-  // (flex: 1, from nothing) squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded
-  // row, the state beside the options squeezed them the same way ("Nort h Am eri ca").
-  it("keeps each option's words whole: chips share the row but never narrow past a word, and a crowded row wraps", () => {
+  // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each
+  // squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded row it did the same
+  // ("Nort h Am eri ca"). The options sit at their own widths and wrap onto lines of their own.
+  it("keeps each option's words whole: chips sit at their own widths and never narrow past a word, and a crowded row wraps", () => {
     const style = document.createElement("style");
     style.textContent = CSS;
     document.head.append(style);
     const rules = [...(style.sheet?.cssRules ?? [])].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
     const declared = (selector: string, property: string) => rules.find((rule) => rule.selectorText === selector)?.style.getPropertyValue(property);
     style.remove();
-    expect(declared("[data-flag-foot]", "flex-wrap")).toBe("wrap");
-    expect(declared("[data-flag] [data-chip-group]", "flex")).toBe("1 1 auto");
-    expect(declared("[data-flag] [data-chip-group]", "flex-wrap")).toBe("wrap");
-    expect(declared("[data-flag] [data-chip]", "flex")).toBe("1 1 0");
+    expect(declared("[data-flag] [data-chip]", "flex")).toBe("none");
     // The primitive lets a chip narrow to nothing (min-width: 0) and break anywhere: a flag's chip doesn't.
     expect(declared("[data-flag] [data-chip]", "min-width")).toBe("auto");
     expect(declared("[data-flag] [data-chip]", "max-width")).toBe("100%");
     expect(declared('[data-flag] [data-chip] [data-part="label"]', "overflow-wrap")).toBe("break-word");
+  });
+
+  it("washes a previewed flag in `changed`, and a refused write in `error` with its words in `ink`", () => {
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.append(style);
+    const rules = [...(style.sheet?.cssRules ?? [])].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
+    const declared = (selector: string, property: string) => rules.find((rule) => rule.selectorText === selector)?.style.getPropertyValue(property);
+    style.remove();
+    expect(declared("[data-flag][data-previewing]", "background")).toBe("var(--changed-wash)");
+    expect(declared("[data-flag][data-previewing] [data-flag-state]", "color")).toBe("var(--changed-text)");
+    expect(declared("[data-flags-error]", "background")).toBe("var(--error-wash)");
+    expect(declared("[data-flags-error]", "color")).toBe("var(--ink)");
   });
 });
