@@ -7,7 +7,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TagIcon, ToggleIcon } from "@loupe/ui";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { FLAGS, FLAGS_CROWDED, FLAGS_GLYPHS, FLAGS_OFF, WORDS } from "../samples.js";
 import { FlagsCard } from "./flags-card.js";
 import CSS from "./flags-card.css?inline";
@@ -126,31 +126,17 @@ describe("FlagsCard's CSS", () => {
 
   // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each
   // squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded row it did the same
-  // ("Nort h Am eri ca"). The options sit at their own widths and wrap onto lines of their own.
-  it("keeps each option's words whole: chips sit at their own widths and never narrow past a word, and a crowded row wraps", () => {
-    const style = document.createElement("style");
-    style.textContent = CSS;
-    document.head.append(style);
-    const rules = [...(style.sheet?.cssRules ?? [])].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
-    const declared = (selector: string, property: string) => rules.find((rule) => rule.selectorText === selector)?.style.getPropertyValue(property);
-    style.remove();
-    expect(declared("[data-flag] [data-chip]", "flex")).toBe("none");
-    // The primitive lets a chip narrow to nothing (min-width: 0) and break anywhere: a flag's chip doesn't.
-    expect(declared("[data-flag] [data-chip]", "min-width")).toBe("auto");
-    expect(declared("[data-flag] [data-chip]", "max-width")).toBe("100%");
-    expect(declared('[data-flag] [data-chip] [data-part="label"]', "overflow-wrap")).toBe("break-word");
+  // ("Nort h Am eri ca"). The options sit at their own widths, and the group (the primitive's) wraps them.
+  it("keeps each option's words whole: a chip sits at its own width and never narrows past a word", () => {
+    const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
+    expect(declares("[data-flag] [data-chip]")).toMatchObject({ flex: "none", "min-width": "auto", "max-width": "100%" });
+    expect(declares('[data-flag] [data-chip] [data-part="label"]')).toMatchObject({ "overflow-wrap": "break-word" });
   });
 
   it("washes a previewed flag in `changed`, and a refused write in `error` with its words in `ink`", () => {
-    const style = document.createElement("style");
-    style.textContent = CSS;
-    document.head.append(style);
-    const rules = [...(style.sheet?.cssRules ?? [])].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
-    const declared = (selector: string, property: string) => rules.find((rule) => rule.selectorText === selector)?.style.getPropertyValue(property);
-    style.remove();
-    expect(declared("[data-flag][data-previewing]", "background")).toBe("var(--changed-wash)");
-    expect(declared("[data-flag][data-previewing] [data-flag-state]", "color")).toBe("var(--changed-text)");
-    expect(declared("[data-flags-error]", "background")).toBe("var(--error-wash)");
-    expect(declared("[data-flags-error]", "color")).toBe("var(--ink)");
+    const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
+    expect(declares("[data-flag][data-previewing]")).toMatchObject({ background: "var(--changed-wash)" });
+    expect(declares("[data-flag][data-previewing] [data-flag-state]")).toMatchObject({ color: "var(--changed-text)" });
+    expect(declares("[data-flags-error]")).toMatchObject({ background: "var(--error-wash)", color: "var(--ink)" });
   });
 });

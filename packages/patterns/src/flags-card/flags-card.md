@@ -1,6 +1,6 @@
 # FlagsCard and FlagRow
 
-The Feature flags card (DESIGN.md "Notices and status", PER-132), the MVP's only rule preview (PER-92). Each flag the app declares, its options as one radio group, and what shows now at the right of its line; Clear on a flag previewed, and Clear flag previews under them all. While previews are off, one line says so, and why once opened.
+The Feature flags card (DESIGN.md "Notices and status"), the MVP's only rule preview. Each flag the app declares, its options as one radio group, and what shows now at the right of its line; Clear on a flag previewed, and Clear flag previews under them all. While previews are off, one line says so, and why once opened.
 
 ```tsx
 <FlagsCard
@@ -36,7 +36,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | `data-flags-muted` | What says more: Small, muted at 400. |
 | `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why", the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column. |
 | `data-flags-error` | A part on `error-wash`: an 8px `error` dot in an 18px column, the words in Body Strong and `ink`. |
-| `data-flags-lasts`, `data-flags-clear` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, as wide as the words. |
+| `data-flags-lasts`, `data-flags-clear-all` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, as wide as the text's column. |
 
 A flag's options sit under its line at their own widths, 6px apart, wrapping onto lines of their own; a chip never narrows past its longest word.
 

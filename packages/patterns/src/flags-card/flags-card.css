@@ -1,7 +1,7 @@
 /*
  * FlagsCard and FlagRow (ADR 0003): written against `[data-flags]` and its parts
  * (`[data-flags-muted]`, `[data-flags-off]`, `[data-flags-why]`, `[data-flags-reason]`,
- * `[data-flags-error]`, `[data-flags-lasts]`, `[data-flags-clear]`), and `[data-flag]`
+ * `[data-flags-error]`, `[data-flags-lasts]`, `[data-flags-clear-all]`), and `[data-flag]`
  * (`[data-flag-glyph]`, `[data-previewing]`) with `[data-flag-state]` and `[data-flag-clear]`.
  * A `divided` Card (ui/card/): its head, each flag and the rest are parts on hairlines, so a
  * wash reaches both edges. Each flag is a Row (ui/row/) with its glyph, its options a
@@ -33,7 +33,6 @@
 [data-flag-clear] { color: var(--changed-text); }
 [data-flag-clear] svg { color: var(--changed); }
 @media (hover: hover) { [data-flag-clear]:not(:disabled):hover, [data-flag-clear]:not(:disabled):hover svg { color: var(--ink); } }
-[data-flag] [data-row-action] { margin-left: 0; }
 [data-row-line] [data-flag-clear] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); margin-right: calc(-1 * var(--space-lg)); }
 
 /*
@@ -60,6 +59,6 @@
 }
 [data-flags-error] [data-dot] { margin: 5px; }
 
-/* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, as wide as the words. */
+/* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button as wide as the text's column. */
 [data-flags-lasts] { --row-gap: var(--space-lg); }
 [data-flags-lasts] [data-row-glyph] { color: var(--muted); }

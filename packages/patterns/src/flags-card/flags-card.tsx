@@ -1,5 +1,5 @@
-// FlagsCard and FlagRow (ADR 0003, DESIGN.md "Notices and status"): the Feature flags card
-// (PER-132), the MVP's only rule preview (PER-92). Each flag the app declares, its options
+// FlagsCard and FlagRow (ADR 0003, DESIGN.md "Notices and status"): the Feature flags card,
+// the MVP's only rule preview. Each flag the app declares, its options
 // as one radio group, and what shows now at the right of its line; Clear on a flag previewed,
 // and Clear flag previews under them all. While previews are off, one line says so, and why
 // once opened.
@@ -26,7 +26,6 @@ import {
   LockIcon,
   ResetIcon,
   Row,
-  RowAction,
   RowLine,
   RowMeta,
   RowName,
@@ -98,7 +97,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
             <Button
               look="secondary"
               size="lg"
-              data-flags-clear=""
+              data-flags-clear-all=""
               disabled={busy || !flags.clearAll.enabled}
               onClick={(event) => onClearAll(event.currentTarget)}
             >
@@ -140,12 +139,10 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowMeta data-flag-state="">{row.state}</RowMeta>
         {row.clear && (
-          <RowAction>
-            <Button look="tool" data-flag-clear="" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
-              <ResetIcon size={14} />
-              {row.clear}
-            </Button>
-          </RowAction>
+          <Button look="tool" data-flag-clear="" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
+            <ResetIcon size={14} />
+            {row.clear}
+          </Button>
         )}
       </RowLine>
       {row.description && <div data-flags-muted="">{row.description}</div>}
