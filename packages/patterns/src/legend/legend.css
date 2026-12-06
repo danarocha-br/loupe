@@ -11,10 +11,12 @@
 [data-legend] > span { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
 /*
- * Each mark as Swatch draws it, in the colour it stands for: a filled square in `chosen` for what shows now, a dashed one in
- * `changed` for the app's value, and a 4px dot in `faint` for the default. The squares keep their shapes under forced colours.
+ * Each mark as Swatch draws it, in the colour it stands for: a filled square in `chosen` for what shows now, an outlined one
+ * filled `mixed` in `mixed-edge`, as its chip is, for a value on some Instances, a dashed one in `changed` for the app's value,
+ * and a 4px dot in `faint` for the default. The squares keep their shapes under forced colours, "on some" dotted there, as its chip is.
  */
 [data-legend-mark="shown"] { color: var(--chosen); }
+[data-legend-mark="some"] { color: var(--mixed-edge); background: var(--mixed); }
 [data-legend-mark="app"] { color: var(--changed); }
 [data-legend-mark="default"] { flex: none; width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-edge); background: var(--faint); }
 
@@ -24,5 +26,6 @@
  */
 @media (forced-colors: active) {
   [data-legend-mark="shown"] { color: CanvasText; }
+  [data-legend-mark="some"] { border-style: dotted; }
   [data-legend-mark="default"] { forced-color-adjust: none; background: CanvasText; }
 }

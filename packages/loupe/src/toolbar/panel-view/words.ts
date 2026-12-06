@@ -136,6 +136,8 @@ export const INSPECTOR_WORDS: InspectorWords = {
   defaultTitle: "The component’s default: the call site doesn’t set it",
   appValue: "the app’s value",
   designDefault: "the design system’s default",
+  onSome: "on some",
+  was: (value) => `was ${value}`,
   inside: "Inside",
   run: TEXT.run,
   fromRootToReadProps: TEXT.fromRootToReadProps,
@@ -144,7 +146,7 @@ export const INSPECTOR_WORDS: InspectorWords = {
   resetScope: "Reset this scope",
   serverRendered: "Server-rendered",
   leftOutUnmounted: "Left out, not mounted",
-  legend: { shown: "Shows now", app: "App’s value", default: "Default" },
+  legend: { shown: "Shows now", shownAll: "Shows on all", some: "On some", app: "App’s value", default: "Default" },
   hold: (prop) => `Hold ${prop}`,
   resetInstance: "Reset this Instance",
 };
@@ -519,8 +521,8 @@ export const THIS_CALL_SITE = "this call site";
 export const RESET_TO: Record<Scope, string> = { instance: "Reset", group: "Reset to group value", page: "Reset to page value" };
 export const RESET = "Reset";
 /**
- * A row's Reset as a screen reader hears it, the prop it resets after what the button
- * shows, so the rows' Resets tell apart: "Reset variant", "Reset to group value for variant".
+ * A row's Reset as a screen reader hears it, the prop it resets after the button's
+ * tooltip, so the rows' Resets tell apart: "Reset variant", "Reset to group value for variant".
  */
 export const RESET_NAME: Record<Scope, (prop: string) => string> = {
   instance: (prop) => `Reset ${prop}`,

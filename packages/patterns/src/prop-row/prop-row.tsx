@@ -1,9 +1,9 @@
 // PropRow (ADR 0003, DESIGN.md "Property rows"): one prop of the Inspector, as `panelView()`
 // decided it. A Row with the prop's glyph (or, under Inspect only, a `pair`), its change's
-// number, name (as written in code, its label in the tooltip), tags, value and Reset on the line;
-// the change line under it; then its control: chips for a closed set, a switch for
-// true/false, a one-line field for label text, or the reason it gets none; then what the
-// app holds, and who keeps their own value.
+// number, name (as written in code, its label in the tooltip), tags, value, what it was and
+// Reset on the line; the change line under it where no control shows the new value; then its
+// control: chips for a closed set, a switch for true/false, a one-line field for label text,
+// or the reason it gets none; then what the app holds, and who keeps their own value.
 //
 // It draws `PropItem` and the Inspector's words, and builds none: every write goes out
 // through its callbacks, which the view turns into the runtime's calls. See prop-row.md.
@@ -128,14 +128,16 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   // The app pushing back on a held value is news while the row is in view: said as it lands.
   useAnnounceChange(item.held?.text ?? "");
   const toggle = switchOf(item.control);
+  // On the line Reset is its glyph alone, what it does in the tooltip; the held notice words it, except on a switch row.
+  const glyphOnly = toggle !== null || reset?.inNotice === false;
   const resetButton = reset && (
     <Button
       look="tool"
       round={toggle !== null}
-      iconOnly={toggle !== null}
-      title={toggle ? reset.label : undefined}
-      // Named by the prop it resets, after what it shows: every row's Reset would read the same.
-      aria-label={toggle ? undefined : reset.name}
+      iconOnly={glyphOnly}
+      title={glyphOnly ? reset.label : undefined}
+      // Named by the prop it resets, after the tooltip's words: every row's Reset would read the same.
+      aria-label={glyphOnly ? undefined : reset.name}
       data-prop-reset=""
       onClick={(event) => {
         // Reset goes once there is nothing to reset: focus moves to the row's own control, not out of the panel.
@@ -147,13 +149,26 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       }}
     >
       <ResetIcon size={14} />
-      {toggle ? <span className="sr-only">{reset.name}</span> : reset.label}
+      {glyphOnly ? <span className="sr-only">{reset.name}</span> : reset.label}
     </Button>
   );
   // At a scope a switch speaks for its members while they agree; the counts show only once they differ.
-  const mixed = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
+  const differ = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
   // The chips show the chosen option and the field shows the text: the line keeps the value only for a row without either.
   const shown = item.control === null || item.control.kind === "refused";
+  // A changed row whose control shows the new value says only what it was; without one, the change line says both.
+  const was = item.change && !shown ? words.was(item.change.from) : null;
+  const lineReset = reset !== null && !reset.inNotice;
+  const counts = !toggle || differ ? item.counts : null;
+  // A changed switch's line has no room for its counts beside what it was: they go under it.
+  const countsUnder = toggle !== null && was !== null;
+  // What the prop was and the way back to it, kept together at the line's end.
+  const wasAndReset = (was !== null || lineReset) && (
+    <span data-prop-was="">
+      {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
+      {lineReset && resetButton}
+    </span>
+  );
   return (
     <Row
       look={look}
@@ -176,18 +191,30 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
               <ValueView value={item.value} words={words} />
             </RowValue>
           )}
-          {item.counts !== null && (!toggle || mixed) && <RowMeta data-testid="counts">{item.counts}</RowMeta>}
+          {!countsUnder && counts !== null && <RowMeta data-testid="counts">{counts}</RowMeta>}
           {item.empty && item.counts !== null && <EmptyTag words={words} />}
           {item.reason && <RowMeta>{item.reason}</RowMeta>}
-          {/* The switch shows true or false itself; no word repeats it. */}
-          {((reset && !reset.inNotice) || toggle) && (
+          {!toggle && wasAndReset}
+          {/* The switch shows true or false itself; no word repeats it. What it was stands beside it, whole: the name gives way. */}
+          {toggle && (
             <RowAction>
-              {reset && !reset.inNotice && resetButton}
-              {toggle && <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />}
+              {wasAndReset}
+              <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />
             </RowAction>
           )}
         </RowLine>
-        {item.change && (
+        {countsUnder && counts !== null && (
+          <div data-prop-counts="" data-testid="counts">
+            {counts}
+          </div>
+        )}
+        {/* A value from a wider scope than the one in view says so under the head. */}
+        {was !== null && item.wider && (
+          <div data-prop-source="" data-testid="source">
+            {item.source}
+          </div>
+        )}
+        {item.change && was === null && (
           <div data-prop-change="" data-testid="change">
             <span>{item.change.from}</span>
             <span data-prop-arrow="">{" → "}</span>
@@ -295,13 +322,14 @@ function ControlView({
     >
       {control.options.map((option) => {
         const isApp = option.label === app && !option.pressed;
-        const notes = [isApp && words.appValue, option.isDefault && words.designDefault].filter(Boolean).join("; ");
+        const notes = [isApp && words.appValue, option.isDefault && words.designDefault, option.mixed && words.onSome].filter(Boolean).join("; ");
         return (
           <Chip
             key={keyOf(option.value)}
             value={keyOf(option.value)}
             appValue={isApp}
             isDefault={option.isDefault}
+            mixed={option.mixed}
             count={option.count}
             description={notes || undefined}
             // The exact value and its marks for a pointer; the chip wraps the value in full.

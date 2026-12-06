@@ -92,8 +92,18 @@ function knownDefault(row: PropRow): { value: unknown } | null {
   return { value: known.value };
 }
 
-/** Pills for a closed set of options, each with its count at a scope; a field for label text (PER-113). */
-function control(row: PropRow, value: unknown, write: Write, key: string, counts: Map<string, Counted> | null): Control {
+/** Two options, true and false: drawn as a switch, not as chips. */
+export function isSwitchControl(control: Control | null): boolean {
+  if (control?.kind !== "options" || control.options.length !== 2) return false;
+  const values = control.options.map((option) => option.value);
+  return values.includes(true) && values.includes(false);
+}
+
+/**
+ * Pills for a closed set of options, each with its count at a scope, and marked when only
+ * some of the scope's `inScope` members hold it; a field for label text.
+ */
+function control(row: PropRow, value: unknown, write: Write, key: string, scoped: { counts: Map<string, Counted>; inScope: number } | null): Control {
   if (row.options) {
     const fallback = knownDefault(row);
     return {
@@ -102,11 +112,15 @@ function control(row: PropRow, value: unknown, write: Write, key: string, counts
       write,
       options: row.options.map((option) => {
         const label = formatCurrent(option);
+        const pressed = Object.is(value, option);
+        const count = scoped?.counts.get(label)?.count ?? null;
         return {
           value: option,
           label,
-          pressed: Object.is(value, option),
-          count: counts?.get(label)?.count ?? null,
+          pressed,
+          count,
+          // What shows now is said as that, however many hold it.
+          mixed: !pressed && scoped !== null && count !== null && count > 0 && count < scoped.inScope,
           isDefault: fallback !== null && Object.is(fallback.value, option),
         };
       }),
@@ -179,22 +193,26 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   // The pressed pill: this scope's Override, else the one value every member shares.
   const value: unknown = overridden ? values[row.name] : only && !only.unset ? only.value : undefined;
   const write: Write = { id, prop: row.name, scope };
+  const scopeControl: Control | null = row.state
+    ? { kind: "refused", refusal: "state-only", text: STATE_SCOPE_REASON }
+    : textRefusal
+      ? { kind: "refused", refusal: "per-call-site", text: textRefusal }
+      : row.editable && !suspended
+        ? // Keyed by scope, not by whether it holds an Override: the first keystroke sets this scope's value.
+          control(row, value, write, scope, { counts, inScope })
+        : null;
+  // On a changed row of chips, what it was stands where the counts did: each chip counts. A switch and a field have nothing else that does.
+  const countedByChips = overridden && scopeControl?.kind === "options" && !isSwitchControl(scopeControl);
+  // Text with no control here still shows what it says, not only that it matches.
+  const said = only && !textRefusal ? sameOnAll(inScope) : countsText(new Map([...counts].map(([label, entry]) => [label, entry.count])));
   return {
     ...common(row, overridden),
     empty: row.text === true && overridden && values[row.name] === "",
     value: null,
-    // Text with no control here still shows what it says, not only that it matches.
-    counts: only && !textRefusal ? sameOnAll(inScope) : countsText(new Map([...counts].map(([label, entry]) => [label, entry.count]))),
+    counts: countedByChips ? null : said,
     source: sourceText(overridden ? view.name : THE_APP),
     wider: false,
-    control: row.state
-      ? { kind: "refused", refusal: "state-only", text: STATE_SCOPE_REASON }
-      : textRefusal
-        ? { kind: "refused", refusal: "per-call-site", text: textRefusal }
-        : row.editable && !suspended
-          ? // Keyed by scope, not by whether it holds an Override: the first keystroke sets this scope's value.
-            control(row, value, write, scope, counts)
-          : null,
+    control: scopeControl,
     current: null,
     key: overridden ? key : null,
     // The app's value when every member shares one, else how they differ.
