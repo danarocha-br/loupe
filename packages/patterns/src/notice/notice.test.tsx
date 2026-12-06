@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CardOffIcon, ServerIcon, WarningIcon } from "@loupe/ui";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTES, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
 import type { InstanceNoteGlyph } from "../view.js";
 import { InstanceNote, Notice } from "./notice.js";
@@ -33,6 +33,17 @@ describe("Notice", () => {
     expect(onCopy).toHaveBeenCalledWith(STALE_NOTICE.command);
     // The panel says it through its live regions: the card carries no role.
     expect(card.getAttribute("role")).toBeNull();
+  });
+
+  it("carries its tone, which the card is washed by", () => {
+    const screen = renderInSurface(
+      <>
+        <Notice notice={STALE_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
+        <Notice notice={MISSING_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
+      </>,
+    );
+    expect(screen.getByTestId("stale-notice").getAttribute("data-tone")).toBe("amber");
+    expect(screen.getByTestId("missing-notice").getAttribute("data-tone")).toBe("alert");
   });
 
   it("names the components a row each, and a red notice by its dot", () => {
@@ -97,5 +108,19 @@ describe("Notice's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     expect(CSS).toContain("var(--font-small)");
+  });
+
+  it("washes a red notice in `error-wash` over the card, sets no words in `error`, and drops the wash under forced colours", () => {
+    const rules = styleRules(CSS);
+    expect(rules.find((rule) => rule.selector === '[data-notice][data-tone="alert"]' && !rule.forced)?.declares["background-image"]).toBe(
+      "linear-gradient(var(--error-wash), var(--error-wash))",
+    );
+    expect(forcedColorRules(CSS)).toEqual([{ selector: '[data-notice][data-tone="alert"]', declares: { "background-image": "none" } }]);
+    // `error` is a mark: dark is 4.09:1 on `tile`, under text's floor.
+    expect(rules.filter((rule) => /var\(--error\)/.test(rule.declares["color"] ?? ""))).toEqual([]);
+  });
+
+  it("draws an Instance note's glyph in `icon`", () => {
+    expect(styleRules(CSS).find((rule) => rule.selector === "[data-instance-note] [data-row-glyph]")?.declares["color"]).toBe("var(--icon)");
   });
 });

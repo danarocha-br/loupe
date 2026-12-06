@@ -21,10 +21,11 @@ An Instance's note is not a card (One Card Deep): a row of the Inspector's card,
 | Attribute | Draws |
 | --- | --- |
 | `data-notice` (its kind) | Card `plain`, its parts 8px apart rather than 10. |
+| `data-tone="alert"` | A red notice lies on `error-wash` over the card's white (a layer in `background-image`); its words stay `ink` and `muted`. Forced colours drop the wash. An amber one stays on the card. |
 | Marks' `DotTitle`, `Meta` | The title after its tone's dot, at 500; what counts it at the head's right. |
 | `data-notice-body` | 12px on a 17px line (`--font-small`), muted. |
 | `data-notice-rows` | A list with no bullets, a Row `ruled` each: its text, then a file in `RowMeta` (faint mono small) at the right. |
-| `data-instance-note` | Row `inset` with its reason's glyph: its title (`h3`) over its paragraph, 4px apart. |
+| `data-instance-note` | Row `inset` with its reason's glyph, 18px in `icon`: its title (`h3`) over its paragraph, 4px apart. |
 
 ## ARIA and keys
 

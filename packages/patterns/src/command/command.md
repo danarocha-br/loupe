@@ -20,9 +20,9 @@ A command for the reader to run, with Copy (DESIGN.md "Notices and status", PER-
 | Attribute | Draws |
 | --- | --- |
 | `data-command-block` | The well and what is said under it. |
-| `data-command` | A well 38px at least, 12px corners, padded 4px and 12px at its left: 12px mono on a 16px line, Copy at the right. |
+| `data-command` | A well 36px at least (`lg`), in `lg` corners (10): `well` in a `hairline` ring, padded 4px and 12px at its left, 12px mono on a 16px line, Copy at the right. Forced colours draw its edge in `CanvasText`. |
 | `data-command-text` | The command, `white-space: pre-wrap`. |
-| `data-command-copy` | Copy on the card's white, a `md` Button, 28px tall, `sunk-hover` under the pointer: "Copy", "Copied" for 2 seconds, or "Copy failed" until the next try. |
+| `data-command-copy` | Copy on the card's white, a `md` Button, 28px tall, a 12px copy glyph before its words, `hover` under the pointer: "Copy", "Copied" for 2 seconds, or "Copy failed" until the next try. |
 | `data-command-refused` | 12px, muted, 6px under the well; nothing while empty. |
 
 ## ARIA and keys
