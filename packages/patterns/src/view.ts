@@ -234,7 +234,7 @@ export type IdentityView = {
 export type InspectOnlyView = {
   /** "Inspect only · 6". */
   title: string;
-  /** Its props by name, said after the title while it is folded: " · children, className". Null when it has none. */
+  /** Its props by name, said after the title while it is folded, with no dot before it: "children, className". Null when it has none. */
   names: string | null;
   /** "Overrides off", at the row's right. */
   meta: string | null;

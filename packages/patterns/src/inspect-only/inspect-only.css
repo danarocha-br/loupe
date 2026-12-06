@@ -20,10 +20,8 @@
 
 /* The title on one line in `ink-soft`, its count in tabular figures, and its props after it while folded, in mono, muted. */
 [data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-/* Its line height the title's, as it sits on the title's line, a gap after the count (Paper's 10, no dot). */
+/* Its line height the title's, as it sits on the title's line, a 10px gap (`lg`) after the count, no dot. */
 [data-inspect-fold-names] { margin-inline-start: var(--space-lg); font: var(--font-mono-small); line-height: inherit; color: var(--muted); }
-/* A comma between the count and the names, for the accessible name alone: it takes no room. */
-[data-inspect-fold-pause] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. */
 [data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-small); color: var(--muted); }

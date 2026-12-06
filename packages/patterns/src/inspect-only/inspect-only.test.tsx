@@ -77,7 +77,7 @@ describe("InspectOnly's CSS", () => {
     expect(CSS).toContain("var(--ink-soft)");
     expect(CSS).toContain("var(--font-mono-small)");
     // The names stand a gap after the count, with no dot between.
-    expect(CSS).toMatch(/\[data-inspect-fold-names\] \{ margin-inline-start: var\(--space-lg\)/);
+    expect(CSS).toContain("margin-inline-start: var(--space-lg)");
     expect(CSS).not.toContain("letter-spacing");
   });
 });

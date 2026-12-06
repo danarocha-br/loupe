@@ -31,7 +31,7 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
             {!open && inspect.names && (
               <>
                 {/* The gap before the names is drawn; this is what a screen reader hears between the count and them. */}
-                <span data-inspect-fold-pause="">, </span>
+                <span className="sr-only">, </span>
                 <span data-inspect-fold-names="">{inspect.names}</span>
               </>
             )}
