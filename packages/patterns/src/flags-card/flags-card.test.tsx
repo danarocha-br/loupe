@@ -7,7 +7,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TagIcon, ToggleIcon } from "@loupe/ui";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { FLAGS, FLAGS_CROWDED, FLAGS_GLYPHS, FLAGS_OFF, WORDS } from "../samples.js";
 import { FlagsCard } from "./flags-card.js";
 import CSS from "./flags-card.css?inline";
@@ -108,39 +108,32 @@ describe("FlagsCard", () => {
   });
 });
 
+/** What a rule of the CSS declares, by its selector. */
+const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
+
 describe("FlagsCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });
 
   it("fills a tag's hole in `changed` while its flag is previewed, and only a tag's", () => {
-    const style = document.createElement("style");
-    style.textContent = CSS;
-    document.head.append(style);
-    const fills = [...(style.sheet?.cssRules ?? [])]
-      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue("fill") !== "")
-      .map((rule) => [rule.selectorText, rule.style.getPropertyValue("fill")]);
-    style.remove();
+    const fills = styleRules(CSS)
+      .filter((rule) => rule.declares.fill !== undefined)
+      .map((rule) => [rule.selector, rule.declares.fill]);
     expect(fills).toEqual([['[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle', "var(--changed)"]]);
   });
 
-  // jsdom lays nothing out, so the rules are read. A group sized to its content let each chip
-  // (flex: 1, from nothing) squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded
-  // row, the state beside the options squeezed them the same way ("Nort h Am eri ca").
-  it("keeps each option's words whole: chips share the row but never narrow past a word, and a crowded row wraps", () => {
-    const style = document.createElement("style");
-    style.textContent = CSS;
-    document.head.append(style);
-    const rules = [...(style.sheet?.cssRules ?? [])].filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
-    const declared = (selector: string, property: string) => rules.find((rule) => rule.selectorText === selector)?.style.getPropertyValue(property);
-    style.remove();
-    expect(declared("[data-flag-foot]", "flex-wrap")).toBe("wrap");
-    expect(declared("[data-flag] [data-chip-group]", "flex")).toBe("1 1 auto");
-    expect(declared("[data-flag] [data-chip-group]", "flex-wrap")).toBe("wrap");
-    expect(declared("[data-flag] [data-chip]", "flex")).toBe("1 1 0");
-    // The primitive lets a chip narrow to nothing (min-width: 0) and break anywhere: a flag's chip doesn't.
-    expect(declared("[data-flag] [data-chip]", "min-width")).toBe("auto");
-    expect(declared("[data-flag] [data-chip]", "max-width")).toBe("100%");
-    expect(declared('[data-flag] [data-chip] [data-part="label"]', "overflow-wrap")).toBe("break-word");
+  // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each
+  // squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded row it did the same
+  // ("Nort h Am eri ca"). The options sit at their own widths, and the group (the primitive's) wraps them.
+  it("keeps each option's words whole: a chip sits at its own width and never narrows past a word", () => {
+    expect(declares("[data-flag] [data-chip]")).toMatchObject({ flex: "none", "min-width": "auto", "max-width": "100%" });
+    expect(declares('[data-flag] [data-chip] [data-part="label"]')).toMatchObject({ "overflow-wrap": "break-word" });
+  });
+
+  it("washes a previewed flag in `changed`, and a refused write in `error` with its words in `ink`", () => {
+    expect(declares("[data-flag][data-previewing]")).toMatchObject({ background: "var(--changed-wash)" });
+    expect(declares("[data-flag][data-previewing] [data-flag-state]")).toMatchObject({ color: "var(--changed-text)" });
+    expect(declares("[data-flags-error]")).toMatchObject({ background: "var(--error-wash)", color: "var(--ink)" });
   });
 });

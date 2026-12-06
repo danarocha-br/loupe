@@ -24,8 +24,6 @@ colors:
   band: "#1B2220"
   band-hover: "#2E3835"
   on-band: "#F0F0F0"
-  warn-fg: "#7A4B00"
-  warn-bg: "#FFF3DC"
   kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
@@ -89,8 +87,6 @@ colors:
   band-dark: "#29322F"
   band-hover-dark: "#35403C"
   on-band-dark: "#F0F0F0"
-  warn-fg-dark: "#E5B567"
-  warn-bg-dark: "#2A2109"
   kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
@@ -483,11 +479,11 @@ components:
     rounded: "{rounded.sm}"
     padding: "0 6px"
     height: "20px"
-  warn:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.warn-fg}"
-    rounded: "{rounded.well}"
-    padding: "10px 12px"
+  flags-error:
+    backgroundColor: "{colors.error-wash}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-strong}"
+    padding: "12px 14px"
   select-tile:
     backgroundColor: "{colors.tile}"
     rounded: "{rounded.2xl}"
@@ -647,8 +643,6 @@ The panel's redesign retires these names, each onto the role its consumers move 
 - `band` → `logo`
 - `on-band` → `on-logo`
 - `accent` → `focus` (its focus uses), `select` (the rest)
-- `warn-fg` → `changed-text`
-- `warn-bg` → `changed-wash-strong`
 - `band-hover`: dropped
 
 ## Typography
@@ -863,12 +857,13 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 
 ### Notices and status
 - **Status strip:** a card (the Card primitive: `card`, `2xl` corners, the card's lift), 12px in from its top and foot and 14px from its sides: a glyph for its kind, `aria-hidden`, 10px before its line (the covered windows for a dialog under the panel, the struck eye for the marks hidden, each 18px in `icon`; picking, the 8px `current` Dot in `select`, 12px before the line), an aside at the line's right, and for the marks a second line 2px under the first, the glyph centred on the two. The line is Title in `ink`; picking, a hint, Body in `ink-soft`. The aside and the second line are Small in `faint`. Keys in the Kbd primitive (`ui/kbd`): one look for Esc and Alt, a 20px key with `sm` corners and 6px of padding at each side, `ink` Mono Small on the `kbd` ground, no lift, set on the middle of its line.
-- **Warn strip:** amber wash, amber text and an 8px amber dot, 12px corners: a flag write the dev server refused.
+- **Flag error:** a part of the Feature flags card on `error-wash`, edge to edge, an 8px `error` dot in an 18px glyph column and the words in Body Strong and `ink`: a flag write the dev server refused ("Failed to fetch"). Its words are never `error`: the wash and the dot say it failed.
 - **Notice card:** one card per notice (Card `plain`, its parts 8px apart): a dot and a title (an `error` dot for a failure, a `changed` one for a warning) at level 2, what counts it at the head's right, a paragraph in Small `muted`, ruled rows naming what it is about, and when there is something to run, a command in a well. A red notice, one that stops Loupe working, lies on `error-wash` over the card's white, its words still `ink` and `muted` and the dot its only `error`; an amber one stays on the card's white, since amber is for what changed. Forced colours drop the wash and keep the card's edge. The Notice pattern (`patterns/notice`), its command CommandLine (`patterns/command`); panel-view decides every word.
 - **Command:** a well 36px high at least in `lg` corners: `well` in a `hairline` ring, as the identity's not-generated block is, the command in Mono and `ink` after a hidden `$`, and at its right Copy, a `md` Button on the card's white with a 12px copy glyph, `hover` under the pointer. Forced colours draw the well's edge in `CanvasText`. It says "Copied" for 2 seconds, or "Copy failed" with what to do under the well.
 - **Note:** inside the Inspector, a glyph, a title and a paragraph (a server-rendered Instance, no Adapter, props spread here). Not a card on the card: a Row (`ui/row`) with its reason's glyph (a server, a card struck through for no Adapter, the warning for any other), 18px in `icon`, so its text starts 42px in with the prop rows'. The InstanceNote pattern (`patterns/notice`).
 - **Tags and status chips:** the Tag primitive (`ui/tag`), 20px high with `sm` corners and 8px either side. A tag is `sunk` in a `hairline` ring, its words Meta in `muted`; a held one an `idle` ring; a not-there-now one dashed in `stroke`; "empty" label text dashed in ink. Out of date ("Source changed") is a plain tag: amber means changed, nothing else. A status chip is a Tag with a mark before its words, in Label and `ink-soft`, its glyph in `icon`: Supported on `ok-wash` in `ok-text` with a tick, Not generated with a warning and Inspect only with an eye, both plain, and a plain status ("Not on the page now") with an `off` ring. Marks' `StatusChip` draws them.
 - **Dots:** 8px (6px small), 10px for the idle ring: `error` for failures, `changed` for warnings and for a flag previewing, an `idle` ring for a record held for review in the Reset all confirm, and an `off` ring in `stroke` for a flag the app decides, or, in a scope's meter, an Instance beyond the scope or rendered on the server. `current` and `current-ring` draw in the colour a pattern sets, as the scope's meter sets the component's hue. The Dot primitive (`ui/dot`), always hidden from assistive technology: the words beside it, or the name of the button round it, say what it marks.
+- **Feature flags card:** the card is `divided`: its head the flag glyph, the title (Title, `ink`) and the count in mono, then each flag, the refused write and how long a preview lasts as parts on hairlines, so a wash reaches both edges. A flag that is previewing is a Row on `changed-wash`, its name then its `changed` dot, what shows now at the line's right in `changed-text` (`faint` otherwise, a Row's meta), and Clear in `changed-text` with its glyph in `changed`, as a prop's Reset is; its options sit under it at their own widths. Previews off is one part with the lock in the glyph column and its line in Title. How long a preview lasts has the clock in the glyph column, and Clear flag previews under it, `secondary` at `lg`, the button as wide as the text's column. The FlagsCard pattern (`patterns/flags-card`).
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 
 ### Collapsed

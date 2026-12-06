@@ -1,44 +1,68 @@
 /*
  * FlagsCard and FlagRow (ADR 0003): written against `[data-flags]` and its parts
  * (`[data-flags-muted]`, `[data-flags-off]`, `[data-flags-why]`, `[data-flags-reason]`,
- * `[data-flags-error]`, `[data-flags-lasts]`, `[data-flags-clear]`), and `[data-flag]`
- * (`[data-flag-glyph]`, `[data-previewing]`) with `[data-flag-foot]` and `[data-flag-state]`.
- * Each flag is a Row `ruled` (ui/row/) with its glyph, its options a ChipGroup. Values from
- * the tokens. In the stylesheet's `patterns` layer.
+ * `[data-flags-error]`, `[data-flags-lasts]`, `[data-flags-clear-all]`), and `[data-flag]`
+ * (`[data-flag-glyph]`, `[data-previewing]`) with `[data-flag-state]` and `[data-flag-clear]`.
+ * A `divided` Card (ui/card/): its head, each flag and the rest are parts on hairlines, so a
+ * wash reaches both edges. Each flag is a Row (ui/row/) with its glyph, its options a
+ * ChipGroup. Values from the tokens. In the stylesheet's `patterns` layer.
  */
 
-/* What says more about a flag or the card, muted at 400 wherever it stands. */
-[data-flags-muted] { color: var(--muted); font-weight: 400; }
+/* The head: the flag glyph, the title in Title, and at the right the count in mono. */
+[data-flags] > [data-card-head] { align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
+[data-flags] > [data-card-head] > [data-icon] { color: var(--icon); }
+[data-flags] > [data-card-head] > h2 { min-width: 0; font: var(--font-title); color: var(--ink); }
+[data-flags] > [data-card-head] > [data-meta] { margin-left: auto; }
 
-/* A flag's options share its width, on one line; what shows now at the right, level with their foot.
-   A chip never narrows past its longest word, so a label breaks only between words ("Of f" did):
-   on a crowded row, what shows now drops under the options, and options that still don't fit wrap
-   onto rows of their own, each row shared out. A word wider than the row still breaks, in its chip. */
-[data-flag-foot] { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
-[data-flag] [data-chip-group] { flex: 1 1 auto; flex-wrap: wrap; }
-[data-flag] [data-chip] { flex: 1 1 0; min-width: auto; max-width: 100%; }
-[data-flag] [data-chip] [data-part="label"] { overflow-wrap: break-word; }
-[data-flag-state] { margin-left: auto; padding-bottom: var(--space-sm); font: var(--font-meta); color: var(--muted); white-space: nowrap; }
-[data-flag][data-previewing] [data-flag-state] { color: var(--ink); }
+/* What says more about a flag or the card: Small, muted at 400. Reading and none sit on a part's padding. */
+[data-flags-muted] { color: var(--muted); font: var(--font-small); }
+[data-flags] > [data-flags-muted] { padding: var(--space-xl) var(--space-2xl); }
 
-/* A tag's hole is filled in `changed` while its flag is previewed. */
+/*
+ * A flag: its glyph an `icon` grey, its name then its dot, what shows now at the line's right
+ * (a Row's meta), what it does 4px under the line and its options 6px under that. A flag that is
+ * previewing is washed amber, what shows now in `changed-text`, a tag's hole filled in `changed`.
+ */
+[data-flag] { --row-gap: var(--space-xs); }
+[data-flag] [data-row-glyph] { color: var(--icon); }
+[data-flag][data-previewing] { background: var(--changed-wash); }
+[data-flag][data-previewing] [data-flag-state] { color: var(--changed-text); }
 [data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle { fill: var(--changed); }
 
-/* Previews off: one line in a well, the chevron at its right; opened, why and the fix, 8px apart. */
-[data-flags-off] { padding: var(--space-md) var(--space-xl); border-radius: var(--radius-well); background: var(--well); }
-[data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-md); min-height: 24px; font-weight: 500; }
+/* Clear: the amber glyph and its word, the way a prop's Reset is, its word ending on the row's 14px edge. */
+[data-flag-clear] { color: var(--changed-text); }
+[data-flag-clear] svg { color: var(--changed); }
+@media (hover: hover) { [data-flag-clear]:not(:disabled):hover, [data-flag-clear]:not(:disabled):hover svg { color: var(--ink); } }
+/* A line that wraps leaves Clear's box room above it. */
+[data-flag] [data-row-line]:has([data-flag-clear]) { row-gap: var(--space-xs); }
+[data-row-line] [data-flag-clear] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); margin-right: calc(-1 * var(--space-lg)); }
+
+/*
+ * A flag's options sit 10px under what precedes them (the row's 4px and 6px more), at their own
+ * widths, 6px apart, on as many lines as they need: a chip never
+ * narrows past its longest word, so a label breaks only between words ("Of f" did), and a word wider
+ * than the row still breaks, in its chip.
+ */
+[data-flag] [data-chip-group] { margin-top: var(--space-sm); }
+[data-flag] [data-chip] { flex: none; min-width: auto; max-width: 100%; }
+[data-flag] [data-chip] [data-part="label"] { overflow-wrap: break-word; }
+
+/* Previews off: one line on a part of its own, the lock in the glyph column and the chevron at the right; opened, why and the fix, 8px apart. */
+[data-flags-off] { padding: var(--space-xl) var(--space-2xl); }
+[data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-lg); min-height: 24px; font: var(--font-title); }
+[data-flags-off] > [data-fold-trigger] > [data-icon] { color: var(--icon); }
 [data-flags-off] [data-chevron] { margin-left: auto; color: var(--muted); }
-[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); }
+[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md) 0 0 calc(18px + var(--space-lg)); }
 [data-flags-reason] { font: var(--font-small); color: var(--muted); }
 
-/* A write the dev server refused: an amber well, its dot level with the first line. */
+/* A write the dev server refused: a part on `error-wash`, its dot centred in a glyph's 18px, its words ink. */
 [data-flags-error] {
-  display: flex; gap: var(--space-lg); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-well);
-  background: var(--warn-bg); color: var(--warn-fg); font: var(--font-small);
+  display: flex; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl);
+  background: var(--error-wash); color: var(--ink); font: var(--font-body-strong);
 }
-[data-flags-error] [data-dot] { margin-top: 5px; }
+[data-flags-error] [data-dot] { margin: 5px; }
 
-/* How long a preview lasts: on a hairline, 10px under the flags, the clock level with the first line. */
-[data-flags-lasts] { display: flex; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font: var(--font-small); color: var(--muted); }
-[data-flags-lasts] [data-icon] { margin-top: 1px; }
-[data-flags-clear] { align-self: flex-start; }
+/* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button as wide as the text's column. */
+[data-flags-lasts] { --row-gap: var(--space-lg); }
+[data-flags-clear-all] { justify-self: stretch; }
+[data-flags-lasts] [data-row-glyph] { color: var(--muted); }

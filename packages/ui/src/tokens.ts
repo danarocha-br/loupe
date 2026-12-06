@@ -60,8 +60,6 @@ const LIGHT_COLOR = {
   accent: "#FE4437",
   primary: pine[24],
   "on-primary": grey[100],
-  "warn-fg": "#7A4B00",
-  "warn-bg": "#FFF3DC",
   select: blue[57],
   kbd: stone[94],
   "on-primary-rule": alpha(grey[100], 0.18),
@@ -135,8 +133,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     accent: "#FF6A5C",
     primary: grey[96],
     "on-primary": grey[19],
-    "warn-fg": "#E5B567",
-    "warn-bg": "#2A2109",
     select: blue[78],
     kbd: grey[32],
     "on-primary-rule": alpha(grey[19], 0.2),
@@ -199,8 +195,6 @@ export const RETIRING = {
   band: "logo",
   "on-band": "on-logo",
   accent: ["focus", "select"],
-  "warn-fg": "changed-text",
-  "warn-bg": "changed-wash-strong",
   "band-hover": null,
 } as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
 
