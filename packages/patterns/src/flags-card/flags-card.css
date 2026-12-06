@@ -33,10 +33,13 @@
 [data-flag-clear] { color: var(--changed-text); }
 [data-flag-clear] svg { color: var(--changed); }
 @media (hover: hover) { [data-flag-clear]:not(:disabled):hover, [data-flag-clear]:not(:disabled):hover svg { color: var(--ink); } }
+/* A line that wraps leaves Clear's box room above it. */
+[data-flag] [data-row-line]:has([data-flag-clear]) { row-gap: var(--space-xs); }
 [data-row-line] [data-flag-clear] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); margin-right: calc(-1 * var(--space-lg)); }
 
 /*
- * A flag's options sit at their own widths, 6px apart, on as many lines as they need: a chip never
+ * A flag's options sit 10px under what precedes them (the row's 4px and 6px more), at their own
+ * widths, 6px apart, on as many lines as they need: a chip never
  * narrows past its longest word, so a label breaks only between words ("Of f" did), and a word wider
  * than the row still breaks, in its chip.
  */
@@ -61,4 +64,5 @@
 
 /* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button as wide as the text's column. */
 [data-flags-lasts] { --row-gap: var(--space-lg); }
+[data-flags-clear-all] { justify-self: stretch; }
 [data-flags-lasts] [data-row-glyph] { color: var(--muted); }

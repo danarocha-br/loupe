@@ -108,19 +108,18 @@ describe("FlagsCard", () => {
   });
 });
 
+/** What a rule of the CSS declares, by its selector. */
+const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
+
 describe("FlagsCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });
 
   it("fills a tag's hole in `changed` while its flag is previewed, and only a tag's", () => {
-    const style = document.createElement("style");
-    style.textContent = CSS;
-    document.head.append(style);
-    const fills = [...(style.sheet?.cssRules ?? [])]
-      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue("fill") !== "")
-      .map((rule) => [rule.selectorText, rule.style.getPropertyValue("fill")]);
-    style.remove();
+    const fills = styleRules(CSS)
+      .filter((rule) => rule.declares.fill !== undefined)
+      .map((rule) => [rule.selector, rule.declares.fill]);
     expect(fills).toEqual([['[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle', "var(--changed)"]]);
   });
 
@@ -128,13 +127,11 @@ describe("FlagsCard's CSS", () => {
   // squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded row it did the same
   // ("Nort h Am eri ca"). The options sit at their own widths, and the group (the primitive's) wraps them.
   it("keeps each option's words whole: a chip sits at its own width and never narrows past a word", () => {
-    const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
     expect(declares("[data-flag] [data-chip]")).toMatchObject({ flex: "none", "min-width": "auto", "max-width": "100%" });
     expect(declares('[data-flag] [data-chip] [data-part="label"]')).toMatchObject({ "overflow-wrap": "break-word" });
   });
 
   it("washes a previewed flag in `changed`, and a refused write in `error` with its words in `ink`", () => {
-    const declares = (selector: string) => styleRules(CSS).find((rule) => rule.selector === selector)?.declares ?? {};
     expect(declares("[data-flag][data-previewing]")).toMatchObject({ background: "var(--changed-wash)" });
     expect(declares("[data-flag][data-previewing] [data-flag-state]")).toMatchObject({ color: "var(--changed-text)" });
     expect(declares("[data-flags-error]")).toMatchObject({ background: "var(--error-wash)", color: "var(--ink)" });

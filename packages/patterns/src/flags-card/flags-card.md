@@ -34,11 +34,11 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | `data-flag-state` | What shows now, a Row's meta at the line's right: `faint` mono, `changed-text` while previewed. |
 | `data-flag-clear` | Clear, as a prop's Reset is: its word in `changed-text`, its glyph in `changed`, ending on the row's 14px edge. |
 | `data-flags-muted` | What says more: Small, muted at 400. |
-| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why", the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column. |
+| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why" in Title, the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column. |
 | `data-flags-error` | A part on `error-wash`: an 8px `error` dot in an 18px column, the words in Body Strong and `ink`. |
 | `data-flags-lasts`, `data-flags-clear-all` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, as wide as the text's column. |
 
-A flag's options sit under its line at their own widths, 6px apart, wrapping onto lines of their own; a chip never narrows past its longest word.
+A flag's options sit 10px under what precedes them, at their own widths, 6px apart, wrapping onto lines of their own; a chip never narrows past its longest word.
 
 ## ARIA and keys
 
