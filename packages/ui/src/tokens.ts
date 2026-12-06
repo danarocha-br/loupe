@@ -45,7 +45,6 @@ const LIGHT_COLOR = {
   well: stone[98],
   card: grey[100],
   sunk: stone[96],
-  "sunk-hover": "#ECECE9",
   hover: stone[94],
   ink: grey[14],
   muted: grey[49],
@@ -121,7 +120,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     well: grey[20],
     card: grey[26],
     sunk: grey[29],
-    "sunk-hover": "#2E3432",
     hover: grey[31],
     ink: grey[96],
     muted: grey[74],
@@ -198,7 +196,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
  * last one leaves, so does `RETIRING`.
  */
 export const RETIRING = {
-  "sunk-hover": "hover",
   band: "logo",
   "on-band": "on-logo",
   accent: ["focus", "select"],

@@ -7,6 +7,14 @@
 
 /* A notice's parts sit 8px apart, closer than a card's 10px: one message, read top to bottom. */
 [data-notice] { gap: var(--space-md); }
+/*
+ * A red notice, one that stops Loupe working, is washed in `error-wash` over the card's white:
+ * the wash is a translucent layer, so it sits in `background-image` and the card's own fill
+ * stays under it. Its words stay `ink` and `muted`, and its dot is the `error` mark, since
+ * `error` is never set as words. Forced colours drop the fills: the card keeps its outline.
+ */
+[data-notice][data-tone="alert"] { background-image: linear-gradient(var(--error-wash), var(--error-wash)); }
+@media (forced-colors: active) { [data-notice][data-tone="alert"] { background-image: none; } }
 /* Its title is a heading that draws as the dot's title does, in the card's text at 500, not the ground's heading. */
 [data-notice] [data-dot-title] h2 { font: inherit; color: inherit; }
 /* What it says, in Small (12px on 17px), muted. */
@@ -15,3 +23,5 @@
 
 /* An Instance's note: its title over its paragraph, 4px apart. */
 [data-instance-note-text] { display: flex; flex-direction: column; gap: var(--space-xs); }
+/* Its reason's glyph is a mark, in `icon` as the status strip's are, where a row's own glyph is `ink`. */
+[data-instance-note] [data-row-glyph] { color: var(--icon); }

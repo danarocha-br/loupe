@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { listen } from "@loupe/ui/listen";
 import { COMMAND, SECRET_LINE, WORDS } from "../samples.js";
-import { expectPatternCss } from "../css.fixture.js";
+import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { CommandLine } from "./command.js";
 import CSS from "./command.css?inline";
 
@@ -84,5 +84,20 @@ describe("CommandLine's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     expect(CSS).toMatch(/\[data-command-text\] \{[^}]*white-space: pre-wrap/);
+  });
+
+  it("is a well in a hairline ring in `lg` corners and 36px, and Copy takes the pointer's `hover`", () => {
+    const well = styleRules(CSS).find((rule) => rule.selector === "[data-command]");
+    expect(well?.declares["background"]).toBe("var(--well)");
+    expect(well?.declares["border-radius"]).toBe("var(--radius-lg)");
+    expect(well?.declares["min-height"]).toBe("var(--height-lg)");
+    expect(well?.declares["box-shadow"]).toBe("inset 0 0 0 1px var(--hairline)");
+    const pointed = styleRules(CSS).find((rule) => rule.selector.includes("[data-command-copy]:hover"));
+    expect(pointed?.declares["background"]).toBe("var(--hover)");
+    expect(CSS).not.toContain("sunk-hover");
+  });
+
+  it("keeps the well's edge under forced colours, which drop its fill and its ring", () => {
+    expect(forcedColorRules(CSS)).toEqual([{ selector: "[data-command]", declares: { border: "1px solid CanvasText" } }]);
   });
 });

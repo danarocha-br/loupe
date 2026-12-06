@@ -24,7 +24,7 @@ export type NoticeProps = {
 
 export function Notice({ notice, words, onCopy }: NoticeProps) {
   return (
-    <Card data-notice={notice.kind} data-testid={`${notice.kind}-notice`}>
+    <Card data-notice={notice.kind} data-tone={notice.tone} data-testid={`${notice.kind}-notice`}>
       <CardHead>
         <DotTitle tone={NOTICE_DOT[notice.tone]}>
           {/* A level-2 heading, as every list card's title is: the list's outline is flat. */}
