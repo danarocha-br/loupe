@@ -26,6 +26,7 @@ const PROBES: Record<string, unknown[][]> = {
   "inspector.change": [[1], [12]],
   "list.change": [[1], [12]],
   "inspector.hold": [["open"]],
+  "inspector.was": [['"ghost"'], ["mixed"], ["not set"]],
   "footer.offer.reset": [[1], [2]],
   "footer.offer.discard": [[1], [3]],
   "footer.offer.keep": [[1], [3]],

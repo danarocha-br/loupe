@@ -82,6 +82,7 @@ const prop = (body: InspectorBody, name: string) =>
 const pills = (item: PropItem) =>
   item.control?.kind === "options" ? item.control.options.map((option) => [option.label, option.pressed, option.count]) : null;
 const pressed = (item: PropItem) => (pills(item) ?? []).filter(([, on]) => on).map(([label]) => label);
+const mixed = (item: PropItem) => (item.control?.kind === "options" ? item.control.options.filter((option) => option.mixed).map((option) => option.label) : []);
 
 describe("the list", () => {
   it("groups every Instance by component, with its count and verdict", () => {
@@ -705,8 +706,9 @@ describe("group and page scopes", () => {
       ['"default"', true, 4],
       ['"ghost"', false, null],
     ]);
-    // The change still reads from the app's own value.
+    // The change still reads from the app's own value, and takes the counts' place: the pills count.
     expect(variant.change).toEqual({ from: '"ghost"', to: '"default"' });
+    expect(variant.counts).toBeNull();
     expect(inspector(shown).members?.reset).toEqual({ target: { scope: "group", anchor: members("Button", 1) }, enabled: true });
     expect(inspector(view(ANA)).chips).toEqual([GROUP]);
   });
@@ -746,6 +748,40 @@ describe("group and page scopes", () => {
     expect(prop(inspector(view(ANA)), "variant")).toMatchObject({ source: "from This instance", reset: { label: "Reset to group value" } });
     shown = view(BIA, "group");
     expect(prop(inspector(shown), "variant").keeping).toEqual({ text: "1 of 3 keeps its own value", ids: [ANA], select: ANA });
+    // Her value is on some of the scope's Instances; the one that shows now is not marked so.
+    expect(mixed(prop(inspector(shown), "variant"))).toEqual(['"ghost"']);
+    expect(inspector(shown).legend).toMatchObject({ several: true, some: true, app: true });
+  });
+
+  it("keeps the counts on a changed field or switch at a scope, which nothing else there counts", () => {
+    render();
+    act(() => {
+      loupe.set(BIA, "children", "Edit", "group");
+      loupe.set(ANA, "children", "Ana");
+      loupe.set(DIALOG, "modal", false, "group");
+    });
+    const children = prop(inspector(view(BIA, "group")), "children");
+    expect(children.control?.kind).toBe("text");
+    expect(children.change).not.toBeNull();
+    expect(children.counts).toBe('"Ana" 1 · "Edit" 3');
+    const modal = prop(inspector(view(DIALOG, "group")), "modal");
+    expect(modal.change).not.toBeNull();
+    expect(modal.counts).toBe("Same on all 1");
+  });
+
+  it("marks the values only some Instances hold, and has the legend say so", () => {
+    render();
+    // Nothing here marks a default: while all four show the same, there is no mark to explain.
+    expect(inspector(view(BIA)).legend).toBeNull();
+    expect(inspector(view(BIA, "group")).legend).toBeNull();
+
+    act(() => {
+      loupe.set(ANA, "variant", "default");
+    });
+    expect(mixed(prop(inspector(view(BIA, "group")), "variant"))).toEqual(['"default"', '"ghost"']);
+    expect(inspector(view(BIA, "group")).legend).toEqual({ several: true, some: true, app: false, default: false });
+    // On her alone no value is on some.
+    expect(mixed(prop(inspector(view(ANA)), "variant"))).toEqual([]);
   });
 
   it("keeps an Instance Override when its group is reset, and drops a member that has gone", () => {
@@ -786,6 +822,7 @@ describe("group and page scopes", () => {
     // The table says what shows: Ana's own value too, so it never claims all four agree (critique 2026-11-20).
     expect(variant.counts).toBe('"default" 1 · "ghost" 3');
     expect(pressed(variant)).toEqual([]);
+    expect(mixed(variant)).toEqual(['"default"', '"ghost"']);
   });
 
   it("falls back to This instance while the scoped Instance has gone", () => {

@@ -10,7 +10,7 @@ import type { Keys } from "./keys.js";
 import { noteGlyph } from "./notices.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
-import { type Editing, instanceProp, scopeProp } from "./rows.js";
+import { type Editing, instanceProp, isSwitchControl, scopeProp } from "./rows.js";
 import { fallbacks, labelsOf, membersView, scopeChips, type ScopeView, scopeView } from "./scopes.js";
 import type { GoneBody, InspectorBody, ScopeOption } from "./types.js";
 import type { InspectOnlyView, NoGroupView, PropItem, Tag } from "@loupe/patterns";
@@ -181,7 +181,7 @@ export function inspectorBody(
     },
     editable: editableRows,
     inspectOnly: inspectOnlyRows,
-    legend: legendOf(editableRows),
+    legend: legendOf(editableRows, scoped !== null),
     inspectFold: inspectOnlyView(inspectOnlyRows, {
       open: editableRows.length === 0,
       meta: page.status.overrides ? null : INSPECT_ONLY_OVERRIDES_OFF,
@@ -212,17 +212,19 @@ export function inspectorBody(
 
 /** A true/false prop: it shares one card of switches with the others, under the option rows. */
 export function isSwitch(item: PropItem): boolean {
-  const control = item.control;
-  if (control?.kind !== "options" || control.options.length !== 2) return false;
-  const values = control.options.map((option) => option.value);
-  return values.includes(true) && values.includes(false);
+  return isSwitchControl(item.control);
 }
 
-/** The legend under the option rows: when one of them marks a default, and whether one rings the app's value. */
-function legendOf(editable: readonly PropItem[]): InspectorBody["legend"] {
-  const options = editable.filter((item) => !isSwitch(item));
-  const marksDefault = options.some((item) => item.control?.kind === "options" && item.control.options.some((option) => option.isDefault));
-  return marksDefault ? { app: options.some((item) => item.change !== null && item.counts === null) } : null;
+/** The legend under the option rows: when a chip marks a default, or a value only some Instances hold, and which marks the chips draw. */
+function legendOf(editable: readonly PropItem[], several: boolean): InspectorBody["legend"] {
+  const chips = editable
+    .filter((item) => !isSwitch(item))
+    .flatMap((item) => (item.control?.kind === "options" ? item.control.options.map((option) => ({ ...option, appLabel: item.change?.from })) : []));
+  const marksDefault = chips.some((chip) => chip.isDefault);
+  const some = chips.some((chip) => chip.mixed);
+  if (!marksDefault && !some) return null;
+  // The app's value is ringed on its chip while another one shows, as PropRow draws it.
+  return { several, some, app: chips.some((chip) => !chip.pressed && chip.label === chip.appLabel), default: marksDefault };
 }
 
 /**
