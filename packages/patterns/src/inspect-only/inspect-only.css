@@ -15,13 +15,13 @@
 }
 @media (hover: hover) { [data-inspect-fold] > [data-fold] > [data-fold-trigger]:hover { background: var(--hover); } }
 [data-inspect-fold] > [data-fold] > [data-fold-trigger]:focus-visible { outline-offset: -2px; }
-[data-inspect-fold-glyph] { color: var(--ink); }
-[data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-chevron] { color: var(--muted); }
+[data-inspect-fold-glyph] { color: var(--icon); }
+[data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-chevron] { color: var(--tool); }
 
-/* The title on one line, its props after it while folded, in 12px, muted. */
-[data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); }
+/* The title on one line in `ink-soft`, its count in tabular figures, and its props after it while folded, in mono, muted. */
+[data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 /* Its line height the title's, as it sits on the title's line. */
-[data-inspect-fold-names] { font: var(--font-small); line-height: inherit; color: var(--muted); }
+[data-inspect-fold-names] { font: var(--font-mono-small); line-height: inherit; color: var(--muted); }
 
 /* Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. */
 [data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-small); color: var(--muted); }
