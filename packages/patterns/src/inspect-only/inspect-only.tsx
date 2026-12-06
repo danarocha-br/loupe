@@ -28,7 +28,13 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
           </span>
           <span data-inspect-fold-title="" data-testid="inspect-only">
             {inspect.title}
-            {!open && inspect.names && <span data-inspect-fold-names="">{inspect.names}</span>}
+            {!open && inspect.names && (
+              <>
+                {/* The gap before the names is drawn; this is what a screen reader hears between the count and them. */}
+                <span data-inspect-fold-pause="">, </span>
+                <span data-inspect-fold-names="">{inspect.names}</span>
+              </>
+            )}
           </span>
           {inspect.meta ? <Meta>{inspect.meta}</Meta> : <span />}
           <ChevronIcon size={14} />

@@ -237,7 +237,7 @@ function inspectOnlyView(items: PropItem[], rest: Pick<InspectOnlyView, "open" |
   const [only] = reasons.size === 1 ? [...reasons] : [];
   return {
     title: inspectOnlyTitle(items.length),
-    names: items.length > 0 ? ` · ${items.map((item) => item.name).join(", ")}` : null,
+    names: items.length > 0 ? items.map((item) => item.name).join(", ") : null,
     shared: only ? { reason: only, title: REASON_TITLES[only] ?? null } : null,
     // The line under the row says the reason and what it means: each row's tooltip keeps only its label.
     rows: only ? items.map((item) => ({ ...item, reason: null, title: item.label })) : items,
