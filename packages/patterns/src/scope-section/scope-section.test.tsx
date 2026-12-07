@@ -157,7 +157,10 @@ describe("ScopeSection", () => {
     expect(onToggle).toHaveBeenLastCalledWith("exclude", ["eva"]);
     await user.hover(dani);
     expect(onHover).toHaveBeenLastCalledWith(["dani"]);
-    expect(screen.getByRole("button", { name: "Remove Caio" }).hasAttribute("data-picked")).toBe(true);
+    // The Instance in hand is heavier, and current for a screen reader; no other chip is.
+    const caio = screen.getByRole("button", { name: "Remove Caio", current: true });
+    expect(caio.hasAttribute("data-picked")).toBe(true);
+    expect(screen.getAllByRole("button", { current: true })).toEqual([caio]);
   });
 
   it("disables every chip while the page's scope is suspended", () => {

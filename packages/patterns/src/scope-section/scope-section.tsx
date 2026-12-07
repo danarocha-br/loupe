@@ -102,26 +102,31 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
   };
   // At the page, an Instance is a chip, a Toggle pressed while it is in the scope, its name the button's.
   // Pressed draws nothing of the Toggle's own: in and out are the chip's look, sunk or dashed.
-  const memberChip = (member: MemberItem) => (
-    <li key={member.id}>
-      <Toggle
-        look="soft"
-        marksPressed={false}
-        data-scope-chip={member.id}
-        data-out={member.out ? "" : undefined}
-        data-picked={member.id === selected ? "" : undefined}
-        pressed={!member.out}
-        onPressedChange={() => onToggle(member.toggle, [member.id])}
-        disabled={members.suspended}
-        title={member.id}
-        {...hovering(onHover, [member.id])}
-      >
-        <span dir="auto" lang={member.name ? nameLang : undefined}>
-          {name(member)}
-        </span>
-      </Toggle>
-    </li>
-  );
+  const memberChip = (member: MemberItem) => {
+    const picked = member.id === selected;
+    return (
+      <li key={member.id}>
+        <Toggle
+          look="soft"
+          marksPressed={false}
+          data-scope-chip={member.id}
+          data-out={member.out ? "" : undefined}
+          data-picked={picked ? "" : undefined}
+          // The Instance in hand: its weight shows it; a screen reader hears it as current.
+          aria-current={picked ? "true" : undefined}
+          pressed={!member.out}
+          onPressedChange={() => onToggle(member.toggle, [member.id])}
+          disabled={members.suspended}
+          title={member.id}
+          {...hovering(onHover, [member.id])}
+        >
+          <span dir="auto" lang={member.name ? nameLang : undefined}>
+            {name(member)}
+          </span>
+        </Toggle>
+      </li>
+    );
+  };
   const site = (item: SiteItem) => {
     const ids = item.members.map((member) => member.id);
     return (
