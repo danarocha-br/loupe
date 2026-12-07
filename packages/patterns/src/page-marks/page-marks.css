@@ -11,7 +11,7 @@
 /* On the page: one fixed pair, ink with a 1px white keyline beside it, so it holds on any app. The selected Instance 2px solid and
    tagged with its size; the others it reaches 1.5px dashed; left-out and hovered ones 1.5px dotted; a change's outlines fade once it
    has landed. There is no wash and no hue. CSS can't put the keyline under a dashed border, so it stands outside the stroke. */
-[data-ring], [data-mark] { position: fixed; pointer-events: none; z-index: 2147483646; border-radius: var(--radius-ring); box-shadow: 0 0 0 1px var(--page-halo); transition: opacity var(--duration-fold) var(--ease-out); }
+[data-ring], [data-mark] { position: fixed; pointer-events: none; z-index: 2147483646; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--page-halo); transition: opacity var(--duration-fold) var(--ease-out); }
 [data-ring] { border: 2px solid var(--page-ink); }
 [data-ring="member"], [data-mark] { border: 1.5px dashed var(--page-ink); }
 [data-ring="out"], [data-ring="hover"] { border: 1.5px dotted var(--page-ink); }

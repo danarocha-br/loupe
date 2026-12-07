@@ -24,8 +24,8 @@ The records Suspended for review (DESIGN.md "On this page"): a call site's total
 
 | Attribute | Draws |
 | --- | --- |
-| `data-held-for-review` | A `list` Card whose parts sit flush: the head, padded 12px by 14px, then the records; the last reaches the card's foot. |
-| The head | The pause glyph (18px, `changed`) before the title in Title (`--font-title`), and at the right the count in small mono (Marks' `Meta mono`) in `changed-text`, on a line of its own where both don't fit. |
+| `data-held-for-review` | A `list` Card whose parts sit flush: the head, then the records; the last reaches the card's foot. |
+| The head | Card's head led by a glyph that wraps (`CardHead glyph wraps`, padded 12px by 14px): the pause glyph (18px, here `changed`) before the title in Title (`--font-title`), and at the right the count in small mono (Marks' `Meta mono`) in `changed-text`, on a line of its own where both don't fit. |
 | `data-held-item` | A Row `item` (ui/row/) on `changed-wash`: the hairline above it is the Row's; this card pads it 14px and sets its parts 8px apart. |
 | `data-held-target` | What it names in Code Name, breaking anywhere. |
 | `data-held-why` | Why it is held, 12px muted (`--font-small`). |

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
+import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
 import { MAP_HUES, PAGE, PEEK } from "@loupe/patterns/tokens";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
@@ -102,26 +102,5 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
       ]),
     );
     expect(section("typography")).toEqual(written);
-  });
-});
-
-/**
- * DESIGN.md's retiring list, under "Retiring" in Colors, as `RETIRING` writes it:
- * `- \`old\` → \`new\``, a split's successors one after another, or `- \`old\`: dropped`.
- */
-function retiringList(text: string): Record<string, string | string[] | null> {
-  const [, body = ""] = /^### Retiring$([\s\S]*?)^#/m.exec(text) ?? [];
-  const list: Record<string, string | string[] | null> = {};
-  for (const line of body.split("\n").filter((row) => row.startsWith("- `"))) {
-    const [name = "", ...successors] = [...line.matchAll(/`([^`]+)`/g)].map(([, word]) => word as string);
-    list[name] = line.includes("→") ? (successors.length === 1 ? (successors[0] as string) : successors) : null;
-  }
-  return list;
-}
-
-describe("DESIGN.md's Colors", () => {
-  it("lists every name leaving, each onto its successor, as RETIRING does", () => {
-    const expected = Object.fromEntries(Object.entries<string | readonly string[] | null>(RETIRING).map(([name, successor]) => [name, typeof successor === "string" || successor === null ? successor : [...successor]]));
-    expect(retiringList(markdown)).toEqual(expected);
   });
 });

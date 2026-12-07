@@ -17,7 +17,7 @@
 [data-prop][data-overridden] [data-row-name] { position: relative; padding-right: var(--space-xl); }
 [data-prop][data-overridden] [data-row-name]::after {
   content: ""; position: absolute; top: calc(0.5lh - 3px); right: 0;
-  width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--changed);
+  width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--changed);
 }
 /* Forced colours drop the fill: the dot is CanvasText. */
 @media (forced-colors: active) {
@@ -28,14 +28,10 @@
 [data-prop-was] { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--space-3xs); min-width: 0; margin-left: auto; }
 [data-prop-was] [data-row-meta] { color: var(--changed-text); }
 
-/* Reset: the amber glyph, and in the held notice, except on a switch row, its word too. On the line it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge, as a value does. */
+/* Reset: the amber glyph, and in the held notice, except on a switch row, its word too. On the line it is a Row's tool: it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge. */
 [data-prop-reset] { color: var(--changed-text); }
 [data-prop-reset] svg { color: var(--changed); }
 @media (hover: hover) { [data-prop-reset]:not(:disabled):hover, [data-prop-reset]:not(:disabled):hover svg { color: var(--ink); } }
-[data-row-line] [data-prop-reset] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); }
-[data-prop-was]:last-child [data-prop-reset] { margin-right: calc(-1 * (var(--space-sm) + var(--space-3xs))); }
-/* A line that wraps leaves Reset's box room above it. */
-[data-prop] [data-row-line]:has([data-prop-reset]) { row-gap: var(--space-xs); }
 
 /* A value that is the component's default (in Small), or not set: muted; on the row's line it takes the line's mono. */
 [data-value] { color: var(--muted); font-weight: 400; }

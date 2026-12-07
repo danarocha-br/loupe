@@ -22,6 +22,16 @@ export type CardProps = {
 } & DataAttributes;
 
 export type CardHeadProps = {
+  /**
+   * A glyph of up to 18px before the title, an Icon, which hides itself from assistive
+   * technology. The head is then a part of its own, padded, for a card whose parts sit flush.
+   */
+  glyph?: ReactNode;
+  /**
+   * With a glyph: what counts the card wraps under the title where both don't fit on one line,
+   * 2px under it, rather than the title giving way.
+   */
+  wraps?: boolean;
   className?: string;
   children: ReactNode;
 } & DataAttributes;
@@ -35,12 +45,16 @@ export function Card({ look = "plain", ref, className, children, ...rest }: Card
 }
 
 /**
- * The card's head: its title at the left, what counts it at the right, on one baseline.
- * Not a heading: the view puts its own `h2` or `h3` (or plain words) inside.
+ * The card's head: its title at the left, what counts it at the right, on one baseline. Led
+ * by a glyph, the glyph, the title and what counts it are centred on one line instead. Not a
+ * heading: the view puts its own `h2` or `h3` (or plain words) inside.
  */
-export function CardHead({ className, children, ...rest }: CardHeadProps) {
+export function CardHead({ glyph, wraps = false, className, children, ...rest }: CardHeadProps) {
+  const led = glyph !== undefined && glyph !== null && glyph !== false;
+  const head = led ? (wraps ? "glyph wraps" : "glyph") : "";
   return (
-    <div {...rest} data-card-head="" className={className}>
+    <div {...rest} data-card-head={head} className={className}>
+      {glyph}
       {children}
     </div>
   );

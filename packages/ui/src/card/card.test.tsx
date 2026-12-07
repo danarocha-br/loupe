@@ -7,6 +7,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
+import { FlagIcon } from "../icon/icon.js";
 import { Card, CardHead, type CardLook } from "./card.js";
 import CSS from "./card.css?inline";
 
@@ -32,6 +33,39 @@ describe("Card", () => {
     const head = screen.getByRole("heading").parentElement as HTMLElement;
     expect([head.hasAttribute("data-card-head"), head.getAttribute("role")]).toEqual([true, null]);
     expect(card.tabIndex).toBe(-1);
+  });
+
+  it("leads a head with its glyph, hidden from assistive technology, and says so through the head's attribute", async () => {
+    const screen = renderInSurface(
+      <Card look="divided">
+        <CardHead glyph={<FlagIcon size={18} />} data-testid="head">
+          <h2>Feature flags</h2>
+          <span>2 declared</span>
+        </CardHead>
+      </Card>,
+    );
+    const head = screen.getByTestId("head");
+    expect(head.getAttribute("data-card-head")).toBe("glyph");
+    expect([...head.children].map((child) => child.tagName.toLowerCase())).toEqual(["svg", "h2", "span"]);
+    expect(head.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Feature flags");
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
+  it("marks a head that wraps what counts it, and leaves a head with no glyph plain whatever it was given", () => {
+    const screen = renderInSurface(
+      <Card look="list">
+        <CardHead glyph={<FlagIcon size={18} />} wraps data-testid="wraps">
+          <h2>Held for review</h2>
+          <span>2 · apply to nothing</span>
+        </CardHead>
+        <CardHead glyph={null} wraps data-testid="plain">
+          <h3>Changes</h3>
+        </CardHead>
+      </Card>,
+    );
+    expect(screen.getByTestId("wraps").getAttribute("data-card-head")).toBe("glyph wraps");
+    expect(screen.getByTestId("plain").getAttribute("data-card-head")).toBe("");
   });
 
   it("draws its look through an attribute, and passes its ref, class and data-* through", () => {
@@ -90,6 +124,14 @@ describe("Card's CSS", () => {
     expect(body).toMatch(/\[data-card\] \{[^}]*border-radius: var\(--radius-2xl\)/);
     expect(body).toMatch(/\[data-card\] \{[^}]*box-shadow: var\(--lift-card\)/);
     for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-card="${look}"]`);
+  });
+
+  it("lays out a head led by a glyph itself: centred, padded as a part, what counts it at the right, or under the title where it wraps", () => {
+    expect(body).toMatch(/\[data-card\] > \[data-card-head~="glyph"\] \{[^}]*align-items: center;[^}]*gap: var\(--space-lg\);[^}]*padding: var\(--space-xl\) var\(--space-2xl\)/);
+    expect(body).toMatch(/\[data-card-head~="glyph"\] > \[data-icon\]:first-child \{ color: var\(--icon\); \}/);
+    expect(body).toMatch(/\[data-card-head~="glyph"\] > \[data-icon\]:first-child \+ \* \{ min-width: 0; \}/);
+    expect(body).toMatch(/\[data-card-head~="glyph"\] > \[data-icon\]:first-child \+ \* \+ \* \{ margin-left: auto; \}/);
+    expect(body).toMatch(/\[data-card\] > \[data-card-head~="wraps"\] \{ flex-wrap: wrap; row-gap: var\(--space-2xs\); \}/);
   });
 
   it("keeps an edge forced colours draw once they drop the fill and the lift", () => {

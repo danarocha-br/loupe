@@ -1,10 +1,11 @@
 // The Toolbar's own tokens (ADR 0011): named values the patterns draw from that are Loupe's,
 // not the design system's. The page's marks and the peek's glass sit on the app, in its light, and
 // the page map's hues are categories, so none follows the panel's theme (the page's tags and the
-// peek's hint are words, and do: they draw in the system's roles). The system's tokens are
+// peek's hint are words, and do: they draw in the system's roles). The map's blocks light over a
+// duration of their own, which nothing else in the system moves by. The system's tokens are
 // `@loupe/ui/tokens`; these are declared on the same host, in the same `tokens` layer, after
 // the system's (`stylesheet(PATTERNS_CSS, PATTERN_PROPERTIES)`, `stylesheet.ts`). Loupe's DESIGN.md
-// front matter names them too, and Loupe's design-md.test.ts holds it to this module (`@loupe/patterns/tokens`).
+// front matter names their colours too, and Loupe's design-md.test.ts holds it to this module (`@loupe/patterns/tokens`).
 
 /**
  * The page's marks don't follow the panel's theme: they sit on the app, in whatever light it has. One fixed pair, ink
@@ -44,16 +45,20 @@ export const PEEK = {
  */
 export const MAP_HUES = ["#D5507C", "#78872A", "#2F9146", "#2F8B95", "#7870E4", "#A462D0", "#C456A9"] as const;
 
+/** How long the page map's blocks take to light as their component is pointed at, in ms. */
+export const MAP_DURATION = 140;
+
 /** `glassEdge` → `glass-edge`: a key as its custom property writes it. */
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /**
  * The custom properties these declare on the host, by name without the `--`, in the order the
- * stylesheet writes them: `--map-hue-0` … `--map-hue-6`, `--page-*`, `--page-*-shadow`, then
- * `--peek-*`.
+ * stylesheet writes them: `--map-hue-0` … `--map-hue-6`, `--duration-map`, `--page-*`,
+ * `--page-*-shadow`, then `--peek-*`.
  */
 export const PATTERN_PROPERTIES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(MAP_HUES.map((hue, index) => [`map-hue-${index}`, hue])),
+  "duration-map": `${MAP_DURATION}ms`,
   ...Object.fromEntries(Object.entries(PAGE).map(([name, value]) => [`page-${kebab(name)}`, value])),
   ...Object.fromEntries(Object.entries(PAGE_SHADOW).map(([name, value]) => [`page-${name}-shadow`, value])),
   ...Object.fromEntries(Object.entries(PEEK).map(([name, value]) => [`peek-${kebab(name)}`, value])),

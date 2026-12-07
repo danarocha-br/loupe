@@ -10,7 +10,8 @@ import type { DataAttributes } from "../data-attributes.js";
 /**
  * `primary`: the ink fill kept for a main action (Copy with these details, a held record's Keep). `secondary`: a raised button with a ring
  * (Cancel, Try again). `soft`: a `sunk` fill (Discard, Reset this scope). `select`: the selection's
- * wash and words (Widen, Narrow). `tool`: a bare glyph.
+ * wash and words (Widen, Narrow). `tool`: a bare glyph, or a glyph and its word (a prop's Reset in
+ * its held notice, a flag's Clear).
  */
 export type ButtonLook = "primary" | "secondary" | "soft" | "select" | "tool";
 

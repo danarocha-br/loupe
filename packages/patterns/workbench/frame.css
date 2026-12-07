@@ -9,14 +9,14 @@
 /* The details' popover: the form fills it to its edges, as it fills Popover's (copy-flow.css). */
 .wb-popover { padding: 0; border-radius: var(--radius-3xl); background: var(--tile); box-shadow: var(--lift-popover); }
 /* The sheet's middle at its top, drawn static: its grey, its cards 8px in. */
-.wb-middle-top { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); border-radius: var(--radius-well); background: var(--ground); }
+.wb-middle-top { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); border-radius: var(--radius-xl); background: var(--ground); }
 .wb-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--font-control); color: var(--ink); }
 .wb-name { max-width: 96px; font: var(--font-title); color: var(--ink); }
 /* A stage stands in for the window: `contain` makes it the box a fixed pill, sheet or outline is placed in. */
-.wb-stage { position: relative; height: 88px; overflow: hidden; contain: layout paint; border-radius: var(--radius-well); background: var(--well); box-shadow: inset 0 0 0 1px var(--hairline); }
+.wb-stage { position: relative; height: 88px; overflow: hidden; contain: layout paint; border-radius: var(--radius-xl); background: var(--well); box-shadow: inset 0 0 0 1px var(--hairline); }
 .wb-stage-sheet { height: 360px; }
 .wb-stage-page { height: 248px; background: var(--card); }
 /* Stands in for the sheet's foot, where the Reset all confirm stands on the footer: as tall as a short window's sheet,
    the confirm at its foot 8px in, shrinking to it so what it lists scrolls. */
-.wb-confirm-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 420px; padding: var(--space-md); border-radius: var(--radius-well); background: var(--ground); }
+.wb-confirm-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 420px; padding: var(--space-md); border-radius: var(--radius-xl); background: var(--ground); }
 .wb-confirm-stage > [data-reset-confirm] { flex: 0 1 auto; min-height: 0; }

@@ -3,7 +3,7 @@
  * `[data-small]`. Values from the tokens. In the stylesheet's `primitives` layer.
  */
 
-[data-dot] { display: inline-block; flex: none; vertical-align: middle; box-sizing: border-box; width: 8px; height: 8px; border-radius: var(--radius-pill); }
+[data-dot] { display: inline-block; flex: none; vertical-align: middle; box-sizing: border-box; width: 8px; height: 8px; border-radius: var(--radius-full); }
 [data-dot][data-small] { width: 6px; height: 6px; }
 
 [data-dot="error"] { background: var(--error); }

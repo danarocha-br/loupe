@@ -18,7 +18,7 @@
 [data-legend-mark="shown"] { color: var(--chosen); }
 [data-legend-mark="some"] { color: var(--mixed-edge); background: var(--mixed); }
 [data-legend-mark="app"] { color: var(--changed); }
-[data-legend-mark="default"] { flex: none; width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-edge); background: var(--faint); }
+[data-legend-mark="default"] { flex: none; width: 4px; height: 4px; margin: 0 var(--space-2xs) 0 var(--space-xs); border-radius: var(--radius-2xs); background: var(--faint); }
 
 /*
  * Forced colours: the dot's fill is dropped, so it is drawn in the text's colour. The filled square opts out of forced colours

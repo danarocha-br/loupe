@@ -8,11 +8,10 @@
  */
 
 [data-card][data-held-for-review] { gap: 0; padding: 0; }
-/* The head: the pause glyph in `changed`, the heading, and at the right the count, wrapping under it where both don't fit. */
-[data-held-for-review] > [data-card-head] { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-2xs) var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
+/* The head is Card's, led by the pause glyph, here in `changed`, and wrapping the count under the heading where both don't fit: the heading balanced, the count in `changed-text`, its words free to break. */
 [data-held-for-review] > [data-card-head] > [data-icon] { color: var(--changed); }
-[data-held-for-review] > [data-card-head] > h2 { min-width: 0; font: var(--font-title); color: var(--ink); text-wrap: balance; }
-[data-held-for-review] > [data-card-head] > [data-meta] { margin-left: auto; color: var(--changed-text); white-space: normal; }
+[data-held-for-review] > [data-card-head] > h2 { text-wrap: balance; }
+[data-held-for-review] > [data-card-head] > [data-meta] { color: var(--changed-text); white-space: normal; }
 
 [data-held-list] { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 /* A held record: padded 14px, its parts 8px apart. */

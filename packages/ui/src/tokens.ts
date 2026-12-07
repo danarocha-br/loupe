@@ -181,17 +181,6 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
   },
 };
 
-/**
- * The colour roles leaving while the panel's redesign lands, each mapped to the role its
- * consumers move onto, or `null` for one only dropped. Every rule test exempts a name here
- * and holds the others to the rule (`tokens.test.ts`), and DESIGN.md's "Retiring" list is
- * this list (`design-md.test.ts`). A name leaves `COLOR` and this list in the same change.
- * Every one has left; the list and its exemptions go next.
- */
-export const RETIRING = {} as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
-
-export type RetiringRole = keyof typeof RETIRING;
-
 /** Depth by theme: a surface's lift. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
   // The lifts. A lift may carry a faint ring of its own; a part's ring without a lift (a chip's,
@@ -320,33 +309,18 @@ export const SPACE = {
   "3xl": 16,
 } as const;
 
-/** Corner radii in px, per DESIGN.md's `rounded`. A pill is any height, fully round. */
+/**
+ * Corner radii in px, per DESIGN.md's `rounded`. A control's corner follows its height; what
+ * touches a corner takes its parent's radius less the padding between them.
+ */
 export const RADIUS = {
-  /** The legend's dot for the default. */
-  edge: 2,
-  swatch: 3,
-  /** No consumer left: the page's tags draw in `md`. It goes with the rest of the retired radii. */
-  "page-tag": 4,
-  /** The page's outline. */
-  ring: 8,
-  /** The flags card's wells and the warn strip, and the workbench frames, until they move onto the scale. */
-  well: 12,
-  /** The toast. */
-  status: 14,
-  /** The workbench's ground, until it moves onto the scale. */
-  sheet: 24,
-  /** Dots and a changed prop's mark, until they move onto the scale. */
-  pill: 999,
-  // The redesign's steps, beside the old names until their consumers move. A control's
-  // corner follows its height; what touches a corner takes its parent's radius less the
-  // padding between them.
-  /** The usage bar, square swatches. */
+  /** The usage bar, square swatches, the legend's dot for the default. */
   "2xs": 2,
-  /** The checkbox, the page map's blocks, thumbnail blocks, the size tag on the page. */
+  /** The checkbox, the page map's blocks, thumbnail blocks. */
   xs: 4,
   /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
   sm: 6,
-  /** h28 parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline. */
+  /** h28 parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline and its tags. */
   md: 8,
   /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo). */
   lg: 10,
@@ -387,8 +361,6 @@ export const OPACITY = {
 export const DURATION = {
   /** A colour or surface change under the pointer, a press. */
   hover: 120,
-  /** The page map's blocks, lighting as their component is pointed at. */
-  map: 140,
   /** Reduced motion: a fade in place of a move. */
   fade: 150,
   /** A fold's chevron, a mark's entrance, a switch's colour, the pill's opacity. */
