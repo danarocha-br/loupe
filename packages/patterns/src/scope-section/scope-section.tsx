@@ -169,6 +169,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
         <p data-scope-reach="">
           {reach.lead} <b>{reach.countText}</b>
           {reach.moreText && <> · {reach.moreText}</>}
+          {reach.serverText && <> · {reach.serverText}</>}
         </p>
         <div data-scope-actions="">
           {members.widen && <ScopeMoveButton move={members.widen} onScope={onScope} />}

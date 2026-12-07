@@ -512,6 +512,8 @@ export const REACHES = "Reaches";
 export const previewedText = (included: number, total: number) => `${REACHES} ${included} of ${total}`;
 /** The Instances of the component on the page that a call site doesn't reach: "3 more on this page". */
 export const moreOnPage = (more: number) => (more > 0 ? `${more} more on this page` : null);
+/** The page scope's server-rendered Instances: the count never joins "3 of 4", an Override can't reach them. "+1 on the server". */
+export const onTheServer = (server: number) => (server > 0 ? `+${server} on the server` : null);
 export const siteLabel = (anchor: string) => (anchor ? callSiteLabels(anchor).short : "No call site");
 
 // ── Prop rows ───────────────────────────────────────────────────────────────
