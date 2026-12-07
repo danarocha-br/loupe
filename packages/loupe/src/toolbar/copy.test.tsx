@@ -118,10 +118,13 @@ function copiedProposal(): Proposal {
   return proposal;
 }
 
+/** Whether the details' Title is prefilled from the suggestion. */
+const titlePrefilled = () => (field("Title")?.value ?? "") !== "";
+
 /** Opens the details popover, once its title is prefilled from the suggestion. */
 async function openDetails(): Promise<void> {
   act(() => more().click());
-  await until(() => (field("Title")?.value ?? "") !== "");
+  await until(titlePrefilled);
 }
 
 /** A change, so there is something to copy. */
@@ -254,11 +257,15 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
       act(() => copy().click());
       await until(() => toast() !== null);
       expect(toast()?.hasAttribute("data-leaving")).toBe(false);
-      // The details take the toast away: it fades, reached by nothing, then goes.
-      await openDetails();
+      // The details take the toast away: it fades, reached by nothing, then goes. Read in the
+      // chevron's own act, before anything waits: the fade runs on a real timer, which a slow
+      // machine's waits for the Title's prefill would outlast.
+      act(() => more().click());
       expect(toast()?.hasAttribute("data-leaving")).toBe(true);
       expect(toast()?.hasAttribute("inert")).toBe(true);
       await until(() => toast() === null);
+      // And the details open as ever, their Title prefilled.
+      await until(titlePrefilled);
     } finally {
       vi.unstubAllGlobals();
     }
