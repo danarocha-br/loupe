@@ -815,7 +815,7 @@ export const NOTES: readonly InstanceNoteView[] = [NOTE_SERVER, NOTE, NOTE_SPREA
 /** The Button's Inspect only, folded: its props named after the title, and the library's two. */
 export const INSPECT_ONLY: InspectOnlyView = {
   title: "Inspect only · 2",
-  names: " · type, onClick",
+  names: "type, onClick",
   meta: null,
   open: false,
   shared: null,

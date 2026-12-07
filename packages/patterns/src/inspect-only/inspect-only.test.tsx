@@ -23,7 +23,10 @@ describe("InspectOnly", () => {
     const screen = renderInSurface(<InspectOnly inspect={INSPECT_ONLY} row={row} />);
     const fold = screen.getByRole("button", { name: /^Inspect only · 2/ });
     expect(fold.getAttribute("aria-expanded")).toBe("false");
-    expect(fold.textContent).toBe("Inspect only · 2 · type, onClick");
+    // The count and the names are told apart by a comma only a screen reader gets; the eye has the gap.
+    expect(fold.textContent).toBe("Inspect only · 2, type, onClick");
+    expect(screen.shadow.querySelector("[data-inspect-fold-names]")?.textContent).toBe("type, onClick");
+    expect(screen.getByRole("button", { name: /^Inspect only · 2\s*, type, onClick$/ })).toBe(fold);
     await user.click(fold);
     expect(fold.getAttribute("aria-expanded")).toBe("true");
     // Open, the names are the rows': the title says only the count.
@@ -73,6 +76,8 @@ describe("InspectOnly's CSS", () => {
     expect(CSS).toContain("var(--font-title)");
     expect(CSS).toContain("var(--ink-soft)");
     expect(CSS).toContain("var(--font-mono-small)");
+    // The names stand a gap after the count, with no dot between.
+    expect(CSS).toContain("margin-inline-start: var(--space-lg)");
     expect(CSS).not.toContain("letter-spacing");
   });
 });

@@ -457,7 +457,7 @@ describe("the Inspector", () => {
       held: null,
     });
     // Inspect only, folded: two props, for two reasons, so each row keeps its own.
-    expect(body.inspectFold).toMatchObject({ title: "Inspect only · 2", names: " · render, onClick", meta: null, open: false, shared: null });
+    expect(body.inspectFold).toMatchObject({ title: "Inspect only · 2", names: "render, onClick", meta: null, open: false, shared: null });
     expect(body.inspectFold.rows.map((row) => row.reason)).toEqual(["STRUCTURAL", "FUNCTION"]);
   });
 
