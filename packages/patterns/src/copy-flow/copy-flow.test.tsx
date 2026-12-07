@@ -8,7 +8,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
-import { CheckIcon, CopyIcon, WarningIcon } from "@loupe/ui";
+import { CheckIcon, CopyIcon, PersonIcon, TypeIcon, WarningIcon } from "@loupe/ui";
 import { COPIED_TITLE, REFUSED, WORDS } from "../samples.js";
 import { CopySplit, type CopySplitProps, CopyToast, DetailsForm, type DetailsFormProps, NotCopied } from "./copy-flow.js";
 import CSS from "./copy-flow.css?inline";
@@ -161,6 +161,31 @@ describe("DetailsForm", () => {
     expect(onTitle).toHaveBeenLastCalledWith(`${COPIED_TITLE}!`);
   });
 
+  it("draws Paper 7a's glyph beside each section, from the icon set, for the eye alone", async () => {
+    const drawn = (icon: ReactNode) => {
+      const view = renderInSurface(<>{icon}</>);
+      const svg = view.shadow.querySelector("svg")?.outerHTML;
+      cleanup();
+      return svg;
+    };
+    const expected = [drawn(<TypeIcon size={18} />), drawn(<PersonIcon size={18} />)];
+    const { screen } = form();
+    const parts = [...screen.shadow.querySelectorAll("[data-copy-part]")];
+    expect(parts).toHaveLength(2);
+    parts.forEach((part, index) => {
+      const glyph = part.querySelector("[data-copy-glyph]") as HTMLElement;
+      // Hidden from assistive tech, and first in its section, before its field.
+      expect(glyph.getAttribute("aria-hidden")).toBe("true");
+      expect(glyph.querySelector("svg")?.outerHTML).toBe(expected[index]);
+      expect(glyph.nextElementSibling?.hasAttribute("data-copy-field")).toBe(true);
+    });
+    // Nothing of them is in the tree: no image, and the fields keep their own names.
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Title" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Designer optional" })).toBeTruthy();
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
   it("submits from its button or Enter, without leaving the page", async () => {
     const user = userEvent.setup({ document });
     const { screen, onSubmit } = form();
@@ -200,8 +225,8 @@ describe("NotCopied", () => {
     expect(screen.getByText(said).tagName).toBe("P");
     expect(screen.getByText(WORDS.copy.notCopiedTag).hasAttribute("data-tag-look")).toBe(true);
     expect(screen.getByRole("heading", { level: 4, name: WORDS.copy.byHand })).toBeTruthy();
-    // In the spec's order: the heading, why, the tag; then the text by hand (its field's hidden name first), Try again, Select all, and the ×.
-    expect(card.textContent).toBe(`${WORDS.copy.notCopied}${said}${WORDS.copy.notCopiedTag}${WORDS.copy.byHand}${WORDS.copy.proposal}${REFUSED.text}${WORDS.copy.retry}${WORDS.copy.selectAll}`);
+    // In reading order: the heading, its tag, why; then the text by hand (its field's hidden name first), Try again, Select all, and the ×.
+    expect(card.textContent).toBe(`${WORDS.copy.notCopied}${WORDS.copy.notCopiedTag}${said}${WORDS.copy.byHand}${WORDS.copy.proposal}${REFUSED.text}${WORDS.copy.retry}${WORDS.copy.selectAll}`);
     expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([WORDS.copy.retry, WORDS.copy.selectAll, WORDS.copy.closeCard]);
     const text = screen.getByRole("textbox", { name: "The Proposal" }) as HTMLTextAreaElement;
     expect(text.readOnly).toBe(true);
@@ -216,6 +241,20 @@ describe("NotCopied", () => {
     await user.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
+  it("reads its tag right after the heading, before why, though the line draws it at the heading's end", () => {
+    const screen = renderInSurface(<NotCopied said={said} text={REFUSED.text} busy={false} words={WORDS.copy} onRetry={() => {}} onClose={() => {}} />);
+    const heading = screen.getByRole("heading", { level: 3, name: WORDS.copy.notCopied });
+    const tag = screen.getByText(WORDS.copy.notCopiedTag);
+    const why = screen.getByText(said);
+    const follows = (before: Node, after: Node) => Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(heading, tag)).toBe(true);
+    expect(follows(tag, why)).toBe(true);
+    // The three are siblings in one lane, so what is drawn where is the CSS's, not the markup's: no `order` moves any.
+    expect([heading, tag, why].map((node) => node.parentElement?.hasAttribute("data-not-copied-why"))).toEqual([true, true, true]);
+    const rules = styleRules(CSS).filter((rule) => rule.selector.startsWith("[data-not-copied-why]"));
+    expect(rules.filter((rule) => rule.declares.order !== undefined)).toEqual([]);
   });
 
   it("offers only another try, and its close, when the Proposal wasn't built", async () => {
@@ -299,6 +338,13 @@ describe("Copy Proposal's CSS", () => {
     for (const rule of rules.filter((rule) => rule.selector.endsWith("[data-copy]") && rule.declares["transition-duration"])) {
       expect(rule.declares["transition-duration"]).toMatch(/^var\(--duration-hover\)/);
     }
+  });
+
+  it("draws each details section's glyph in a fixed lane before its field, at the top", () => {
+    const rules = styleRules(CSS);
+    expect(rules.find((rule) => rule.selector === "[data-copy-part]")?.declares).toMatchObject({ display: "flex", "align-items": "flex-start", gap: "var(--space-lg)" });
+    expect(rules.find((rule) => rule.selector === "[data-copy-glyph]")?.declares).toMatchObject({ flex: "none", width: "calc(var(--loupe-px) * 18)", height: "calc(var(--loupe-px) * 18)", color: "var(--icon)" });
+    expect(rules.find((rule) => rule.selector === "[data-copy-field]")?.declares).toMatchObject({ "min-width": "0" });
   });
 
   it("lets the split's words go where the footer's row is too narrow for them, so it stays on the row", () => {
