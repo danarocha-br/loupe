@@ -12,7 +12,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, ResetIcon, Tag, WarningIcon } from "@loupe/ui";
+import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, ResetIcon, Tag, TypeIcon, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -143,11 +143,22 @@ export function DetailsForm({ title, designer, missing, busy, words, titleRef, o
         onSubmit();
       }}
     >
+      {/* Each section's glyph is for the eye (Paper 7a): the field's label says what it is. */}
       <div data-copy-part="">
-        <Field ref={titleRef} label={words.title} name="title" required error={missing ? words.titleMissing : undefined} value={title} onValueChange={onTitle} />
+        <span data-copy-glyph="" aria-hidden="true">
+          <TypeIcon size={18} />
+        </span>
+        <div data-copy-field="">
+          <Field ref={titleRef} label={words.title} name="title" required error={missing ? words.titleMissing : undefined} value={title} onValueChange={onTitle} />
+        </div>
       </div>
       <div data-copy-part="">
-        <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
+        <span data-copy-glyph="" aria-hidden="true">
+          <PersonIcon size={18} />
+        </span>
+        <div data-copy-field="">
+          <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
+        </div>
       </div>
       <Button type="submit" look="primary" data-copy-submit="" aria-disabled={busy || undefined}>
         <CopyIcon size={16} />
@@ -174,14 +185,15 @@ export type NotCopiedProps = {
 };
 
 /**
- * A refused copy, as a card at the top of the middle: its heading, why, a "Not copied" tag;
+ * A refused copy, as a card at the top of the middle: its heading, its "Not copied" tag, why;
  * then, when the Proposal was built, its text to copy by hand; Try again, and Select all
  * with the text; and a × that closes it. Its words and when it stands are the view's.
  */
 export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, onClose }: NotCopiedProps) {
   const field = useRef<HTMLTextAreaElement>(null);
   const hasText = text !== "";
-  // Said by the announcer as the refusal lands (the view's); here it is for the eye.
+  // Said by the announcer as the refusal lands (the view's); here it is for the eye. The tag
+  // follows the heading in the markup, as it does on the line: it is read right after it.
   return (
     <Card ref={ref} look="divided" data-not-copied="">
       <div data-not-copied-head="">
@@ -192,8 +204,8 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
           <h3 ref={headingRef} tabIndex={-1}>
             {words.notCopied}
           </h3>
-          <p>{said}</p>
           <Tag data-not-copied-tag="">{words.notCopiedTag}</Tag>
+          <p>{said}</p>
         </div>
       </div>
       {hasText && (
