@@ -55,6 +55,22 @@ describe("Checkbox", () => {
     expect(asked.mock.calls).toEqual([[true], [false], [true]]);
   });
 
+  it("stands its box after its words at the end, named and ticked the same way", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(
+      <Checkbox checked={false} onCheckedChange={asked} boxAt="end" data-testid="row">
+        member-row-menu.tsx:37
+      </Checkbox>,
+    );
+    const box = screen.getByRole("checkbox", { name: "member-row-menu.tsx:37" });
+    // The words first, then the box: the order read is the order seen.
+    const text = screen.getByTestId("row").querySelector("[data-checkbox-text]") as Node;
+    expect(box.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    await user.click(screen.getByText("member-row-menu.tsx:37"));
+    expect(asked).toHaveBeenCalledWith(true);
+  });
+
   it("asks for true from mixed, and never for mixed", async () => {
     const user = setup();
     const asked = vi.fn();

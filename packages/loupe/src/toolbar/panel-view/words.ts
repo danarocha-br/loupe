@@ -141,6 +141,7 @@ export const INSPECTOR_WORDS: InspectorWords = {
   inside: "Inside",
   run: TEXT.run,
   fromRootToReadProps: TEXT.fromRootToReadProps,
+  instances: "Instances",
   untick: TEXT.untick,
   picked: TEXT.picked,
   resetScope: "Reset this scope",
@@ -312,6 +313,10 @@ export const scopeSaid = (name: string, reach: string | null) => (reach ? `Scope
 
 export const instancesText = (count: number) => plural(count, "Instance");
 export const reachCount = (included: number, total: number) => `${included} of ${total}`;
+/** Beside the scope's opened Instances: "3 of 4 picked". */
+export const pickedText = (included: number, total: number) => `${reachCount(included, total)} ${TEXT.picked}`;
+/** What Reset this scope drops, at its right: "1 change · 3 Instances". */
+export const scopeResetMeta = (changes: number, instances: number) => `${plural(changes, "change")} · ${plural(instances, "Instance")}`;
 
 // ── The page and its list ───────────────────────────────────────────────────
 

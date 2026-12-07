@@ -709,7 +709,11 @@ describe("group and page scopes", () => {
     // The change still reads from the app's own value, and takes the counts' place: the pills count.
     expect(variant.change).toEqual({ from: '"ghost"', to: '"default"' });
     expect(variant.counts).toBeNull();
-    expect(inspector(shown).members?.reset).toEqual({ target: { scope: "group", anchor: members("Button", 1) }, enabled: true });
+    // Reset this scope says what it drops: the record's one prop, on the four it reaches.
+    expect(inspector(shown).members?.reset).toEqual({ target: { scope: "group", anchor: members("Button", 1) }, enabled: true, meta: "1 change · 4 Instances" });
+    // The meter's hue is the header's: the component's place in the list.
+    expect(shown.header.kind === "instance" && shown.header.hue).not.toBeNull();
+    expect(inspector(shown).members?.hue).toBe(shown.header.kind === "instance" ? shown.header.hue : undefined);
     expect(inspector(view(ANA)).chips).toEqual([GROUP]);
   });
 
@@ -723,6 +727,9 @@ describe("group and page scopes", () => {
     expect(shown.outline.members?.filter((member) => member.out)).toEqual([{ id: BIA, out: true }]);
     const scoped = inspector(shown).members;
     expect(scoped?.countText).toBe("Reaches 3 of 4");
+    // Opened, beside "Instances": how many are picked; and Reset this scope counts the three it reaches now.
+    expect(scoped?.pickedText).toBe("3 of 4 picked");
+    expect(scoped?.reset.meta).toBe("1 change · 3 Instances");
     // The page has one more Button than the call site: the scope says so, and can widen to it.
     expect(scoped?.reach).toEqual({ lead: "Reaches", included: 3, total: 4, page: 5, moreText: "1 more on this page", countText: "3 of 4" });
     expect(scoped?.sites).toBeNull();

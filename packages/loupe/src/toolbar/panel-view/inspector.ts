@@ -10,6 +10,7 @@ import type { Keys } from "./keys.js";
 import { noteGlyph } from "./notices.js";
 import { instanceRecord, type Page } from "./page.js";
 import type { Reads } from "./reads.js";
+import { hueOf } from "./list.js";
 import { type Editing, instanceProp, isSwitchControl, scopeProp } from "./rows.js";
 import { fallbacks, labelsOf, membersView, scopeChips, type ScopeView, scopeView } from "./scopes.js";
 import type { GoneBody, InspectorBody, ScopeOption } from "./types.js";
@@ -142,7 +143,7 @@ export function inspectorBody(
   const instanceKeys = keys.marks.find((mark) => mark.id === id)?.keys ?? [];
   const chips = row ? scopeChips(page.records, row, labels) : [];
   const crumbs = reads.ancestors(id).map((ancestor) => ({ id: ancestor, label: reads.inspect(ancestor)?.component ?? ancestor }));
-  const members = scoped ? membersView(scoped, id, page.rows, reads.name, row ? pageSize(page, row) : undefined, scopes) : null;
+  const members = scoped ? membersView(scoped, id, page.rows, reads.name, row ? pageSize(page, row) : undefined, scopes, hueOf(page, inspection.component)) : null;
   const coverageNotGenerated = notGenerated ? { tag: NOT_GENERATED, command: page.command } : null;
   const editableRows = inspection.rows
     .filter((candidate) => candidate.editable)

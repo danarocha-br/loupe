@@ -178,6 +178,10 @@ const escape = async () => {
 };
 /** An Instance's box in the scope section, by role inside its Checkbox row. */
 const member = (id: string) => shadow().querySelector<HTMLElement>(`[data-member="${id}"] [role="checkbox"]`) as HTMLElement;
+/** An Instance's chip at All on page: a button that presses in or out. */
+const chip = (id: string) => shadow().querySelector<HTMLButtonElement>(`[data-scope-chip="${id}"]`) as HTMLButtonElement;
+/** Reset this scope, the row at the Inspector card's foot. */
+const scopeReset = () => shadow().querySelector<HTMLButtonElement>("[data-scope-reset]") as HTMLButtonElement;
 /** A call site's box at All on page. */
 const siteBox = (anchor: string) => shadow().querySelector<HTMLElement>(`[data-site="${anchor}"] [role="checkbox"]`) as HTMLElement;
 const ringKinds = () => [...shadow().querySelectorAll<HTMLElement>("[data-ring]")].map((ring) => ring.dataset.ring);
@@ -797,7 +801,9 @@ describe("group and page scopes", () => {
     expect(inRow("variant", "Reset to group value for variant").title).toBe("Reset to group value");
 
     await clickInPanel(selectTool("Select multiple"));
-    await clickInPanel(panelButton("Reset this scope"));
+    // The row at the card's foot says what it drops: the call site's one prop, on the three it reaches (Bia is left out).
+    expect(scopeReset().textContent).toBe("Reset this scope 1 change · 3 Instances");
+    await clickInPanel(scopeReset());
     expect(loupe.records().map((record) => record.target)).toEqual([{ scope: "instance", id: ANA }]);
     expect(variants()).toEqual(["ghost", "ghost", "ghost", "ghost"]);
     expect(loupe.props(ANA).overrides).toEqual({ variant: "ghost" });
@@ -848,9 +854,11 @@ describe("group and page scopes", () => {
     await clickInPanel(scopeButton("page"));
     expect(ringKinds()).toHaveLength(5);
     expect(siteBox(MENU).getAttribute("aria-checked")).toBe("true");
-    // One of a call site left out: its box is mixed, and ticks it all back in.
+    // One of a call site pressed out: its chip says so, its site's box is mixed, and ticks it all back in.
     const buttons = members("Button", 1);
-    await clickInPanel(member(BIA));
+    expect(member(BIA)).toBeNull();
+    await clickInPanel(chip(BIA));
+    expect(chip(BIA).getAttribute("aria-pressed")).toBe("false");
     expect(siteBox(buttons).getAttribute("aria-checked")).toBe("mixed");
     await clickInPanel(siteBox(buttons));
     expect(siteBox(buttons).getAttribute("aria-checked")).toBe("true");

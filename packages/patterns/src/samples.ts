@@ -92,6 +92,7 @@ export const WORDS: {
     inside: "Inside",
     run: "Run",
     fromRootToReadProps: "from the repo root to read its props.",
+    instances: "Instances",
     untick: "Untick one to leave it out. It keeps its own value.",
     picked: "picked",
     resetScope: "Reset this scope",
@@ -503,13 +504,15 @@ export const MEMBERS: MembersView = {
   instancesText: "4 Instances",
   widen: { scope: "page", text: "Widen to All on page · 7", title: "All on page · 7" },
   countText: "3 of 4 previewed",
+  pickedText: "3 of 4 picked",
+  hue: 0,
   reach: { lead: "Reaches", included: 3, total: 4, page: 7, moreText: "3 more on this page", countText: "3 of 4" },
   suspended: false,
   members: [member("ana", "Remove Ana"), member("bia", "Remove Bia"), member(ID, "Remove Caio"), member("dani", "Remove Dani", true)],
   sites: null,
   server: [],
   outUnmounted: [],
-  reset: { target: { scope: "group", anchor: "app/billing/member-row-menu.tsx:37" }, enabled: true },
+  reset: { target: { scope: "group", anchor: "app/billing/member-row-menu.tsx:37" }, enabled: true, meta: "1 change · 3 Instances" },
 };
 
 /** The page's scope: the page's seven Instances by call site, one server-rendered; MemberRowMenu's call site mixed, Dani left out. */
@@ -519,6 +522,7 @@ export const PAGE_MEMBERS: MembersView = {
   name: "All on page",
   instancesText: "6 Instances",
   countText: "5 of 6 previewed",
+  pickedText: "5 of 6 picked",
   widen: { scope: "group", text: "Narrow to All in MemberRowMenu · 4", title: "All in MemberRowMenu · 4" },
   reach: { lead: "Reaches", included: 5, total: 6, page: 7, moreText: null, countText: "5 of 6" },
   members: [...MEMBERS.members, member("eva", "Invite"), member("fia", "Cancel")],
@@ -542,7 +546,7 @@ export const PAGE_MEMBERS: MembersView = {
   ],
   server: [{ id: "footer", label: "Footer Button", tag: ON_THE_SERVER }],
   // Dani left out at the page is the page scope's record, so it can be reset.
-  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true },
+  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true, meta: "1 change · 5 Instances" },
 };
 
 // ── The list ───────────────────────────────────────────────────────────────

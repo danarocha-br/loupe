@@ -1,9 +1,10 @@
 /*
  * ScopeSection (ADR 0003): Select multiple's scope, written against `[data-scope-section]`
- * and its parts (`[data-scope-title]`, `[data-scope-meter]`, `[data-scope-members]`, …),
- * with `[data-out]` and `[data-picked]` for its states. The meter's dots are the Dot
- * primitive, in `--hue` (Marks' `[data-hue]`). Values from the tokens. In the stylesheet's
- * `patterns` layer.
+ * and its parts (`[data-scope-title]`, `[data-scope-meter]`, `[data-scope-members]`,
+ * `[data-scope-part]`, `[data-scope-site]`, `[data-scope-chip]`, …), with `[data-out]` and
+ * `[data-picked]` for its states, and `[data-scope-reset]`, the row at the card's foot. The
+ * meter's dots are the Dot primitive, in `--hue` (Marks' `[data-hue]`). Values from the
+ * tokens. In the stylesheet's `patterns` layer.
  */
 
 /* The section's body column: past the head's 18px icon and the 10px after it. */
@@ -23,44 +24,77 @@
 [data-scope-reach] { margin: 0 0 0 var(--scope-indent); font: var(--font-small); color: var(--faint); }
 [data-scope-reach] b { font-weight: 500; color: var(--ink); }
 
-/* Widen, Reset this scope, and at the right the count that opens the Instances: "4 Instances ›". */
+/* Widen, and at the right the count that opens the Instances: "4 Instances ›". */
 [data-scope-actions] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-left: var(--scope-indent); }
 [data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--height-md); margin-left: auto; font: var(--font-control); color: var(--ink-soft); }
 [data-scope-count] [data-chevron] { color: var(--faint); }
 
-/* Its Instances, opened: on the nest wash, a Checkbox to leave each one out. */
-[data-scope-members] { display: flex; flex-direction: column; padding: var(--space-xl) 0; border-top: 1px solid var(--rule); background: var(--nest); }
-[data-scope-hint] { padding: 0 var(--space-2xl) var(--space-md) calc(var(--space-2xl) + var(--scope-indent)); font: var(--font-small); color: var(--faint); }
+/* Opened, on the nest wash, a line above: its parts, each padded 14px, its glyph in the 18px column, its content in the body's. */
+[data-scope-members] { display: flex; flex-direction: column; border-top: 1px solid var(--rule); background: var(--nest); }
+[data-scope-part], [data-scope-site] legend, [data-scope-server-list] > li { display: grid; grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr); column-gap: var(--space-lg); }
+[data-scope-part] { padding: var(--space-2xl); }
+[data-scope-glyph] { display: flex; color: var(--icon); }
+[data-scope-body] { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+
+/* At a call site: "Instances", how many are picked at its right, a 32px row per Instance, the hint at the foot. */
+[data-scope-instances-head] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+[data-scope-instances-head] h4 { margin: 0; font: var(--font-title); color: var(--ink); }
 [data-scope-list] { display: flex; flex-direction: column; gap: var(--space-2xs); list-style: none; margin: 0; padding: 0; }
-/* Rows 32px high, set in under the section's body. */
-[data-scope-list] > li, [data-scope-site] legend { display: flex; align-items: center; min-height: 32px; padding: 0 var(--space-2xl); }
-[data-scope-list] > li { padding-left: calc(var(--space-2xl) + var(--scope-indent)); }
-/* Each row holds a Checkbox, its box and words the target, 10px from the box to the words; a tag and "picked" at the right. */
-[data-scope-members] [data-checkbox] { flex: 1; gap: var(--space-lg); }
+[data-scope-list] > li { display: flex; }
+/* Each row is a Checkbox, the whole 32px its target: the row padded to 32px round its first line, 10px from the box to the words; a tag and "picked" at the right. */
+[data-scope-list] [data-checkbox] { flex: 1; gap: var(--space-lg); min-height: 32px; padding-block: max(0px, calc((32px - 1lh) / 2)); }
 [data-scope-row] { display: flex; align-items: center; gap: var(--space-xl); }
 [data-scope-who] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body); color: var(--ink); }
 [data-scope-who][data-picked] { font: var(--font-body-strong); }
 [data-scope-who][data-out] { color: var(--faint); }
-[data-scope-server] { flex: 1; min-width: 0; overflow-wrap: anywhere; font: var(--font-body-strong); color: var(--muted); }
-[data-scope-out] { font: var(--font-mono); line-height: inherit; color: var(--muted); }
+[data-scope-hint] { margin: 0; font: var(--font-small); color: var(--faint); }
+/* At the page, the hint stands at the foot of the call sites, in their body's column. */
+[data-scope-site] ~ [data-scope-hint] { padding: 0 var(--space-2xl) var(--space-2xl) calc(var(--space-2xl) + var(--scope-indent)); }
 
-/* Forced colours drop `faint` and `muted`: a left-out Instance draws in GrayText. */
-@media (forced-colors: active) {
-  [data-scope-who][data-out], [data-scope-out] { color: GrayText; }
-}
-
-/* At All on page, by call site: one box for the whole site, in the icon's column, its file and line in mono; its Instances under it. */
-[data-scope-site] { border: 0; padding: 0; margin: 0; min-width: 0; }
-/* The 16px box stands a pixel in, centred under the 18px icon, and its words stay in the body's column. */
-[data-scope-site] legend { width: 100%; padding-left: calc(var(--space-2xl) + var(--loupe-px)); }
-[data-scope-site] legend [data-checkbox] { gap: calc(var(--space-lg) + var(--loupe-px)); }
+/* At All on page, a part per call site: its file and line in mono, its box at the right, its Instances under them as chips. A line between one and the next. */
+/* The fieldset takes no padding: its legend is drawn on its top edge, so the legend and the chips pad themselves, 14px round the part. A fieldset's own border runs through its legend, so the line is the legend's. */
+[data-scope-site] { min-width: 0; margin: 0; padding: 0; border: 0; }
+[data-scope-site] legend { box-sizing: border-box; width: 100%; padding: var(--space-2xl) var(--space-2xl) 0; }
+[data-scope-site] + [data-scope-site] legend { border-top: 1px solid var(--rule); }
+[data-scope-site] legend [data-checkbox] { gap: var(--space-lg); }
 [data-scope-site] legend [data-scope-who] { font: var(--font-code-name); }
 [data-scope-count-of] { font: var(--font-mono-small); color: var(--faint); }
 
-/* Every count here stands in tabular figures. After the `font` shorthands above, which would reset it. */
-[data-scope-reach], [data-scope-move], [data-scope-count], [data-scope-count-of] { font-variant-numeric: tabular-nums; }
+/* The chips: 26px, 6px apart, wrapping, on `sunk` in a `hairline` edge, 12px `ink-soft`; pressed out, no fill, a dashed `stroke` edge, the name `faint`. */
+[data-scope-chips] { display: flex; flex-wrap: wrap; gap: var(--space-sm); list-style: none; margin: 0; padding: var(--space-lg) var(--space-2xl) var(--space-2xl) calc(var(--space-2xl) + var(--scope-indent)); }
+[data-scope-chip] {
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 26px; max-width: 100%; padding: 0 var(--space-lg);
+  border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--sunk);
+  font: var(--font-small); color: var(--ink-soft); overflow-wrap: anywhere; text-align: start; cursor: pointer;
+}
+@media (hover: hover) { [data-scope-chip]:hover:not(:disabled) { background: var(--hover); } }
+[data-scope-chip][data-picked] { font-weight: 500; color: var(--ink); }
+[data-scope-chip][data-out] { border-style: dashed; border-color: var(--stroke); background: transparent; color: var(--faint); }
+[data-scope-chip]:disabled { cursor: default; opacity: 0.45; }
 
-/* A line between one call site and the next, and before the lists after them. The site's is its legend's: a fieldset's own border runs through its legend. */
-[data-scope-site] ~ [data-scope-site] { margin-top: var(--space-md); }
-[data-scope-site] ~ [data-scope-site] legend { min-height: 40px; padding-top: var(--space-md); border-top: 1px solid var(--rule); }
-[data-scope-members] > :is([data-scope-site], [data-scope-list]) ~ [data-scope-list] { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--rule); }
+/* A server-rendered Instance: its row after the rest, a line above, the server glyph, its name in `muted`, why at the right. */
+[data-scope-server-list], [data-scope-out-list] { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+[data-scope-server-list] > li { grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto; align-items: center; padding: var(--space-xl) var(--space-2xl); }
+[data-scope-server-list] [data-scope-glyph] { color: var(--faint); }
+[data-scope-server] { min-width: 0; overflow-wrap: anywhere; font: var(--font-body-strong); color: var(--muted); }
+[data-scope-out-list] > li { padding: var(--space-xl) var(--space-2xl) var(--space-xl) calc(var(--space-2xl) + var(--scope-indent)); }
+[data-scope-out] { font: var(--font-mono); line-height: inherit; color: var(--muted); }
+
+/* Reset this scope: a row at the card's foot, its glyph in the 18px column, its words in Body Strong `ink-soft`, what the record holds at its right. */
+[data-scope-reset] {
+  display: grid; grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-lg);
+  width: 100%; padding: var(--space-xl) var(--space-2xl); border: 0; background: transparent;
+  font: var(--font-body-strong); color: var(--ink-soft); text-align: start; cursor: pointer;
+}
+@media (hover: hover) { [data-scope-reset]:hover { background: var(--hover); } }
+[data-scope-reset]:focus-visible { outline-offset: -2px; }
+[data-scope-reset-glyph] { display: flex; color: var(--faint); }
+
+/* Every count here stands in tabular figures. After the `font` shorthands above, which would reset it. */
+[data-scope-reach], [data-scope-move], [data-scope-count], [data-scope-count-of], [data-scope-instances-head], [data-scope-reset] { font-variant-numeric: tabular-nums; }
+
+/* Forced colours drop `faint`, `muted` and the fills: a left-out Instance draws in GrayText, a chip keeps its edge, dashed while out. */
+@media (forced-colors: active) {
+  [data-scope-who][data-out], [data-scope-out], [data-scope-chip][data-out] { color: GrayText; }
+  [data-scope-chip] { border-color: ButtonText; }
+}
