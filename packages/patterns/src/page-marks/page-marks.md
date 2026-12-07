@@ -20,7 +20,7 @@ The view (`highlight.tsx`) reads the page and measures each box, again whenever 
 
 | Attribute | Draws |
 | --- | --- |
-| `data-ring="ring"` | The selected Instance: a 2px solid `--page-ink` outline, `--radius-ring` corners, a 1px `--page-halo` keyline outside it. |
+| `data-ring="ring"` | The selected Instance: a 2px solid `--page-ink` outline, `--radius-md` corners, a 1px `--page-halo` keyline outside it. |
 | `data-ring="pick"` | Picking, what a click would select: the same 2px solid outline as the selection, with no wash. |
 | `data-ring="member"`, `data-mark` | Another Instance a selection or a change reaches: 1.5px **dashed** `--page-ink`, the same keyline. A change's outline fades in (`--duration-fold`). |
 | `data-ring="out"`, `data-ring="hover"` | Left out of the scope, or named by a row of the panel: 1.5px **dotted** `--page-ink`, the same keyline. |

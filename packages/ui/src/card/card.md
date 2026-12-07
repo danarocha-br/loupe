@@ -22,7 +22,7 @@ The surface the sheet's content stands on: the status strip under the header, th
 - `className` and any `data-*` attribute (a view's `data-testid`).
 - `children`: the card's parts.
 
-CardHead takes `className`, `data-*` and its children: the title at the left and what counts it at the right, on one baseline, 12px apart at least.
+CardHead takes `className`, `data-*` and its children: the title at the left and what counts it at the right, on one baseline, 12px apart at least. Given a `glyph` (an Icon of up to 18px, which hides itself), it leads with it, as Paper's card heads do (On this page, Held for review, Feature flags): the glyph in `icon`, the title 10px after it and what counts it at the right, centred on one line, the title giving way so the count never wraps; or, with `wraps`, the count going 2px under the title where both don't fit (Held for review's). A `glyph` of `null` or `false` leads with nothing, and the head stays plain. The head is then a part of its own, padded 12px over and under and 14px in, for a card whose parts sit flush: a `divided` card, or a `list` card its pattern sets flush. A pattern may colour the glyph and the count, and set the title's words and how they break.
 
 ## Which variants are a look, and which stay the view's
 
@@ -36,6 +36,8 @@ CardHead takes `className`, `data-*` and its children: the title at the left and
 | --- | --- |
 | `data-card` | The look above. Every look has `2xl` corners (14, as everything in the window's corners has), the `card` fill, the `card` lift (light only; dark sets a card apart by its fill), ink text in the body style, and a 1px outline inside its edge, transparent. |
 | `data-card-head` | A flex row on one baseline, its ends apart. |
+| `data-card-head="glyph"` | Led by a glyph: centred on one line, the glyph `icon` and 10px before the title, what counts it at the right; padded 12px by 14px. |
+| `data-card-head="glyph wraps"` | The same, what counts it wrapping 2px under the title where both don't fit. |
 
 Under forced colours the fill and the lift drop, and the transparent outline is drawn in `CanvasText`, so every card keeps its edge.
 
@@ -46,4 +48,4 @@ Under forced colours the fill and the lift drop, and the transparent outline is 
 
 ## Tests
 
-`card.test.tsx` draws each look inside a real shadow root, finds the view's heading by role, checks the card adds none, and runs axe.
+`card.test.tsx` draws each look inside a real shadow root, finds the view's heading by role, checks the card adds none, leads a head with its glyph (and marks one that wraps), and runs axe.

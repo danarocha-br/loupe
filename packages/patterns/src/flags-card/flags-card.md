@@ -29,14 +29,14 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 
 | Attribute | Draws |
 | --- | --- |
-| `data-flags` | Card `divided`, its parts on hairlines; its head the flag glyph (18, `icon`), the title (Title, `ink`) and Marks' `Meta` in mono at the right. |
+| `data-flags` | Card `divided`, its parts on hairlines; its head Card's, led by the flag glyph (18, `icon`), then the title (Title, `ink`) and Marks' `Meta` in mono at the right. |
 | `data-flag` (its key), `data-flag-glyph`, `data-previewing` | A Row: its glyph in the glyph column (a toggle, or a tag whose hole is `changed` while previewed), the key in mono, then its dot (`changed` while previewed, an `off` ring otherwise); washed in `changed-wash` while previewed. |
 | `data-flag-state` | What shows now, a Row's meta at the line's right: `faint` mono, `changed-text` while previewed. |
-| `data-flag-clear` | Clear, as a prop's Reset is: its word in `changed-text`, its glyph in `changed`, ending on the row's 14px edge. |
+| `data-flag-clear` | Clear, as a prop's Reset is: its word in `changed-text`, its glyph in `changed`; a Row's tool on the line, its word ending on the row's 14px edge. |
 | `data-flag-options` | The flag's ChipGroup: placed 10px under what precedes it; the chips' own size is the primitive's. |
 | `data-flags-muted` | What says more: Small, muted at 400. |
-| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why" in Title, the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column. |
-| `data-flags-error` | A part on `error-wash`: an 8px `error` dot in an 18px column, the words in Body Strong and `ink`. |
+| `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why" in Title, the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column, past a Row's glyph column (`--row-glyph`) and 10px. |
+| `data-flags-error` | A part on `error-wash`: an 8px `error` dot centred in a Row's glyph column (`--row-glyph`), the words in Body Strong and `ink`. |
 | `data-flags-lasts`, `data-flags-clear-all` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, as wide as the text's column. |
 
 A flag's options (`data-flag-options`) sit 10px under what precedes them. Their widths and wrapping are ChipGroup's: each chip at its own width, 6px apart, onto lines of their own, none narrowing past its longest word.

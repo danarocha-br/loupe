@@ -182,9 +182,17 @@ describe("Row's CSS", () => {
   });
 
   it("keeps the glyph column a fixed 18px with a large gap, so the names line up across rows", () => {
-    expect(body).toMatch(/\[data-row\]\[data-glyphed\] \{[^}]*grid-template-columns: 18px minmax\(0, 1fr\); column-gap: var\(--space-lg\)/);
+    expect(body).toMatch(/:host \{ --row-glyph: 18px; \}/);
+    expect(body).toMatch(/\[data-row\]\[data-glyphed\] \{[^}]*grid-template-columns: var\(--row-glyph\) minmax\(0, 1fr\); column-gap: var\(--space-lg\)/);
     expect(body).toMatch(/\[data-row-glyph\] \{[^}]*height: var\(--row-line\)/);
     expect(body).toMatch(/\[data-row-line\] \{[^}]*min-height: var\(--row-line\)/);
+  });
+
+  it("keeps a tool on the line to the line's height, wraps it a step under, and sets one that ends the line on the row's edge", () => {
+    expect(body).toMatch(/\[data-row-line\] \[data-button\]\[data-look="tool"\] \{ margin-block: calc\(\(var\(--row-line\) - var\(--height-md\)\) \/ 2\); \}/);
+    expect(body).toMatch(/\[data-row-line\]:has\(\[data-button\]\[data-look="tool"\]\) \{ row-gap: var\(--space-xs\); \}/);
+    expect(body).toMatch(/\[data-row-line\] > \[data-button\]\[data-look="tool"\]:not\(\[data-icon-only\]\):last-child \{ margin-right: calc\(-1 \* var\(--space-lg\)\); \}/);
+    expect(body).toMatch(/\[data-row-line\] > :last-child:not\(\[data-row-action\]\) > \[data-button\]\[data-look="tool"\]\[data-icon-only\]:last-child \{ margin-right:/);
   });
 
   it("sets a name in code-name mono that breaks anywhere, a value in ink mono and a meta faint and small", () => {

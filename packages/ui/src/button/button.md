@@ -38,7 +38,7 @@ Every state is an attribute, and `button.css` styles the attributes:
 | `secondary` | `raised`, `ink` words, the card's lift in light and an `edge` ring in dark. Cancel, Try again, Clear flag previews. | `hover`. |
 | `soft` | A `sunk` fill, `ink` words. Discard, Reset this scope. | `hover`. |
 | `select` | `select-wash`, a `select-edge` ring, `select-text` words. Widen, Narrow. | Its wash laid twice. |
-| `tool` | A bare glyph in `tool`, in its box (28px at `md`, past the 24px target). | `hover`, the glyph `ink`. |
+| `tool` | A bare glyph in `tool`, in its box (28px at `md`, past the 24px target); or a glyph and its word, as a prop's Reset carries in its held notice and a flag's Clear on its line. | `hover`, the glyph `ink`. |
 
 | `data-size` | Height | Corners | Words |
 | --- | --- | --- | --- |

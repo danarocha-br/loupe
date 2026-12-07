@@ -36,6 +36,8 @@ A line inside a card: a prop in the Inspector, a prop or a value under Inspect o
 - `RowMeta`: what the row says about its value ("Same on all 4", "Set in code", a file path), 11px mono `faint`, at the line's right. When the line is full, as a prop's is at a 20px default text size, it wraps under the name, and breaks anywhere if it must. `title` for more on hover.
 - `RowAction`: what acts on the row, at the line's right edge, its parts 8px apart: a reset, a switch, a Clear.
 
+A tool on the line (a Button `tool`: a prop's Reset, a flag's Clear) is 28px on a 20px line: it takes no more height than the line has, and a line that wraps leaves its box room above it (4px). Where it ends the line, what it draws ends on the row's 14px edge, as a value does: a worded tool's word, past its padding, and an icon-only one's 14px glyph, centred in its box, whether the tool is the line's last part or the last in the line's last part (a prop's `was …` and Reset, kept together). In the action, beside a switch, it stays in its box's place, the switch ending the line.
+
 Every part takes `className` and `data-*`.
 
 ## States
@@ -44,10 +46,12 @@ Every part takes `className` and `data-*`.
 | --- | --- |
 | `data-row` | The look above. |
 | `data-glyphed` | Set when a glyph is given: a grid of the 18px glyph column and the content. |
-| `data-row-glyph` | The glyph's cell, 18px wide, centred on the first line (`--row-line` tall), in ink. |
+| `data-row-glyph` | The glyph's cell, `--row-glyph` (18px) wide, centred on the first line (`--row-line` tall), in ink. |
 | `data-row-line` | The line, `--row-line` (20px) tall at least. |
 | `data-row-name` | The name, in Code Name; in a `pair`, 12px mono `muted`. |
 | `data-row-value`, `data-row-meta`, `data-row-action` | The value, the meta and the action, at the line's right. |
+
+`--row-glyph`, the glyph column's width, is declared on the host, so a part beside the rows lines up with their names without being a Row: Feature flags' opened "Previews off" and its failure's dot.
 
 A switch at the line's end is 22px: the row reads it from Switch's own `[data-switch]`, so `--row-line` grows to 22px, the glyph stays centred on the switch, the row's foot pads 14px, and the line stops wrapping, the name giving way instead.
 

@@ -20,7 +20,7 @@ The list's main card (DESIGN.md "On this page"): the layers glyph, "On this page
 
 | Attribute | Draws |
 | --- | --- |
-| `data-on-this-page` | A `list` Card whose parts sit flush (no gap, no padding) and whose last row reaches its foot. Its head, 12px 14px: the layers glyph (18, `icon`, hidden) 10px before the heading in Body Strong and `ink-soft`, and the count in Mono Small, `faint`, at the right. |
+| `data-on-this-page` | A `list` Card whose parts sit flush (no gap, no padding) and whose last row reaches its foot. Its head is Card's led by a glyph (`CardHead glyph`, padded 12px by 14px): the layers glyph (18, `icon`, hidden) 10px before the heading in Body Strong and `ink-soft`, and the count in Mono Small, `faint`, at the right. |
 | `data-on-this-page-rows` | The rows' list, no bullets, each row under a 1px `rule` hairline. |
 
 ## ARIA and keys

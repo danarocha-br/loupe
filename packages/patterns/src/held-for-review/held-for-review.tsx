@@ -28,8 +28,7 @@ export function HeldForReview({ items, meta, words, onKeep, onDiscard }: HeldFor
   if (items.length === 0) return null;
   return (
     <Card look="list" data-held-for-review="">
-      <CardHead>
-        <PauseIcon size={18} />
+      <CardHead glyph={<PauseIcon size={18} />} wraps>
         <h2>{words.held.title}</h2>
         <Meta mono>{meta}</Meta>
       </CardHead>

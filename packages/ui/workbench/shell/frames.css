@@ -3,7 +3,7 @@
    (`frame.tsx`), and the lists, lines, notes and pairs the states of both packages draw in.
    A package's workbench puts these in its stylesheet's top layer, before its own frame rules.
    Values from the tokens. */
-.wb-ground { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: var(--radius-sheet); background: var(--ground); }
+.wb-ground { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 24px; background: var(--ground); }
 .wb-card { gap: 16px; }
 .wb-bare { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-xl) var(--space-sm); }
 .wb-states { display: flex; flex-direction: column; gap: 16px; }

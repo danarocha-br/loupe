@@ -55,8 +55,7 @@ export type FlagsCardProps = {
 export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, words, onCopy }: FlagsCardProps) {
   return (
     <Card look="divided" data-flags="" ref={ref}>
-      <CardHead>
-        <FlagIcon size={18} />
+      <CardHead glyph={<FlagIcon size={18} />}>
         <h2>{flags.title}</h2>
         {flags.meta && <Meta mono>{flags.meta}</Meta>}
       </CardHead>

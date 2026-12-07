@@ -1,17 +1,14 @@
 // The tokens' own rules, beside the values, so a value that breaks one fails where it is
 // written: the contrast floors as one table of pairs, the coverage that puts every role in
-// that table, among the decoration or in `RETIRING`, the names, and the hues. A retiring
-// name (`RETIRING`) is exempt from coverage and the names' rules; the dark value holds it,
-// and so do its rows in the pair table while it has any, so today's floors stay in force
-// until it leaves.
+// that table or among the decoration, the names, and the hues. No name is exempt from any of
+// them.
 
 import { describe, expect, it } from "vitest";
 import { contrast, hueGap, solid } from "./contrast.fixture.js";
-import { COLOR, type ColorRole, hostDeclarations, RAMPS, RETIRING, SHADOW, type Theme } from "./tokens.js";
+import { COLOR, type ColorRole, hostDeclarations, RAMPS, SHADOW, type Theme } from "./tokens.js";
 
 const THEMES: readonly Theme[] = ["light", "dark"];
 const ROLES = Object.keys(COLOR.light) as ColorRole[];
-const retiring = (name: string) => Object.hasOwn(RETIRING, name);
 
 /**
  * One row of the pair table: a role, the grounds it is checked on, and its floor, held in
@@ -117,14 +114,14 @@ describe("the contrast floors", () => {
     expect(failing).toEqual([]);
   });
 
-  it("covers every role: in the pair table (as a role, what one rings or a ground), among the decoration, or retiring", () => {
+  it("covers every role: in the pair table (as a role, what one rings or a ground), or among the decoration", () => {
     const paired = new Set(PAIRS.flatMap(named));
-    expect(ROLES.filter((role) => !paired.has(role) && !DECORATION.includes(role) && !retiring(role))).toEqual([]);
+    expect(ROLES.filter((role) => !paired.has(role) && !DECORATION.includes(role))).toEqual([]);
   });
 
-  it("holds decoration to nothing: a role in it has no row and isn't retiring", () => {
+  it("holds decoration to nothing: a role in it has no row", () => {
     const paired = new Set(PAIRS.flatMap(named));
-    expect(DECORATION.filter((role) => paired.has(role) || retiring(role) || !Object.hasOwn(COLOR.light, role))).toEqual([]);
+    expect(DECORATION.filter((role) => paired.has(role) || !Object.hasOwn(COLOR.light, role))).toEqual([]);
   });
 });
 
@@ -134,8 +131,8 @@ const DOMAIN = ["instance", "override", "scope", "proposal", "supported", "suspe
 const PARTS = ["fg", "bg", "dot", "2"];
 
 describe("the tokens' names", () => {
-  it("names a role by what it means: no hue, no domain word, no -fg, -bg, -dot or -2, but on a retiring name", () => {
-    const names = [...ROLES, ...Object.keys(SHADOW.light)].filter((name) => !retiring(name));
+  it("names a role by what it means: no hue, no domain word, no -fg, -bg, -dot or -2", () => {
+    const names = [...ROLES, ...Object.keys(SHADOW.light)];
     const breaks = (name: string) => [...HUES, ...DOMAIN].some((word) => name.includes(word)) || name.split("-").some((part) => PARTS.includes(part));
     expect(names.filter(breaks)).toEqual([]);
   });
@@ -143,12 +140,6 @@ describe("the tokens' names", () => {
   it("gives every role and every shadow a dark value", () => {
     expect(Object.keys(COLOR.dark).sort()).toEqual(Object.keys(COLOR.light).sort());
     expect(Object.keys(SHADOW.dark).sort()).toEqual(Object.keys(SHADOW.light).sort());
-  });
-
-  it("retires only roles the module has, each onto a role that isn't leaving too", () => {
-    expect(Object.keys(RETIRING).filter((name) => !Object.hasOwn(COLOR.light, name))).toEqual([]);
-    const successors = Object.values<string | readonly string[] | null>(RETIRING).flatMap((successor) => (successor === null ? [] : [successor].flat()));
-    expect(successors.filter(retiring)).toEqual([]);
   });
 });
 

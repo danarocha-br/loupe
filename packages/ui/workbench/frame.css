@@ -13,10 +13,10 @@
 .wb-fold-body { padding: 4px 0 4px 12px; font: var(--font-small); color: var(--muted); }
 .wb-footer { padding: var(--space-2xl); border-radius: var(--radius-2xl); background: var(--tile); box-shadow: var(--lift-card); }
 .wb-mark { display: inline-flex; align-items: center; gap: 6px; font: var(--font-control); color: var(--ink); }
-.wb-status { padding: 8px 14px; border-radius: var(--radius-status); background: var(--chosen); color: var(--on-chosen); font: var(--font-small); }
+.wb-status { padding: 8px 14px; border-radius: var(--radius-2xl); background: var(--chosen); color: var(--on-chosen); font: var(--font-small); }
 .wb-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; color: var(--ink); }
 .wb-muted { color: var(--muted); }
-.wb-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px 8px; border-radius: var(--radius-well); background: var(--well); }
+.wb-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px 8px; border-radius: var(--radius-xl); background: var(--well); }
 .wb-icon-glyph { display: flex; align-items: center; justify-content: center; height: 24px; }
 .wb-icon figcaption { font: var(--font-mono-small); color: var(--faint); text-align: center; overflow-wrap: anywhere; }
 /* Two hues for Swatch and Dot: the Toolbar's map hues are `@loupe/patterns`' (ADR 0011), so two of this package's colours stand in, and the swatches and dots take `--hue` as a caller's do. */
@@ -27,6 +27,6 @@
 .wb-popover-room { padding-top: 80px; }
 .wb-popover-text { font: var(--font-small); color: var(--ink); }
 /* A stage that stands in for the window, as wide as the sheet (360) and as tall as a short one, the alert dialog standing at its foot, 8px in, as its caller would place it; capped, so a long list scrolls inside the box. */
-.wb-dialog-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 360px; padding: var(--space-md); border-radius: var(--radius-well); background: var(--well); }
+.wb-dialog-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 360px; padding: var(--space-md); border-radius: var(--radius-xl); background: var(--well); }
 .wb-dialog-capped { max-height: 100%; }
 .wb-dialog-list { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; font: var(--font-small); color: var(--ink); }

@@ -27,3 +27,16 @@
 /* Parts on hairlines: no padding, each part padding itself, and a 1px rule between them. */
 [data-card="divided"] { gap: 0; padding: 0; overflow: hidden; }
 [data-card="divided"] > * + * { border-top: 1px solid var(--rule); }
+
+/*
+ * A head led by a glyph: the glyph in `icon`, the title 10px after it, and what counts it at
+ * the right, centred on one line; the title gives way, so what counts it never wraps, unless the
+ * head `wraps`, when it goes 2px under the title instead. It is a part of its own, padded 12px
+ * over and under and 14px in, for a card whose parts sit flush: `divided`, or a `list` card its
+ * pattern sets flush.
+ */
+[data-card] > [data-card-head~="glyph"] { align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
+[data-card-head~="glyph"] > [data-icon]:first-child { color: var(--icon); }
+[data-card-head~="glyph"] > [data-icon]:first-child + * { min-width: 0; }
+[data-card-head~="glyph"] > [data-icon]:first-child + * + * { margin-left: auto; }
+[data-card] > [data-card-head~="wraps"] { flex-wrap: wrap; row-gap: var(--space-2xs); }

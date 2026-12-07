@@ -6,8 +6,11 @@
  *
  * `--row-line` is the line's least height, and the glyph's: the glyph sits centred on the
  * row's first line, whatever its name wraps to below it. `--row-gap` sets apart what is
- * under the line.
+ * under the line. `--row-glyph` is the glyph column's width, declared on the host, so a part
+ * beside the rows (a fold's panel, a failure's dot) lines up with their names.
  */
+
+:host { --row-glyph: 18px; }
 
 /* Inset: padded 14px, its glyph 15px under the hairline above it, as Paper draws it; what is under the line 13px apart. */
 [data-row] {
@@ -18,7 +21,7 @@
 }
 
 /* The glyph column: 18px wide in every row, so the names after it line up on one edge, 42px in. */
-[data-row][data-glyphed] { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--space-lg); row-gap: var(--row-gap); }
+[data-row][data-glyphed] { display: grid; grid-template-columns: var(--row-glyph) minmax(0, 1fr); column-gap: var(--space-lg); row-gap: var(--row-gap); }
 [data-row][data-glyphed] > :not([data-row-glyph]) { grid-column: 2; }
 [data-row-glyph] { grid-row: 1; grid-column: 1; display: flex; align-items: center; justify-content: center; height: var(--row-line); color: var(--ink); }
 
@@ -34,6 +37,18 @@
 /* Meta sits at the line's right as the value does, and wraps under the name when the line is full. */
 [data-row-meta] { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; font: var(--font-mono-small); color: var(--faint); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 [data-row-action] { display: inline-flex; flex: none; align-items: center; gap: var(--space-md); margin-left: auto; }
+
+/*
+ * A tool on the line (a prop's Reset, a flag's Clear): 28px on a 20px line, it takes no more
+ * height than the line has, and a line that wraps leaves its box room above it. Where it ends
+ * the line, what it draws ends on the row's 14px edge, as a value does: its word, past the
+ * tool's padding, or its 14px glyph, centred in an icon-only box.
+ */
+[data-row-line] [data-button][data-look="tool"] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); }
+[data-row-line]:has([data-button][data-look="tool"]) { row-gap: var(--space-xs); }
+[data-row-line] > [data-button][data-look="tool"]:not([data-icon-only]):last-child { margin-right: calc(-1 * var(--space-lg)); }
+[data-row-line] > [data-button][data-look="tool"][data-icon-only]:last-child,
+[data-row-line] > :last-child:not([data-row-action]) > [data-button][data-look="tool"][data-icon-only]:last-child { margin-right: calc(-1 * (var(--space-sm) + var(--space-3xs))); }
 
 /* A switch at the line's end is 22px: the line and the glyph take its height, and the name gives way rather than wrap under it. */
 [data-row]:has([data-row-line] [data-switch]) { --row-line: 22px; padding-bottom: var(--space-2xl); }

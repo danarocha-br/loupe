@@ -8,12 +8,6 @@
  * ChipGroup. Values from the tokens. In the stylesheet's `patterns` layer.
  */
 
-/* The head: the flag glyph, the title in Title, and at the right the count in mono. */
-[data-flags] > [data-card-head] { align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl); }
-[data-flags] > [data-card-head] > [data-icon] { color: var(--icon); }
-[data-flags] > [data-card-head] > h2 { min-width: 0; font: var(--font-title); color: var(--ink); }
-[data-flags] > [data-card-head] > [data-meta] { margin-left: auto; }
-
 /* What says more about a flag or the card: Small, muted at 400. Reading and none sit on a part's padding. */
 [data-flags-muted] { color: var(--muted); font: var(--font-small); }
 [data-flags] > [data-flags-muted] { padding: var(--space-xl) var(--space-2xl); }
@@ -29,13 +23,10 @@
 [data-flag][data-previewing] [data-flag-state] { color: var(--changed-text); }
 [data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle { fill: var(--changed); }
 
-/* Clear: the amber glyph and its word, the way a prop's Reset is, its word ending on the row's 14px edge. */
+/* Clear: the amber glyph and its word, the way a prop's Reset is. On the line it is a Row's tool, its word ending on the row's 14px edge. */
 [data-flag-clear] { color: var(--changed-text); }
 [data-flag-clear] svg { color: var(--changed); }
 @media (hover: hover) { [data-flag-clear]:not(:disabled):hover, [data-flag-clear]:not(:disabled):hover svg { color: var(--ink); } }
-/* A line that wraps leaves Clear's box room above it. */
-[data-flag] [data-row-line]:has([data-flag-clear]) { row-gap: var(--space-xs); }
-[data-row-line] [data-flag-clear] { margin-block: calc((var(--row-line) - var(--height-md)) / 2); margin-right: calc(-1 * var(--space-lg)); }
 
 /* A flag's options sit 10px under what precedes them (the row's 4px and 6px more). */
 [data-flag-options] { margin-top: var(--space-sm); }
@@ -45,15 +36,15 @@
 [data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-lg); min-height: 24px; font: var(--font-title); }
 [data-flags-off] > [data-fold-trigger] > [data-icon] { color: var(--icon); }
 [data-flags-off] [data-chevron] { margin-left: auto; color: var(--muted); }
-[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md) 0 0 calc(18px + var(--space-lg)); }
+[data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md) 0 0 calc(var(--row-glyph) + var(--space-lg)); }
 [data-flags-reason] { font: var(--font-small); color: var(--muted); }
 
-/* A write the dev server refused: a part on `error-wash`, its dot centred in a glyph's 18px, its words ink. */
+/* A write the dev server refused: a part on `error-wash`, its 8px dot centred in a Row's glyph column, its words ink. */
 [data-flags-error] {
   display: flex; gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl);
   background: var(--error-wash); color: var(--ink); font: var(--font-body-strong);
 }
-[data-flags-error] [data-dot] { margin: 5px; }
+[data-flags-error] [data-dot] { margin: calc((var(--row-glyph) - 8px) / 2); }
 
 /* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button as wide as the text's column. */
 [data-flags-lasts] { --row-gap: var(--space-lg); }
