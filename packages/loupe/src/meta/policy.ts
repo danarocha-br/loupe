@@ -67,7 +67,10 @@ export function variantLookup(configs: VariantConfig[]): (name: string, configDe
     keys.get(name) ?? (wholeDynamic && configDerived ? { dynamic: wholeDynamic } : undefined);
 }
 
-/** Judges a closed set from the checker against the config that backs it: `verified` only where they agree. */
+/**
+ * Judges a closed set from the checker against the config that backs it: `verified` where they agree,
+ * `verified-partial` where they overlap.
+ */
 export function judgeOptions(typeOptions: OptionValue[], config: VariantKeys | undefined, from: string): PropMeta {
   if (config === undefined) {
     return { editable: true, kind: "options", from, status: "type-only", options: sortOptions(typeOptions) };

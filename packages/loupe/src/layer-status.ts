@@ -1,7 +1,8 @@
 // What the Toolbar warns about in the Product layer, read from disk on
 // the dev server: components whose source changed since `loupe generate` hashed
-// it, components it would add if it ran now ("not generated yet"), a `formatVersion` this Loupe doesn't write, and an
-// `adapt-list.json` that went missing while the dev server ran.
+// it, components it would add if it ran now ("not generated yet"), a
+// `formatVersion` this Loupe doesn't write, and an `adapt-list.json` that went
+// missing while the dev server ran.
 // Read-only: regeneration stays explicit, so nothing here writes. It also turns
 // the absolute paths `withLoupe` knows into the repo-relative ones the printed
 // `loupe` commands take (`command-line.ts`): `generate` here, `locate` in the

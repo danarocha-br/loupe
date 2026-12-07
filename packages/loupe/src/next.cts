@@ -67,7 +67,7 @@ export function withLoupe<C extends Config>(
     // or handing every file back untouched from the start, broke Turbopack's persistent
     // cache on orbix-ai. A missing one names the command that writes it again,
     // one in another format the command that rewrites it. Whether the loader's
-    // dependency on a missing adapt-list.json makes starting safe is still to be shown on a real app.
+    // dependency on a missing adapt-list.json makes starting safe has not been checked on a real app.
     let text: string;
     try {
       text = readFileSync(adaptList, "utf8");

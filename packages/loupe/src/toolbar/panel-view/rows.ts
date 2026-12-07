@@ -178,7 +178,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   const { scope } = view;
   const values = view.record?.values ?? {};
   const overridden = row.name in values;
-  // A Suspended record is shown, never written: "Code changed here, review" is said by `suspensionReason`.
+  // A Suspended record is shown, never written: its reason comes from `suspensionReason`.
   const suspended = isSuspended(view);
   const inScope = view.members.filter((member) => !member.out).length;
   // The table counts what each member shows now; a change still reads from the app's own values.
