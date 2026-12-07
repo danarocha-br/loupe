@@ -1769,7 +1769,7 @@ describe("the list: its order, its headings and focus", () => {
   });
 });
 
-describe("On this page: the page map over its rows", () => {
+describe("On this page: the page map, then its rows", () => {
   beforeEach(() => {
     // jsdom lays nothing out: every Instance a box, so the map has something to draw.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 10, left: 20, width: 80, height: 24 } as DOMRect);
@@ -1782,10 +1782,15 @@ describe("On this page: the page map over its rows", () => {
   const buttonBlocks = () => blocks().filter((block) => block.textContent?.startsWith("Inspect Button "));
   const lit = (elements: HTMLElement[]) => elements.filter((element) => element.hasAttribute("data-lit"));
 
-  it("is one section: its counts in the head, the map, then the rows as the map's legend", async () => {
+  it("draws the map in the list's flow, a card of its own between the start's tiles and the rows, which are its legend", async () => {
     await mount();
     expect(screen().getAllByRole("toolbar", { name: "Page map" })).toHaveLength(1);
-    expect(within(section()).getByRole("toolbar", { name: "Page map" })).toBe(map());
+    // Its own card in the middle, under the tiles and over the card "On this page" heads.
+    const card = map()?.closest("[data-page-map]") as HTMLElement;
+    expect(card.parentElement?.hasAttribute("data-sheet-middle")).toBe(true);
+    expect(section().contains(map())).toBe(false);
+    expect(card.nextElementSibling).toBe(section());
+    expect(startTile("Select one").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The count is the components alone: each row counts its own Instances.
     expect(listHeading().parentElement?.textContent).toMatch(/^On this page · most used first\d+ components?$/);
     expect(within(section()).getByRole("list", { name: "Components on this page" })).toBeTruthy();

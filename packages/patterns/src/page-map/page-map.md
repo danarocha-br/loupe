@@ -1,6 +1,6 @@
 # PageMap
 
-The page map in "On this page" (DESIGN.md "On this page", ADR 0006): every component on screen as a block where it sits, fit into a dotted card; the component pointed at lights in its hue, and the rows are its legend. Point to find, click to inspect. OnThisPage draws it over the sheet's middle, out of the list's flow, while a row or the map is pointed at or focused: where and when is the view's (OnThisPage's `map`).
+The page map in "On this page" (DESIGN.md "On this page", ADR 0006): every component on screen as a block where it sits, fit into a dotted card; the component pointed at lights in its hue, and the rows are its legend. Point to find, click to inspect. It is a card of its own, always shown in the list's flow, under the start's tiles and over OnThisPage, whose rows are its legend: the view places it there. Nothing comes or goes as a row is pointed at, so the rows never move under the pointer.
 
 ```tsx
 <PageMap
@@ -25,13 +25,13 @@ The view measures the page (`page-map.tsx`, `PageMapView`: each mounted Instance
 - `onPoint(group | null)`: a block pointed at or focused, and null as the pointer leaves the map or focus a block. `onSelect(id)`: a block pressed.
 - `stepFrom(order, from, event)`: where an arrow key goes, a pure function beside it.
 
-Nothing is drawn while no Instance has a box.
+Nothing is drawn while no Instance has a box: no map, and no empty card where it would be.
 
 ## States
 
 | Attribute | Draws |
 | --- | --- |
-| `data-page-map` | The map's card: 108px tall, `2xl` corners, `card` with a dotted grid every 12px in `grid`, the card's lift (light only) and a transparent outline that forced colours draw. Floated by OnThisPage, its ground and lift are that place's. A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. |
+| `data-page-map` | The map's card: 108px tall, `2xl` corners, `card` with a dotted grid every 12px in `grid`, the card's lift (light only) and a transparent outline that forced colours draw. A card in the middle like the others, 8px in from its sides as they are. A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. |
 | `data-map-fit` | The page's own shape (`--ratio`), as large as the card allows 8px in, centred. |
 | `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 5px: `unlit` with a 1.5px `stroke` ring, which is what it is found by. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. Among blocks of one size the lit ones are on top: components that render one element share its box, and an opaque unlit block would hide the lit one. |
 | `data-map-block[data-lit]` | A component pointed at: its blocks take its hue (`--hue`), a 35% fill and a solid 1.5px ring, over `DURATION.map` (140ms). The rest stay unlit. The toolbar says `data-lit` too, while any is lit. |
@@ -40,7 +40,7 @@ Nothing is drawn while no Instance has a box.
 
 ## ARIA and keys
 
-- The map is a `toolbar` named "Page map". Its blocks are buttons, in the DOM in reading order, as a virtual cursor reads them, and one Tab stop between them (a roving tabindex): the block last focused, the first in reading order until then.
+- The map is a `toolbar` named "Page map". Its blocks are buttons, in the DOM in reading order, as a virtual cursor reads them, and one Tab stop between them (a roving tabindex): the block last focused, the first in reading order until then. In the list that stop is between the start's tiles and the rows: Tab from the tiles reaches it, and goes on into the rows.
 - Each block is named by its content, not an `aria-label`: Loupe's words ("Inspect Button 2 of 7, ") and then what the Instance shows on screen, with the app's `lang` and `dir="auto"`, or its call site where it shows nothing.
 - Right and Down go to the next block in the order a page reads (top, then left), Left and Up to the one before, Home and End to the ends. Nothing past an end; nothing with a modifier, which is the browser's.
 - Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.

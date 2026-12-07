@@ -18,12 +18,6 @@ export type ScopeTarget =
 /** A select tool's mode: pick one Instance, or select multiple. */
 export type SelectMode = "one" | "many";
 
-/**
- * Where the page map draws over the list's middle, which the view decides: hidden while no row and
- * not the map is pointed at or focused; at the middle's top; or at its bottom, when the row lies under the top.
- */
-export type MapPlace = "hidden" | "top" | "bottom";
-
 /** A feature flag's value, as the app declares it. */
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
 

@@ -1,8 +1,9 @@
 // PageMap (ADR 0003, ADR 0006, DESIGN.md "On this page"): every component on screen as a
-// block where it sits, fit into a dotted card, drawn over the middle of "On this page" while
-// a row or the map is pointed at or focused (OnThisPage places it): the component pointed at
+// block where it sits, fit into a dotted card, always shown in the list's flow, under the
+// start's tiles and over "On this page" (the view places it there): the component pointed at
 // lights in its hue, and the rows are its legend. Point to find, click to inspect. Nothing is
-// drawn while nothing has a box (an Instance that isn't mounted, or a page with no layout).
+// drawn while nothing has a box (an Instance that isn't mounted, or a page with no layout),
+// not even an empty card.
 //
 // It draws the boxes the view measured on the page (`boxes`) and the words `panelView()`
 // decided, and reads neither the page nor the runtime: pointing and choosing go out
