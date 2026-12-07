@@ -15,15 +15,11 @@ colors:
   rule: "#1B222014"
   edge: "#1B222014"
   hairline: "#1B222014"
-  accent: "#FE4437"
   select: "#1F7AC7"
   primary: "#1B2220"
   on-primary: "#FFFFFF"
   on-primary-rule: "#FFFFFF2E"
   on-primary-wash: "#FFFFFF38"
-  band: "#1B2220"
-  band-hover: "#2E3835"
-  on-band: "#F0F0F0"
   kbd: "#ECECE9"
   tile: "#FFFFFF"
   raised: "#FFFFFF"
@@ -54,6 +50,9 @@ colors:
   on-inverse-muted: "#A3AAA7"
   logo: "#1B2220"
   on-logo: "#FFFFFF"
+  handle: "#1B2220"
+  on-handle: "#FFFFFF"
+  handle-hover: "#2E3835"
   changed: "#B26B12"
   changed-text: "#8A5300"
   changed-wash: "#E7A6600F"
@@ -78,15 +77,11 @@ colors:
   rule-dark: "#FFFFFF12"
   edge-dark: "#FFFFFF12"
   hairline-dark: "#FFFFFF12"
-  accent-dark: "#FF6A5C"
   select-dark: "#6CC5EE"
   primary-dark: "#F2F2F2"
   on-primary-dark: "#141414"
   on-primary-rule-dark: "#14141433"
   on-primary-wash-dark: "#1414141F"
-  band-dark: "#29322F"
-  band-hover-dark: "#35403C"
-  on-band-dark: "#F0F0F0"
   kbd-dark: "#333333"
   tile-dark: "#262626"
   raised-dark: "#2B2B2B"
@@ -117,6 +112,9 @@ colors:
   on-inverse-muted-dark: "#5E5E5E"
   logo-dark: "#F2F2F2"
   on-logo-dark: "#141414"
+  handle-dark: "#1C1C1C"
+  on-handle-dark: "#FFFFFF"
+  handle-hover-dark: "#303030"
   changed-dark: "#E7A660"
   changed-text-dark: "#E7A660"
   changed-wash-dark: "#E7A6600F"
@@ -519,9 +517,9 @@ components:
     backgroundColor: "{colors.hover}"
     rounded: "{rounded.xl}"
   launcher:
-    backgroundColor: "{colors.band}"
-    textColor: "{colors.on-band}"
-    rounded: "{rounded.pill}"
+    backgroundColor: "{colors.handle}"
+    textColor: "{colors.on-handle}"
+    rounded: "{rounded.full}"
     width: "44px"
     height: "32px"
 ---
@@ -541,7 +539,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It draws in
 **Key Characteristics:**
 - A grey ground with white cards on it: a header row of tiles and bare tools, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in `chosen`.
-- Coral is the working accent: the outlines on the page. Focus is blue, but for the collapsed pill's ring, which is still coral.
+- Coral is the working accent: the outlines on the page. Focus is blue.
 - A change's number sits on a small `inverse` badge, which ties it to the Proposal.
 - Copy Proposal is a round button that opens into a split: one click copies, the chevron opens the details.
 - System sans for words, Geist Mono for evidence and the faint words beside a name.
@@ -551,7 +549,7 @@ It is a dev tool inside someone else's product, so it stays a guest. It draws in
 
 Neutral greys carry the panel: a ground, cards and tiles on it, ink for what is read first. Colour is kept for meaning, one hue each: blue is the selection and focus, amber a change, red a failure, teal what went right. An ink fill means chosen, or a main action. Each role is a custom property on the host named for what it means (`ink` is `--ink`), in both themes, and the front matter lists each twice (`ink`, `ink-dark`).
 
-These are the redesign's roles, and the values below are the ones they take. The names under "Retiring" still draw beside them, each until its consumers move onto its successor, and keep their earlier values until then. Nineteen roles keep a name from before (`ground`, `card`, `sunk`, `well`, `kbd`, `ink`, `muted`, `faint`, `icon-faint`, `rule`, `hairline`, `edge`, `tree`, `primary`, `on-primary`, `on-primary-rule`, `on-primary-wash`, `select` and `hover`) and take the palette's values. Two of them changed meaning on the way: the selection's wash is `select-wash`, so `select` is what is in hand, and a block's ground is `nest`, so `hover` is what the pointer is on.
+These are the redesign's roles, and the values below are the ones they take. The names the redesign retired have all left ("Retiring"). Nineteen roles keep a name from before (`ground`, `card`, `sunk`, `well`, `kbd`, `ink`, `muted`, `faint`, `icon-faint`, `rule`, `hairline`, `edge`, `tree`, `primary`, `on-primary`, `on-primary-rule`, `on-primary-wash`, `select` and `hover`) and take the palette's values. Two of them changed meaning on the way: the selection's wash is `select-wash`, so `select` is what is in hand, and a block's ground is `nest`, so `hover` is what the pointer is on.
 
 ### System words
 The roles never name a domain word. Where one stands for the glossary's, it maps like this:
@@ -600,9 +598,10 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Chosen** (`chosen`, `on-chosen`, `on-chosen-muted`): the value that shows now, or a control that is on: the chosen chip with its count, the legend's "Shows now" (or "Shows on all"), a ticked box, a switch that is on, Hide marks while on.
 - **Primary** (`primary`, `on-primary`): the main action: the copy button, a popover's main button, and a held record's Keep. `on-primary-rule` and `on-primary-wash` draw the split button's separator and its chevron half while open.
 - **Inverse** (`inverse`, `on-inverse`, `on-inverse-muted`): ink turned over, speaking over the panel: the toast, the undo bar, a change's number badge.
-- **Logo** (`logo`, `on-logo`): the Loupe mark, on the pill and in the header.
+- **Logo** (`logo`, `on-logo`): the Loupe mark's tile in the header.
+- **Handle** (`handle`, `on-handle`, `handle-hover`): the collapsed pill and its lens, dark in both themes, as Paper draws it: in light `logo`'s values, in dark `#1C1C1C` with a white lens. Pointed at, a step lighter.
 
-In dark the fills turn over: near-white with near-black on it.
+In dark the fills turn over: near-white with near-black on it, but for the handle.
 
 ### Changed and status
 - **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, Held for review's pause glyph, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
@@ -638,12 +637,7 @@ Where Paper's two pages ("Light direction · Every flow" and "Dark direction · 
 **The Every Floor Is a Test Rule.** Text holds 4.5:1 on every ground it sits on; marks, controls and focus hold 3:1. The pair table in `@loupe/ui`'s `tokens.test.ts` holds each role to its floor on each of its grounds, in both themes, a translucent one laid over what it sits on first. The prose quotes no ratio: the numbers are the test's.
 
 ### Retiring
-The panel's redesign retires these names, each onto the role its consumers move to, or dropped where nothing draws it any more. They still draw today, beside the roles above, and keep their values in the front matter. Until a name leaves, the rule tests exempt it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal: a name leaves the tokens, `RETIRING` and this list in the same change.
-
-- `band` → `logo`
-- `on-band` → `on-logo`
-- `accent` → `focus` (its focus uses), `select` (the rest)
-- `band-hover`: dropped
+The panel's redesign retired names onto the role their consumers moved to, or dropped them where nothing drew them any more. While a name was leaving, the rule tests exempted it (`tokens.test.ts` in `@loupe/ui`). This list is `RETIRING` in `@loupe/ui/tokens`, and `design-md.test.ts` keeps the two equal. Every name has left, the last (`band`, `on-band`, `band-hover` and `accent`) with the collapsed pill, so the list is empty; it, `RETIRING` and the exemptions are deleted next.
 
 ## Typography
 
@@ -697,10 +691,11 @@ Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an a
 Three levels: the window stands off the page, cards and tiles stand in it, and popovers float over the window's parts. The bars stand at the cards' level, over the footer card in the sheet's flow. Light lifts each level with a soft shadow; dark lifts only the window and the popovers and separates the rest by fill alone, a step lighter each level. What is inside a card is set apart by a rule or a wash, never by more depth.
 
 ### Lifts
-Five lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
+Six lifts, `SHADOW` in `@loupe/ui/tokens` (`--lift-<name>`), each in both themes:
 - **Card** (`lift-card`): what stands in the window: cards, header tiles, the footer, start tiles, call-site cards, a secondary button and the hint. In light a faint ring and a 1px drop; in dark, none.
 - **Popover** (`lift-popover`): the popovers and the alert dialog, standing on the footer, and the page map while it floats over the middle. In light a ring and two drops, the deep one 16px down over 40px; in dark a ring of white inside and one deep drop, always downward.
-- **Window** (`lift-window`): what stands off the page: the sheet, docked or floating, and the pill. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
+- **Window** (`lift-window`): what stands off the page: the sheet, docked or floating. In light a ring and two drops; in dark a ring of white inside and one deep drop, 24px down over 60px.
+- **Handle** (`lift-handle`): the collapsed pill, off the page. In light a ring and one drop, 8px down over 24px; in dark a ring of white inside and one drop, 12px down over 32px.
 - **Bar** (`lift-bar`): the toast and the undo bar, in light only.
 - **Thumb** (`lift-thumb`): the switch's thumb, in light only.
 
@@ -867,21 +862,21 @@ A round button at the end of the footer's row that opens into a split (Paper, "C
 - **Flag glyph:** in Feature flags, an 18px glyph in each flag's glyph column: a toggle for a flag that is on or off, a tag for one with other options, its hole `changed` while the flag is previewing. The FlagRow pattern (`patterns/flags-card`); panel-view decides which.
 
 ### Collapsed
-Hide in the header collapses the panel to a flat dark pill with Loupe's L, the first letter of its old wordmark, in `on-band` (after the designer's "agent blob" reference, 2026-11-22, made quieter). No shadow: in light it is the `band` colour alone; in dark a 0.5px light hairline (`launcher-edge`) keeps it apart from a dark page. It starts docked on the right side, low.
+Hide in the header collapses the panel to a dark pill (`handle`) with Loupe's lens on it in `on-handle`, as Paper's "Collapsed: the pill" draws it in both themes: three filled arcs, 24px wide, from Paper's bytes, decoration. It stands off the page on its own lift (`lift-handle`), drawn over its body so the dark theme's inner ring shows. It starts docked on the right side, low.
 - **Open:** a click, or Enter, opens the panel; focus goes to its heading.
 - **Rigid under the pointer:** dragged past 4px it follows the pointer exactly, a stadium that never changes shape, leans or lags, and nothing opens.
 - **Let go** within 56px of a side, it docks there, however fast it was moving: it travels there over 260ms on `cubic-bezier(0.23, 1, 0.32, 1)`, the neck forming as it closes the last few px. **Flicked** out of reach (faster than 0.3px/ms), it carries on as far as it would coast in 140ms, and docks if that reaches a side. Anywhere else it stays free where it was dropped, kept 8px inside the window. It is placed by `translate`, so its travel stays off layout.
-- **Gooey, only at the edge** (2026-11-23, after the designer's "gooey effect" reference): the pill's body and a body for each side of the window go through one blur (10px) and a sharp alpha cut at half, and the shapes themselves are laid back over the result, so the pill stays a crisp stadium and only what joins it is liquid. The neck is only there while the pill glues: held near a side, landing on it, or peeled off it. Parked, the edge draws back as the landing ends, over 320ms on `cubic-bezier(0.77, 0, 0.175, 1)`: slowly at first, so the neck visibly thins and pinches in about 115ms, then fast, so the stubs pull back once it breaks and the pill sits clean, 6px off its side. Held near a side, the edge bulges toward it from about 16px, and from about 10px a neck joins them, thickening as they close; pulled away, the neck thins and snaps in the same few px. Each side's body is placed by the pill's real gap to it and moves on the same curve as the pill's travel, so it holds still on the window's edge while the pill lands. The L sits above the blur, crisp. Docked, the pill keeps 16px clear of the window's corners. No copy of the pill shows where it will land: the neck is the cue. Tucking, the pill travels 6px further to clear the gap.
+- **Gooey, only at the edge** (2026-11-23, after the designer's "gooey effect" reference): the pill's body and a body for each side of the window go through one blur (10px) and a sharp alpha cut at half, and the shapes themselves are laid back over the result, so the pill stays a crisp stadium and only what joins it is liquid. The neck is only there while the pill glues: held near a side, landing on it, or peeled off it. Parked, the edge draws back as the landing ends, over 320ms on `cubic-bezier(0.77, 0, 0.175, 1)`: slowly at first, so the neck visibly thins and pinches in about 115ms, then fast, so the stubs pull back once it breaks and the pill sits clean, 6px off its side. Held near a side, the edge bulges toward it from about 16px, and from about 10px a neck joins them, thickening as they close; pulled away, the neck thins and snaps in the same few px. Each side's body is placed by the pill's real gap to it and moves on the same curve as the pill's travel, so it holds still on the window's edge while the pill lands. The lens sits above the blur, crisp. Docked, the pill keeps 16px clear of the window's corners. No copy of the pill shows where it will land: the neck is the cue. Tucking, the pill travels 6px further to clear the gap.
 - **Keyboard:** the arrow keys dock it on the side they point at, so it moves without a pointer. Its description says so ("The arrow keys move it to the side of the window they point at."), and each dock is said ("Docked at the top"). **Alt+Shift+L** (⌥⇧L on a Mac) moves focus to it from anywhere on the page; its tooltip says so and it carries `aria-keyshortcuts`. See "Reaching Loupe by keyboard" in Access.
 - **Kept** in this browser (`loupe:launcher`), in fractions of the window, so it holds across a resize and a reload.
 - **Open or closed, kept** in this browser (`loupe:open`, next to `loupe:launcher`): a reload opens the panel only if it was left open. A first visit starts collapsed.
 - **Light until opened** (2026-11-23): the pill loads only itself and the stylesheet. The open panel is a chunk of its own, loaded on the first open, or earlier, when the page is idle or the pointer is over the pill, so a click never waits for it; what watches the page for the Proposal starts on the first open, or the first change made through `__loupe`.
-- **Hover** lightens its fill (`band-hover`); focus draws a 2px coral outline 2px out, following its corners.
+- **Hover** lightens its fill a step (`handle-hover`); focus draws a 2px `focus` outline 2px out, following its corners.
 - **Opening: a handle and its drawer**, the same in either mode. The pill tucks into its side (160ms; a free pill settles away to 0.9 and fades) as the sheet slides in from past the window's right edge, over `open` (300ms) on `drawer`, `cubic-bezier(0.32, 0.72, 0, 1)`. Docked, the page makes room in the click itself, before the panel draws, so the page map is drawn at its final shape from the first frame; floating, the sheet comes in over the page, which keeps its width.
 - **Closing, quicker**, in either mode: the sheet slides back out of the window over `close` (220ms) on `land`, `cubic-bezier(0.23, 1, 0.32, 1)`; it ends on the slide's own `transitionend` (300ms at most), then the pill slides out of its side again (240ms). Docked, the page takes its column back in the same task the panel goes, so there is never a frame with an empty column. Hide pressed mid-open turns the slide round from where it is.
 - **Switching modes while open** (Float panel): no drawer. The page takes or gives back its column in the press, and only the sheet's bottom edge moves (Layout).
 - **Reduced motion:** nothing travels; the sheet, in either mode, and the pill fade (`fade`, 150ms, ease-out), a switch of modes changes the height at once, a dock is instant and the neck lets go at once once it is parked.
-- Nothing animates on the page's first load: a panel left open is simply there, once its chunk has loaded.
+- Nothing animates on the page's first load: a panel left open is simply there, once its chunk has loaded, and so is the pill a page loads with collapsed. The pill slides (or fades) back in only once the panel has been opened or hidden.
 
 ### Undo
 Reset this Instance, Reset this scope, Keep and Discard act immediately, and Reset all once its confirm is answered; the footer's bar slot then offers to undo it, an undo bar over the footer card, never in its place: a Bar with a tick (`aria-hidden`), "Reset N Overrides" ("Discarded N held Overrides", "Kept N held Overrides") and a round **Undo** (`secondary`, `lg`). The offer is said once as it comes. It has no timer: it stays until it is taken, a newer offer replaces it, or the Overrides change some other way. One offer at a time. What changes under a dropped record still counts: Undo puts it back held for review should the code of a call site it names have changed since, or, as ambiguous with Discard alone, should a second Instance have mounted under an id it names.
@@ -897,7 +892,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its L in `ButtonFace`; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the scope meter's among them, and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled, outlined and dashed squares, the outlined one dotted as its chip is, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. In the scope's list a left-out Instance is `GrayText`. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its lens in `ButtonFace`, and no lift; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the scope meter's among them, and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled, outlined and dashed squares, the outlined one dotted as its chip is, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. In the scope's list a left-out Instance is `GrayText`. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
 - **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the copy split snaps open and shut; the toast appears without rising and goes without fading; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 
@@ -905,7 +900,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 
 ### Do:
 - **Do** mark every change with its number on a badge, the same number on its row, in the identity, in the change list and in the Proposal; keep numbers off the page.
-- **Do** keep `chosen` for what shows now, coral for what is in hand and the collapsed pill's focus, blue for every other focus and for links that move the selection.
+- **Do** keep `chosen` for what shows now, coral for what is in hand, blue for focus and for links that move the selection.
 - **Do** put the selection in one Inspector card: identity, scope, one row per prop with a glyph, the legend, switch rows, Inspect only, on hairlines.
 - **Do** choose the scope with the header's select tools, and keep Widen and Narrow in the scope section.
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.

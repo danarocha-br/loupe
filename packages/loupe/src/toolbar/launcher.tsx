@@ -1,4 +1,4 @@
-// The collapsed Toolbar (2026-11-22): a dark pill with Loupe's L, in place of the
+// The collapsed Toolbar (2026-11-22): a dark pill with Loupe's lens, in place of the
 // "Show Loupe" tab. A click opens the panel: the pill tucks into its side as the panel
 // slides out of its own, a handle and its drawer. Dragged, it stays rigid and exactly
 // under the pointer (`launcher-place.ts`). In the last few px to a side, the pill and
@@ -101,7 +101,7 @@ export function pillRect(): Rect {
   return bodyRect(storedPlace(), viewportNow());
 }
 
-export function Launcher({ onOpen, onPreload, leaving = false }: { onOpen(): void; onPreload?(): void; leaving?: boolean }) {
+export function Launcher({ onOpen, onPreload, leaving = false, restored = false }: { onOpen(): void; onPreload?(): void; leaving?: boolean; restored?: boolean }) {
   const viewport = useViewport();
   const announce = useAnnounce();
   const [place, setPlace] = useState<Place>(storedPlace);
@@ -223,6 +223,7 @@ export function Launcher({ onOpen, onPreload, leaving = false }: { onOpen(): voi
       dragging={held !== null}
       settling={settling}
       leaving={leaving}
+      restored={restored}
       at={{ x: round(centre.x - BODY.width / 2), y: round(centre.y - BODY.height / 2) }}
       gaps={gaps}
       words={{ label: LAUNCHER_WORDS.label, title: LAUNCHER_WORDS.title(shortcutLabel()), keys: LAUNCHER_WORDS.keys }}

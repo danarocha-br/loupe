@@ -116,6 +116,9 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   // Left open, the panel comes back with the page as it loads, simply there; once a press
   // opens it, it slides in.
   const [restored, setRestored] = useState(!hidden);
+  // The pill too: the one the page loads with is simply there; once the panel has opened or
+  // been hidden, it comes back with its slide (or its fade, under reduced motion).
+  const [pillRestored, setPillRestored] = useState(true);
   // Docked or floating, as it was left in this browser (`loupe:dock`): docked on a first visit.
   const [dock, setDock] = useState(storedDock);
   // A handle and its drawer: opening tucks the pill into its side while the panel slides
@@ -143,6 +146,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
     placeColumn(dock);
     keepOpen(true);
     setRestored(false);
+    setPillRestored(false);
     setHidden(false);
     if (!animates()) return;
     setTucking(true);
@@ -153,6 +157,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
     if (closing) return;
     focusSwap.current = focusIsHere();
     keepOpen(false);
+    setPillRestored(false);
     if (!animates()) {
       releaseColumn();
       setHidden(true);
@@ -233,7 +238,7 @@ function ToolbarBody({ host }: { host: HTMLElement }) {
   });
   return (
     <ToolbarStoreContext value={store}>
-      {(hidden || tucking) && <Launcher leaving={!hidden} onOpen={open} onPreload={preload} />}
+      {(hidden || tucking) && <Launcher leaving={!hidden} restored={pillRestored} onOpen={open} onPreload={preload} />}
       {ToolbarOpen && (
         <PanelBoundary onFail={failed}>
           <Suspense fallback={null}>

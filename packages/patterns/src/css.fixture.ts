@@ -61,6 +61,15 @@ export function forcedColorRules(css: string): ForcedRule[] {
     .map(({ selector, declares }) => ({ selector, declares }));
 }
 
+/**
+ * The selectors of every `@starting-style` block, at any depth of `@media`: where a part starts
+ * as it is inserted. jsdom applies no starting style, so a test matches these against a part.
+ */
+export const startingStyleSelectors = (css: string) =>
+  [...css.matchAll(/@starting-style \{((?:\s*[^{}]+\{[^}]*\})*)\s*\}/g)].flatMap(([, rules = ""]) =>
+    [...rules.matchAll(/([^{}]+)\{/g)].map(([, selector = ""]) => selector.trim()),
+  );
+
 /** The selectors of a selector list, one by one. */
 export const selectorsOf = (list: string) => list.split(",").map((selector) => selector.trim());
 
