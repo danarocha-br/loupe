@@ -108,5 +108,3 @@ describe("the page map's view", () => {
     expect(signal.boxes.mock.calls.length).toBeGreaterThan(drawnFirst);
   });
 });
-
-/** A box at `top`, `height` tall, as `getBoundingClientRect` gives it. */

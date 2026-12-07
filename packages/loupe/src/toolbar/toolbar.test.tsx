@@ -1764,7 +1764,7 @@ describe("the list: its order, its headings and focus", () => {
     await backToList();
     // A selection made on the page: no control of the list made it, so focus lands on the list's heading.
     expect(shadow().activeElement).toBe(listHeading());
-    // The tiles sit above it, a Shift+Tab away: before it in the document, after the notices and what is held.
+    // The tiles sit above it, past the page map: before it in the document, after the notices and what is held.
     expect(startTile("Select one").compareDocumentPosition(listHeading()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
@@ -1791,6 +1791,11 @@ describe("On this page: the page map, then its rows", () => {
     expect(section().contains(map())).toBe(false);
     expect(card.nextElementSibling).toBe(section());
     expect(startTile("Select one").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One Tab stop in it, and the next stop after it is a row's: the heading between them is no stop.
+    const stops = [...shadow().querySelectorAll<HTMLElement>("button, [tabindex], input")].filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
+    const inMap = stops.filter((stop) => card.contains(stop));
+    expect(inMap).toHaveLength(1);
+    expect(stops[stops.indexOf(inMap[0] as HTMLElement) + 1]?.closest('[role="list"]')?.getAttribute("aria-label")).toBe("Components on this page");
     // The count is the components alone: each row counts its own Instances.
     expect(listHeading().parentElement?.textContent).toMatch(/^On this page · most used first\d+ components?$/);
     expect(within(section()).getByRole("list", { name: "Components on this page" })).toBeTruthy();
@@ -1803,6 +1808,11 @@ describe("On this page: the page map, then its rows", () => {
 
   it("lights a component's blocks and its row from either one, and outlines it on the page", async () => {
     await mount();
+    // Nothing comes or goes in the middle as a row is pointed at, so no row moves under the pointer.
+    const middle = section().parentElement as HTMLElement;
+    const cards = [...middle.children];
+    await hover(componentTrigger("Button"));
+    expect([...middle.children]).toEqual(cards);
     await hover(buttonBlocks()[0] as HTMLButtonElement);
     expect(map()?.hasAttribute("data-lit")).toBe(true);
     expect(lit(blocks())).toHaveLength(5);

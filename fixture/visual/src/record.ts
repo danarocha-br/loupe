@@ -236,8 +236,8 @@ async function button(page: Page, label: string): Promise<ElementHandle<Element>
 }
 
 /**
- * Clicks in the page, as the hand harness did (`el.click()`): a row low in the middle needs no
- * scroll a real pointer would make first, and the pointer stays at rest, so no state is
+ * Clicks in the page, as the hand harness did (`el.click()`): it clicks a row without scrolling
+ * to it first, as a real pointer would have to, and the pointer stays at rest, so no state is
  * measured under a hover it didn't ask for. The hover scenes move the real mouse.
  */
 const click = async (target: ElementHandle<Element> | Locator): Promise<void> => {
@@ -653,9 +653,10 @@ async function pillEdges(r: Recorder, url: string, theme: "light" | "dark"): Pro
 
 /**
  * Keyboard focus, from real key presses, so `:focus-visible` matches: Alt+Shift+L to the pill,
- * then, with the sheet open, to the list's heading, Shift+Tab from there back to the page map's
- * stop, above it in the list's flow, and Tab on to the first row; then, with a change made, Tab to Copy Proposal's ⌃ and Enter, so its
- * details open with the Title field focused by the keys.
+ * then, with the sheet open, to the list's heading, Shift+Tab from there back to the page
+ * map's stop, above it in the list's flow, and Tab on to the first row; then, with a change
+ * made, Tab to Copy Proposal's ⌃ and Enter, so its details open with the Title field focused
+ * by the keys.
  */
 async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `focus/${theme}`;
