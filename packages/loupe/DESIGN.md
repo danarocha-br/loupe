@@ -126,15 +126,13 @@ colors:
   ok-text-dark: "#46EDD5"
   ok-wash-dark: "#46EDD51F"
   idle-dark: "#A8A8A8"
-  page-ink: "#FE4437"
-  page-line: "#FE9992"
-  page-fill: "rgba(254, 68, 55, 0.12)"
-  page-band: "#1B2220"
-  page-hover: "#6F7472"
-  page-on-ink: "#1B2220"
-  page-on-band: "#F0F0F0"
-  page-on-band-muted: "rgba(240, 240, 240, 0.62)"
-  page-halo: "rgba(255, 255, 255, 0.85)"
+  page-ink: "#1C1C1C"
+  page-halo: "#FFFFFF"
+  peek-glass: "#1C1C1C0D"
+  peek-glass-edge: "#1C1C1C2E"
+  peek-glass-line: "#FFFFFF2E"
+  peek-ghost-edge: "#1C1C1C0F"
+  peek-ghost-line: "#FFFFFF0F"
   map-hue-0: "#D5507C"
   map-hue-1: "#78872A"
   map-hue-2: "#2F9146"
@@ -203,11 +201,6 @@ typography:
     fontSize: "11px"
     fontWeight: 400
     lineHeight: "16px"
-  page-pick:
-    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif"
-    fontSize: "11px"
-    fontWeight: 500
-    lineHeight: "17px"
 rounded:
   edge: "2px"
   swatch: "3px"
@@ -532,14 +525,14 @@ components:
 
 The Loupe panel is an inspector, drawn after Paper's boards "Redraw · Inspector as property rows" and "Copy flow v2 · A" (2026-11-22). The Instance in hand is one white card: who it is and where it is written at the top, then one row per prop, each with a glyph for what the prop does, its name, and its options as chips with the one that shows now in `chosen`. It works the way a designer already works in Figma: the scope of a change is the select tool in the header (one Instance, or every Instance from its call site), not a control in the middle of the panel.
 
-Every change still carries a number, on a small ink badge, as a drawing numbers its revisions: on its row, in the identity, in the change list, and as the change's id in the copied Proposal. The page itself stays the product's (2026-11-20): coral outlines show what is selected and, for a moment, what a change reached, then step back so the change can be judged as it will ship.
+Every change still carries a number, on a small ink badge, as a drawing numbers its revisions: on its row, in the identity, in the change list, and as the change's id in the copied Proposal. The page itself stays the product's (2026-11-20): ink outlines show what is selected and, for a moment, what a change reached, then step back so the change can be judged as it will ship.
 
 It is a dev tool inside someone else's product, so it stays a guest. It draws in the system's sans and one face of its own, Geist Mono, which it adds to the host's document under a name no host declares (`__loupe-Geist Mono`), keeps every style inside its shadow root, and by default never covers the product: the page reflows to leave a column, and the sheet sits in it. It floats over the page only when asked to, or where the window is too narrow for a column. Light and dark are both first-class, with every colour a role-named token on the shadow host.
 
 **Key Characteristics:**
 - A grey ground with white cards on it: a header row of tiles and bare tools, the content, a footer card.
 - The Inspector is one card of property rows on hairlines; options are chips, the one that shows now in `chosen`.
-- Coral is the working accent: the outlines on the page. Focus is blue.
+- Coral is the working accent for what is in hand in the panel; the page's outlines are ink and white, never coral. Focus is blue.
 - A change's number sits on a small `inverse` badge, which ties it to the Proposal.
 - Copy Proposal is a round button that opens into a split: one click copies, the chevron opens the details.
 - System sans for words, Geist Mono for evidence and the faint words beside a name.
@@ -613,8 +606,10 @@ In dark the fills turn over: near-white with near-black on it, but for the handl
 Two named opacities, `OPACITY` in `@loupe/ui/tokens` (`--opacity-<name>`): **Hidden** (0.6), decoration only: an inspect-only component's swatch and usage-bar share in "On this page", greyed with its name; and **Inert** (0.4), the list under the Reset all confirm, only while it is `inert`, since faded words fail text's floor.
 
 ### On the page
-- **Page Ink** (`page-ink`), **Page Line** (`page-line`) and **Page Fill** (`page-fill`): the outlines over the host product, fixed values in both panel themes because they sit on the app, not on the panel. The selected Instance's outline is solid `page-ink`, haloed in `page-halo`, and its size tag is `page-ink` with **Page On Ink** (`page-on-ink`) figures, the band's near-black; the other Instances a selection or a change reaches are dashed `page-line`; left-out and hovered Instances are dashed **Page Hover** (`page-hover`) grey. `page-on-ink` on `page-ink` holds text's floor for the tag's 11px figures, where the white it replaced did not (PER-245, 2026-11-24).
-- **Picking** (a select tool armed), after the browser's element picker: what a click would select gets a solid `page-ink` outline washed with `page-fill`. Select one outlines the Instance under the pointer; Select multiple outlines every Instance from its call site, a left-out one dashed grey. A **Page Band** (`page-band`) pill names the component on the hovered Instance's top-left ("Button"), with a detail in `page-on-band-muted`: "4 from this call site" in Select multiple, "Inspect only" when no Override can reach it. It goes below the outline when there is no room above, and slides sideways to stay clear of the page's edge and the panel's column.
+- **Page Ink** (`page-ink`, `#1C1C1C`) and **Page Halo** (`page-halo`, `#FFFFFF`): the one fixed pair every outline over the host product is drawn in, the same in both panel themes because it sits on the app, not on the panel. The pair holds on any opaque ground: whichever tone the page doesn't swallow carries the line, the keyline on a dark page and the ink on a light one. The keyline is opaque, 1px, standing outside the stroke (CSS can't put it under a dashed border). **The stroke says the meaning:** the selected Instance and a pick are 2px solid; the other Instances a selection or a change reaches are 1.5px dashed; left-out and hovered Instances ("not applied") are 1.5px dotted. There is no wash and no hue on the page, and no coral. The map's hues stay on the page map.
+- **The tags** (the selected Instance's size tag and the pick tag) are words, not marks, so they follow the panel's theme, in the system's roles and in Paper's shape: a 24px `md`-cornered `tile` with a 1px `edge` and the soft **Page Pick Shadow** lift (`PAGE_SHADOW.pick`, fixed, since a tag in the page's own tone stands only about 1.1:1 off it), the component's name in Control (`ink`) and what goes with it in Small (`muted`, tabular figures), 6px apart, 10px in from the sides.
+- **Picking** (a select tool armed), after the browser's element picker: what a click would select gets the selection's own 2px solid outline, with no wash. Select one outlines the Instance under the pointer; Select multiple outlines every Instance from its call site, a left-out one dotted. The pick tag names the component on the hovered Instance's top-left ("Button") with a detail beside it: "4 from this call site" in Select multiple, "Inspect only" when no Override can reach it. It goes below the outline when there is no room above, and slides sideways to stay clear of the page's edge and the panel's column.
+- **Peek** (`peek-glass`, `peek-glass-edge`, `peek-glass-line`, `peek-ghost-edge`, `peek-ghost-line`): the Alt peek turns the window to glass over the app, fixed marks in the same ink-and-white pair at a low alpha, so the ghost reads over a light app and a dark one: the glass is ink at 5%, its 1px edge ink at 18% with a white 18% line outside it, and the parts it held (the header's tile and tools, the list's card and its row lines, the footer) stand as ink-at-6% ghost edges with white 6% beside them. The hint that says how to bring the panel back, "Alt · Release to bring it back", is words, so it follows the theme as a pill in the `inverse` roles like the toast.
 - **Map hues** (`map-hue-0` … `map-hue-6`): seven named values, one per component in the order "On this page" lists them, repeating after seven. Categories, not roles, so they are the same in either theme.
 
 
@@ -658,7 +653,6 @@ Twelve steps (`TYPE`, `--font-<step>`). One line height per size, safe to wrap: 
 - **Field Touch** (400, 16px/22px): a text field on a touch screen, 16px so the browser doesn't zoom in on focus.
 - **Code Name** (500, 13px/18px mono): prop, flag and call-site names.
 - **Mono** (400, 12px/17px) and **Mono Small** (400, 11px/16px): what an engineer would paste, never recased. Mono for the route, values, change lines, command text and a component's ×N; Mono Small for file:line (a call-site card's is Code Name, and so is a call site's in the scope's list), `was "ghost"`, keys (Esc, Alt), a prop's reason and "picked" (faint words beside a name, not tags), the props Inspect only names beside its title, On this page's count ("6 components"), Held for review's ("2 · apply to nothing") and the Proposal's text in a refused copy.
-- **Page Pick** (`page-pick`, 500, 11px/17px): the pick tag on the page, Label on a taller line so its band pill stands 21px high. Like the page's colours, it is the Toolbar's own (`PAGE_TYPE` in `@loupe/patterns/tokens`), not a step of the system's scale.
 
 ### Named Rules
 **The Mono Is Evidence Rule.** Mono is for what an engineer would paste (prop and flag names, values, call sites, commands), for the faint words beside a name (a prop's reason, "picked") and for the counts at the right of On this page's and Held for review's heads. Names a designer reads on screen, a component's or a card's, stay in sans.
@@ -684,7 +678,7 @@ Inside the middle, with nothing selected: the notices, held for review, the star
 
 Every card's text starts 14px from its left edge and its top, and ends 12px from its foot, its parts 6px apart; On this page's and the change list's heads and rows, each on its hairline, pad 12px above and below instead, as does Held for review's head; a held record pads 14px all round. In the Inspector a row is an 18px glyph column and the content 10px after it, padded 14px; the legend and Inspect only's rows start 42px in, on the names' edge, and the "Inside" tree 12px after its label. Spacing steps (`SPACE`, `--space-<step>`) are `3xs` 1, `2xs` 2, `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 14 and `3xl` 16px.
 
-Holding Alt alone fades the panel to 8% opacity and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
+Holding Alt alone turns the panel to glass (see "On the page", Peek) and lets clicks through, so an app dialog under the column can be seen. It waits 200ms for the Alt to stay alone (`peek.ts`): another key or a pointer button, held already or pressed during the wait, the window losing focus or the tab going hidden calls it off, and a text field with focus, or given it during the wait, keeps its Alt, so Loupe's own Alt+Shift+L, Alt+Tab and Option-typing never make the panel flash. A held Alt's repeats never start it again.
 
 ## Elevation & Depth
 
@@ -725,7 +719,7 @@ Two rules set every corner, from one scale:
 
 The older radii (`edge`, `swatch`, `page-tag`, `ring`, `well`, `status`, `sheet`, `pill`) draw until their consumers move onto the scale.
 
-On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Grey dashes mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
+On the page, a solid outline is the one Instance in hand and a dashed one is the rest of what it reaches. Dots mean "not applied": a left-out Instance's outline, a hovered outline. In the panel a dashed tag means not there now ("Not visible now", "No Instance mounted").
 
 ## Layers
 
@@ -822,7 +816,7 @@ The number that ties a change together: the Badge primitive (`ui/badge`).
 - **Motion:** a change's outlines fade in over 160ms and step back over 480ms; reduced motion removes both.
 
 ### On-page outline
-After an element picker's outlines (the designer's reference, 2026-11-20). The selected Instance: a 2px solid `page-ink` outline standing 3px off its box, 8px corners and a white halo, and on its top right an 18px `page-ink` tag in 11px/500 sans with its component and size, "Button · 32 × 32" (under the outline near the top of the window, and from its top left where ending at its right would run off the window's left edge). At Select multiple every other Instance reached is a 1.5px dashed `page-line` outline with no tag; left-out ones are dashed grey. It stays until a change lands on the Instance; then it steps back with the change's outlines.
+After an element picker's outlines (the designer's reference, 2026-11-20). The selected Instance: a 2px solid `page-ink` outline standing 3px off its box, 8px corners and a 1px white `page-halo` keyline outside it, and on its top right a 24px tag in the system's roles with its component in Control and its size, "32 × 32", in Small and `muted` after it (under the outline near the top of the window, and from its top left where ending at its right would run off the window's left edge). At Select multiple every other Instance reached is a 1.5px dashed `page-ink` outline with no tag; left-out ones are dotted. It stays until a change lands on the Instance; then it steps back with the change's outlines.
 
 ### Hide marks
 To judge the page with nothing on it, before any change has landed too. The eye in the header takes off the page the selection's outlines and tag and a change's outlines, even in the moment they show. The selection, the panel and its change numbers stay, so editing goes on. What follows the pointer still shows: a hovered row's outline and, while a select tool is armed, the pick's preview and tag. Pressed, the tool is filled `chosen` with the struck-through eye in `on-chosen`, and the strip says "Outlines are hidden on the page", with "The selection stays." under it. Pressed again, the outlines come back. Kept until the page reloads, never stored.

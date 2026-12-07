@@ -685,8 +685,8 @@ export type LauncherWords = {
   docked: Record<"top" | "right" | "bottom" | "left", string>;
 };
 
-/** The sheet's name: the panel is a region of the page called this. */
-export type SheetWords = { label: string };
+/** The sheet's name: the panel is a region of the page called this. While Alt is held, its hint names the key and what releasing it does. */
+export type SheetWords = { label: string; peek: { key: string; text: string } };
 
 /**
  * Where the sheet stands: docked beside the page, in a column the page makes room for, or
@@ -694,8 +694,8 @@ export type SheetWords = { label: string };
  */
 export type SheetMode = "docked" | "floating";
 
-/** The page's marks' words (DESIGN.md "On the page"): the selected Instance's size tag, and what leads the pick tag's detail. */
-export type OutlineWords = { size(name: string, width: number, height: number): string; detailLead: string };
+/** The page's marks' words (DESIGN.md "On the page"): the selected Instance's size, after its name in the tag: "32 × 32". */
+export type OutlineWords = { size(width: number, height: number): string };
 
 /**
  * A record Suspended for review, as "Held for review" lists it: what it applies to, its name,

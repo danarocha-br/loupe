@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, RETIRING, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
-import { MAP_HUES, PAGE, PAGE_TYPE } from "@loupe/patterns/tokens";
+import { MAP_HUES, PAGE, PEEK } from "@loupe/patterns/tokens";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
 
@@ -35,11 +35,12 @@ const design = frontMatter(markdown);
 const section = (name: string) => design[name] as Record<string, Value>;
 const camel = (kebab: string) => kebab.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-/** The module's value for a DESIGN.md colour name: `ink`, `ink-dark`, `page-on-band-muted` (PAGE.onBandMuted), `map-hue-3`. */
+/** The module's value for a DESIGN.md colour name: `ink`, `ink-dark`, `page-ink` (PAGE.ink), `peek-glass-edge` (PEEK.glassEdge), `map-hue-3`. */
 function moduleColor(name: string): string | undefined {
   const hue = /^map-hue-(\d+)$/.exec(name);
   if (hue) return MAP_HUES[Number(hue[1])];
   if (name.startsWith("page-")) return (PAGE as Record<string, string>)[camel(name.slice("page-".length))];
+  if (name.startsWith("peek-")) return (PEEK as Record<string, string>)[camel(name.slice("peek-".length))];
   if (name.endsWith("-dark")) return COLOR.dark[name.slice(0, -"-dark".length) as ColorRole];
   return COLOR.light[name as ColorRole];
 }
@@ -51,13 +52,14 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
     expect(disagreeing.map(([name, value]) => `${name}: ${value} (module: ${moduleColor(name) ?? "none"})`)).toEqual([]);
   });
 
-  it("lists every role, light and dark, every page mark and every map hue", () => {
-    // Only what reaches the host: each role as `<role>` and `<role>-dark`, then the page's marks and the map's hues, which ignore the theme.
+  it("lists every role, light and dark, every page mark, every peek mark and every map hue", () => {
+    // Only what reaches the host: each role as `<role>` and `<role>-dark`, then the page's marks, the peek's and the map's hues, which ignore the theme.
     const names = Object.keys(section("colors"));
     const expected = [
       ...Object.keys(COLOR.light),
       ...Object.keys(COLOR.dark).map((role) => `${role}-dark`),
       ...Object.keys(PAGE).map((key) => `page-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`),
+      ...Object.keys(PEEK).map((key) => `peek-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`),
       ...MAP_HUES.map((_, index) => `map-hue-${index}`),
     ];
     expect(expected.filter((name) => !names.includes(name))).toEqual([]);
@@ -86,12 +88,8 @@ describe("DESIGN.md's front matter agrees with the tokens module", () => {
     expect(section("opacity")).toEqual({ ...OPACITY });
   });
 
-  it("writes the same type scale, then the page's own steps", () => {
-    // The system's steps by role, then the Toolbar's (`PAGE_TYPE`) as `page-<name>`, like its colours.
-    const steps: [string, TypeStyle][] = [
-      ...Object.entries(TYPE),
-      ...Object.entries(PAGE_TYPE).map(([name, style]): [string, TypeStyle] => [`page-${name}`, style]),
-    ];
+  it("writes the same type scale", () => {
+    const steps: [string, TypeStyle][] = Object.entries(TYPE);
     const written = Object.fromEntries(
       steps.map(([role, style]) => [
         role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),

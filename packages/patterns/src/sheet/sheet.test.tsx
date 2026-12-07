@@ -7,7 +7,7 @@
 import { HEIGHT as STEPS, SHADOW, SPACE } from "@loupe/ui/tokens";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { atRest, expectPatternCss, forcedColorRules, startingStyleSelectors, styleRules } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, selectorsOf, startingStyleSelectors, styleRules } from "../css.fixture.js";
 import { SHEET_OUTER_WIDTH, WORDS } from "../samples.js";
 import { Sheet, type SheetProps } from "./sheet.js";
 import CSS from "./sheet.css?inline";
@@ -61,6 +61,23 @@ describe("Sheet", () => {
     screen.rerender(sheet({ mode: "floating", restored: true, peeking: true, closing: true }));
     expect(region.getAttribute("data-mode")).toBe("floating");
     for (const state of ["restored", "peek", "closing"]) expect(region.hasAttribute(`data-${state}`), state).toBe(true);
+  });
+
+  it("turns to glass while Alt is held: a ghost of its parts and the hint, drawn only then, and none of it heard", async () => {
+    const screen = renderInSurface(sheet());
+    expect(screen.shadow.querySelector("[data-peek-ghost], [data-peek-hint]")).toBeNull();
+    screen.rerender(sheet({ peeking: true }));
+    const ghost = screen.shadow.querySelector("[data-peek-ghost]");
+    const hint = screen.shadow.querySelector("[data-peek-hint]");
+    expect([ghost?.getAttribute("aria-hidden"), hint?.getAttribute("aria-hidden")]).toEqual(["true", "true"]);
+    expect([...(ghost?.children ?? [])].map((part) => Object.keys((part as HTMLElement).dataset)[0])).toEqual(["peekHead", "peekList", "peekFoot"]);
+    expect(hint?.querySelector("[data-peek-key]")?.textContent).toBe("Alt");
+    expect(hint?.textContent).toBe("AltRelease to bring it back");
+    // The panel's own roles are what a reader meets: the region, with its parts, and no more.
+    expect(screen.getByRole("region", { name: "Loupe" })).toBeTruthy();
+    expect(await axeViolations(screen.host)).toEqual([]);
+    screen.rerender(sheet({ peeking: false }));
+    expect(screen.shadow.querySelector("[data-peek-ghost], [data-peek-hint]")).toBeNull();
   });
 
   it("takes nothing while it closes: inert, so focus and a click can't land in a drawer on its way out", () => {
@@ -206,6 +223,14 @@ describe("Sheet's height as Float panel switches its mode", () => {
 });
 
 describe("Sheet's CSS", () => {
+  it("draws the peek's glass in the peek's fixed marks, and the hint in the inverse roles", () => {
+    for (const name of ["glass", "glass-edge", "glass-line", "ghost-edge", "ghost-line"]) expect(CSS, name).toContain(`var(--peek-${name})`);
+    expect(CSS).toMatch(/\[data-peek-hint\] \{[^}]*background: var\(--inverse\); color: var\(--on-inverse-muted\)/);
+    expect(CSS).toMatch(/\[data-peek-key\] \{[^}]*color: var\(--on-inverse\)/);
+    // The glass never fades the sheet as a whole outside forced colours (nothing sets 0.08 beside them).
+    expect(CSS.replace(/@media \(forced-colors: active\) \{[\s\S]*$/, "")).not.toContain("opacity: 0.08");
+  });
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
     // The panel's base text, and the drawer's curves (tokens.ts TYPE, DURATION and EASE).
@@ -231,9 +256,9 @@ describe("Sheet's CSS", () => {
     for (const value of ["top: var(--space-md); right: var(--space-md); bottom: var(--space-md);", "padding: var(--space-md)", "background: var(--ground)", "border-radius: var(--radius-3xl)", "box-shadow: var(--lift-window)"]) expect(sheet).toContain(value);
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
     for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
-    // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does.
-    const drawing = [...CSS.matchAll(/\[data-sheet\](?:\[[^\]]+\])*\s*\{([^}]*)\}/g)].filter(([, declared = ""]) => /border-radius|box-shadow/.test(declared));
-    expect(drawing).toHaveLength(1);
+    // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does, but for the peek's, which trades the lift for the glass's edge.
+    const drawing = [...CSS.matchAll(/\[data-sheet\]((?:\[[^\]]+\])*)\s*\{([^}]*)\}/g)].filter(([, , declared = ""]) => /border-radius|box-shadow/.test(declared));
+    expect(drawing.map(([, state]) => state)).toEqual(["", "[data-peek]"]);
   });
 
   it("never squeezes its middle away: it keeps a least height, and in a window too low for it the sheet scrolls rather than clip", () => {
@@ -290,9 +315,15 @@ describe("Sheet's CSS", () => {
   });
 
   it("keeps its forced colours on the sheet it draws: a border, where the shadow that edges it goes", () => {
-    const screen = renderInSurface(sheet());
+    const screen = renderInSurface(sheet({ peeking: true }));
     const forced = forcedColorRules(CSS);
-    expect(forced).toEqual([{ selector: "[data-sheet]", declares: { border: "1px solid transparent" } }]);
-    for (const rule of forced) expect(screen.shadow.querySelector(atRest(rule.selector))).not.toBeNull();
+    expect(forced).toEqual([
+      { selector: "[data-sheet]", declares: { border: "1px solid transparent" } },
+      // Forced colours would make the glass opaque: the sheet fades as it did, its parts back, with no ghost and no hint.
+      { selector: "[data-sheet][data-peek]", declares: { opacity: "0.08" } },
+      { selector: "[data-sheet][data-peek] > :not([data-peek-ghost]):not([data-peek-hint])", declares: { opacity: "1" } },
+      { selector: "[data-peek-ghost], [data-peek-hint]", declares: { display: "none" } },
+    ]);
+    for (const rule of forced) for (const selector of selectorsOf(rule.selector)) expect(screen.shadow.querySelector(atRest(selector)), selector).not.toBeNull();
   });
 });

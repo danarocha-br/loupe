@@ -29,7 +29,7 @@ The view keeps what moves it: it says whether the sheet came back with the page'
 - `peeking`: Alt held, to see through to what runs under the column.
 - `closing`: Hide was pressed: the drawer slides out, and the sheet is inert meanwhile.
 - `width`: its width in px, the view's: 360, 400 from a 1600px window, never more than the window less its 8px margins.
-- `words`: `panelView()`'s `SheetWords`, its name.
+- `words`: `panelView()`'s `SheetWords`: its name, and the hint it shows while Alt is held (`peek`: the key, "Alt", and "Release to bring it back").
 - `middleRef`: the middle, which the view scrolls back to the top on a new selection.
 - `header`, `footer`, `children`: the header and its strip, the footer card, and the middle's cards.
 
@@ -42,7 +42,9 @@ The view keeps what moves it: it says whether the sheet came back with the page'
 | `data-mode="floating"` | Floating: as tall as its content, up to the window's height less 16px, the middle scrolling past that. |
 | `data-restored` | Left open, back with the page's load: no starting style, so it is drawn where it ends from its first frame, with no slide and no fade. It changes nothing once the sheet is there. |
 | `data-switching` | Float panel pressed while open, set by the pattern itself: the height, set inline from where it stood to the new mode's, moves on `--duration-open` and `--ease-drawer`, the same both ways, beside the slide and the fade; the middle fills it, so the footer rides the bottom edge. Gone, and the height let go to auto, on the height's `transitionend` (or 380ms on, should it never come). |
-| `data-peek` | Alt held: nearly see-through (0.08) and no pointer. |
+| `data-peek` | Alt held: the sheet turns to glass over the app, no pointer. Its ground is `--peek-glass` and its edge `--peek-glass-edge` with `--peek-glass-line` outside it (the peek's fixed marks, the same over a light app and a dark one); what it held steps out (`opacity: 0`), and the ghost and the hint take its place. Forced colours would make the glass opaque, so there the sheet fades to 0.08 as it did, without them. |
+| `data-peek-ghost` | The ghost, only while peeking, `aria-hidden`: a schematic of the parts, whatever they hold, in `--peek-ghost-edge` rings with `--peek-ghost-line` beside them: `data-peek-head` (the header's tile, 140 × 36, and its three 16px tools), `data-peek-list` (the list's card, with three row lines) and `data-peek-foot` (the footer's card, 48 high). |
+| `data-peek-hint` | The hint, only while peeking, `aria-hidden`: a 36px pill in the `inverse` roles like the toast, bottom centre, over the footer's ghost: its `data-peek-key` ("Alt", Mono Small on `--on-inverse` at 16%) and "Release to bring it back" in Small, `--on-inverse-muted`. The status strip says "hold Alt" for a reader; the hint is for the eye. |
 | `data-closing` | Hide pressed: back out of the right edge, as far as it came, on `--duration-close` and `--ease-land`, no pointer. |
 | `data-sheet-middle` | The middle: it scrolls, running to the sheet's sides, its cards 8px apart and 8px in, each keeping its height (`flex: none`), with a thin scrollbar in `--stroke`. At least 36px high, following the reader's text size; where that doesn't fit, the sheet scrolls. |
 

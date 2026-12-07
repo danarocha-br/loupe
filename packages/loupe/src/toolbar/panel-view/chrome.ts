@@ -19,11 +19,10 @@ export const LAUNCHER_WORDS: LauncherWords = {
  */
 export const PANEL_FAILED = "Loupe couldn’t open. Show it again to try once more.";
 
-/** The sheet's name (the patterns' contract, `SheetWords`). */
-export const SHEET_WORDS: SheetWords = { label: "Loupe" };
+/** The sheet's name, and the hint it shows while Alt is held (the patterns' contract, `SheetWords`). */
+export const SHEET_WORDS: SheetWords = { label: "Loupe", peek: { key: "Alt", text: "Release to bring it back" } };
 
-/** The page's marks' words (the patterns' contract, `OutlineWords`): "Button · 32 × 32", and " · " before the pick tag's detail. */
+/** The page's marks' words (the patterns' contract, `OutlineWords`): the size after the component's name in the tag, "32 × 32". */
 export const OUTLINE_WORDS: OutlineWords = {
-  size: (name, width, height) => `${name} · ${width} × ${height}`,
-  detailLead: " · ",
+  size: (width, height) => `${width} × ${height}`,
 };

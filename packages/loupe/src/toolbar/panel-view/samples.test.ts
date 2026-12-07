@@ -49,7 +49,7 @@ const PROBES: Record<string, unknown[][]> = {
     ["The page isn’t focused.", false],
   ],
   "launcher.title": [["⌘."]],
-  "outline.size": [["Button", 32, 32]],
+  "outline.size": [[32, 32]],
 };
 
 /**

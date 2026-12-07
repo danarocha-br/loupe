@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { isolate, reachText } from "./panel-view/words.js";
 import { STYLESHEET as CSS } from "./surface/index.js";
 import { FONT, font, leading, TYPE, TYPE_PROPERTIES, type TypeRole } from "@loupe/ui/tokens";
-import { PAGE_TYPE } from "@loupe/patterns/tokens";
 
 const steps = Object.entries(TYPE) as [TypeRole, (typeof TYPE)[TypeRole]][];
 
@@ -53,14 +52,13 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     expect(rules.match(/font-variant(-caps)?\s*:[^;}]*(caps|unicase)|font-feature-settings\s*:[^;}]*\b(smcp|c2sc|pcap|c2pc|unic)\b|font\s*:[^;}]*(small|petite)-caps/gi) ?? []).toEqual([]);
   });
 
-  it("declares the page's own steps on the host, and the pick tag reads its step whole", () => {
-    // Label on a 17px line: the ratio the tag was drawn with by hand, 1.5455, now from the step.
-    expect(leading(PAGE_TYPE.pick)).toBe(1.5455);
-    expect(CSS).toContain(`--page-pick-font: ${font(PAGE_TYPE.pick)};`);
-    expect(CSS).toMatch(/\[data-pick-tag\] \{[^}]*font: var\(--page-pick-font\);/);
-    // No rule sets a pattern's line height apart from its step for the pick tag.
-    expect(CSS).not.toContain("line-height: 1.5455");
+  it("sets the page's tags in the system's steps: the name in Control, what goes with it in Small", () => {
+    expect(CSS).toMatch(/\[data-tag-name\] \{[^}]*font: var\(--font-control\);/);
+    expect(CSS).toMatch(/\[data-tag-detail\] \{[^}]*font: var\(--font-small\);[^}]*font-variant-numeric: tabular-nums;/);
+    // The page has no type of its own any more: no step's custom property is the page's.
+    expect(CSS).not.toContain("--page-pick-font");
   });
+
 
   it("writes every font size in a rule through the reader-scaled unit, never a bare px", () => {
     // `font: 500 12px/…` or `font-size: 12px` would ignore a reader's larger default text.

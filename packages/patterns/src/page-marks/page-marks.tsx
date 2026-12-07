@@ -1,7 +1,7 @@
 // The page's marks (ADR 0003, DESIGN.md "On the page"): what Loupe draws over the app, outside
 // the panel. PageOutline rings an Instance: the one selected, solid and tagged with its size;
-// the others its scope reaches, dashed; left-out and hovered ones, dashed grey; and, while a
-// select tool is armed, what a click would select, washed. ChangeOutline rings an Instance a
+// the others its scope reaches, dashed; left-out and hovered ones, dotted; and, while a
+// select tool is armed, what a click would select, solid like the selection. ChangeOutline rings an Instance a
 // change reached, for a moment as it lands. PickTag names the Instance under the pointer.
 //
 // They draw boxes and words the view decided and build none: the view (highlight.tsx) reads
@@ -10,20 +10,19 @@
 // what a change reached, so each is hidden from assistive technology. See page-marks.md.
 
 import type { Ref } from "react";
-import type { OutlineWords } from "../view.js";
 
 /**
  * `ring`: the selected Instance, solid and tagged; `member`: another Instance the selection
- * reaches, dashed; `out`: left out of the scope, dashed grey; `hover`: named by a row of the
- * panel, dashed grey; `pick`: what a click on the page would select, washed.
+ * reaches, dashed; `out`: left out of the scope, dotted; `hover`: named by a row of the
+ * panel, dotted; `pick`: what a click on the page would select, solid.
  */
 export type OutlineKind = "ring" | "member" | "out" | "hover" | "pick";
 
 /** Where an outline goes in the window, in px: the Instance's box, stood off it. */
 export type OutlineBox = { top: number; left: number; width: number; height: number };
 
-/** The selected Instance's size tag: its words, under the outline near the window's top, from its start near the left edge. */
-export type SizeTag = { text: string; below: boolean; start: boolean };
+/** The selected Instance's size tag: its component's name and its size, under the outline near the window's top, from its start near the left edge. */
+export type SizeTag = { name: string; size: string; below: boolean; start: boolean };
 
 export type PageOutlineProps = {
   kind: OutlineKind;
@@ -41,7 +40,8 @@ export function PageOutline({ kind, box, quiet, tag, ref }: PageOutlineProps) {
     <div ref={ref} data-ring={kind} data-quiet={quiet ? "" : undefined} style={box} aria-hidden="true">
       {tag && (
         <span data-ring-label="" data-below={tag.below ? "" : undefined} data-at-start={tag.start ? "" : undefined}>
-          {tag.text}
+          <span data-tag-name="">{tag.name}</span>
+          <span data-tag-detail="">{tag.size}</span>
         </span>
       )}
     </div>
@@ -70,21 +70,15 @@ export type PickTagProps = {
   detail: string | null;
   /** Its top left in the window, which the view works out from the tag's own size. */
   place: { top: number; left: number };
-  words: OutlineWords;
   /** The view reads the tag's size from it, and moves the tag with a scroll. */
   ref?: Ref<HTMLDivElement>;
 };
 
-export function PickTag({ id, name, detail, place, words, ref }: PickTagProps) {
+export function PickTag({ id, name, detail, place, ref }: PickTagProps) {
   return (
     <div ref={ref} data-pick-tag={id} aria-hidden="true" style={place}>
-      {name}
-      {detail && (
-        <span data-pick-detail="">
-          {words.detailLead}
-          {detail}
-        </span>
-      )}
+      <span data-tag-name="">{name}</span>
+      {detail && <span data-tag-detail="">{detail}</span>}
     </div>
   );
 }
