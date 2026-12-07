@@ -506,7 +506,7 @@ export const MEMBERS: MembersView = {
   countText: "3 of 4 previewed",
   pickedText: "3 of 4 picked",
   hue: 0,
-  reach: { lead: "Reaches", included: 3, total: 4, page: 7, moreText: "3 more on this page", countText: "3 of 4" },
+  reach: { lead: "Reaches", included: 3, total: 4, page: 7, moreText: "3 more on this page", serverText: null, countText: "3 of 4" },
   suspended: false,
   members: [member("ana", "Remove Ana"), member("bia", "Remove Bia"), member(ID, "Remove Caio"), member("dani", "Remove Dani", true)],
   sites: null,
@@ -524,7 +524,7 @@ export const PAGE_MEMBERS: MembersView = {
   countText: "5 of 6 previewed",
   pickedText: "5 of 6 picked",
   widen: { scope: "group", text: "Narrow to All in MemberRowMenu · 4", title: "All in MemberRowMenu · 4" },
-  reach: { lead: "Reaches", included: 5, total: 6, page: 7, moreText: null, countText: "5 of 6" },
+  reach: { lead: "Reaches", included: 5, total: 6, page: 7, moreText: null, serverText: "+1 on the server", countText: "5 of 6" },
   members: [...MEMBERS.members, member("eva", "Invite"), member("fia", "Cancel")],
   sites: [
     {

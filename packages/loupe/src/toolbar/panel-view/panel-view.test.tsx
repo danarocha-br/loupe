@@ -738,7 +738,7 @@ describe("group and page scopes", () => {
     expect(scoped?.pickedText).toBe("3 of 4 picked");
     expect(scoped?.reset.meta).toBe("1 change · 3 Instances");
     // The page has one more Button than the call site: the scope says so, and can widen to it.
-    expect(scoped?.reach).toEqual({ lead: "Reaches", included: 3, total: 4, page: 5, moreText: "1 more on this page", countText: "3 of 4" });
+    expect(scoped?.reach).toEqual({ lead: "Reaches", included: 3, total: 4, page: 5, moreText: "1 more on this page", serverText: null, countText: "3 of 4" });
     expect(scoped?.sites).toBeNull();
     expect(scoped?.members.find((member) => member.id === BIA)).toEqual({
       id: BIA,

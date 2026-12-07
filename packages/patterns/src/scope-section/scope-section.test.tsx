@@ -48,6 +48,15 @@ describe("ScopeSection", () => {
     expect(tones(meter)).toEqual(["current", "current", "current", "current", "current", "current-ring", "dashed"]);
   });
 
+  it("says how many are on the server after the count, at the page only", () => {
+    expect(draw(PAGE_MEMBERS).screen.getByText(/^Reaches/).textContent).toBe("Reaches 5 of 6 · +1 on the server");
+    cleanup();
+    const both = { ...PAGE_MEMBERS, reach: { ...PAGE_MEMBERS.reach, moreText: "2 more on this page" } };
+    expect(draw(both).screen.getByText(/^Reaches/).textContent).toBe("Reaches 5 of 6 · 2 more on this page · +1 on the server");
+    cleanup();
+    expect(draw(MEMBERS).screen.getByText(/^Reaches/).textContent).not.toContain("server");
+  });
+
   it("hues the meter by the view's hue, 0 among them, and takes none it isn't given", () => {
     for (const [hue, drawn] of [[0, "0"], [4, "4"], [null, null]] as const) {
       const { screen } = draw({ ...MEMBERS, hue });
