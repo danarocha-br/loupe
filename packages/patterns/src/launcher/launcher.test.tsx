@@ -71,7 +71,7 @@ describe("LauncherPill", () => {
     expect([body?.getAttribute("width"), body?.getAttribute("height"), body?.getAttribute("rx")]).toEqual([`${PILL.width}`, `${PILL.height}`, `${PILL.height / 2}`]);
     expect(pill.querySelector("[data-launcher-goo] [data-launcher-mark]")).toBeNull();
     // The lens: Paper's three filled arcs, 24 wide, on a box centred on it.
-    const lens = pill.querySelector("[data-launcher-mark] [data-launcher-glyph]");
+    const lens = pill.querySelector("[data-launcher-mark] [data-lens]");
     expect([lens?.getAttribute("viewBox"), lens?.getAttribute("width"), lens?.getAttribute("fill"), lens?.querySelectorAll("path").length]).toEqual(["0 0 24 22", "24", "currentColor", 3]);
     // Decoration: the button's name says it all.
     for (const svg of pill.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");

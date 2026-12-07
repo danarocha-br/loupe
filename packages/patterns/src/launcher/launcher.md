@@ -46,7 +46,7 @@ The view (`launcher.tsx`) owns everything that moves it: the pointer and its cap
 | `data-settling` | Travelling: `translate` on `--duration-settle` and `--ease-land`, the sides' bodies on the same curve, so they hold still on the window's edge. |
 | (neither) | Landed: the sides' bodies draw back on `--duration-release` and `--ease-in-out`, so the neck thins, pinches, then lets go. |
 | `data-leaving` | Tucking: `--duration-tuck` on `--ease-land`, and no pointer. |
-| `data-launcher-mark`, `data-launcher-glyph` | The lens (`LoupeLens`, 24 wide), Paper's three filled arcs in `currentColor`, centred over the Goo, outside the blur, crisp. |
+| `data-launcher-mark`, `data-lens` | The lens (`LoupeLens`, lens/, at its own 24 × 22), Paper's three filled arcs in `currentColor`, centred over the Goo, outside the blur, crisp. |
 
 Reduced motion keeps only a fade (`--duration-fade`): no travel, no tuck, no neck. Under forced colours the pill keeps its own colours (`forced-color-adjust: none`), drawn in system ones: the Goo in `ButtonText`, pointed at or not, the lens in `ButtonFace`, no lift, focus in `Highlight`.
 
