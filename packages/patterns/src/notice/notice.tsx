@@ -2,8 +2,8 @@
 // over the panel's content: the Product layer missing, in another format, or changed since
 // `generate`; components it has never read; Overrides off. Its glyph says which, its wash
 // how bad (red stops Loupe working, amber may be out of date), its rows name what it is
-// about, and its command fixes it, for the reader to run. An Instance's note is a row of the Inspector's card, not
-// a card (One Card Deep): why nothing on it can change, said once.
+// about, and its command fixes it, for the reader to run. An Instance's note is a row of
+// the Inspector's card, not a card (One Card Deep): why nothing on it can change, said once.
 //
 // Both draw `panelView()`'s words and build none; the copy is the view's (`onCopy`). The
 // panel says each notice through its live regions, so the card carries no role. See notice.md.

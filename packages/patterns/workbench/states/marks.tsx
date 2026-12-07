@@ -1,6 +1,6 @@
 import { Frame, States } from "@loupe/ui/workbench";
-import { Breakable, ChangeKey, DotTitle, HeldValues, hovering, Keys, Meta, NOTICE_DOT, StatusChip, TagChip } from "../../src/index.js";
-import { HELD, LIST_SUMMARY, MISSING_NOTICE, STALE_NOTICE, STATUSES, TAGS, WORDS } from "../../src/samples.js";
+import { Breakable, ChangeKey, HeldValues, hovering, Keys, Meta, StatusChip, TagChip } from "../../src/index.js";
+import { HELD, LIST_SUMMARY, STATUSES, TAGS, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
 /** The marks the patterns share: change numbers, status chips, tags, names that break, held values, dot titles, a count, a hue. */
@@ -36,12 +36,7 @@ export function MarksStates() {
       <Frame title="HeldValues: what a held record would set">
         <HeldValues values={HELD[0]?.values ?? []} />
       </Frame>
-      <Frame title="DotTitle: a notice's tone, a held record's ring; Meta: a card head's count">
-        <div className="wb-titles">
-          <DotTitle tone={NOTICE_DOT[MISSING_NOTICE.tone]}>{MISSING_NOTICE.title}</DotTitle>
-          <DotTitle tone={NOTICE_DOT[STALE_NOTICE.tone]}>{STALE_NOTICE.title}</DotTitle>
-          <DotTitle tone="idle">{WORDS.list.held.title}</DotTitle>
-        </div>
+      <Frame title="Meta: a card head's count">
         <div className="wb-marks">
           <Meta>{LIST_SUMMARY}</Meta>
         </div>
