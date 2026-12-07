@@ -50,7 +50,7 @@ Every dot is decorative, and `aria-hidden` for it: at each site the words beside
 | A flag's error | `changed` | The error's text. |
 | A flag's row | `changed` (previewing) or `off` (app decides), small | "Previewing …" or "App decides" in the row. |
 | A call site's card (`site-card`): a dot per Instance, each inside its own button | `current`, small, in the component's hue | The button's name ("Inspect Actions for Ana Souza"), and the Instance's name in its tooltip. |
-| The scope's meter (`scope-section`): a dot per Instance of the component on the page, up to 12 | `current` (reached) or `current-ring` (left out) in the component's hue, `dashed` (rendered on the server) or `off` (beyond the scope) in `stroke`; all small | "Reaches 6 of 6 · +1 on the server" or "Reaches 3 of 4 · 3 more on this page" under it, and, opened, the rows: a box for each of the scope's Instances, tagged "Left out" once unticked, and a server-rendered one's row, tagged "On the server". |
+| The scope's meter (`scope-section`): a dot per Instance of the component on the page, up to 12 | `current` (reached) or `current-ring` (left out) in the component's hue, `dashed` (rendered on the server) or `off` (beyond the scope) in `stroke`; all small | "Reaches 3 of 4 · 3 more on this page" under it (at the page, "Reaches 5 of 6", a server-rendered Instance counted in the meter alone), and, opened, a box or a chip for each of the scope's Instances, left out once unticked or pressed out, and a server-rendered one's row, "On the server". |
 
 A new site makes the same decision: if neither the words beside it nor the name of the button round it say it, the dot is not the place to.
 

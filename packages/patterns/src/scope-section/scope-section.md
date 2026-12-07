@@ -13,15 +13,15 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
   onHover={outline}
 />
 …
-<ScopeReset members={body.members} words={inspectorWords} onReset={(target) => dropUndoably(debug, target)} />
+<ScopeReset reset={body.members.reset} words={inspectorWords} onReset={(target) => dropUndoably(debug, target)} />
 ```
 
 ## Interface
 
-- `members`: its `name` and `nameTitle`, `hue` (the component's place among the map's hues, `GroupItem.hue`, for the meter; null, and its dots draw in ink), `reach` (its `lead`, `countText`, `moreText`, and `included` of `page` for the meter), `widen` (where the selection can move: `{ scope, text, title }`), `instancesText`, `pickedText` ("3 of 4 picked"), `members`, `sites` (at the page, each with `allIn`: `true`, `false` or `"mixed"` while some of the call site is left out), `server`, `outUnmounted` and `reset` (`target`, `enabled`, and `meta`, what the record holds: "1 change · 3 Instances").
+- `members`: its `name` and `nameTitle`, `hue` (the component's place among the map's hues, `GroupItem.hue`, for the meter; null, and its dots draw in ink), `reach` (its `lead`, `countText`, `moreText`, and `included` of `page` for the meter), `widen` (where the selection can move: `{ scope, text, title }`), `instancesText`, `pickedText` ("3 of 4 picked"), `members`, `sites` (at the page, each with `allIn`: `true`, `false` or `"mixed"` while some of the call site is left out), `server`, `outUnmounted` and `reset` (`target`, `enabled`, and `meta`, what the record holds: "1 change · 3 Instances", or for one that only leaves Instances out, "1 left out").
 - `selected`: the Instance in hand, read at 500 and followed by "picked", a faint mono word (Marks' `Meta` `mono`). `words`: `instances`, `untick`, `picked`, `resetScope`, `serverRendered`, `leftOutUnmounted`. `nameLang`: the app's language, for the names it wrote.
 - `onScope(scope)`, `onToggle(action, ids)`, `onHover(ids)`.
-- `ScopeReset` (`members`, `words`, `onReset(target)`): nothing while `reset.enabled` is false.
+- `ScopeReset` (`reset`, the `MembersView`'s, `words`, `onReset(target)`): nothing while `reset.enabled` is false.
 - `ScopeMoveButton` (`move`, `onScope`): Widen or Narrow, also drawn by the view where Select multiple can't group an Instance.
 
 ## States and ARIA
@@ -35,7 +35,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 | `data-scope-move` | Widen or Narrow: Button's `select` look at `md`, 28px. |
 | `data-scope-members`, `data-scope-part`, `data-scope-glyph`, `data-scope-body` | Opened, on the nest wash under a line: its parts, padded 14px, each glyph in the 18px column in `icon`, its content in the body's. |
 | `data-scope-instances`, `data-scope-instances-head`, `data-scope-list`, `data-scope-row`, `data-scope-who`, `data-out`, `data-picked`, `data-scope-hint` | At a call site: a rows glyph, "Instances" (a level-4 heading) with "3 of 4 picked" at its right, then a 32px row per Instance, `2xs` apart, each `@loupe/ui`'s Checkbox (`data-member` on it) filling the row and padded to 32px round its first line, so the whole row is its target; left out, its name `faint` (`GrayText` under forced colours, as an unmounted one's id is). The hint at the foot. |
-| `data-scope-site`, `data-scope-count-of`, `data-scope-chips`, `data-scope-chip` | At the page, a fieldset per call site, a line between them: its legend a file glyph and a Checkbox (`data-site`) with its box at the end, the file and line in Code Name and its count in faint Mono Small, mixed while some of the site is left out; under it, its Instances as 26px chips, `sunk` in a `hairline` edge, each a button with `aria-pressed`: pressed while it is in the scope; pressed out (`data-out`), no fill, a dashed `stroke` edge and `faint` words (`GrayText`, its edge `ButtonText`, under forced colours). The hint follows the call sites. |
+| `data-scope-site`, `data-scope-count-of`, `data-scope-chips`, `data-scope-chip` | At the page, a fieldset per call site, a line between them: its legend a file glyph and a Checkbox (`data-site`) with its box at the end, the file and line in Code Name and its count in faint Mono Small, mixed while some of the site is left out; under it, its Instances as chips, each `@loupe/ui`'s Toggle on Button's soft look, unmarked (its pressed fill off), sized and edged here: 26px, `sunk` in a `hairline` edge, Small `ink-soft`, its words free to wrap; pressed while it is in the scope; pressed out (`data-out`), no fill, a dashed `stroke` edge and `faint` words (`GrayText`, its edge `ButtonText`, under forced colours). No hint: a chip says itself that it presses. |
 | `data-scope-server-list`, `data-scope-server`, `data-scope-out-list`, `data-scope-out` | A server-rendered Instance, a row after the rest under a line: a server glyph in `faint`, its name in `muted` Body Strong, its tag's words in faint Mono Small at the right. An unmounted Instance still left out: its id in mono, tagged. |
 | `data-scope-reset`, `data-scope-reset-glyph` | `ScopeReset`: a row padded 12px and 14px, a reset glyph in `faint` in the 18px column, "Reset this scope" in Body Strong `ink-soft`, what it drops in faint Mono Small at the right; the pointer over it draws `hover`. |
 

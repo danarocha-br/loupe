@@ -574,7 +574,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
         {/* Reset this scope ends the rows it can change; Inspect only keeps the card's foot. */}
         {body.members && (
           <ScopeReset
-            members={body.members}
+            reset={body.members.reset}
             words={INSPECTOR_WORDS}
             onReset={(target) => {
               dropUndoably(debug, target, FOOTER_WORDS.offer.reset);

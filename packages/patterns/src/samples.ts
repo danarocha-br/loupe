@@ -545,8 +545,8 @@ export const PAGE_MEMBERS: MembersView = {
     },
   ],
   server: [{ id: "footer", label: "Footer Button", tag: ON_THE_SERVER }],
-  // Dani left out at the page is the page scope's record, so it can be reset.
-  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true, meta: "1 change · 5 Instances" },
+  // Dani left out at the page is the page scope's record, holding no change, so it can be reset.
+  reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true, meta: "1 left out" },
 };
 
 // ── The list ───────────────────────────────────────────────────────────────

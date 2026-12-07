@@ -4,7 +4,7 @@
 // their count. At a call site they are "Instances" with how many are picked, each a
 // Checkbox whose 32px row is the target, the hint at their foot; at the page, a fieldset per
 // call site whose box, at the right, leaves the whole site out, mixed while some of it is
-// out, its Instances as chips that press in or out. ScopeReset, Reset this scope, is a row
+// out, its Instances as Toggle chips that press in or out, and no hint. ScopeReset, Reset this scope, is a row
 // at the card's foot while the scope holds a record.
 
 import { userEvent } from "@testing-library/user-event";
@@ -139,23 +139,17 @@ describe("ScopeSection", () => {
     expect(onHover).toHaveBeenLastCalledWith(["eva", "fia"]);
     const server = screen.getByRole("list", { name: "Server-rendered" });
     expect(server.textContent).toBe("Footer Button On the server");
-    // The hint stands after the call sites, before the server's row.
-    expect(server.previousElementSibling?.textContent).toBe(WORDS.inspector.untick);
+    // No hint at the page: the server's row follows the last call site.
+    expect(screen.queryByText(WORDS.inspector.untick)).toBeNull();
+    expect(server.previousElementSibling).toBe(sites.at(-1));
   });
 
   it("draws the page's Instances as chips that press in or out, one by one", async () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
     expect(screen.queryAllByRole("checkbox", { name: /^Remove|^Invite|^Cancel/ })).toEqual([]);
-    const chips = [...screen.shadow.querySelectorAll("[data-scope-chip]")] as HTMLButtonElement[];
-    expect(chips.map((chip) => [chip.textContent, chip.getAttribute("aria-pressed")])).toEqual([
-      ["Remove Ana", "true"],
-      ["Remove Bia", "true"],
-      ["Remove Caio", "true"],
-      ["Remove Dani", "false"],
-      ["Invite", "true"],
-      ["Cancel", "true"],
-    ]);
+    expect(screen.getAllByRole("button", { pressed: true }).map((chip) => chip.textContent)).toEqual(["Remove Ana", "Remove Bia", "Remove Caio", "Invite", "Cancel"]);
+    expect(screen.getAllByRole("button", { pressed: false }).map((chip) => chip.textContent)).toEqual(["Remove Dani"]);
     const dani = screen.getByRole("button", { name: "Remove Dani", pressed: false });
     await user.click(dani);
     expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);
@@ -168,7 +162,9 @@ describe("ScopeSection", () => {
 
   it("disables every chip while the page's scope is suspended", () => {
     const { screen } = draw({ ...PAGE_MEMBERS, suspended: true });
-    expect([...screen.shadow.querySelectorAll("[data-scope-chip]")].every((chip) => chip.hasAttribute("disabled"))).toBe(true);
+    const chips = [...screen.getAllByRole("button", { pressed: true }), ...screen.getAllByRole("button", { pressed: false })];
+    expect(chips).toHaveLength(6);
+    expect(chips.every((chip) => (chip as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it("marks a call site with some Instances left out as mixed, and its box brings them back", async () => {
@@ -191,7 +187,7 @@ describe("ScopeSection", () => {
     const screen = renderInSurface(
       <>
         <ScopeSection members={MEMBERS} selected={SELECTED} words={WORDS.inspector} {...calls} />
-        <ScopeReset members={MEMBERS} words={WORDS.inspector} onReset={() => {}} />
+        <ScopeReset reset={MEMBERS.reset} words={WORDS.inspector} onReset={() => {}} />
         <ScopeSection members={PAGE_MEMBERS} selected={SELECTED} words={WORDS.inspector} {...calls} />
       </>,
     );
@@ -203,13 +199,17 @@ describe("ScopeReset", () => {
   it("is a row that resets the scope's record, saying what it holds, and nothing while it holds none", async () => {
     const user = userEvent.setup({ document });
     const onReset = vi.fn();
-    const screen = renderInSurface(<ScopeReset members={MEMBERS} words={WORDS.inspector} onReset={onReset} />);
+    const screen = renderInSurface(<ScopeReset reset={MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />);
     const reset = screen.getByRole("button", { name: "Reset this scope 1 change · 3 Instances" });
     expect(reset.querySelector("[data-scope-reset-glyph]")?.getAttribute("aria-hidden")).toBe("true");
     await user.click(reset);
     expect(onReset).toHaveBeenCalledWith(MEMBERS.reset.target);
     cleanup();
-    const none = renderInSurface(<ScopeReset members={{ ...MEMBERS, reset: { ...MEMBERS.reset, enabled: false } }} words={WORDS.inspector} onReset={onReset} />);
+    // A record that only leaves Instances out says how many.
+    const page = renderInSurface(<ScopeReset reset={PAGE_MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />);
+    expect(page.getByRole("button", { name: "Reset this scope 1 left out" })).toBeTruthy();
+    cleanup();
+    const none = renderInSurface(<ScopeReset reset={{ ...MEMBERS.reset, enabled: false }} words={WORDS.inspector} onReset={onReset} />);
     expect(none.queryByRole("button")).toBeNull();
   });
 });

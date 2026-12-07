@@ -5,7 +5,7 @@
 // how far it reaches in words; Widen (or Narrow), and its Instances folded behind their
 // count. Opened at a call site, they are a part of their own, "Instances" with how many are
 // picked, a box to leave each one out, and the hint at its foot. At the page, each call site
-// is a part with its box at the right, its Instances as chips that press in or out, and a
+// is a part with its box at the right, its Instances as Toggle chips that press in or out, and a
 // server-rendered Instance a row of its own after them.
 // `ScopeReset` is Reset this scope, a row the Inspector sets at its card's foot.
 //
@@ -13,7 +13,7 @@
 // Reset go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove, SiteItem } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, FileIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, RowsIcon, ServerIcon } from "@loupe/ui";
+import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, FileIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, RowsIcon, ServerIcon, Toggle } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
@@ -60,15 +60,15 @@ export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(sc
  * glyph, its words and what the record holds ("1 change · 3 Instances"). Nothing while it
  * holds none.
  */
-export function ScopeReset({ members, words, onReset }: { members: MembersView; words: InspectorWords; onReset(target: MembersView["reset"]["target"]): void }) {
-  if (!members.reset.enabled) return null;
+export function ScopeReset({ reset, words, onReset }: { reset: MembersView["reset"]; words: InspectorWords; onReset(target: MembersView["reset"]["target"]): void }) {
+  if (!reset.enabled) return null;
   return (
-    <button type="button" data-scope-reset="" onClick={() => onReset(members.reset.target)}>
+    <button type="button" data-scope-reset="" onClick={() => onReset(reset.target)}>
       <span data-scope-reset-glyph="" aria-hidden="true">
         <ResetIcon size={18} />
       </span>
       <span data-scope-reset-title="">{words.resetScope}</span>{" "}
-      <Meta mono>{members.reset.meta}</Meta>
+      <Meta mono>{reset.meta}</Meta>
     </button>
   );
 }
@@ -100,24 +100,26 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
       </li>
     );
   };
-  // At the page, an Instance is a chip that presses in (in the scope) or out, its name the button's.
+  // At the page, an Instance is a chip, a Toggle pressed while it is in the scope, its name the button's.
+  // Pressed draws nothing of the Toggle's own: in and out are the chip's look, sunk or dashed.
   const memberChip = (member: MemberItem) => (
     <li key={member.id}>
-      <button
-        type="button"
+      <Toggle
+        look="soft"
+        marksPressed={false}
         data-scope-chip={member.id}
         data-out={member.out ? "" : undefined}
         data-picked={member.id === selected ? "" : undefined}
-        aria-pressed={!member.out}
+        pressed={!member.out}
+        onPressedChange={() => onToggle(member.toggle, [member.id])}
         disabled={members.suspended}
         title={member.id}
-        onClick={() => onToggle(member.toggle, [member.id])}
         {...hovering(onHover, [member.id])}
       >
         <span dir="auto" lang={member.name ? nameLang : undefined}>
           {name(member)}
         </span>
-      </button>
+      </Toggle>
     </li>
   );
   const site = (item: SiteItem) => {
@@ -190,11 +192,8 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
               </div>
             </div>
           ) : (
-            <>
-              {members.sites.map(site)}
-              {/* At the page, the hint stands at the foot of the call sites, in their body's column. */}
-              <p data-scope-hint="">{words.untick}</p>
-            </>
+            // At the page no hint: each chip says itself that it presses in or out.
+            members.sites.map(site)
           )}
           {members.server.length > 0 && (
             <ul role="list" data-scope-server-list="" aria-label={words.serverRendered}>

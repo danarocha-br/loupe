@@ -717,6 +717,12 @@ describe("group and page scopes", () => {
     expect(inspector(view(ANA)).chips).toEqual([GROUP]);
   });
 
+  it("says Reset this scope drops who a record leaves out, when it holds no change", () => {
+    render();
+    act(() => loupe.exclude(BIA, "group"));
+    expect(inspector(view(BIA, "group")).members?.reset).toMatchObject({ enabled: true, meta: "1 left out" });
+  });
+
   it("leaves one Instance out at its own value, and notes the ones a narrower scope keeps", () => {
     render();
     act(() => {

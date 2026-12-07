@@ -265,8 +265,8 @@ export function membersView(
     reset: {
       target: view.target,
       enabled: view.record !== null,
-      // What dropping the record undoes: its props, on the Instances it reaches now.
-      meta: view.record ? scopeResetMeta(Object.keys(view.record.values).length, included) : "",
+      // What dropping the record undoes: its props, on the Instances it reaches now; or, holding none, who it leaves out, mounted or not.
+      meta: view.record ? scopeResetMeta(Object.keys(view.record.values).length, included, members.length - included + view.outUnmounted.length) : "",
     },
   };
 }

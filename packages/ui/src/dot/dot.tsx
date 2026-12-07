@@ -7,8 +7,8 @@ import type { DataAttributes } from "../data-attributes.js";
 
 /**
  * `error`: a failure. `changed`: a change, or a warning about one. `idle`: held aside, a
- * 10px ring. `off`: off, an empty `stroke` ring. `dashed`: there, but out of reach (rendered
- * on the server), an empty dashed `stroke` ring. `current`: filled in the colour the caller
+ * 10px ring. `off`: off, an empty `stroke` ring. `dashed`: there, but out of reach, an empty
+ * dashed `stroke` ring. `current`: filled in the colour the caller
  * sets, and `current-ring`: a ring in it, so a pattern hues a dot by its `color`.
  */
 export type DotTone = "error" | "changed" | "idle" | "off" | "dashed" | "current" | "current-ring";
