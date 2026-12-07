@@ -123,12 +123,9 @@ describe("FlagsCard's CSS", () => {
     expect(fills).toEqual([['[data-flag][data-flag-glyph="tag"][data-previewing] [data-row-glyph] circle', "var(--changed)"]]);
   });
 
-  // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each
-  // squeeze to its narrowest, breaking "Off" into "Of f"; on a crowded row it did the same
-  // ("Nort h Am eri ca"). The options sit at their own widths, and the group (the primitive's) wraps them.
-  it("keeps each option's words whole: a chip sits at its own width and never narrows past a word", () => {
-    expect(declares("[data-flag] [data-chip]")).toMatchObject({ flex: "none", "min-width": "auto", "max-width": "100%" });
-    expect(declares('[data-flag] [data-chip] [data-part="label"]')).toMatchObject({ "overflow-wrap": "break-word" });
+  it("places the options 10px under what precedes them, and leaves each chip's size to the primitive", () => {
+    expect(declares("[data-flag-options]")).toMatchObject({ "margin-top": "var(--space-sm)" });
+    expect(CSS).not.toMatch(/data-chip/);
   });
 
   it("washes a previewed flag in `changed`, and a refused write in `error` with its words in `ink`", () => {

@@ -46,6 +46,8 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 
 A chip is 28px (`md`) at Small, a `sunk` fill in a `hairline` ring; the ring is a border, so a dashed one can replace it.
 
+A chip sits at its own width (`flex: none`, `min-width: auto`) and never narrows past its longest word, so a label breaks only between words. A word wider than the group still breaks, in its chip (`max-width: 100%`, `overflow-wrap: break-word`). The group wraps its chips onto lines of their own, and the caller places the group.
+
 Under forced colours every chip keeps a solid `ButtonText` border, the checked chip is `Highlight` on `HighlightText`, the app's value a dashed border and a mixed chip a dotted one, so each stands apart from a plain chip and from chosen; the dot is `CanvasText`, and focus a `Highlight` outline above everything else. A `bare` chip is the caller's to draw, and its fill goes: the checked one keeps a 2px `ButtonText` outline inside its edge, `Highlight` while it carries `data-armed`.
 
 ## ARIA
