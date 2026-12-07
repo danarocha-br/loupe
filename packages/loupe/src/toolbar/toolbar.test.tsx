@@ -1817,6 +1817,8 @@ describe("On this page: the page map, then its rows", () => {
     await mount();
     const middle = section().parentElement as HTMLElement;
     // Every element in the middle, the map's and the rows' included: the very same ones, in the same order.
+    // The overlay never mounted or dropped nodes either; what it did was place the map by an attribute,
+    // which the last line rules out. The rows' boxes themselves are `pnpm visual`'s to measure.
     const drawn = () => [...middle.querySelectorAll("*")];
     const before = drawn();
     const same = () => {
@@ -1828,6 +1830,7 @@ describe("On this page: the page map, then its rows", () => {
     expect(componentRow("Button").hasAttribute("data-lit")).toBe(true);
     same();
     act(() => componentTrigger("Dialog").focus());
+    expect(componentRow("Dialog").hasAttribute("data-lit")).toBe(true);
     same();
     // Nothing places the map by where the pointer or focus is: no attribute says where it draws.
     expect(middle.querySelector("[data-map]")).toBeNull();
