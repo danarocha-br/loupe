@@ -325,7 +325,7 @@ export const RADIUS = {
   /** The legend's dot for the default. */
   edge: 2,
   swatch: 3,
-  /** The size tag on the page. */
+  /** No consumer left: the page's tags draw in `md`. It goes with the rest of the retired radii. */
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
@@ -335,7 +335,7 @@ export const RADIUS = {
   status: 14,
   /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,
-  /** Dots, page tags and a changed prop's mark, until they move onto the scale. */
+  /** Dots and a changed prop's mark, until they move onto the scale. */
   pill: 999,
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the

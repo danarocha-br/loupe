@@ -2,7 +2,7 @@
 // picker's plain outlines in place of the revision clouds, so the page reads clean).
 // The selected Instance gets a solid outline, tagged with its component and size
 // ("Button · 32 × 32"); at a group or page scope every other Instance it reaches is
-// dashed, and one left out is dashed grey (PER-134). The boxes are read again when
+// dashed, and one left out is dotted. The boxes are read again when
 // the page signal says one may have moved (`page-signal.ts`): a resize, a new version,
 // every frame of a menu's or a dialog's animation, and a scroll once it has settled,
 // never on a still page. While a scroll runs, the marks move with it: read once as it
@@ -52,18 +52,18 @@ export const LINGER = { ms: 2000 };
 
 /** How far an outline stands off its Instance's box. */
 const RING_GAP = 3;
-/** Under this far from the top of the window, the selection's tag goes under its outline. */
-const TAG_ROOM = 24;
+/** Under this far from the top of the window, the selection's tag goes under its outline: its 24px and the gap it keeps above the outline. */
+const TAG_ROOM = 28;
 /** The pick tag's distance from its ring, and from the edges of the page it stays inside. */
 const TAG_GAP = 4;
 const TAG_EDGE = 6;
-/** The size tag is 11px mono: about this wide a character, plus its padding. */
+/** The size tag is 12px sans: about this wide a character, plus its padding and the gap between its name and its size. */
 const LABEL_CHAR = 6.7;
-const LABEL_PAD = 12;
+const LABEL_PAD = 26;
 
-/** "Button · 32 × 32": the selected Instance's name and rendered size, in panel-view's words. */
-export function labelText(ring: Box & { label: string | null }): string {
-  return OUTLINE_WORDS.size(ring.label ?? "", Math.round(ring.width), Math.round(ring.height));
+/** "32 × 32": the selected Instance's rendered size, in panel-view's words; its name stands before it in the tag. */
+export function labelSize(ring: Box): string {
+  return OUTLINE_WORDS.size(Math.round(ring.width), Math.round(ring.height));
 }
 
 /**
@@ -73,7 +73,7 @@ export function labelText(ring: Box & { label: string | null }): string {
  */
 export function labelPlace(ring: Box & { label: string | null }): { below: boolean; start: boolean } {
   const right = ring.left + ring.width + RING_GAP + 2;
-  return { below: ring.top - RING_GAP < TAG_ROOM, start: right < labelText(ring).length * LABEL_CHAR + LABEL_PAD };
+  return { below: ring.top - RING_GAP < TAG_ROOM, start: right < ((ring.label ?? "").length + labelSize(ring).length) * LABEL_CHAR + LABEL_PAD };
 }
 
 /**
@@ -278,7 +278,7 @@ export function Highlight({
         target(member.id, member.out ? "out" : "pick", null, member.id === preview.id ? { name: preview.name, detail: preview.detail } : null),
       );
     } else if (scoped !== null && hoveredIds.length > 0) {
-      // Hovering a row of the scope's Instances list outlines only that one, dashed grey if it is left out.
+      // Hovering a row of the scope's Instances list outlines only that one, dotted if it is left out.
       // Picking again, an Instance outside the scope is a hover, as at This instance.
       const out = new Set(scoped.filter((entry) => entry.startsWith("-")).map((entry) => entry.slice(1)));
       const member = new Set(scoped.map((entry) => entry.slice(1)));
@@ -454,7 +454,7 @@ export function Highlight({
             kind={ring.kind}
             box={outline(ring)}
             quiet={steps}
-            tag={ring.label ? { text: labelText(ring), ...labelPlace(ring) } : null}
+            tag={ring.label ? { name: ring.label, size: labelSize(ring), ...labelPlace(ring) } : null}
           />
         );
       })}
@@ -464,7 +464,6 @@ export function Highlight({
           id={tagged.id}
           name={tagged.tag.name}
           detail={tagged.tag.detail}
-          words={OUTLINE_WORDS}
           place={tagPlace(outline(tagged), tagSize, pageRoom())}
         />
       )}

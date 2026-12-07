@@ -202,8 +202,8 @@ export const WORDS: {
     keys: "The arrow keys move it to the side of the window they point at.",
     docked: { top: "Docked at the top", right: "Docked on the right", bottom: "Docked at the bottom", left: "Docked on the left" },
   },
-  sheet: { label: "Loupe" },
-  outline: { size: (name, width, height) => `${name} · ${width} × ${height}`, detailLead: " · " },
+  sheet: { label: "Loupe", peek: { key: "Alt", text: "Release to bring it back" } },
+  outline: { size: (width, height) => `${width} × ${height}` },
 };
 
 const ID = "app/billing/member-row-menu.tsx › MemberRowMenu › Button[1]#caio";
@@ -1127,16 +1127,16 @@ const box = (top: number, left = 24, width = 38, height = 38): OutlineBox => ({ 
 
 /**
  * Select multiple on a MemberRowMenu Button at its call site: the one picked, solid and
- * tagged with its size; two more it reaches, dashed; one left out, dashed grey.
+ * tagged with its size; two more it reaches, dashed; one left out, dotted.
  */
 export const OUTLINES: readonly (PageOutlineProps & { key: string })[] = [
-  { key: "caio", kind: "ring", box: box(40), quiet: false, tag: { text: "Button · 32 × 32", below: false, start: true } },
+  { key: "caio", kind: "ring", box: box(40), quiet: false, tag: { name: "Button", size: "32 × 32", below: false, start: true } },
   { key: "ana", kind: "member", box: box(92), quiet: false, tag: null },
   { key: "bruno", kind: "member", box: box(144), quiet: false, tag: null },
   { key: "dora", kind: "out", box: box(196), quiet: false, tag: null },
 ];
 
-/** A row of the panel pointed at, and picking: what a click would select, washed. */
+/** A row of the panel pointed at (dotted), and picking: what a click would select (solid). */
 export const HOVER_OUTLINE: PageOutlineProps = { kind: "hover", box: box(40, 24, 90, 38), quiet: false, tag: null };
 export const PICK_OUTLINE: PageOutlineProps = { kind: "pick", box: box(40, 24, 90, 38), quiet: false, tag: null };
 

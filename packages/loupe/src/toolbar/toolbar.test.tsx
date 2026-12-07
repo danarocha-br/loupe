@@ -495,7 +495,7 @@ describe("the Toolbar", () => {
     const ring = shadow().querySelector<HTMLElement>("[data-ring]");
     expect(ring?.style.top).toBe("7px");
     // Tagged with its component and the size of its box.
-    expect(ring?.textContent).toBe("Button · 80 × 24");
+    expect([...(ring?.querySelectorAll("[data-tag-name], [data-tag-detail]") ?? [])].map((part) => part.textContent)).toEqual(["Button", "80 × 24"]);
   });
 
   it("outlines what a row names when the pointer comes straight from the page", async () => {
@@ -874,6 +874,8 @@ describe("hovering the page while a select tool is armed", () => {
     await settle();
   };
   const tag = () => shadow().querySelector<HTMLElement>("[data-pick-tag]");
+  /** The pick tag's words as it draws them: the component's name, then what goes with it. */
+  const tagParts = () => [...(tag()?.querySelectorAll("[data-tag-name], [data-tag-detail]") ?? [])].map((part) => part.textContent);
   const CAIO = "app/members.tsx › Members › Button[1]#caio";
 
   it("outlines and tags the Instance under the pointer, in place of the selection, until the pointer leaves the page", async () => {
@@ -914,7 +916,7 @@ describe("hovering the page while a select tool is armed", () => {
 
     await pointTo(pageButton("caio"));
     expect(ringKinds()).toEqual(["pick", "pick", "pick", "pick"]);
-    expect(tag()?.textContent).toBe("Button · 4 from this call site");
+    expect(tagParts()).toEqual(["Button", "4 from this call site"]);
     expect(tag()?.dataset.pickTag).toBe(CAIO);
 
     // Along the same call site, the outlines stay and the tag moves.
@@ -925,7 +927,7 @@ describe("hovering the page while a select tool is armed", () => {
     // The Menu's call site has one.
     await pointTo(pageButton("Menu"));
     expect(ringKinds()).toEqual(["pick"]);
-    expect(tag()?.textContent).toBe("Button · 1 from this call site");
+    expect(tagParts()).toEqual(["Button", "1 from this call site"]);
 
     // The click selects what was outlined.
     act(() => pageButton("caio").click());
@@ -947,7 +949,7 @@ describe("hovering the page while a select tool is armed", () => {
 
     await pointTo(pageButton("ana"));
     expect(ringKinds()).toEqual(["pick", "out", "pick", "pick"]);
-    expect(tag()?.textContent).toBe("Button · 4 from this call site");
+    expect(tagParts()).toEqual(["Button", "4 from this call site"]);
   });
 
   it("says Inspect only of an Instance no Override can reach, and previews it alone in Select multiple", async () => {
@@ -958,8 +960,7 @@ describe("hovering the page while a select tool is armed", () => {
 
     await pointTo(pageButton("caio"));
     expect(ringKinds()).toEqual(["pick"]);
-    expect(tag()?.textContent).toBe("Button · Inspect only");
-    expect(tag()?.querySelector("[data-pick-detail]")?.textContent).toBe(" · Inspect only");
+    expect(tagParts()).toEqual(["Button", "Inspect only"]);
   });
 });
 

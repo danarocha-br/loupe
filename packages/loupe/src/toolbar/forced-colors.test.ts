@@ -219,9 +219,17 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: "[data-map-block][data-lit]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
     ],
   },
-  "the pick": {
-    what: "the picked Instance's outline on the page: no wash, the outline alone",
-    draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],
+  "the dotted marks": {
+    what: "a left-out or hovered Instance's outline on the page: GrayText, so the dots stay apart from the members' dashes",
+    draws: ['[data-ring="out"]', '[data-ring="hover"]'].map((selector): Draws => ({ selector, body: /border-color: GrayText/, in: "forced" })),
+  },
+  "the peek": {
+    what: "the glass: forced colours would make it opaque, so the sheet fades as it did, with no ghost and no hint",
+    draws: [
+      { selector: "[data-sheet][data-peek]", body: /opacity: 0\.08/, in: "forced" },
+      { selector: "[data-peek-ghost]", body: /display: none/, in: "forced" },
+      { selector: "[data-peek-hint]", body: /display: none/, in: "forced" },
+    ],
   },
   handle: {
     what: "the collapsed pill: ButtonFace on ButtonText, with no lift",

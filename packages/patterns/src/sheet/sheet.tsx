@@ -126,7 +126,7 @@ export type SheetProps = {
    * changed it (crossing 720px), and the height is the new mode's at once.
    */
   switching?: boolean;
-  /** Alt held: see through to what runs under the column. */
+  /** Alt held: the sheet turns to glass, to see what runs under the column. */
   peeking: boolean;
   /** Hide was pressed: the drawer slides back out of the window, and takes nothing meanwhile. */
   closing: boolean;
@@ -142,6 +142,33 @@ export type SheetProps = {
   /** The middle's cards. */
   children: ReactNode;
 };
+
+/**
+ * What stands where the panel was while Alt is held: the ghost edges of its three parts (a schematic, whatever
+ * they hold) and the hint that says how to bring it back. For the eye only: the status strip says "hold Alt".
+ */
+function Glass({ words }: { words: SheetWords["peek"] }) {
+  return (
+    <>
+      <div data-peek-ghost="" aria-hidden="true">
+        <div data-peek-head="">
+          <span data-peek-tile="" />
+          <span data-peek-tools="">
+            <span data-peek-tool="" />
+            <span data-peek-tool="" />
+            <span data-peek-tool="" />
+          </span>
+        </div>
+        <div data-peek-list="" />
+        <div data-peek-foot="" />
+      </div>
+      <div data-peek-hint="" aria-hidden="true">
+        <span data-peek-key="">{words.key}</span>
+        <span>{words.text}</span>
+      </div>
+    </>
+  );
+}
 
 export function Sheet({ mode, restored = false, switching = false, peeking, closing, width, words, middleRef, header, footer, children }: SheetProps) {
   const sheet = useRef<HTMLElement>(null);
@@ -163,6 +190,7 @@ export function Sheet({ mode, restored = false, switching = false, peeking, clos
         {children}
       </div>
       {footer}
+      {peeking && <Glass words={words.peek} />}
     </section>
   );
 }

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { STYLESHEET } from "./surface/index.js";
-import { PAGE } from "@loupe/patterns/tokens";
+import { PAGE, PEEK } from "@loupe/patterns/tokens";
 
 describe("the toolbar's colours", () => {
   it("writes no colour literal in a rule: the panel's and the page's marks' colours are all tokens on the host", () => {
@@ -13,7 +13,12 @@ describe("the toolbar's colours", () => {
     expect(rules.match(/#[0-9A-Fa-f]{6}\b|rgba?\(/g)).toBeNull();
   });
 
-  it("declares the page's marks' fixed values on the host, once for both panel themes", () => {
-    for (const [name, value] of Object.entries(PAGE)) expect(STYLESHEET).toContain(`--page-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value};`);
+  it("declares the page's marks' and the peek's fixed values on the host, once for both panel themes", () => {
+    const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    for (const [name, value] of Object.entries(PAGE)) expect(STYLESHEET).toContain(`--page-${kebab(name)}: ${value};`);
+    for (const [name, value] of Object.entries(PEEK)) expect(STYLESHEET).toContain(`--peek-${kebab(name)}: ${value};`);
+    // Fixed: the dark theme's block redeclares none of them.
+    const dark = STYLESHEET.slice(STYLESHEET.indexOf(':host([data-loupe-theme="dark"])'));
+    expect(dark.slice(0, dark.indexOf("}"))).not.toMatch(/--(page|peek)-/);
   });
 });

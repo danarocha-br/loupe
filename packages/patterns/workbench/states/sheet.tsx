@@ -10,7 +10,7 @@ import { FOOTER_EMPTY, HEADER_PAGE, SHEET_OUTER_WIDTH, STRIP_COVERED, STRIP_MARK
  * panel, in its header, puts it over the page and back, its height moving between the two, and Hide closes it. Open stands in for the pill: while the sheet
  * closes it takes the focus Hide had (the sheet is inert then), and opening gives it back to
  * Hide. Each state Float and Hide reach is also drawn as it is, without a click: floating over
- * the page, hugging its content, and hidden. Peeking isn't: it is see-through on purpose, which
+ * the page, hugging its content, and hidden. Peeking isn't: it is glass on purpose, which
  * axe would read as text too faint, so the Alt peek is the Toolbar's scene alone. A stage
  * stands in for the window, so its frame fills its column rather than taking the patterns'
  * width.
