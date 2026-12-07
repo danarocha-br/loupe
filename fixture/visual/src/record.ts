@@ -396,6 +396,10 @@ async function focused(page: Page, selector: string): Promise<void> {
   );
 }
 
+/** Whether the Toolbar's focused element matches `selector` now, without waiting for it. */
+const isFocused = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((selector) => Boolean(document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.activeElement?.matches(selector)), selector);
+
 /** Presses Tab until `target` has focus, then checks the keys put it there (`:focus-visible`). */
 async function tabTo(page: Page, target: ElementHandle<Element> | Locator, what: string): Promise<void> {
   const handle: ElementHandle<Element> | null = "elementHandle" in target ? await target.elementHandle() : target;
@@ -653,8 +657,8 @@ async function pillEdges(r: Recorder, url: string, theme: "light" | "dark"): Pro
 
 /**
  * Keyboard focus, from real key presses, so `:focus-visible` matches: Alt+Shift+L to the pill,
- * then, with the sheet open, to the list's heading, Shift+Tab from there back to the page
- * map's stop, above it in the list's flow, and Tab on to the first row; then, with a change
+ * then, with the sheet open, to the list's heading, Shift+Tab from there back to the start's
+ * tiles, and Tab through the page map's stop to the first row; then, with a change
  * made, Tab to Copy Proposal's ⌃ and Enter, so its details open with the Title field focused
  * by the keys.
  */
@@ -685,9 +689,10 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
     [
       "row",
       async () => {
-        // The page map's one stop is above the list's heading, under the start's tiles: Shift+Tab
-        // reaches it, and Tab from it goes on into the rows, the heading being no stop of its own.
-        await page.keyboard.press("Shift+Tab");
+        // Back from the list's heading to the start's tiles, then Tab through the page map's one
+        // stop, under the tiles, and on into the rows: the heading is no stop of its own.
+        for (let i = 0; i < 4 && !(await isFocused(page, "[data-start-tool]")); i++) await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
         await focused(page, "[data-page-map] [data-map-block]");
         await tabTo(page, await button(page, "Button ×7"), 'the "Button ×7" row');
       },
