@@ -59,7 +59,6 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     expect(CSS).not.toContain("--page-pick-font");
   });
 
-
   it("writes every font size in a rule through the reader-scaled unit, never a bare px", () => {
     // `font: 500 12px/…` or `font-size: 12px` would ignore a reader's larger default text.
     expect(CSS).not.toMatch(/font: \d{3} \d+(\.\d+)?px/);

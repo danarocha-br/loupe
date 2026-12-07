@@ -50,7 +50,7 @@
   [data-sheet][data-switching][data-closing] { transition: translate var(--duration-close) var(--ease-land), height var(--duration-open) var(--ease-drawer); }
 }
 [data-sheet][data-switching] > [data-sheet-middle] { flex: 1; }
-/* The glass fades in and out beside the slide, only while it is held: the sheet's ground never fades on a theme change.
+/* The glass fades in beside the slide, only while it is held: the sheet's ground never fades on a theme change, so the glass goes at once on release, as its content fades back.
    A switch under way keeps its height transition. */
 [data-sheet][data-peek] {
   transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);

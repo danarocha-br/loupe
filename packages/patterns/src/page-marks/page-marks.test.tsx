@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PAGE } from "../tokens.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, selectorsOf } from "../css.fixture.js";
-import { CHANGE_OUTLINE, HOVER_OUTLINE, OUTLINES, PICK_OUTLINE, PICK_TAG, PICK_TAG_INSPECT_ONLY, WORDS } from "../samples.js";
+import { CHANGE_OUTLINE, HOVER_OUTLINE, OUTLINES, PICK_OUTLINE, PICK_TAG, PICK_TAG_INSPECT_ONLY } from "../samples.js";
 import { ChangeOutline, PageOutline, PickTag } from "./page-marks.js";
 import CSS from "./page-marks.css?inline";
 

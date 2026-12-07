@@ -335,7 +335,7 @@ export const RADIUS = {
   status: 14,
   /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,
-  /** Dots, page tags and a changed prop's mark, until they move onto the scale. */
+  /** Dots and a changed prop's mark, until they move onto the scale. */
   pill: 999,
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the

@@ -553,7 +553,7 @@ The roles never name a domain word. Where one stands for the glossary's, it maps
 | `ok`, with `ok-text` and `ok-wash` | Supported, and a copy that landed |
 | `idle` | a Suspended Override, or one whose Instance is gone |
 | `chosen` | the value that shows now, or a control that is on |
-| `select` | what is in hand: an armed tile, the preview outlines |
+| `select` | what is in hand: an armed tile |
 
 ### Ramps
 The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, read by its tests alone) that never reach the host, so no part can write a step. `grey` is a pure neutral, used in both themes; `stone` is light's warm surfaces and lines; `pine` is light's ink fill; `blue`, `amber`, `red` and `teal` are the hued families. A step is named for its OKLCH lightness in percent: `grey-52` is `#686868`, at L 0.52. A translucent role is a step at an alpha: `rule` is `pine-24` at 0.08. Two roles may share a step, as `tile` and `card` do in light, and stay two roles, since they mean two things.
@@ -584,7 +584,7 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 - **Tree** (`tree`): the "Inside" tree's connectors and elbows. **Grid** (`grid`): the page map's dotted grid.
 
 ### Selection and focus
-- **Select** (`select`): what is in hand: an armed tile's outline, the preview outlines, the Widen and Narrow arrows, the picking hint's dot. **Select Text** (`select-text`): an action that moves the selection: Widen, Narrow, "keep their own values". **Select Wash** (`select-wash`) and **Select Edge** (`select-edge`): the selection's ground and ring: the Widen chip, and selected text.
+- **Select** (`select`): what is in hand: an armed tile's outline, the Widen and Narrow arrows, the picking hint's dot. **Select Text** (`select-text`): an action that moves the selection: Widen, Narrow, "keep their own values". **Select Wash** (`select-wash`) and **Select Edge** (`select-edge`): the selection's ground and ring: the Widen chip, and selected text.
 - **Focus** (`focus`): the keyboard's focus ring and a focused field's edge, at a mark's floor on every ground it can sit on, the `primary` and `inverse` slabs included. **Focus Wash** (`focus-wash`): the glow round a focused field, in light only.
 
 ### Ink fills
@@ -708,7 +708,7 @@ Two rules set every corner, from one scale:
 - `2xs` 2: the usage bar, square swatches.
 - `xs` 4: the checkbox, the page map's blocks, thumbnail blocks.
 - `sm` 6: h20 parts: tags, status chips, keys, the logo tile, the change badge.
-- `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the theme toggle, the Hide-marks tile; and the page's outline.
+- `md` 8: h28 parts: option chips, `md` buttons (Widen, Held open, Copy, Keep and Discard, the well's copy button, a tool), the theme toggle, the Hide-marks tile; and the page's outline and its tags (24 high).
 - `lg` 10: h36 parts: text fields, the Proposal box, the command well, `lg` buttons (the primary, secondary, Select all, Undo), a start tile's thumbnail well.
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
@@ -886,7 +886,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 - **Left to right** in any app: the host sets `direction: ltr`; the app's own words keep `dir="auto"`.
 - **Narrow windows:** under 720px the sheet floats over the page, whatever mode was kept; under 360px it narrows to the viewport less its margins, so at 320px nothing is off-screen. The middle keeps its scrolling to itself (`overscroll-behavior: contain`).
 - **Touch:** on a coarse pointer, text fields and the popover's fields are 16px so iOS Safari doesn't zoom.
-- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its lens in `ButtonFace`, and no lift; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the scope meter's among them, and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled, outlined and dashed squares, the outlined one dotted as its chip is, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. In the scope's list a left-out Instance is `GrayText`. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dashes turn `GrayText`, and the pick drops its wash.
+- **Forced colours:** cards, the status strip among them, keep their edge in a transparent outline; the header's capsules, the footer, sheet and popover get transparent borders back, the collapsed pill is drawn in `ButtonText` with its lens in `ButtonFace`, and no lift; the chip that shows now and a ticked box are drawn in `Highlight`, and a bare chip that is checked (a select tool) keeps a `ButtonText` outline inside its edge, `Highlight` while it is armed; a switch is an outlined `ButtonText` track with its thumb at the start off, and a `Highlight` track with its thumb at the end on; the app's value takes a dashed `ButtonText` border and a value on some Instances a dotted one; dots, the scope meter's among them, and the legend's dot are drawn in `CanvasText`, each block of the page map takes a `CanvasText` border, a lit one filled and bordered `Highlight`, inside the map's own transparent edge, and a swatch (the legend's filled, outlined and dashed squares, the outlined one dotted as its chip is, Appears on interaction's dashed one) keeps its own shape, the header capsule's drawn in `CanvasText` in place of its hue; tags and keys keep their slab and box as an outline, a badge is drawn in `CanvasText` on `Canvas`, with a transparent border back, in `GrayText` when disabled, and so is a bar, with its transparent border back. In the scope's list a left-out Instance is `GrayText`. On the page, the size tag and the pick tag get transparent borders back, the left-out and hovered dots turn `GrayText`.
 - **Reduced motion:** the switch's thumb moves to its place without travelling there and its track changes colour at once, and the chevrons move to theirs; the panel and the collapsed pill fade instead of sliding; the copy split snaps open and shut; the toast appears without rising and goes without fading; the page's outlines appear and go without fading. Switching light and dark turns every transition off for the frame it lands in, so the colours change at once rather than smearing.
 - Apostrophes in panel text are typographic (’).
 
@@ -900,7 +900,7 @@ Reset this Instance, Reset this scope, Keep and Discard act immediately, and Res
 - **Do** keep the field edge, the off switch and faint text at their contrast (3:1, 3:1, 4.5:1) even where a board draws them lighter.
 - **Do** put values, call sites and commands in mono, and everything a designer reads in system sans.
 - **Do** use tabular figures for every count and change number.
-- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and tags on the page, and a lit map block's hue, with their fixed named values.
+- **Do** declare every panel colour as a role-named token on the shadow host with a dark counterpart (`tokens.test.ts` in `@loupe/ui`); draw outlines and the tags' shadow on the page, and a lit map block's hue, with their fixed named values.
 - **Do** copy in one click from Copy Proposal's main half, and keep the title and designer behind the chevron.
 - **Do** let a value, a name or a prop wrap rather than cut it short; component and prop names break only where their words meet (`AlertDialog·Content`). Keep an ellipsis to a call site's names, a copied title in the toast, and folds that open on the rest.
 - **Do** give every fold a chevron that turns as it opens. A row of "On this page" is the exception: closed it draws none, since its call sites are the list's own depth, and open its chevron points down.
