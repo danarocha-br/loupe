@@ -519,8 +519,8 @@ export type MembersView = {
   hue: number | null;
   /**
    * How far the scope reaches: "Reaches", its members in and in all, the component's on the page, and the rest said:
-   * `moreText`, "3 more on this page", and, at the page only, `serverText`, "+1 on the server", the Instances no Override
-   * reaches. Each is null when there is nothing to say.
+   * `moreText`, "3 more on this page", and `serverText`, "+1 on the server", the Instances no Override reaches (only the page scope has
+   * any). Each is null when there is nothing to say.
    */
   reach: { lead: string; included: number; total: number; page: number; moreText: string | null; serverText: string | null; countText: string };
   /** The scope's record is Suspended: shown, never changed. */

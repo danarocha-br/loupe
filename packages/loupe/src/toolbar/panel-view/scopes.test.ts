@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { InstanceRow } from "../../runtime/debug.js";
-import { membersView, type ScopeView } from "./scopes.js";
+import { membersView, scopeView, type ScopeView } from "./scopes.js";
 import { onTheServer } from "./words.js";
 
 const ANCHOR = "app/billing/member-row-menu.tsx:37";
@@ -42,7 +42,15 @@ describe("membersView's reach", () => {
   });
 
   it("says nothing at a call site, whose scope never counts the server", () => {
-    const group: ScopeView = { ...pageView(4, 0), scope: "group", target: { scope: "group", anchor: ANCHOR } };
-    expect(membersView(group, "c0", []).reach.serverText).toBeNull();
+    const row = (id: string, rendered: InstanceRow["rendered"]) =>
+      ({ id, component: "Button", anchor: ANCHOR, hint: null, rendered, adapted: rendered === "client" }) as InstanceRow;
+    const rows = [row("c0", "client"), row("c1", "client"), row("s0", "server")];
+    const [client] = rows;
+    const group = scopeView(rows, [], client as InstanceRow, "group") as ScopeView;
+    expect(group.server).toEqual([]);
+    expect(membersView(group, "c0", rows).reach).toMatchObject({ total: 2, serverText: null });
+    // The page, over the same Instances, counts the server one beside the two.
+    const page = scopeView(rows, [], client as InstanceRow, "page") as ScopeView;
+    expect(membersView(page, "c0", rows).reach).toMatchObject({ total: 2, serverText: "+1 on the server" });
   });
 });
