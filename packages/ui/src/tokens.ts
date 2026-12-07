@@ -12,9 +12,9 @@ export type Theme = "light" | "dark";
 /**
  * The ramps: the panel's palette, as steps named by hue and step, where a step's number is
  * its OKLCH lightness in percent (`grey[52]` is L 0.52). The redesign's roles point at them,
- * the names kept from before among them; the retiring names keep their earlier values until
- * they leave. Only roles reach the host, so no component can write a ramp step. Exported
- * for the token tests alone (hue separation, and that no step is declared on the host).
+ * the names kept from before among them. Only roles reach the host, so no component can
+ * write a ramp step. Exported for the token tests alone (hue separation, and that no step is
+ * declared on the host).
  * `stone` is light's warm surfaces and lines, `pine` light's ink fill; both are neutrals,
  * under 0.02 of chroma. The hued families sit at least 15° of OKLCH hue apart: one hue,
  * one meaning.
@@ -27,7 +27,7 @@ export const RAMPS = {
     14: "#0A0A0A",
   },
   stone: { 98: "#F7F7F5", 96: "#F3F3F0", 94: "#ECECE9", 92: "#E6E5E1", 81: "#C4C2BD", 61: "#88837C" },
-  pine: { 73: "#A3AAA7", 24: "#1B2220" },
+  pine: { 73: "#A3AAA7", 33: "#2E3835", 24: "#1B2220" },
   blue: { 78: "#6CC5EE", 62: "#2A8BD0", 57: "#1F7AC7", 53: "#1F6FB5" },
   amber: { 77: "#E7A660", 59: "#B26B12", 49: "#8A5300" },
   red: { 64: "#E5534B", 56: "#C9372C" },
@@ -55,18 +55,13 @@ const LIGHT_COLOR = {
   tree: stone[81],
   edge: alpha(pine[24], 0.08),
   hairline: alpha(pine[24], 0.08),
-  band: "#1B2220",
-  "on-band": "#F0F0F0",
-  accent: "#FE4437",
   primary: pine[24],
   "on-primary": grey[100],
   select: blue[57],
   kbd: stone[94],
   "on-primary-rule": alpha(grey[100], 0.18),
   "on-primary-wash": alpha(grey[100], 0.22),
-  "band-hover": "#2E3835",
-  // The roles new with the redesign. Above are the kept names, on ramp steps, and the
-  // retiring ones, which keep their old values until their consumers move.
+  // The roles new with the redesign. Above are the names kept from before, on ramp steps.
   tile: grey[100],
   raised: grey[100],
   nest: stone[98],
@@ -96,6 +91,9 @@ const LIGHT_COLOR = {
   "on-inverse-muted": pine[73],
   logo: pine[24],
   "on-logo": grey[100],
+  handle: pine[24],
+  "on-handle": grey[100],
+  "handle-hover": pine[33],
   changed: amber[59],
   "changed-text": amber[49],
   "changed-wash": alpha(amber[77], 0.06),
@@ -128,16 +126,12 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     tree: grey[41],
     edge: alpha(grey[100], 0.07),
     hairline: alpha(grey[100], 0.07),
-    band: "#29322F",
-    "on-band": "#F0F0F0",
-    accent: "#FF6A5C",
     primary: grey[96],
     "on-primary": grey[19],
     select: blue[78],
     kbd: grey[32],
     "on-primary-rule": alpha(grey[19], 0.2),
     "on-primary-wash": alpha(grey[19], 0.12),
-    "band-hover": "#35403C",
     tile: grey[27],
     raised: grey[29],
     nest: grey[24],
@@ -168,6 +162,10 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     "on-inverse-muted": grey[49],
     logo: grey[96],
     "on-logo": grey[19],
+    /** Dark in both themes, as Paper draws the pill: not `logo`, which turns over. */
+    handle: grey[23],
+    "on-handle": grey[100],
+    "handle-hover": grey[31],
     changed: amber[77],
     "changed-text": amber[77],
     "changed-wash": alpha(amber[77], 0.06),
@@ -185,25 +183,17 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
 
 /**
  * The colour roles leaving while the panel's redesign lands, each mapped to the role its
- * consumers move onto, or `null` for one only dropped. `accent` splits: its focus uses
- * move to `focus`, the rest to `select`. Every rule test exempts a name here and holds the
- * others to the rule (`tokens.test.ts`), and DESIGN.md's "Retiring" list is this list
- * (`design-md.test.ts`). A name leaves `COLOR` and this list in the same change; once the
- * last one leaves, so does `RETIRING`.
+ * consumers move onto, or `null` for one only dropped. Every rule test exempts a name here
+ * and holds the others to the rule (`tokens.test.ts`), and DESIGN.md's "Retiring" list is
+ * this list (`design-md.test.ts`). A name leaves `COLOR` and this list in the same change.
+ * Every one has left; the list and its exemptions go next.
  */
-export const RETIRING = {
-  band: "logo",
-  "on-band": "on-logo",
-  accent: ["focus", "select"],
-  "band-hover": null,
-} as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
+export const RETIRING = {} as const satisfies Partial<Record<ColorRole, string | readonly [string, string, ...string[]] | null>>;
 
 export type RetiringRole = keyof typeof RETIRING;
 
-/** Depth by theme: a surface's lift, and the collapsed pill's edge. Each key is its custom property's name. */
+/** Depth by theme: a surface's lift. Each key is its custom property's name. */
 const LIGHT_SHADOW = {
-  /** The collapsed pill is flat, as the reference draws it: in light, no edge at all. */
-  "launcher-edge": "none",
   // The lifts. A lift may carry a faint ring of its own; a part's ring without a lift (a chip's,
   // a well's, a tag's) is drawn by `edge` or `hairline`. Keys, hovers and the armed tile take none.
   /**
@@ -213,8 +203,10 @@ const LIGHT_SHADOW = {
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
   /** A popover, standing on the footer, and the page map while it floats over the middle. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
-  /** What stands off the page: the sheet, docked or floating, and the pill. */
+  /** What stands off the page: the sheet, docked or floating. */
   "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,
+  /** The collapsed pill, standing off the page: a ring and one drop. */
+  "lift-handle": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 8px 24px ${alpha(pine[24], 0.12)}`,
   /** The inverted bars: the toast and the undo bar. */
   "lift-bar": `0 8px 24px ${alpha(pine[24], 0.28)}`,
   /** The switch's thumb. */
@@ -226,12 +218,12 @@ export type ShadowRole = keyof typeof LIGHT_SHADOW;
 export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   light: LIGHT_SHADOW,
   dark: {
-    /** In dark, a hairline keeps the flat pill apart from a dark page. A filter, so it follows the outline, fillets and all. */
-    "launcher-edge": "drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.35))",
     "lift-card": "none",
     /** Always downward, a ring inside and one deep drop. */
     "lift-popover": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 16px 40px #0000008C`,
     "lift-window": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 24px 60px #00000073`,
+    /** A ring of white inside, and one deep drop. */
+    "lift-handle": `inset 0 0 0 1px ${alpha(grey[100], 0.08)}, 0 12px 32px #00000073`,
     "lift-bar": "none",
     "lift-thumb": "none",
   },
@@ -343,7 +335,7 @@ export const RADIUS = {
   status: 14,
   /** The workbench's ground, until it moves onto the scale. */
   sheet: 24,
-  /** Dots, the launcher, page tags and a changed prop's mark, until they move onto the scale. */
+  /** Dots, page tags and a changed prop's mark, until they move onto the scale. */
   pill: 999,
   // The redesign's steps, beside the old names until their consumers move. A control's
   // corner follows its height; what touches a corner takes its parent's radius less the

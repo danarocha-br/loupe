@@ -52,7 +52,7 @@ function dragTo(x: number, y: number) {
 }
 
 describe("the collapsed Toolbar (2026-11-22)", () => {
-  it("starts glued to the right side, the L on a pill named for what it does", () => {
+  it("starts glued to the right side, the lens on a pill named for what it does", () => {
     expect(pill().dataset.edge).toBe("right");
     expect(pill().getAttribute("aria-label")).toBe("Show Loupe");
     expect(pill().querySelector("[data-launcher-mark] svg")).not.toBeNull();
@@ -156,7 +156,7 @@ describe("the collapsed Toolbar (2026-11-22)", () => {
     const [x] = pill().style.translate.split(" ").map(Number.parseFloat);
     expect(wall(1).style.translate).toBe(`${window.innerWidth - (x as number) - 44}px 0px`);
     expect(wall(0).style.translate).toBe(`${-(x as number)}px 0px`);
-    // The L stays outside the blur, crisp.
+    // The lens stays outside the blur, crisp.
     expect(pill().querySelector("[data-launcher-goo] [data-launcher-mark]")).toBeNull();
   });
 

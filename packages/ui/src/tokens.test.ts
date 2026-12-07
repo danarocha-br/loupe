@@ -53,6 +53,8 @@ const PAIRS: readonly Pair[] = [
   { role: "on-inverse-muted", on: ["inverse"], floor: 4.5 },
   // Marks, controls and focus, 3:1. The logo's mark is a glyph, not words.
   { role: "on-logo", on: ["logo"], floor: 3 },
+  // The collapsed pill's lens: a glyph, on the pill, pointed at or not.
+  { role: "on-handle", on: ["handle", "handle-hover"], floor: 3 },
   { role: "icon", on: ["ground", "card", "tile", "sunk", "hover", "nest"], floor: 3 },
   { role: "icon-faint", on: ["ground", "card", "tile", "raised", "sunk", "hover"], floor: 3 },
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
@@ -145,7 +147,7 @@ describe("the tokens' names", () => {
 
   it("retires only roles the module has, each onto a role that isn't leaving too", () => {
     expect(Object.keys(RETIRING).filter((name) => !Object.hasOwn(COLOR.light, name))).toEqual([]);
-    const successors = Object.values(RETIRING).flatMap((successor) => (successor === null ? [] : [successor].flat()));
+    const successors = Object.values<string | readonly string[] | null>(RETIRING).flatMap((successor) => (successor === null ? [] : [successor].flat()));
     expect(successors.filter(retiring)).toEqual([]);
   });
 });

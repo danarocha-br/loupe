@@ -1,8 +1,7 @@
-// Where the collapsed Toolbar sits (2026-11-22): a small dark pill with Loupe's L that
-// can be dragged anywhere on the window. It stays rigid under the pointer: within reach
-// of a side, a faint copy of it shows where it would dock, and let go there it travels
-// into that place, a few px off the side, where a liquid neck holds it to the window's
-// edge (launcher.tsx, Goo). Dropped anywhere else, or flicked short of a side, it stays free.
+// Where the collapsed Toolbar sits (2026-11-22): a small dark pill with Loupe's lens that
+// can be dragged anywhere on the window. It stays rigid under the pointer: let go within
+// reach of a side, it travels into that place, a few px off the side, where a liquid neck
+// holds it to the window's edge (launcher.tsx, Goo). Dropped anywhere else, or flicked short of a side, it stays free.
 //
 // Pure geometry, so it can be tested without a layout: a place is kept in fractions
 // of the viewport, so it holds across a resize, and laid out in px for the viewport there is.

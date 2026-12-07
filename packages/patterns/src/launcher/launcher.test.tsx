@@ -2,12 +2,12 @@
 // LauncherPill, by role, inside a real shadow root (ADR 0003): a button named for what it
 // does, its tooltip naming the shortcut, placed by `translate`, saying through attributes
 // what it is doing, and drawn in its Goo, a body for each side of the window as far out as
-// the view says, the L laid over it, crisp.
+// the view says, the lens laid over it, crisp.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
-import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
+import { atRest, expectPatternCss, forcedColorRules, selectorsOf, startingStyleSelectors, styleRules } from "../css.fixture.js";
 import { PILL_DOCKED, PILL_HELD, PILL_IN_STAGE, WORDS } from "../samples.js";
 import { LauncherPill, type LauncherPillProps, PILL, PILL_SIDES } from "./launcher.js";
 import CSS from "./launcher.css?inline";
@@ -50,13 +50,13 @@ describe("LauncherPill", () => {
   it("says through attributes what it is doing, and nothing it isn't", () => {
     const { pill, screen } = draw();
     expect(pill.dataset.edge).toBe("right");
-    for (const state of ["dragging", "settling", "leaving"]) expect(pill.hasAttribute(`data-${state}`), state).toBe(false);
-    screen.rerender(<LauncherPill {...PILL_HELD} words={PILL_WORDS} settling leaving />);
+    for (const state of ["dragging", "settling", "leaving", "restored"]) expect(pill.hasAttribute(`data-${state}`), state).toBe(false);
+    screen.rerender(<LauncherPill {...PILL_HELD} words={PILL_WORDS} settling leaving restored />);
     expect(pill.dataset.edge).toBe("free");
-    for (const state of ["dragging", "settling", "leaving"]) expect(pill.hasAttribute(`data-${state}`), state).toBe(true);
+    for (const state of ["dragging", "settling", "leaving", "restored"]) expect(pill.hasAttribute(`data-${state}`), state).toBe(true);
   });
 
-  it("draws a body for each side of the window as far out as its gap, and the L over the Goo, crisp", () => {
+  it("draws a body for each side of the window as far out as its gap, and the lens over the Goo, crisp", () => {
     const { pill } = draw();
     const walls = [...pill.querySelectorAll<SVGRectElement>("[data-launcher-wall]")];
     expect(walls.map((wall) => wall.dataset.launcherWall)).toEqual([...PILL_SIDES]);
@@ -70,7 +70,9 @@ describe("LauncherPill", () => {
     const body = pill.querySelector("[data-launcher-body]");
     expect([body?.getAttribute("width"), body?.getAttribute("height"), body?.getAttribute("rx")]).toEqual([`${PILL.width}`, `${PILL.height}`, `${PILL.height / 2}`]);
     expect(pill.querySelector("[data-launcher-goo] [data-launcher-mark]")).toBeNull();
-    expect(pill.querySelector("[data-launcher-mark] [data-launcher-glyph]")).not.toBeNull();
+    // The lens: Paper's three filled arcs, 24 wide, on a box centred on it.
+    const lens = pill.querySelector("[data-launcher-mark] [data-launcher-glyph]");
+    expect([lens?.getAttribute("viewBox"), lens?.getAttribute("width"), lens?.getAttribute("fill"), lens?.querySelectorAll("path").length]).toEqual(["0 0 24 22", "24", "currentColor", 3]);
     // Decoration: the button's name says it all.
     for (const svg of pill.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");
   });
@@ -126,14 +128,47 @@ describe("LauncherPill's CSS", () => {
     const forced = forcedColorRules(CSS);
     expect(forced.map((rule) => rule.selector)).toEqual([
       "[data-launcher]",
+      "[data-launcher]::after",
       "[data-launcher-goo] rect, [data-launcher]:not([data-dragging]):hover [data-launcher-goo] rect",
       "[data-launcher]:focus-visible",
     ]);
-    for (const rule of forced) expect(screen.shadow.querySelector(atRest(rule.selector)), rule.selector).not.toBeNull();
-    expect(forced[0]?.declares).toMatchObject({ "forced-color-adjust": "none", color: "ButtonFace", filter: "none" });
-    expect(forced[1]?.declares).toMatchObject({ fill: "ButtonText" });
-    expect(forced[2]?.declares).toMatchObject({ "outline-color": "Highlight" });
-    expect(pill.matches(atRest(forced[2]?.selector ?? ""))).toBe(true);
+    for (const rule of forced) expect(screen.shadow.querySelector(atRest(rule.selector).replace("::after", "")), rule.selector).not.toBeNull();
+    // The lens in ButtonFace on the ButtonText body, with no lift.
+    expect(forced[0]?.declares).toMatchObject({ "forced-color-adjust": "none", color: "ButtonFace" });
+    expect(forced[1]?.declares).toMatchObject({ "box-shadow": "none" });
+    expect(forced[2]?.declares).toMatchObject({ fill: "ButtonText" });
+    expect(forced[3]?.declares).toMatchObject({ "outline-color": "Highlight" });
+    expect(pill.matches(atRest(forced[3]?.selector ?? ""))).toBe(true);
+  });
+
+  it("draws the pill in handle, its lens in on-handle, a step lighter pointed at, standing off the page on its own lift", () => {
+    const declares = (selector: string) => styleRules(CSS).find((rule) => !rule.forced && rule.selector === selector)?.declares;
+    expect(declares("[data-launcher-goo] rect")).toMatchObject({ fill: "var(--handle)" });
+    expect(declares("[data-launcher]:not([data-dragging]):hover [data-launcher-goo] rect")).toMatchObject({ fill: "var(--handle-hover)" });
+    expect(declares("[data-launcher]")).toMatchObject({ color: "var(--on-handle)", "border-radius": "var(--radius-full)" });
+    expect(declares("[data-launcher]::after")).toMatchObject({ "box-shadow": "var(--lift-handle)" });
+    expect(declares("[data-launcher]:focus-visible")).toMatchObject({ outline: "2px solid var(--focus)" });
+  });
+
+  const startingSelectors = startingStyleSelectors(CSS);
+
+  it("slides a pill that mounts after the page has loaded back out of its side, or fades it in under reduced motion", () => {
+    // One for each side and free, one for the fade.
+    expect(startingSelectors).toHaveLength(6);
+    for (const [edge, sample] of [["right", PILL_DOCKED], ["free", PILL_HELD]] as const) {
+      const { pill } = draw(sample);
+      expect(pill.dataset.edge).toBe(edge);
+      expect(startingSelectors.filter((selector) => pill.matches(selector)), edge).toHaveLength(2);
+      cleanup();
+    }
+  });
+
+  it("draws the pill the page loads with where it ends from its first frame: no slide, no fade", () => {
+    for (const sample of [PILL_DOCKED, PILL_HELD]) {
+      const { pill } = draw({ ...sample, restored: true });
+      for (const selector of startingSelectors) expect(pill.matches(selector), selector).toBe(false);
+      cleanup();
+    }
   });
 
   it("keeps the system fill when pointed at: every rule that fills the Goo is named again in the forced block, later, so it loses", () => {

@@ -123,7 +123,7 @@ function retiringList(text: string): Record<string, string | string[] | null> {
 
 describe("DESIGN.md's Colors", () => {
   it("lists every name leaving, each onto its successor, as RETIRING does", () => {
-    const expected = Object.fromEntries(Object.entries(RETIRING).map(([name, successor]) => [name, typeof successor === "string" || successor === null ? successor : [...successor]]));
+    const expected = Object.fromEntries(Object.entries<string | readonly string[] | null>(RETIRING).map(([name, successor]) => [name, typeof successor === "string" || successor === null ? successor : [...successor]]));
     expect(retiringList(markdown)).toEqual(expected);
   });
 });

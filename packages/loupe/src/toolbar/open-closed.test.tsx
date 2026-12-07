@@ -398,6 +398,26 @@ describe("open or closed, kept in this browser", () => {
     expect(panel()?.hasAttribute("data-restored")).toBe(false);
   });
 
+  // The pill's own: whether it slides or fades in is launcher.css's, on `data-restored` (launcher.test.tsx); here, who sets it.
+  it("draws the pill a page loads with collapsed as simply there, and slides it back once the panel has been opened", async () => {
+    await mount();
+    expect(pill()?.hasAttribute("data-restored")).toBe(true);
+    await click(pill() as HTMLButtonElement);
+    await until(() => panel() !== null);
+    await click(hideButton());
+    expect(panel()).toBeNull();
+    expect(pill()?.hasAttribute("data-restored")).toBe(false);
+  });
+
+  it("slides the pill back when a panel left open is hidden", async () => {
+    localStorage.setItem(OPEN_KEY, "open");
+    await mount();
+    await until(() => panel() !== null);
+    expect(pill()).toBeNull();
+    await click(hideButton());
+    expect(pill()?.hasAttribute("data-restored")).toBe(false);
+  });
+
   it("starts closed when storage can't be read", async () => {
     const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError");

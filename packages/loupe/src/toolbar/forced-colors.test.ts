@@ -223,10 +223,11 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     what: "the picked Instance's outline on the page: no wash, the outline alone",
     draws: [{ selector: '[data-ring="pick"]', body: /background: none/, in: "forced" }],
   },
-  logo: {
-    what: "the collapsed pill: ButtonFace on ButtonText",
+  handle: {
+    what: "the collapsed pill: ButtonFace on ButtonText, with no lift",
     draws: [
       { selector: "[data-launcher]", body: /forced-color-adjust: none;[^}]*color: ButtonFace/, in: "forced" },
+      { selector: "[data-launcher]::after", body: /box-shadow: none/, in: "forced" },
       { selector: "[data-launcher-goo] rect", body: /fill: ButtonText/, in: "forced" },
     ],
   },
