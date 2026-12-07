@@ -14,7 +14,7 @@ The Toolbar's glyphs, redrawn from Paper's two pages to one rule, so a header to
 - **Four steps:** `size?: 12 | 14 | 16 | 18`, 16 unless the call site says another; there is no `stroke` prop and no glyph has a step of its own. Each step is written in `size()` (`icon.css`), so at a 20px text size they draw 15, 17.5, 20 and 22.5, the stroke still 1.5. A glyph drawn only at 12 (`ArrowsOutIcon`, `ArrowsInIcon`) is drawn with fewer parts, never with a heavier stroke.
 - **Dashes are drawings,** not a prop: one dash, 2 on and 2 off as drawn, with butt caps so a round cap doesn't close the gap (`LayersDashedIcon`, `WindowsIcon`).
 - **Names say what the glyph draws.** A conventional action name stays where it is the drawing's common name (Copy, Reset, Close, Check, Warning, Lock). Loupe's words never name a glyph (marks, select, panel, inspect, prop, held, scope, change, sheet, pick): a lookup that needs one, such as a prop's glyph by its kind, lives in the pattern that draws it (`prop-row`).
-- **One source:** every glyph the Toolbar draws is here. Loupe's lens, its brand mark, is not a glyph: filled, outside this rule, it is the patterns' (`@loupe/patterns`' `lens/`).
+- **One source:** every glyph the Toolbar draws is here. Loupe's lens, its brand mark, is not a glyph: filled, outside this rule, it is the Toolbar's own, drawn above this package.
 
 ## Interface
 

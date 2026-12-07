@@ -1,10 +1,11 @@
 // PanelHeader and StatusStrip (ADR 0003, DESIGN.md "Layout", "Select tools", "Hide marks"): the
 // panel's pinned header. At its left, what the panel is about: the page in its capsule
-// (Loupe's lens in its logo tile, the page's name, its route) while nothing is selected, or Back and the selected
-// Instance's component in its hue. At its right the tools: the select tools as one radio group,
-// Hide marks, Float panel (where the window is wide enough to dock), Hide. Under it, the strip
-// says what the page is doing: picking, a dialog of the app's under the panel, the marks hidden,
-// with a glyph for its kind, an aside at its right and, for the marks, a second line.
+// (Loupe's lens in its logo tile, the page's name, its route) while nothing is selected, or
+// Back and the selected Instance's component in its hue. At its right the tools: the select
+// tools as one radio group, Hide marks, Float panel (where the window is wide enough to dock),
+// Hide. Under it, the strip says what the page is doing: picking, a dialog of the app's under
+// the panel, the marks hidden, with a glyph for its kind, an aside at its right and, for the
+// marks, a second line.
 //
 // Both draw `panelView()`'s `HeaderView` and its words (`HeaderWords`) and build none. They
 // write nothing: Back, a tool, Hide marks, Float panel and Hide call back, and the view selects,

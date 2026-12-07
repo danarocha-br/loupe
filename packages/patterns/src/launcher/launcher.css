@@ -2,7 +2,7 @@
  * LauncherPill (ADR 0003): written against `[data-launcher]` and its state attributes
  * (`[data-edge]`, `[data-dragging]`, `[data-settling]`, `[data-leaving]`, `[data-restored]`), and
  * its parts (`[data-launcher-goo]` with `[data-launcher-body]` and `[data-launcher-wall]`,
- * `[data-launcher-mark]` holding the lens, `[data-lens]`, lens/). Values from the tokens. In the
+ * `[data-launcher-mark]` holding the lens (`[data-lens]`, lens/)). Values from the tokens. In the
  * stylesheet's `patterns` layer. The motion was tuned by hand (2026-11-22 and 23): every
  * curve and duration here is the one it was tuned with.
  */
