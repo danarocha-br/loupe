@@ -247,7 +247,7 @@ describe("Sheet's CSS", () => {
     expect(/\[data-sheet\]\[data-switching\]\[data-closing\] \{[^}]*height var\(--duration-open\) var\(--ease-drawer\)/.test(CSS)).toBe(true);
     expect(CSS).toMatch(/\[data-sheet\]\[data-switching\] > \[data-sheet-middle\] \{ flex: 1; \}/);
     // Nowhere else: a content change, the window's and reduced motion never transition the height.
-    const others = CSS.replace(/\[data-sheet\]\[data-switching\][^{]*\{[^}]*\}/g, "");
+    const others = CSS.replace(/\[data-sheet\](?:\[data-peek\])?\[data-switching\][^{]*\{[^}]*\}/g, "");
     expect(others).not.toMatch(/transition:[^;]*height/);
   });
 
@@ -257,7 +257,7 @@ describe("Sheet's CSS", () => {
     const floating = /\[data-sheet\]\[data-mode="floating"\] \{([^}]*)\}/.exec(CSS)?.[1] ?? "";
     for (const value of ["bottom: auto", "max-height: calc(100% - 2 * var(--space-md))"]) expect(floating).toContain(value);
     // No mode or state draws the sheet's corners or lift again: of the rules on the sheet itself, one does, but for the peek's, which trades the lift for the glass's edge.
-    const drawing = [...CSS.matchAll(/\[data-sheet\]((?:\[[^\]]+\])*)\s*\{([^}]*)\}/g)].filter(([, , declared = ""]) => /border-radius|box-shadow/.test(declared));
+    const drawing = [...CSS.matchAll(/\[data-sheet\]((?:\[[^\]]+\])*)\s*\{([^}]*)\}/g)].filter(([, , declared = ""]) => /(?:^|[;\s])(?:border-radius|box-shadow)\s*:/.test(declared));
     expect(drawing.map(([, state]) => state)).toEqual(["", "[data-peek]"]);
   });
 

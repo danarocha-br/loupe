@@ -18,7 +18,7 @@ export const PAGE = {
   halo: "#FFFFFF",
 } as const;
 
-/** The page's tags' lift, fixed like the marks: a tag in the page's own tone stands only about 1.1:1 off it, so the lift and its edge carry it. */
+/** The page's tags' lift, fixed like the marks: a tag in the page's own tone has too little to stand off it, so the lift and its edge carry it. */
 export const PAGE_SHADOW = {
   pick: "0 1px 2px rgba(27, 34, 32, 0.24)",
 } as const;

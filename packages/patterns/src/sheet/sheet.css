@@ -17,7 +17,7 @@
   display: flex; flex-direction: column; overflow: hidden auto; padding: var(--space-md); background: var(--ground);
   border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
   font: var(--font-body); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty;
-  transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+  transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer);
 }
 /* The drawer, in either mode: it slides out of the window's right edge as the pill tucks away, and back into it on
    Hide, quicker. It travels its width and 68px, past its 8px inset and the reach of the window lift (dark's drop blurs
@@ -50,6 +50,17 @@
   [data-sheet][data-switching][data-closing] { transition: translate var(--duration-close) var(--ease-land), height var(--duration-open) var(--ease-drawer); }
 }
 [data-sheet][data-switching] > [data-sheet-middle] { flex: 1; }
+/* The glass fades in and out beside the slide, only while it is held: the sheet's ground never fades on a theme change.
+   A switch under way keeps its height transition. */
+[data-sheet][data-peek] {
+  transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-sheet][data-peek][data-switching] {
+    transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), height var(--duration-open) var(--ease-drawer), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+  }
+}
+[data-sheet][data-peek][data-closing] { transition: translate var(--duration-close) var(--ease-land); }
 /* Alt held: the sheet turns to glass, to see what runs under the column, such as an app's own dialog. The glass is a mark
    like the page's, the same over a light app and a dark one: ink at a low alpha, its edge with a white line beside it,
    and the parts it held as ghost edges. Its content steps out, and nothing in it takes a pointer. */

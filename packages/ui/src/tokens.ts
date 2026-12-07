@@ -325,7 +325,7 @@ export const RADIUS = {
   /** The legend's dot for the default. */
   edge: 2,
   swatch: 3,
-  /** The size tag on the page. */
+  /** No consumer left: the page's tags draw in `md`. It goes with the rest of the retired radii. */
   "page-tag": 4,
   /** The page's outline. */
   ring: 8,
