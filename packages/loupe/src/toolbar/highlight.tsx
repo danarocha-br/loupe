@@ -2,7 +2,7 @@
 // picker's plain outlines in place of the revision clouds, so the page reads clean).
 // The selected Instance gets a solid outline, tagged with its component and size
 // ("Button · 32 × 32"); at a group or page scope every other Instance it reaches is
-// dashed, and one left out is dashed grey (PER-134). The boxes are read again when
+// dashed, and one left out is dotted. The boxes are read again when
 // the page signal says one may have moved (`page-signal.ts`): a resize, a new version,
 // every frame of a menu's or a dialog's animation, and a scroll once it has settled,
 // never on a still page. While a scroll runs, the marks move with it: read once as it
@@ -52,7 +52,7 @@ export const LINGER = { ms: 2000 };
 
 /** How far an outline stands off its Instance's box. */
 const RING_GAP = 3;
-/** Under this far from the top of the window, the selection's tag goes under its outline: its 24px, the 2px off the outline and the outline's own stand-off. */
+/** Under this far from the top of the window, the selection's tag goes under its outline: its 24px and the gap it keeps above the outline. */
 const TAG_ROOM = 28;
 /** The pick tag's distance from its ring, and from the edges of the page it stays inside. */
 const TAG_GAP = 4;
@@ -278,7 +278,7 @@ export function Highlight({
         target(member.id, member.out ? "out" : "pick", null, member.id === preview.id ? { name: preview.name, detail: preview.detail } : null),
       );
     } else if (scoped !== null && hoveredIds.length > 0) {
-      // Hovering a row of the scope's Instances list outlines only that one, dashed grey if it is left out.
+      // Hovering a row of the scope's Instances list outlines only that one, dotted if it is left out.
       // Picking again, an Instance outside the scope is a hover, as at This instance.
       const out = new Set(scoped.filter((entry) => entry.startsWith("-")).map((entry) => entry.slice(1)));
       const member = new Set(scoped.map((entry) => entry.slice(1)));

@@ -2,7 +2,7 @@
  * Sheet (ADR 0003): written against `[data-sheet]` and its states (`[data-mode]`,
  * `[data-restored]`, `[data-switching]`, `[data-peek]`, `[data-closing]`), and its part,
  * `[data-sheet-middle]` (`[inert]` under a modal dialog), and what stands in for the rest while
- * Alt is held: `[data-peek-ghost]` with its `[data-peek-head]`, `[data-peek-list]` and `[data-peek-foot]`,
+ * Alt is held: `[data-peek-ghost]` with its `[data-peek-head]` (`[data-peek-tile]` and `[data-peek-tools]` of `[data-peek-tool]`), `[data-peek-list]` and `[data-peek-foot]`,
  * and `[data-peek-hint]` with its `[data-peek-key]`. Values from the tokens. In the
  * stylesheet's `patterns` layer. The drawer's curves are the ones it was tuned with (2026-11-22).
  */
@@ -17,7 +17,7 @@
   display: flex; flex-direction: column; overflow: hidden auto; padding: var(--space-md); background: var(--ground);
   border-radius: var(--radius-3xl); box-shadow: var(--lift-window);
   font: var(--font-body); color: var(--ink); overflow-wrap: break-word; text-wrap: pretty;
-  transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer);
+  transition: opacity var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer), background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
 }
 /* The drawer, in either mode: it slides out of the window's right edge as the pill tucks away, and back into it on
    Hide, quicker. It travels its width and 68px, past its 8px inset and the reach of the window lift (dark's drop blurs
@@ -55,24 +55,23 @@
    and the parts it held as ghost edges. Its content steps out, and nothing in it takes a pointer. */
 [data-sheet][data-peek] {
   pointer-events: none; background: var(--peek-glass); box-shadow: inset 0 0 0 1px var(--peek-glass-edge), 0 0 0 1px var(--peek-glass-line);
-  transition: background-color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out), translate var(--duration-open) var(--ease-drawer);
 }
 [data-sheet][data-peek] > :not([data-peek-ghost]):not([data-peek-hint]) { opacity: 0; }
 /* The ghost: the header's tile and tools, the list's card with its rows' lines, the footer's card, laid out as the
    sheet's own padding and gap lay out the parts they stand for. */
-[data-peek-ghost] { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); pointer-events: none; }
+[data-peek-ghost] { --peek-ghost-ring: inset 0 0 0 1px var(--peek-ghost-edge), 0 0 0 1px var(--peek-ghost-line); position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); pointer-events: none; }
 [data-peek-head] { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--height-lg); }
-[data-peek-tile] { flex: none; width: calc(var(--loupe-px) * 140); height: var(--height-lg); border-radius: var(--radius-2xl); box-shadow: inset 0 0 0 1px var(--peek-ghost-edge), 0 0 0 1px var(--peek-ghost-line); }
+[data-peek-tile] { flex: none; width: calc(var(--loupe-px) * 140); height: var(--height-lg); border-radius: var(--radius-2xl); box-shadow: var(--peek-ghost-ring); }
 [data-peek-tools] { display: flex; gap: var(--space-lg); padding-inline-end: var(--space-md); }
-[data-peek-tool] { flex: none; width: calc(var(--loupe-px) * 16); height: calc(var(--loupe-px) * 16); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--peek-ghost-edge), 0 0 0 1px var(--peek-ghost-line); }
+[data-peek-tool] { flex: none; width: calc(var(--loupe-px) * 16); height: calc(var(--loupe-px) * 16); border-radius: var(--radius-sm); box-shadow: var(--peek-ghost-ring); }
 [data-peek-list] {
-  flex: 1; min-height: 0; border-radius: var(--radius-2xl); box-shadow: inset 0 0 0 1px var(--peek-ghost-edge), 0 0 0 1px var(--peek-ghost-line);
+  flex: 1; min-height: 0; border-radius: var(--radius-2xl); box-shadow: var(--peek-ghost-ring);
   background:
     linear-gradient(var(--peek-ghost-edge), var(--peek-ghost-edge)) 0 calc(var(--loupe-px) * 64) / 100% 1px no-repeat,
     linear-gradient(var(--peek-ghost-edge), var(--peek-ghost-edge)) 0 calc(var(--loupe-px) * 161) / 100% 1px no-repeat,
     linear-gradient(var(--peek-ghost-edge), var(--peek-ghost-edge)) 0 calc(var(--loupe-px) * 258) / 100% 1px no-repeat;
 }
-[data-peek-foot] { flex: none; height: var(--height-xl); border-radius: var(--radius-2xl); box-shadow: inset 0 0 0 1px var(--peek-ghost-edge), 0 0 0 1px var(--peek-ghost-line); }
+[data-peek-foot] { flex: none; height: var(--height-xl); border-radius: var(--radius-2xl); box-shadow: var(--peek-ghost-ring); }
 /* The hint: how to bring the panel back, a pill in the inverse roles like the toast, over the footer's ghost. */
 [data-peek-hint] {
   position: absolute; inset-inline: 0; bottom: calc(var(--space-3xl) + var(--space-md)); margin-inline: auto; width: max-content; max-width: calc(100% - 2 * var(--space-3xl));
