@@ -236,9 +236,9 @@ async function button(page: Page, label: string): Promise<ElementHandle<Element>
 }
 
 /**
- * Clicks in the page, as the hand harness did (`el.click()`): it clicks a row without scrolling
- * to it first, as a real pointer would have to, and the pointer stays at rest, so no state is
- * measured under a hover it didn't ask for. The hover scenes move the real mouse.
+ * Clicks in the page, as the hand harness did (`el.click()`): a row low in the middle is clicked
+ * where it is, with no scroll a real pointer would need first, and the pointer stays at rest, so
+ * no state is measured under a hover it didn't ask for. The hover scenes move the real mouse.
  */
 const click = async (target: ElementHandle<Element> | Locator): Promise<void> => {
   const handle: ElementHandle<Element> | null = "elementHandle" in target ? await target.elementHandle() : target;
@@ -690,8 +690,11 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
       "row",
       async () => {
         // Back from the list's heading to the start's tiles, then Tab through the page map's one
-        // stop, under the tiles, and on into the rows: the heading is no stop of its own.
+        // stop, under the tiles, and on into the rows: the heading is no stop of its own. Until the
+        // tiles rather than a set count, since the base's map sits after the heading: one press
+        // there, two here.
         for (let i = 0; i < 4 && !(await isFocused(page, "[data-start-tool]")); i++) await page.keyboard.press("Shift+Tab");
+        if (!(await isFocused(page, "[data-start-tool]"))) throw new Error("Shift+Tab from the list's heading never reached the start's tiles");
         await page.keyboard.press("Tab");
         await focused(page, "[data-page-map] [data-map-block]");
         await tabTo(page, await button(page, "Button ×7"), 'the "Button ×7" row');

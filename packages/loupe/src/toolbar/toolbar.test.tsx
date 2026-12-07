@@ -1387,7 +1387,7 @@ describe("held for review", () => {
   it("Discard clears a record held for review", async () => {
     const review = await holdConfirm();
     expect(review.textContent).toContain("Code changed here");
-    // Above the start's tiles and the list's heading: one Shift+Tab up from where focus lands.
+    // Above the start's tiles, the page map and the list's heading: Shift+Tab goes up to it from where focus lands.
     expect(review.compareDocumentPosition(startTile("Select one")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const held = loupe.records();
     // Named by the record it drops in full, its call site's path included, after the word it shows.
@@ -1792,10 +1792,17 @@ describe("On this page: the page map, then its rows", () => {
     expect(card.nextElementSibling).toBe(section());
     expect(startTile("Select one").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // One Tab stop in it, and the next stop after it is a row's: the heading between them is no stop.
-    const stops = [...shadow().querySelectorAll<HTMLElement>("button, [tabindex], input")].filter((element) => element.tabIndex >= 0 && !element.closest("[inert]"));
+    // Read from `tabIndex`, since user-event's Tab doesn't walk into a shadow root.
+    const stops = [...shadow().querySelectorAll<HTMLElement>("button, [tabindex], input")].filter(
+      (element) => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert], [hidden]"),
+    );
     const inMap = stops.filter((stop) => card.contains(stop));
     expect(inMap).toHaveLength(1);
-    expect(stops[stops.indexOf(inMap[0] as HTMLElement) + 1]?.closest('[role="list"]')?.getAttribute("aria-label")).toBe("Components on this page");
+    const at = stops.indexOf(inMap[0] as HTMLElement);
+    // The stop before it is a start tile, the one after it a row.
+    expect(stops[at - 1]?.closest("[data-start]")).toBeTruthy();
+    const rows = within(section()).getByRole("list", { name: "Components on this page" });
+    expect(rows.contains(stops[at + 1] ?? null)).toBe(true);
     // The count is the components alone: each row counts its own Instances.
     expect(listHeading().parentElement?.textContent).toMatch(/^On this page · most used first\d+ components?$/);
     expect(within(section()).getByRole("list", { name: "Components on this page" })).toBeTruthy();
@@ -1806,13 +1813,28 @@ describe("On this page: the page map, then its rows", () => {
     expect(componentRow("Button").getAttribute("data-hue")).toBe(hue);
   });
 
+  it("adds and removes nothing in the middle as a row is pointed at or focused, so no row moves under the pointer", async () => {
+    await mount();
+    const middle = section().parentElement as HTMLElement;
+    // Every element in the middle, the map's and the rows' included: the very same ones, in the same order.
+    const drawn = () => [...middle.querySelectorAll("*")];
+    const before = drawn();
+    const same = () => {
+      const now = drawn();
+      expect(now).toHaveLength(before.length);
+      before.forEach((element, at) => expect(now[at]).toBe(element));
+    };
+    await hover(componentTrigger("Button"));
+    expect(componentRow("Button").hasAttribute("data-lit")).toBe(true);
+    same();
+    act(() => componentTrigger("Dialog").focus());
+    same();
+    // Nothing places the map by where the pointer or focus is: no attribute says where it draws.
+    expect(middle.querySelector("[data-map]")).toBeNull();
+  });
+
   it("lights a component's blocks and its row from either one, and outlines it on the page", async () => {
     await mount();
-    // Nothing comes or goes in the middle as a row is pointed at, so no row moves under the pointer.
-    const middle = section().parentElement as HTMLElement;
-    const cards = [...middle.children];
-    await hover(componentTrigger("Button"));
-    expect([...middle.children]).toEqual(cards);
     await hover(buttonBlocks()[0] as HTMLButtonElement);
     expect(map()?.hasAttribute("data-lit")).toBe(true);
     expect(lit(blocks())).toHaveLength(5);
