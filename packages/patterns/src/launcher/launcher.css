@@ -2,7 +2,7 @@
  * LauncherPill (ADR 0003): written against `[data-launcher]` and its state attributes
  * (`[data-edge]`, `[data-dragging]`, `[data-settling]`, `[data-leaving]`, `[data-restored]`), and
  * its parts (`[data-launcher-goo]` with `[data-launcher-body]` and `[data-launcher-wall]`,
- * `[data-launcher-mark]`, `[data-launcher-glyph]`). Values from the tokens. In the
+ * `[data-launcher-mark]` holding the lens, `[data-lens]`, lens/). Values from the tokens. In the
  * stylesheet's `patterns` layer. The motion was tuned by hand (2026-11-22 and 23): every
  * curve and duration here is the one it was tuned with.
  */
@@ -27,7 +27,7 @@
    fast, so the stubs pull back once it breaks, as a liquid neck does. Held, they follow at once. */
 [data-launcher]:not([data-settling]):not([data-dragging]) [data-launcher-wall] { transition: fill var(--duration-hover) var(--ease-out), translate var(--duration-release) var(--ease-in-out); }
 [data-launcher-mark] { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); pointer-events: none; }
-[data-launcher-glyph] { display: block; }
+[data-launcher-mark] [data-lens] { display: block; }
 [data-launcher][data-dragging] { cursor: grabbing; }
 /* After a drop, a dock or a key: it travels to its place, quick out and a soft landing. */
 [data-launcher][data-settling] { transition: translate var(--duration-settle) var(--ease-land), transform var(--duration-untuck) var(--ease-land), opacity var(--duration-fold) var(--ease-out); }

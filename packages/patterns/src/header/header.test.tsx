@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // PanelHeader and StatusStrip, by role, inside a real shadow root (ADR 0003): the page's
-// capsule, or Back and the component's; the select tools as one radio group, checked and
+// capsule, Loupe's lens in its tile, or Back and the component's; the select tools as one radio group, checked and
 // armed; Hide marks and Float panel as toggles, focus on Float panel moving as it goes; Hide; the
 // Tab order; and the strip under them, each kind's glyph hidden, its aside's keys in `kbd`, its
 // second line.
@@ -29,6 +29,20 @@ function draw(props: Partial<PanelHeaderProps> = {}) {
 }
 
 describe("PanelHeader", () => {
+  it("draws Loupe's lens in the page's tile, the pill's brand mark, hidden from assistive tech", () => {
+    const { screen } = draw();
+    const mark = screen.shadow.querySelector<HTMLElement>('[data-header-capsule="page"] [data-header-mark]')!;
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+    // The lens alone: Paper's three filled arcs in currentColor, on its 24 × 22 box, the magnifier's stroke gone.
+    expect(mark.children).toHaveLength(1);
+    const lens = mark.querySelector("svg[data-lens]");
+    expect([lens?.getAttribute("viewBox"), lens?.getAttribute("fill"), lens?.querySelectorAll("path").length]).toEqual(["0 0 24 22", "currentColor", 3]);
+    expect([lens?.getAttribute("aria-hidden"), lens?.getAttribute("focusable")]).toEqual(["true", "false"]);
+    expect(mark.querySelector("[data-icon], [stroke]")).toBeNull();
+    // None of the pill's own parts, so the launcher's CSS never reaches it.
+    expect(mark.querySelector("[data-launcher-mark], [data-launcher-glyph]")).toBeNull();
+  });
+
   it("names the page in its capsule, static text, its route in the tooltip, Loupe's mark hidden", () => {
     const { screen } = draw();
     expect(screen.getByRole("banner")).toBeTruthy();
@@ -258,6 +272,11 @@ describe("PanelHeader's CSS", () => {
     expect(declared("[data-header-capsule]")["min-height"]).toBe(least("lg"));
     expect(declared("[data-header-capsule]").height).toBeUndefined();
     expect(declared("[data-header-mark]").width).toBe(least("sm"));
+    // The lens in it: 14px wide, as the magnifier was, at its own 24 × 22 ratio, both following the text size.
+    expect([declared("[data-header-mark] [data-lens]").width, declared("[data-header-mark] [data-lens]").height]).toEqual([
+      "calc(var(--loupe-px) * 14)",
+      "calc(var(--loupe-px) * 14 * 22 / 24)",
+    ]);
     expect([declared("[data-header-back]").width, declared("[data-header-back]").height]).toEqual([least("lg"), least("lg")]);
     expect(declared("[data-header-tools] [data-button]").height).toBe(least("md"));
     // Every scaled height in the file, these and any added: its number is its token's, so a step revalued can't leave

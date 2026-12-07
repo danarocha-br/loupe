@@ -109,14 +109,6 @@ export const CloseIcon = ({ size }: IconProps) => (
   </Icon>
 );
 
-/** A magnifier: a ring and its handle. */
-export const MagnifierIcon = ({ size }: IconProps) => (
-  <Icon size={size}>
-    <Circle cx="7" cy="7" r="4.5" />
-    <Path d="M10.25 10.25l3.25 3.25" />
-  </Icon>
-);
-
 export type ChevronDirection = "right" | "down" | "left" | "up";
 
 const CHEVRONS: Record<ChevronDirection, string> = {

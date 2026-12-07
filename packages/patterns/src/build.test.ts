@@ -79,6 +79,7 @@ describe("dist", () => {
       return seen;
     };
     expect([...closure("stylesheet.js")].filter((file) => !file.endsWith(".css.js")).sort()).toEqual(["styles.js", "stylesheet.js", "tokens.js"]);
-    expect([...closure("launcher/launcher.js")].filter((file) => !file.endsWith(".css.js")).sort()).toEqual(["launcher/launcher.js"]);
+    // The pill's entry: itself and the lens's own module, which the header draws too.
+    expect([...closure("launcher/launcher.js")].filter((file) => !file.endsWith(".css.js")).sort()).toEqual(["launcher/launcher.js", "lens/lens.js"]);
   });
 });

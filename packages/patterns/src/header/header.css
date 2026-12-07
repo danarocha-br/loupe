@@ -1,7 +1,7 @@
 /*
  * PanelHeader and StatusStrip (ADR 0003): written against `[data-header]` and its parts
  * (`[data-header-lead]` with `[data-header-back]` and the `[data-header-capsule]`, page or
- * instance, holding `[data-header-mark]` and `[data-header-words]` with `[data-header-name]`
+ * instance, holding `[data-header-mark]` with Loupe's lens (`[data-lens]`) and `[data-header-words]` with `[data-header-name]`
  * and `[data-header-route]`;
  * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]`, its
  * `[data-checked]` and `[data-armed]`), and `[data-strip-region]` with `[data-strip]` (its
@@ -23,7 +23,7 @@
 [data-header-lead] { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 
 /*
- * The capsules: a 36px header tile, its name in Title. The page's leads with Loupe's mark and
+ * The capsules: a 36px header tile, its name in Title. The page's leads with Loupe's mark, its lens in a logo tile, and
  * ends with its route in mono; the Instance's leads with a swatch in its component's hue.
  * Each takes what the tools leave, and gives it back from its end: one line of words, cut
  * short with an ellipsis, so the route goes first, then the name.
@@ -39,6 +39,9 @@
   width: max(var(--height-sm), calc(var(--loupe-px) * 20)); height: max(var(--height-sm), calc(var(--loupe-px) * 20));
   border-radius: var(--radius-sm); background: var(--logo); color: var(--on-logo);
 }
+/* Loupe's lens (lens/), 14px wide as the magnifier was, growing with the reader's text size as a glyph does; centred on
+   its box, which is centred on the lens. */
+[data-header-mark] [data-lens] { display: block; width: calc(var(--loupe-px) * 14); height: calc(var(--loupe-px) * 14 * 22 / 24); }
 [data-header-words] { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--font-title); color: var(--ink); }
 [data-header-route] { margin-left: var(--space-md); font: var(--font-mono); color: var(--faint); }
 [data-header-capsule] [data-swatch] { color: var(--hue); }

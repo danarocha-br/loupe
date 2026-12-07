@@ -46,7 +46,6 @@ const SET = [
   "LayersDashedIcon",
   "LayersIcon",
   "LockIcon",
-  "MagnifierIcon",
   "PaneIcon",
   "PauseIcon",
   "PersonIcon",

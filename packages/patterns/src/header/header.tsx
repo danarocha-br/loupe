@@ -1,6 +1,6 @@
 // PanelHeader and StatusStrip (ADR 0003, DESIGN.md "Layout", "Select tools", "Hide marks"): the
 // panel's pinned header. At its left, what the panel is about: the page in its capsule
-// (Loupe's mark, the page's name, its route) while nothing is selected, or Back and the selected
+// (Loupe's lens in its logo tile, the page's name, its route) while nothing is selected, or Back and the selected
 // Instance's component in its hue. At its right the tools: the select tools as one radio group,
 // Hide marks, Float panel (where the window is wide enough to dock), Hide. Under it, the strip
 // says what the page is doing: picking, a dialog of the app's under the panel, the marks hidden,
@@ -24,7 +24,6 @@ import {
   EyeOffIcon,
   Kbd,
   lookAttributes,
-  MagnifierIcon,
   PaneIcon,
   PointerBoxIcon,
   PointerIcon,
@@ -32,6 +31,7 @@ import {
   Toggle,
   WindowsIcon,
 } from "@loupe/ui";
+import { LoupeLens } from "../lens/lens.js";
 
 /** The select tools are chips of a radio group drawn as Button's tool. */
 const TOOL_LOOK = lookAttributes({ look: "tool", iconOnly: true });
@@ -91,7 +91,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
           // Static text, not a control. The name and the route are one line, cut short from its end: the route first, then the name.
           <span data-header-capsule="page" title={view.route}>
             <span data-header-mark="" aria-hidden="true">
-              <MagnifierIcon size={14} />
+              <LoupeLens />
             </span>
             <span data-header-words="">
               <span data-header-name="">{view.name}</span>
