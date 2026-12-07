@@ -19,8 +19,9 @@
 @media (forced-colors: active) { [data-notice][data-tone="alert"] { background-image: none; } }
 /* Its title is a heading that draws in the card's text at 500, not the ground's heading. */
 [data-notice] [data-card-head] h2 { font: inherit; font-weight: 500; color: inherit; min-width: 0; }
-/* Its kind's glyph is a mark, in `icon` as the status strip's are, where a row's own glyph is `ink`. Colour only: Row sizes and places it. */
-[data-notice-content] > [data-row-glyph] { color: var(--icon); }
+/* Its kind's glyph is a mark in its tone, `changed` for what may be out of date and `error` for what stops Loupe working, where a row's own glyph is `ink`. Colour only: Row sizes and places it. */
+[data-notice-content] > [data-row-glyph] { color: var(--changed); }
+[data-notice][data-tone="alert"] > [data-notice-content] > [data-row-glyph] { color: var(--error); }
 /* What it says, in Small (12px on 17px), muted. */
 [data-notice-body], [data-instance-note-text] p { font: var(--font-small); color: var(--muted); }
 [data-notice-rows] { list-style: none; margin: 0; padding: 0; }

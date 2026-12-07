@@ -129,19 +129,23 @@ describe("Notice's CSS", () => {
     expect(CSS).toContain("var(--font-small)");
   });
 
-  it("washes a red notice in `error-wash` over the card, sets no words in `error`, and drops the wash under forced colours", () => {
+  it("washes a red notice in `error-wash` over the card, sets no words in `error` but its glyph, and drops the wash under forced colours", () => {
     const rules = styleRules(CSS);
     expect(rules.find((rule) => rule.selector === '[data-notice][data-tone="alert"]' && !rule.forced)?.declares["background-image"]).toBe(
       "linear-gradient(var(--error-wash), var(--error-wash))",
     );
     expect(forcedColorRules(CSS)).toEqual([{ selector: '[data-notice][data-tone="alert"]', declares: { "background-image": "none" } }]);
-    // `error` is a mark: dark is 4.09:1 on `tile`, under text's floor.
-    expect(rules.filter((rule) => /var\(--error\)/.test(rule.declares["color"] ?? ""))).toEqual([]);
+    // `error` is a mark: dark is 4.09:1 on `tile`, under text's floor. Its glyph is the one place it is set as a colour.
+    expect(rules.filter((rule) => /var\(--error\)/.test(rule.declares["color"] ?? "")).map((rule) => rule.selector)).toEqual([
+      '[data-notice][data-tone="alert"] > [data-notice-content] > [data-row-glyph]',
+    ]);
   });
 
-  it("draws a notice's glyph in `icon`, colour only", () => {
-    const rule = styleRules(CSS).find((candidate) => candidate.selector === "[data-notice-content] > [data-row-glyph]");
-    expect(rule?.declares).toEqual({ color: "var(--icon)" });
+  it("draws a notice's glyph in its tone, `changed` and in a red notice `error`, colour only", () => {
+    const rules = styleRules(CSS);
+    const glyph = (selector: string) => rules.find((candidate) => candidate.selector === selector && !candidate.forced)?.declares;
+    expect(glyph("[data-notice-content] > [data-row-glyph]")).toEqual({ color: "var(--changed)" });
+    expect(glyph('[data-notice][data-tone="alert"] > [data-notice-content] > [data-row-glyph]')).toEqual({ color: "var(--error)" });
   });
 
   it("draws an Instance note's glyph in `icon`", () => {
