@@ -1,14 +1,14 @@
 // Marks (ADR 0003, DESIGN.md "Layers"): the small marks the Inspector's patterns and the
 // list share. A change's number and an Instance's row of them, a verdict's status chip, a
 // tag in `panelView()`'s words, a name that breaks only between its words, a held record's
-// values, a card title that leads with a dot, and the count or word beside a title or a
+// values, and the count or word beside a title or a
 // name. Primitives composed: Badge, Dot, Tag and the status chips' glyphs. A component's hue is CSS
 // alone (`[data-hue]`). And `hovering()`, the handlers that outline what a row names on the
 // page while it is pointed at or focused. See marks.md.
 
 import { Fragment, type ReactNode } from "react";
-import type { InspectorWords, NoticeView, StatusText, Tag as TagText } from "../view.js";
-import { Badge, CheckIcon, Dot, type DotTone, EyeIcon, Tag, type TagLook, WarningIcon } from "@loupe/ui";
+import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";
+import { Badge, CheckIcon, Dot, EyeIcon, Tag, type TagLook, WarningIcon } from "@loupe/ui";
 
 /**
  * A prop's or a component's name, free to break only where its words meet:
@@ -100,20 +100,6 @@ export function HeldValues({ values }: { values: readonly string[] }) {
  */
 export function Meta({ mono, children }: { mono?: boolean; children: ReactNode }) {
   return <span data-meta={mono ? "mono" : ""}>{children}</span>;
-}
-
-/** The dot a notice's tone draws: a failure's `error`, a warning's `changed`. The contract's tones stay what `panelView()` names them. */
-export const NOTICE_DOT = { alert: "error", amber: "changed" } as const satisfies Record<NoticeView["tone"], DotTone>;
-
-/** A card's title that leads with a dot, as a notice's does in its tone. Its words may be a heading. */
-export function DotTitle({ tone, children }: { tone: DotTone; children: ReactNode }) {
-  return (
-    <div data-dot-title="">
-      {/* Dot's props are a union, an idle ring taking no size: each branch names its own. */}
-      {tone === "idle" ? <Dot tone="idle" /> : <Dot tone={tone} />}
-      {children}
-    </div>
-  );
 }
 
 /**

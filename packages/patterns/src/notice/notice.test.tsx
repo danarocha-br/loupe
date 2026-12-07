@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 // Notice and InstanceNote, by role, inside a real shadow root (ADR 0003): a notice's title,
-// a level-2 heading as every list card's is, after its tone's dot, what counts it, what it says, a row per thing it is about, and
+// a level-2 heading as every list card's is, after its kind's glyph, what counts it, what it says, a row per thing it is about, and
 // the command with Copy; an Instance's note, a row read as a note.
 
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CardOffIcon, ServerIcon, WarningIcon } from "@loupe/ui";
+import { CardOffIcon, CircleSlashIcon, LayersDashedIcon, ServerIcon, WarningIcon } from "@loupe/ui";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
-import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTES, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
-import type { InstanceNoteGlyph } from "../view.js";
+import { FORMAT_NOTICE, MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTES, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../samples.js";
+import type { InstanceNoteGlyph, NoticeGlyph } from "../view.js";
 import { InstanceNote, Notice } from "./notice.js";
 import CSS from "./notice.css?inline";
 
@@ -23,7 +23,7 @@ describe("Notice", () => {
     const screen = renderInSurface(<Notice notice={STALE_NOTICE} words={WORDS.command} onCopy={onCopy} />);
     const card = screen.getByTestId("stale-notice");
     const title = screen.getByRole("heading", { level: 2, name: "Source changed" });
-    expect(title.previousElementSibling?.getAttribute("data-dot")).toBe("changed");
+    expect(card.querySelector("[data-dot]")).toBeNull();
     expect(screen.getByText("3 components").hasAttribute("data-meta")).toBe(true);
     expect(screen.getByText(STALE_NOTICE.body).tagName).toBe("P");
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Button, ButtonGroup ui/button.tsx", "Badge ui/badge.tsx"]);
@@ -46,7 +46,7 @@ describe("Notice", () => {
     expect(screen.getByTestId("missing-notice").getAttribute("data-tone")).toBe("alert");
   });
 
-  it("names the components a row each, and a red notice by its dot", () => {
+  it("names the components a row each, and a red notice by its glyph", () => {
     const screen = renderInSurface(
       <>
         <Notice notice={NOT_GENERATED_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
@@ -54,8 +54,26 @@ describe("Notice", () => {
       </>,
     );
     expect(screen.getByRole("listitem").textContent).toBe("MemberNote");
-    expect(screen.getByRole("heading", { level: 2, name: "Product layer missing" }).previousElementSibling?.getAttribute("data-dot")).toBe("error");
+    expect(screen.getByRole("heading", { level: 2, name: "Product layer missing" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
+  });
+
+  it("draws its kind's glyph in the row's hidden glyph part, the warning for a kind with none of its own", () => {
+    const expected: Record<NoticeGlyph, ReactNode> = {
+      "layers-dashed": <LayersDashedIcon size={18} />,
+      warning: <WarningIcon size={18} />,
+      "circle-slash": <CircleSlashIcon size={18} />,
+    };
+    const notices = [STALE_NOTICE, NOT_GENERATED_NOTICE, MISSING_NOTICE, FORMAT_NOTICE, OVERRIDES_OFF_NOTICE];
+    expect(new Set(notices.map((notice) => notice.glyph))).toEqual(new Set(Object.keys(expected)));
+    const drawn = notices.map((notice) => {
+      const screen = renderInSurface(<Notice notice={notice} words={WORDS.command} onCopy={() => Promise.resolve()} />);
+      const glyph = screen.getByTestId(`${notice.kind}-notice`).querySelector(":scope > [data-row] > [data-row-glyph]");
+      const result = [notice.kind, glyph?.getAttribute("aria-hidden"), glyph?.innerHTML];
+      screen.unmount();
+      return result;
+    });
+    expect(drawn).toEqual(notices.map((notice) => [notice.kind, "true", glyphMarkup(expected[notice.glyph])]));
   });
 
   it("draws no list, meta or command it doesn't have", () => {
@@ -70,6 +88,7 @@ describe("Notice", () => {
     const screen = renderInSurface(
       <>
         <Notice notice={STALE_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
+        <Notice notice={MISSING_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
         <Notice notice={OVERRIDES_OFF_NOTICE} words={WORDS.command} onCopy={() => Promise.resolve()} />
       </>,
     );
@@ -110,14 +129,23 @@ describe("Notice's CSS", () => {
     expect(CSS).toContain("var(--font-small)");
   });
 
-  it("washes a red notice in `error-wash` over the card, sets no words in `error`, and drops the wash under forced colours", () => {
+  it("washes a red notice in `error-wash` over the card, sets no words in `error` but its glyph, and drops the wash under forced colours", () => {
     const rules = styleRules(CSS);
     expect(rules.find((rule) => rule.selector === '[data-notice][data-tone="alert"]' && !rule.forced)?.declares["background-image"]).toBe(
       "linear-gradient(var(--error-wash), var(--error-wash))",
     );
     expect(forcedColorRules(CSS)).toEqual([{ selector: '[data-notice][data-tone="alert"]', declares: { "background-image": "none" } }]);
-    // `error` is a mark: dark is 4.09:1 on `tile`, under text's floor.
-    expect(rules.filter((rule) => /var\(--error\)/.test(rule.declares["color"] ?? ""))).toEqual([]);
+    // `error` is a mark: dark is 4.09:1 on `tile`, under text's floor. Its glyph is the one place it is set as a colour.
+    expect(rules.filter((rule) => /var\(--error\)/.test(rule.declares["color"] ?? "")).map((rule) => rule.selector)).toEqual([
+      '[data-notice][data-tone="alert"] > [data-notice-content] > [data-row-glyph]',
+    ]);
+  });
+
+  it("draws a notice's glyph in its tone, `changed` and in a red notice `error`, colour only", () => {
+    const rules = styleRules(CSS);
+    const glyph = (selector: string) => rules.find((candidate) => candidate.selector === selector && !candidate.forced)?.declares;
+    expect(glyph("[data-notice-content] > [data-row-glyph]")).toEqual({ color: "var(--changed)" });
+    expect(glyph('[data-notice][data-tone="alert"] > [data-notice-content] > [data-row-glyph]')).toEqual({ color: "var(--error)" });
   });
 
   it("draws an Instance note's glyph in `icon`", () => {

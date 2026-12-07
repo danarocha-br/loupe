@@ -472,6 +472,7 @@ describe("the Inspector", () => {
       {
         kind: "overrides-off",
         tone: "alert",
+        glyph: "circle-slash",
         title: "Overrides are off",
         meta: null,
         body: "Everything is inspect-only: this React build isn’t supported (React reported no fiber while an Adapter rendered.).",

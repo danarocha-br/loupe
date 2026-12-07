@@ -1,6 +1,6 @@
 # Marks
 
-The small marks the Inspector's patterns and the list share: a change's number, an Instance's row of them, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, a card title that leads with a dot, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Badge, Dot, Tag, the status chips' glyphs); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
+The small marks the Inspector's patterns and the list share: a change's number, an Instance's row of them, a verdict's status chip, a tag in `panelView()`'s words, a name that breaks only between its words, a held record's values, the count beside a card's title or a word beside a name, and a component's hue. Primitives composed (Badge, Dot, Tag, the status chips' glyphs); each takes `panelView()`'s data and the Inspector's words. And `hovering()`, the handlers a row spreads to outline what it names on the page.
 
 ```tsx
 <Keys keys={body.keys} words={inspectorWords} />
@@ -8,7 +8,6 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} />
 <Breakable text="AlertDialogContent" />
 <HeldValues values={item.values} />
-<DotTitle tone={NOTICE_DOT[notice.tone]}>{notice.title}</DotTitle>
 <Meta>{body.summary}</Meta>
 <Meta mono>{inspect.shared.reason}</Meta>
 <li data-hue={group.hue}>…</li>
@@ -22,7 +21,6 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 - `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag look.
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
-- `DotTitle`: `tone` (a Dot tone: `error`, `changed`, `idle`…) and its words, which may be a heading.
 - `Meta`: its words, the count at the right of a card's head. `mono`: small mono, for a word that says why or which (a prop's reason, "FUNCTION" or "set by the library"; the member that is "picked"), and for the counts of On this page ("9 components") and Held for review ("2 · apply to nothing", in `changed-text`). Plain text, never a tag, so nothing it says hides in a tooltip.
 - `hovering(onHover, ids)`: `onMouseOver` and `onFocus` call `onHover(ids)`; `onMouseLeave` and `onBlur` call it with none. `onMouseOver`, not `onMouseEnter`: React drops an enter that comes straight from an App Router page.
 - `[data-hue]`: no component. `data-hue="0"` to `"6"` sets `--hue` to that map hue (`--map-hue-0` …), for a component's row (its swatch and bar), its call sites' dots, its blocks on the page map and its scope's meter in the Inspector.
@@ -33,7 +31,6 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 | --- | --- |
 | `data-keys` | Change numbers side by side, 2px apart, never shrinking in a line. |
 | `data-held-values` | A list with no bullets, 11px mono, muted, 6px over what follows. |
-| `data-dot-title` | The dot, then the title 8px after it, at 500, on one line with the dot centred. |
 | `data-meta` | 11px (`--font-meta`), faint, tabular, on one line. `data-meta="mono"`: 11px mono (`--font-mono-small`). |
 | `data-hue` | `--hue`, one of the seven map hues, for what is drawn in it. |
 

@@ -1,10 +1,10 @@
 import { Card } from "@loupe/ui";
 import { Frame, States } from "@loupe/ui/workbench";
 import { InstanceNote, Notice } from "../../src/index.js";
-import { MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTE_SERVER, NOTE_SPREADS, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../../src/samples.js";
+import { FORMAT_NOTICE, MISSING_NOTICE, NOT_GENERATED_NOTICE, NOTE, NOTE_SERVER, NOTE_SPREADS, OVERRIDES_OFF_NOTICE, STALE_NOTICE, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** Notice, amber and red, with rows and its command, with a command and without; and the InstanceNote, one per glyph. */
+/** Notice, amber and red, with rows and its command, with a command and without, each with its kind's glyph; and the InstanceNote, one per glyph. */
 export function NoticeStates() {
   const { say, Said } = useSaid();
   const onCopy = (text: string) => {
@@ -19,6 +19,7 @@ export function NoticeStates() {
       </Frame>
       <Frame title="Notice: red, with a command and without">
         <Notice notice={MISSING_NOTICE} words={WORDS.command} onCopy={onCopy} />
+        <Notice notice={FORMAT_NOTICE} words={WORDS.command} onCopy={onCopy} />
         <Notice notice={OVERRIDES_OFF_NOTICE} words={WORDS.command} onCopy={onCopy} />
       </Frame>
       <Frame title="InstanceNote: why nothing on an Instance can change, in the Inspector's card">

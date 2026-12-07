@@ -263,7 +263,7 @@ describe("@loupe/ui and @loupe/patterns, inside dist", () => {
     expect(read("toolbar/surface/index.js")).toContain('from "../../ui/surface/index.js"');
     expect(read("toolbar/surface/index.js")).toContain('from "../../patterns/stylesheet.js"');
     expect(read("patterns/footer/footer.js")).toContain('from "../../ui/index.js"');
-    expect(read("patterns/marks/marks.d.ts")).toContain('from "../../ui/index.js"');
+    expect(read("patterns/prop-row/prop-row.d.ts")).toContain('from "../../ui/index.js"');
     expect(read("patterns/stylesheet.js")).toContain('from "../ui/surface/index.js"');
   });
 

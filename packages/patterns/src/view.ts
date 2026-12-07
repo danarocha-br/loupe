@@ -258,6 +258,8 @@ export type NoticeView = {
   kind: "overrides-off" | "missing" | "format" | "stale" | "not-generated";
   /** Red for what stops Loupe working, amber for what may be out of date. */
   tone: "alert" | "amber";
+  /** Its kind's glyph, at the head's left: the Product layer's missing, a warning for what is wrong or may be out of date, or Overrides' off. */
+  glyph: NoticeGlyph;
   title: string;
   /** What counts it at the head's right: "2 components", "Format 0 ≠ 1". */
   meta: string | null;
@@ -270,6 +272,9 @@ export type NoticeView = {
   /** The command that would fix it: Loupe names it and never runs it. */
   command: string | null;
 };
+
+/** A notice's glyph, by its kind. */
+export type NoticeGlyph = "layers-dashed" | "warning" | "circle-slash";
 
 /** A command's Copy button and what it says (DESIGN.md "Notices and status"). */
 export type CommandWords = {
