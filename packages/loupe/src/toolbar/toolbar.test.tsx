@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Toolbar's wiring (PER-214): that the panel redraws as the page changes, that
+// The Toolbar's wiring: that the panel redraws as the page changes, that
 // selecting, the select tools, Hide and the outline work, and that each button makes the
 // `__loupe` call its data names. What the panel shows is `panel-view.test.tsx`'s,
 // asked of `panelView()` directly.
@@ -1211,7 +1211,7 @@ describe("tagPlace", () => {
   });
 });
 
-describe("the Text row (PER-137)", () => {
+describe("the Text row", () => {
   it("is a single-line field that grows, applies live, and may be left empty", async () => {
     await mount();
     await select(BIA);

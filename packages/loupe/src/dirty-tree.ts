@@ -1,4 +1,4 @@
-// The dirty-tree guard (PER-221), shared by `loupe init` and `loupe remove`. Both edit files, and
+// The dirty-tree guard, shared by `loupe init` and `loupe remove`. Both edit files, and
 // Loupe only edits files git can restore, so each opens the guard first: no git repository, or
 // uncommitted changes in a file the run would write, and it refuses before writing anything.
 // The guard owns git status, the offset between the git top and Loupe's root, what

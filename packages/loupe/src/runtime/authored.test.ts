@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// PER-123 (decided in PER-96): the Current value holds only what the call site
+// The Current value holds only what the call site
 // writes, library-injected props are kept apart, and a State prop (`X` with
 // `onXChange`) held by an Override reports the app's attempts to change it.
 import { act, cloneElement, createElement as h, type ReactElement, type Ref, useLayoutEffect, useRef, useState } from "react";

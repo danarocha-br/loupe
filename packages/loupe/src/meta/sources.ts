@@ -16,7 +16,7 @@ export type SourceSet = {
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
 
-/** The directory `generate` reads under the design system's root; it reads the whole app (PER-100 §1). */
+/** The directory `generate` reads under the design system's root; it reads the whole app. */
 export const DESIGN_SYSTEM_INCLUDE = "components";
 
 /**

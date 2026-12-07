@@ -10,7 +10,7 @@ export type CommandPaths = { app: string; layer: string };
 /**
  * `pnpm -C apps/app exec loupe <sub>`, with `--out` only when the layer isn't the
  * default `packages/loupe`. No `--root`: run from the app, the command finds the
- * workspace root itself (PER-233).
+ * workspace root itself.
  */
 export function loupeCommand(sub: string, { app, layer }: CommandPaths): string {
   const out = clean(layer) === PRODUCT_LAYER.path ? "" : ` --out ${quoteForShell(relativePosix(app, layer) || ".")}`;

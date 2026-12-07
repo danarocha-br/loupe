@@ -161,7 +161,7 @@ describe("the Proposal from the page", () => {
   });
 
   it.each(["refused", "answered badly"] as const)(
-    "still records the flag previews the page last read when the flag call is %s during the export (PER-226)",
+    "still records the flag previews the page last read when the flag call is %s during the export",
     async (failure) => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       act(() => loupe.set(instanceId(ROW, "ana"), "variant", "outline", "group"));

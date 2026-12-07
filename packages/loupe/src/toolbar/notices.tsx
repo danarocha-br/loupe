@@ -1,4 +1,4 @@
-// The Product layer's status for its notices (PER-133, PER-179, PER-227): read from the
+// The Product layer's status for its notices: read from the
 // dev server when the panel opens, when the window gets focus back and after the page
 // changes. What the notices say is panel-view's (`notices.ts`), and the cards are
 // patterns/notice/'s.

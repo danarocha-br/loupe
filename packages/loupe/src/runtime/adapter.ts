@@ -30,7 +30,7 @@ import type { Props } from "./store.js";
 
 export type AdapterOptions = {
   /**
-   * Every prop the component declares, as `generate` read it (PER-117): which are
+   * Every prop the component declares, as `generate` read it: which are
    * Editable props, and why the others are inspect-only. The Toolbar's Coverage reads it.
    */
   props?: Readonly<Record<string, PropMeta>>;
@@ -89,7 +89,7 @@ export function createAdapter<C extends ElementType>(name: string, Original: C, 
     const onClient = typeof window !== "undefined";
     const reg = onClient ? registry() : null;
     const fiber = onClient ? currentFiber() : null;
-    // The self-check (PER-98): React must name this component as the one rendering.
+    // The self-check: React must name this component as the one rendering.
     const identified = fiber !== null && adaptedName(fiber.type) === name;
     if (reg?.store.status.overrides && !identified) {
       const reason =

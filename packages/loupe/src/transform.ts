@@ -310,7 +310,7 @@ function bindingFor(
 }
 
 /**
- * The nearest named function or function-valued `const` around a node (PER-95):
+ * The nearest named function or function-valued `const` around a node:
  * `function X`, `const X = () =>`, `const X = memo(function Y…)` → Y. Anonymous
  * callbacks such as `.map(m => …)` belong to whatever encloses them.
  */

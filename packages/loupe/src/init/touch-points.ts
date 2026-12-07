@@ -1,4 +1,4 @@
-// The four files `init` edits outside the Product layer (PER-93). Each is one
+// The four files `init` edits outside the Product layer. Each is one
 // module in `touch-points/` that finds Loupe's edit, applies it, reverts it, and
 // says how to do either by hand; `touch-points/list.ts` lists them. This file
 // holds what they and their callers share, and imports nothing.

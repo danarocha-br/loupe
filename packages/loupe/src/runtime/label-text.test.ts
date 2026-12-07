@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// PER-137 (decided in PER-113): label text is one line, and it is changed per
+// Label text is one line, and it is changed per
 // Instance or per call site, never for the whole page.
 import { act, createElement as h, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

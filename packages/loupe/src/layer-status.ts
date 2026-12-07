@@ -1,8 +1,7 @@
-// What the Toolbar warns about in the Product layer (PER-133), read from disk on
+// What the Toolbar warns about in the Product layer, read from disk on
 // the dev server: components whose source changed since `loupe generate` hashed
-// it (PER-100 §5), components it would add if it ran now ("not generated yet",
-// PER-179), a `formatVersion` this Loupe doesn't write (PER-85), and an
-// `adapt-list.json` that went missing while the dev server ran (PER-227).
+// it, components it would add if it ran now ("not generated yet"), a `formatVersion` this Loupe doesn't write, and an
+// `adapt-list.json` that went missing while the dev server ran.
 // Read-only: regeneration stays explicit, so nothing here writes. It also turns
 // the absolute paths `withLoupe` knows into the repo-relative ones the printed
 // `loupe` commands take (`command-line.ts`): `generate` here, `locate` in the
@@ -70,7 +69,7 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
 /**
  * `pnpm -C apps/app exec loupe generate`, with `--out` only when the layer isn't the default
  * `packages/loupe`. No `--root`: run from the app, `generate` finds the workspace root that
- * `init` wrote the layer against and `loupe doctor` passes here (PER-233). Paths are quoted
+ * `init` wrote the layer against and `loupe doctor` passes here. Paths are quoted
  * for a POSIX shell when they need it, since the doctor's come from a ledger anyone can edit.
  */
 export function generateCommand(paths: LayerPaths): string {

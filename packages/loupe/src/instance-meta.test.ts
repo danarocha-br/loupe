@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const lookup = createMetaLookup({ root: ROOT, adaptList: path.join(ROOT, "fixture/app/loupe/adapt-list.json") });
 
 describe("createMetaLookup", () => {
-  it("finds a server-rendered call site's component through its import (PER-180)", () => {
+  it("finds a server-rendered call site's component through its import", () => {
     const [badge] = lookup([{ path: "fixture/app/app/page.tsx", component: "Badge" }]);
     expect(Object.keys(badge ?? {})).toContain("variant");
     expect(badge?.variant).toMatchObject({ editable: true, kind: "options" });

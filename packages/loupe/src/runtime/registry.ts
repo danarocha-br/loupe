@@ -94,7 +94,7 @@ export type Registry = {
   baseOf: WeakMap<MountedInstance, string>;
   /**
    * Prop metadata from `meta/` for Instances with no Adapter, by call-site file and
-   * imported name (PER-180). Filled by the Toolbar; empty until it loads any.
+   * imported name. Filled by the Toolbar; empty until it loads any.
    */
   instanceMeta: Map<string, Readonly<Record<string, PropMeta>>>;
 };

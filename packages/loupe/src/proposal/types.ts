@@ -1,4 +1,4 @@
-// The Proposal (PER-99, PER-135, ADR 0002): what a designer's Overrides ask a coding
+// The Proposal (ADR 0002): what a designer's Overrides ask a coding
 // agent, or an engineer, to change, as JSON. The JSON is the contract; Copy Proposal
 // (`text.ts`) renders it with the rules and one line per change, and `loupe locate`
 // reads it back. `proposal.schema.json` at the package root is the published schema
@@ -43,7 +43,7 @@ export function howToApply(install: ProposalInstall | null): string {
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /**
- * How the call site writes a prop (PER-96, PER-113):
+ * How the call site writes a prop:
  *   literal     a one-line source edit (`variant="ghost"`, label text)
  *   expression  the value comes from app logic (`open={open}`, `{label}`)
  *   spread      the call site spreads props, so where the value comes from can't be told
@@ -119,7 +119,7 @@ export type ProposalChange = {
   action: ProposalAction;
   /** Why the change is `ask-first`, one reason each; empty for `apply`. */
   askFirst: string[];
-  /** `call-site` is a group Override (PER-90). */
+  /** `call-site` is a group Override. */
   scope: "instance" | "call-site" | "page";
   component: string;
   /** The module the component comes from; null while the runtime doesn't know it. */
@@ -128,7 +128,7 @@ export type ProposalChange = {
   callSites: ProposalCallSite[];
   props: ProposalProp[];
   instances: ProposalInstance[];
-  /** PER-90's flag: the change applies to some Instances of a call site only. Null: a plain source edit. */
+  /** The group Override's flag: the change applies to some Instances of a call site only. Null: a plain source edit. */
   needsCondition: string | null;
   /** Server-rendered Instances a page change could not preview. */
   serverRendered: { id: string; anchor: string; keyPath: string }[];
@@ -163,7 +163,7 @@ export type ProposalRoute = {
   viewport: [number, number] | null;
   dpr: number | null;
   theme: "light" | "dark" | null;
-  /** Feature flags previewed through the Flags SDK's override cookie (PER-92, PER-132). */
+  /** Feature flags previewed through the Flags SDK's override cookie. */
   flags: Record<string, JsonValue>;
   /** When this context was read. */
   capturedAt: string | null;

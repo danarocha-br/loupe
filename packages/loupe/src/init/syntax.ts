@@ -6,7 +6,7 @@ export function sha256(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/** Generated files are hashed with their line endings normalised to LF (PER-93). */
+/** Generated files are hashed with their line endings normalised to LF. */
 export function fileHash(content: string): string {
   return sha256(content.replace(/\r\n?/g, "\n"));
 }

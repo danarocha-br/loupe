@@ -1,4 +1,4 @@
-// What the Proposal builder needs from the page (PER-135), gathered by the Toolbar:
+// What the Proposal builder needs from the page, gathered by the Toolbar:
 // the store's records, what each Instance last showed (its Current value outlives
 // its unmounting, as "last seen"), the route each record was set on, each route's
 // URL, viewport and theme, previewed flags, and the project's commit.
@@ -25,7 +25,7 @@ export { pageTheme, startTracking } from "./tracker.js";
 export type ProposalOptions = {
   title?: string;
   designer?: string | null;
-  /** Per record (`setOnKey`), the designer's note for its entry (PER-139). */
+  /** Per record (`setOnKey`), the designer's note for its entry. */
   notes?: Readonly<Record<string, string>>;
 };
 

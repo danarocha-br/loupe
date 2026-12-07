@@ -1,4 +1,4 @@
-// A prop row of the Inspector, decided (PER-131, PER-134, PER-137): at This
+// A prop row of the Inspector, decided: at This
 // instance a row edits one Instance; at a group or page scope it edits that
 // scope's record, with its members' Current values counted on the pills.
 
@@ -85,7 +85,7 @@ function scopeName(source: Source, labels: ScopeLabels): string {
   return labels[source] ?? THIS_CALL_SITE;
 }
 
-/** The design system's default for an unset prop, when the metadata reads one from the code; never a guess (PER-84). */
+/** The design system's default for an unset prop, when the metadata reads one from the code; never a guess. */
 function knownDefault(row: PropRow): { value: unknown } | null {
   const known = row.default;
   if (!known || (known.source !== "destructure" && known.source !== "defaultVariants") || known.value == null) return null;
@@ -178,7 +178,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   const { scope } = view;
   const values = view.record?.values ?? {};
   const overridden = row.name in values;
-  // A Suspended record is shown, never written: "Code changed here, review" is PER-136's.
+  // A Suspended record is shown, never written: "Code changed here, review" is said by `suspensionReason`.
   const suspended = isSuspended(view);
   const inScope = view.members.filter((member) => !member.out).length;
   // The table counts what each member shows now; a change still reads from the app's own values.
@@ -188,7 +188,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   const keeping = keepingOwn(view, row.name, reads);
   const [nearest] = keeping;
   // Instance scope only for a State prop (a group `open` would open every dialog at that
-  // call site at once, PER-96); never page scope for label text (PER-113).
+  // call site at once); never page scope for label text.
   const textRefusal = row.text ? textScopeRefusal(scope, row.name) : null;
   // The pressed pill: this scope's Override, else the one value every member shares.
   const value: unknown = overridden ? values[row.name] : only && !only.unset ? only.value : undefined;

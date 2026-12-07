@@ -115,7 +115,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
     };
   });
   const notGenerated = page.groups.map((group) => group.component).filter((component) => page.notGenerated.has(component));
-  // Suspended for review (PER-95): they apply to nothing until kept or discarded. Only one held
+  // Suspended for review: they apply to nothing until kept or discarded. Only one held
   // for changed code can be kept, and only while Overrides are on: the runtime refuses the rest.
   const suspended = page.records.flatMap((record) =>
     record.suspended === null

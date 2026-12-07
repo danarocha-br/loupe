@@ -432,7 +432,7 @@ describe("buildProposal", () => {
     expect(() => buildProposal(input([], { title: "   " }))).toThrow(/needs a title/);
   });
 
-  it("carries each entry's note, keyed by its record, and names each entry's record (PER-139)", () => {
+  it("carries each entry's note, keyed by its record, and names each entry's record", () => {
     const group = record({ scope: "group", anchor: TRIGGER }, { size: "sm" });
     const invite = record({ scope: "instance", id: INVITE }, { variant: "ghost" });
     const { proposal, keys } = buildProposalKeyed(

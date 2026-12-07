@@ -1,10 +1,10 @@
 // The words of the Product layer's notices that the terminal and the Toolbar both
-// say: the format-version notice (PER-85), shared by `withLoupe`'s terminal line and
+// say: the format-version notice, shared by `withLoupe`'s terminal line and
 // the Toolbar's notice and `console.error`, and what to do once `adapt-list.json` is
-// gone (PER-227), shared by the dev server's terminal line, the Toolbar's card,
-// `withLoupe`'s startup error and `loupe doctor` (PER-230, PER-231).
+// gone, shared by the dev server's terminal line, the Toolbar's card,
+// `withLoupe`'s startup error and `loupe doctor`.
 // Pure, so the browser can import it. A format notice ends where the `generate`
-// command follows, and says where to run it (PER-233).
+// command follows, and says where to run it.
 
 import { SPECIFIER_FLAG } from "./generate/first-run.js";
 import { NPM_PACKAGE } from "./names.js";

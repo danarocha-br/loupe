@@ -1,4 +1,4 @@
-// The Product layer package `init` creates (PER-93): `packages/loupe` as
+// The Product layer package `init` creates: `packages/loupe` as
 // `@repo/loupe`. `generate` fills `adapters/`, `meta/` and `adapt-list.json`;
 // `init` writes only the package's own entry points.
 
@@ -36,7 +36,7 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
   };
   return new Map([
     ["package.json", `${JSON.stringify(pkg, null, 2)}\n`],
-    // Relative to this file: a package without `exports` can't require itself (PER-94).
+    // Relative to this file: a package without `exports` can't require itself.
     [
       "next.js",
       [

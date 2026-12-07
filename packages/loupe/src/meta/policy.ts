@@ -10,8 +10,8 @@ import { packageOf } from "./sources.js";
 import type { VariantConfig } from "./variant-config.js";
 
 /**
- * Packages whose declared props are listed alongside the repo's own (PER-84:
- * "design-system/product code plus Base UI").
+ * Packages whose declared props are listed alongside the repo's own (design-system and product code
+ * plus Base UI).
  */
 export function isPrimitiveLibrary(pkg: string): boolean {
   return (
@@ -32,7 +32,7 @@ export function originOf(files: readonly string[]): string {
 /** Props that change what gets rendered. Never Editable, whoever declares them. */
 const STRUCTURAL_PROPS: ReadonlySet<string> = new Set(["as", "asChild", "nativeButton", "render"]);
 
-/** DOM attributes a primitive library acts on (PER-84: Button "gets `disabled` from Base UI"). */
+/** DOM attributes a primitive library acts on: Button gets `disabled` from Base UI. */
 const LISTED_DOM_PROPS: ReadonlySet<string> = new Set(["children", "disabled"]);
 
 const NEVER_LISTED: ReadonlySet<string> = new Set(["key", "ref"]);
@@ -67,7 +67,7 @@ export function variantLookup(configs: VariantConfig[]): (name: string, configDe
     keys.get(name) ?? (wholeDynamic && configDerived ? { dynamic: wholeDynamic } : undefined);
 }
 
-/** Judges a closed set from the checker against the config that backs it (PER-80 "verified"). */
+/** Judges a closed set from the checker against the config that backs it: `verified` only where they agree. */
 export function judgeOptions(typeOptions: OptionValue[], config: VariantKeys | undefined, from: string): PropMeta {
   if (config === undefined) {
     return { editable: true, kind: "options", from, status: "type-only", options: sortOptions(typeOptions) };
@@ -118,7 +118,7 @@ function sortOptions(options: OptionValue[]): OptionValue[] {
 
 export type Destructured = { value: OptionValue | null; expression?: string };
 
-/** Destructure first, then `defaultVariants`; a disagreement is a `conflict` that destructure wins (PER-80). */
+/** Destructure first, then `defaultVariants`; a disagreement is a `conflict` that destructure wins. */
 export function combineDefaults(
   destructured: Destructured | undefined,
   fromVariants: OptionValue | null | undefined,

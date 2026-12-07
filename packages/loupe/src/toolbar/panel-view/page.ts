@@ -21,7 +21,7 @@ export type ComponentGroup = {
   component: string;
   /** Mounted Instances. */
   instances: InstanceRow[];
-  /** Unmounted Instances that still hold something (PER-136); one that holds nothing isn't listed. */
+  /** Unmounted Instances that still hold something; one that holds nothing isn't listed. */
   held: HeldInstance[];
   /** Override values on its mounted and held Instances. */
   overrides: number;

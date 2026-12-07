@@ -1,4 +1,4 @@
-// Prop metadata for Instances with no Adapter (PER-180). An Adapter carries its
+// Prop metadata for Instances with no Adapter. An Adapter carries its
 // component's metadata; the others get theirs from `meta/`, which the Toolbar
 // loads from the dev server and keeps here. Keyed by call-site file and imported
 // name, since that is all an anchor says about the component.

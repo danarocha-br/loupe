@@ -2,7 +2,7 @@
 export const META_FORMAT_VERSION = 1;
 
 /**
- * Why a prop gets no control, in the Toolbar's mono-caps vocabulary (PER-84).
+ * Why a prop gets no control, in the Toolbar's mono-caps vocabulary.
  * `children`'s per-call-site reasons (`FROM CODE`, `MIXED`) are decided by the
  * loader at the call site, never here.
  */
@@ -15,7 +15,7 @@ export type InspectReason =
   | "LINKED PROPS"
   | "UNVERIFIED";
 
-/** How far a closed option set can be trusted (PER-80). */
+/** How far a closed option set can be trusted. */
 type OptionStatus = "verified" | "verified-partial" | "type-only";
 
 export type OptionValue = string | number | boolean;
@@ -30,7 +30,7 @@ type PropBase = {
   /** `repo` or the npm package that declares the prop. */
   from: string;
   default?: DefaultValue;
-  /** Has an `on<Name>Change` sibling (PER-96). */
+  /** Has an `on<Name>Change` sibling. */
   state?: true;
 };
 
@@ -43,7 +43,7 @@ export type EditableOptionsProp = PropBase & {
   mismatch?: { onlyInType: string[]; onlyInConfig: string[] };
 };
 
-/** `children` that accepts a string: editable where the call site writes one literal (PER-113). */
+/** `children` that accepts a string: editable where the call site writes one literal. */
 type EditableTextProp = PropBase & { editable: true; kind: "text" };
 
 export type InspectOnlyProp = PropBase & {

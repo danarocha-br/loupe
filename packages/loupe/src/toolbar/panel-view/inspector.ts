@@ -108,7 +108,7 @@ export function inspectorBody(
   const notGenerated = page.notGenerated.has(inspection.component);
   const adapted = row ? row.adapted : inspection.rendered === "client" && inspection.note !== "unadapted";
   // Never generated: its Coverage line says so; the note's "no Editable prop" would be a guess.
-  // Overrides off: the panel's banner already says it (PER-184).
+  // Overrides off: the panel's banner already says it.
   const noteKind =
     inspection.note === null ||
     (inspection.note === "unadapted" && notGenerated) ||

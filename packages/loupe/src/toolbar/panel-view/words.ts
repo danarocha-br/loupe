@@ -1,5 +1,5 @@
 // Every sentence the panel shows, and every word that depends on what is on the
-// page (PER-214): the rest of `panel-view/` decides, this file says it. Only card
+// page: the rest of `panel-view/` decides, this file says it. Only card
 // headings and button names stay in the views, beside the element they name.
 
 import { callSiteLabels, parseHint } from "../../call-site.js";
@@ -42,7 +42,7 @@ export const NOTES: Record<NoteKind, { title: string; text(status: Status): stri
     title: "On the server",
     text: () => "Rendered by a Server Component, so Loupe can show its props but can’t change them.",
   },
-  // The panel's banner says this instead (PER-184), so it reaches a card only while
+  // The panel's banner says this instead, so it reaches a card only while
   // the page and the inspection disagree about the status, for a frame.
   "overrides-off": {
     title: "Overrides are off",
@@ -59,7 +59,7 @@ export const NOTES: Record<NoteKind, { title: string; text(status: Status): stri
     text: () => "This call site spreads props, so library props can’t be separated from the app’s here.",
   },
   // `generate`'s Adapters always carry their metadata, so only one made by hand gets here,
-  // and a `generate` run leaves it as it is (PER-234).
+  // and a `generate` run leaves it as it is.
   "no-meta": {
     title: "No prop metadata",
     text: () =>
@@ -401,7 +401,7 @@ export function targetFullLabel(target: ScopeTarget): string {
   }
 }
 
-/** Why a record is held, in the words of PER-95's decision. */
+/** Why a record is held. */
 export function suspensionReason(suspended: Suspension): string {
   return suspended.reason === "ambiguous"
     ? `Matches more than one Instance (${suspended.ids.join(", ")}): discard it and set it again on the one you mean.`
@@ -541,7 +541,7 @@ export const RESET_NAME: Record<Scope, (prop: string) => string> = {
   page: (prop) => `Reset to page value for ${prop}`,
 };
 
-/** One line under a label-text row the call site writes in a way no field can change (PER-113). */
+/** One line under a label-text row the call site writes in a way no field can change. */
 export const EXPLAIN: Partial<Record<string, string>> = {
   "FROM CODE": "Written as an expression here, so it changes in code.",
   MIXED: "Text and code together: no single string to change.",

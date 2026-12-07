@@ -1,4 +1,4 @@
-// A State prop is `X` with an `onXChange` sibling (PER-96): `open`/`onOpenChange`,
+// A State prop is `X` with an `onXChange` sibling: `open`/`onOpenChange`,
 // `value`/`onValueChange`, `checked`/`onCheckedChange`. `generate` finds them in the
 // types and the runtime wraps the sibling while an Override holds `X`, so both
 // read the pairing from here.

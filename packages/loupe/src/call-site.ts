@@ -1,4 +1,4 @@
-// Call-site grammar (PER-95). The one module that knows how Loupe writes and reads
+// Call-site grammar. The one module that knows how Loupe writes and reads
 // the three strings that name a call site and its Instances:
 //
 //   anchor       fixture/app/components/product/member-row-menu.tsx › MemberRowMenu › DropdownMenuItem[2]
@@ -15,7 +15,7 @@
 //
 // The hint (`data-ds-source`) moves with every edit and is for display and
 // jump-to-source only: nothing may key on it. Its total is the one exception: the
-// hop guard (PER-125) compares it.
+// hop guard compares it.
 //
 // The loader, `generate`, the runtime, the Toolbar and the Proposal all go through
 // this module: nothing else splits on the separators or the `#`, `~n` and `[n]` suffixes.

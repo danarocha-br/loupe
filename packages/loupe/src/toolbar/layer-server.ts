@@ -1,6 +1,6 @@
 "use server";
 
-// The Product layer's status for the Toolbar's notices (PER-133). The browser
+// The Product layer's status for the Toolbar's notices. The browser
 // can't hash files, so this Server Action does it on the dev server. `withLoupe`
 // hands over the paths it already resolved, under `next dev` only.
 //
@@ -17,7 +17,7 @@ const MARKER = "loupe-layer-status";
 /**
  * Null when `withLoupe` isn't active, so there is no Product layer to read, and when
  * the read fails for a reason the Toolbar can't act on. A Product layer that went
- * missing is a status of its own (PER-227): the Toolbar says so, and this says it
+ * missing is a status of its own: the Toolbar says so, and this says it
  * once in the terminal, for the life of the dev server like every `warnOnce`.
  */
 export async function readProductLayerStatus(): Promise<LayerStatus | null> {

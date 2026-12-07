@@ -158,7 +158,7 @@ describe("readLayerStatus", () => {
   });
 });
 
-describe("readLayerStatus when adapt-list.json is gone (PER-227)", () => {
+describe("readLayerStatus when adapt-list.json is gone", () => {
   // `generate` reads the roots from the file that is gone, so the command that writes it again names them,
   // and the specifier too when the layer has no package.json to read it from (this repo's has none).
   const MISSING = {
@@ -272,7 +272,7 @@ describe("generateCommand", () => {
     );
   });
 
-  // PER-233. `generate`, run from the app, finds the root itself (generate.test.ts), so no command names one.
+  // `generate`, run from the app, finds the root itself (generate.test.ts), so no command names one.
   it("prints the commands for an orbix-shaped repo (apps/app, packages/loupe) and other plain paths as before, with no --root", () => {
     expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo/apps/app" })).toBe(
       "pnpm -C apps/app exec loupe generate",
@@ -283,7 +283,7 @@ describe("generateCommand", () => {
     );
   });
 
-  it("quotes a path with anything else in it, so it pastes as one argument (PER-233)", () => {
+  it("quotes a path with anything else in it, so it pastes as one argument", () => {
     expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo/apps/Web App" })).toBe(
       "pnpm -C 'apps/Web App' exec loupe generate",
     );

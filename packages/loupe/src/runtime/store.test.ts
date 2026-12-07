@@ -406,7 +406,7 @@ describe("Override store: change notifications", () => {
   });
 });
 
-describe("Override store: kept across unmount, suspended for review (PER-125)", () => {
+describe("Override store: kept across unmount, suspended for review", () => {
   // The member trigger renders 1st of 3 Buttons in MemberRowMenu.
   const at = (n: number, total: number | null, current: Record<string, unknown> = { variant: "ghost" }) => ({
     ...row(n, current),

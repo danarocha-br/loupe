@@ -1,4 +1,4 @@
-// A prop row's writes (PER-131, PER-134, PER-137): PropRow (patterns/prop-row/) draws the
+// A prop row's writes: PropRow (patterns/prop-row/) draws the
 // row `panelView()` decided; this file gives it the runtime's calls. A chip or a switch
 // sets its value, label text is kept to one line as it is typed (the runtime's rule, which
 // the field shows too), Reset drops the prop's

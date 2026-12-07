@@ -1,6 +1,6 @@
 # Notice and InstanceNote
 
-A notice is a card over the panel's content that says something the reader should know before they change anything (DESIGN.md "Notices and status"): the Product layer missing or in another format (red), sources changed since `generate` or components it has never read (amber), and Overrides off (red, PER-184). Its glyph says which; its rows name what it is about; its command fixes it, for the reader to run.
+A notice is a card over the panel's content that says something the reader should know before they change anything (DESIGN.md "Notices and status"): the Product layer missing or in another format (red), sources changed since `generate` or components it has never read (amber), and Overrides off (red). Its glyph says which; its rows name what it is about; its command fixes it, for the reader to run.
 
 An Instance's note is not a card (One Card Deep): a row of the Inspector's card, with its reason's glyph, that says once why nothing on the Instance can change.
 

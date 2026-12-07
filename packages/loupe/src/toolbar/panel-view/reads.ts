@@ -1,5 +1,5 @@
 // What `panelView()` reads about Instances from `__loupe`, each at most once per
-// call (PER-214): inspecting an Instance walks React's tree, so the list, the
+// call: inspecting an Instance walks React's tree, so the list, the
 // Inspector and a scope's members share one read. Nothing is kept between calls.
 
 import type { InstanceProps, LoupeDebug } from "../../runtime/debug.js";

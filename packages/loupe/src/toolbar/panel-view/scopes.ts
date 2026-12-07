@@ -1,4 +1,4 @@
-// The three scopes an Override can be set at (PER-90): who each one reaches, what
+// The three scopes an Override can be set at: who each one reaches, what
 // it is called, and how its members' Current values differ. Read-only: writes go
 // through `__loupe` with the selected Instance as the scope's representative.
 
@@ -99,7 +99,7 @@ export function scopeView(rows: readonly InstanceRow[], records: readonly Record
   };
 }
 
-/** Whether the scope's record is Suspended: shown, never written (PER-95). */
+/** Whether the scope's record is Suspended: shown, never written. */
 export function isSuspended(view: ScopeView): boolean {
   return view.record?.suspended != null;
 }
@@ -113,7 +113,7 @@ export function present(view: ScopeView, reads: Reads): ScopeView {
 function actingOn(records: readonly RecordRow[], row: InstanceRow) {
   return recordsFor(records, identityOf(row)).flatMap(({ record, reach }) => {
     const { scope } = record.target;
-    // A suspended record acts on nobody until it is reapplied (PER-95), not even to leave one out.
+    // A suspended record acts on nobody until it is reapplied, not even to leave one out.
     return scope === "instance" || record.suspended ? [] : [{ scope, record, out: reach === "left-out" }];
   });
 }

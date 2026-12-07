@@ -75,7 +75,7 @@ describe("inspect", () => {
     expect(result.injected).toEqual({ "aria-expanded": false, "data-slot": "button" });
   });
 
-  it("judges label text by how this call site writes it (PER-113)", () => {
+  it("judges label text by how this call site writes it", () => {
     const reason = (children: CallSiteWrites["children"]) =>
       inspect(base({ writes: writes(["variant"], children) })).rows.find((row) => row.name === "children")?.reason;
     expect(reason("text")).toBeUndefined();
@@ -108,7 +108,7 @@ describe("inspect", () => {
     expect(result.rows.map((row) => row.reason)).toEqual([undefined, undefined]);
   });
 
-  it("gives an Instance with no Adapter its metadata's reasons and defaults, and nothing Editable (PER-180)", () => {
+  it("gives an Instance with no Adapter its metadata's reasons and defaults, and nothing Editable", () => {
     const result = inspect(base({ adapted: false, sources: undefined }));
     expect(result.rows.map((row) => [row.name, row.editable, row.reason ?? null])).toEqual([
       ["children", false, "NO ADAPTER"],
@@ -131,7 +131,7 @@ describe("inspect", () => {
     expect(result.rows.find((row) => row.name === "variant")?.reason).toBe("NO ADAPTER");
   });
 
-  it("gives a server-rendered Instance with metadata its reasons and defaults, still nothing Editable (PER-180)", () => {
+  it("gives a server-rendered Instance with metadata its reasons and defaults, still nothing Editable", () => {
     const result = inspect(
       base({ rendered: "server", authorship: "server", injected: {}, current: { variant: "ghost", onClick: () => {} } }),
     );

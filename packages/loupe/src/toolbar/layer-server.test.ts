@@ -54,7 +54,7 @@ describe("readProductLayerStatus", () => {
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
-  // PER-227: a Product layer that went missing is a status the Toolbar shows, not a failure.
+  // A Product layer that went missing is a status the Toolbar shows, not a failure.
   const status = (missing: boolean): LayerStatus => ({
     command: missing ? "pnpm -C apps/web exec loupe generate --design-system <dir> --app <dir>" : "pnpm -C apps/web exec loupe generate",
     missing,

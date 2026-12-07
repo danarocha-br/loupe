@@ -1,4 +1,4 @@
-// Loads `meta/` for the selected Instance when it has no Adapter (PER-180). Asked
+// Loads `meta/` for the selected Instance when it has no Adapter. Asked
 // each time one is selected, not only the first, so a `loupe generate` in between
 // shows; the dev server rereads only what changed. Never while the panel is
 // hidden, since only the open panel mounts this.

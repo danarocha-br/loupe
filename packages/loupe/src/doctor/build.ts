@@ -1,4 +1,4 @@
-// `loupe doctor --build` (PER-127): `next build` under Node, then `.next` scanned
+// `loupe doctor --build`: `next build` under Node, then `.next` scanned
 // for anything of Loupe. `withLoupe` returns the config untouched outside
 // `next dev`, and the layout's mount is dev-gated; this is the proof that both held.
 
@@ -10,14 +10,14 @@ import { nextDir } from "../compat/repo.js";
 import { compare } from "../meta/sources.js";
 
 /**
- * What must not appear anywhere in a production build (PER-94, step 6).
+ * What must not appear anywhere in a production build.
  * Not `LoupeMount`: the layout's dev-gated mount is a `'use client'` module, so a
  * production build keeps it as a client reference that renders null. The Toolbar
- * stays out behind its dev-only dynamic import (PER-130); `data-loupe-toolbar`
+ * stays out behind its dev-only dynamic import; `data-loupe-toolbar`
  * is the attribute only Toolbar code writes, so it finds the Toolbar if it leaks.
- * `loupe-flag-preview` is the flag preview's Server Actions' marker (PER-132),
- * `loupe-proposal-context` the Proposal's (PER-135), and `loupe-instance-meta` the
- * one that reads `meta/` for Instances with no Adapter (PER-180).
+ * `loupe-flag-preview` is the flag preview's Server Actions' marker,
+ * `loupe-proposal-context` the Proposal's, and `loupe-instance-meta` the
+ * one that reads `meta/` for Instances with no Adapter.
  */
 export const BUILD_NEEDLES = [
   ANCHOR_ATTRIBUTE,

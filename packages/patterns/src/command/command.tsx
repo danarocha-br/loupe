@@ -1,6 +1,6 @@
 // CommandLine (ADR 0003, DESIGN.md "Notices and status"): a command for the reader to run,
-// in mono after a `$`, with Copy (PER-140). The Toolbar names commands and never runs them
-// (PER-100 §5). Copy says whether it worked, and the announcer says what it put on the
+// in mono after a `$`, with Copy. The Toolbar names commands and never runs them.
+// Copy says whether it worked, and the announcer says what it put on the
 // clipboard; a refusal stays under the command, and is said once, assertively, since it
 // says what to do instead.
 //

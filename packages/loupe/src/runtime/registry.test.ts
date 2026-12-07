@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The registry is the page's (PER-218). A Fast Refresh that evaluates this module
+// The registry is the page's. A Fast Refresh that evaluates this module
 // again finds it, and after a `resetLoupe()` nothing of the old one listens.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callSiteId, instanceId } from "../call-site.js";

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// `debugOf()` (PER-218): the page's `window.__loupe`, made on first use and kept in
+// `debugOf()`: the page's `window.__loupe`, made on first use and kept in
 // the page's slot, which `resetLoupe()` takes away again. A stand-in a test put
 // there is returned as it is, and left there.
 import { afterEach, describe, expect, it } from "vitest";

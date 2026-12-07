@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Anchored client Instances with no Adapter (PER-100 §1, PER-179): found by a
+// Anchored client Instances with no Adapter: found by a
 // fiber walk and listed inspect-only, once each, never twice for one call site.
 import { act, createElement as h, memo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -94,7 +94,7 @@ describe("anchored client Instances without an Adapter", () => {
     expect(loupe.scan()).toEqual([]);
   });
 
-  it("never lists an Instance an Adapter registered, also when an anchored wrapper sits between (PER-181)", () => {
+  it("never lists an Instance an Adapter registered, also when an anchored wrapper sits between", () => {
     // Base UI's Tooltip.Trigger, as the design system's SidebarMenuButton uses it: the
     // call site's props (anchor included) go to the element handed in as `render`, and
     // the wrapper is itself a call site in the design system, so it carries its own anchor.
@@ -124,7 +124,7 @@ describe("anchored client Instances without an Adapter", () => {
     ]);
   });
 
-  it("lists an unadapted Instance once when an anchored wrapper sits between its fibers (PER-181)", () => {
+  it("lists an unadapted Instance once when an anchored wrapper sits between its fibers", () => {
     function Trigger({ render }: { render: ReactNode; [key: string]: unknown }) {
       return render;
     }
@@ -167,7 +167,7 @@ describe("anchored client Instances without an Adapter", () => {
     expect(inspection.rows).toMatchObject([{ name: "title", value: "Hi", editable: false }]);
   });
 
-  it("shows the props meta/ declares once the Toolbar has loaded them, and stays inspect-only (PER-180)", () => {
+  it("shows the props meta/ declares once the Toolbar has loaded them, and stays inspect-only", () => {
     render(h(NewCard, { title: "Hi", ...loader("NewCard") }));
     expect(loupe.inspect(at("NewCard")).rows).toMatchObject([{ name: "title", reason: "UNVERIFIED" }]);
     const request = metaRequestOf(at("NewCard"));
@@ -195,7 +195,7 @@ describe("anchored client Instances without an Adapter", () => {
     expect(() => loupe.set(at("NewCard"), "tone", "b")).toThrow(/no Adapter/);
   });
 
-  it("gives a server-rendered Instance the props meta/ declares too (PER-180)", () => {
+  it("gives a server-rendered Instance the props meta/ declares too", () => {
     const anchor = at("Badge");
     const props = { variant: "muted", [ANCHOR_ATTRIBUTE]: anchor };
     const child = { tag: 5, key: null, type: "span", memoizedProps: {}, child: null, sibling: null, alternate: null, stateNode: null, _debugInfo: [{ name: "Badge", env: "Server", props }] };

@@ -1,4 +1,4 @@
-// `withLoupe(nextConfig, { adaptList })`: the `next.config.ts` wrapper (PER-93).
+// `withLoupe(nextConfig, { adaptList })`: the `next.config.ts` wrapper.
 //
 // It returns Next's phase function and adds the loader only for
 // `next dev`. Every other phase gets the config untouched, because `next build`
@@ -56,18 +56,18 @@ export function withLoupe<C extends Config>(
 
     const adaptList = path.resolve(options.adaptList);
     const root = realpathSync(path.resolve(options.root ?? findWorkspaceRoot(path.dirname(adaptList))));
-    // The Toolbar's notices read the Product layer through a Server Action (PER-133).
+    // The Toolbar's notices read the Product layer through a Server Action.
     const env = { ...base.env, [SWITCH_ENV]: "on", LOUPE_ROOT: root, LOUPE_ADAPT_LIST: adaptList, LOUPE_APP: process.cwd() };
 
     const { formatOf, generateCommand, writeAgainCommand } = await import("./layer-status.js");
     const { formatNotice, missingLayerAdvice } = await import("./format-notice.js");
     const { parseAdaptList } = await import("./adapt-list.js");
 
-    // A Product layer the loader can't read fails startup (PER-133): dropping the rule,
+    // A Product layer the loader can't read fails startup: dropping the rule,
     // or handing every file back untouched from the start, broke Turbopack's persistent
-    // cache on orbix-ai. A missing one names the command that writes it again (PER-231),
-    // one in another format the command that rewrites it (PER-85). Whether the loader's
-    // dependency on a missing adapt-list.json (PER-229) makes starting safe is PER-232.
+    // cache on orbix-ai. A missing one names the command that writes it again,
+    // one in another format the command that rewrites it. Whether the loader's
+    // dependency on a missing adapt-list.json makes starting safe is still to be shown on a real app.
     let text: string;
     try {
       text = readFileSync(adaptList, "utf8");
