@@ -1387,7 +1387,7 @@ describe("held for review", () => {
   it("Discard clears a record held for review", async () => {
     const review = await holdConfirm();
     expect(review.textContent).toContain("Code changed here");
-    // Above the start's tiles and the list's heading: one Shift+Tab up from where focus lands.
+    // Above the start's tiles, the page map and the list's heading: Shift+Tab goes up to it from where focus lands.
     expect(review.compareDocumentPosition(startTile("Select one")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const held = loupe.records();
     // Named by the record it drops in full, its call site's path included, after the word it shows.
@@ -1764,12 +1764,12 @@ describe("the list: its order, its headings and focus", () => {
     await backToList();
     // A selection made on the page: no control of the list made it, so focus lands on the list's heading.
     expect(shadow().activeElement).toBe(listHeading());
-    // The tiles sit above it, a Shift+Tab away: before it in the document, after the notices and what is held.
+    // The tiles sit above it, past the page map: before it in the document, after the notices and what is held.
     expect(startTile("Select one").compareDocumentPosition(listHeading()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
-describe("On this page: the page map over its rows", () => {
+describe("On this page: the page map, then its rows", () => {
   beforeEach(() => {
     // jsdom lays nothing out: every Instance a box, so the map has something to draw.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 10, left: 20, width: 80, height: 24 } as DOMRect);
@@ -1782,10 +1782,27 @@ describe("On this page: the page map over its rows", () => {
   const buttonBlocks = () => blocks().filter((block) => block.textContent?.startsWith("Inspect Button "));
   const lit = (elements: HTMLElement[]) => elements.filter((element) => element.hasAttribute("data-lit"));
 
-  it("is one section: its counts in the head, the map, then the rows as the map's legend", async () => {
+  it("draws the map in the list's flow, a card of its own between the start's tiles and the rows, which are its legend", async () => {
     await mount();
     expect(screen().getAllByRole("toolbar", { name: "Page map" })).toHaveLength(1);
-    expect(within(section()).getByRole("toolbar", { name: "Page map" })).toBe(map());
+    // Its own card in the middle, under the tiles and over the card "On this page" heads.
+    const card = map()?.closest("[data-page-map]") as HTMLElement;
+    expect(card.parentElement?.hasAttribute("data-sheet-middle")).toBe(true);
+    expect(section().contains(map())).toBe(false);
+    expect(card.nextElementSibling).toBe(section());
+    expect(startTile("Select one").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One Tab stop in it, and the next stop after it is a row's: the heading between them is no stop.
+    // Read from `tabIndex`, since user-event's Tab doesn't walk into a shadow root.
+    const stops = [...shadow().querySelectorAll<HTMLElement>("button, [tabindex], input")].filter(
+      (element) => element.tabIndex >= 0 && !element.matches(":disabled") && !element.closest("[inert], [hidden]"),
+    );
+    const inMap = stops.filter((stop) => card.contains(stop));
+    expect(inMap).toHaveLength(1);
+    const at = stops.indexOf(inMap[0] as HTMLElement);
+    // The stop before it is a start tile, the one after it a row.
+    expect(stops[at - 1]?.closest("[data-start]")).toBeTruthy();
+    const rows = within(section()).getByRole("list", { name: "Components on this page" });
+    expect(rows.contains(stops[at + 1] ?? null)).toBe(true);
     // The count is the components alone: each row counts its own Instances.
     expect(listHeading().parentElement?.textContent).toMatch(/^On this page · most used first\d+ components?$/);
     expect(within(section()).getByRole("list", { name: "Components on this page" })).toBeTruthy();
@@ -1794,6 +1811,29 @@ describe("On this page: the page map over its rows", () => {
     const hue = buttonBlocks()[0]?.getAttribute("data-hue");
     expect(hue).toMatch(/^\d$/);
     expect(componentRow("Button").getAttribute("data-hue")).toBe(hue);
+  });
+
+  it("adds and removes nothing in the middle as a row is pointed at or focused, so no row moves under the pointer", async () => {
+    await mount();
+    const middle = section().parentElement as HTMLElement;
+    // Every element in the middle, the map's and the rows' included: the very same ones, in the same order.
+    // The overlay never mounted or dropped nodes either; what it did was place the map by an attribute,
+    // which the last line rules out. The rows' boxes themselves are `pnpm visual`'s to measure.
+    const drawn = () => [...middle.querySelectorAll("*")];
+    const before = drawn();
+    const same = () => {
+      const now = drawn();
+      expect(now).toHaveLength(before.length);
+      before.forEach((element, at) => expect(now[at]).toBe(element));
+    };
+    await hover(componentTrigger("Button"));
+    expect(componentRow("Button").hasAttribute("data-lit")).toBe(true);
+    same();
+    act(() => componentTrigger("Dialog").focus());
+    expect(componentRow("Dialog").hasAttribute("data-lit")).toBe(true);
+    same();
+    // Nothing places the map by where the pointer or focus is: no attribute says where it draws.
+    expect(middle.querySelector("[data-map]")).toBeNull();
   });
 
   it("lights a component's blocks and its row from either one, and outlines it on the page", async () => {

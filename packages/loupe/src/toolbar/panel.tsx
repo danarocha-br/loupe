@@ -65,7 +65,7 @@ import {
 } from "@loupe/patterns";
 import { copyToClipboard } from "./clipboard.js";
 import { activeIn, findPlace, focusNeighbour, focusPlace, type Held, heldFocus, OPENERS, placeOf, focusViewHeading } from "./focus-return.js";
-import { PageMapView, useMapPlace } from "./page-map.js";
+import { PageMapView } from "./page-map.js";
 import type { SelectMode } from "./picker.js";
 import { type ToolbarStore, useToolbar, useToolbarStore } from "./toolbar-store.js";
 import { keepUndoWhile, offerUndo, recordsKey, takeUndo, type UndoOffer, useUndoOffer } from "./undo.js";
@@ -238,7 +238,7 @@ export function Panel({ debug, view, version, column, picking, onTool, onDock, o
     >
       <CopyRefused flow={copy} />
       {body.kind === "list" ? (
-        <ComponentList debug={debug} body={body} notices={notices} heading={heading} middle={middle} onTool={onTool} mode={mode} picking={picking} />
+        <ComponentList debug={debug} body={body} notices={notices} heading={heading} onTool={onTool} mode={mode} picking={picking} />
       ) : body.kind === "gone" ? (
         <Gone debug={debug} body={body} notices={notices} heading={heading} />
       ) : (
@@ -324,20 +324,17 @@ function ComponentList({
   body,
   notices,
   heading,
-  middle,
   onTool,
   mode,
   picking,
-}: Part<ListBody> & Pick<PanelProps, "onTool" | "picking"> & { mode: SelectMode; middle: RefObject<HTMLDivElement | null> }) {
+}: Part<ListBody> & Pick<PanelProps, "onTool" | "picking"> & { mode: SelectMode }) {
   const store = useToolbarStore();
-  // The page map draws over the middle while a row or the map is pointed at or focused: when and where is decided here.
-  const mapPlace = useRef<HTMLDivElement>(null);
-  const { place, onPresence } = useMapPlace(middle, mapPlace);
   // One component pointed at, on the map or on its row, lights both. It goes with the list,
   // as the list's own state did: back from an Instance, nothing is lit.
   useEffect(() => () => store.clearLight(), [store]);
-  // Notices first, then what is held for review, the start's tiles, and the list's heading, On
-  // this page, where focus lands; then the changes, what appears on interaction, and the flags.
+  // Notices first, then what is held for review, the start's tiles, the page map, always shown in
+  // the list's flow so no row moves under the pointer, and the list's heading, On this page, where
+  // focus lands; then the changes, what appears on interaction, and the flags.
   return (
     <>
       {notices}
@@ -358,15 +355,8 @@ function ComponentList({
         }}
       />
       <StartCard words={LIST_WORDS} mode={mode} armed={picking} onTool={onTool} />
-      <OnThisPage
-        words={LIST_WORDS}
-        summary={body.summary}
-        headingRef={heading}
-        map={place}
-        mapRef={mapPlace}
-        onPresence={onPresence}
-        pageMap={<LitPageMap debug={debug} groups={body.groups} store={store} />}
-      >
+      <LitPageMap debug={debug} groups={body.groups} store={store} />
+      <OnThisPage words={LIST_WORDS} summary={body.summary} headingRef={heading}>
         {body.groups.map((group) => (
           <LitGroupRow key={group.component} group={group} store={store} />
         ))}

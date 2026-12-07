@@ -236,9 +236,9 @@ async function button(page: Page, label: string): Promise<ElementHandle<Element>
 }
 
 /**
- * Clicks in the page, as the hand harness did (`el.click()`): the sheet's sticky page map can
- * cover a row a real pointer would have to scroll to, and the pointer stays at rest, so no
- * state is measured under a hover it didn't ask for. The hover scenes move the real mouse.
+ * Clicks in the page, as the hand harness did (`el.click()`): a row low in the middle is clicked
+ * where it is, with no scroll a real pointer would need first, and the pointer stays at rest, so
+ * no state is measured under a hover it didn't ask for. The hover scenes move the real mouse.
  */
 const click = async (target: ElementHandle<Element> | Locator): Promise<void> => {
   const handle: ElementHandle<Element> | null = "elementHandle" in target ? await target.elementHandle() : target;
@@ -395,6 +395,10 @@ async function focused(page: Page, selector: string): Promise<void> {
     { polling: 100 },
   );
 }
+
+/** Whether the Toolbar's focused element matches `selector` now, without waiting for it. */
+const isFocused = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((selector) => Boolean(document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.activeElement?.matches(selector)), selector);
 
 /** Presses Tab until `target` has focus, then checks the keys put it there (`:focus-visible`). */
 async function tabTo(page: Page, target: ElementHandle<Element> | Locator, what: string): Promise<void> {
@@ -653,9 +657,10 @@ async function pillEdges(r: Recorder, url: string, theme: "light" | "dark"): Pro
 
 /**
  * Keyboard focus, from real key presses, so `:focus-visible` matches: Alt+Shift+L to the pill,
- * then, with the sheet open, to the list's heading, and Tab from there through the page map's
- * stop to the first row; then, with a change made, Tab to Copy Proposal's ⌃ and Enter, so its
- * details open with the Title field focused by the keys.
+ * then, with the sheet open, to the list's heading, Shift+Tab from there back to the start's
+ * tiles, and Tab through the page map's stop to the first row; then, with a change
+ * made, Tab to Copy Proposal's ⌃ and Enter, so its details open with the Title field focused
+ * by the keys.
  */
 async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"): Promise<void> {
   const prefix = `focus/${theme}`;
@@ -684,7 +689,12 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
     [
       "row",
       async () => {
-        // From the list's heading, Tab reaches the page map's one stop first, which shows itself, then goes on into the rows.
+        // Back from the list's heading to the start's tiles, then Tab through the page map's one
+        // stop, under the tiles, and on into the rows: the heading is no stop of its own. Until the
+        // tiles rather than a set count, since the base's map sits after the heading: one press
+        // there, two here.
+        for (let i = 0; i < 4 && !(await isFocused(page, "[data-start-tool]")); i++) await page.keyboard.press("Shift+Tab");
+        if (!(await isFocused(page, "[data-start-tool]"))) throw new Error("Shift+Tab from the list's heading never reached the start's tiles");
         await page.keyboard.press("Tab");
         await focused(page, "[data-page-map] [data-map-block]");
         await tabTo(page, await button(page, "Button ×7"), 'the "Button ×7" row');

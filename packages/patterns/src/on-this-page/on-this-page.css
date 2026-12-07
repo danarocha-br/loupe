@@ -1,9 +1,8 @@
 /*
  * OnThisPage (ADR 0003): the list's main card, written against `[data-on-this-page]` and its
- * parts, the map's place (`[data-on-this-page-map]`) and the rows' list
- * (`[data-on-this-page-rows]`), with `[data-map]` for where the view puts the map. A `list`
- * Card whose parts sit flush, its head and each row on a hairline of its own: the last row
- * reaches the card's foot. Values from the tokens. In the stylesheet's `patterns` layer.
+ * rows' list (`[data-on-this-page-rows]`). A `list` Card whose parts sit flush, its head and
+ * each row on a hairline of its own: the last row reaches the card's foot. Values from the
+ * tokens. In the stylesheet's `patterns` layer.
  */
 
 [data-card][data-on-this-page] { gap: 0; padding: 0; }
@@ -14,46 +13,3 @@
 [data-on-this-page] > [data-card-head] > [data-meta] { margin-left: auto; }
 [data-on-this-page-rows] { list-style: none; margin: 0; padding: 0; }
 [data-on-this-page-rows] > * { border-top: 1px solid var(--rule); }
-
-/* The card names itself an anchor, for the map's place to take its sides from: never the scrollbar's. */
-[data-on-this-page] { anchor-name: --on-this-page; }
-
-/*
- * The map's place: over the middle, never in the list's flow, so the rows never move under the
- * pointer. It takes its sides from the card and its top or bottom from the middle the Sheet names
- * as an anchor (`--sheet-middle`), 8px in, as a card is: at its top, over whatever is there (the
- * start's tiles at scroll-top), or at its bottom, over the footer's edge. It floats the map's card:
- * the card's ground and corners and a popover's lift are the place's, and what it holds draws no
- * ground of its own, which would cover the ring that lift draws inside the edge in dark. A wheel over
- * it scrolls neither it nor the page under the sheet.
- * Hidden, it fades where it was and only then goes back to the top to wait, see-through and let
- * through by the pointer, but still in the Tab order: it shows itself as it takes focus, as a skip
- * link does. Shown, it is in its place at once, and fades in.
- */
-[data-on-this-page-map] {
-  position: absolute; z-index: 1;
-  top: calc(anchor(--sheet-middle top) + var(--space-md));
-  left: anchor(--on-this-page left); right: anchor(--on-this-page right);
-  overflow: hidden; overscroll-behavior: contain;
-  border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-popover);
-  transition: opacity var(--duration-map) var(--ease-out);
-}
-[data-on-this-page] > [data-on-this-page-map] > * { background-color: transparent; }
-[data-on-this-page][data-map="bottom"] > [data-on-this-page-map] { top: auto; bottom: calc(anchor(--sheet-middle bottom) + var(--space-md)); }
-[data-on-this-page][data-map="hidden"] > [data-on-this-page-map] {
-  opacity: 0; pointer-events: none;
-  transition: opacity var(--duration-map) var(--ease-out), top 0s var(--duration-map), bottom 0s var(--duration-map); transition-behavior: allow-discrete;
-}
-/* Nothing has a box: no map, and no empty card where it would be. */
-[data-on-this-page-map]:empty { display: none; }
-
-/*
- * Where CSS anchor positioning is missing, the map is placed against the middle itself, which
- * the Sheet makes its containing block there (sheet.css): 8px in from its sides and its top, over
- * the start's tiles, or from its foot. Still over the middle, never over the header or in the
- * list's flow; it scrolls with the middle's content rather than staying at its top.
- */
-@supports not (anchor-name: --on-this-page) {
-  [data-on-this-page-map] { top: var(--space-md); left: var(--space-md); right: var(--space-md); }
-  [data-on-this-page][data-map="bottom"] > [data-on-this-page-map] { top: auto; bottom: var(--space-md); }
-}

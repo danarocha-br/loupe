@@ -27,7 +27,7 @@ The list's start, with nothing selected (DESIGN.md "Start"): the two select tool
 
 ## ARIA and keys
 
-- No heading: the list's `h2` is On this page's, where focus lands as the list opens. The tiles sit one Tab stop before the page map and the rows, and Shift+Tab from the heading reaches them.
+- No heading: the list's `h2` is On this page's, where focus lands as the list opens. The tiles sit one Tab stop before the page map and the rows: Shift+Tab from the heading reaches the map, and once more the tiles.
 - The tiles are a radio group (ChipGroup) named "Start selecting", one Tab stop; the mode is the checked radio. Armed is a state of the page, said by the status strip, never on the radio.
 - The arrow keys move between the tiles, Space or Enter chooses (ChipGroup's manual activation), and pressing the checked tile chooses it again.
 - The preview is hidden: the name and hint say it.
