@@ -1,26 +1,32 @@
 // ScopeSection (ADR 0003, DESIGN.md "Scope (Select multiple)"): who a group or page change
 // reaches. The scope's name and a meter, a dot for each of the component's Instances on
 // the page in the component's hue (filled where the scope reaches, ringed where one is left
-// out, an empty ring for the rest: beyond the scope, or rendered on the server); how far it
-// reaches in words; Widen (or Narrow), Reset this scope while it holds a change, and its
-// Instances folded behind their count, each with a box to leave it out.
-// A page scope groups them by call site, so one box leaves a whole call site out, mixed
-// while some of it is out. Each box is `@loupe/ui`'s Checkbox, its words the target too.
+// out, dashed for one rendered on the server, an empty ring for the rest, beyond the scope);
+// how far it reaches in words; Widen (or Narrow), and its Instances folded behind their
+// count. Opened at a call site, they are a part of their own, "Instances" with how many are
+// picked, a box to leave each one out, and the hint at its foot. At the page, each call site
+// is a part with its box at the right, its Instances as Toggle chips that press in or out, and a
+// server-rendered Instance a row of its own after them.
+// `ScopeReset` is Reset this scope, a row the Inspector sets at its card's foot.
 //
-// It draws `MembersView` in the Inspector's words, and builds none: a box, Widen and Reset
-// go out through its callbacks. See scope-section.md.
+// It draws `MembersView` in the Inspector's words, and builds none: a box, a chip, Widen and
+// Reset go out through its callbacks. See scope-section.md.
 
-import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon } from "@loupe/ui";
+import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove, SiteItem } from "../view.js";
+import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, FileIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, RowsIcon, ServerIcon, Toggle } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
 export const METER_MAX = 12;
 
-/** The meter's dot at `index`: reached, left out, or one the scope never changes (beyond it, or on the server). */
-function reachTone(index: number, { included, total }: MembersView["reach"]) {
+/**
+ * The meter's dot at `index`: reached, left out, rendered on the server (the scope counts it
+ * but never changes it), or beyond the scope.
+ */
+function reachTone(index: number, { included, total }: MembersView["reach"], server: number) {
   if (index < included) return "current";
-  return index < total ? "current-ring" : "off";
+  if (index < total) return "current-ring";
+  return index < total + server ? "dashed" : "off";
 }
 
 export type ScopeSectionProps = {
@@ -28,15 +34,11 @@ export type ScopeSectionProps = {
   /** The Instance in hand: its row reads at 500, followed by "picked". */
   selected: string;
   words: InspectorWords;
-  /** The component's hue (`GroupItem.hue`), for the meter's dots; without one, they draw in ink. */
-  hue?: number | null;
   /** The app's language, for the names it wrote. */
   nameLang?: string;
   /** Widen or Narrow pressed. */
   onScope(scope: Scope): void;
-  /** Reset this scope pressed: drop its record. */
-  onReset(target: MembersView["reset"]["target"]): void;
-  /** A box ticked or unticked: bring these back into the scope, or leave them out. */
+  /** A box ticked or unticked, or a chip pressed: bring these back into the scope, or leave them out. */
   onToggle(action: "include" | "exclude", ids: readonly string[]): void;
   /** Outline these Instances on the page while the pointer or focus is on what names them; none clears. */
   onHover(ids: string[]): void;
@@ -53,11 +55,30 @@ export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(sc
   );
 }
 
-export function ScopeSection({ members, selected, words, hue, nameLang, onScope, onReset, onToggle, onHover }: ScopeSectionProps) {
+/**
+ * Reset this scope: a row at the Inspector card's foot while the scope holds a record, its
+ * glyph, its words and what the record holds ("1 change · 3 Instances"). Nothing while it
+ * holds none.
+ */
+export function ScopeReset({ reset, words, onReset }: { reset: MembersView["reset"]; words: InspectorWords; onReset(target: MembersView["reset"]["target"]): void }) {
+  if (!reset.enabled) return null;
+  return (
+    <button type="button" data-scope-reset="" onClick={() => onReset(reset.target)}>
+      <span data-scope-reset-glyph="" aria-hidden="true">
+        <ResetIcon size={18} />
+      </span>
+      <span data-scope-reset-title="">{words.resetScope}</span>{" "}
+      <Meta mono>{reset.meta}</Meta>
+    </button>
+  );
+}
+
+export function ScopeSection({ members, selected, words, nameLang, onScope, onToggle, onHover }: ScopeSectionProps) {
   const { reach } = members;
   // Open while one is left out, as Figma keeps layers out of the properties until asked.
   const leftOut = members.members.some((member) => member.out);
-  const memberItem = (member: MemberItem) => {
+  const name = (member: MemberItem) => member.name ?? member.label;
+  const memberRow = (member: MemberItem) => {
     const picked = member.id === selected;
     return (
       <li key={member.id} {...hovering(onHover, [member.id])}>
@@ -70,13 +91,61 @@ export function ScopeSection({ members, selected, words, hue, nameLang, onScope,
           <span data-scope-row="">
             {/* By name only: the key that tells Instances apart is for engineers, in the tooltip. */}
             <span data-scope-who="" data-out={member.out ? "" : undefined} data-picked={picked ? "" : undefined} title={member.id} dir="auto" lang={member.name ? nameLang : undefined}>
-              {member.name ?? member.label}
+              {name(member)}
             </span>
             {member.tag && <TagChip tag={member.tag} />}
             {picked && <Meta mono>{words.picked}</Meta>}
           </span>
         </Checkbox>
       </li>
+    );
+  };
+  // At the page, an Instance is a chip, a Toggle pressed while it is in the scope, its name the button's.
+  // Pressed draws nothing of the Toggle's own: in and out are the chip's look, sunk or dashed.
+  const memberChip = (member: MemberItem) => {
+    const picked = member.id === selected;
+    return (
+      <li key={member.id}>
+        <Toggle
+          look="soft"
+          marksPressed={false}
+          data-scope-chip={member.id}
+          data-out={member.out ? "" : undefined}
+          data-picked={picked ? "" : undefined}
+          // The Instance in hand: its weight shows it; a screen reader hears it as current.
+          aria-current={picked ? "true" : undefined}
+          pressed={!member.out}
+          onPressedChange={() => onToggle(member.toggle, [member.id])}
+          disabled={members.suspended}
+          title={member.id}
+          {...hovering(onHover, [member.id])}
+        >
+          <span dir="auto" lang={member.name ? nameLang : undefined}>
+            {name(member)}
+          </span>
+        </Toggle>
+      </li>
+    );
+  };
+  const site = (item: SiteItem) => {
+    const ids = item.members.map((member) => member.id);
+    return (
+      <fieldset key={item.anchor} data-scope-site="">
+        {/* The pointer or focus on the site's box outlines its Instances: focus events bubble to the legend. */}
+        <legend {...hovering(onHover, ids)}>
+          <span data-scope-glyph="" aria-hidden="true">
+            <FileIcon size={18} />
+          </span>
+          <Checkbox data-site={item.anchor} checked={item.allIn} disabled={members.suspended} boxAt="end" onCheckedChange={() => onToggle(item.toggle.action, item.toggle.ids)}>
+            <span data-scope-who="" title={item.anchor}>
+              {item.label} <span data-scope-count-of="">· {item.count}</span>
+            </span>
+          </Checkbox>
+        </legend>
+        <ul role="list" data-scope-chips="">
+          {item.members.map(memberChip)}
+        </ul>
+      </fieldset>
     );
   };
   return (
@@ -90,9 +159,9 @@ export function ScopeSection({ members, selected, words, hue, nameLang, onScope,
             </h3>
           </div>
           {reach.page <= METER_MAX && (
-            <span data-scope-meter="" data-hue={hue ?? undefined} aria-hidden="true">
+            <span data-scope-meter="" data-hue={members.hue ?? undefined} aria-hidden="true">
               {Array.from({ length: reach.page }, (_, index) => (
-                <Dot key={index} small tone={reachTone(index, reach)} />
+                <Dot key={index} small tone={reachTone(index, reach, members.server.length)} />
               ))}
             </span>
           )}
@@ -103,12 +172,6 @@ export function ScopeSection({ members, selected, words, hue, nameLang, onScope,
         </p>
         <div data-scope-actions="">
           {members.widen && <ScopeMoveButton move={members.widen} onScope={onScope} />}
-          {members.reset.enabled && (
-            <Button onClick={() => onReset(members.reset.target)}>
-              <ResetIcon size={18} />
-              {words.resetScope}
-            </Button>
-          )}
           <FoldTrigger inline data-scope-count="">
             {members.instancesText}
             <ChevronIcon size={12} />
@@ -117,50 +180,46 @@ export function ScopeSection({ members, selected, words, hue, nameLang, onScope,
       </div>
       <FoldPanel>
         <div data-scope-members="">
-          <p data-scope-hint="">{words.untick}</p>
           {members.sites === null ? (
-            <ul role="list" data-scope-list="">{members.members.map(memberItem)}</ul>
+            <div data-scope-part="" data-scope-instances="">
+              <span data-scope-glyph="" aria-hidden="true">
+                <RowsIcon size={18} />
+              </span>
+              <div data-scope-body="">
+                <div data-scope-instances-head="">
+                  <h4>{words.instances}</h4>{" "}
+                  <Meta mono>{members.pickedText}</Meta>
+                </div>
+                <ul role="list" data-scope-list="">
+                  {members.members.map(memberRow)}
+                </ul>
+                <p data-scope-hint="">{words.untick}</p>
+              </div>
+            </div>
           ) : (
-            members.sites.map((site) => {
-              const ids = site.members.map((member) => member.id);
-              return (
-                <fieldset key={site.anchor} data-scope-site="">
-                  {/* The pointer or focus on the site's box outlines its Instances: focus events bubble to the legend. */}
-                  <legend {...hovering(onHover, ids)}>
-                    <Checkbox
-                      data-site={site.anchor}
-                      checked={site.allIn}
-                      disabled={members.suspended}
-                      onCheckedChange={() => onToggle(site.toggle.action, site.toggle.ids)}
-                    >
-                      <span data-scope-who="" title={site.anchor}>
-                        {site.label} <span data-scope-count-of="">· {site.count}</span>
-                      </span>
-                    </Checkbox>
-                  </legend>
-                  <ul role="list" data-scope-list="">{site.members.map(memberItem)}</ul>
-                </fieldset>
-              );
-            })
+            // At the page no hint: each chip says itself that it presses in or out.
+            members.sites.map(site)
           )}
           {members.server.length > 0 && (
-            <ul role="list" data-scope-list="" aria-label={words.serverRendered}>
+            <ul role="list" data-scope-server-list="" aria-label={words.serverRendered}>
               {members.server.map((server) => (
                 <li key={server.id}>
+                  <span data-scope-glyph="" aria-hidden="true">
+                    <ServerIcon size={18} />
+                  </span>
                   <span data-scope-server="" title={server.id}>
                     {server.label}
-                  </span>
-                  <TagChip tag={server.tag} />
+                  </span>{" "}
+                  <Meta mono>{server.tag.text}</Meta>
                 </li>
               ))}
             </ul>
           )}
           {members.outUnmounted.length > 0 && (
-            <ul role="list" data-scope-list="" aria-label={words.leftOutUnmounted}>
+            <ul role="list" data-scope-out-list="" aria-label={words.leftOutUnmounted}>
               {members.outUnmounted.map((out) => (
                 <li key={out.id}>
-                  <span data-scope-out="">{out.id}</span>{" "}
-                  <TagChip tag={out.tag} />
+                  <span data-scope-out="">{out.id}</span> <TagChip tag={out.tag} />
                 </li>
               ))}
             </ul>

@@ -10,7 +10,7 @@ import CSS from "./dot.css?inline";
 
 afterEach(cleanup);
 
-const TONES: DotTone[] = ["error", "changed", "idle", "off", "current", "current-ring"];
+const TONES: DotTone[] = ["error", "changed", "idle", "off", "dashed", "current", "current-ring"];
 
 describe("Dot", () => {
   it("is hidden, and the words beside it are what a screen reader hears", () => {
@@ -38,7 +38,7 @@ describe("Dot", () => {
       </>,
     );
     for (const tone of TONES) expect(screen.getByTestId(tone).getAttribute("data-dot")).toBe(tone);
-    expect(TONES.filter((tone) => screen.getByTestId(tone).hasAttribute("data-small"))).toEqual(["error", "changed", "off", "current", "current-ring"]);
+    expect(TONES.filter((tone) => screen.getByTestId(tone).hasAttribute("data-small"))).toEqual(["error", "changed", "off", "dashed", "current", "current-ring"]);
     expect(screen.getByTestId("medium").hasAttribute("data-small")).toBe(false);
   });
 
@@ -81,6 +81,8 @@ describe("Dot's CSS", () => {
   it("draws the rings as borders, which forced colours keep, and the fills in CanvasText", () => {
     const body = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
     expect(body).not.toMatch(/box-shadow/);
+    // Out of reach is a shape, not a colour: a dashed edge, which forced colours keep too.
+    expect(body).toMatch(/\[data-dot="dashed"\] \{ border: [\d.]+px dashed var\(--stroke\); \}/);
     const forced = body.slice(body.indexOf("@media (forced-colors: active)"));
     for (const tone of ["error", "changed", "current"]) expect(forced).toContain(`[data-dot="${tone}"]`);
     expect(forced).toContain("background: CanvasText");

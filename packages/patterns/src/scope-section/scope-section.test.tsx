@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // ScopeSection, by role, inside a real shadow root (ADR 0003): the scope named as a
-// heading, how far it reaches in words, Widen or Narrow, Reset this scope while it can,
-// and its Instances folded behind their count, each a Checkbox whose row is the target; at
-// the page, a fieldset per call site whose box leaves the whole site out, mixed while some
-// of it is out.
+// heading, how far it reaches in words, Widen or Narrow, and its Instances folded behind
+// their count. At a call site they are "Instances" with how many are picked, each a
+// Checkbox whose 32px row is the target, the hint at their foot; at the page, a fieldset per
+// call site whose box, at the right, leaves the whole site out, mixed while some of it is
+// out, its Instances as Toggle chips that press in or out, and no hint. ScopeReset, Reset this scope, is a row
+// at the card's foot while the scope holds a record.
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +13,7 @@ import type { MembersView } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { MEMBERS, PAGE_MEMBERS, WORDS } from "../samples.js";
-import { METER_MAX, ScopeSection } from "./scope-section.js";
+import { METER_MAX, ScopeReset, ScopeSection } from "./scope-section.js";
 import CSS from "./scope-section.css?inline";
 
 afterEach(cleanup);
@@ -21,9 +23,9 @@ const SELECTED = MEMBERS.members[2]?.id as string;
 /** Each of the meter's dots, by its tone. */
 const tones = (meter: HTMLElement) => [...meter.children].map((dot) => dot.getAttribute("data-dot"));
 
-function draw(members: MembersView, hue?: number | null) {
-  const calls = { onScope: vi.fn(), onReset: vi.fn(), onToggle: vi.fn(), onHover: vi.fn() };
-  const screen = renderInSurface(<ScopeSection members={members} selected={SELECTED} words={WORDS.inspector} hue={hue} {...calls} />);
+function draw(members: MembersView) {
+  const calls = { onScope: vi.fn(), onToggle: vi.fn(), onHover: vi.fn() };
+  const screen = renderInSurface(<ScopeSection members={members} selected={SELECTED} words={WORDS.inspector} {...calls} />);
   return { screen, ...calls };
 }
 
@@ -39,9 +41,16 @@ describe("ScopeSection", () => {
     expect(tones(meter)).toEqual(["current", "current", "current", "current-ring", "off", "off", "off"]);
   });
 
-  it("hues the meter by its component's place in the list, 0 among them, and takes none it isn't given", () => {
-    for (const [hue, drawn] of [[0, "0"], [4, "4"], [null, null], [undefined, null]] as const) {
-      const { screen } = draw(MEMBERS, hue);
+  it("dashes the dot of an Instance rendered on the server: counted, never changed", () => {
+    const { screen } = draw(PAGE_MEMBERS);
+    // Five reached, one left out, one on the server.
+    const meter = screen.shadow.querySelector("[data-scope-meter]") as HTMLElement;
+    expect(tones(meter)).toEqual(["current", "current", "current", "current", "current", "current-ring", "dashed"]);
+  });
+
+  it("hues the meter by the view's hue, 0 among them, and takes none it isn't given", () => {
+    for (const [hue, drawn] of [[0, "0"], [4, "4"], [null, null]] as const) {
+      const { screen } = draw({ ...MEMBERS, hue });
       expect(screen.shadow.querySelector("[data-scope-meter]")?.getAttribute("data-hue")).toBe(drawn);
       cleanup();
     }
@@ -52,22 +61,25 @@ describe("ScopeSection", () => {
     expect(screen.shadow.querySelector("[data-scope-meter]")).toBeNull();
   });
 
-  it("widens and resets through its callbacks", async () => {
+  it("widens through its callback, and leaves Reset this scope to the card's foot", async () => {
     const user = userEvent.setup({ document });
-    const { screen, onScope, onReset } = draw(MEMBERS);
-    const widen = screen.getByRole("button", { name: "Widen to All on page · 7" });
-    await user.click(widen);
+    const { screen, onScope } = draw(MEMBERS);
+    await user.click(screen.getByRole("button", { name: "Widen to All on page · 7" }));
     expect(onScope).toHaveBeenCalledWith("page");
-    await user.click(screen.getByRole("button", { name: "Reset this scope" }));
-    expect(onReset).toHaveBeenCalledWith(MEMBERS.reset.target);
+    expect(screen.queryByRole("button", { name: /Reset this scope/ })).toBeNull();
   });
 
-  it("opens on its own while one is left out, each Instance a checkbox by its name, the picked one tagged", async () => {
+  it("opens on its own while one is left out: Instances, how many are picked, a checkbox each by its name, the hint at the foot", async () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle, onHover } = draw(MEMBERS);
     const count = screen.getByRole("button", { name: "4 Instances" });
     expect(count.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(WORDS.inspector.untick)).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 4 });
+    expect(heading.textContent).toBe(WORDS.inspector.instances);
+    expect(screen.getByText(MEMBERS.pickedText).getAttribute("data-meta")).toBe("mono");
+    // The hint follows the rows, at the foot.
+    const list = screen.shadow.querySelector("[data-scope-list]") as HTMLElement;
+    expect(list.nextElementSibling?.textContent).toBe(WORDS.inspector.untick);
     const boxes = screen.getAllByRole("checkbox");
     expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual(["true", "true", "true", "false"]);
     expect(screen.getByRole("checkbox", { name: "Remove Caio picked" })).toBeTruthy();
@@ -80,13 +92,16 @@ describe("ScopeSection", () => {
     expect(onHover).toHaveBeenLastCalledWith(["dani"]);
   });
 
-  it("takes a click anywhere on a row's words, as its box would", async () => {
+  it("takes a click anywhere on a row, as its box would: the row is the Checkbox, padded to 32px", async () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle } = draw(MEMBERS);
     await user.click(screen.getByText("Remove Ana"));
     expect(onToggle).toHaveBeenCalledWith("exclude", ["ana"]);
     await user.click(screen.getByText(WORDS.inspector.picked));
     expect(onToggle).toHaveBeenLastCalledWith("exclude", [SELECTED]);
+    // The whole li is the Checkbox's label: nothing else in it to miss.
+    const row = screen.getByText("Remove Ana").closest("li") as HTMLElement;
+    expect([...row.children].map((part) => part.hasAttribute("data-checkbox"))).toEqual([true]);
   });
 
   it("disables every box while the scope is suspended", () => {
@@ -105,23 +120,54 @@ describe("ScopeSection", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(4);
   });
 
-  it("groups the page's Instances by call site, one box leaving the whole site out, and lists the server's apart", async () => {
+  it("groups the page's Instances by call site, its box at the right leaving the whole site out, and lists the server's apart", async () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
     expect(screen.getByRole("button", { name: "Narrow to All in MemberRowMenu · 4" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reset this scope" })).toBeTruthy();
     // Dani is left out, so the list is open.
     expect(screen.getByRole("button", { name: "6 Instances" }).getAttribute("aria-expanded")).toBe("true");
     const sites = screen.getAllByRole("group");
     expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 4", "invite-form.tsx:12 · 2"]);
     const invite = screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 2" });
     expect(invite.getAttribute("aria-checked")).toBe("true");
+    // The box stands after its words.
+    const words = screen.getByText("invite-form.tsx:12").closest("[data-checkbox-text]") as Node;
+    expect(invite.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     await user.click(invite);
     expect(onToggle).toHaveBeenCalledWith("exclude", ["eva", "fia"]);
     await user.hover(screen.getByText("invite-form.tsx:12"));
     expect(onHover).toHaveBeenLastCalledWith(["eva", "fia"]);
-    expect(screen.getByRole("list", { name: "Server-rendered" }).textContent).toBe("Footer Button" + "On the server");
-    expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list", "list", "list"]);
+    const server = screen.getByRole("list", { name: "Server-rendered" });
+    expect(server.textContent).toBe("Footer Button On the server");
+    // No hint at the page: the server's row follows the last call site.
+    expect(screen.queryByText(WORDS.inspector.untick)).toBeNull();
+    expect(server.previousElementSibling).toBe(sites.at(-1));
+  });
+
+  it("draws the page's Instances as chips that press in or out, one by one", async () => {
+    const user = userEvent.setup({ document });
+    const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
+    expect(screen.queryAllByRole("checkbox", { name: /^Remove|^Invite|^Cancel/ })).toEqual([]);
+    expect(screen.getAllByRole("button", { pressed: true }).map((chip) => chip.textContent)).toEqual(["Remove Ana", "Remove Bia", "Remove Caio", "Invite", "Cancel"]);
+    expect(screen.getAllByRole("button", { pressed: false }).map((chip) => chip.textContent)).toEqual(["Remove Dani"]);
+    const dani = screen.getByRole("button", { name: "Remove Dani", pressed: false });
+    await user.click(dani);
+    expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);
+    await user.click(screen.getByRole("button", { name: "Invite", pressed: true }));
+    expect(onToggle).toHaveBeenLastCalledWith("exclude", ["eva"]);
+    await user.hover(dani);
+    expect(onHover).toHaveBeenLastCalledWith(["dani"]);
+    // The Instance in hand is heavier, and current for a screen reader; no other chip is.
+    const caio = screen.getByRole("button", { name: "Remove Caio", current: true });
+    expect(caio.hasAttribute("data-picked")).toBe(true);
+    expect(screen.getAllByRole("button", { current: true })).toEqual([caio]);
+  });
+
+  it("disables every chip while the page's scope is suspended", () => {
+    const { screen } = draw({ ...PAGE_MEMBERS, suspended: true });
+    const chips = [...screen.getAllByRole("button", { pressed: true }), ...screen.getAllByRole("button", { pressed: false })];
+    expect(chips).toHaveLength(6);
+    expect(chips.every((chip) => (chip as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it("marks a call site with some Instances left out as mixed, and its box brings them back", async () => {
@@ -139,15 +185,35 @@ describe("ScopeSection", () => {
     expect(onHover).toHaveBeenLastCalledWith([]);
   });
 
-  it("passes axe, folded and open, at a call site and at the page", async () => {
-    const calls = { onScope: () => {}, onReset: () => {}, onToggle: () => {}, onHover: () => {} };
+  it("passes axe, folded and open, at a call site and at the page, with Reset this scope", async () => {
+    const calls = { onScope: () => {}, onToggle: () => {}, onHover: () => {} };
     const screen = renderInSurface(
       <>
         <ScopeSection members={MEMBERS} selected={SELECTED} words={WORDS.inspector} {...calls} />
+        <ScopeReset reset={MEMBERS.reset} words={WORDS.inspector} onReset={() => {}} />
         <ScopeSection members={PAGE_MEMBERS} selected={SELECTED} words={WORDS.inspector} {...calls} />
       </>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);
+  });
+});
+
+describe("ScopeReset", () => {
+  it("is a row that resets the scope's record, saying what it holds, and nothing while it holds none", async () => {
+    const user = userEvent.setup({ document });
+    const onReset = vi.fn();
+    const screen = renderInSurface(<ScopeReset reset={MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />);
+    const reset = screen.getByRole("button", { name: "Reset this scope 1 change · 3 Instances" });
+    expect(reset.querySelector("[data-scope-reset-glyph]")?.getAttribute("aria-hidden")).toBe("true");
+    await user.click(reset);
+    expect(onReset).toHaveBeenCalledWith(MEMBERS.reset.target);
+    cleanup();
+    // A record that only leaves Instances out says how many.
+    const page = renderInSurface(<ScopeReset reset={PAGE_MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />);
+    expect(page.getByRole("button", { name: "Reset this scope 1 left out" })).toBeTruthy();
+    cleanup();
+    const none = renderInSurface(<ScopeReset reset={{ ...MEMBERS.reset, enabled: false }} words={WORDS.inspector} onReset={onReset} />);
+    expect(none.queryByRole("button")).toBeNull();
   });
 });
 
@@ -161,11 +227,19 @@ describe("ScopeSection's CSS", () => {
     expect(declares?.color).toBe("var(--hue, var(--ink))");
   });
 
-  it("draws a left-out Instance in GrayText under forced colours, its name or its id", () => {
+  it("makes a member's whole 32px row its Checkbox: it fills the row and pads to 32px round its first line", () => {
+    const declares = styleRules(CSS).find((rule) => rule.selector === "[data-scope-list] [data-checkbox]")?.declares;
+    expect(declares?.flex).toBe("1");
+    expect(declares?.["min-height"]).toBe("32px");
+    expect(declares?.["padding-block"]).toBe("max(0px, calc((32px - 1lh) / 2))");
+  });
+
+  it("draws a left-out Instance in GrayText under forced colours, its name, its id or its chip, and keeps a chip's edge", () => {
     const { screen } = draw({ ...MEMBERS, outUnmounted: [{ id: "gone", tag: { kind: "left-out-unmounted", text: "Left out, not mounted" } }] });
     const forced = forcedColorRules(CSS);
-    expect(forced.map((rule) => rule.selector)).toEqual(["[data-scope-who][data-out], [data-scope-out]"]);
+    expect(forced.map((rule) => rule.selector)).toEqual(["[data-scope-who][data-out], [data-scope-out], [data-scope-chip][data-out]", "[data-scope-chip]"]);
     expect(forced[0]?.declares.color?.toLowerCase()).toBe("graytext");
-    expect([...screen.shadow.querySelectorAll(forced[0]?.selector ?? "")].map((part) => part.textContent)).toEqual(["Remove Dani", "gone"]);
+    expect(forced[1]?.declares["border-color"]).toBe("ButtonText");
+    expect([...screen.shadow.querySelectorAll("[data-scope-who][data-out], [data-scope-out]")].map((part) => part.textContent)).toEqual(["Remove Dani", "gone"]);
   });
 });

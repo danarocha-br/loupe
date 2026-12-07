@@ -18,8 +18,10 @@ import {
   moreOnPage,
   PAGE_LABEL,
   previewedText,
+  pickedText,
   REACHES,
   reachCount,
+  scopeResetMeta,
   scopeLabel,
   scopeMoveLabel,
   scopeMoveVerb,
@@ -192,6 +194,8 @@ export function membersView(
   pageSize: number = view.members.length + view.server.length,
   /** The Inspector's scope options: the scope's name, and where the selection can move from it. */
   options: readonly ScopeOption[] | null = null,
+  /** The component's hue, its place in the list, for the meter's dots; null when the list doesn't have it. */
+  hue: number | null = null,
 ): MembersView {
   const { scope } = view;
   if (scope === "instance") throw new Error("[loupe] This instance has no members to list.");
@@ -243,6 +247,8 @@ export function membersView(
     instancesText: instancesText(members.length),
     widen: other && { scope: other.scope, text: `${scopeMoveVerb(scope)} ${scopeMoveLabel(other.label)}`, title: other.title ?? other.label },
     countText: previewedText(included, members.length),
+    pickedText: pickedText(included, members.length),
+    hue,
     reach: {
       lead: REACHES,
       included,
@@ -256,6 +262,11 @@ export function membersView(
     sites,
     server: view.server.map((server) => ({ id: server.id, label: name(server.id) ?? siteLabel(server.anchor), tag: TAGS.server })),
     outUnmounted: view.outUnmounted.map((outId) => ({ id: outId, tag: TAGS.leftOutUnmounted })),
-    reset: { target: view.target, enabled: view.record !== null },
+    reset: {
+      target: view.target,
+      enabled: view.record !== null,
+      // What dropping the record undoes: its props, on the Instances it reaches now; or, holding none, who it leaves out, mounted or not.
+      meta: view.record ? scopeResetMeta(Object.keys(view.record.values).length, included, members.length - included + view.outUnmounted.length) : "",
+    },
   };
 }

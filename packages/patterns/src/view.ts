@@ -482,7 +482,8 @@ export type InspectorWords = {
   /** "Run `loupe generate` from the repo root to read its props." */
   run: string;
   fromRootToReadProps: string;
-  /** The scope's Instances, opened. */
+  /** The scope's Instances, opened: their heading, the hint at their foot, and the word after the one in hand. */
+  instances: string;
   untick: string;
   picked: string;
   resetScope: string;
@@ -507,6 +508,10 @@ export type MembersView = {
   widen: ScopeMove | null;
   /** "3 of 4 previewed". */
   countText: string;
+  /** "3 of 4 picked": beside the Instances' heading, opened. */
+  pickedText: string;
+  /** The component's hue (`GroupItem.hue`), for the meter's dots; null without one, and they draw in ink. */
+  hue: number | null;
   /** How far the scope reaches: "Reaches", its members in and in all, the component's on the page, and the rest said. */
   reach: { lead: string; included: number; total: number; page: number; moreText: string | null; countText: string };
   /** The scope's record is Suspended: shown, never changed. */
@@ -517,7 +522,8 @@ export type MembersView = {
   /** `label`: what it is called on screen, else its call site's file and line. */
   server: { id: string; label: string; tag: Tag }[];
   outUnmounted: { id: string; tag: Tag }[];
-  reset: { target: ScopeTarget; enabled: boolean };
+  /** Reset this scope, a row at the card's foot while the scope holds a record: what the record holds, "1 change · 3 Instances". */
+  reset: { target: ScopeTarget; enabled: boolean; meta: string };
 };
 
 export type MemberItem = {

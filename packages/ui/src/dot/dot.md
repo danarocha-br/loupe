@@ -11,7 +11,7 @@ A small round mark set before words: a notice card's title, "Flag previews are o
 
 ## Interface
 
-- `tone`: `error` (a failure), `changed` (a change, or a warning about one), `idle` (held aside: a 10px ring in `idle`), `off` (off: an empty ring in `stroke`), `current` (filled in the colour the caller sets) and `current-ring` (a bare ring in it).
+- `tone`: `error` (a failure), `changed` (a change, or a warning about one), `idle` (held aside: a 10px ring in `idle`), `off` (off: an empty ring in `stroke`), `dashed` (there, but out of reach: an empty dashed ring in `stroke`), `current` (filled in the colour the caller sets) and `current-ring` (a bare ring in it).
 - `small`: 6px rather than 8px. An `idle` ring is always 10px and takes no `small`: the props are a union, so `<Dot tone="idle" small />` is a type error rather than a prop quietly dropped.
 - `className` and any `data-*` attribute pass through. Where it sits (a margin to line it up with a first line of text) is the caller's. The colour of a `current` dot is too: a pattern sets `color` on the dot or its parent (a `[data-hue]` row, a token).
 
@@ -24,6 +24,7 @@ A small round mark set before words: a notice card's title, "Flag previews are o
 | `data-dot="current"` | 8px, filled `currentColor`. |
 | `data-dot="current-ring"` | 8px, a 1.5px `currentColor` border and nothing inside. |
 | `data-dot="off"` | 8px, a 1.5px `stroke` border and nothing inside. |
+| `data-dot="dashed"` | 8px, a 1.5px dashed `stroke` border and nothing inside. |
 | `data-dot="idle"` | 10px, a 1.5px `idle` border and nothing inside. |
 | `data-small` | 6px (not `idle`). |
 
@@ -49,7 +50,7 @@ Every dot is decorative, and `aria-hidden` for it: at each site the words beside
 | A flag's error | `changed` | The error's text. |
 | A flag's row | `changed` (previewing) or `off` (app decides), small | "Previewing …" or "App decides" in the row. |
 | A call site's card (`site-card`): a dot per Instance, each inside its own button | `current`, small, in the component's hue | The button's name ("Inspect Actions for Ana Souza"), and the Instance's name in its tooltip. |
-| The scope's meter (`scope-section`): a dot per Instance of the component on the page, up to 12 | `current` (reached) or `current-ring` (left out) in the component's hue, or `off` (beyond the scope, or rendered on the server) in `stroke`; all small | "Reaches 3 of 4 · 3 more on this page" under it, and, opened, the rows: a box for each of the scope's Instances, tagged "Left out" once unticked, and "On the server" on a server-rendered one. |
+| The scope's meter (`scope-section`): a dot per Instance of the component on the page, up to 12 | `current` (reached) or `current-ring` (left out) in the component's hue, `dashed` (rendered on the server) or `off` (beyond the scope) in `stroke`; all small | "Reaches 3 of 4 · 3 more on this page" under it (at the page, "Reaches 5 of 6", a server-rendered Instance counted in the meter alone), and, opened, a box or a chip for each of the scope's Instances, left out once unticked or pressed out, and a server-rendered one's row, "On the server". |
 
 A new site makes the same decision: if neither the words beside it nor the name of the button round it say it, the dot is not the place to.
 

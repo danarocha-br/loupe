@@ -35,6 +35,11 @@ export function CheckboxStates() {
           Disabled, checked
         </Checkbox>
       </Frame>
+      <Frame title="Its box at the end: the words fill the row up to it" width={288}>
+        <Checkbox checked onCheckedChange={() => {}} boxAt="end">
+          member-row-menu.tsx:37
+        </Checkbox>
+      </Frame>
       <Frame title="At 288: the words wrap, the box stays on the first line" width={288}>
         <Kept initial>A label long enough to wrap onto a second line beside its box, which stays with the first</Kept>
       </Frame>

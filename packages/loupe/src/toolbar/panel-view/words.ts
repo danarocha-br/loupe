@@ -119,6 +119,7 @@ export const TEXT = {
   showsWhenMounted: "It shows here again when it mounts. To keep a menu or dialog open, select it and press Hold open.",
   untick: "Untick one to leave it out. It keeps its own value.",
   picked: "picked",
+  leftOut: "left out",
   current: "App value:",
   state: "State prop",
   empty: "empty",
@@ -141,6 +142,7 @@ export const INSPECTOR_WORDS: InspectorWords = {
   inside: "Inside",
   run: TEXT.run,
   fromRootToReadProps: TEXT.fromRootToReadProps,
+  instances: "Instances",
   untick: TEXT.untick,
   picked: TEXT.picked,
   resetScope: "Reset this scope",
@@ -312,6 +314,15 @@ export const scopeSaid = (name: string, reach: string | null) => (reach ? `Scope
 
 export const instancesText = (count: number) => plural(count, "Instance");
 export const reachCount = (included: number, total: number) => `${included} of ${total}`;
+/** Beside the scope's opened Instances: "3 of 4 picked". */
+export const pickedText = (included: number, total: number) => `${reachCount(included, total)} ${TEXT.picked}`;
+/** What Reset this scope drops, at its right: "1 change · 3 Instances". */
+/**
+ * What Reset this scope drops: its changes, on the Instances it reaches now ("1 change · 3
+ * Instances"); or, for a record that only leaves Instances out, how many it leaves out ("2 left out").
+ */
+export const scopeResetMeta = (changes: number, instances: number, leftOut: number) =>
+  changes > 0 ? `${plural(changes, "change")} · ${plural(instances, "Instance")}` : `${leftOut} ${TEXT.leftOut}`;
 
 // ── The page and its list ───────────────────────────────────────────────────
 

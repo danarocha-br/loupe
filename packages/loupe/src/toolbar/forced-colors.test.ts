@@ -164,6 +164,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
       { selector: '[data-ring="hover"]', body: /border-color: GrayText/, in: "forced" },
       { selector: "[data-scope-who][data-out]", body: /color: GrayText/, in: "forced" },
       { selector: "[data-scope-out]", body: /color: GrayText/, in: "forced" },
+      { selector: "[data-scope-chip][data-out]", body: /color: GrayText/, in: "forced" },
+      { selector: "[data-scope-chip]", body: /border-color: ButtonText/, in: "forced" },
     ],
   },
   "tags and keys": {

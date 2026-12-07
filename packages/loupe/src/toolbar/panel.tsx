@@ -57,6 +57,7 @@ import {
   OnThisPage,
   PanelFooter,
   PanelHeader,
+  ScopeReset,
   ScopeSection,
   Sheet,
   StartCard,
@@ -558,13 +559,8 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
             members={body.members}
             selected={body.id}
             words={INSPECTOR_WORDS}
-            hue={view.header.kind === "instance" ? view.header.hue : null}
             nameLang={appLang()}
             onScope={store.setScope}
-            onReset={(target) => {
-              dropUndoably(debug, target, FOOTER_WORDS.offer.reset);
-              heading.current?.focus();
-            }}
             onToggle={(action, ids) => {
               const scope = body.members?.scope;
               if (scope) for (const id of ids) attempt(() => (action === "include" ? debug.include(id, scope) : debug.exclude(id, scope)));
@@ -575,6 +571,17 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
         {cards.map(propRow)}
         {body.legend && <Legend words={INSPECTOR_WORDS} marks={body.legend} />}
         {switches.map(propRow)}
+        {/* Reset this scope ends the rows it can change; Inspect only keeps the card's foot. */}
+        {body.members && (
+          <ScopeReset
+            reset={body.members.reset}
+            words={INSPECTOR_WORDS}
+            onReset={(target) => {
+              dropUndoably(debug, target, FOOTER_WORDS.offer.reset);
+              heading.current?.focus();
+            }}
+          />
+        )}
         <InspectOnly key={body.id} inspect={body.inspectFold} row={row} />
       </Card>
     </>

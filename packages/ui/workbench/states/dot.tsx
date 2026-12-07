@@ -8,7 +8,7 @@ import { Frame, States } from "../shell/frame.js";
 export function DotStates() {
   return (
     <States>
-      <Frame title="Hidden; the words beside it say what it marks: error, changed, off, idle">
+      <Frame title="Hidden; the words beside it say what it marks: error, changed, off, dashed, idle">
         <div className="wb-line">
           <span className="wb-mark">
             <Dot tone="error" /> Product layer missing
@@ -21,6 +21,9 @@ export function DotStates() {
           </span>
           <span className="wb-mark">
             <Dot tone="off" small /> App decides
+          </span>
+          <span className="wb-mark">
+            <Dot tone="dashed" small /> On the server
           </span>
           <span className="wb-mark">
             <Dot tone="idle" /> Held for review

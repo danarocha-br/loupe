@@ -55,7 +55,7 @@ export {
 } from "./page-marks/page-marks.js";
 export { type MapBox, PageMap, type PageMapProps, stepFrom } from "./page-map/page-map.js";
 export { PropRow, type PropRowProps } from "./prop-row/prop-row.js";
-export { METER_MAX, ScopeMoveButton, ScopeSection, type ScopeSectionProps } from "./scope-section/scope-section.js";
+export { METER_MAX, ScopeMoveButton, ScopeReset, ScopeSection, type ScopeSectionProps } from "./scope-section/scope-section.js";
 export { Sheet, type SheetProps } from "./sheet/sheet.js";
 export { SiteCard, type SiteCardProps } from "./site-card/site-card.js";
 export { StartCard, type StartCardProps, ToolPreview } from "./start-card/start-card.js";

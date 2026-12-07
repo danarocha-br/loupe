@@ -1,6 +1,6 @@
 # ScopeSection
 
-Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or page change reaches. It draws `panelView()`'s `MembersView` in the Inspector's words.
+Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or page change reaches. It draws `panelView()`'s `MembersView` in the Inspector's words. `ScopeReset`, Reset this scope, is a row of the card's own, which the Inspector sets after the props.
 
 ```tsx
 <ScopeSection
@@ -9,17 +9,19 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
   words={inspectorWords}
   nameLang={appLang()}
   onScope={setScope}
-  onReset={(target) => dropUndoably(debug, target)}
   onToggle={(action, ids) => ids.forEach((id) => debug[action](id, scope))}
   onHover={outline}
 />
+…
+<ScopeReset reset={body.members.reset} words={inspectorWords} onReset={(target) => dropUndoably(debug, target)} />
 ```
 
 ## Interface
 
-- `members`: its `name` and `nameTitle`, `reach` (its `lead`, `countText`, `moreText`, and `included` of `page` for the meter), `widen` (where the selection can move: `{ scope, text, title }`), `reset`, `instancesText`, `members`, `sites` (at the page, each with `allIn`: `true`, `false` or `"mixed"` while some of the call site is left out), `server` and `outUnmounted`.
-- `selected`: the Instance in hand, read at 500 and followed by "picked", a faint mono word (Marks' `Meta` `mono`). `words`: `untick`, `picked`, `resetScope`, `serverRendered`, `leftOutUnmounted`. `hue`: the component's place among the map's hues (`GroupItem.hue`, which the view takes from the header), for the meter; without one its dots draw in ink. `nameLang`: the app's language, for the names it wrote.
-- `onScope(scope)`, `onReset(target)`, `onToggle(action, ids)`, `onHover(ids)`.
+- `members`: its `name` and `nameTitle`, `hue` (the component's place among the map's hues, `GroupItem.hue`, for the meter; null, and its dots draw in ink), `reach` (its `lead`, `countText`, `moreText`, and `included` of `page` for the meter), `widen` (where the selection can move: `{ scope, text, title }`), `instancesText`, `pickedText` ("3 of 4 picked"), `members`, `sites` (at the page, each with `allIn`: `true`, `false` or `"mixed"` while some of the call site is left out), `server`, `outUnmounted` and `reset` (`target`, `enabled`, and `meta`, what the record holds: "1 change · 3 Instances", or for one that only leaves Instances out, "1 left out").
+- `selected`: the Instance in hand, read at 500 and followed by "picked", a faint mono word (Marks' `Meta` `mono`). `words`: `instances`, `untick`, `picked`, `resetScope`, `serverRendered`, `leftOutUnmounted`. `nameLang`: the app's language, for the names it wrote.
+- `onScope(scope)`, `onToggle(action, ids)`, `onHover(ids)`.
+- `ScopeReset` (`reset`, the `MembersView`'s, `words`, `onReset(target)`): nothing while `reset.enabled` is false.
 - `ScopeMoveButton` (`move`, `onScope`): Widen or Narrow, also drawn by the view where Select multiple can't group an Instance.
 
 ## States and ARIA
@@ -28,13 +30,17 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 | --- | --- |
 | `data-scope-section` | The Fold: open by default while one Instance is left out. |
 | `data-scope-head`, `data-scope-title`, `data-scope-lead` | The head, padded 14px: the layers icon, in `icon`, and the scope's name in the title style. |
-| `data-scope-meter`, `data-hue` | A 6px `@loupe/ui` Dot for each of the component's Instances on the page (up to 12): `current`, filled in the component's hue, for those the scope reaches; `current-ring` for one left out; `off`, an empty ring, for the rest: beyond a call site's scope, or rendered on the server. Hidden: the words say it. |
-| `data-scope-reach`, `data-scope-actions`, `data-scope-count` | "Reaches **3 of 4** · 3 more on this page", `faint` with the count in ink at 500; Widen, Reset this scope, and the count that opens the list, "4 Instances ›". Both lines are set in past the icon, 28px. Every count in the section is in tabular figures. |
+| `data-scope-meter`, `data-hue` | A 6px `@loupe/ui` Dot for each of the component's Instances on the page (up to 12): `current`, filled in the component's hue, for those the scope reaches; `current-ring` for one left out; `dashed`, a dashed `stroke` ring, for one rendered on the server; `off`, an empty ring, for the rest, beyond a call site's scope. Hidden: the words say it. |
+| `data-scope-reach`, `data-scope-actions`, `data-scope-count` | "Reaches **3 of 4** · 3 more on this page", `faint` with the count in ink at 500; Widen, and the count that opens the list, "4 Instances ›". Both lines are set in past the icon, 28px. Every count in the section is in tabular figures. |
 | `data-scope-move` | Widen or Narrow: Button's `select` look at `md`, 28px. |
-| `data-scope-members`, `data-scope-list`, `data-scope-site`, `data-scope-row`, `data-scope-who`, `data-out`, `data-picked` | Opened, on the nest wash: a 32px row per Instance on `@loupe/ui`'s Checkbox (`data-member` on its row), set in under the body, its box and words the target; left out, its name `faint` (`GrayText` under forced colours, as an unmounted one's id is); at the page, a fieldset per call site, a line between them, its legend a Checkbox (`data-site`) under the icon with the file and line in mono, mixed while some of the site is left out. |
+| `data-scope-members`, `data-scope-part`, `data-scope-glyph`, `data-scope-body` | Opened, on the nest wash under a line: its parts, padded 14px, each glyph in the 18px column in `icon`, its content in the body's. |
+| `data-scope-instances`, `data-scope-instances-head`, `data-scope-list`, `data-scope-row`, `data-scope-who`, `data-out`, `data-picked`, `data-scope-hint` | At a call site: a rows glyph, "Instances" (a level-4 heading) with "3 of 4 picked" at its right, then a 32px row per Instance, `2xs` apart, each `@loupe/ui`'s Checkbox (`data-member` on it) filling the row and padded to 32px round its first line, so the whole row is its target; left out, its name `faint` (`GrayText` under forced colours, as an unmounted one's id is). The hint at the foot. |
+| `data-scope-site`, `data-scope-count-of`, `data-scope-chips`, `data-scope-chip` | At the page, a fieldset per call site, a line between them: its legend a file glyph and a Checkbox (`data-site`) with its box at the end, the file and line in Code Name and its count in faint Mono Small, mixed while some of the site is left out; under it, its Instances as chips, each `@loupe/ui`'s Toggle on Button's soft look, unmarked (its pressed fill off), sized and edged here: 26px, `sunk` in a `hairline` edge, Small `ink-soft`, its words free to wrap; pressed while it is in the scope; pressed out (`data-out`), no fill, a dashed `stroke` edge and `faint` words (`GrayText`, its edge `ButtonText`, under forced colours). No hint: a chip says itself that it presses. |
+| `data-scope-server-list`, `data-scope-server`, `data-scope-out-list`, `data-scope-out` | A server-rendered Instance, a row after the rest under a line: a server glyph in `faint`, its name in `muted` Body Strong, its tag's words in faint Mono Small at the right. An unmounted Instance still left out: its id in mono, tagged. |
+| `data-scope-reset`, `data-scope-reset-glyph` | `ScopeReset`: a row padded 12px and 14px, a reset glyph in `faint` in the 18px column, "Reset this scope" in Body Strong `ink-soft`, what it drops in faint Mono Small at the right; the pointer over it draws `hover`. |
 
-The scope's name is a level-3 heading. The count is the Fold's trigger, a button with `aria-expanded`. Each Instance is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend, `aria-checked="mixed"` while some of it is left out, and ticking it brings those back. The pointer or focus on a row outlines its Instances on the page. The server-rendered and the left-out-unmounted lists are named lists.
+The scope's name is a level-3 heading, "Instances" a level-4 one. The count is the Fold's trigger, a button with `aria-expanded`. Each Instance at a call site is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend, `aria-checked="mixed"` while some of it is left out, and ticking it brings those back. At the page each Instance is a toggle button named by its visible name, `aria-pressed` while it is in; the picked one is `aria-current="true"` too, since its weight alone says nothing to a screen reader. The pointer or focus on a row, a chip or a site's box outlines its Instances on the page. The server-rendered and the left-out-unmounted lists are named lists. Reset this scope is a button named by its words and what it drops.
 
 ## Keys
 
-Tab reaches Widen, Reset this scope, the count, then each box. Space ticks a box; Enter or Space on the count opens or closes the list.
+Tab reaches Widen, the count, then each box or chip, then, past the props, Reset this scope. Space ticks a box; Enter or Space presses a chip, opens or closes the list on the count, and resets on Reset this scope.

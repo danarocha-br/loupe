@@ -13,13 +13,14 @@ Ticked, not, or mixed: a row that puts something in or leaves it out, such as on
 - `checked`: `true`, `false` or `"mixed"`. The caller keeps it: nothing ticks until the caller passes the new value, so the box shows what the app shows. Only the caller sets `mixed`.
 - `onCheckedChange(checked)`: a click on the box or its words, or Space, asks for the other value: `true` from unticked or mixed, `false` from ticked. It never asks for `mixed`.
 - `children`: the words beside the box, which name it. Any content: a name, a count, a tag.
+- `boxAt`: `start` (the default) puts the box before its words; `end` puts it after them, at the row's end, the words filling the row up to it (a call site's box at All on page). The words come first in the source too, so the order read is the order seen.
 - `disabled`, `className`, and any `data-*` attribute, all on the label, the row.
 
 ## Parts
 
 | Attribute | On | Is |
 | --- | --- | --- |
-| `data-checkbox` | `label` | The row: the box and its words, the target. Flex, the box on the first line and the words wrapping beside it, `xl` apart, in `body` and `ink`. The caller may set that gap on this row, as well as its type and colour. |
+| `data-checkbox` | `label` | The row: the box and its words, the target. Flex, the box on the first line and the words wrapping beside it, `xl` apart, in `body` and `ink`. The caller may set that gap on this row, as well as its type and colour, and size and pad it, so a taller row is the target too. |
 | `data-checkbox-box` | `button` | The box UI SDK renders, with `role="checkbox"`. |
 | `data-checkbox-tick` | `span` | UI SDK's indicator, inside the box while ticked or mixed. |
 | `data-checkbox-dash` | `span` | The mixed state's dash, inside the indicator. |

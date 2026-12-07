@@ -13,6 +13,7 @@
 [data-dot="current-ring"] { border: 1.5px solid currentColor; }
 /* Rings are drawn with a border, not an inset shadow, so forced colours keep them. */
 [data-dot="off"] { border: 1.5px solid var(--stroke); }
+[data-dot="dashed"] { border: 1.5px dashed var(--stroke); }
 [data-dot="idle"] { width: 10px; height: 10px; border: 1.5px solid var(--idle); }
 
 /* Forced colours drop the fills: a filled dot is CanvasText; the rings keep their borders, which forced colours draw. */
