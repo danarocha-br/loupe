@@ -49,7 +49,7 @@ const STALE: LayerStatus = {
   notGenerated: [],
 };
 const FRESH: LayerStatus = { command: COMMAND, missing: false, format: null, stale: [], notGenerated: [] };
-/** adapt-list.json is gone, as after a branch switch (PER-227): `generate` has to be told the roots it can no longer read. */
+/** adapt-list.json is gone, as after a branch switch: `generate` has to be told the roots it can no longer read. */
 const WRITE_AGAIN = `${COMMAND} --design-system <dir> --app <dir>`;
 const MISSING: LayerStatus = { command: WRITE_AGAIN, missing: true, format: null, stale: [], notGenerated: null };
 
@@ -127,7 +127,7 @@ describe("the Product layer's notices", () => {
     const notice = shadow().querySelector("[data-testid=stale-notice]")?.textContent ?? "";
     expect(notice).toContain("2 components changed since the last generate");
     expect(notice).toContain("Button, ButtonGroup");
-    // Pasted in the app folder, where `next dev` runs, `pnpm -C apps/app` finds nothing (PER-233).
+    // Pasted in the app folder, where `next dev` runs, `pnpm -C apps/app` finds nothing.
     expect(notice).toContain("Their props here may be out of date. Run the command below from the repo root.");
     expect(notice).toContain(COMMAND);
     expect(summaryOf("Button")).toContain("Source changed");
@@ -203,7 +203,7 @@ describe("the Product layer's notices", () => {
   });
 });
 
-describe("a missing Product layer (PER-227)", () => {
+describe("a missing Product layer", () => {
   it("says so, and names the command, when the first check already finds it gone", async () => {
     server.status = MISSING;
     await mount();
@@ -294,7 +294,7 @@ describe("components that are new since the last generate", () => {
     expect(notice).toContain(COMMAND);
   });
 
-  it("says in the Inspector where to run the command (PER-233)", async () => {
+  it("says in the Inspector where to run the command", async () => {
     server.status = { ...FRESH, notGenerated: ["NewCard"] };
     await mountWithNew();
     const row = [...shadow().querySelectorAll("button[aria-expanded]")].find((trigger) => trigger.textContent?.startsWith("NewCard"));

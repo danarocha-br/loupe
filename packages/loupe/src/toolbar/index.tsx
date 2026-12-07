@@ -1,6 +1,6 @@
 "use client";
 
-// The Toolbar (PER-130): one panel with a component list, selection by clicking the
+// The Toolbar: one panel with a component list, selection by clicking the
 // page or a row, and an inspector. Since the 2026-11-19 critique it is a column the
 // page makes room for (`dock.ts`), with the select tools in its
 // header (2026-11-20: one Instance or its whole call site, as Figma selects), so

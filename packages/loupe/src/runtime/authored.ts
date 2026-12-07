@@ -1,8 +1,8 @@
-// The app's props vs the ones a library injected (PER-96, PER-123). At runtime the
+// The app's props vs the ones a library injected. At runtime the
 // two look the same: a Button cloned by Base UI's `render` receives its call
 // site's `variant` next to Base UI's `onClick`, `aria-expanded`, `id` and
 // `data-slot`. Only the call site's source can tell them apart, so the loader
-// records what it writes (`data-ds-writes`, PER-119) and this splits on that.
+// records what it writes (`data-ds-writes`) and this splits on that.
 
 import { type CallSiteWrites, parseCallSiteWrites, WRITES_ATTRIBUTE } from "../writes.js";
 import type { Props } from "./store.js";

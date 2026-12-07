@@ -1,6 +1,6 @@
-// The prop metadata of an Instance with no Adapter (PER-180), found on the dev
+// The prop metadata of an Instance with no Adapter, found on the dev
 // server: the call site's import names the module, `meta/` holds that module's
-// file (PER-100 §3). Read-only, and `generate` writes nothing for it: the lookup
+// file. Read-only, and `generate` writes nothing for it: the lookup
 // is derived from the call site each time, so no index can drift from the source.
 
 import { readFileSync, realpathSync } from "node:fs";
@@ -129,7 +129,7 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
       if (path.isAbsolute(relative) || relative.split(path.sep).includes("..") || relative.includes("\0")) return null;
       const file = path.join(root, relative);
       const imports = importsOf(file);
-      // A default import is anchored under its local name, which says nothing about the export (PER-100 §2).
+      // A default import is anchored under its local name, which says nothing about the export.
       if (imports === null || imports.defaults.has(component)) return null;
       // The anchor doesn't say which import a name came through: every module that could
       // have supplied it must agree, or nothing is shown rather than another component's props.

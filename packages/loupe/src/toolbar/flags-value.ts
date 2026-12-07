@@ -1,4 +1,4 @@
-// Whether two flag values are the same (PER-132): a flag's option and the override it is
+// Whether two flag values are the same: a flag's option and the override it is
 // previewed with. Its own module, so the Feature flags card's words (`panel-view/flags.ts`)
 // don't pull the store's Server Actions into their import graph.
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What the panel shows, asked of `panelView()` over the real `__loupe` (PER-214): a
+// What the panel shows, asked of `panelView()` over the real `__loupe`: a
 // members page renders in jsdom, and each test reads what the panel would show.
 // No Toolbar, no shadow DOM, no timers. How the panel's buttons reach `__loupe` is
 // `toolbar.test.tsx`'s.
@@ -488,7 +488,7 @@ describe("the Inspector", () => {
     const body = inspector(shown);
     expect(body.coverage.text).toBe("0 editable props · 4 inspect only");
     expect(body.verdict).toMatchObject({ supported: false, reason: "overrides-off" });
-    // The banner says it (PER-184).
+    // The banner says it.
     expect(body.note).toBeNull();
     expect(body.editing).toBeNull();
     expect(body.inspectFold.meta).toBe("Overrides off");
@@ -499,7 +499,7 @@ describe("the Inspector", () => {
     ]);
   });
 
-  it("says how to give metadata to an Adapter made without it, with no generate command (PER-234)", () => {
+  it("says how to give metadata to an Adapter made without it, with no generate command", () => {
     render();
     click("Menu");
     // The fixture's MenuItem is `createAdapter` with no `{ props }`, as a hand-made Adapter is.

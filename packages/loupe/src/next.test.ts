@@ -137,7 +137,7 @@ describe("withLoupe", () => {
     ).rejects.toThrow(/designSystem must be an array/);
   });
 
-  it("fails at startup on a missing adapt-list.json, naming the command that writes it again (PER-231)", async () => {
+  it("fails at startup on a missing adapt-list.json, naming the command that writes it again", async () => {
     const missing = path.join(dir, "gone", "adapt-list.json");
     const failure = await withLoupe(config, { adaptList: missing, root: dir })(PHASE_DEVELOPMENT_SERVER).then(
       () => null,
@@ -169,7 +169,7 @@ describe("withLoupe", () => {
     expect(result.env).toEqual({ LOUPE_SWITCH: "on", LOUPE_ROOT: dir, LOUPE_ADAPT_LIST: adaptList, LOUPE_APP: process.cwd() });
   });
 
-  it("fails at startup when the loader can't read another formatVersion, naming the command (PER-85)", async () => {
+  it("fails at startup when the loader can't read another formatVersion, naming the command", async () => {
     const other = path.join(dir, "other.json");
     writeFileSync(other, JSON.stringify({ formatVersion: 0, designSystem: ["ds"], app: ["app"], modules: {} }));
     await expect(withLoupe(config, { adaptList: other, root: dir })(PHASE_DEVELOPMENT_SERVER)).rejects.toThrow(
@@ -177,7 +177,7 @@ describe("withLoupe", () => {
     );
   });
 
-  it("starts with the loader on a generate format it can still read, and logs the command (PER-85)", async () => {
+  it("starts with the loader on a generate format it can still read, and logs the command", async () => {
     const older = path.join(dir, "older.json");
     // Stamped as generate's formatVersion 0 would: the hash covers the version.
     const body = `{\n  "app": [\n    "app"\n  ],\n  "designSystem": [\n    "ds"\n  ],\n  "formatVersion": 1,\n  "modules": {}\n}\n`;

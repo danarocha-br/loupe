@@ -58,7 +58,7 @@ export function findWorkspace(cwd: string): string | undefined {
 /**
  * The root `withLoupe`'s loader reads the Product layer against, so a run from the app
  * folder agrees with it even when the workspace sits inside a larger git checkout, or the
- * app's own package.json declares `workspaces` (PER-233). The pnpm workspace comes first,
+ * app's own package.json declares `workspaces`. The pnpm workspace comes first,
  * as in the loader; `findWorkspace` alone would stop at such an app.
  */
 export function findRepoRoot(from: string): string {

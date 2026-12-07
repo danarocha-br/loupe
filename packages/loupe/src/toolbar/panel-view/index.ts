@@ -1,4 +1,4 @@
-// The panel's view (PER-214): one call takes the page and the selection and
+// The panel's view: one call takes the page and the selection and
 // returns, as typed data with its words, everything the panel shows. The Toolbar's
 // components only render it. This file is the only one they import.
 

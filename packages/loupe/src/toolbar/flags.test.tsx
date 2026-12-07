@@ -94,7 +94,7 @@ describe("writePreview", () => {
     expect(request.jar.has(COOKIE)).toBe(false);
   });
 
-  it("lets a preview expire after 8 hours, so it can't outlive the app that set it (PER-182)", async () => {
+  it("lets a preview expire after 8 hours, so it can't outlive the app that set it", async () => {
     // Cookies ignore the port: one left on localhost reaches every other app there, and
     // flags/next throws on it when that app has no FLAGS_SECRET.
     const request = memoryRequest();
@@ -124,7 +124,7 @@ describe("the flag store", () => {
     expect(view.status === "ready" && view.overrides).toEqual({});
   });
 
-  describe("when a read fails during an export (PER-226)", () => {
+  describe("when a read fails during an export", () => {
     const PRO = { key: "plan", value: "pro", label: "Pro", description: "Pricing plan" };
     let warn: ReturnType<typeof vi.spyOn>;
 
@@ -327,7 +327,7 @@ describe("the Feature flags card", () => {
     expect(await previewedFlags()).toEqual([{ key: "plan", value: "pro", label: "Pro", description: "Pricing plan" }]);
   });
 
-  it("says a preview lasts 8 hours in a cookie every app on localhost shares (PER-182)", async () => {
+  it("says a preview lasts 8 hours in a cookie every app on localhost shares", async () => {
     pageLoad();
     act(() => root.render(<FlagsCard />));
     await idle();
@@ -336,7 +336,7 @@ describe("the Feature flags card", () => {
     ).toBeTruthy();
   });
 
-  it("stays ready when a read fails during an export, since the page still has the preview (PER-226)", async () => {
+  it("stays ready when a read fails during an export, since the page still has the preview", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     pageLoad({ overrides: { plan: "pro" } });
     act(() => root.render(<FlagsCard />));

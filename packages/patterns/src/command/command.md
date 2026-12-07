@@ -1,6 +1,6 @@
 # CommandLine
 
-A command for the reader to run, with Copy (DESIGN.md "Notices and status", PER-140). The Toolbar names commands and never runs them (PER-100 §5). It stands at the foot of a notice, and in Feature flags' "why" for the one fix made in a file.
+A command for the reader to run, with Copy (DESIGN.md "Notices and status"). The Toolbar names commands and never runs them. It stands at the foot of a notice, and in Feature flags' "why" for the one fix made in a file.
 
 ```tsx
 <CommandLine text={notice.command} words={commandWords} onCopy={copyToClipboard} />

@@ -1,4 +1,4 @@
-// What the Toolbar starts when it mounts (PER-218), kept small, since the collapsed
+// What the Toolbar starts when it mounts, kept small, since the collapsed
 // pill loads it (2026-11-23): the Toolbar's methods on `window.__loupe`, the
 // acceptance surface, next to the runtime's (`debug.ts`):
 //

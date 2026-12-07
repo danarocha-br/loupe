@@ -1,7 +1,7 @@
-// The notices (PER-133, PER-179, PER-184, PER-227): components whose source changed
+// The notices: components whose source changed
 // since the last `loupe generate`, components on the page it has never read, a Product
 // layer in another format, one that went missing, and Overrides off. Regeneration stays
-// explicit (PER-100 §5), so each notice names the command and runs nothing. Amber for
+// explicit, so each notice names the command and runs nothing. Amber for
 // what may be out of date, red for what stops Loupe working, each with its kind's glyph. And
 // an Instance note's glyph, by its reason.
 
@@ -83,7 +83,7 @@ export function notGeneratedNotice(names: readonly string[], command: string): N
   };
 }
 
-/** The React self-check failed (PER-184): said once, across the panel, not again on the Instance. */
+/** The React self-check failed: said once, across the panel, not again on the Instance. */
 export function overridesOffNotice(reason: string): NoticeView {
   return { kind: "overrides-off", tone: "alert", glyph: "circle-slash", title: OVERRIDES_OFF_TITLE, meta: null, body: overridesOffBanner(reason), rows: [], command: null };
 }

@@ -1,4 +1,4 @@
-// The names Loupe installs under (PER-220): the Product layer's package and
+// The names Loupe installs under: the Product layer's package and
 // directory, Loupe's own npm package, and the ledger's path. The commands and
 // the dev server read them here. The installer plugin ships without this
 // package, so it keeps its own copy in `plugins/loupe/scripts/pin.mjs`, and

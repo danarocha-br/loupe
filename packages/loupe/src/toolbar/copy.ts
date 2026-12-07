@@ -1,4 +1,4 @@
-// Copy Proposal (ADR 0002, after PER-99 §8 and PER-139; Copy flow v2 since 2026-11-22):
+// Copy Proposal (ADR 0002; Copy flow v2 since 2026-11-22):
 // the footer's split button copies in one click under the title given so far, or the
 // suggested one; its chevron opens a small popover for a title and a designer. Either
 // puts the Proposal on the clipboard, as the text a coding agent reads.

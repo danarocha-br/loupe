@@ -319,8 +319,8 @@ describe("loupe generate on the fixture", () => {
       const refused = generate(root, [], check);
       expect(refused.ok).toBe(false);
       expect(refused.refusals).toEqual([{ file: "adapters/ds/ui/button.tsx", why: "edited" }]);
-      // The same run again, not a bare `loupe generate` that would drop its `--out` (PER-234), and without
-      // --check, which would only report the file missing (PER-234 review).
+      // The same run again, not a bare `loupe generate` that would drop its `--out`, and without
+      // --check, which would only report the file missing.
       expect(refused.lines).toContain(
         `${OUT}/adapters/ds/ui/button.tsx: edited by hand since loupe generate wrote it. Delete it or git restore it, then run it again${check ? " without --check" : ""}.`,
       );
@@ -372,7 +372,7 @@ describe("loupe generate on the fixture", () => {
     const refused = generate(other);
     expect(refused.ok).toBe(false);
     expect(refused.refusals).toEqual([{ file: "adapt-list.json", why: "edited" }]);
-    // Not "Delete it": a run without flags reads its roots from this file (PER-234 review).
+    // Not "Delete it": a run without flags reads its roots from this file.
     expect(refused.lines[0]).toBe(`${OUT}/adapt-list.json: edited by hand since loupe generate wrote it. Restore it with git, then run it again.`);
     // A rerun with --check would write nothing.
     expect(generate(other, [], true).lines[0]).toBe(
@@ -380,7 +380,7 @@ describe("loupe generate on the fixture", () => {
     );
   });
 
-  it("reads the roots back from an adapt-list.json in another formatVersion, and rewrites it (PER-133)", () => {
+  it("reads the roots back from an adapt-list.json in another formatVersion, and rewrites it", () => {
     const other = fixtureRepo();
     expect(generate(other, FIRST_RUN).ok).toBe(true);
     const file = path.join(other, OUT, "adapt-list.json");
@@ -418,7 +418,7 @@ describe("loupe generate on the fixture", () => {
     writeFileSync(path.join(other, OUT, "adapters/ds/ui/button.tsx.loupe-tmp"), "half");
     const check = generate(other, [], true);
     expect(check.ok).toBe(false);
-    // The same run again, without --check: a bare `loupe generate` would drop its `--out` (PER-234).
+    // The same run again, without --check: a bare `loupe generate` would drop its `--out`.
     expect(check.lines).toContain(`${OUT}/adapters/ds/ui/button.tsx.loupe-tmp: left over from an interrupted run. Run it again without --check.`);
     expect(generate(other).ok).toBe(true);
     expect(snapshot(other).has("adapters/ds/ui/button.tsx.loupe-tmp")).toBe(false);
@@ -431,7 +431,7 @@ describe("loupe generate on the fixture", () => {
   });
 });
 
-// PER-233. `init`, `doctor` and `withLoupe` take the workspace as the repo root, so the
+// `init`, `doctor` and `withLoupe` take the workspace as the repo root, so the
 // Product layer's paths are relative to it; `generate` run with no --root must agree.
 describe("the root of a workspace inside a larger git checkout", () => {
   /** The fixture as a pnpm workspace in `web/`, below the git checkout's root. */

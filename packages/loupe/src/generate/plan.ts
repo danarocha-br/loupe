@@ -1,5 +1,5 @@
 // What `generate` writes into the Product layer, as a pure function of the
-// prop metadata (PER-100). Nothing here touches the disk, so the whole output,
+// prop metadata. Nothing here touches the disk, so the whole output,
 // byte for byte, is testable from `ModuleMeta` alone.
 
 import path from "node:path";
@@ -10,10 +10,10 @@ import { stableJson } from "../meta/write.js";
 import { NPM_PACKAGE } from "../names.js";
 import { stampJson, stampModule } from "./header.js";
 
-/** Where Adapters import `createAdapter` from (the runtime, PER-120). */
+/** Where Adapters import `createAdapter` from (the runtime). */
 export const RUNTIME_SPECIFIER = `${NPM_PACKAGE}/runtime`;
 
-/** Shapes `createAdapter` wraps (PER-100 §2); every other shape is skipped and reported. */
+/** Shapes `createAdapter` wraps; every other shape is skipped and reported. */
 const SUPPORTED_SHAPES: ReadonlySet<ComponentShape> = new Set(["function", "forwardRef", "memo"]);
 
 export type Side = "ds" | "app";
@@ -49,7 +49,7 @@ export type Plan = {
 };
 
 /**
- * Whether one exported component gets an Adapter, and if not, why (PER-100 §1–2).
+ * Whether one exported component gets an Adapter, and if not, why.
  * Shape comes first: a shape `createAdapter` cannot wrap is reported as such
  * whatever its props. The Toolbar can call this on the same metadata to show the reason.
  */
@@ -57,7 +57,7 @@ export function coverageOf(module: ModuleMeta, entry: ComponentExport, side: Sid
   if (!SUPPORTED_SHAPES.has(entry.shape)) return { outcome: "skipped-by-shape", reason: entry.shape };
   if (entry.alsoType) return { outcome: "skipped-by-shape", reason: "type and value" };
   // A product file without `'use client'` renders on the server: there is no client
-  // import to swap (PER-86). Design-system modules are swapped from client files.
+  // import to swap. Design-system modules are swapped from client files.
   if (side === "app" && !module.client) return { outcome: "inspect-only", reason: "server component" };
   if (!Object.values(entry.props).some((prop) => prop.editable)) {
     return { outcome: "inspect-only", reason: "no Editable prop" };
@@ -67,7 +67,7 @@ export function coverageOf(module: ModuleMeta, entry: ComponentExport, side: Sid
 
 /**
  * Where a source module sits in the Product layer, `ds/<path under components/>` or
- * `app/<path under the app>`, as `meta/` and `adapters/` mirror it (PER-100 §4).
+ * `app/<path under the app>`, as `meta/` and `adapters/` mirror it.
  * Undefined for a module `generate` doesn't read. Paths are repo-relative POSIX.
  */
 export function layerPathOf(source: string, designSystemRoot: string, appRoot: string): string | undefined {
@@ -146,7 +146,7 @@ export function adapterModule(module: ModuleMeta, adapted: readonly string[], or
   if (values.length > 0 || types.length > 0) lines.push("");
   for (const name of adapted) {
     const entry = module.exports[name];
-    // The component's prop metadata: the Toolbar's Coverage, and its State props (PER-96),
+    // The component's prop metadata: the Toolbar's Coverage, and its State props,
     // which the runtime reads off the `state` flags.
     const props = entry?.kind === "component" ? compactJson(entry.props) : "{}";
     lines.push(`export const ${name} = createAdapter(${JSON.stringify(name)}, ${local(name)}, { props: ${props} });`);
@@ -161,7 +161,7 @@ function compactJson(value: unknown): string {
 
 /**
  * How an Adapter imports its original. Design-system files by package name when the
- * package exposes its files directly; product files always by relative path (PER-100 §9).
+ * package exposes its files directly; product files always by relative path.
  */
 function originalSpecifier(input: PlanInput, side: Side, source: string, adapterFile: string): string {
   const { packageName, root } = input.designSystem;

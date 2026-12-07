@@ -1,5 +1,5 @@
 // The one place that reads React's dev-only internals. None of this is public
-// API, and it changed in 19.0, 19.1 and 19.2 (PER-98), so every use goes through
+// API, and it changed in 19.0, 19.1 and 19.2, so every use goes through
 // the self-check: if the internals don't behave, Loupe goes inspect-only.
 // Other modules follow the links the `Fiber` type names, read its props and the
 // fields of the `DebugInfo` records `serverComponentsOn` hands them, but fiber
@@ -185,7 +185,7 @@ export function hostNodesOf(fiber: Fiber | null): Element[] {
 
 /**
  * The DOM elements a fiber is or renders: a DOM element's fiber is its element,
- * as React records a Server Component on the first fiber of its output (PER-212).
+ * as React records a Server Component on the first fiber of its output.
  */
 export function ownNodesOf(fiber: Fiber): Element[] {
   return fiber.tag === HOST_COMPONENT && fiber.stateNode instanceof Element ? [fiber.stateNode] : hostNodesOf(fiber);

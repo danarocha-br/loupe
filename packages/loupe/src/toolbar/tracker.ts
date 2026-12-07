@@ -1,4 +1,4 @@
-// What the Proposal reads from the page as it goes (PER-135): what each Instance last
+// What the Proposal reads from the page as it goes: what each Instance last
 // showed (its Current value outlives its unmounting, as "last seen"), the route each
 // record was set on, and each route's URL, viewport and theme. Split from
 // `proposal.ts` (2026-11-23) so the collapsed pill can start it on the first change,

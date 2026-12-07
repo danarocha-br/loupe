@@ -17,7 +17,7 @@ const STATE_HUES: readonly string[] = ["select", "changed", "error", "ok-text"];
 
 describe("the page's tags", () => {
   // The tags are words, so they follow the panel's theme and draw in its roles: a name in `ink` and what goes with it in `muted`,
-  // on `tile`. Whatever the app's page is, the tile and its 1px `edge` are what stand it off (PER-245).
+  // on `tile`. Whatever the app's page is, the tile and its 1px `edge` are what stand it off.
   it.each(THEMES.flatMap((theme) => (["ink", "muted"] as const).map((text) => [theme, text] as const)))("keeps %s's %s at 4.5:1 on the tile", (theme, text) => {
     expect(contrast(solid(theme, text), solid(theme, "tile"))).toBeGreaterThanOrEqual(4.5);
   });

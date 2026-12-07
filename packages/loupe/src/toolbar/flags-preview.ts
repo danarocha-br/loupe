@@ -1,8 +1,8 @@
-// Feature-flag preview (PER-132): reading and writing a preview against a request.
+// Feature-flag preview: reading and writing a preview against a request.
 // Discovery sends an access proof to the Flags SDK's endpoint, and a preview is the
 // encrypted `vercel-flag-overrides` cookie `flags/next` reads.
 //
-// The request is a seam (PER-216): the Toolbar's Server Actions pass Next's
+// The request is a seam: the Toolbar's Server Actions pass Next's
 // (`flags-server.ts`), and tests pass an in-memory one (`flags.fixture.ts`).
 // Server only: the browser imports this module's types and nothing else.
 

@@ -1,4 +1,4 @@
-// `loupe init` (PER-124): the compatibility check, then the Product layer,
+// `loupe init`: the compatibility check, then the Product layer,
 // the four touch points and `generate`, each init-written file recorded in the
 // ledger before it is written. It never runs the package manager, so it never writes the lockfile.
 

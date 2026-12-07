@@ -1,4 +1,4 @@
-// What a call site writes (PER-96, PER-113). At runtime an authored prop and one a
+// What a call site writes. At runtime an authored prop and one a
 // library injected look the same, and so do `Cancelar` and `{roleActionLabel}`:
 // both are just strings. Only the source can tell them apart, so the loader reads
 // it here and hands the record to the runtime on the element as `data-ds-writes`.

@@ -1,4 +1,4 @@
-// `loupe remove` (PER-126): undoes what `init` and `generate` wrote, in a fixed
+// `loupe remove`: undoes what `init` and `generate` wrote, in a fixed
 // order: the mount and `withLoupe`, then the Product layer, the Biome exclusion
 // and the dependencies. Anything changed since Loupe wrote it is left alone and
 // listed. The ledger is only read, and deleted with the layer's node_modules

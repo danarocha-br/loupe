@@ -1,4 +1,4 @@
-// Label text (PER-113): `children` written as one plain literal at the call site.
+// Label text: `children` written as one plain literal at the call site.
 // It is one line, and it is changed per Instance or per call site: a page-wide
 // text would rename every Button on the page at once, which is no source edit.
 

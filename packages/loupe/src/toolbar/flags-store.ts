@@ -1,9 +1,9 @@
-// Feature-flag preview (PER-132): the record of previewed flags that the Feature
+// Feature-flag preview: the record of previewed flags that the Feature
 // flags card shows and the Proposal builder reads. Feature flags are the MVP's only
-// rule preview (PER-92). The overrides live in the app's own override cookie, so a
+// rule preview. The overrides live in the app's own override cookie, so a
 // preview survives a reload, and the record is read back from it.
 //
-// The store reads and writes through a FlagSource (PER-216): the two Server Actions
+// The store reads and writes through a FlagSource: the two Server Actions
 // on the page, the preview core over an in-memory request in tests
 // (`flags.fixture.ts`). No React here: the card is `flags.tsx`.
 
@@ -58,7 +58,7 @@ export function onFlagsChange(listener: () => void): () => void {
  * The Proposal's record: every override the cookie holds, declared by the app or
  * not, sorted by key. Read fresh, so it doesn't depend on the card having mounted.
  * When the read fails it gives the previews the store last read, or none if it never
- * did (PER-226).
+ * did.
  */
 export async function previewedFlags(): Promise<PreviewedFlag[]> {
   await loadFlags();
@@ -80,7 +80,7 @@ export async function previewedFlags(): Promise<PreviewedFlag[]> {
 }
 
 /**
- * Reads the flags and publishes the answer, except a failure over a ready view (PER-226):
+ * Reads the flags and publishes the answer, except a failure over a ready view:
  * the source answered before, so a refused call or a bad discovery response is a dev
  * server restarting, not a reason to turn the card off. That view stays and the console
  * says so once. Any other view takes the failure, so a first load says why previews are off.

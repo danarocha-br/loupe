@@ -1,6 +1,6 @@
 // Compares a plan with the Product layer on disk and writes the difference.
 // Any hand-edited or foreign file in the way stops the whole run before a byte
-// is written (PER-100 §6): there is no `--force`, deleting the file is the consent.
+// is written: there is no `--force`, deleting the file is the consent.
 
 import {
   existsSync,

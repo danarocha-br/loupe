@@ -1,4 +1,4 @@
-// The Flags SDK's tokens, written without the SDK (PER-132): a compact JWE,
+// The Flags SDK's tokens, written without the SDK: a compact JWE,
 // `dir` + `A256GCM`, keyed by the app's `FLAGS_SECRET` (32 bytes, base64url).
 // `flags/next` reads overrides from the `vercel-flag-overrides` cookie in this
 // format, and the discovery endpoint accepts an access proof in it. Server only:

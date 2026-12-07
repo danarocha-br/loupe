@@ -1,4 +1,4 @@
-// What the touch points share: how a revert is checked (PER-126), and the JSON
+// What the touch points share: how a revert is checked, and the JSON
 // helpers. Each revert proposes candidates for the original; the one its own
 // `apply` turns back into today's text byte for byte is the file as it was
 // before `init`. When none does (a hand edit moved things), the revert's own

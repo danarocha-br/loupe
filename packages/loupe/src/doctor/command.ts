@@ -1,4 +1,4 @@
-// `loupe doctor` (PER-127): the read-only checks of an install (PER-93), and
+// `loupe doctor`: the read-only checks of an install, and
 // with `--build`, a production build scanned for any trace of Loupe. Plain
 // `doctor` writes nothing at all: drift is listed, never repaired.
 
@@ -354,8 +354,8 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
 
 /**
  * `lead` finished by "the command below from the repo root.", then the command on its own
- * line: the one the Toolbar's cards print, with `-C <app>` and `--out` where they apply
- * (PER-234). A bare `loupe generate` isn't on the path there and writes to the default layer.
+ * line: the one the Toolbar's cards print, with `-C <app>` and `--out` where they apply.
+ * A bare `loupe generate` isn't on the path there and writes to the default layer.
  */
 function commandBelow(lead: string, command: string): string[] {
   return [`${lead} the command below from the repo root.`, command];

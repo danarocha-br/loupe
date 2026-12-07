@@ -1,4 +1,4 @@
-// How long a flag preview lasts (PER-182). The override cookie's name is fixed by
+// How long a flag preview lasts. The override cookie's name is fixed by
 // `flags/next` and cookies ignore the port, so a preview made on one localhost app
 // reaches every other one, and `flags/next` throws on it in an app with no
 // `FLAGS_SECRET`. Expiring keeps a preview from outliving the app that set it.

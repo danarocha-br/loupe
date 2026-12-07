@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Toolbar loads `meta/` for an Instance with no Adapter the first time the
-// inspector shows one, and never while the panel is hidden (PER-180).
+// inspector shows one, and never while the panel is hidden.
 import { within } from "@testing-library/dom";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";

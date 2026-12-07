@@ -1,11 +1,11 @@
-// The panel (PER-140; Paper's "Inspector as property rows" since 2026-11-22): a sheet
+// The panel (Paper's "Inspector as property rows" since 2026-11-22): a sheet
 // in the column the page makes room for, with a pinned header (the page, or Back
 // and the selected Instance's component; the select tools, Hide marks, Hide) and footer
 // card (light or dark, ↺ for Reset all, the count, Copy Proposal), with its bar slot over
 // it (the copied toast, over the undo offer), and a scrolling middle of cards. The middle
 // holds a refused copy's card first, while it stands, then either the page's numbered
 // changes and component list (nothing selected) or the inspector: one card of property
-// rows, at This instance or, with Select multiple, a group or page scope (PER-134). The scope is
+// rows, at This instance or, with Select multiple, a group or page scope. The scope is
 // the select tool, as in Figma: there is no scope control in the middle, only a link
 // that widens a call site to the page.
 //
@@ -13,7 +13,7 @@
 // 1) on a badge on its row here and in the change list. On the page, the Instances
 // it reaches are outlined for a moment as it lands, and while its row is pointed at.
 //
-// It renders `PanelView` (PER-214): every decision and word comes from
+// It renders `PanelView`: every decision and word comes from
 // `panelView()`, and each button makes the `__loupe` call its data names.
 
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -461,7 +461,7 @@ function keepUndoably(debug: LoupeDebug, target: ScopeTarget, text: (count: numb
   writeUndoably(debug, target, () => debug.reapply(target), text);
 }
 
-/** `discard` also drops the record of an Instance that isn't mounted, where `reset(id)` throws (PER-128). */
+/** `discard` also drops the record of an Instance that isn't mounted, where `reset(id)` throws. */
 function ResetInstance({ debug, id, enabled }: { debug: LoupeDebug; id: string; enabled: boolean }) {
   return (
     <Button

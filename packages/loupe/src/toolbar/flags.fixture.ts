@@ -1,4 +1,4 @@
-// In-memory adapters for the flag preview's two seams (PER-216), for tests only:
+// In-memory adapters for the flag preview's two seams, for tests only:
 // the build leaves `*.fixture.ts` out. `memoryRequest` stands in for Next's request
 // under the preview core. `memorySource` runs that core in-process as the store's
 // source, where the page calls the Server Actions.

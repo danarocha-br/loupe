@@ -1,4 +1,4 @@
-// Supported or Inspect only (PER-214): one rule for an Instance, the list's
+// Supported or Inspect only: one rule for an Instance, the list's
 // component rows and the Inspector's badge alike.
 //
 // An Instance is Supported when it is rendered in the browser, has an Adapter, has

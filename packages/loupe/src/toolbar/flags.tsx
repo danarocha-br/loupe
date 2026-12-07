@@ -1,6 +1,6 @@
-// Feature-flag preview (PER-132): the Feature flags card's view. Feature flags are the
-// MVP's only rule preview (PER-92). What it shows, and what the Proposal reads, is
-// `flags-store.ts`'s (PER-216); what it says is panel-view's (`flagsCard()`), and the card
+// Feature-flag preview: the Feature flags card's view. Feature flags are the
+// MVP's only rule preview. What it shows, and what the Proposal reads, is
+// `flags-store.ts`'s; what it says is panel-view's (`flagsCard()`), and the card
 // is patterns/flags-card/'s. This view asks the store to preview or clear, one write at a
 // time, says a refused write, and keeps the keyboard in the card as Clear goes.
 

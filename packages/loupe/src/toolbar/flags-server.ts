@@ -1,10 +1,10 @@
 "use server";
 
-// Feature-flag preview (PER-132): the two Server Actions behind the Toolbar's
+// Feature-flag preview: the two Server Actions behind the Toolbar's
 // Feature flags card. They run on the dev server because both need the app's
 // `FLAGS_SECRET`. Setting a cookie in a Server Action re-renders the page, so it
 // reflects the flag. What they do is `flags-preview.ts`'s; this module only hands
-// it Next's request (PER-216).
+// it Next's request.
 //
 // Only the Toolbar imports this module, and the Toolbar reaches the page through
 // `<LoupeMount />`'s development-only import, so a production build holds neither.

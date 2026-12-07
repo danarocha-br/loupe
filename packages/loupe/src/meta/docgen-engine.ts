@@ -23,7 +23,7 @@ import { META_FORMAT_VERSION } from "./types.js";
 import { configsForComponent } from "./variant-config.js";
 
 /**
- * The fallback when ts-morph cannot build a program (PER-80): react-docgen-typescript
+ * The fallback when ts-morph cannot build a program: react-docgen-typescript
  * on the `typescript` dependency, which is the TypeScript 6 alias. Configs and
  * defaults still come from ts-morph's parser when it loads.
  */

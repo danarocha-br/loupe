@@ -117,7 +117,7 @@ class ModuleReader {
     const propsType = param.getTypeAtLocation(decl).getNonNullableType();
 
     // A union of props types is a discriminated union: props that differ
-    // between members depend on each other (PER-84 `LINKED PROPS`).
+    // between members depend on each other (the `LINKED PROPS` reason).
     const members = propsType.isUnion() ? propsType.getUnionTypes() : [propsType];
     const byName = new Map<string, { symbol: tsm.Symbol; texts: Set<string>; count: number }>();
     for (const member of members) {

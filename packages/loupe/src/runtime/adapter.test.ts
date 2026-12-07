@@ -415,7 +415,7 @@ describe("createAdapter", () => {
     expect(loupe.records()[0]?.suspended).toEqual({ reason: "ambiguous", ids: [duplicate(anchor(1))] });
   });
 
-  describe("kept across unmount, suspended for review (PER-125)", () => {
+  describe("kept across unmount, suspended for review", () => {
     // A dialog: its confirm Button mounts only while it is open. 2nd of `total` Buttons.
     const source = (total: number) => callSiteHint(buttonSite(2), { line: 12, column: 7, total });
     const dialog = (open: boolean, total = 2) =>

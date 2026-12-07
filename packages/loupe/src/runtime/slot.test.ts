@@ -1,4 +1,4 @@
-// Loupe's page state (PER-218): one value per key per page, kept when a module is
+// Loupe's page state: one value per key per page, kept when a module is
 // evaluated again, and started over by `resetLoupe()` as a reload would.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { perPage, resetLoupe } from "./slot.js";

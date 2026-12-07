@@ -1,4 +1,4 @@
-// `adapt-list.json`: what the dev loader reads from the Product layer (PER-100 §3).
+// `adapt-list.json`: what the dev loader reads from the Product layer.
 // `loupe generate` writes it, with a `"$generated"` header key the loader ignores. Every path is POSIX
 // and relative to the repo root, so the file holds no machine-specific content.
 // It sits at the Product layer's root, and the loader never transforms anything
@@ -29,7 +29,7 @@ export type AdaptList = {
   formatVersion: typeof ADAPT_LIST_FORMAT_VERSION;
   /**
    * Design-system roots. JSX of their components is anchored everywhere, and
-   * imports inside these roots are never swapped (PER-100 §1).
+   * imports inside these roots are never swapped.
    */
   designSystem: string[];
   /** App roots. JSX of components imported from them is anchored. */

@@ -1,4 +1,4 @@
-// `packages/loupe/loupe.ledger.json` (PER-93, ADR 0001): the only record of an
+// `packages/loupe/loupe.ledger.json` (ADR 0001): the only record of an
 // install, and the only module that reads, writes or judges it. It records what
 // `init` wrote, so a rerun, `remove` and `doctor` can tell Loupe's edits from
 // anybody else's, and the compatibility check's yes to untested items.

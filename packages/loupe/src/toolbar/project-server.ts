@@ -1,6 +1,6 @@
 "use server";
 
-// The Proposal's project context (PER-99 §5): the repository, its commit, whether
+// The Proposal's project context: the repository, its commit, whether
 // the working tree had uncommitted changes, Loupe's version, and where the app and
 // the Product layer sit in the repo, so the Proposal can name `loupe locate`
 // (ADR 0002). The browser can't read any of it, so this Server Action reads git and

@@ -28,9 +28,9 @@ async function installed(files: Files = {}): Promise<string> {
   return root;
 }
 
-/** What the Toolbar's cards print for this install's app and layer (PER-234). */
+/** What the Toolbar's cards print for this install's app and layer. */
 const COMMAND = "pnpm -C apps/web exec loupe generate";
-/** And while adapt-list.json is missing: the run that writes it again names its roots (PER-230). */
+/** And while adapt-list.json is missing: the run that writes it again names its roots. */
 const WRITE_AGAIN = `${COMMAND} --design-system <dir> --app <dir>`;
 
 /** A doctor line that ends in a `generate` run: `lead`, then the command on its own line. */
@@ -152,7 +152,7 @@ describe("loupe doctor reporting drift", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
-  it("says to restore a hand-edited adapt-list.json, not delete it: the command below reads its roots (PER-234 review)", async () => {
+  it("says to restore a hand-edited adapt-list.json, not delete it: the command below reads its roots", async () => {
     const root = await installed();
     edit(root, "packages/loupe/adapt-list.json", (t) => t.replace(`"apps/web"`, `"apps/nope"`));
     const { code, text } = await doctor(root);
@@ -182,7 +182,7 @@ describe("loupe doctor reporting drift", () => {
     expect(code).toBe(1);
   });
 
-  it("names the command that writes a missing adapt-list.json again, the same as the Toolbar's card (PER-230)", async () => {
+  it("names the command that writes a missing adapt-list.json again, the same as the Toolbar's card", async () => {
     const root = await installed();
     const adaptList = path.join(root, "packages/loupe/adapt-list.json");
     rmSync(adaptList);
@@ -206,7 +206,7 @@ describe("loupe doctor reporting drift", () => {
     expect(code).toBe(1);
   });
 
-  it("names the generate command the Toolbar's cards read from the layer status (PER-234)", async () => {
+  it("names the generate command the Toolbar's cards read from the layer status", async () => {
     const root = await installed();
     const adaptList = path.join(root, "packages/loupe/adapt-list.json");
     expect(readLayerStatus({ root, adaptList, app: path.join(root, "apps/web") }).command).toBe(COMMAND);

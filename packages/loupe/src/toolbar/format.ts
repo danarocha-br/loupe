@@ -38,7 +38,7 @@ export function formatDefault(value: DefaultValue): string {
 
 /**
  * The app's value as a control starts from it: set, else a known default. A
- * `conflict` or `unknown` default is no value at all: we never guess (PER-84).
+ * `conflict` or `unknown` default is no value at all: we never guess.
  */
 export function appValue(row: { set: boolean; value: unknown; default?: DefaultValue }): unknown {
   if (row.set) return row.value;

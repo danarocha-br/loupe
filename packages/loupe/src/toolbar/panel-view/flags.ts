@@ -1,5 +1,5 @@
-// The Feature flags card's words and rows (PER-132, PER-216): what the flags store holds,
-// as the card draws it. Feature flags are the MVP's only rule preview (PER-92). The
+// The Feature flags card's words and rows: what the flags store holds,
+// as the card draws it. Feature flags are the MVP's only rule preview. The
 // card writes nothing: previewing and clearing are the store's, asked from the view.
 
 import type { FlagOption } from "../flags-preview.js";

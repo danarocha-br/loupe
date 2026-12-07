@@ -22,7 +22,7 @@ export type GenerateOptions = {
   specifier?: string;
   /**
    * Repo root; when omitted, the nearest pnpm workspace, the one `withLoupe`'s loader reads
-   * every path from (PER-233), else the nearest package.json `workspaces`, else the nearest
+   * every path from, else the nearest package.json `workspaces`, else the nearest
    * directory holding `.git`.
    */
   root?: string;
@@ -144,7 +144,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   }
   if (options.check) {
     for (const change of changes) {
-      // "It", not `loupe generate`: a bare command would drop this run's `--out` and `--root` (PER-234).
+      // "It", not `loupe generate`: a bare command would drop this run's `--out` and `--root`.
       lines.push(`${outDir}/${change.file}: ${checkReason(change)}. Run it again without --check.`);
     }
     lines.push(
@@ -243,8 +243,8 @@ function readPrevious(text: string, notes: string[]): Previous | undefined {
     const specifier = specifierOf(Object.values(list.modules)[0]?.adapter);
     return { designSystem: list.designSystem[0], app: list.app[0], specifier };
   } catch (error) {
-    // Another formatVersion fails to parse, and rewriting it is this run's job
-    // (PER-100 §6): its roots are still the ones the designer gave.
+    // Another formatVersion fails to parse, and rewriting it is this run's job:
+    // its roots are still the ones the designer gave.
     const roots = rootsOf(text);
     if (roots) return roots;
     notes.push(`Ignoring the existing adapt-list.json: ${error instanceof Error ? error.message : String(error)}`);

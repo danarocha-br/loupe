@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-/** Bumped whenever the shape of anything `generate` writes changes (PER-100 §6). */
+/** Bumped whenever the shape of anything `generate` writes changes. */
 export const GENERATE_FORMAT_VERSION = 1;
 
 // Every generated file carries one header line naming the format and a sha256 of

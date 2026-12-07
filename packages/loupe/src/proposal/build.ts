@@ -1,11 +1,11 @@
-// The Proposal builder (PER-135): the Override store, plus what the page showed of
+// The Proposal builder: the Override store, plus what the page showed of
 // each Instance, into the Proposal JSON. Pure, like the store: the Toolbar gathers
 // the inputs (`toolbar/proposal.ts`) and nothing here reads the page. Nothing is
 // written anywhere and nothing is cleared: a Proposal is a reading of the store.
 //
-// One entry per record, by the scope it was set at, never flattened per Instance
-// (PER-90). State-prop values go to "States shown", suspended records to "Held for
-// review" (PER-96, PER-97, PER-99). Each change says what the agent does with it,
+// One entry per record, by the scope it was set at, never flattened per Instance.
+// State-prop values go to "States shown", suspended records to "Held for
+// review". Each change says what the agent does with it,
 // Apply or Ask first, and why (ADR 0002).
 
 import { pageAnchor, parseCallSiteId, parseHint, parseInstanceId } from "../call-site.js";
@@ -75,7 +75,7 @@ export type ProposalInput = {
   currentRoute: string;
   /** Previewed flags; the override cookie is site-wide, so every route group carries them. */
   flags: Readonly<Record<string, JsonValue>>;
-  /** Per record (`setOnKey`), the designer's note: the "why" (PER-139). Blank is none. */
+  /** Per record (`setOnKey`), the designer's note: the "why". Blank is none. */
   notes?: Readonly<Record<string, string>>;
   /**
    * The number of each change, given its record's key (`setOnKey`) and values, in the
@@ -122,7 +122,7 @@ function writtenAsOf(writes: CallSiteWrites | null, prop: string): { writtenAs: 
       : { writtenAs: "literal" };
   }
   if (prop === "children" && writes.children !== "none") {
-    // Only literal text is editable (PER-113), so a text change is always a literal.
+    // Only literal text is editable, so a text change is always a literal.
     return { writtenAs: writes.children === "text" ? "literal" : "expression" };
   }
   return { writtenAs: writes.spreads ? "spread" : "unset" };

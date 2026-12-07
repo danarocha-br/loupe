@@ -1,4 +1,4 @@
-// What the Toolbar's inspector shows for one Instance (PER-84, PER-96, PER-113):
+// What the Toolbar's inspector shows for one Instance:
 // every prop the component declares plus any other the call site writes, each an
 // Editable prop or inspect-only with a reason, and Coverage as the two counts.
 // Pure: the rules live here so the Toolbar only draws them.
@@ -13,15 +13,15 @@ import type { Props, Source } from "./store.js";
  * Why a row has no control. The metadata's reasons, plus the call site's own for
  * label text (`FROM CODE`, `MIXED`), `OVERRIDES OFF` while the React self-check fails,
  * and, for a prop the metadata calls Editable, `NO ADAPTER` or `ON THE SERVER` on an
- * Instance no Override can reach (PER-180).
+ * Instance no Override can reach.
  */
 export type RowReason = InspectReason | "FROM CODE" | "MIXED" | "OVERRIDES OFF" | "NO ADAPTER" | "ON THE SERVER";
 
 export type PropRow = {
   name: string;
-  /** What the row is called: `Text` for label text (PER-113), otherwise the prop's name. */
+  /** What the row is called: `Text` for label text, otherwise the prop's name. */
   label: string;
-  /** Label text: `children` the component accepts as a string. Never page scope (PER-113). */
+  /** Label text: `children` the component accepts as a string. Never page scope. */
   text?: true;
   /** Whether the call site writes it. Unset rows show `not set`, or their default. */
   set: boolean;
@@ -34,7 +34,7 @@ export type PropRow = {
   reason?: RowReason;
   /** The closed set an Editable prop picks from. */
   options?: readonly OptionValue[];
-  /** A State prop (`X` with `onXChange`): Instance scope only (PER-96). */
+  /** A State prop (`X` with `onXChange`): Instance scope only. */
   state?: true;
   /** How the call site writes it, when its record says. */
   writtenAs?: WrittenAs;
@@ -55,7 +55,7 @@ export type Inspection = {
   rows: PropRow[];
   /** "N editable props · M inspect only". */
   coverage: { editable: number; inspectOnly: number };
-  /** What a library set on the Instance: never a row, never in Coverage (PER-96). */
+  /** What a library set on the Instance: never a row, never in Coverage. */
   injected: Props;
   authorship: Authorship | "server";
   /** Which card-level note applies, when the whole Instance is inspect-only or its rows need a caveat. The Toolbar words it. */
@@ -63,7 +63,7 @@ export type Inspection = {
 };
 
 /**
- * Why an Instance gets a card-level note (PER-214). The runtime only says which
+ * Why an Instance gets a card-level note. The runtime only says which
  * one applies; the Toolbar owns the title and the sentence.
  *
  * - `server`: rendered on the server, so it can't be previewed.
@@ -80,7 +80,7 @@ export type InspectInput = {
   anchor: string;
   hint: string | null;
   rendered: "client" | "server";
-  /** False for a client Instance found by the fiber walk: no Adapter, so no Overrides (PER-100 §1). */
+  /** False for a client Instance found by the fiber walk: no Adapter, so no Overrides. */
   adapted?: boolean;
   /** The app's own props, live. */
   current: Props;
@@ -111,7 +111,7 @@ function isElementLike(value: unknown): boolean {
   return typeof value === "object" && value !== null && "$$typeof" in value;
 }
 
-/** Label text's row, judged by how this call site writes it (PER-113). */
+/** Label text's row, judged by how this call site writes it. */
 function childrenRow(meta: PropMeta, writes: CallSiteWrites | null): Pick<PropRow, "editable" | "reason"> {
   if (!meta.editable) return { editable: false, reason: meta.reason };
   if (meta.kind !== "text") return { editable: true };
@@ -166,9 +166,9 @@ export function inspect(input: InspectInput): Inspection {
     else judged = declared.editable ? { editable: true } : { editable: false, reason: declared.reason };
 
     if (judged.editable && declared?.editable && declared.kind === "options") row.options = declared.options;
-    // With no metadata, a server-rendered Instance gets one card-level line instead of a reason per row (PER-84).
+    // With no metadata, a server-rendered Instance gets one card-level line instead of a reason per row.
     if (server && meta === null) judged = { editable: false };
-    // Only an Adapter's browser-rendered Instance takes Overrides: metadata alone makes nothing Editable (PER-180).
+    // Only an Adapter's browser-rendered Instance takes Overrides: metadata alone makes nothing Editable.
     else if (judged.editable && server) judged = { editable: false, reason: "ON THE SERVER" };
     else if (judged.editable && input.adapted === false) judged = { editable: false, reason: "NO ADAPTER" };
     // And only while Overrides are on.

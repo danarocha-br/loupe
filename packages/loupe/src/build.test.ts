@@ -175,7 +175,7 @@ describe("dist", () => {
   });
 
   // Invariant 3: the host's bundler folds the condition to the null stub, in a production
-  // build (PER-127) and under `LOUPE=0 next dev`, where `withLoupe` sets LOUPE_SWITCH "off".
+  // build and under `LOUPE=0 next dev`, where `withLoupe` sets LOUPE_SWITCH "off".
   it("leaves process.env.NODE_ENV and LOUPE_SWITCH around the toolbar's dynamic import in mount.js", () => {
     const mount = read("mount.js");
     expect(mount).toMatch(

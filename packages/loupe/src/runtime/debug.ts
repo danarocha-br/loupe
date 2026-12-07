@@ -129,7 +129,7 @@ export type LoupeDebug = {
 const SERVER_REASON =
   "Rendered by a Server Component: Overrides apply only to Instances rendered in the browser.";
 
-/** Why an anchored client Instance found by the fiber walk can't be overridden (PER-100 §1). */
+/** Why an anchored client Instance found by the fiber walk can't be overridden. */
 export const UNADAPTED_REASON = "No Adapter renders this Instance, so Overrides can't reach it.";
 
 function createDebug(): LoupeDebug {
@@ -326,10 +326,10 @@ function createDebug(): LoupeDebug {
     set(id, prop, value, scope = "instance") {
       const instance = requireMounted(id);
       assertEditable();
-      // A group `open` would open every dialog at that call site at once (PER-96).
+      // A group `open` would open every dialog at that call site at once.
       const refusal = stateScopeRefusal(scope, instance.stateProps, prop);
       if (refusal) throw new Error(`[loupe] ${prop} is a State prop: ${refusal}`);
-      // A page-wide text would rename every Instance of the component at once (PER-113).
+      // A page-wide text would rename every Instance of the component at once.
       const textRefusal = textScopeRefusal(scope, prop);
       if (textRefusal) throw new Error(`[loupe] ${prop} is label text: ${textRefusal}`);
       reg.store.set(targetOf(instance, scope), prop, value);

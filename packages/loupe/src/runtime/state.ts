@@ -1,4 +1,4 @@
-// State props held by an Override (PER-96, PER-123). Nothing is blocked: the app's
+// State props held by an Override. Nothing is blocked: the app's
 // `onXChange` keeps running and its own value keeps tracking it, so the runtime
 // only has to say when the app and the Override disagree. Pure, like the store.
 

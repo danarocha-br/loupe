@@ -50,7 +50,7 @@ UI SDK's `announce()` and `prepareAnnouncements()` write their regions into `doc
 
 - `div role="status" aria-live="polite" aria-atomic="true"` and `div role="alert" aria-live="assertive" aria-atomic="true"`, inside `[data-announcer]`, which `announcer.css` hides by size and clipping (never `display` or `visibility`, which take a region out of the accessibility tree).
 - No keys, no focus, no name.
-- The regions live in a shadow root. Chrome exposes them as live regions from there (its accessibility tree, read over CDP); VoiceOver in Safari and Chrome is a human check (Linear PER-243).
+- The regions live in a shadow root. Chrome exposes them as live regions from there (its accessibility tree, read over CDP); VoiceOver in Safari and Chrome is a human check.
 - While an app's modal `<dialog>` is open, everything outside it is inert, Loupe's host too: nothing Loupe says is read until it closes.
 
 ## Tests

@@ -51,7 +51,7 @@ more than Loupe). Measured on orbix-ai, that install changes only:
 - Loupe's own importer entries and packages;
 - an optional `typescript` peer in the packages that don't depend on TypeScript
   themselves, re-resolved from 5.9.3 to the 6.0.3 that ts-morph brings;
-- other peers, sometimes. On the PER-94 round trip it also re-resolved
+- other peers, sometimes. On an install-and-remove round trip it also re-resolved
   `@hookform/resolvers`' peer `ajv` in apps/storybook from 6.15.0 to 8.20.0.
   `lockfile.mjs` counts it as a peer re-resolution, like the TypeScript ones.
 
@@ -61,8 +61,8 @@ runs saw it move because they added a root `pnpm.overrides` entry, which
 re-resolves every importer.
 
 `loupe remove`'s own `pnpm install` takes Loupe's entries out but keeps the
-TypeScript 6 peers, since they still resolve. On PER-94 it put the `ajv` peer
-back on its own. `scripts/lockfile.mjs restore` puts back the lockfile from the
+TypeScript 6 peers, since they still resolve. On that round trip it put the `ajv`
+peer back on its own. `scripts/lockfile.mjs restore` puts back the lockfile from the
 commit before the install, only when peer re-resolutions are the sole difference
 and `pnpm install --frozen-lockfile` accepts it.
 

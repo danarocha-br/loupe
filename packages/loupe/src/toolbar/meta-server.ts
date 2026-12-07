@@ -1,6 +1,6 @@
 "use server";
 
-// `meta/` for Instances with no Adapter (PER-180), read on the dev server: the
+// `meta/` for Instances with no Adapter, read on the dev server: the
 // browser can't resolve a call site's import, and the Toolbar can't import the
 // app's Product layer by a name it only learns at runtime. `withLoupe` hands over
 // the paths it already resolved, under `next dev` only.
