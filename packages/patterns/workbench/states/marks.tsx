@@ -3,7 +3,7 @@ import { Breakable, ChangeKey, HeldValues, hovering, Keys, Meta, StatusChip, Tag
 import { HELD, LIST_SUMMARY, STATUSES, TAGS, WORDS } from "../../src/samples.js";
 import { useSaid } from "./said.js";
 
-/** The marks the patterns share: change numbers, status chips, tags, names that break, held values, dot titles, a count, a hue. */
+/** The marks the patterns share: change numbers, status chips, tags, names that break, held values, a count, a hue. */
 export function MarksStates() {
   const { say, Said } = useSaid();
   return (

@@ -597,8 +597,8 @@ The roles take their values from seven ramps in `@loupe/ui/tokens` (`RAMPS`, rea
 In dark the fills turn over: near-white with near-black on it, but for the handle.
 
 ### Changed and status
-- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, the Held-open lock, Held for review's pause glyph, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
-- **Error** (`error`): a failure's dot and icon, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
+- **Changed** (`changed`): the mark of a change: the dot after a prop, the warn and reset glyphs, an amber notice's glyph, the Held-open lock, Held for review's pause glyph, the previewing dot, the App's-value dashes. **Changed Text** (`changed-text`): the words that say what changed (`was "ghost"`, "1 Instance changed", "Previewing"). **Changed Wash** (`changed-wash`): a changed row, a held item, a block about a change, and **Changed Wash Strong** (`changed-wash-strong`) a chip on it, and a pressed `changed` toggle.
+- **Error** (`error`): a failure's dot and icon, a red notice's glyph, the ring of a title left empty, a copy that didn't land. **Error Wash** (`error-wash`): a failure's row or notice. Error marks; it is never set as words.
 - **Ok** (`ok`, `on-ok`): the toast's check badge and its check. **Ok Text** (`ok-text`) on **Ok Wash** (`ok-wash`): the "Supported" chip's words and icon.
 - **Idle** (`idle`): an Override that isn't applying now: the idle ring, the ring tag.
 

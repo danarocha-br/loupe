@@ -7,7 +7,7 @@
 // page while it is pointed at or focused. See marks.md.
 
 import { Fragment, type ReactNode } from "react";
-import type { InspectorWords, NoticeView, StatusText, Tag as TagText } from "../view.js";
+import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";
 import { Badge, CheckIcon, Dot, EyeIcon, Tag, type TagLook, WarningIcon } from "@loupe/ui";
 
 /**
