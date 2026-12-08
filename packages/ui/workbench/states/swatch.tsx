@@ -1,33 +1,68 @@
 import { Swatch, type SwatchLook } from "../../src/index.js";
-import { Frame, States } from "../shell/frame.js";
+import { Example, playground, Variant, Variants } from "../shell/doc.js";
 
-/** Each look beside its name: which legend entry takes which look is the legend's. */
-const LOOKS: [SwatchLook, string][] = [
-  ["fill", "Fill"],
-  ["dashed", "Dashed"],
-  ["outline", "Outline"],
-  ["half", "Half"],
-];
+const LOOKS: SwatchLook[] = ["fill", "dashed", "outline", "half"];
+
+/** A Swatch whose look the reader presses, in the words' colour: a caller sets its own. */
+export const SWATCH_PLAYGROUND = playground<{ look: SwatchLook }>({
+  name: "Swatch",
+  controls: [{ prop: "look", values: LOOKS, default: "fill" }],
+  render: ({ look }) => <Swatch look={look} />,
+  children: () => "",
+});
 
 /**
- * Swatch in each look, under two hues, coloured as a caller colours it: `color: var(--hue)`.
- * The Toolbar's map hues are `@loupe/patterns`' (`[data-hue]`); this workbench stands two of
- * `@loupe/ui`'s colours in for them (frame.css).
+ * Swatch's examples, coloured as a caller colours it: `color: var(--hue)`. The Toolbar's map
+ * hues are `@loupe/patterns`' (`[data-hue]`); this workbench stands two of `@loupe/ui`'s
+ * colours in for them (frame.css).
  */
-export function SwatchStates() {
-  return (
-    <States>
-      {["0", "1"].map((hue) => (
-        <Frame key={hue} title={`Fill, dashed, outline and half, in hue ${hue}`}>
-          <div className="wb-line" data-hue={hue}>
-            {LOOKS.map(([look, words]) => (
-              <span key={look} className="wb-mark">
-                <Swatch look={look} /> {words}
-              </span>
-            ))}
-          </div>
-        </Frame>
-      ))}
-    </States>
-  );
-}
+export const SWATCH_EXAMPLES = [
+  <Example key="looks" title="Looks" note="The default look is `fill`. Which legend entry takes which look is the legend's: each keeps its own shape under forced colours, so the marks stay apart where colour can't tell them apart.">
+    <Variants>
+      <Variant label={'look="fill"'}>
+        <span className="wb-mark wb-line" data-hue="0">
+          <Swatch /> Fill
+        </span>
+      </Variant>
+      <Variant label={'look="dashed"'}>
+        <span className="wb-mark wb-line" data-hue="0">
+          <Swatch look="dashed" /> Dashed
+        </span>
+      </Variant>
+      <Variant label={'look="outline"'}>
+        <span className="wb-mark wb-line" data-hue="0">
+          <Swatch look="outline" /> Outline
+        </span>
+      </Variant>
+      <Variant label={'look="half"'}>
+        <span className="wb-mark wb-line" data-hue="0">
+          <Swatch look="half" /> Half
+        </span>
+      </Variant>
+    </Variants>
+  </Example>,
+  <Example key="hues" title="Hues" note="No colour of its own: it draws in `currentColor`, which the caller sets on it or a parent. A component's hue in a list row or the header's capsule; here the second hue.">
+    <Variants>
+      <Variant label={'look="fill"'}>
+        <span className="wb-mark wb-line" data-hue="1">
+          <Swatch /> Fill
+        </span>
+      </Variant>
+      <Variant label={'look="dashed"'}>
+        <span className="wb-mark wb-line" data-hue="1">
+          <Swatch look="dashed" /> Dashed
+        </span>
+      </Variant>
+      <Variant label={'look="outline"'}>
+        <span className="wb-mark wb-line" data-hue="1">
+          <Swatch look="outline" /> Outline
+        </span>
+      </Variant>
+      <Variant label={'look="half"'}>
+        <span className="wb-mark wb-line" data-hue="1">
+          <Swatch look="half" /> Half
+        </span>
+      </Variant>
+    </Variants>
+  </Example>,
+];

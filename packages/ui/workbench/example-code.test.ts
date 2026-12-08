@@ -1,0 +1,54 @@
+// An example's Code tab comes from its own source (example-code.ts): its children as written,
+// each Variant and Variants taken off, dedented, a snippet a line; once, and never over a
+// `code` the example names itself.
+
+import { describe, expect, it } from "vitest";
+import { withExampleCode } from "./example-code.js";
+
+/** The `code` the transform gave the first `<Example>`. */
+function codeOf(source: string): string | undefined {
+  const match = /<Example code=\{("(?:[^"\\]|\\.)*")\}/.exec(withExampleCode(source));
+  return match ? (JSON.parse(match[1] as string) as string) : undefined;
+}
+
+describe("an example's code", () => {
+  it("is its children as written, each Variant taken off, a line each", () => {
+    const source = `export const LOOKS = (
+  <Example title="Looks">
+    <Variants>
+      <Variant label="primary">
+        <Button look="primary">Copy · 7</Button>
+      </Variant>
+      <Variant label="soft">
+        <Button>Discard</Button>
+      </Variant>
+    </Variants>
+  </Example>
+);`;
+    expect(codeOf(source)).toBe('<Button look="primary">Copy · 7</Button>\n<Button>Discard</Button>');
+  });
+
+  it("keeps a snippet over many lines, moved left to its own first line", () => {
+    const source = `const x = (
+  <Example title="Icon only">
+    <Button iconOnly title="Reset">
+      <Glyph />
+      <span className="sr-only">Reset</span>
+    </Button>
+  </Example>
+);`;
+    expect(codeOf(source)).toBe('<Button iconOnly title="Reset">\n  <Glyph />\n  <span className="sr-only">Reset</span>\n</Button>');
+  });
+
+  it("leaves out comments, and keeps an expression as written", () => {
+    const source = `const x = <Example title="T">{/* a note */}{LOOKS.map((l) => <Button look={l} />)}</Example>;`;
+    expect(codeOf(source)).toBe("{LOOKS.map((l) => <Button look={l} />)}");
+  });
+
+  it("never replaces a code the example names itself, and leaves a file without examples as it was", () => {
+    const named = `const x = <Example code="mine" title="T"><Button /></Example>;`;
+    expect(withExampleCode(named)).toBe(named);
+    const plain = `const x = <Frame title="T"><Button /></Frame>;`;
+    expect(withExampleCode(plain)).toBe(plain);
+  });
+});

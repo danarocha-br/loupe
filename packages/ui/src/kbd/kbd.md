@@ -1,15 +1,21 @@
 # Kbd
 
-A key named in running text, such as Esc or Alt. It is the native `kbd` element.
+A key named in running text, such as Esc or Alt.
+
+The native `kbd` element, on no UI SDK part: one look for every key, a 20px slab of mono letters on the `kbd` ground.
+
+## Usage
 
 ```tsx
 <>Press <Kbd>Esc</Kbd> to close the menu</>
 ```
 
-## Interface
+## Properties
 
-- `children`: the key as the reader's keyboard prints it ("Esc", "Alt"). A chord a Mac writes differently ("⌥⇧L" for Alt+Shift+L) is the caller's to format (`shortcutLabel()` in `shortcut.ts`).
-- `className` and any `data-*` attribute pass through.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` | | The key as the reader's keyboard prints it ("Esc", "Alt"). A chord a Mac writes differently ("⌥⇧L" for Alt+Shift+L) is the caller's to format (`shortcutLabel()` in `shortcut.ts`). |
+| `className`, `data-*` | | | Passed through. |
 
 ## States
 

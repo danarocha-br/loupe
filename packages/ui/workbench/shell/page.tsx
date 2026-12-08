@@ -1,0 +1,493 @@
+// One page of a workbench, as a reader goes through it: the name, what it is for and where it
+// lives; then its sections: each Example, the Playground, and the `.md`'s own sections (Usage,
+// Properties, States, ARIA and keys…); an "On this page" rail that numbers them; and the pages
+// before and after it.
+//
+// Everything a primitive or a pattern draws stands on a stage: a card in a loupe's focus, a
+// bracket around each of its round corners. In the card, one
+// artboard per theme, light over dark, each a surface of its own (or one theme when the reader
+// chooses, `StageThemes`), the buttons that show and copy its code over them, and a foot with
+// what it shows and the frame's name. The page around the stages is plain HTML, `workbench.css`; inside
+// them, the package's stylesheet alone.
+
+import { Children, type ComponentType, isValidElement, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
+import { Card } from "../../src/index.js";
+import { Surface, type Theme } from "../../src/surface/index.js";
+import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
+import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
+import { FrameTheme, FrameWidth, type FrameWidthValue } from "./frame.js";
+import { inline, Markdown, type TableRenderer } from "./markdown.js";
+import { type DocParts, parseDoc, slug } from "./sections.js";
+
+/** One page of a workbench: a primitive, or a pattern. */
+export type Page = {
+  /** Its folder in the package's `src/`, and its address on the page: `#chip-group`. */
+  id: string;
+  name: string;
+  /** Its `.md`, as written. */
+  doc: string;
+  /** The nav's group it is listed under: `Controls`. Pages without one are listed under the nav's name. */
+  group?: string;
+  /** A live copy whose props the reader presses. */
+  playground?: PlaygroundSpec<Props>;
+  /** Its examples, a numbered section each. */
+  examples?: readonly ReactElement<ExampleProps>[];
+  /** Every state in one frame, for a page that has no examples yet. */
+  States?: ComponentType;
+  /** Drawn on the ground rather than in a card: a card never sits on a card. */
+  bare?: boolean;
+};
+
+/** Which themes a stage draws: both side by side, or one. */
+export type StageThemes = "both" | Theme;
+
+/** What every stage of the page draws with: the reader's settings and the package's stylesheet. */
+export type StageSettings = {
+  stylesheet: string;
+  textSize: number;
+  themes: StageThemes;
+  /** The width a frame takes unless it names its own. */
+  frameWidth: number | undefined;
+};
+
+/** The themes a stage draws, in order. */
+function themesOf(themes: StageThemes): Theme[] {
+  return themes === "both" ? ["light", "dark"] : [themes];
+}
+
+/**
+ * A stage: a card in focus, with what it draws in `children`; over its top right, its `tools`;
+ * under it, its `foot`.
+ */
+function FrameCard({ tools, foot, children }: { tools?: ReactNode; foot?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="wb-frame">
+      <span className="wb-focus" aria-hidden="true" />
+      <div className="wb-frame-body">
+        {tools && <div className="wb-frame-tools">{tools}</div>}
+        {children}
+      </div>
+      {foot && <div className="wb-frame-foot">{foot}</div>}
+    </div>
+  );
+}
+
+/**
+ * The same thing in a surface of each theme, one artboard over the other: on a card's colour,
+ * or the ground's when bare. What it draws is centred, at the width it names, else the
+ * workbench's frame width; or, with `fill`, as wide as the stage (a page drawn in one frame,
+ * whose frames size themselves).
+ */
+function Artboards({ label, bare, width, fill, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; settings: StageSettings; children: ReactNode }) {
+  const px = fill || width === "fluid" ? undefined : (width ?? settings.frameWidth);
+  return (
+    <div className="wb-stage-pair" data-themes={settings.themes}>
+      {themesOf(settings.themes).map((theme) => (
+        <div key={theme} className="wb-stage-half" data-theme={theme}>
+          <span className="wb-stage-tag" aria-hidden="true">
+            {theme}
+          </span>
+          <Surface stylesheet={settings.stylesheet} theme={theme} textSize={settings.textSize === 16 ? undefined : settings.textSize} label={`${label}, ${theme}`}>
+            <FrameTheme value={theme}>
+              <FrameWidth value={settings.frameWidth}>
+                <div className="wb-preview" data-bare={bare || undefined} data-fill={fill || undefined}>
+                  <div className="wb-preview-content" style={px === undefined ? undefined : { width: `${px}px`, maxWidth: "100%" }}>
+                    {children}
+                  </div>
+                </div>
+              </FrameWidth>
+            </FrameTheme>
+          </Surface>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The foot of a frame: what it shows, and its name, as an artboard's. */
+function FrameFoot({ note, name }: { note?: string; name: string }) {
+  return (
+    <>
+      <p className="wb-frame-note">{note && inline(note)}</p>
+      <span className="wb-frame-name">{name}</span>
+    </>
+  );
+}
+
+/** A frame's name, as an artboard's: the page and the section, and how many variants it holds. */
+function frameName(page: string, title: string, children: ReactNode): string {
+  const variants = isValidElement<{ children?: ReactNode }>(children) && children.type === Variants ? Children.count(children.props.children) : 0;
+  return `${page} / ${title}${variants > 1 ? ` · ${variants}` : ""}`;
+}
+
+/** Copies `code`, and says so for a moment. Its name starts with the words it shows, then says whose code it is. */
+function CopyButton({ code, whose }: { code: string; whose: string }) {
+  const { copied, copy } = useCopy(code);
+  return (
+    <button type="button" className="wb-tool" onClick={copy} aria-label={copied ? `Copied ${whose}` : `Copy code: ${whose}`}>
+      <CopyGlyph size={14} stroke={1.4} />
+      {copied ? "Copied" : "Copy code"}
+    </button>
+  );
+}
+
+const CodeIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13" />
+  </svg>
+);
+
+const PreviewIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true" focusable="false">
+    <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" strokeLinejoin="round" />
+    <circle cx="8" cy="8" r="2" />
+  </svg>
+);
+
+/** An example's frame: its artboards, or its code when the reader asks for it, and the buttons that show and copy that code. */
+function ExampleFrame({ title, note, name, code, children }: { title: string; note?: string; name: string; code?: string; children: ReactNode }) {
+  const id = useId();
+  const [showCode, setShowCode] = useState(false);
+  const tools = code && (
+    <>
+      <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
+        {showCode ? <PreviewIcon /> : <CodeIcon />}
+        {showCode ? "View preview" : "View code"}
+      </button>
+      <CopyButton code={code} whose={title} />
+    </>
+  );
+  return (
+    <FrameCard tools={tools} foot={<FrameFoot note={note} name={name} />}>
+      <div id={id}>
+        {showCode && code ? (
+          <div className="wb-frame-code">
+            <CodeLines code={code} language="tsx" label={`${title}'s code`} />
+          </div>
+        ) : (
+          children
+        )}
+      </div>
+    </FrameCard>
+  );
+}
+
+/** A section's heading, a link to it. Its number is the rail's. */
+function SectionHeading({ title, href }: { title: string; href: string }) {
+  return (
+    <h2 className="wb-section-heading">
+      <a href={href}>{title}</a>
+    </h2>
+  );
+}
+
+/**
+ * One prop's row in the Playground: its name, then a chip for each value, the default marked
+ * with a dot. Where `false` stands beside words (a prop left out, as Toggle's `tone`), it reads "none".
+ */
+function ControlRow({ name, values, value, fallback, onPress }: { name: string; values: readonly Value[]; value: Value; fallback: Value | undefined; onPress(value: Value): void }) {
+  const id = useId();
+  const worded = values.some((option) => typeof option === "string");
+  return (
+    <div className="wb-control" role="radiogroup" aria-labelledby={`${id}-name`}>
+      <span id={`${id}-name`} className="wb-control-name">
+        {name}
+      </span>
+      <span className="wb-chips">
+        {values.map((option) => (
+          <label key={String(option)} className="wb-chip">
+            <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} />
+            {option === false && worded ? "none" : String(option)}
+            {option === fallback && (
+              <span className="wb-default" title="Default">
+                <span className="sr-only">, the default</span>
+              </span>
+            )}
+          </label>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** The Playground, in one frame: the thing on its artboards, its props in an inspector beside them, and in its foot the line a caller would write. */
+function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Props>; label: string; bare?: boolean; settings: StageSettings }) {
+  const [pressed, setPressed] = useState<Partial<Props>>({});
+  const props = resolve(spec, pressed);
+  const before: Partial<Props> = {};
+  const rows = spec.controls.map((control) => {
+    // A required prop has no default to mark or to fall back to: what the reader pressed stands.
+    const fallback = control.required ? undefined : defaultOf(control, before);
+    before[control.prop] = props[control.prop] as Value;
+    return { control, fallback };
+  });
+  const code = codeLine(spec, props);
+  const foot = (
+    <>
+      <span className="wb-frame-line">
+        <CodeLine code={code} />
+      </span>
+      <CopyButton code={code} whose={`${label}'s Playground`} />
+    </>
+  );
+  return (
+    <FrameCard foot={foot}>
+      <div className="wb-playground">
+        <Artboards label={label} bare={bare} settings={settings} width="fluid">
+          <div className="wb-variants">{spec.render(props)}</div>
+        </Artboards>
+        <section className="wb-inspector" aria-label={`${spec.name}'s props`}>
+          <p className="wb-inspector-name">
+            <code>{`<${spec.name}>`}</code>
+          </p>
+          {rows.map(({ control, fallback }) => (
+            <ControlRow
+              key={control.prop}
+              name={control.prop}
+              values={control.values as readonly Value[]}
+              value={props[control.prop] as Value}
+              fallback={fallback}
+              // Pressing the default lets the prop follow its default again.
+              onPress={(value) => setPressed((now) => ({ ...now, [control.prop]: value === fallback ? undefined : value }))}
+            />
+          ))}
+        </section>
+      </div>
+    </FrameCard>
+  );
+}
+
+/** A Properties table as the reader scans it: each prop, its values one under the other, and what it does with its default under that. A table of other columns draws as written. */
+const propertiesTable: TableRenderer = (head, body) => {
+  if (head.join("|").toLowerCase() !== "prop|type|default|description") return undefined;
+  return (
+    <div className="md-table wb-props">
+      <table role="table" data-code-lead="">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Prop</th>
+            <th role="columnheader" scope="col">Type</th>
+            <th role="columnheader" scope="col">Description</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {body.map(([prop = "", type = "", fallback = "", description = ""], index) => (
+            <tr key={index} role="row">
+              <td role="cell" data-label="Prop">{inline(prop)}</td>
+              <td role="cell" data-label="Type">
+                <span className="wb-types">{inline(type)}</span>
+              </td>
+              <td role="cell" data-label="Description">
+                {description && <p>{inline(description)}</p>}
+                {fallback && <p className="wb-prop-default">Default: {inline(fallback)}</p>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+/**
+ * What a page draws on its stages, by name: its Playground at its defaults, each example, or
+ * every state in one frame. For a test to draw each in a surface of its own, as the page does.
+ */
+export function previewsOf(page: Page): { name: string; node: ReactNode }[] {
+  const previews: { name: string; node: ReactNode }[] = [];
+  for (const example of page.examples ?? []) previews.push({ name: example.props.title, node: example.props.children });
+  const { States } = page;
+  if (States && !page.examples?.length) previews.push({ name: "Every state", node: <States /> });
+  if (page.playground) previews.push({ name: "Playground", node: page.playground.render(resolve(page.playground, {})) });
+  return previews;
+}
+
+/** A section of the page, in the order it draws. */
+type Part = { id: string; title: string; draw(): ReactNode; kind: string };
+
+/** Every numbered section of a page: its examples (or its States), its Playground, then its `.md`'s sections. */
+function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
+  const parts: Part[] = [];
+  for (const example of page.examples ?? []) {
+    const { title, note, code, width, bare, children } = example.props;
+    parts.push({
+      id: slug(title),
+      title,
+      kind: "example",
+      draw: () => (
+        <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code}>
+          <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
+            {children}
+          </Artboards>
+        </ExampleFrame>
+      ),
+    });
+  }
+  const { States } = page;
+  if (States && !page.examples?.length) {
+    parts.push({
+      id: "states-drawn",
+      title: "Every state",
+      kind: "states",
+      draw: () => (
+        <FrameCard foot={<FrameFoot name={`${page.name} / Every state`} />}>
+          <Artboards label={page.name} bare fill settings={settings}>
+            {page.bare ? (
+              <section className="wb-bare">
+                <States />
+              </section>
+            ) : (
+              <Card className="wb-card">
+                <States />
+              </Card>
+            )}
+          </Artboards>
+        </FrameCard>
+      ),
+    });
+  }
+  if (page.playground) {
+    const spec = page.playground;
+    parts.push({ id: "playground", title: "Playground", kind: "playground", draw: () => <Playground spec={spec} label={`${page.name}, Playground`} bare={page.bare} settings={settings} /> });
+  }
+  for (const section of doc.sections) {
+    const table = section.id === "properties" ? propertiesTable : undefined;
+    parts.push({ id: section.id, title: section.heading, kind: "doc", draw: () => <Markdown source={section.body} depth={1} table={table} name={section.heading} /> });
+  }
+  return parts;
+}
+
+/** The section the reader has scrolled to: the last whose top is above a line a quarter of the way down the window. */
+function useCurrentSection(ids: string[]): string | undefined {
+  const [current, setCurrent] = useState<string | undefined>(ids[0]);
+  const key = ids.join(" ");
+  useEffect(() => {
+    const all = key.split(" ");
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const line = innerHeight / 4;
+      let found = all[0];
+      for (const id of all) {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= line) found = id;
+      }
+      // At the foot of the page the last sections can never reach the line: the last one shown is current.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) found = all.at(-1);
+      setCurrent(found);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("scroll", schedule);
+      removeEventListener("resize", schedule);
+    };
+  }, [key]);
+  return current;
+}
+
+export function PageView({ page, prev, next, folder, settings }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings }) {
+  const doc = parseDoc(page.doc);
+  const parts = partsOf(page, doc, settings);
+  const anchor = (part: Part) => `${page.id}--${part.id}`;
+  const current = useCurrentSection(parts.map(anchor));
+  return (
+    <div className="wb-article-grid">
+      <article className="wb-article" aria-labelledby={`${page.id}-name`}>
+        <header className="wb-head">
+          <p className="wb-path">
+            <code>
+              {folder}
+              {page.id}/
+            </code>
+          </p>
+          <h1 id={`${page.id}-name`}>{page.name}</h1>
+          {doc.lead && <p className="wb-lead">{inline(doc.lead)}</p>}
+          {doc.intro && (
+            <div className="wb-prose wb-intro">
+              <Markdown source={doc.intro} depth={1} />
+            </div>
+          )}
+        </header>
+        {parts.map((part) => (
+          <section key={part.id} id={anchor(part)} className="wb-section" data-kind={part.kind} data-section={part.id} aria-labelledby={`${anchor(part)}-heading`}>
+            <div id={`${anchor(part)}-heading`}>
+              <SectionHeading title={part.title} href={`#${page.id}/${part.id}`} />
+            </div>
+            <div className="wb-prose">{part.draw()}</div>
+          </section>
+        ))}
+        {(prev || next) && (
+          <footer className="wb-pager">
+            {prev ? (
+              <a href={`#${prev.id}`} rel="prev">
+                <span>Previous</span>
+                {prev.name}
+              </a>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <a href={`#${next.id}`} rel="next">
+                <span>Next</span>
+                {next.name}
+              </a>
+            )}
+          </footer>
+        )}
+      </article>
+      <nav className="wb-rail" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          {parts.map((part, index) => (
+            <li key={part.id}>
+              <a href={`#${page.id}/${part.id}`} aria-current={current === anchor(part) ? "location" : undefined}>
+                <span className="wb-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                {part.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+  );
+}
+
+/** Every page, by group, with what each is for: the workbench's front page. */
+export function Overview({ title, intro, groups, folder }: { title: string; intro: string; groups: [string, Page[]][]; folder: string }) {
+  return (
+    <article className="wb-article wb-overview" aria-labelledby="wb-overview-name">
+      <header className="wb-head">
+        <p className="wb-path">
+          <code>{folder}</code>
+        </p>
+        <h1 id="wb-overview-name">{title}</h1>
+        <p className="wb-lead">{intro}</p>
+      </header>
+      {groups.map(([group, pages]) => (
+        <section key={group} className="wb-section" aria-labelledby={`wb-group-${slug(group)}`}>
+          <h2 className="wb-group-heading" id={`wb-group-${slug(group)}`}>
+            {group}
+          </h2>
+          <ul className="wb-tiles">
+            {pages.map((page) => (
+              <li key={page.id}>
+                <a href={`#${page.id}`}>
+                  <strong>{page.name}</strong>
+                  <span>{inline(parseDoc(page.doc).lead)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </article>
+  );
+}

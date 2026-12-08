@@ -743,8 +743,8 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
     ["@forced", { forcedColors: "active" }, "16", false],
   ] as const;
   for (const [variant, options, size, audited] of variants) {
-    // The .md is off: the check is about the surfaces, and the page's layout then doesn't hang on the docs.
-    const context = await r.context(options, { [`${storage}:doc`]: "false", [`${storage}:text-size`]: size });
+    // The text size is kept in storage, which the workbench reads: it has no control of its own.
+    const context = await r.context(options, { [`${storage}:text-size`]: size });
     const index = await context.newPage();
     await index.goto(url);
     // The nav is drawn by React after the page loads: wait for it, or no page would be found.

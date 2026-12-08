@@ -1,6 +1,10 @@
 # Popover
 
-A non-modal box over what opened it, such as a short form the opener's action takes its details from. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal, a trigger that opens and closes it and says so, and a panel that owns its place and focus.
+A non-modal box over what opened it, such as a short form the opener's action takes its details from: Copy Proposal's details, over the footer.
+
+UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal, a trigger that opens and closes it and says so, and a panel that owns its place and focus. It draws as a tile with large corners and the popover's lift, standing 10px over its anchor.
+
+## Usage
 
 ```tsx
 <Popover open={open} onOpenChange={setOpen}>
@@ -14,23 +18,38 @@ A non-modal box over what opened it, such as a short form the opener's action ta
 </Popover>
 ```
 
-## Interface
+## Properties
 
 `Popover`, the root, which draws nothing of its own: its trigger and its panel go anywhere inside it, apart in the tree (Copy Proposal's chevron sits in the footer's split, its panel after it).
-- `open` and `onOpenChange(open)`: the caller keeps the state. A press on the trigger asks to open it, or to close it; Escape, a press outside it or focus leaving it ask to close.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | | The caller keeps the state. |
+| `onOpenChange` | `(open) => void` | | A press on the trigger asks to open it, or to close it; Escape, a press outside it or focus leaving it ask to close. |
 
 `PopoverTrigger`, the button that opens and closes it: UI SDK's trigger part, a native `button`.
-- Its props are a button's, passed through (a `ref`, `title`, `className`, `data-*`, its children), less what UI SDK writes: `type`, `id`, `aria-haspopup`, `aria-expanded`, `aria-controls`, and the press itself, so it takes no `onClick`.
-- `disabled`: presses do nothing; natively disabled, out of the tab order, unless `focusableWhenDisabled` keeps it there, `aria-disabled`, so it can still say why (a tooltip, Copy Proposal's "Nothing to copy yet").
-- A press on it is its own, never a press outside, and focus moving to it from inside (Shift+Tab from the first thing in the box) isn't focus leaving: it stays open. Any other control, even one beside the trigger, is outside: a press there closes it.
-- Drawn outside a Popover, it is a plain button that opens nothing, as a pattern's part draws on its own (its test, its workbench page).
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `disabled` | `boolean` | `false` | Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. |
+| `focusableWhenDisabled` | `boolean` | `false` | Disabled, it stays in the tab order, `aria-disabled`, so it can still say why (a tooltip, Copy Proposal's "Nothing to copy yet"). |
+| `ref`, `title`, `className`, `data-*`, `children` | | | Passed through, with the other button props, less what UI SDK writes: `type`, `id`, `aria-haspopup`, `aria-expanded`, `aria-controls`, and the press itself, so it takes no `onClick`. |
+
+A press on the trigger is its own, never a press outside, and focus moving to it from inside (Shift+Tab from the first thing in the box) isn't focus leaving: it stays open. Any other control, even one beside the trigger, is outside: a press there closes it. Drawn outside a Popover, it is a plain button that opens nothing, as a pattern's part draws on its own (its test, its workbench page).
 
 `PopoverPanel`, the box, mounted only while open:
-- `label`: its name without a trigger. With one, UI SDK points `aria-labelledby` at the trigger, which wins over a label: the trigger's name names it.
-- `anchor`: the element it stands over: 10px above it, as wide as it less 8px a side, centred. If there's no room above, it flips below. It is read on each open, with its width, and the box mounts only once both are known, so UI SDK places it right the first time. UI SDK places a box as it mounts and next on its following frame, which a throttled tab may not run for a second. Mounted before its anchor, the box stood at the window's corner until then. Sized by UI SDK's `--anchor-width`, which UI SDK writes only after that first measure, it stood off-centre. The panel writes the width as `--popover-anchor-width` instead, and a `ResizeObserver` keeps it current while the box is open. The width is the anchor's layout width (its computed border-box width), not its client rect: a zoom or a transform around them both would otherwise scale the box twice.
-- `returnFocus`: where focus goes when it closes with focus inside it; without it, the trigger. UI SDK reads it in the Popover's own layout effect, in the commit that closes it: before any effect of a component above it runs, so a ref written there still holds the last commit's element. To name something that commit mounts, give an object whose `current` chooses as it is read, and keep what it chooses by apart from state that closing clears.
-- `initialFocus`: focused as it opens; without it, the first focusable element inside, else the box. Either way a text field's value isn't selected, as UI SDK's own initial focus would (it is set to `none`, and the panel focuses). Opened by touch, a field still takes focus and the keyboard comes up, as the hand-written popover did.
-- `className` and `data-*` pass to the box.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | | Its name without a trigger. With one, UI SDK points `aria-labelledby` at the trigger, which wins over a label: the trigger's name names it. |
+| `anchor` | `RefObject<HTMLElement | null>` | | The element it stands over: 10px above it, as wide as it less 8px a side, centred. If there's no room above, it flips below. |
+| `returnFocus` | `RefObject<HTMLElement | null>` | the trigger | Where focus goes when it closes with focus inside it. |
+| `initialFocus` | `RefObject<HTMLElement | null>` | the first focusable element inside, else the box | Focused as it opens. Either way a text field's value isn't selected, as UI SDK's own initial focus would (it is set to `none`, and the panel focuses). Opened by touch, a field still takes focus and the keyboard comes up, as the hand-written popover did. |
+| `className`, `data-*` | | | Passed to the box. |
+
+The anchor is read on each open, with its width, and the box mounts only once both are known, so UI SDK places it right the first time. UI SDK places a box as it mounts and next on its following frame, which a throttled tab may not run for a second. Mounted before its anchor, the box stood at the window's corner until then. Sized by UI SDK's `--anchor-width`, which UI SDK writes only after that first measure, it stood off-centre. The panel writes the width as `--popover-anchor-width` instead, and a `ResizeObserver` keeps it current while the box is open. The width is the anchor's layout width (its computed border-box width), not its client rect: a zoom or a transform around them both would otherwise scale the box twice.
+
+UI SDK reads `returnFocus` in the Popover's own layout effect, in the commit that closes it: before any effect of a component above it runs, so a ref written there still holds the last commit's element. To name something that commit mounts, give an object whose `current` chooses as it is read, and keep what it chooses by apart from state that closing clears.
 
 ## States
 

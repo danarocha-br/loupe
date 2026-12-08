@@ -1,17 +1,24 @@
 # Switch
 
-True or false: a prop row's switch, at the right edge in place of chips. It is a button with the `switch` role on UI SDK's `@ui-sdk/react/switch`, behind Loupe's own interface.
+True or false: a prop row's switch, at the right edge in place of chips.
+
+A button with the `switch` role on UI SDK's `@ui-sdk/react/switch`, behind Loupe's own interface: a 36 × 22 round track, its thumb sliding to the end and the track turning `chosen` when on.
+
+## Usage
 
 ```tsx
 <Switch label="open" checked={on} onCheckedChange={(next) => write(next)} />
 ```
 
-## Interface
+## Properties
 
-- `label`: the switch's accessible name, the prop it sets (`aria-label`).
-- `checked`: on now. The caller keeps it: nothing turns until the caller passes the new value, so the switch shows what the app shows.
-- `onCheckedChange(checked)`: a click, Space or Enter asks for the other value.
-- `disabled`, `title`, `className`, and any `data-*` attribute.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | | The switch's accessible name, the prop it sets (`aria-label`). |
+| `checked` | `boolean` | | On now. The caller keeps it: nothing turns until the caller passes the new value, so the switch shows what the app shows. |
+| `onCheckedChange` | `(checked) => void` | | A click, Space or Enter asks for the other value. |
+| `disabled` | `boolean` | `false` | |
+| `title`, `className`, `data-*` | | | Passed through. |
 
 ## States
 

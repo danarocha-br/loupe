@@ -14,10 +14,14 @@
 //   their adopted sheet in place (`adoptStylesheet`). Nothing renders but the shell.
 // - a package's states, or the patterns' sample data, draw again in place (`main.tsx`).
 // Anything else (a token, the shell's own page CSS) reloads the page, as before.
+//
+// And each `<Example>` in a states file is given its own children's JSX for its Code tab
+// (`exampleCode`, `example-code.ts`).
 
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { isRunnableDevEnvironment, type Plugin, type PluginOption, type UserConfig } from "vite";
+import { withExampleCode } from "./example-code.js";
 import { STYLESHEET_EVENT } from "./shell/hot.js";
 
 export type WorkbenchConfig = {
@@ -32,9 +36,25 @@ export type WorkbenchConfig = {
 export function workbenchConfig({ root, compiler, port }: WorkbenchConfig): UserConfig {
   return {
     root,
-    plugins: [react(), compiler, swapStylesheet(join(root, "stylesheet.ts"))],
+    plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts"))],
     oxc: { include: /\.[cm]?tsx?$/, jsx: { runtime: "automatic" } },
     server: { port },
+  };
+}
+
+/** A workbench's states file: where its pages' examples are written. */
+const STATES = /\/workbench\/states\/[^/]+\.tsx$/;
+
+/** Gives each `<Example>` in a states file its children's JSX, before React's plugin compiles it. */
+export function exampleCode(): Plugin {
+  return {
+    name: "loupe:workbench-example-code",
+    enforce: "pre",
+    transform(code, id) {
+      if (!STATES.test(id.split("?")[0] as string) || !code.includes("<Example")) return;
+      const out = withExampleCode(code, id);
+      return out === code ? undefined : { code: out, map: null };
+    },
   };
 }
 

@@ -1,6 +1,10 @@
 # Toggle
 
-A button that stays pressed: Hide marks in the header, Hold open at a scope, light or dark in the footer. It is a native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind Loupe's own interface, and it draws with Button's looks.
+A button that stays pressed: Hide marks in the header, Hold open at a scope, light or dark in the footer.
+
+A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind Loupe's own interface. It draws with Button's looks at rest, and pressed in `chosen`, or in the changed wash with a lock.
+
+## Usage
 
 ```tsx
 <Toggle look="tool" iconOnly pressed={marksHidden} onPressedChange={toggleMarks}>
@@ -9,14 +13,16 @@ A button that stays pressed: Hide marks in the header, Hold open at a scope, lig
 </Toggle>
 ```
 
-## Interface
+## Properties
 
-- `pressed`: pressed now. The caller keeps it: nothing changes until the caller passes the new value.
-- `onPressedChange(pressed)`: a press asks for the other state.
-- `look`, `size`, `round`, `iconOnly`: Button's (`button.md`). They draw it at rest; pressed draws over them.
-- `marksPressed`: whether the button itself shows it's pressed, `true` by default. The theme toggle passes `false`: the whole panel turning dark says it.
-- `tone`: `changed` when what it holds is a change (Hold open). Pressed, it draws the changed wash in place of `chosen`, with a 12px lock before its children.
-- `disabled`, `ref`, `title`, `aria-*`, `data-*` and the other button props pass through.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pressed` | `boolean` | | Pressed now. The caller keeps it: nothing changes until the caller passes the new value. |
+| `onPressedChange` | `(pressed) => void` | | A press asks for the other state. |
+| `look`, `size`, `round`, `iconOnly` | | | Button's (`button.md`). They draw it at rest; pressed draws over them. |
+| `marksPressed` | `boolean` | `true` | Whether the button itself shows it's pressed. The theme toggle passes `false`: the whole panel turning dark says it. |
+| `tone` | `changed` | | `changed` when what it holds is a change (Hold open). Pressed, it draws the changed wash in place of `chosen`, with a 12px lock before its children. |
+| `disabled`, `ref`, `title`, `aria-*`, `data-*` | | | Passed through, with the other button props. |
 
 ## States
 

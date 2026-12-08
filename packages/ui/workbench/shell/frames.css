@@ -1,16 +1,37 @@
-/* The frames' layout inside a surface, every workbench's (`FRAMES_CSS`): the ground a page's
-   states stand on, in a card or bare (`index.tsx`), each state's frame and its title
-   (`frame.tsx`), and the lists, lines, notes and pairs the states of both packages draw in.
+/* The frames' layout inside a surface, every workbench's (`FRAMES_CSS`): the stage a page's
+   examples stand on, a card's or the ground's (`page.tsx`), an example's variants in a row,
+   each inspected on hover (`doc.tsx`), the card or bare section of a page drawn in one frame,
+   each state's frame and its title (`frame.tsx`), and the lists, lines, notes and pairs the states of both
+   packages draw in.
    A package's workbench puts these in its stylesheet's top layer, before its own frame rules.
    Values from the tokens. */
-.wb-ground { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 24px; background: var(--ground); }
+/* The preview fills its artboard: a card's colour, as a primitive sits in the Toolbar, or the ground's for what is a card itself. Its tag (light, dark) is the page's, over its corner. */
+.wb-preview { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 168px; padding: 48px var(--space-xl); background: var(--card); }
+.wb-preview[data-bare] { background: var(--ground); }
+.wb-preview[data-fill] { align-items: stretch; padding: 40px 6px 6px; }
+.wb-preview[data-fill] > .wb-preview-content { flex: 1; }
+.wb-preview-content { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
+/* An example's variants in one row, each read by its own words. */
+.wb-variants { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; }
+.wb-variant { position: relative; display: flex; margin: 0; }
+.wb-variant-item { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Pointed at, a variant is inspected as Loupe inspects a component: outlined in the selection's colour, with its prop and its box on a tag under it. Focus inside it shows the tag alone, its own ring standing for the outline. */
+.wb-variant:hover > .wb-variant-item > :first-child { outline: 1px solid var(--select); outline-offset: 2px; }
+.wb-inspect {
+  position: absolute; top: calc(100% + 8px); left: 50%; z-index: 1; translate: -50% 0;
+  padding: 2px 6px; border-radius: var(--radius-md); background: var(--card); box-shadow: inset 0 0 0 1px var(--select-edge); color: var(--select-text);
+  font: var(--font-mono-small); white-space: nowrap; opacity: 0; pointer-events: none;
+}
+.wb-variant:is(:hover, :focus-within) > .wb-inspect { opacity: 1; }
 .wb-card { gap: 16px; }
 .wb-bare { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-xl) var(--space-sm); }
 .wb-states { display: flex; flex-direction: column; gap: 16px; }
 .wb-row { display: flex; flex-direction: column; gap: 8px; }
 .wb-row > h3 { font: var(--font-label); color: var(--muted); }
-.wb-ground [data-card] h3 { font: var(--font-title); }
+.wb-preview [data-card] h3 { font: var(--font-title); }
 .wb-list { list-style: none; margin: 0; padding: 0; }
 .wb-pairs { padding: 0 var(--space-2xl) var(--space-md) 42px; }
 .wb-note { font: var(--font-meta); color: var(--faint); }
 .wb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The sidebar's "Both themes" (index.tsx): its name, then the system's Switch at the row's end, the whole row a label. */
+.wb-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-small); color: var(--faint); cursor: pointer; }

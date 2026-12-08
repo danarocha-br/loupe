@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 // The workbench (ADR 0012) covers every pattern: each folder in `src/` with a `.md` has an
-// entry, its `.md` is that file, and its states draw in a real surface, light and dark, under
+// entry, its `.md` is that file, and its examples or its states draw in a real surface, light and dark, under
 // the workbench's stylesheet, with nothing axe objects to. As `@loupe/ui`'s `primitives.test.tsx`.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { axeViolations, cleanup, renderInSurface } from "@loupe/ui/testing";
-import { FRAMES_CSS } from "@loupe/ui/workbench";
+import { FRAMES_CSS, previewsOf, WorkbenchLens } from "@loupe/ui/workbench";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LoupeLens } from "../src/lens/lens.js";
 import { PATTERNS_CSS } from "../src/styles.js";
 import { STYLESHEET } from "../src/stylesheet.js";
 import FRAME_CSS from "./frame.css?inline";
@@ -34,6 +36,10 @@ describe("the workbench", () => {
     expect(PATTERNS.map((pattern) => pattern.id).sort()).toEqual(FOLDERS);
   });
 
+  it("draws Loupe's lens in the shell's sidebar, the same bytes as the patterns' own", () => {
+    expect(renderToStaticMarkup(<WorkbenchLens />)).toBe(renderToStaticMarkup(<LoupeLens />));
+  });
+
   it("shows each pattern's own .md", () => {
     for (const pattern of PATTERNS) expect(pattern.doc, pattern.id).toBe(readFileSync(path.join(src, pattern.id, `${pattern.id}.md`), "utf8"));
   });
@@ -48,21 +54,25 @@ describe("the workbench", () => {
     // Each rule's selector, comments left out, so a file's first rule is read like the rest.
     const selectors = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)].map((match) => (match[1] as string).trim());
     const shared = selectors(FRAMES_CSS);
-    expect(shared[0]).toBe(".wb-ground");
-    expect(selectors(FRAME_CSS)).not.toContain(".wb-ground");
+    expect(shared[0]).toBe(".wb-preview");
+    expect(selectors(FRAME_CSS)).not.toContain(".wb-preview");
     expect(selectors(FRAME_CSS).filter((selector) => shared.includes(selector))).toEqual([]);
     // Would catch the first rule of either file written again.
-    expect(selectors(`/* a note */\n.wb-ground { gap: 0; }\n${FRAME_CSS}`).filter((selector) => shared.includes(selector))).toEqual([".wb-ground"]);
+    expect(selectors(`/* a note */\n.wb-preview { gap: 0; }\n${FRAME_CSS}`).filter((selector) => shared.includes(selector))).toEqual([".wb-preview"]);
   });
 
-  for (const { id, States } of PATTERNS) {
-    it(`draws ${id}'s states in a surface, light and dark, with nothing axe objects to`, async () => {
+  for (const pattern of PATTERNS) {
+    const { id } = pattern;
+    it(`draws ${id}'s examples, or its states, in a surface, light and dark, with nothing axe objects to`, async () => {
       const failed = vi.spyOn(console, "error");
-      for (const theme of ["light", "dark"] as const) {
-        const screen = renderInSurface(<States />, { theme, stylesheet: WORKBENCH_STYLESHEET });
-        expect(screen.shadow.querySelector(".wb-states"), `${id}, ${theme}`).not.toBeNull();
-        expect(await axeViolations(screen.host), `${id}, ${theme}`).toEqual([]);
-        screen.unmount();
+      expect(previewsOf(pattern).length, id).toBeGreaterThan(0);
+      for (const { name, node } of previewsOf(pattern)) {
+        for (const theme of ["light", "dark"] as const) {
+          const screen = renderInSurface(<div className="wb-preview">{node}</div>, { theme, stylesheet: WORKBENCH_STYLESHEET });
+          expect(screen.shadow.querySelector(".wb-preview")?.childElementCount, `${id}, ${name}, ${theme}`).toBeGreaterThan(0);
+          expect(await axeViolations(screen.host), `${id}, ${name}, ${theme}`).toEqual([]);
+          screen.unmount();
+        }
       }
       // The surface's boundary says in the console when a throw took it down.
       expect(failed.mock.calls.filter(([message]) => String(message).startsWith("Loupe hit an error"))).toEqual([]);

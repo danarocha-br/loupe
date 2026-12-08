@@ -1,38 +1,21 @@
-import { type FocusEvent, useRef, useState } from "react";
-import { Button, Field, lookAttributes, Popover, PopoverPanel, PopoverTrigger } from "../../src/index.js";
-import { Frame, States } from "../shell/frame.js";
+import { type FocusEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { Button, lookAttributes, Popover, PopoverPanel, PopoverTrigger } from "../../src/index.js";
+import { Example } from "../shell/doc.js";
 
-/**
- * Popover's states: over a footer, opened by a press on its trigger; and open as it is drawn,
- * without one.
- */
-export function PopoverStates() {
+type Kept = {
+  open: boolean;
+  setOpen(open: boolean): void;
+  /** What the box stands over. */
+  footer: RefObject<HTMLDivElement | null>;
+  /** What focus goes back to. */
+  opener: RefObject<HTMLButtonElement | null>;
+};
+
+/** What a caller keeps for its popover, the state and the footer it stands over, handed to what it draws. */
+function WithOpen({ children }: { children(kept: Pick<Kept, "open" | "setOpen" | "footer">): ReactNode }) {
   const [open, setOpen] = useState(false);
   const footer = useRef<HTMLDivElement>(null);
-  const [name, setName] = useState("");
-  return (
-    <States>
-      <Frame title="Its trigger opens and closes it; Escape or a press outside closes it; focus goes back to the trigger">
-        <Popover open={open} onOpenChange={setOpen}>
-          <div ref={footer} className="wb-footer">
-            <div className="wb-line">
-              {/* Drawn as Button's soft look: the trigger is a plain button, its look its caller's. */}
-              <PopoverTrigger {...lookAttributes({})}>Details</PopoverTrigger>
-            </div>
-          </div>
-          <PopoverPanel anchor={footer}>
-            <div className="wb-states">
-              <Field label="Name" optional="optional" value={name} onValueChange={setName} />
-              <Button look="primary" onClick={() => setOpen(false)}>
-                Done
-              </Button>
-            </div>
-          </PopoverPanel>
-        </Popover>
-      </Frame>
-      <OpenAtFirst />
-    </States>
-  );
+  return children({ open, setOpen, footer });
 }
 
 /**
@@ -42,7 +25,7 @@ export function PopoverStates() {
  * the reader keeps their place, the page's frames don't fight for it, and neither theme draws
  * a ring the other lacks.
  */
-function OpenAtFirst() {
+function HeldOpen({ children }: { children(kept: Pick<Kept, "footer" | "opener">): ReactNode }) {
   const footer = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const letGo = (event: FocusEvent<HTMLDivElement>) => {
@@ -51,24 +34,64 @@ function OpenAtFirst() {
     if (from instanceof HTMLElement) from.focus({ preventScroll: true });
     else event.target.blur();
   };
-  return (
-    <Frame title="Open: over what opened it, as wide as it less 8px a side">
-      <div className="wb-popover-room">
-        <div ref={footer} className="wb-footer">
-          <div className="wb-line">
-            <Button ref={opener} aria-expanded aria-haspopup="dialog">
-              Details
-            </Button>
+  return <div onFocus={letGo}>{children({ footer, opener })}</div>;
+}
+
+/** Popover's examples: opened by a press, and open as it is drawn. */
+export const POPOVER_EXAMPLES = [
+  <Example
+    key="open-and-close"
+    title="Open and close"
+    width={360}
+    note="Closed by default: the caller keeps `open`. `PopoverTrigger` opens and closes it over the footer, and sets its `aria-expanded` and `aria-controls`; Escape, a press outside or focus leaving it closes it, and focus goes back to the trigger. The trigger is a plain button: its look is the caller's, here Button's `soft` through `lookAttributes`."
+  >
+    <WithOpen>
+      {({ open, setOpen, footer }) => (
+        <Popover open={open} onOpenChange={setOpen}>
+          <div className="wb-popover-room">
+            <div ref={footer} className="wb-footer">
+              <div className="wb-line">
+                <PopoverTrigger {...lookAttributes({})}>Details</PopoverTrigger>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div onFocus={letGo}>
-        <Popover open onOpenChange={() => {}}>
-          <PopoverPanel label="Details, open" anchor={footer} returnFocus={opener}>
-            <p className="wb-popover-text">Copy Proposal's details stand here, over the footer.</p>
+          <PopoverPanel anchor={footer}>
+            <div className="wb-states">
+              <p className="wb-popover-text">Copy Proposal's details stand here, over the footer.</p>
+              <Button look="primary" onClick={() => setOpen(false)}>
+                Done
+              </Button>
+            </div>
           </PopoverPanel>
         </Popover>
-      </div>
-    </Frame>
-  );
-}
+      )}
+    </WithOpen>
+  </Example>,
+  <Example
+    key="open"
+    title="Open"
+    width={360}
+    note="Over its `anchor`: 10px above it, as wide as it less 8px a side, centred; below it where there's no room above. Drawn open here from the first draw, so nothing closes it."
+  >
+    <HeldOpen>
+      {({ footer, opener }) => (
+        <>
+          <div className="wb-popover-room">
+            <div ref={footer} className="wb-footer">
+              <div className="wb-line">
+                <Button ref={opener} aria-expanded aria-haspopup="dialog">
+                  Details
+                </Button>
+              </div>
+            </div>
+          </div>
+          <Popover open onOpenChange={() => {}}>
+            <PopoverPanel label="Details, open" anchor={footer} returnFocus={opener}>
+              <p className="wb-popover-text">Copy Proposal's details stand here, over the footer.</p>
+            </PopoverPanel>
+          </Popover>
+        </>
+      )}
+    </HeldOpen>
+  </Example>,
+];

@@ -1,6 +1,10 @@
 # Dot
 
-A small round mark set before words: a notice card's title, "Flag previews are off", a flag's row, the footer's held chip. In a call site's card it is all a button draws, one per Instance. It is a `span`, always `aria-hidden`.
+A small round mark set before words: a notice card's title, "Flag previews are off", a flag's row, the footer's held chip. In a call site's card it is all a button draws, one per Instance.
+
+A `span`, always `aria-hidden`, on no UI SDK part: 8px filled or ringed in a tone, 6px small, and a 10px `idle` ring.
+
+## Usage
 
 ```tsx
 <div className="title">
@@ -9,11 +13,15 @@ A small round mark set before words: a notice card's title, "Flag previews are o
 </div>
 ```
 
-## Interface
+## Properties
 
-- `tone`: `error` (a failure), `changed` (a change, or a warning about one), `idle` (held aside: a 10px ring in `idle`), `off` (off: an empty ring in `stroke`), `dashed` (there, but out of reach: an empty dashed ring in `stroke`), `current` (filled in the colour the caller sets) and `current-ring` (a bare ring in it).
-- `small`: 6px rather than 8px. An `idle` ring is always 10px and takes no `small`: the props are a union, so `<Dot tone="idle" small />` is a type error rather than a prop quietly dropped.
-- `className` and any `data-*` attribute pass through. Where it sits (a margin to line it up with a first line of text) is the caller's. The colour of a `current` dot is too: a pattern sets `color` on the dot or its parent (a `[data-hue]` row, a token).
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tone` | `error` `changed` `idle` `off` `dashed` `current` `current-ring` | | Required. `error`: a failure. `changed`: a change, or a warning about one. `idle`: held aside, a 10px ring in `idle`. `off`: off, an empty ring in `stroke`. `dashed`: there, but out of reach, an empty dashed ring in `stroke`. `current`: filled in the colour the caller sets. `current-ring`: a bare ring in it. |
+| `small` | `boolean` | `false` | 6px rather than 8px. An `idle` ring is always 10px and takes no `small`: the props are a union, so `<Dot tone="idle" small />` is a type error rather than a prop quietly dropped. |
+| `className`, `data-*` | | | Passed through. |
+
+Where it sits (a margin to line it up with a first line of text) is the caller's. The colour of a `current` dot is too: a pattern sets `color` on the dot or its parent (a `[data-hue]` row, a token).
 
 ## States
 

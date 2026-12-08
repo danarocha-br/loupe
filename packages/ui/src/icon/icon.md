@@ -1,12 +1,40 @@
 # Icon
 
-The Toolbar's glyphs, redrawn from Paper's two pages to one rule, so a header tool, a prop's glyph and a chip's tick share one weight. Each takes its colour from the button, row or line it sits in (`currentColor`), in light, dark and forced colours.
+The Toolbar's glyphs: a header tool, a prop's glyph, a chip's tick, a reset, a lock, a file.
+
+Redrawn from Paper's two pages to one rule, so they share one weight: a 16 viewBox and a 1.5 stroke at four steps. Each takes its colour from the button, row or line it sits in (`currentColor`), in light, dark and forced colours.
+
+## Usage
 
 ```tsx
 <Button><ResetIcon size={14} />Reset</Button>
 <Row glyph={<ResizeIcon size={18} />}>…</Row>
 <ChevronIcon size={12} direction="up" />
 ```
+
+## Properties
+
+Every glyph, one component each:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `12` `14` `16` `18` | `16` | Its step, written in `size()`, so it grows with the reader's text size and its stroke stays 1.5. |
+
+`ChevronIcon` adds:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `direction` | `right` `down` `left` `up` | `right` | Where it points. Its `svg` carries `data-chevron`, so a Fold can turn it. |
+
+The glyphs:
+
+- Tools: `PointerIcon`, `PointerBoxIcon`, `EyeIcon`, `EyeOffIcon`, `PaneIcon`, `CloseIcon`.
+- `ChevronIcon`, which turns by its `direction`.
+- Actions and states: `ResetIcon`, `CopyIcon`, `CheckIcon`, `LockIcon`, `WarningIcon`, `HalfCircleIcon`, `ClockIcon`, `PauseIcon`.
+- Things: `FileIcon`, `FileLinesIcon`, `LayersIcon`, `LayersDashedIcon`, `RowsIcon`, `ServerIcon`, `CardOffIcon`, `PersonIcon`, `FlagIcon`, `TagIcon`, `ToggleIcon`, `WindowsIcon`, `ArrowsOutIcon`, `ArrowsInIcon`.
+- A prop's kind: `ResizeIcon`, `TypeIcon`, `CircleSlashIcon`, `FocusIcon`, `StateIcon`, `AlignIcon`, `SideIcon`, `LayerIcon`, `DropIcon`, `BracesIcon`, `SlidersIcon`.
+
+`IconSize` and `ChevronDirection` are the types of the two props.
 
 ## The rule
 
@@ -15,16 +43,6 @@ The Toolbar's glyphs, redrawn from Paper's two pages to one rule, so a header to
 - **Dashes are drawings,** not a prop: one dash, 2 on and 2 off as drawn, with butt caps so a round cap doesn't close the gap (`LayersDashedIcon`, `WindowsIcon`).
 - **Names say what the glyph draws.** A conventional action name stays where it is the drawing's common name (Copy, Reset, Close, Check, Warning, Lock). Loupe's words never name a glyph (marks, select, panel, inspect, prop, held, scope, change, sheet, pick): a lookup that needs one, such as a prop's glyph by its kind, lives in the pattern that draws it (`prop-row`).
 - **One source:** every glyph the Toolbar draws is here. Loupe's lens, its brand mark, is not a glyph: filled, outside this rule, it is the Toolbar's own, drawn above this package.
-
-## Interface
-
-- One component per glyph, each with `size`:
-  - Tools: `PointerIcon`, `PointerBoxIcon`, `EyeIcon`, `EyeOffIcon`, `PaneIcon`, `CloseIcon`.
-  - `ChevronIcon`, with `direction?: "right" | "down" | "left" | "up"` (right unless it says otherwise). Its `svg` carries `data-chevron`, so a Fold can turn it.
-  - Actions and states: `ResetIcon`, `CopyIcon`, `CheckIcon`, `LockIcon`, `WarningIcon`, `HalfCircleIcon`, `ClockIcon`, `PauseIcon`.
-  - Things: `FileIcon`, `FileLinesIcon`, `LayersIcon`, `LayersDashedIcon`, `RowsIcon`, `ServerIcon`, `CardOffIcon`, `PersonIcon`, `FlagIcon`, `TagIcon`, `ToggleIcon`, `WindowsIcon`, `ArrowsOutIcon`, `ArrowsInIcon`.
-  - A prop's kind: `ResizeIcon`, `TypeIcon`, `CircleSlashIcon`, `FocusIcon`, `StateIcon`, `AlignIcon`, `SideIcon`, `LayerIcon`, `DropIcon`, `BracesIcon`, `SlidersIcon`.
-- `IconSize` and `ChevronDirection`, the types of the two props.
 
 ## States and ARIA
 

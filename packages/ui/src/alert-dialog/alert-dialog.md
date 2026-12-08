@@ -1,6 +1,10 @@
 # AlertDialog
 
-A question that waits for its answer before anything else on the page can be used, such as a confirm before a reset. It is UI SDK's `@ui-sdk/react/alert-dialog`, always modal, shown in the browser's top layer inside the surface's shadow root, behind Loupe's own interface: one component that the caller keeps open, and its answers.
+A question that waits for its answer before anything else on the page can be used, such as a confirm before a reset: the list's Reset all.
+
+UI SDK's `@ui-sdk/react/alert-dialog`, always modal, shown in the browser's top layer inside the surface's shadow root, behind Loupe's own interface: one component that the caller keeps open, and its answers. It draws as the popover's tile, its question over a sentence, what it lists and its answers.
+
+## Usage
 
 ```tsx
 <AlertDialog
@@ -23,21 +27,35 @@ A question that waits for its answer before anything else on the page can be use
 </AlertDialog>
 ```
 
-## Interface
+There is no trigger part: the control that opens it sets `open`, and takes `aria-haspopup="dialog"` and `aria-expanded` itself.
+
+## Properties
 
 `AlertDialog`:
-- `open` and `onOpenChange(open, answer)`: the caller keeps the state. Escape, or a Close part, asks to close it; `answer` is that part's `value`, and none for Escape. A press outside never closes it. There is no trigger part: the control that opens it sets `open`, and takes `aria-haspopup="dialog"` and `aria-expanded` itself.
-- `heading`: the question, an `h2`, which names it.
-- `sentence`: what answering does, a paragraph, which describes it.
-- `actions`: its answers, `AlertDialogClose` parts, the least destructive first: it opens with focus on the first.
-- `children`: what it lists, between the sentence and the answers. When the caller caps the box's height, this part scrolls and the answers stay pinned at the foot.
-- `container`: the element it renders into, in the surface's shadow root, so its DOM stands apart from what opened it. In place without one.
-- `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). Without one, or while it holds nothing, focus goes back to what had it as the dialog opened.
-- `className`: places it. It knows no anchor: `alert-dialog.css` centres it in the window (`inset: 0; margin: auto`, which the surface's `ui-sdk` layer's `[popover]` reset takes off the browser's own rules), and its caller's class stands it anywhere else (over a footer).
-- `static`: draws it open as it stands, in place, with no top layer, nothing made inert and no focus moved. It takes no `open`, `onOpenChange`, `container` or `returnFocus`: nothing opens or closes it. For a workbench's frame, where the page around it must stay usable. It is an `alertdialog` named by its heading and described by its sentence, as the live one is, but not `aria-modal`: nothing around it is inert, and a screen reader would hide the page around it. A pattern's workbench draws its own static frames with it, since a pattern can't reach UI SDK.
-- `data-*` pass to the box.
 
-`AlertDialogClose`: an answer. Pressing it closes the dialog and reports its `value`. It draws as a Button, `secondary` unless given another `look`, at the look's own `size` unless given one.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | | The caller keeps the state. |
+| `onOpenChange` | `(open, answer) => void` | | Escape, or a Close part, asks to close it; `answer` is that part's `value`, and none for Escape. A press outside never closes it. |
+| `heading` | `ReactNode` | | The question, an `h2`, which names it. |
+| `sentence` | `ReactNode` | | What answering does, a paragraph, which describes it. |
+| `actions` | `ReactNode` | | Its answers, `AlertDialogClose` parts, the least destructive first: it opens with focus on the first. |
+| `children` | `ReactNode` | | What it lists, between the sentence and the answers. When the caller caps the box's height, this part scrolls and the answers stay pinned at the foot. |
+| `container` | `Element` | in place | The element it renders into, in the surface's shadow root, so its DOM stands apart from what opened it. |
+| `returnFocus` | `RefObject<HTMLElement | null>` | what had focus as it opened | Where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). While it holds nothing, focus goes back to what had it as the dialog opened. |
+| `className` | `string` | | Places it. It knows no anchor: `alert-dialog.css` centres it in the window (`inset: 0; margin: auto`, which the surface's `ui-sdk` layer's `[popover]` reset takes off the browser's own rules), and its caller's class stands it anywhere else (over a footer). |
+| `static` | `boolean` | `false` | Draws it open as it stands, in place. See below. |
+| `data-*` | | | Passed to the box. |
+
+`static` draws it with no top layer, nothing made inert and no focus moved. It takes no `open`, `onOpenChange`, `container` or `returnFocus`: nothing opens or closes it. For a workbench's frame, where the page around it must stay usable. It is an `alertdialog` named by its heading and described by its sentence, as the live one is, but not `aria-modal`: nothing around it is inert, and a screen reader would hide the page around it. A pattern's workbench draws its own static frames with it, since a pattern can't reach UI SDK.
+
+`AlertDialogClose`, an answer: pressing it closes the dialog and reports its `value`.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | | What `onOpenChange` reports as the answer. |
+| `look` | `primary` `secondary` `soft` `select` `tool` | `secondary` | It draws as a Button. |
+| `size` | `md` `lg` | the look's own | |
 
 ## States
 

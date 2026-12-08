@@ -1,6 +1,10 @@
 # Tag
 
-A few words that qualify what they sit beside, on a 20px slab: "State prop" on a prop row, "On the server" and "Not visible now" on the Instance, "empty" beside label text left empty. With a mark before its words it is a status chip: "Supported" with its tick, "Not generated yet" with its warning. It is a `span` holding its mark and its words.
+A few words that qualify what they sit beside, on a 20px slab: "State prop" on a prop row, "On the server" and "Not visible now" on the Instance, "empty" beside label text left empty. With a mark before its words it is a status chip: "Supported" with its tick, "Not generated yet" with its warning.
+
+A `span` holding its mark and its words, on no UI SDK part: five looks, each a slab with `sm` corners and a 1px edge it colours or dashes, its words `meta`, or `label` with a mark.
+
+## Usage
 
 ```tsx
 <Tag>State prop</Tag>
@@ -10,17 +14,14 @@ A few words that qualify what they sit beside, on a 20px slab: "State prop" on a
 
 Why something is so, or which one is chosen, is not a tag: it is plain words beside what it qualifies, with no tooltip to hide in.
 
-## Interface
+## Properties
 
-- `look`, `plain` by default:
-  - `plain`: `sunk`, `muted`, in a 1px `hairline` ring (no ring on a status chip).
-  - `ok`: it went right (Supported): `ok-text` on `ok-wash`, its glyph in `ok-text` too.
-  - `idle`: set aside (held for review): no fill, a 1px `idle` ring.
-  - `dashed`: not there now: no fill, a 1px dashed `stroke` edge.
-  - `empty`: nothing written: no fill, a 1px dashed `ink` edge, its word in `ink`.
-- `icon`: a mark before the words, a glyph at 12 or a Dot. Tag sets it in an `aria-hidden` span, `[data-tag-mark]`, so it is never read, whatever it is given. With one, the tag is a status chip: its words in `label` (11px at 500) and `ink-soft`, its glyph in `icon`. Without one, its words are `meta` (11px at 400).
-- `className`, and any `data-*` attribute (a test's `data-testid`).
-- `children`: the words.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `look` | `plain` `ok` `idle` `dashed` `empty` | `plain` | `plain`: `sunk`, `muted`, in a 1px `hairline` ring (no ring on a status chip). `ok`: it went right (Supported): `ok-text` on `ok-wash`, its glyph in `ok-text` too. `idle`: set aside (held for review): no fill, a 1px `idle` ring. `dashed`: not there now: no fill, a 1px dashed `stroke` edge. `empty`: nothing written: no fill, a 1px dashed `ink` edge, its word in `ink`. |
+| `icon` | `ReactNode` | | A mark before the words, a glyph at 12 or a Dot. Tag sets it in an `aria-hidden` span, `[data-tag-mark]`, so it is never read, whatever it is given. With one, the tag is a status chip: its words in `label` (11px at 500) and `ink-soft`, its glyph in `icon`. Without one, its words are `meta` (11px at 400). |
+| `children` | `ReactNode` | | The words. |
+| `className`, `data-*` | | | Passed through (a test's `data-testid`). |
 
 ## States
 
