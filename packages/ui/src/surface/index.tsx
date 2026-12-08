@@ -2,7 +2,7 @@
 // layered stylesheet, the reader's text size and the language (ADR 0003, 0010). The
 // primitives' CSS applies only inside one. A consumer brings the stylesheet's top layer
 // (Loupe's patterns) and its own host; this module is the rest:
-// - `stylesheet()` assembles `@layer tokens, primitives, patterns`, with the consumer's own
+// - `stylesheet()` assembles `@layer ui-sdk, tokens, primitives, patterns`, with the consumer's own
 //   tokens on the host if it has any;
 // - `attachSurface()` gives a host a shadow root under it;
 // - `<Surface>` draws anything in place inside one, for a test or a workbench.
@@ -17,25 +17,28 @@ import { Announcer } from "../announcer/announcer.js";
 import { PRIMITIVES_CSS } from "../styles.js";
 import type { Theme } from "../tokens.js";
 import { ground, type HostProperties, SCALE_ATTRIBUTE, THEME_ATTRIBUTE } from "./ground.js";
+import { UI_SDK_CSS } from "./ui-sdk.js";
 
 export type { Theme } from "../tokens.js";
+export { UI_SDK_CSS } from "./ui-sdk.js";
 export { GROUND_CSS, ground, type HostProperties, SCALE_ATTRIBUTE, SWITCHING_ATTRIBUTE, THEME_ATTRIBUTE } from "./ground.js";
 
 /** The stylesheet's layers, in cascade order: a later layer wins over an earlier one. */
-export const LAYERS = ["tokens", "primitives", "patterns"] as const;
+export const LAYERS = ["ui-sdk", "tokens", "primitives", "patterns"] as const;
 
 /** On a host `<Surface>` draws: a workbench frame or a test's. */
 export const SURFACE_ATTRIBUTE = "data-loupe-surface";
 
 /**
- * The one stylesheet a surface adopts, every rule in a layer: the ground, then the
- * primitives, then `patterns`, the consumer's compositions of them. With none, the
+ * The one stylesheet a surface adopts, every rule in a layer: UI SDK's own base CSS, then the
+ * ground, then the primitives, then `patterns`, the consumer's compositions of them. With none, the
  * system alone, with its top layer declared and empty. `properties` are the consumer's
  * own tokens, declared on the host in the `tokens` layer after the system's (`ground()`).
  */
 export function stylesheet(patterns = "", properties: HostProperties = {}): string {
   return [
     `@layer ${LAYERS.join(", ")};`,
+    `@layer ui-sdk {${UI_SDK_CSS}}`,
     `@layer tokens {${ground(properties)}}`,
     `@layer primitives {\n${PRIMITIVES_CSS}\n}`,
     `@layer patterns {\n${patterns}\n}`,

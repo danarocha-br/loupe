@@ -3,11 +3,17 @@
  * `[data-alert-dialog-*]` inside it. Values from the tokens. In the stylesheet's
  * `primitives` layer.
  *
- * UI SDK shows it in the top layer as a `[popover]`. Its reset of the browser's `[popover]`
- * rules is written into the host's document and never reaches the shadow root: the frame and
- * fill are undone here, and its scrolling is its own (below). Where it stands is left to the
- * browser's own rules, centred in the window, or to its caller's class.
+ * UI SDK shows it in the top layer as a `[popover]`. The browser's `[popover]` frame and fill
+ * are undone by the surface's `ui-sdk` layer (surface/ui-sdk.ts), and its scrolling is its own
+ * (below). That reset also drops the browser's centring, which it gives back here: centred in
+ * the window unless its caller's class stands it elsewhere.
  */
+
+/*
+ * Centred in the window, as the browser's `[popover]` rules have it and the `ui-sdk` layer's
+ * reset took off.
+ */
+[data-alert-dialog][popover] { inset: 0; width: fit-content; height: fit-content; margin: auto; }
 
 /*
  * The popover's look: the window's corners (`3xl`), the tile's ground, and the popover's
@@ -22,7 +28,7 @@
  */
 [data-alert-dialog] {
   box-sizing: border-box; display: flex; flex-direction: column-reverse; gap: var(--space-md);
-  max-width: none; overflow: auto; overscroll-behavior: contain; padding: var(--space-2xl); border: 0;
+  overflow: auto; overscroll-behavior: contain; padding: var(--space-2xl);
   border-radius: var(--radius-3xl); background: var(--tile); color: var(--ink); box-shadow: var(--lift-popover);
 }
 

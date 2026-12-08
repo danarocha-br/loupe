@@ -27,7 +27,7 @@ A non-modal box over what opened it, such as a short form the opener's action ta
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
-| `data-popover` | Popover | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`. The browser's own `[popover]` frame, fill and scrolling are undone. |
+| `data-popover` | Popover | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`. The browser's own `[popover]` frame, fill and scrolling are undone by the surface's `ui-sdk` layer, not by `popover.css`. |
 | `data-side` | UI SDK | `top` normally; `bottom` when it flipped. Only places it: nothing is drawn against it. |
 | `data-open` | UI SDK | While open. |
 
@@ -42,7 +42,7 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 
 ## Outside the shadow root
 
-UI SDK writes two styles into the host's document, never a shadow root, so neither reaches Loupe's shadow tree: `ui-sdk-hidden` (every part, since ChipGroup), which keeps `[data-slot][hidden]` hidden, and `ui-sdk-popover-reset` (Popover), which takes the browser's `[popover]` frame off `[data-slot="popover-content"]`. Both sit in `@layer ui-sdk`, which UI SDK declares first in the page, behind `:where()`, and match only `data-slot` elements, which a host using UI SDK or shadcn has. The reset loses to any rule of the app's. The hidden rule is `!important`, so it wins: a `[data-slot]` element the app marks `hidden` stays hidden whatever its class says, as Tailwind's base rule already makes it. The test fails on a third style. Inside the shadow root, `popover.css` undoes the browser's `[popover]` rules itself.
+UI SDK writes two styles into the host's document, never a shadow root, so neither reaches Loupe's shadow tree: `ui-sdk-hidden` (every part, since ChipGroup), which keeps `[data-slot][hidden]` hidden, and `ui-sdk-popover-reset` (Popover), which takes the browser's `[popover]` frame off `[data-slot="popover-content"]`. Both sit in `@layer ui-sdk`, which UI SDK declares first in the page, behind `:where()`, and match only `data-slot` elements, which a host using UI SDK or shadcn has. The reset loses to any rule of the app's. The hidden rule is `!important`, so it wins: a `[data-slot]` element the app marks `hidden` stays hidden whatever its class says, as Tailwind's base rule already makes it. The test fails on a third style. Inside the shadow root, the surface's `ui-sdk` layer (`surface/ui-sdk.ts`, the stylesheet's first) writes both rules once, widened from the parts UI SDK names to every `[data-slot]` part (UI SDK gives each primitive's parts one), so `popover.css` undoes nothing of the browser's `[popover]` rules itself and a primitive added later needs nothing of its own. The layer is below `primitives`: `popover.css` sets its own width, padding, ground and lift over it. `ui-sdk.test.ts` holds the two rules equal to the pinned UI SDK's.
 
 ## Tests
 

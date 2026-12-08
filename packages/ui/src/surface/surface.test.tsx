@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRIMITIVES_CSS } from "../index.js";
-import { adoptStylesheet, GROUND_CSS, ground, LAYERS, stylesheet, Surface, SYSTEM_STYLESHEET } from "./index.js";
+import { adoptStylesheet, GROUND_CSS, ground, LAYERS, stylesheet, Surface, SYSTEM_STYLESHEET, UI_SDK_CSS } from "./index.js";
 import { cleanup, renderInSurface } from "./render.fixture.js";
 
 const PATTERNS_CSS = "[data-example] { color: var(--ink); }";
@@ -18,9 +18,18 @@ afterEach(() => {
 });
 
 describe("the surface's stylesheet", () => {
-  it("declares its layers first, tokens then primitives then patterns", () => {
-    expect(LAYERS).toEqual(["tokens", "primitives", "patterns"]);
-    expect(STYLESHEET.split("\n")[0]).toBe("@layer tokens, primitives, patterns;");
+  it("declares its layers first, UI SDK's then tokens then primitives then patterns", () => {
+    expect(LAYERS).toEqual(["ui-sdk", "tokens", "primitives", "patterns"]);
+    expect(STYLESHEET.split("\n")[0]).toBe("@layer ui-sdk, tokens, primitives, patterns;");
+  });
+
+  it("puts UI SDK's own base CSS in the first layer, below the tokens", () => {
+    const uiSdk = STYLESHEET.indexOf(`@layer ui-sdk {${UI_SDK_CSS}}`);
+    expect(uiSdk).toBeGreaterThan(0);
+    expect(STYLESHEET.indexOf("@layer tokens {")).toBeGreaterThan(uiSdk);
+    // The layer carries UI SDK's two rules, widened to every part (ui-sdk.test.ts holds them equal to UI SDK's).
+    expect(UI_SDK_CSS).toContain(':where([data-slot][hidden]:not([hidden="until-found"])) { display: none !important; }');
+    expect(UI_SDK_CSS).toContain(":where([data-slot][popover]) {");
   });
 
   it("puts the host's tokens and the elements' defaults in the tokens layer, below the primitives, then the patterns", () => {

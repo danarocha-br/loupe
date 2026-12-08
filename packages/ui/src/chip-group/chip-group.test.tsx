@@ -234,7 +234,7 @@ describe("ChipGroup's CSS", () => {
     const screen = renderInSurface(<Sizes />);
     const sheet = [...screen.shadow.querySelectorAll("style")].map((style) => style.textContent).join("");
     expect(sheet).toBe(STYLESHEET);
-    expect(STYLESHEET.startsWith("@layer tokens, primitives, patterns;")).toBe(true);
+    expect(STYLESHEET.startsWith("@layer ui-sdk, tokens, primitives, patterns;")).toBe(true);
     const at = STYLESHEET.indexOf(CSS);
     expect(at).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));
     expect(at).toBeLessThan(STYLESHEET.indexOf("@layer patterns"));
