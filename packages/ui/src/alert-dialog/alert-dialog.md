@@ -33,7 +33,7 @@ A question that waits for its answer before anything else on the page can be use
 - `children`: what it lists, between the sentence and the answers. When the caller caps the box's height, this part scrolls and the answers stay pinned at the foot.
 - `container`: the element it renders into, in the surface's shadow root, so its DOM stands apart from what opened it. In place without one.
 - `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). Without one, or while it holds nothing, focus goes back to what had it as the dialog opened.
-- `className`: places it. It knows no anchor: the browser's own `[popover]` rules centre it in the window, and its caller's class stands it anywhere else (over a footer).
+- `className`: places it. It knows no anchor: `alert-dialog.css` centres it in the window (`inset: 0; margin: auto`, which the surface's `ui-sdk` layer's `[popover]` reset takes off the browser's own rules), and its caller's class stands it anywhere else (over a footer).
 - `static`: draws it open as it stands, in place, with no top layer, nothing made inert and no focus moved. It takes no `open`, `onOpenChange`, `container` or `returnFocus`: nothing opens or closes it. For a workbench's frame, where the page around it must stay usable. It is an `alertdialog` named by its heading and described by its sentence, as the live one is, but not `aria-modal`: nothing around it is inert, and a screen reader would hide the page around it. A pattern's workbench draws its own static frames with it, since a pattern can't reach UI SDK.
 - `data-*` pass to the box.
 
@@ -43,7 +43,7 @@ A question that waits for its answer before anything else on the page can be use
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
-| `data-alert-dialog` | AlertDialog | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`: the popover's look. A column, 8px between its parts. The browser's own `[popover]` frame and fill are undone; where it stands is left to the browser or the caller. Capped lower than even its question and answers (a large text size in a low window), it scrolls as a whole and opens at its end, on what it lists and its answers, the question above them: its parts run from the end (`column-reverse`, where a box's scroll starts) and `order` puts them back, so they draw and read top to bottom as the document has them. Where it fits, nothing scrolls. |
+| `data-alert-dialog` | AlertDialog | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`: the popover's look. A column, 8px between its parts. The browser's own `[popover]` frame and fill are undone by the surface's `ui-sdk` layer; it stands centred in the window, or where the caller puts it. Capped lower than even its question and answers (a large text size in a low window), it scrolls as a whole and opens at its end, on what it lists and its answers, the question above them: its parts run from the end (`column-reverse`, where a box's scroll starts) and `order` puts them back, so they draw and read top to bottom as the document has them. Where it fits, nothing scrolls. |
 | `data-alert-dialog-heading` | AlertDialog | The question in Title type, `ink`. |
 | `data-alert-dialog-sentence` | AlertDialog | The sentence in Body type, `muted`. |
 | `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped, and while it scrolls it is a tab stop (`tabindex="0"`), a `group` named by the heading, so the keyboard can scroll it too and it draws the surface's focus ring, inside its edge, since the answers stand flush under it and a caller may run it to the box's edges. Focused, it keeps the stop when it comes to fit, so focus never falls out of the dialog, and measures again as focus leaves it, dropping a stop it no longer needs. Drawn only with children. |
@@ -66,7 +66,7 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 
 ## Outside the shadow root
 
-UI SDK writes its `[popover]` reset (`ui-sdk-popover-reset`) and the scroll lock into the host's document, never a shadow root: neither changes how the box draws, and `alert-dialog.css` undoes the browser's `[popover]` frame itself. The reset matches only `[data-slot]` elements, as Popover's `.md` says.
+UI SDK writes its `[popover]` reset (`ui-sdk-popover-reset`) and the scroll lock into the host's document, never a shadow root: neither changes how the box draws. The reset inside the shadow root is the surface's `ui-sdk` layer's, written once for every `[data-slot]` part (Popover's `.md` says how), not `alert-dialog.css`'s; it drops the browser's centring along with its frame, which `alert-dialog.css` gives back.
 
 ## Tests
 

@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe("the Toolbar's stylesheet", () => {
   it("is the system's, with the patterns as its top layer and the Toolbar's own tokens on the host", () => {
     expect(STYLESHEET).toBe(stylesheet(PATTERNS_CSS, PATTERN_PROPERTIES));
-    expect(STYLESHEET.split("\n")[0]).toBe("@layer tokens, primitives, patterns;");
+    expect(STYLESHEET.split("\n")[0]).toBe("@layer ui-sdk, tokens, primitives, patterns;");
   });
 
   it("puts the ground, then the primitives, then the patterns, which end the sheet", () => {

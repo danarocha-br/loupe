@@ -6,7 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { act, useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
+import { SYSTEM_STYLESHEET as STYLESHEET, UI_SDK_CSS } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { Popover, PopoverPanel } from "./popover.js";
 import CSS from "./popover.css?inline";
@@ -275,6 +275,20 @@ describe("what Popover leaves in the host's document", () => {
 });
 
 describe("Popover's CSS", () => {
+  it("leaves the browser's `[popover]` reset to the surface's `ui-sdk` layer, which every part gets", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Details" }));
+    const panel = screen.getByRole("dialog", { name: "Copy with details" });
+    expect(panel.hasAttribute("popover")).toBe(true);
+    // The layer's selector (its rule is held equal to UI SDK's in surface/ui-sdk.test.ts) reaches the part inside the shadow root...
+    const selector = UI_SDK_CSS.match(/(:where\(\[data-slot\]\[popover\]\)) \{/)?.[1];
+    expect(selector).toBeDefined();
+    expect(panel.matches(selector as string)).toBe(true);
+    // ...so the primitive no longer undoes the browser's `[popover]` rules itself.
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/max-width|overflow|border: 0|color: inherit/);
+  });
+
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {
     const at = STYLESHEET.indexOf(CSS);
     expect(at).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));
@@ -298,7 +312,5 @@ describe("Popover's CSS", () => {
     expect(CSS).toContain("var(--tile)");
     expect(CSS).toContain("var(--lift-popover)");
     expect(CSS).not.toMatch(/caret/);
-    // The browser's `[popover]` would scroll it, and clip its content's focus rings.
-    expect(CSS).toContain("overflow: visible");
   });
 });
