@@ -10,7 +10,7 @@ const LOOKS: { look: ButtonLook; words: string }[] = [
 
 const SIZES: ButtonSize[] = ["md", "lg"];
 
-/** Button's states, each drawn without a click: the five looks at `md` and `lg`, round, icon only, the tool in its 28px box, and disabled. */
+/** Button's states, each drawn without a click: the five looks at `md` and `lg`, round, icon only, the tool in its 28px box, and disabled, out of the tab order or focusable. */
 export function ButtonStates() {
   return (
     <States>
@@ -86,6 +86,17 @@ export function ButtonStates() {
           <Button look="tool" iconOnly disabled title="Hide the panel">
             <Glyph />
             <span className="sr-only">Hide panel</span>
+          </Button>
+        </div>
+      </Frame>
+      <Frame title="Disabled and focusable: the same look, still a tab stop">
+        <div className="wb-line">
+          <Button look="tool" disabled focusableWhenDisabled>
+            <Glyph />
+            Clear
+          </Button>
+          <Button look="secondary" disabled focusableWhenDisabled>
+            Try again
           </Button>
         </div>
       </Frame>

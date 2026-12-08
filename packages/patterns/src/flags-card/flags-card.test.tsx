@@ -4,6 +4,7 @@
 // said under the flags, and, while previews are off, one disclosure that says why.
 
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TagIcon, ToggleIcon } from "@loupe/ui";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
@@ -63,10 +64,49 @@ describe("FlagsCard", () => {
     expect(onClearAll).toHaveBeenCalledWith(all);
   });
 
-  it("says a refused write under the flags, and turns its buttons off while a write is out", () => {
+  it("says a refused write under the flags, and turns its buttons off while a write is out, still focusable", () => {
     const { screen } = draw(FLAGS, true);
     expect(screen.getByText("Failed to fetch").querySelector("[data-dot]")).not.toBeNull();
-    expect((screen.getByRole("button", { name: "Clear" }) as HTMLButtonElement).disabled).toBe(true);
+    for (const name of ["Clear", "Clear flag previews"]) {
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+      expect([name, button.getAttribute("aria-disabled"), button.disabled, button.tabIndex]).toEqual([name, "true", false, 0]);
+    }
+  });
+
+  it("keeps focus on Clear while its write runs, and the presses meanwhile do nothing", async () => {
+    const user = userEvent.setup({ document });
+    const onClear = vi.fn();
+    function Card() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <FlagsCard
+          flags={FLAGS}
+          busy={busy}
+          onPreview={() => {}}
+          onClear={(key, from) => {
+            onClear(key, from);
+            setBusy(true);
+          }}
+          onClearAll={() => {}}
+          words={WORDS.command}
+          onCopy={() => Promise.resolve()}
+        />
+      );
+    }
+    const screen = renderInSurface(<Card />);
+    const clear = screen.getByRole("button", { name: "Clear" });
+    clear.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.shadow.activeElement).toBe(clear);
+    expect(clear.getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard("{Enter}");
+    await user.click(clear);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(screen.shadow.activeElement).toBe(clear);
+  });
+
+  it("leaves Clear flag previews out of the Tab order with nothing to clear", () => {
+    const { screen } = draw({ ...FLAGS, clearAll: { label: "Clear flag previews", enabled: false } });
     expect((screen.getByRole("button", { name: "Clear flag previews" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

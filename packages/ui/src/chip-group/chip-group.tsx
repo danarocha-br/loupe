@@ -2,8 +2,8 @@
 // UI SDK's `radio`, behind Loupe's own interface: the group owns the keys, the tab
 // stop and the ARIA; each Chip's content is the caller's. See chip-group.md.
 
-import { Radio, RadioGroup } from "@ui-sdk/react/radio";
-import { createContext, type MouseEvent, type ReactNode, useContext } from "react";
+import { createRadioGroupController, Radio, RadioGroup, type RadioGroupController } from "@ui-sdk/react/radio";
+import { createContext, type MouseEvent, type ReactNode, useCallback, useContext, useState } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 import { onEnter } from "../enter.js";
 
@@ -47,17 +47,46 @@ type Group = { value: string | null; choose(value: string): void };
 
 const GroupContext = createContext<Group | null>(null);
 
+/** Each mounted group's UI SDK controller, by the group's element. */
+const controllers = new WeakMap<Element, RadioGroupController<string>>();
+
+/** The controller of the ChipGroup drawn as `group`: `focusChipGroup`'s way in, and a test's. */
+export function chipGroupController(group: Element | null): RadioGroupController<string> | undefined {
+  return group ? controllers.get(group) : undefined;
+}
+
+/**
+ * Moves focus into a ChipGroup, onto the chip that holds its tab stop, where Tab would land: the
+ * checked chip, or the first while none is checked, until focus moves inside the group (UI SDK's
+ * controller `focus()`, `radio-api.js`). `group` is the group's element, the one with
+ * `data-chip-group`. Says whether it moved focus: not for any other element, nor a group that
+ * has unmounted, so a caller can fall back to another control.
+ */
+export function focusChipGroup(group: Element | null): boolean {
+  const controller = chipGroupController(group);
+  if (!controller || !group?.isConnected) return false;
+  controller.focus();
+  return true;
+}
+
 export function ChipGroup({ label, value, onChoose, look = "chips", busy, className, children, ...data }: ChipGroupProps) {
+  const [controller] = useState(() => createRadioGroupController<string>());
+  const register = useCallback((group: HTMLDivElement | null) => void (group && controllers.set(group, controller)), [controller]);
   return (
     <GroupContext.Provider value={{ value, choose: onChoose }}>
       <RadioGroup<string>
         {...data}
+        ref={register}
+        controller={controller}
         value={value}
-        // UI SDK checks on arrows and on a press. The group is controlled and the caller
-        // decides: arrows move focus alone, and a press reaches `onChoose`.
+        // The group is controlled and the caller decides: every change is cancelled here, as UI
+        // SDK asks of a value that isn't taken at once, and the caller passes back what it chose.
+        // Arrows move focus alone (manual activation). A press reaches `onChoose`, and so does a
+        // write through the group's API, a controller's or an agent's; a form's reset or restore
+        // doesn't, as no group sits in a form.
         onValueChange={(next, details) => {
           details.cancel();
-          if (details.reason === "item-press" && next !== null) onChoose(next);
+          if ((details.reason === "item-press" || details.reason === "imperative") && next !== null) onChoose(next);
         }}
         aria-label={label}
         aria-busy={busy || undefined}

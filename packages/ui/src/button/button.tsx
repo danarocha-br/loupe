@@ -34,7 +34,13 @@ type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "c
 export type ButtonProps = NativeProps &
   LookProps & {
     type?: "button" | "submit";
+    /** Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. */
     disabled?: boolean;
+    /**
+     * Disabled, it stays focusable and in the tab order, `aria-disabled` instead of the native
+     * attribute: a button that turns disabled as it is pressed (a write running) keeps focus.
+     */
+    focusableWhenDisabled?: boolean;
     /** What a press does. Its return value is ignored: a press is never left pending. */
     onClick?(event: MouseEvent<HTMLButtonElement>): void;
     className?: string;
@@ -54,13 +60,14 @@ export function lookAttributes({ look = "soft", size, round, iconOnly }: LookPro
   };
 }
 
-export function Button({ look, size, round, iconOnly, type = "button", disabled, onClick, className, children, ...rest }: ButtonProps) {
+export function Button({ look, size, round, iconOnly, type = "button", disabled, focusableWhenDisabled, onClick, className, children, ...rest }: ButtonProps) {
   return (
     <SdkButton
       {...rest}
       {...lookAttributes({ look, size, round, iconOnly })}
       type={type}
       disabled={disabled}
+      focusableWhenDisabled={focusableWhenDisabled}
       className={className}
       // UI SDK keeps a button pending while a returned Promise runs; Loupe's actions say their own progress.
       onClick={onClick && ((event) => void onClick(event as MouseEvent<HTMLButtonElement>))}

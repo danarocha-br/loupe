@@ -1,7 +1,8 @@
 /*
  * Button (ADR 0003), and the look Toggle shares. Written against attributes: the look's
  * own, `[data-button]`, `[data-look]`, `[data-size]`, `[data-round]` and `[data-icon-only]`,
- * and the browser's `:disabled`. Values from the tokens. In the stylesheet's `primitives` layer.
+ * and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
+ * the stylesheet's `primitives` layer.
  */
 
 [data-button] {
@@ -9,7 +10,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
 }
-[data-button]:disabled { cursor: default; opacity: 0.45; }
+[data-button][data-disabled] { cursor: default; opacity: 0.45; }
 
 /* A height, and the corner and words that follow it: 28px at Control, 36px at Body Strong. */
 [data-button][data-size="md"] { gap: var(--space-xs); height: var(--height-md); padding: 0 var(--space-lg); border-radius: var(--radius-md); font: var(--font-control); }
@@ -24,8 +25,8 @@
 /* Primary: the ink fill. Hover brightens it in light and dims it in dark. */
 [data-button][data-look="primary"] { background: var(--primary); color: var(--on-primary); }
 @media (hover: hover) {
-  [data-button][data-look="primary"]:not(:disabled):hover { filter: brightness(1.3); }
-  :host([data-loupe-theme="dark"]) [data-button][data-look="primary"]:not(:disabled):hover { filter: brightness(0.92); }
+  [data-button][data-look="primary"]:not([data-disabled]):hover { filter: brightness(1.3); }
+  :host([data-loupe-theme="dark"]) [data-button][data-look="primary"]:not([data-disabled]):hover { filter: brightness(0.92); }
 }
 
 /* Secondary: raised, with the card's lift in light and an `edge` ring in dark, where nothing lifts. */
@@ -43,9 +44,9 @@
 
 /* Hover fills `hover`; the select look lays its wash twice. */
 @media (hover: hover) {
-  [data-button][data-look="secondary"]:not(:disabled):hover, [data-button][data-look="soft"]:not(:disabled):hover { background: var(--hover); }
-  [data-button][data-look="select"]:not(:disabled):hover { background-image: linear-gradient(var(--select-wash), var(--select-wash)); }
-  [data-button][data-look="tool"]:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+  [data-button][data-look="secondary"]:not([data-disabled]):hover, [data-button][data-look="soft"]:not([data-disabled]):hover { background: var(--hover); }
+  [data-button][data-look="select"]:not([data-disabled]):hover { background-image: linear-gradient(var(--select-wash), var(--select-wash)); }
+  [data-button][data-look="tool"]:not([data-disabled]):hover { background: var(--hover); color: var(--ink); }
 }
 
 /* Forced colours drop the fills and rings: a button with either keeps its edge in the system's button colour. */

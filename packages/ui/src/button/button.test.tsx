@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // Button, by role, inside a real shadow root (ADR 0003): a native button named by its
-// text, pressed by a click, Enter or Space, never left pending, disabled out of reach,
-// and its look drawn as attributes.
+// text, pressed by a click, Enter or Space, never left pending, disabled out of reach or
+// focusable and inert, and its look drawn as attributes.
 
 import { userEvent } from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
@@ -75,16 +75,64 @@ describe("Button", () => {
     expect(submitted).toHaveBeenCalledTimes(1);
   });
 
-  it("passes the caller's aria-disabled through, for a press that waits its turn and keeps focus", () => {
-    // Copy Proposal's popover: while a copy runs, its buttons say so and stay focusable.
+  it("keeps focus as it turns disabled while focusable, and its presses do nothing", async () => {
+    // A flag's Clear: pressed, it is disabled while the write runs, and the keyboard stays on it.
+    const user = setup();
+    const pressed = vi.fn();
+    const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
+    function Clear() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <form onSubmit={(event) => submitted(event.nativeEvent as SubmitEvent)}>
+          <Button
+            type="submit"
+            disabled={busy}
+            focusableWhenDisabled
+            onClick={() => {
+              pressed();
+              setBusy(true);
+            }}
+          >
+            Clear
+          </Button>
+        </form>
+      );
+    }
+    const screen = renderInSurface(<Clear />);
+    const button = screen.getByRole("button", { name: "Clear" }) as HTMLButtonElement;
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect([pressed.mock.calls.length, submitted.mock.calls.length]).toEqual([1, 1]);
+    submitted.mockClear();
+    expect(screen.shadow.activeElement).toBe(button);
+    expect([button.disabled, button.getAttribute("aria-disabled"), button.hasAttribute("data-disabled"), button.tabIndex]).toEqual([false, "true", true, 0]);
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    await user.click(button);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(submitted).not.toHaveBeenCalled();
+    expect(screen.shadow.activeElement).toBe(button);
+  });
+
+  it("draws disabled from UI SDK's state attribute, natively disabled or focusable", () => {
     const screen = renderInSurface(
-      <Button look="primary" aria-disabled>
-        Copy with these details
-      </Button>,
+      <>
+        <Button disabled>Out</Button>
+        <Button disabled focusableWhenDisabled>
+          Held
+        </Button>
+        <Button focusableWhenDisabled>On</Button>
+      </>,
     );
-    const button = screen.getByRole("button", { name: "Copy with these details" }) as HTMLButtonElement;
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(button.disabled).toBe(false);
+    const states = (name: string) => {
+      const button = screen.getByRole("button", { name }) as HTMLButtonElement;
+      return [button.hasAttribute("data-disabled"), button.disabled, button.getAttribute("aria-disabled")];
+    };
+    expect(states("Out").slice(0, 2)).toEqual([true, true]);
+    expect(states("Held")).toEqual([true, false, "true"]);
+    expect(states("On")).toEqual([false, false, null]);
+    expect(CSS).toMatch(/\[data-button\]\[data-disabled\] \{ cursor: default; opacity: 0\.45; \}/);
+    expect(CSS).not.toMatch(/:disabled/);
   });
 
   it("hands its element to a ref, for a view that moves focus to it", () => {
@@ -148,6 +196,10 @@ describe("Button", () => {
         <Button look="tool" iconOnly>
           <svg aria-hidden="true" />
           <span className="sr-only">Hide panel</span>
+        </Button>
+        <Button disabled>Discard</Button>
+        <Button look="tool" disabled focusableWhenDisabled>
+          Clear
         </Button>
       </>,
     );

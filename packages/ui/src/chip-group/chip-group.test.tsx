@@ -4,11 +4,11 @@
 // the marks drawn through state attributes.
 
 import { userEvent } from "@testing-library/user-event";
-import { useState } from "react";
+import { act, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
-import { Chip, ChipGroup } from "./chip-group.js";
+import { Chip, ChipGroup, chipGroupController, focusChipGroup } from "./chip-group.js";
 import CSS from "./chip-group.css?inline";
 
 afterEach(cleanup);
@@ -103,6 +103,41 @@ describe("ChipGroup", () => {
     // A select tool pressed again stops picking: the press means something though nothing changes.
     await user.click(screen.getByRole("radio", { name: "lg" }));
     expect(chosen.mock.calls).toEqual([["lg"], ["lg"]]);
+  });
+
+  it("chooses through a write to its API, a controller's or an agent's, and leaves the value to the caller", () => {
+    const chosen = vi.fn();
+    const screen = renderInSurface(<Sizes initial="sm" onChoose={chosen} />);
+    const controller = chipGroupController(screen.getByRole("radiogroup", { name: "size" }));
+    // Cancelled for the caller to decide, the write answers false, and still reaches it.
+    let done: boolean | undefined;
+    act(() => void (done = controller?.setValue("lg")));
+    expect([done, chosen.mock.calls]).toEqual([false, [["lg"]]]);
+    expect(screen.getByRole("radio", { checked: true }).textContent).toBe("lg");
+  });
+
+  it("is focused from outside where Tab would land: the checked chip, the first while none is, or where focus last moved", async () => {
+    const user = setup();
+    const checked = renderInSurface(<Sizes initial="lg" />);
+    const sizes = checked.getByRole("radiogroup", { name: "size" });
+    expect(focusChipGroup(sizes)).toBe(true);
+    expect(checked.shadow.activeElement).toBe(checked.getByRole("radio", { name: "lg" }));
+    // An arrow moves the tab stop with focus, though lg stays checked.
+    await user.keyboard("{ArrowLeft}");
+    (checked.shadow.activeElement as HTMLElement).blur();
+    expect(focusChipGroup(sizes)).toBe(true);
+    expect(checked.shadow.activeElement).toBe(checked.getByRole("radio", { name: "md" }));
+    checked.unmount();
+
+    const none = renderInSurface(<Sizes />);
+    const group = none.getByRole("radiogroup", { name: "size" });
+    expect(focusChipGroup(group)).toBe(true);
+    expect(none.shadow.activeElement).toBe(none.getByRole("radio", { name: "sm" }));
+    // Anything else isn't a group: the caller falls back.
+    expect(focusChipGroup(none.getByRole("radio", { name: "md" }))).toBe(false);
+    expect(focusChipGroup(null)).toBe(false);
+    none.unmount();
+    expect(focusChipGroup(group)).toBe(false);
   });
 
   it("leaves Escape to the app: not prevented, not stopped, nothing chosen", async () => {
