@@ -8,7 +8,7 @@ import { userEvent } from "@testing-library/user-event";
 import { act, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { GroupItem } from "../view.js";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
 import { type MapBox, PageMap } from "./page-map.js";
@@ -82,7 +82,7 @@ describe("PageMap", () => {
       "Inspect Card 1 of 1, Team",
     ]);
     const button = screen.getByRole("button", { name: /Button 1 of 3/ });
-    expect([button.getAttribute("data-hue"), button.getAttribute("title")]).toEqual(["0", "Button ×3"]);
+    expect([button.getAttribute("data-hue"), tooltipWords(button)]).toEqual(["0", "Button ×3"]);
     expect(screen.getByRole("button", { name: /Card 1 of 1/ }).getAttribute("data-hue")).toBe("1");
   });
 

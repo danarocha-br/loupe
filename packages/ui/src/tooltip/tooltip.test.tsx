@@ -13,7 +13,13 @@ import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixtu
 import { Toggle } from "../toggle/toggle.js";
 import { Tooltip } from "./tooltip.js";
 
-afterEach(cleanup);
+// Focus let go before the surface goes, so a tooltip it opened closes as the app's would. UI SDK
+// destroys an unmounted tooltip only when it is collected, and until then one left open keeps
+// the shared warm spell on: the next test's hover would open at once, without its delay.
+afterEach(() => {
+  act(() => (document.activeElement as HTMLElement | null)?.blur());
+  cleanup();
+});
 
 const setup = () => userEvent.setup({ document });
 
@@ -168,7 +174,12 @@ describe("Tooltip", () => {
   });
 
   it("opens on hover after its delay", async () => {
-    vi.useFakeTimers();
+    // UI SDK's tooltips share a warm spell: for 400ms after one closes, by `performance.now()`,
+    // the next opens at once (core's popup-features.js, `warmFor`). The tests before this one
+    // close theirs as they end, so it waits the spell out, and fakes the timers alone: a faked
+    // `performance.now()` starts again at 0, which reads as still warm.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     try {
       const user = userEvent.setup({ document, advanceTimers: vi.advanceTimersByTime });
       const screen = renderInSurface(<Tools />);

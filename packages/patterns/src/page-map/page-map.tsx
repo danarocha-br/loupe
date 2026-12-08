@@ -9,7 +9,7 @@
 // decided, and reads neither the page nor the runtime: pointing and choosing go out
 // through its callbacks. See page-map.md.
 
-import { RovingButton, RovingGroup } from "@loupe/ui";
+import { RovingButton, RovingGroup, Tooltip } from "@loupe/ui";
 import type { CSSProperties } from "react";
 import type { GroupItem, ListWords } from "../view.js";
 
@@ -84,29 +84,30 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
       {/* The page's shape, fit into the card: blocks sit at their place in it. */}
       <div data-map-fit="" style={{ "--ratio": pageWidth / pageHeight } as CSSProperties}>
         {blocks.map((b) => (
-          <RovingButton
-            key={`${b.group.component}:${b.id}`}
-            value={b.id}
-            // The Instance it stands for: what a view finds it by again, its words being the app's, which change.
-            data-map-block={b.id}
-            data-hue={b.group.hue}
-            data-lit={isLit(b) ? "" : undefined}
-            data-over-lit={overLit(b) ? "" : undefined}
-            style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
-            title={b.group.mapTitle}
-            onMouseOver={() => onPoint(b.group)}
-            onFocus={() => onPoint(b.group)}
-            onBlur={() => onPoint(null)}
-            onClick={() => onSelect(b.id)}
-          >
-            {/* Its name is its content, not an `aria-label`, so the app's words keep the app's language. */}
-            <span data-map-name="">
-              {b.name.lead}
-              <span dir="auto" lang={b.name.own ? nameLang : undefined}>
-                {b.name.who}
+          // Its group's words ("Button ×7"), on hover and on keyboard focus as the arrows reach it.
+          <Tooltip key={`${b.group.component}:${b.id}`} words={b.group.mapTitle}>
+            <RovingButton
+              value={b.id}
+              // The Instance it stands for: what a view finds it by again, its words being the app's, which change.
+              data-map-block={b.id}
+              data-hue={b.group.hue}
+              data-lit={isLit(b) ? "" : undefined}
+              data-over-lit={overLit(b) ? "" : undefined}
+              style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
+              onMouseOver={() => onPoint(b.group)}
+              onFocus={() => onPoint(b.group)}
+              onBlur={() => onPoint(null)}
+              onClick={() => onSelect(b.id)}
+            >
+              {/* Its name is its content, not an `aria-label`, so the app's words keep the app's language. */}
+              <span data-map-name="">
+                {b.name.lead}
+                <span dir="auto" lang={b.name.own ? nameLang : undefined}>
+                  {b.name.who}
+                </span>
               </span>
-            </span>
-          </RovingButton>
+            </RovingButton>
+          </Tooltip>
         ))}
       </div>
     </RovingGroup>
