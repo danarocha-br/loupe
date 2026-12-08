@@ -23,7 +23,6 @@ The view measures the page (`page-map.tsx`, `PageMapView`: each mounted Instance
 - `lit`: the component pointed at, here or on its row. Its blocks take its hue; the rest stay unlit.
 - `words`: `onPage.map`, the toolbar's name ("Page map"). `nameLang`: the app's language, for what an Instance shows.
 - `onPoint(group | null)`: a block pointed at or focused, and null as the pointer leaves the map or focus a block. `onSelect(id)`: a block pressed.
-- `stepFrom(order, from, event)`: where an arrow key goes, a pure function beside it.
 
 Nothing is drawn while no Instance has a box: no map, and no empty card where it would be.
 
@@ -40,9 +39,9 @@ Nothing is drawn while no Instance has a box: no map, and no empty card where it
 
 ## ARIA and keys
 
-- The map is a `toolbar` named "Page map". Its blocks are buttons, in the DOM in reading order, as a virtual cursor reads them, and one Tab stop between them (a roving tabindex): the block last focused, the first in reading order until then. In the list that stop is between the start's tiles and the rows: Tab from the tiles reaches it, and goes on into the rows.
+- The map is `@loupe/ui`'s RovingGroup (`roving-group.md`), a `toolbar` named "Page map". Its blocks are its buttons, in the DOM in reading order, as a virtual cursor reads them, and one Tab stop between them (a roving tabindex): the block last focused, the first in reading order until then, and the first again should the one last focused go. In the list that stop is between the start's tiles and the rows: Tab from the tiles reaches it, and goes on into the rows.
 - Each block is named by its content, not an `aria-label`: Loupe's words ("Inspect Button 2 of 7, ") and then what the Instance shows on screen, with the app's `lang` and `dir="auto"`, or its call site where it shows nothing.
-- Right and Down go to the next block in the order a page reads (top, then left), Left and Up to the one before, Home and End to the ends. Nothing past an end; nothing with a modifier, which is the browser's.
+- Right and Down go to the next block in the order a page reads (top, then left), Left and Up to the one before, Home and End to the ends. Nothing past an end; nothing with a modifier (Alt, Control, Meta or Shift), which is the browser's.
 - Enter or Space inspects. Focus does what the pointer does: the component's row lights and the page outlines it.
 - A focused block keeps focus when the page's layout moves it to another place in reading order, and so in the DOM.
 
