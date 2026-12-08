@@ -10,10 +10,10 @@ import type { FlagOverrides } from "./flags-preview.js";
 import { flagsView, loadFlags, onFlagsChange, previewFlags } from "./flags-store.js";
 import { COMMAND_WORDS, flagsCard } from "./panel-view/index.js";
 import { FlagsCard as FlagsCardPattern } from "@loupe/patterns";
-import { useAnnounceChange } from "@loupe/ui";
+import { focusChipGroup, useAnnounceChange } from "@loupe/ui";
 
-/** A flag's options are one radio group, one Tab stop: the radio that holds it. */
-const TAB_STOP = '[role="radio"][tabindex="0"]';
+/** A button that does nothing now: natively disabled, or disabled and still focusable (Clear while its write runs). */
+const DISABLED = ':disabled, [aria-disabled="true"]';
 
 export function FlagsCard() {
   const current = useSyncExternalStore(onFlagsChange, flagsView);
@@ -45,13 +45,13 @@ export function FlagsCard() {
     if (root.activeElement !== from) return;
     const row = from.closest("[data-flag]");
     void done.then(() => {
-      if (from.isConnected && !(from as HTMLButtonElement).disabled) return;
-      // The cleared flag's options, at their tab stop (ChipGroup's roving one); else the card's first control.
-      const next =
-        (row?.isConnected ? row.querySelector<HTMLElement>(TAB_STOP) : null) ??
-        card.current?.querySelector<HTMLElement>(`${TAB_STOP}, button:not(:disabled)`) ??
-        null;
-      next?.focus();
+      // Clear held focus while its write ran. As the answer lands it is gone, or still off
+      // until the card draws again: either way focus moves on (and stays, should it be on).
+      if (from.isConnected && !from.matches(DISABLED)) return;
+      // The cleared flag's options, at their tab stop; else the card's first control.
+      if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
+      const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;
+      if (!focusChipGroup(first)) first?.focus();
     });
   };
 

@@ -26,7 +26,7 @@
 /* Clear: the amber glyph and its word, the way a prop's Reset is. On the line it is a Row's tool, its word ending on the row's 14px edge. */
 [data-flag-clear] { color: var(--changed-text); }
 [data-flag-clear] svg { color: var(--changed); }
-@media (hover: hover) { [data-flag-clear]:not(:disabled):hover, [data-flag-clear]:not(:disabled):hover svg { color: var(--ink); } }
+@media (hover: hover) { [data-flag-clear]:not([data-disabled]):hover, [data-flag-clear]:not([data-disabled]):hover svg { color: var(--ink); } }
 
 /* A flag's options sit 10px under what precedes them (the row's 4px and 6px more). */
 [data-flag-options] { margin-top: var(--space-sm); }

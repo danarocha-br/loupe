@@ -31,7 +31,7 @@
 /* Reset: the amber glyph, and in the held notice, except on a switch row, its word too. On the line it is a Row's tool: it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge. */
 [data-prop-reset] { color: var(--changed-text); }
 [data-prop-reset] svg { color: var(--changed); }
-@media (hover: hover) { [data-prop-reset]:not(:disabled):hover, [data-prop-reset]:not(:disabled):hover svg { color: var(--ink); } }
+@media (hover: hover) { [data-prop-reset]:not([data-disabled]):hover, [data-prop-reset]:not([data-disabled]):hover svg { color: var(--ink); } }
 
 /* A value that is the component's default (in Small), or not set: muted; on the row's line it takes the line's mono. */
 [data-value] { color: var(--muted); font-weight: 400; }

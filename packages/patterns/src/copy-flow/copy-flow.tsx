@@ -160,7 +160,7 @@ export function DetailsForm({ title, designer, missing, busy, words, titleRef, o
           <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
         </div>
       </div>
-      <Button type="submit" look="primary" data-copy-submit="" aria-disabled={busy || undefined}>
+      <Button type="submit" look="primary" data-copy-submit="" disabled={busy} focusableWhenDisabled>
         <CopyIcon size={16} />
         {words.copyWith}
       </Button>
@@ -215,7 +215,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
         </div>
       )}
       <div data-copy-actions="" data-alone={hasText ? undefined : ""}>
-        <Button look="secondary" aria-disabled={busy || undefined} onClick={onRetry}>
+        <Button look="secondary" disabled={busy} focusableWhenDisabled onClick={onRetry}>
           <ResetIcon size={14} />
           {words.retry}
         </Button>

@@ -29,6 +29,7 @@ The group owns the keys, the tab stop and the ARIA. Each Chip's content is the c
   - `count`: a number after everything else (Instances showing this value at a scope), in Mono Small.
   - `description`: what the marks mean, read after the label by a screen reader. A mark is only seen, so each says what it means here.
   - Any `data-*` attribute passes through to the button (`data-option`, `data-scope`, `data-armed`).
+- **`focusChipGroup(group)`**: moves focus into the group drawn as `group` (its element, `[data-chip-group]`), onto the chip that holds its tab stop, where Tab would land. It goes through UI SDK's radio controller (`focus()`), never the chips' `tabindex`. It returns `false`, and moves nothing, for any other element or a group that has unmounted, so the caller can fall back: a prop's Reset moves focus to its row's chips or else its switch or field; a flag's Clear to that flag's chips, or else the card's first control.
 
 ## States
 
@@ -52,7 +53,7 @@ Under forced colours every chip keeps a solid `ButtonText` border, the checked c
 
 ## ARIA
 
-- The group is `role="radiogroup"` with `aria-label`; each chip is `role="radio"` with `aria-checked`.
+- The group is `role="radiogroup"` with `aria-label`, and carries `data-chip-group` (and its `data-look`): the attribute a caller finds it by, to hand to `focusChipGroup`. Each chip is `role="radio"` with `aria-checked`.
 - With nothing checked, every chip is `aria-checked="false"`.
 - `aria-busy="true"` on the group while `busy`.
 
@@ -65,6 +66,8 @@ This is the manual-activation form of the radio pattern:
 - **Escape** is not the group's. It is never prevented or stopped, so the app, or Loupe's window-level Esc (`escape.ts`), has it.
 
 UI SDK's radio reports an arrow as a `list-navigation` change and Enter as a form submission. The wrapper cancels the first and handles the second itself, and it also chooses when the checked chip is pressed again, since UI SDK reports no change then. These three answer ADR 0003's open question: the primitive adds manual activation.
+
+Every change UI SDK reports is cancelled, since the caller decides the value and may take it later (a flag's write): UI SDK warns of a controlled value not taken within a second, and asks for `details.cancel()` instead. An arrow's `list-navigation` stops there. A press (`item-press`) and a write through the group's API (`imperative`: its controller, or an agent's) reach `onChoose`; a form's `reset` and `restore` don't, as no group sits in a form. Since the write is cancelled, the controller's `setValue` answers `false` though `onChoose` has the value: the caller's choice shows once it passes it back.
 
 ## Tests
 

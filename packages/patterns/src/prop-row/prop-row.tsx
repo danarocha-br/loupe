@@ -20,6 +20,7 @@ import {
   DropIcon,
   Field,
   FocusIcon,
+  focusChipGroup,
   HalfCircleIcon,
   type IconSize,
   LayerIcon,
@@ -141,11 +142,9 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       data-prop-reset=""
       onClick={(event) => {
         // Reset goes once there is nothing to reset: focus moves to the row's own control, not out of the panel.
-        const control = event.currentTarget
-          .closest("[data-row]")
-          ?.querySelector<HTMLElement>('[role="radio"][tabindex="0"], [role="switch"], textarea');
+        const control = event.currentTarget.closest("[data-row]")?.querySelector<HTMLElement>('[data-chip-group], [role="switch"], textarea') ?? null;
         onReset(reset.write);
-        control?.focus();
+        if (!focusChipGroup(control)) control?.focus();
       }}
     >
       <ResetIcon size={14} />

@@ -98,6 +98,8 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
               size="lg"
               data-flags-clear-all=""
               disabled={busy || !flags.clearAll.enabled}
+              // Pressed, it keeps focus while the write runs; with nothing to clear, it leaves the Tab order.
+              focusableWhenDisabled={busy && flags.clearAll.enabled}
               onClick={(event) => onClearAll(event.currentTarget)}
             >
               <ResetIcon size={14} />
@@ -138,7 +140,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowMeta data-flag-state="">{row.state}</RowMeta>
         {row.clear && (
-          <Button look="tool" data-flag-clear="" disabled={busy} onClick={(event) => onClear(event.currentTarget)}>
+          <Button look="tool" data-flag-clear="" disabled={busy} focusableWhenDisabled onClick={(event) => onClear(event.currentTarget)}>
             <ResetIcon size={14} />
             {row.clear}
           </Button>

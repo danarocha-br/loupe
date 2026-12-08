@@ -168,6 +168,13 @@ describe("PropRow", () => {
     expect(screen.shadow.activeElement).toBe(screen.getByRole("radio", { checked: true }));
   });
 
+  it("hands focus to a row's field when it has no chips", async () => {
+    const user = setup();
+    const { screen } = draw(CHILDREN);
+    await user.click(screen.getByRole("button", { name: "Reset children" }));
+    expect(screen.shadow.activeElement).toBe(screen.getByRole("textbox", { name: "children" }));
+  });
+
   it("draws a true/false prop as a switch, which writes true or false", async () => {
     const user = setup();
     const { screen, onSet } = draw(DISABLED);

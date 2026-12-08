@@ -297,6 +297,8 @@ describe("the Feature flags card", () => {
     const clear = within(container.querySelector('[data-flag="plan"]') as HTMLElement).getByRole("button", { name: "Clear" });
     clear.focus();
     act(() => clear.click());
+    // While the write is out, Clear is off and keeps the keyboard: the page never has it.
+    expect([document.activeElement, clear.getAttribute("aria-disabled")]).toEqual([clear, "true"]);
     await idle();
     expect(await previewedFlags()).toEqual([{ key: "showBetaFeature", value: true }]);
     expect(container.querySelector('[data-flag="plan"]')?.textContent).toContain("App decides");

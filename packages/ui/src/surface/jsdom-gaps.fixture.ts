@@ -1,17 +1,23 @@
-// What jsdom lacks that UI SDK reaches for once a part opens or closes (the ui-sdk
-// skill's testing reference). Loaded before every test file (`vitest.config.ts`);
-// a test in the node environment has no `Element`, and gets nothing.
+// What jsdom lacks that UI SDK reaches for once a part opens or closes, and UI SDK's
+// strict mode (the ui-sdk skill's testing reference). Loaded before every test file of
+// `@loupe/ui`, `@loupe/patterns` and Loupe (each `vitest.config.ts`); a test in the node
+// environment has no `Element`, and gets only the strict flag.
 
+declare global {
+  /** UI SDK's own flag: a development warning throws, so it fails the test that caused it. */
+  var __UI_SDK_STRICT__: boolean | undefined;
+}
+globalThis.__UI_SDK_STRICT__ = true;
+
+// Assigned, never `??=`: jsdom has some of these without the parts that matter.
 if (typeof Element !== "undefined") {
-  const element = Element.prototype as Element & Partial<Pick<Element, "getAnimations" | "scrollIntoView" | "checkVisibility">>;
-  element.getAnimations ??= () => [];
-  element.scrollIntoView ??= () => {};
-  element.checkVisibility ??= () => true;
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.checkVisibility = () => true;
 }
 if (typeof HTMLElement !== "undefined") {
-  const html = HTMLElement.prototype as HTMLElement & Partial<Pick<HTMLElement, "showPopover" | "hidePopover">>;
-  html.showPopover ??= () => {};
-  html.hidePopover ??= () => {};
+  HTMLElement.prototype.showPopover = () => {};
+  HTMLElement.prototype.hidePopover = () => {};
 }
 
 // jsdom caches computed styles per document and clears the cache only on a change in
@@ -26,3 +32,5 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     return read(element, pseudo);
   }) as typeof window.getComputedStyle;
 }
+
+export {};
