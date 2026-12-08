@@ -12,9 +12,6 @@ import { COMMAND_WORDS, flagsCard } from "./panel-view/index.js";
 import { FlagsCard as FlagsCardPattern } from "@loupe/patterns";
 import { focusChipGroup, useAnnounceChange } from "@loupe/ui";
 
-/** A button that does nothing now: natively disabled, or disabled and still focusable (Clear while its write runs). */
-const DISABLED = ':disabled, [aria-disabled="true"]';
-
 export function FlagsCard() {
   const current = useSyncExternalStore(onFlagsChange, flagsView);
   // A refused write, said as it lands, each time: the card shows it below.
@@ -39,15 +36,18 @@ export function FlagsCard() {
       setBusy(false);
     });
   };
-  /** A Clear that had focus goes (its row stops previewing) or turns off: focus moves to what's left. */
+  /**
+   * Clear keeps focus while its write runs. Done, it goes (its row stops previewing) or turns
+   * off (nothing left to clear): focus moves to what's left. Refused, it stays, and so does focus.
+   */
   const clearing = (from: HTMLElement, done: Promise<void>) => {
     const root = from.getRootNode() as Document | ShadowRoot;
     if (root.activeElement !== from) return;
     const row = from.closest("[data-flag]");
     void done.then(() => {
-      // Clear held focus while its write ran. As the answer lands it is gone, or still off
-      // until the card draws again: either way focus moves on (and stays, should it be on).
-      if (from.isConnected && !from.matches(DISABLED)) return;
+      // Decided by the answer, not by what the card has drawn of it yet.
+      const after = flagsView();
+      if (after.status === "ready" && after.error !== null) return;
       // The cleared flag's options, at their tab stop; else the card's first control.
       if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
       const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;

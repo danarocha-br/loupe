@@ -314,6 +314,21 @@ describe("the Feature flags card", () => {
     expect(button("Clear flag previews").disabled).toBe(true);
   });
 
+  it("leaves focus on a refused Clear, which stays, and says why", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    pageLoad({ overrides: { plan: "pro" } });
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The flags endpoint went away.")) });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+    const clear = within(container.querySelector('[data-flag="plan"]') as HTMLElement).getByRole("button", { name: "Clear" });
+    clear.focus();
+    act(() => clear.click());
+    expect(document.activeElement).toBe(clear);
+    await until(() => expect(container.textContent).toContain("The flags endpoint went away."));
+    await idle();
+    expect([document.activeElement, clear.isConnected, clear.getAttribute("aria-disabled")]).toEqual([clear, true, null]);
+  });
+
   it("reads a preview back after a reload, and lists an override the app doesn't declare", async () => {
     pageLoad({ overrides: { showBetaFeature: true, retired: 1 } });
     act(() => root.render(<FlagsCard />));

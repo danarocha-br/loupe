@@ -1,7 +1,8 @@
 /*
  * Button (ADR 0003), and the look Toggle shares. Written against attributes: the look's
  * own, `[data-button]`, `[data-look]`, `[data-size]`, `[data-round]` and `[data-icon-only]`,
- * and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In the stylesheet's `primitives` layer.
+ * and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
+ * the stylesheet's `primitives` layer.
  */
 
 [data-button] {
