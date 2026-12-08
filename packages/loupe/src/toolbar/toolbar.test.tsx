@@ -381,6 +381,8 @@ describe("the Toolbar", () => {
     ]);
     await clickInPanel(dialog.querySelector<HTMLElement>("[data-reset-confirm-reset]") as HTMLElement);
     expect(loupe.records()).toEqual([]);
+    // The left-out scope sets no value, and still counts: the offer names both records.
+    expect(shadow().querySelector("[data-footer-undo]")?.textContent).toBe("Reset 2 OverridesUndo");
     await clickInPanel(panelButton("Undo"));
     expect(loupe.records()).toEqual(before);
   });

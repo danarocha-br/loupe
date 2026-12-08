@@ -422,6 +422,14 @@ function useFocusKeptInView(middle: RefObject<HTMLDivElement | null>, offer: Und
 }
 
 /**
+ * How many Overrides an undo offer names. A record that only leaves Instances out sets no
+ * value, and still counts as one: a single reset and Reset all name the same thing.
+ */
+function overridesUndone(records: readonly { values: Record<string, unknown> }[]): number {
+  return records.reduce((sum, record) => sum + Math.max(1, Object.keys(record.values).length), 0);
+}
+
+/**
  * Makes one write to one record and offers to put the record back as it was, or held for
  * review where a call site or id it names has changed since (`store.restore`). Nothing in the
  * panel asks before it changes a designer's work, so every reset, Keep and Discard is
@@ -436,9 +444,7 @@ function writeUndoably(debug: LoupeDebug, target: ScopeTarget, write: () => void
     // Nothing was written (Overrides went off), so there is nothing to offer back.
     return;
   }
-  // A record that only leaves Instances out sets no value, and still counts as one.
-  const count = saved.reduce((sum, record) => sum + Math.max(1, Object.keys(record.values).length), 0);
-  offerUndo(text(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
+  offerUndo(text(overridesUndone(saved)), () => attempt(() => debug.restore(saved)), recordsKey(debug));
 }
 
 /** Drops one record. */
@@ -692,9 +698,8 @@ function Footer({
         if (!answer) return;
         // Kept so the footer can put them back: Reset all asks first, and is undoable too.
         const saved = debug.records();
-        const count = saved.reduce((sum, record) => sum + Object.keys(record.values).length, 0);
         for (const target of footer.resetAll) debug.discard(target);
-        offerUndo(FOOTER_WORDS.offer.reset(count), () => attempt(() => debug.restore(saved)), recordsKey(debug));
+        offerUndo(FOOTER_WORDS.offer.reset(overridesUndone(saved)), () => attempt(() => debug.restore(saved)), recordsKey(debug));
       }}
       onUndo={() => {
         focusResetAll.current = true;
