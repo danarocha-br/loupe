@@ -30,3 +30,6 @@
 .wb-dialog-stage { display: flex; flex-direction: column; justify-content: flex-end; height: 360px; padding: var(--space-md); border-radius: var(--radius-xl); background: var(--well); }
 .wb-dialog-capped { max-height: 100%; }
 .wb-dialog-list { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; font: var(--font-small); color: var(--ink); }
+.wb-seats { display: grid; grid-template-columns: repeat(3, 56px); gap: var(--space-md); }
+.wb-seat { height: var(--height-lg); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--sunk); color: var(--ink); font: var(--font-control); }
+.wb-seat:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

@@ -19,7 +19,7 @@ Read `packages/loupe/DESIGN.md` first, its **Layers** section above all. It sets
 - the layered stylesheet and the surface every primitive draws in.
 
 When you add or change a primitive:
-- Work in its own folder, `packages/ui/src/<primitive>/`: the component, its `.css` (written against state attributes, values from the tokens), a role-based test inside the surface's real shadow root, and a `.md` of its states, ARIA and keys. Export it from `packages/ui/src/index.ts`, and add its `.css` to `styles.ts`.
+- Work in its own folder, `packages/ui/src/<primitive>/`: the component, its `.css` (written against state attributes, values from the tokens; none for a primitive that draws nothing, such as RovingGroup, whose `.md` says so), a role-based test inside the surface's real shadow root, and a `.md` of its states, ARIA and keys. Export it from `packages/ui/src/index.ts`, and add its `.css`, if it has one, to `styles.ts`.
 - Run the package's own checks: `pnpm --filter @loupe/ui test` and `typecheck`. `pnpm --filter @danarocha/loupe build` builds `@loupe/ui` first and ships its `dist`.
 - Move its call sites onto it in the same change.
 - Delete a view's test only once the primitive's own test covers the same behaviour.

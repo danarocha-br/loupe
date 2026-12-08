@@ -6,12 +6,12 @@
 
 import { userEvent } from "@testing-library/user-event";
 import { act, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
-import { type MapBox, PageMap, stepFrom } from "./page-map.js";
+import { type MapBox, PageMap } from "./page-map.js";
 import CSS from "./page-map.css?inline";
 
 afterEach(cleanup);
@@ -46,6 +46,23 @@ function Sheet({
 }
 
 const setup = () => userEvent.setup({ document });
+/** Each key pressed from here on, with whether a handler prevented it (the browser's default), read once every handler has run. */
+function keysPressed() {
+  const pressed: [string, boolean][] = [];
+  const record = (event: KeyboardEvent) => {
+    if (!["Alt", "Control", "Meta", "Shift"].includes(event.key)) pressed.push([event.key, event.defaultPrevented]);
+  };
+  document.addEventListener("keydown", record);
+  onTestFinished(() => document.removeEventListener("keydown", record));
+  return pressed;
+}
+
+/** The blocks that hold the Tab stop, by their names: one, always. */
+const stop = (screen: ReturnType<typeof renderInSurface>) =>
+  screen
+    .getAllByRole("button")
+    .filter((block) => block.tabIndex === 0)
+    .map((block) => block.textContent);
 const lit = (screen: ReturnType<typeof renderInSurface>) => screen.getAllByRole("button").filter((block) => block.hasAttribute("data-lit"));
 
 describe("PageMap", () => {
@@ -141,21 +158,37 @@ describe("PageMap", () => {
     expect(screen.getByRole("button", { name: /Button 2 of 3/ }).getAttribute("data-map-block")).toBe("btn-2");
   });
 
-  it("keeps focus on a block the page's layout moves to another place in reading order", () => {
+  it("keeps focus on a block the page's layout moves to another place in reading order", async () => {
     const screen = renderInSurface(<Sheet />);
     const block = () => screen.getByRole("button", { name: /Button 1 of 3/ });
     act(() => block().focus());
     // The first Button drops below the second: React moves its node, which would lose focus.
-    screen.rerender(<Sheet boxes={new Map([...MAP_BOXES, ["btn-1", { left: 0, top: 50, width: 40, height: 20 }]])} />);
+    await act(async () => screen.rerender(<Sheet boxes={new Map([...MAP_BOXES, ["btn-1", { left: 0, top: 50, width: 40, height: 20 }]])} />));
     expect(screen.getAllByRole("button")[0]?.textContent).toMatch(/Button 2 of 3/);
     expect(screen.shadow.activeElement).toBe(block());
+  });
+
+  it("keeps the Tab stop on the first block in reading order as the layout moves, until one is focused", async () => {
+    const screen = renderInSurface(<Sheet />);
+    // The first Button drops below the second, which now reads first.
+    await act(async () => screen.rerender(<Sheet boxes={new Map([...MAP_BOXES, ["btn-1", { left: 0, top: 50, width: 40, height: 20 }]])} />));
+    expect(stop(screen)).toEqual(["Inspect Button 2 of 3, Bruno Lima"]);
+  });
+
+  it("gives the Tab stop back to the first block when the one last focused goes", async () => {
+    const screen = renderInSurface(<Sheet />);
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
+    act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).blur());
+    expect(stop(screen)).toEqual(["Inspect Card 1 of 1, Team"]);
+    // The card unmounts: it has no box.
+    await act(async () => screen.rerender(<Sheet boxes={new Map([...MAP_BOXES].filter(([id]) => id !== "card-1"))} />));
+    expect(stop(screen)).toEqual(["Inspect Button 1 of 3, Ana Souza"]);
   });
 
   it("is one Tab stop, on the first block in reading order", () => {
     // user-event's Tab doesn't walk into a shadow root: the stop is read from `tabIndex`.
     const screen = renderInSurface(<Sheet />);
-    const stops = screen.getAllByRole("button").filter((block) => block.tabIndex === 0);
-    expect(stops.map((block) => block.textContent)).toEqual(["Inspect Button 1 of 3, Ana Souza"]);
+    expect(stop(screen)).toEqual(["Inspect Button 1 of 3, Ana Souza"]);
     expect(screen.getAllByRole("button").filter((block) => block.tabIndex === -1)).toHaveLength(3);
   });
 
@@ -171,9 +204,11 @@ describe("PageMap", () => {
     expect(screen.shadow.activeElement).toBe(block(/Button 3 of 3/));
     await user.keyboard("{End}");
     expect(screen.shadow.activeElement).toBe(block(/Card 1 of 1/));
-    // Nothing past the end: the key leaves focus where it is.
+    // Nothing past the end: the key leaves focus where it is, and is used up, so the list doesn't scroll.
+    const pressed = keysPressed();
     await user.keyboard("{ArrowRight}");
     expect(screen.shadow.activeElement).toBe(block(/Card 1 of 1/));
+    expect(pressed).toEqual([["ArrowRight", true]]);
     expect(block(/Card 1 of 1/).tabIndex).toBe(0);
     expect(block(/Button 1 of 3/).tabIndex).toBe(-1);
 
@@ -189,9 +224,14 @@ describe("PageMap", () => {
     const user = setup();
     const screen = renderInSurface(<Sheet />);
     screen.getByRole("button", { name: /Button 1 of 3/ }).focus();
-    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: /Button 1 of 3/ }));
-    expect(stepFrom(["a", "b"], "a", { key: "ArrowRight", altKey: true, ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
+    const pressed = keysPressed();
+    for (const modifier of ["Alt", "Control", "Meta", "Shift"]) {
+      await user.keyboard(`{${modifier}>}{ArrowRight}{ArrowDown}{End}{/${modifier}}`);
+      expect(screen.shadow.activeElement, modifier).toBe(screen.getByRole("button", { name: /Button 1 of 3/ }));
+    }
+    // Not prevented either: Alt and Left is the browser's Back.
+    expect(pressed.filter(([, prevented]) => prevented)).toEqual([]);
+    expect(pressed).toHaveLength(12);
   });
 
   it("lights its component on focus, as the pointer does, and lets go on blur", async () => {

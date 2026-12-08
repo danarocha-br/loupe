@@ -16,6 +16,7 @@ import FOLD_MD from "../src/fold/fold.md?raw";
 import ICON_MD from "../src/icon/icon.md?raw";
 import KBD_MD from "../src/kbd/kbd.md?raw";
 import POPOVER_MD from "../src/popover/popover.md?raw";
+import ROVING_GROUP_MD from "../src/roving-group/roving-group.md?raw";
 import ROW_MD from "../src/row/row.md?raw";
 import SWATCH_MD from "../src/swatch/swatch.md?raw";
 import SWITCH_MD from "../src/switch/switch.md?raw";
@@ -35,6 +36,7 @@ import { FoldStates } from "./states/fold.js";
 import { IconStates } from "./states/icon.js";
 import { KbdStates } from "./states/kbd.js";
 import { PopoverStates } from "./states/popover.js";
+import { RovingGroupStates } from "./states/roving-group.js";
 import { RowStates } from "./states/row.js";
 import { SwatchStates } from "./states/swatch.js";
 import { SwitchStates } from "./states/switch.js";
@@ -45,6 +47,7 @@ import type { Page } from "./shell/index.js";
 /** In the order DESIGN.md's Layers lists them: the controls, the marks, the surfaces, the icons, the announcer. */
 export const PRIMITIVES: Page[] = [
   { id: "chip-group", name: "ChipGroup", doc: CHIP_GROUP_MD, States: ChipGroupStates },
+  { id: "roving-group", name: "RovingGroup", doc: ROVING_GROUP_MD, States: RovingGroupStates },
   { id: "fold", name: "Fold", doc: FOLD_MD, States: FoldStates },
   { id: "button", name: "Button", doc: BUTTON_MD, States: ButtonStates },
   { id: "toggle", name: "Toggle", doc: TOGGLE_MD, States: ToggleStates },
