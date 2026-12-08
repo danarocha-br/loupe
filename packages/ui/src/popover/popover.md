@@ -1,10 +1,14 @@
 # Popover
 
-A non-modal box over what opened it, such as a short form the opener's action takes its details from. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal and a panel that owns its place and focus.
+A non-modal box over what opened it, such as a short form the opener's action takes its details from. It is UI SDK's `@ui-sdk/react/popover`, rendered in place in the DOM and shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: a root that owns dismissal, a trigger that opens and closes it and says so, and a panel that owns its place and focus.
 
 ```tsx
-<Popover open={open} onOpenChange={(next) => !next && setOpen(false)} inside={split}>
-  <PopoverPanel label="Copy with details" anchor={footer} returnFocus={chevron} initialFocus={title}>
+<Popover open={open} onOpenChange={setOpen}>
+  <footer ref={footer}>
+    …
+    <PopoverTrigger>Copy with details</PopoverTrigger>
+  </footer>
+  <PopoverPanel anchor={footer} initialFocus={title}>
     …
   </PopoverPanel>
 </Popover>
@@ -12,14 +16,19 @@ A non-modal box over what opened it, such as a short form the opener's action ta
 
 ## Interface
 
-`Popover`, the root:
-- `open` and `onOpenChange(open)`: the caller keeps the state. Escape, a press outside it or focus leaving it ask to close.
-- `inside`: an element that counts as inside, so a press or focus there doesn't close it: the control that toggles it, which closes it itself. Without it, a press on the toggle would close the popover and the toggle's click would open it again. Escape still closes it with focus there.
+`Popover`, the root, which draws nothing of its own: its trigger and its panel go anywhere inside it, apart in the tree (Copy Proposal's chevron sits in the footer's split, its panel after it).
+- `open` and `onOpenChange(open)`: the caller keeps the state. A press on the trigger asks to open it, or to close it; Escape, a press outside it or focus leaving it ask to close.
+
+`PopoverTrigger`, the button that opens and closes it: UI SDK's trigger part, a native `button`.
+- Its props are a button's, passed through (a `ref`, `title`, `className`, `data-*`, its children), less what UI SDK writes: `type`, `id`, `aria-haspopup`, `aria-expanded`, `aria-controls`, and the press itself, so it takes no `onClick`.
+- `disabled`: presses do nothing; natively disabled, out of the tab order, unless `focusableWhenDisabled` keeps it there, `aria-disabled`, so it can still say why (a tooltip, Copy Proposal's "Nothing to copy yet").
+- A press on it is its own, never a press outside, and focus moving to it from inside (Shift+Tab from the first thing in the box) isn't focus leaving: it stays open. Any other control, even one beside the trigger, is outside: a press there closes it.
+- Drawn outside a Popover, it is a plain button that opens nothing, as a pattern's part draws on its own (its test, its workbench page).
 
 `PopoverPanel`, the box, mounted only while open:
-- `label`: the dialog's name.
+- `label`: its name without a trigger. With one, UI SDK points `aria-labelledby` at the trigger, which wins over a label: the trigger's name names it.
 - `anchor`: the element it stands over: 10px above it, as wide as it less 8px a side, centred. If there's no room above, it flips below. It is read on each open, with its width, and the box mounts only once both are known, so UI SDK places it right the first time. UI SDK places a box as it mounts and next on its following frame, which a throttled tab may not run for a second. Mounted before its anchor, the box stood at the window's corner until then. Sized by UI SDK's `--anchor-width`, which UI SDK writes only after that first measure, it stood off-centre. The panel writes the width as `--popover-anchor-width` instead, and a `ResizeObserver` keeps it current while the box is open. The width is the anchor's layout width (its computed border-box width), not its client rect: a zoom or a transform around them both would otherwise scale the box twice.
-- `returnFocus`: where focus goes when it closes with focus inside it. UI SDK reads it in the Popover's own layout effect, in the commit that closes it: before any effect of a component above it runs, so a ref written there still holds the last commit's element. To name something that commit mounts, give an object whose `current` chooses as it is read, and keep what it chooses by apart from state that closing clears.
+- `returnFocus`: where focus goes when it closes with focus inside it; without it, the trigger. UI SDK reads it in the Popover's own layout effect, in the commit that closes it: before any effect of a component above it runs, so a ref written there still holds the last commit's element. To name something that commit mounts, give an object whose `current` chooses as it is read, and keep what it chooses by apart from state that closing clears.
 - `initialFocus`: focused as it opens; without it, the first focusable element inside, else the box. Either way a text field's value isn't selected, as UI SDK's own initial focus would (it is set to `none`, and the panel focuses). Opened by touch, a field still takes focus and the keyboard comes up, as the hand-written popover did.
 - `className` and `data-*` pass to the box.
 
@@ -27,6 +36,7 @@ A non-modal box over what opened it, such as a short form the opener's action ta
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
+| `data-slot="popover-trigger"`, `data-open`, `data-closed`, `data-disabled` | UI SDK, on the trigger | Nothing of their own: the trigger looks as its caller draws it. |
 | `data-popover` | Popover | The `tile` box, 14px in, `3xl` (22px) corners, the `popover` lift, whose ring is the `edge`. The browser's own `[popover]` frame, fill and scrolling are undone by the surface's `ui-sdk` layer, not by `popover.css`. |
 | `data-side` | UI SDK | `top` normally; `bottom` when it flipped. Only places it: nothing is drawn against it. |
 | `data-open` | UI SDK | While open. |
@@ -35,10 +45,11 @@ Under forced colours, which drop the lift, the box keeps a 1px border they draw.
 
 ## ARIA and keys
 
-- A `dialog`, named by `label`. It isn't modal: the page and the panel stay usable, and Tab can leave it.
-- **Escape** closes it and returns focus to `returnFocus`, from anywhere on the page. UI SDK takes the key at the document, after the window's capture, so a window-level capture listener can claim the key while it is open and keep it from whatever lies beneath. The app hears it, already handled.
-- A press outside it closes it and leaves focus where the press put it. A press inside, or on `inside`, doesn't.
-- Focus leaving it closes it, unless it moves to `inside`.
+- A `dialog`, named by its trigger, or by `label` without one. It isn't modal: the page and the panel stay usable, and Tab can leave it.
+- The trigger is a button with `aria-haspopup="dialog"`, `aria-expanded` and, while it is open, `aria-controls` naming the box. A click, Enter or Space on it opens the box, and closes it when it is open, leaving focus on the trigger.
+- **Escape** closes it and returns focus to `returnFocus`, else the trigger, from anywhere on the page. UI SDK takes the key at the document, after the window's capture, so a window-level capture listener can claim the key while it is open and keep it from whatever lies beneath. The app hears it, already handled.
+- A press outside it closes it and leaves focus where the press put it. A press inside, or on the trigger, doesn't. A control that opens or closes it but isn't its trigger is outside: a press there would close it, and its click open it again.
+- Focus leaving it closes it, unless it moves to the trigger.
 
 ## Outside the shadow root
 
@@ -46,4 +57,4 @@ UI SDK writes two styles into the host's document, never a shadow root, so neith
 
 ## Tests
 
-`popover.test.tsx` draws it inside a real shadow root, by role (`dialog` by name), with `user-event` and axe.
+`popover.test.tsx` draws it inside a real shadow root, by role (`dialog` by name, the trigger as a `button`), with `user-event` and axe: the trigger's ARIA open and closed, Enter and Space, a disabled trigger, the label without one, focus on open and back, Shift+Tab to the trigger, Escape, a press outside and on the trigger.

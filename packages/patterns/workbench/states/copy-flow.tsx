@@ -1,4 +1,5 @@
 import { Frame, States } from "@loupe/ui/workbench";
+import { Popover } from "@loupe/ui";
 import { useState } from "react";
 import { CopySplit, type CopyState, CopyToast, DetailsForm, NotCopied, PanelFooter } from "../../src/index.js";
 import { COPIED_TITLE, FOOTER, REFUSED, UNDO_OFFER, WORDS } from "../../src/samples.js";
@@ -18,16 +19,17 @@ export function CopyFlowStates() {
   const [designer, setDesigner] = useState("");
   const [missing, setMissing] = useState(true);
   const split = (state: CopyState, { open = false, nothingToCopy = false } = {}) => (
-    <CopySplit
-      state={state}
-      busy={false}
-      nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
-      expanded={false}
-      open={open}
-      words={WORDS.copy}
-      onCopy={() => say(`copy (${state})`)}
-      onDetails={() => say("details")}
-    />
+    // The chevron is the details' trigger, as in the view: closed here, a press says so.
+    <Popover open={false} onOpenChange={(next) => next && say("details")}>
+      <CopySplit
+        state={state}
+        busy={false}
+        nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
+        open={open}
+        words={WORDS.copy}
+        onCopy={() => say(`copy (${state})`)}
+      />
+    </Popover>
   );
   // The footer as a copy lands: the tick on Copy, and the toast in its bar slot.
   const landed = {

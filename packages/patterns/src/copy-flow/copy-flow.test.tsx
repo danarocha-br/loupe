@@ -3,28 +3,50 @@
 // round and split, in each state, the details' form, a refused copy's card, and the toast. Each draws and
 // calls back; the copy, its state and its timers are the view's (copy.test.tsx).
 
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, useRef } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
-import { CheckIcon, CopyIcon, PersonIcon, TypeIcon, WarningIcon } from "@loupe/ui";
+import { CheckIcon, CopyIcon, PersonIcon, Popover, PopoverPanel, TypeIcon, WarningIcon } from "@loupe/ui";
 import { COPIED_TITLE, REFUSED, WORDS } from "../samples.js";
 import { CopySplit, type CopySplitProps, CopyToast, DetailsForm, type DetailsFormProps, NotCopied } from "./copy-flow.js";
 import CSS from "./copy-flow.css?inline";
 
 afterEach(cleanup);
 
-function split(props: Partial<CopySplitProps> = {}) {
-  const calls = { onCopy: vi.fn(), onDetails: vi.fn() };
-  const screen = renderInSurface(<CopySplit state="idle" busy={false} nothingToCopy={null} expanded={false} open={false} words={WORDS.copy} {...calls} {...props} />);
+type SplitProps = Partial<CopySplitProps> & {
+  /** The details stand open: the Popover the split is drawn in. */
+  detailsOpen?: boolean;
+  /** What the chevron asks of that Popover. */
+  askDetails?(open: boolean): void;
+};
+
+/** The split as the view draws it: inside the details' Popover, whose trigger its chevron is. */
+function Split({ detailsOpen = false, askDetails = () => {}, ...props }: SplitProps) {
+  const footer = useRef<HTMLDivElement>(null);
+  return (
+    <Popover open={detailsOpen} onOpenChange={askDetails}>
+      <div ref={footer}>
+        <CopySplit state="idle" busy={false} nothingToCopy={null} open={false} words={WORDS.copy} onCopy={() => {}} {...props} />
+      </div>
+      <PopoverPanel anchor={footer}>
+        <p>The details</p>
+      </PopoverPanel>
+    </Popover>
+  );
+}
+
+function split(props: SplitProps = {}) {
+  const calls = { onCopy: vi.fn(), askDetails: vi.fn() };
+  const screen = renderInSurface(<Split {...calls} {...props} />);
   return { screen, ...calls };
 }
 
 describe("CopySplit", () => {
   it("copies from its main half, and opens the details from its chevron", async () => {
     const user = userEvent.setup({ document });
-    const { screen, onCopy, onDetails } = split();
+    const { screen, onCopy, askDetails } = split();
     const main = screen.getByRole("button", { name: "Copy Proposal" });
     expect(main.getAttribute("title")).toBe(WORDS.copy.mainTitle);
     await user.click(main);
@@ -33,7 +55,13 @@ describe("CopySplit", () => {
     expect(chevron.getAttribute("aria-haspopup")).toBe("dialog");
     expect(chevron.getAttribute("aria-expanded")).toBe("false");
     await user.click(chevron);
-    expect(onDetails).toHaveBeenCalledTimes(1);
+    expect(askDetails.mock.calls).toEqual([[true]]);
+  });
+
+  it("is the details' trigger only inside their Popover: alone, a plain button", () => {
+    const screen = renderInSurface(<CopySplit state="idle" busy={false} nothingToCopy={null} open={false} words={WORDS.copy} onCopy={() => {}} />);
+    const chevron = screen.getByRole("button", { name: "Copy with details" });
+    expect(chevron.hasAttribute("aria-expanded")).toBe(false);
   });
 
   it("keeps one name in both drawings, round and split, and shows the split's words only in it", () => {
@@ -67,7 +95,7 @@ describe("CopySplit", () => {
   });
 
   it("keeps focus within it on a press of the chevron, and from outside leaves a press to the browser", () => {
-    const { screen, onDetails } = split();
+    const { screen, askDetails } = split();
     const main = screen.getByRole("button", { name: "Copy Proposal" });
     const chevron = screen.getByRole("button", { name: "Copy with details" });
     const press = () => new MouseEvent("mousedown", { bubbles: true, cancelable: true, composed: true });
@@ -83,7 +111,7 @@ describe("CopySplit", () => {
     expect(outside.defaultPrevented).toBe(false);
     // Either way the click lands on the chevron.
     act(() => chevron.click());
-    expect(onDetails).toHaveBeenCalledTimes(1);
+    expect(askDetails.mock.calls).toEqual([[true]]);
   });
 
   it("changes only its glyph with its state: the copy icon, a tick, a warning", () => {
@@ -104,18 +132,20 @@ describe("CopySplit", () => {
     }
   });
 
-  it("says each state on its main half, and what stands open on its chevron", () => {
-    const { screen } = split({ state: "copied", expanded: true });
+  it("says each state on its main half, and on its chevron whether the details stand open, and where", () => {
+    const { screen } = split({ state: "copied", detailsOpen: true });
     expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Copy with details" }).getAttribute("aria-expanded")).toBe("true");
-    screen.rerender(<CopySplit state="failed" busy={false} nothingToCopy={null} expanded={false} open words={WORDS.copy} onCopy={() => {}} onDetails={() => {}} />);
+    const chevron = screen.getByRole("button", { name: "Copy with details" });
+    expect(chevron.getAttribute("aria-expanded")).toBe("true");
+    expect(chevron.getAttribute("aria-controls")).toBe(screen.getByRole("dialog", { name: "Copy with details" }).id);
+    screen.rerender(<Split state="failed" open />);
     expect(screen.getByRole("button", { name: "Not copied" })).toBeTruthy();
     expect(screen.shadow.querySelector("[data-copy-split]")?.getAttribute("data-state")).toBe("failed");
   });
 
   it("keeps both halves focusable but off with nothing to copy, saying so, and says a copy out on the split", async () => {
     const user = userEvent.setup({ document });
-    const { screen, onCopy, onDetails } = split({ nothingToCopy: WORDS.footer.nothingToCopy, busy: true });
+    const { screen, onCopy, askDetails } = split({ nothingToCopy: WORDS.footer.nothingToCopy, busy: true });
     const main = screen.getByRole("button", { name: "Copy Proposal", description: WORDS.footer.nothingToCopy });
     const chevron = screen.getByRole("button", { name: "Copy with details", description: WORDS.footer.nothingToCopy });
     for (const button of [main, chevron]) {
@@ -124,7 +154,7 @@ describe("CopySplit", () => {
       await user.click(button);
     }
     expect(onCopy).not.toHaveBeenCalled();
-    expect(onDetails).not.toHaveBeenCalled();
+    expect(askDetails).not.toHaveBeenCalled();
     main.focus();
     expect(screen.shadow.activeElement).toBe(main);
     expect(screen.shadow.querySelector("[data-copy-split]")?.getAttribute("aria-busy")).toBe("true");

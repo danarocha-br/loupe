@@ -12,7 +12,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, ResetIcon, Tag, TypeIcon, WarningIcon } from "@loupe/ui";
+import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, PopoverTrigger, ResetIcon, Tag, TypeIcon, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -33,22 +33,17 @@ export type CopySplitProps = {
    * tooltip, "Nothing to copy yet"; null while there is something to copy.
    */
   nothingToCopy: string | null;
-  /** The details, or a refusal from the chevron, stand open over the footer: the chevron's `aria-expanded`. */
-  expanded: boolean;
   /**
    * The details or a refusal stand, from either half: it stays split, as it does while the
    * pointer is over it or focus is within it.
    */
   open: boolean;
   words: CopyWords;
-  /** The split, which a press on stays the popover's own; each half, for focus to go back to. */
-  ref?: Ref<HTMLDivElement>;
+  /** Each half, for focus to go back to. */
   mainRef?: Ref<HTMLButtonElement>;
   chevronRef?: Ref<HTMLButtonElement>;
   /** The main half: copy now, under the title given so far or the suggested one. */
   onCopy(): void;
-  /** The chevron: open the details, or close what stands open. */
-  onDetails(): void;
 };
 
 /**
@@ -61,12 +56,15 @@ export type CopySplitProps = {
  * inside it leaves focus there: WebKit would take it off the main half as the chevron is
  * pressed, folding the split away under the finger before the click lands. From outside, a
  * press focuses as the browser does, so a mouse brings no focus ring.
+ *
+ * The chevron is the details' PopoverTrigger: drawn inside the view's Popover, whose panel is
+ * the details, it opens and closes them and says so (`aria-expanded`, `aria-controls`); drawn
+ * alone, it opens nothing.
  */
-export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, ref, mainRef, chevronRef, onCopy, onDetails }: CopySplitProps) {
+export function CopySplit({ state, busy, nothingToCopy, open, words, mainRef, chevronRef, onCopy }: CopySplitProps) {
   const off = nothingToCopy !== null;
   return (
     <div
-      ref={ref}
       data-copy-split=""
       data-state={state}
       data-open={open ? "" : undefined}
@@ -96,19 +94,10 @@ export function CopySplit({ state, busy, nothingToCopy, expanded, open, words, r
         <span data-copy-words="">{state === "idle" ? words.idleSeen : words[state]}</span>
       </button>
       <span data-copy-rule="" aria-hidden="true" />
-      <button
-        ref={chevronRef}
-        type="button"
-        data-copy-details=""
-        aria-disabled={off || undefined}
-        aria-expanded={expanded}
-        aria-haspopup="dialog"
-        title={nothingToCopy ?? words.detailsTitle}
-        onClick={off ? undefined : onDetails}
-      >
+      <PopoverTrigger ref={chevronRef} data-copy-details="" disabled={off} focusableWhenDisabled title={nothingToCopy ?? words.detailsTitle}>
         <ChevronIcon size={12} direction="up" />
         <span className="sr-only">{words.details}</span>
-      </button>
+      </PopoverTrigger>
     </div>
   );
 }

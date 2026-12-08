@@ -18,7 +18,7 @@ export { Field, type FieldLook, type FieldProps, focusField } from "./field/fiel
 export { Fold, FoldPanel, type FoldPanelProps, type FoldProps, FoldTrigger, type FoldTriggerProps } from "./fold/fold.js";
 export * from "./icon/icon.js";
 export { Kbd, type KbdProps } from "./kbd/kbd.js";
-export { Popover, PopoverPanel, type PopoverPanelProps, type PopoverProps } from "./popover/popover.js";
+export { Popover, PopoverPanel, type PopoverPanelProps, type PopoverProps, PopoverTrigger, type PopoverTriggerProps } from "./popover/popover.js";
 export { RovingButton, type RovingButtonProps, RovingGroup, type RovingGroupProps } from "./roving-group/roving-group.js";
 export { Row, RowAction, RowLine, type RowLook, RowMeta, RowName, type RowNameProps, type RowProps, RowValue } from "./row/row.js";
 export { Swatch, type SwatchLook, type SwatchProps } from "./swatch/swatch.js";
