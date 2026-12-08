@@ -1,0 +1,31 @@
+/*
+ * Tooltip (ADR 0003). Written against its own part, `[data-tooltip]`, and UI SDK's state
+ * attributes on it. Values from the tokens. In the stylesheet's `primitives` layer.
+ *
+ * UI SDK places it (`position: fixed`, `left`, `top`) in the top layer, and keeps it hidden
+ * while closed. The browser's own `[popover]` rules (its frame, fill and scrolling) are undone
+ * once for every part, by the surface's `ui-sdk` layer (surface/ui-sdk.ts), not here.
+ */
+
+/*
+ * A few words on the inverse slab, as a Bar's: Small, 4px over 8px, in `sm` (6px) corners.
+ * At most 240px at the reader's text size, and never wider than the window less 8px a side:
+ * a longer line wraps, a word wider than that breaks. The border is the transparent one forced
+ * colours draw, so the padding gives its 1px back.
+ */
+[data-tooltip] {
+  box-sizing: border-box; max-width: min(calc(var(--loupe-px) * 240), calc(100vw - 2 * var(--space-md)));
+  padding: calc(var(--space-xs) - 1px) calc(var(--space-md) - 1px);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: var(--inverse); color: var(--on-inverse); box-shadow: var(--lift-bar);
+  font: var(--font-small); overflow-wrap: anywhere;
+  transition: opacity var(--duration-fade) var(--ease-out);
+}
+/* It fades in and out; one that opened at once, after another, doesn't. */
+[data-tooltip]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+[data-tooltip][data-instant] { transition: none; }
+
+/* Forced colours: the slab is Canvas with its words in CanvasText, and its transparent border is drawn round it. */
+@media (forced-colors: active) {
+  [data-tooltip] { background: Canvas; color: CanvasText; }
+}

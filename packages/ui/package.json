@@ -15,6 +15,7 @@
     "./listen": "./src/announcer/announcer.fixture.ts",
     "./jsdom-gaps": "./src/surface/jsdom-gaps.fixture.ts",
     "./contrast": "./src/contrast.fixture.ts",
+    "./tooltip-words": "./src/tooltip/tooltip.fixture.ts",
     "./workbench": "./workbench/shell/index.tsx",
     "./workbench/vite": "./workbench/vite.ts",
     "./package.json": "./package.json"

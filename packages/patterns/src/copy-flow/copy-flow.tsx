@@ -12,7 +12,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, PopoverTrigger, ResetIcon, Tag, TypeIcon, WarningIcon } from "@loupe/ui";
+import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, PopoverTrigger, ResetIcon, Tag, Tooltip, TypeIcon, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -75,29 +75,33 @@ export function CopySplit({ state, busy, nothingToCopy, open, words, mainRef, ch
         if (split.contains(activeIn(split))) event.preventDefault();
       }}
     >
-      <button
-        ref={mainRef}
-        type="button"
-        {...lookAttributes({ look: "primary", size: "lg", round: true, iconOnly: true })}
-        data-copy=""
-        aria-label={words[state]}
-        aria-disabled={off || undefined}
-        title={nothingToCopy ?? words.mainTitle}
-        onClick={(event) => {
-          // A press brings focus here without a ring; focus already here (the keyboard's) is left as it is, ring and all.
-          const main = event.currentTarget;
-          if (activeIn(main) !== main) main.focus({ focusVisible: false });
-          if (!off) onCopy();
-        }}
-      >
-        {ICONS[state]}
-        <span data-copy-words="">{state === "idle" ? words.idleSeen : words[state]}</span>
-      </button>
+      {/* Its words on hover and focus: in the compact row (a 320px window at a 20px text size) its own words go, and why it's off is said nowhere else. */}
+      <Tooltip words={nothingToCopy ?? words.mainTitle}>
+        <button
+          ref={mainRef}
+          type="button"
+          {...lookAttributes({ look: "primary", size: "lg", round: true, iconOnly: true })}
+          data-copy=""
+          aria-label={words[state]}
+          aria-disabled={off || undefined}
+          onClick={(event) => {
+            // A press brings focus here without a ring; focus already here (the keyboard's) is left as it is, ring and all.
+            const main = event.currentTarget;
+            if (activeIn(main) !== main) main.focus({ focusVisible: false });
+            if (!off) onCopy();
+          }}
+        >
+          {ICONS[state]}
+          <span data-copy-words="">{state === "idle" ? words.idleSeen : words[state]}</span>
+        </button>
+      </Tooltip>
       <span data-copy-rule="" aria-hidden="true" />
-      <PopoverTrigger ref={chevronRef} data-copy-details="" disabled={off} focusableWhenDisabled title={nothingToCopy ?? words.detailsTitle}>
-        <ChevronIcon size={12} direction="up" />
-        <span className="sr-only">{words.details}</span>
-      </PopoverTrigger>
+      <Tooltip words={nothingToCopy ?? words.detailsTitle}>
+        <PopoverTrigger ref={chevronRef} data-copy-details="" disabled={off} focusableWhenDisabled>
+          <ChevronIcon size={12} direction="up" />
+          <span className="sr-only">{words.details}</span>
+        </PopoverTrigger>
+      </Tooltip>
     </div>
   );
 }
@@ -220,9 +224,12 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
           </Button>
         )}
         {/* Last in the Tab order; drawn at the card's top right (copy-flow.css). */}
-        <Button look="tool" iconOnly data-not-copied-close="" aria-label={words.closeCard} title={words.closeCard} onClick={onClose}>
-          <CloseIcon size={14} />
-        </Button>
+        {/* Its words are its name: the glyph alone is seen. */}
+        <Tooltip words={words.closeCard} names>
+          <Button look="tool" iconOnly data-not-copied-close="" onClick={onClose}>
+            <CloseIcon size={14} />
+          </Button>
+        </Tooltip>
       </div>
     </Card>
   );

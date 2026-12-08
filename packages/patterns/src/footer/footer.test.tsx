@@ -6,7 +6,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { act, createRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { COPIED_TITLE, FOOTER, FOOTER_EMPTY, UNDO_OFFER, WORDS } from "../samples.js";
 import { CopyToast } from "../copy-flow/copy-flow.js";
@@ -51,7 +51,7 @@ describe("PanelFooter", () => {
     const user = userEvent.setup({ document });
     const { screen, onResetAll } = draw();
     const reset = screen.getByRole("button", { name: "Reset all", description: WORDS.footer.resetAllTitle });
-    expect(reset.getAttribute("title")).toBe("Reset all…");
+    expect(tooltipWords(reset)).toBe("Reset all…");
     expect(reset.getAttribute("data-look")).toBe("tool");
     await user.click(reset);
     expect(onResetAll).toHaveBeenCalledTimes(1);
@@ -106,13 +106,13 @@ describe("PanelFooter", () => {
     const { screen, onTheme } = draw();
     const theme = screen.getByRole("button", { name: "Dark theme" });
     expect(theme.getAttribute("aria-pressed")).toBe("false");
-    expect(theme.getAttribute("title")).toBe(WORDS.footer.theme.toDark);
+    expect(tooltipWords(theme)).toBe(WORDS.footer.theme.toDark);
     await user.click(theme);
     expect(onTheme).toHaveBeenCalledTimes(1);
     cleanup();
     const dark = draw({ theme: "dark" }).screen.getByRole("button", { name: "Dark theme" });
     expect(dark.getAttribute("aria-pressed")).toBe("true");
-    expect(dark.getAttribute("title")).toBe(WORDS.footer.theme.toLight);
+    expect(tooltipWords(dark)).toBe(WORDS.footer.theme.toLight);
   });
 
   it("draws one row, the theme, ↺, the count, then Copy Proposal, and Tabs through them in that order", () => {

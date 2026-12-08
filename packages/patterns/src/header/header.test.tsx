@@ -8,7 +8,7 @@
 import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, styleRules } from "../css.fixture.js";
 import { EyeOffIcon, WindowsIcon } from "@loupe/ui";
 import { HEIGHT } from "@loupe/ui/tokens";
@@ -60,8 +60,8 @@ describe("PanelHeader", () => {
     const user = userEvent.setup({ document });
     const { screen, onBack } = draw({ view: HEADER_INSTANCE });
     const back = screen.getByRole("button", { name: "All components" });
-    expect(back.getAttribute("title")).toBe(WORDS.header.back.title);
-    expect(back.getAttribute("title")).toContain("(Esc)");
+    expect(tooltipWords(back)).toBe(WORDS.header.back.title);
+    expect(tooltipWords(back)).toContain("(Esc)");
     await user.click(back);
     expect(onBack).toHaveBeenCalledOnce();
     const capsule = screen.shadow.querySelector<HTMLElement>('[data-header-capsule="instance"]')!;
@@ -91,7 +91,7 @@ describe("PanelHeader", () => {
     expect(group.contains(one) && group.contains(many)).toBe(true);
     expect(one.getAttribute("aria-checked")).toBe("true");
     expect(many.getAttribute("aria-checked")).toBe("false");
-    expect(many.getAttribute("title")).toBe(WORDS.header.tools.many.title);
+    expect(tooltipWords(many)).toBe(WORDS.header.tools.many.title);
     await user.click(many);
     expect(onTool).toHaveBeenCalledWith("many");
   });
@@ -111,13 +111,13 @@ describe("PanelHeader", () => {
     const { screen, onMarks } = draw();
     const marks = screen.getByRole("button", { name: "Hide marks" });
     expect(marks.getAttribute("aria-pressed")).toBe("false");
-    expect(marks.getAttribute("title")).toBe(WORDS.header.marks.hide);
+    expect(tooltipWords(marks)).toBe(WORDS.header.marks.hide);
     await user.click(marks);
     expect(onMarks).toHaveBeenCalledTimes(1);
     cleanup();
     const hidden = draw({ marksHidden: true }).screen.getByRole("button", { name: "Hide marks" });
     expect(hidden.getAttribute("aria-pressed")).toBe("true");
-    expect(hidden.getAttribute("title")).toBe(WORDS.header.marks.show);
+    expect(tooltipWords(hidden)).toBe(WORDS.header.marks.show);
   });
 
   it("presses Float panel while the panel floats, one name and one glyph, its tooltip saying what a press does", async () => {
@@ -125,14 +125,14 @@ describe("PanelHeader", () => {
     const { screen, onDock } = draw();
     const dock = screen.getByRole("button", { name: "Float panel" });
     expect(dock.getAttribute("aria-pressed")).toBe("false");
-    expect(dock.getAttribute("title")).toBe("Float the panel over the page");
+    expect(tooltipWords(dock)).toBe("Float the panel over the page");
     const glyph = dock.querySelector("svg")?.outerHTML;
     await user.click(dock);
     expect(onDock).toHaveBeenCalledOnce();
     cleanup();
     const floating = draw({ dock: { floating: true } }).screen.getByRole("button", { name: "Float panel" });
     expect(floating.getAttribute("aria-pressed")).toBe("true");
-    expect(floating.getAttribute("title")).toBe("Dock the panel beside the page");
+    expect(tooltipWords(floating)).toBe("Dock the panel beside the page");
     expect(floating.querySelector("svg")?.outerHTML).toBe(glyph);
   });
 

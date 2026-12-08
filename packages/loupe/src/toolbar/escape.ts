@@ -3,7 +3,9 @@
 // refused card), focus on loan from the page (the Alt+Shift+L shortcut, `shortcut.ts`)
 // and the selection. Each claims Esc while it is up, and one key press goes to the
 // topmost claim that takes it, so none has to look for another in the DOM. UI SDK's
-// popups keep their own Esc; the app keeps every Esc no claim takes.
+// popups keep their own Esc; the app keeps every Esc no claim takes. Above every layer, a
+// Tooltip standing in the focused control's root: Esc closes it (UI SDK's own) and nothing
+// under it, so the words go without the selection going with them (WCAG 1.4.13).
 
 import { useEffect, useRef } from "react";
 
@@ -21,8 +23,15 @@ export type EscapeHandler = (event: KeyboardEvent) => boolean | void;
 
 const claims = new Map<EscapeLayer, Set<{ current: EscapeHandler }>>();
 
+/** A Tooltip open in the root the key comes from: Loupe's shadow root, while its focus is in it. */
+function tooltipStands(event: KeyboardEvent): boolean {
+  const origin = event.composedPath()[0];
+  const root = origin instanceof Node ? origin.getRootNode() : null;
+  return root instanceof ShadowRoot && root.querySelector('[role="tooltip"][data-open]') !== null;
+}
+
 function onKeyDown(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || event.isComposing) return;
+  if (event.key !== "Escape" || event.isComposing || tooltipStands(event)) return;
   for (const layer of ORDER) {
     for (const handler of claims.get(layer) ?? []) {
       if (handler.current(event) !== false) return;

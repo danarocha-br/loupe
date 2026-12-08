@@ -14,7 +14,7 @@
 
 import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { FooterView, FooterWords } from "../view.js";
-import { Bar, Button, CheckIcon, HalfCircleIcon, ResetIcon, Toggle } from "@loupe/ui";
+import { Bar, Button, CheckIcon, HalfCircleIcon, ResetIcon, Toggle, Tooltip } from "@loupe/ui";
 import { DURATION } from "@loupe/ui/tokens";
 import { ResetAllConfirm } from "./reset-all-confirm.js";
 
@@ -215,34 +215,20 @@ export function PanelFooter({
       <footer ref={ref} data-footer="" data-asking={asking ? "" : undefined}>
         <div data-footer-row="" ref={row}>
           {/* Pressed in dark, unmarked: the whole panel says it. */}
-          <Toggle
-            look="tool"
-            size="md"
-            iconOnly
-            marksPressed={false}
-            data-footer-theme=""
-            pressed={theme === "dark"}
-            onPressedChange={() => onTheme()}
-            title={theme === "dark" ? words.theme.toLight : words.theme.toDark}
-          >
-            <HalfCircleIcon size={18} />
-            <span className="sr-only">{words.theme.label}</span>
-          </Toggle>
+          <Tooltip words={theme === "dark" ? words.theme.toLight : words.theme.toDark}>
+            <Toggle look="tool" size="md" iconOnly marksPressed={false} data-footer-theme="" pressed={theme === "dark"} onPressedChange={() => onTheme()}>
+              <HalfCircleIcon size={18} />
+              <span className="sr-only">{words.theme.label}</span>
+            </Toggle>
+          </Tooltip>
           {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
           {footer.resetAll.length > 0 && (
-            <Button
-              look="tool"
-              iconOnly
-              data-footer-reset=""
-              ref={resetAllRef}
-              title={words.resetAllTitle}
-              aria-haspopup="dialog"
-              aria-expanded={asking}
-              onClick={onResetAll}
-            >
-              <ResetIcon size={18} />
-              <span className="sr-only">{words.resetAll}</span>
-            </Button>
+            <Tooltip words={words.resetAllTitle}>
+              <Button look="tool" iconOnly data-footer-reset="" ref={resetAllRef} aria-haspopup="dialog" aria-expanded={asking} onClick={onResetAll}>
+                <ResetIcon size={18} />
+                <span className="sr-only">{words.resetAll}</span>
+              </Button>
+            </Tooltip>
           )}
           {/*
            * The words seen are the words heard, `countText`; the view says them as they change.

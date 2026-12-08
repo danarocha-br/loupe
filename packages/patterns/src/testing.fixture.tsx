@@ -8,7 +8,7 @@ import type { Theme } from "@loupe/ui/surface";
 import { type Rendered, renderInSurface as renderInSystem } from "@loupe/ui/testing";
 import { STYLESHEET } from "./stylesheet.js";
 
-export { axeViolations, cleanup, type Rendered } from "@loupe/ui/testing";
+export { axeViolations, cleanup, type Rendered, tooltipWords } from "@loupe/ui/testing";
 export * from "./samples.js";
 
 /** Draws `ui` in a surface under `STYLESHEET`; `cleanup()` (or `unmount()`) takes it away. */

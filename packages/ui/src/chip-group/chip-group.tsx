@@ -3,7 +3,7 @@
 // stop and the ARIA; each Chip's content is the caller's. See chip-group.md.
 
 import { createRadioGroupController, Radio, RadioGroup, type RadioGroupController } from "@ui-sdk/react/radio";
-import { createContext, type MouseEvent, type ReactNode, useCallback, useContext, useState } from "react";
+import { createContext, type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useContext, useState } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 import { onEnter } from "../enter.js";
 
@@ -41,6 +41,9 @@ export type ChipProps = {
   description?: string;
   title?: string;
   className?: string;
+  /** Run before the chip's own: a Tooltip around the chip passes its own. */
+  onClick?(event: MouseEvent<HTMLButtonElement>): void;
+  onKeyDown?(event: KeyboardEvent<HTMLButtonElement>): void;
 } & DataAttributes;
 
 type Group = { value: string | null; choose(value: string): void };
@@ -100,12 +103,18 @@ export function ChipGroup({ label, value, onChoose, look = "chips", busy, classN
   );
 }
 
-export function Chip({ value, children, appValue, isDefault, mixed, count = null, description, title, className, ...data }: ChipProps) {
+export function Chip({ value, children, appValue, isDefault, mixed, count = null, description, title, className, onClick: passedClick, onKeyDown: passedKeyDown, ...data }: ChipProps) {
   const group = useContext(GroupContext);
   if (!group) throw new Error("A Chip renders inside a ChipGroup.");
   // UI SDK hears nothing when the checked radio is pressed again; choosing it still means something here.
-  const onClick = (_event: MouseEvent<HTMLButtonElement>) => {
+  const onClick = (event: MouseEvent<HTMLButtonElement>) => {
+    passedClick?.(event);
     if (group.value === value) group.choose(value);
+  };
+  const onEnterKey = onEnter(() => group.choose(value));
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    passedKeyDown?.(event);
+    onEnterKey(event);
   };
   return (
     <Radio
@@ -118,7 +127,7 @@ export function Chip({ value, children, appValue, isDefault, mixed, count = null
       data-default={isDefault ? "" : undefined}
       data-mixed={mixed ? "" : undefined}
       onClick={onClick}
-      onKeyDown={onEnter(() => group.choose(value))}
+      onKeyDown={onKeyDown}
     >
       <span data-part="label">{children}</span>
       {count !== null && <span data-part="count">{count}</span>}

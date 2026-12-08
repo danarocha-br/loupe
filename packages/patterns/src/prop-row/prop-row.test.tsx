@@ -24,7 +24,7 @@ import {
   TypeIcon,
 } from "@loupe/ui";
 import type { PropGlyph, PropItem } from "../view.js";
-import { axeViolations, cleanup, glyphMarkup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, glyphMarkup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
 import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
 import { PropRow, type PropRowProps } from "./prop-row.js";
@@ -80,7 +80,7 @@ describe("PropRow", () => {
     expect([badge.hasAttribute("data-badge"), row.querySelector("[data-row-line]")?.firstElementChild === badge]).toEqual([true, true]);
     // A bare glyph, what it does in its tooltip, named by the prop it resets, so the rows' Resets tell apart.
     const reset = screen.getByRole("button", { name: "Reset variant" });
-    expect([reset.hasAttribute("data-icon-only"), reset.getAttribute("title"), reset.querySelector(".sr-only")?.textContent]).toEqual([true, "Reset", "Reset variant"]);
+    expect([reset.hasAttribute("data-icon-only"), tooltipWords(reset), reset.querySelector(".sr-only")?.textContent]).toEqual([true, "Reset", "Reset variant"]);
     // What the prop was, as Row's meta, just before Reset; the chips show what it is, so no change line.
     const was = screen.getByTestId("was");
     expect([was.textContent, was.hasAttribute("data-row-meta"), was.nextElementSibling === reset]).toEqual(['was "ghost"', true, true]);
@@ -107,7 +107,7 @@ describe("PropRow", () => {
     const line = screen.shadow.querySelector("[data-row-line]")!;
     expect(screen.getByTestId("was").textContent).toBe("was false");
     const reset = screen.getByRole("button", { name: "Reset focusableWhenDisabled" });
-    expect([reset.hasAttribute("data-round"), reset.getAttribute("title")]).toEqual([true, "Reset"]);
+    expect([reset.hasAttribute("data-round"), tooltipWords(reset)]).toEqual([true, "Reset"]);
     expect(line.lastElementChild?.contains(screen.getByRole("switch"))).toBe(true);
   });
 
@@ -127,7 +127,7 @@ describe("PropRow", () => {
     const { screen } = draw({ ...OPEN, control: SWITCH_CHANGED.control });
     const reset = screen.getByRole("button", { name: "Reset open" });
     expect(screen.getByTestId("held").contains(reset)).toBe(true);
-    expect([reset.hasAttribute("data-round"), reset.getAttribute("title"), reset.textContent]).toEqual([true, "Reset", "Reset open"]);
+    expect([reset.hasAttribute("data-round"), tooltipWords(reset), reset.textContent]).toEqual([true, "Reset", "Reset open"]);
   });
 
   it("marks a held State prop with nothing before its name: its tag and its notice say it", () => {
@@ -191,7 +191,7 @@ describe("PropRow", () => {
     // Named as the row shows the prop, and described by its label, which the row keeps in its tooltip.
     const field = screen.getByRole("textbox", { name: "children", description: "Text" });
     expect(screen.getByTitle("Text").textContent).toBe("children");
-    expect([screen.getByTestId("was").textContent, screen.getByRole("button", { name: "Reset children" }).getAttribute("title")]).toEqual(['was "Remove"', "Reset"]);
+    expect([screen.getByTestId("was").textContent, tooltipWords(screen.getByRole("button", { name: "Reset children" }))]).toEqual(['was "Remove"', "Reset"]);
     expect(screen.getByTestId("empty").textContent).toBe("empty");
     await user.click(field);
     await user.keyboard("Hi{Enter}");
@@ -246,7 +246,7 @@ describe("PropRow", () => {
     expect([some.hasAttribute("data-mixed"), some.getAttribute("title")]).toEqual([true, '"lg": on some']);
     expect(screen.getByRole("radio", { checked: true }).hasAttribute("data-mixed")).toBe(false);
     expect([screen.getByTestId("was").textContent, screen.queryByTestId("counts")]).toEqual(['was "md"', null]);
-    expect(screen.getByRole("button", { name: "Reset size" }).getAttribute("title")).toBe("Reset");
+    expect(tooltipWords(screen.getByRole("button", { name: "Reset size" }))).toBe("Reset");
   });
 
   it("sets an Inspect only prop as a pair, with no glyph, its value and why", () => {

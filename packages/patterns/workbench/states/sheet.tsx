@@ -31,7 +31,7 @@ export function SheetStates() {
     const next = focusNext.current;
     focusNext.current = null;
     if (next === "open") line.current?.querySelector<HTMLElement>("[data-open]")?.focus();
-    if (next === "hide") stage.current?.querySelector<HTMLElement>(`[title="${WORDS.header.hide.title}"]`)?.focus();
+    if (next === "hide") stage.current?.querySelector<HTMLElement>("[data-header-hide]")?.focus();
   }, [closing]);
   const hide = () => {
     focusNext.current = "open";

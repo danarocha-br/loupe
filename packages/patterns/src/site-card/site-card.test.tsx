@@ -5,7 +5,7 @@
 
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP } from "../samples.js";
 import { SiteCard } from "./site-card.js";
@@ -33,7 +33,7 @@ describe("SiteCard", () => {
       "Inspect Actions for Dani Reis",
     ]);
     expect(screen.getByText("member-row-menu.tsx:37")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Inspect Actions for Ana Souza" }).getAttribute("title")).toBe("Actions for Ana Souza");
+    expect(tooltipWords(screen.getByRole("button", { name: "Inspect Actions for Ana Souza" }))).toBe("Actions for Ana Souza");
   });
 
   it("picks the call site from the card and one Instance from its dot", async () => {

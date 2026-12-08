@@ -25,5 +25,6 @@ export { Swatch, type SwatchLook, type SwatchProps } from "./swatch/swatch.js";
 export { Switch, type SwitchProps } from "./switch/switch.js";
 export { Tag, type TagLook, type TagProps } from "./tag/tag.js";
 export { Toggle, type ToggleProps } from "./toggle/toggle.js";
+export { Tooltip, type TooltipProps } from "./tooltip/tooltip.js";
 // The CSS is `./styles.js`'s, apart, so the collapsed pill loads none of the components.
 export { PRIMITIVES_CSS } from "./styles.js";

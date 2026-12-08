@@ -28,6 +28,7 @@ The group owns the keys, the tab stop and the ARIA. Each Chip's content is the c
   - `mixed`: a value some Instances hold and others don't ("on some"): the `mixed` fill in its `mixed-edge` ring.
   - `count`: a number after everything else (Instances showing this value at a scope), in Mono Small.
   - `description`: what the marks mean, read after the label by a screen reader. A mark is only seen, so each says what it means here.
+  - `onClick`, `onKeyDown`: run before the chip's own, so a Tooltip around a chip passes its own (a press closes it).
   - Any `data-*` attribute passes through to the button (`data-option`, `data-scope`, `data-armed`).
 - **`focusChipGroup(group)`**: moves focus into the group drawn as `group` (its element, `[data-chip-group]`), onto the chip that holds its tab stop, where Tab would land. It goes through UI SDK's radio controller (`focus()`), never the chips' `tabindex`. It returns `false`, and moves nothing, for any other element or a group that has unmounted, so the caller can fall back: a prop's Reset moves focus to its row's chips or else its switch or field; a flag's Clear to that flag's chips, or else the card's first control.
 

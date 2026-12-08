@@ -67,3 +67,6 @@ export async function axeViolations(host: HTMLElement): Promise<axe.Result[]> {
   const results = await axe.run(host, { rules: { "color-contrast": { enabled: false } } });
   return results.violations;
 }
+
+// A Tooltip's words, from an entry of their own that loads no axe (`./tooltip/tooltip.fixture.ts`).
+export { tooltipWords } from "../tooltip/tooltip.fixture.js";

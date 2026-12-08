@@ -22,6 +22,7 @@ import SWATCH_MD from "../src/swatch/swatch.md?raw";
 import SWITCH_MD from "../src/switch/switch.md?raw";
 import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
+import TOOLTIP_MD from "../src/tooltip/tooltip.md?raw";
 import { AlertDialogStates } from "./states/alert-dialog.js";
 import { AnnouncerStates } from "./states/announcer.js";
 import { BadgeStates } from "./states/badge.js";
@@ -42,6 +43,7 @@ import { SwatchStates } from "./states/swatch.js";
 import { SwitchStates } from "./states/switch.js";
 import { TagStates } from "./states/tag.js";
 import { ToggleStates } from "./states/toggle.js";
+import { TooltipStates } from "./states/tooltip.js";
 import type { Page } from "./shell/index.js";
 
 /** In the order DESIGN.md's Layers lists them: the controls, the marks, the surfaces, the icons, the announcer. */
@@ -55,6 +57,7 @@ export const PRIMITIVES: Page[] = [
   { id: "checkbox", name: "Checkbox", doc: CHECKBOX_MD, States: CheckboxStates },
   { id: "field", name: "Field", doc: FIELD_MD, States: FieldStates },
   { id: "popover", name: "Popover", doc: POPOVER_MD, States: PopoverStates },
+  { id: "tooltip", name: "Tooltip", doc: TOOLTIP_MD, States: TooltipStates },
   { id: "alert-dialog", name: "AlertDialog", doc: ALERT_DIALOG_MD, States: AlertDialogStates },
   { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },
   { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
