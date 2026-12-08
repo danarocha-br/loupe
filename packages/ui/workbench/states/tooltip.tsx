@@ -1,4 +1,4 @@
-import { Button, Chip, ChipGroup, CloseIcon, EyeIcon, Toggle, Tooltip } from "../../src/index.js";
+import { Button, Chip, ChipGroup, CloseIcon, EyeIcon, PointerBoxIcon, PointerIcon, Toggle, Tooltip } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 /**
@@ -11,12 +11,18 @@ export function TooltipStates() {
     <States>
       <Frame title="Hover or Tab to a tool: its words show over it, one at a time">
         <div className="wb-line">
-          <ChipGroup look="bare" label="Size" value="sm" onChoose={() => {}}>
-            <Tooltip words="Small: 28px">
-              <Chip value="sm">S</Chip>
+          <ChipGroup look="bare" label="Tool" value="one" onChoose={() => {}}>
+            <Tooltip words="Pick one item">
+              <Chip value="one">
+                <PointerIcon size={18} />
+                <span className="sr-only">Pick one</span>
+              </Chip>
             </Tooltip>
-            <Tooltip words="Large: 36px">
-              <Chip value="lg">L</Chip>
+            <Tooltip words="Pick by drawing a box">
+              <Chip value="box">
+                <PointerBoxIcon size={18} />
+                <span className="sr-only">Pick by box</span>
+              </Chip>
             </Tooltip>
           </ChipGroup>
           <Tooltip words="Hide the panel">

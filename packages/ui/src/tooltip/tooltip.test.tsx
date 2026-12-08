@@ -17,7 +17,9 @@ import { Tooltip } from "./tooltip.js";
 // destroys an unmounted tooltip only when it is collected, and until then one left open keeps
 // the shared warm spell on: the next test's hover would open at once, without its delay.
 afterEach(() => {
-  act(() => (document.activeElement as HTMLElement | null)?.blur());
+  // The document's focus is the surface's host; what holds it is in the host's shadow root.
+  const host = document.activeElement;
+  act(() => ((host?.shadowRoot?.activeElement ?? host) as HTMLElement | null)?.blur());
   cleanup();
 });
 

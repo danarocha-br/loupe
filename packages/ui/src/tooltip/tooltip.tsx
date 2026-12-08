@@ -21,7 +21,6 @@ export type TooltipProps = {
   names?: boolean;
   /** Open from the first draw, as a workbench state draws it; hover and focus still close and open it. */
   defaultOpen?: boolean;
-  /** Where it opens: `top` unless given. It flips when there isn't room, and stays in the window. */
   /**
    * The control: one element that takes props and a ref down to its button, such as a
    * Button, a Toggle or a Chip. Its handlers run first, then the tooltip's.
@@ -35,16 +34,19 @@ export function Tooltip({ words, names = false, defaultOpen = false, children }:
   // popup-features.js, `focusOpening`), so focus alone never opened it in the surface. The
   // trigger opens it on focus the keyboard gave, by UI SDK's own reading of it (not focus a
   // popup hands back as it closes); UI SDK still closes it, on Escape, a press, focus leaving
-  // or another opening.
-  const [open, setOpen] = useState(defaultOpen);
+  // or another opening. Undefined until it first opens: UI SDK leaves a tooltip whose `open`
+  // isn't given asleep, binding its trigger alone, so a page map's hundred blocks cost little
+  // until one is pointed at or focused.
+  const [open, setOpen] = useState<boolean | undefined>(defaultOpen || undefined);
   // The words stand at the top of the control's shadow root, not beside the control: in
   // place, they would be its next sibling, and a rule that reads the control's place among
   // its siblings (`:last-child`, `+`) would read them instead. The same root, so the
   // control's `aria-describedby` still reaches them, under the same stylesheet and theme.
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
+  // Drawn once the control's root is known, so never beside it, even for one commit.
+  const [root, setRoot] = useState<ShadowRoot | Document | null>(null);
   const findRoot = useCallback((element: HTMLElement | null) => {
     const node = element?.getRootNode();
-    setRoot(node instanceof ShadowRoot ? node : null);
+    setRoot(node instanceof ShadowRoot || node instanceof Document ? node : null);
   }, []);
   return (
     <SdkTooltip type={names ? "label" : "description"} open={open} onOpenChange={setOpen}>
@@ -53,11 +55,13 @@ export function Tooltip({ words, names = false, defaultOpen = false, children }:
         render={children}
         onFocus={() => isFocusFromKeyboard() && setOpen(true)}
         // A press closes it, UI SDK's on a click; Enter on a part that takes it as no click (a Chip's radio) closes it too.
-        onKeyDown={(event: KeyboardEvent) => (event.key === "Enter" || event.key === " ") && setOpen(false)}
+        onKeyDown={(event: KeyboardEvent) => open && (event.key === "Enter" || event.key === " ") && setOpen(false)}
       />
-      <TooltipContent container={root} side="top" sideOffset={SPACE.sm} collisionPadding={SPACE.md} data-tooltip="">
-        {words}
-      </TooltipContent>
+      {root && (
+        <TooltipContent container={root instanceof ShadowRoot ? root : undefined} side="top" sideOffset={SPACE.sm} collisionPadding={SPACE.md} data-tooltip="">
+          {words}
+        </TooltipContent>
+      )}
     </SdkTooltip>
   );
 }

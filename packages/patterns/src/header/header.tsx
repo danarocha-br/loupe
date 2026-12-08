@@ -147,7 +147,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
           </Tooltip>
         )}
         <Tooltip words={words.hide.title}>
-          <Button look="tool" iconOnly data-header-hide="" onClick={onHide}>
+          <Button look="tool" iconOnly onClick={onHide}>
             <CloseIcon size={18} />
             <span className="sr-only">{words.hide.label}</span>
           </Button>

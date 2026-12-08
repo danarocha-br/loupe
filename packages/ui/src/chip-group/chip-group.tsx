@@ -103,17 +103,17 @@ export function ChipGroup({ label, value, onChoose, look = "chips", busy, classN
   );
 }
 
-export function Chip({ value, children, appValue, isDefault, mixed, count = null, description, title, className, onClick: passedClick, onKeyDown: passedKeyDown, ...data }: ChipProps) {
+export function Chip({ value, children, appValue, isDefault, mixed, count = null, description, title, className, onClick: callerOnClick, onKeyDown: callerOnKeyDown, ...data }: ChipProps) {
   const group = useContext(GroupContext);
   if (!group) throw new Error("A Chip renders inside a ChipGroup.");
   // UI SDK hears nothing when the checked radio is pressed again; choosing it still means something here.
   const onClick = (event: MouseEvent<HTMLButtonElement>) => {
-    passedClick?.(event);
+    callerOnClick?.(event);
     if (group.value === value) group.choose(value);
   };
   const onEnterKey = onEnter(() => group.choose(value));
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    passedKeyDown?.(event);
+    callerOnKeyDown?.(event);
     onEnterKey(event);
   };
   return (

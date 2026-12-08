@@ -220,6 +220,22 @@ describe("PageMap", () => {
     expect(screen.shadow.activeElement).toBe(block(/Button 1 of 3/));
   });
 
+  it("shows the focused block's words in its tooltip as the arrows reach it, one at a time", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Sheet />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const shown = () => [...screen.shadow.querySelectorAll('[role="tooltip"][data-open]')].map((tip) => tip.textContent);
+    // Focus from the keyboard: user-event's Tab doesn't walk into a shadow root, so it moves UI SDK's modality alone.
+    await user.keyboard("{Tab}");
+    act(() => block(/Button 1 of 3/).focus());
+    expect(shown()).toEqual(["Button ×3"]);
+    await user.keyboard("{End}");
+    expect(shown()).toEqual([tooltipWords(block(/Card 1 of 1/))]);
+    expect(shown()).not.toEqual(["Button ×3"]);
+    await user.keyboard("{Home}");
+    expect(shown()).toEqual(["Button ×3"]);
+  });
+
   it("leaves a key with a modifier to the browser", async () => {
     const user = setup();
     const screen = renderInSurface(<Sheet />);

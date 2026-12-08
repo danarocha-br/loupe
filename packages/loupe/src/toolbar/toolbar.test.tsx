@@ -1045,7 +1045,7 @@ describe("leaving a selection, and hiding the marks", () => {
     await mount();
     await select(ANA);
     // Focus from the keyboard opens Back's tooltip; Esc closes it alone, and the next Esc deselects.
-    const back = shadow().querySelector<HTMLButtonElement>("[data-header-back]") as HTMLButtonElement;
+    const back = shadow().querySelector("[data-header-back]") as HTMLButtonElement;
     await userEvent.setup().keyboard("{Tab}");
     act(() => back.focus());
     await settle();

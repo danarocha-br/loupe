@@ -19,9 +19,9 @@ Use it for a control whose words aren't on screen: a glyph tool (Button or Toggl
 - `names`: the words are the control's name. Without it (the default) the control keeps the name it has, its hidden words or `aria-label`, and the words describe it. With it, the control has no name of its own: no `aria-label`, no hidden words, only a glyph.
 - Its words stand above the control, and flip below it when there isn't room, 8px inside the window.
 - `defaultOpen`: open from the first draw, as a workbench state draws it.
-- `children`: the control, one element that passes props and a ref down to its button: a Button, a Toggle, a Chip or a plain `<button>`. Its own handlers run first, then the tooltip's, and its ref still reaches it. Its `title` goes: the tooltip says it.
+- `children`: the control, one element that passes props and a ref down to its button: a Button, a Toggle, a Chip or a plain `<button>`. Its own handlers run first, then the tooltip's, and its ref still reaches it. Give it no `title`: the tooltip says it, and a `title` would show beside it on hover.
 
-The words stand at the top of the control's shadow root, not beside the control, so a rule that reads the control's place among its siblings (`:last-child`, `+`) reads it as it was.
+The words stand at the top of the control's shadow root, not beside the control, so a rule that reads the control's place among its siblings (`:last-child`, `+`) reads it as it was. They are drawn once the control's root is known, so never beside it. Until it first opens, a tooltip is asleep (UI SDK binds its control alone), so a hundred of them, a page map's blocks, cost little until one is pointed at or focused.
 
 ## States
 
