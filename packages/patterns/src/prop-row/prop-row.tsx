@@ -40,6 +40,7 @@ import {
   Switch,
   Tag,
   ToggleIcon,
+  Tooltip,
   TypeIcon,
   useAnnounceChange,
 } from "@loupe/ui";
@@ -136,7 +137,6 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       look="tool"
       round={toggle !== null}
       iconOnly={glyphOnly}
-      title={glyphOnly ? reset.label : undefined}
       // Named by the prop it resets, after the tooltip's words: every row's Reset would read the same.
       aria-label={glyphOnly ? undefined : reset.name}
       data-prop-reset=""
@@ -151,6 +151,8 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
       {glyphOnly ? <span className="sr-only">{reset.name}</span> : reset.label}
     </Button>
   );
+  // The glyph alone shows on the line: its words are in a tooltip, on hover and on focus.
+  const resetDrawn = resetButton && glyphOnly ? <Tooltip words={reset.label}>{resetButton}</Tooltip> : resetButton;
   // At a scope a switch speaks for its members while they agree; the counts show only once they differ.
   const differ = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
   // The chips show the chosen option and the field shows the text: the line keeps the value only for a row without either.
@@ -165,7 +167,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   const wasAndReset = (was !== null || lineReset) && (
     <span data-prop-was="">
       {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
-      {lineReset && resetButton}
+      {lineReset && resetDrawn}
     </span>
   );
   return (
@@ -250,7 +252,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
         <div data-prop-held="" data-testid="held">
           {item.held.before} <code>{item.held.value}</code>
           {item.held.middle} <code>{item.held.tried}</code>
-          {item.held.after} {reset?.inNotice && resetButton}
+          {item.held.after} {reset?.inNotice && resetDrawn}
         </div>
       )}
       {keeping && (

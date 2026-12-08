@@ -60,6 +60,7 @@ export function LauncherPill({ edge, dragging, settling, leaving, restored = fal
       data-restored={restored ? "" : undefined}
       style={{ translate: `${at.x}px ${at.y}px` }}
       aria-label={words.label}
+      // A `title`, not a Tooltip: the collapsed Toolbar loads this entry alone, and no tooltip code.
       title={words.title}
       // Its arrow keys, which nothing on screen says: the description a screen reader reads after its name.
       aria-describedby={keys}

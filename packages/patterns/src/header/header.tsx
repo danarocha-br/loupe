@@ -30,6 +30,7 @@ import {
   PointerIcon,
   Swatch,
   Toggle,
+  Tooltip,
   WindowsIcon,
 } from "@loupe/ui";
 import { LoupeLens } from "../lens/lens.js";
@@ -103,10 +104,12 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
           </span>
         ) : (
           <>
-            <Button look="secondary" size="lg" iconOnly data-header-back="" onClick={onBack} title={words.back.title}>
-              <ChevronIcon size={14} direction="left" />
-              <span className="sr-only">{words.back.label}</span>
-            </Button>
+            <Tooltip words={words.back.title}>
+              <Button look="secondary" size="lg" iconOnly data-header-back="" onClick={onBack}>
+                <ChevronIcon size={14} direction="left" />
+                <span className="sr-only">{words.back.label}</span>
+              </Button>
+            </Tooltip>
             <span data-header-capsule="instance" data-hue={view.hue ?? undefined} title={view.title}>
               {view.hue !== null && <Swatch />}
               <span data-header-words="">
@@ -120,43 +123,35 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
         {/* The mode, as a radio group: armed is the page's state, said by the status strip below. */}
         <ChipGroup look="bare" data-select-tools="" label={words.select} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
           {SELECT_TOOLS.map((tool) => (
-            <Chip
-              key={tool.mode}
-              value={tool.mode}
-              {...TOOL_LOOK}
-              data-select-tool=""
-              data-scope={tool.scope}
-              data-armed={armed && mode === tool.mode ? "" : undefined}
-              title={words.tools[tool.mode].title}
-            >
-              {tool.icon}
-              <span className="sr-only">{words.tools[tool.mode].label}</span>
-            </Chip>
+            <Tooltip key={tool.mode} words={words.tools[tool.mode].title}>
+              <Chip value={tool.mode} {...TOOL_LOOK} data-select-tool="" data-scope={tool.scope} data-armed={armed && mode === tool.mode ? "" : undefined}>
+                {tool.icon}
+                <span className="sr-only">{words.tools[tool.mode].label}</span>
+              </Chip>
+            </Tooltip>
           ))}
         </ChipGroup>
-        <Toggle ref={marks} look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()} title={marksHidden ? words.marks.show : words.marks.hide}>
-          {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-          <span className="sr-only">{words.marks.label}</span>
-        </Toggle>
+        <Tooltip words={marksHidden ? words.marks.show : words.marks.hide}>
+          <Toggle ref={marks} look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()}>
+            {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+            <span className="sr-only">{words.marks.label}</span>
+          </Toggle>
+        </Tooltip>
         {dock && (
           // One name and one glyph in both states: pressed says it floats; the tooltip says what a press does.
-          <Toggle
-            ref={dockRef}
-            look="tool"
-            iconOnly
-            data-dock=""
-            pressed={dock.floating}
-            onPressedChange={() => onDock()}
-            title={dock.floating ? words.dock.dock : words.dock.float}
-          >
-            <PaneIcon size={18} />
-            <span className="sr-only">{words.dock.label}</span>
-          </Toggle>
+          <Tooltip words={dock.floating ? words.dock.dock : words.dock.float}>
+            <Toggle ref={dockRef} look="tool" iconOnly data-dock="" pressed={dock.floating} onPressedChange={() => onDock()}>
+              <PaneIcon size={18} />
+              <span className="sr-only">{words.dock.label}</span>
+            </Toggle>
+          </Tooltip>
         )}
-        <Button look="tool" iconOnly onClick={onHide} title={words.hide.title}>
-          <CloseIcon size={18} />
-          <span className="sr-only">{words.hide.label}</span>
-        </Button>
+        <Tooltip words={words.hide.title}>
+          <Button look="tool" iconOnly onClick={onHide}>
+            <CloseIcon size={18} />
+            <span className="sr-only">{words.hide.label}</span>
+          </Button>
+        </Tooltip>
       </div>
     </header>
   );

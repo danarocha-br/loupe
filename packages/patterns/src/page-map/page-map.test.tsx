@@ -8,7 +8,7 @@ import { userEvent } from "@testing-library/user-event";
 import { act, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { GroupItem } from "../view.js";
-import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
+import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
 import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
 import { type MapBox, PageMap } from "./page-map.js";
@@ -82,7 +82,7 @@ describe("PageMap", () => {
       "Inspect Card 1 of 1, Team",
     ]);
     const button = screen.getByRole("button", { name: /Button 1 of 3/ });
-    expect([button.getAttribute("data-hue"), button.getAttribute("title")]).toEqual(["0", "Button ×3"]);
+    expect([button.getAttribute("data-hue"), tooltipWords(button)]).toEqual(["0", "Button ×3"]);
     expect(screen.getByRole("button", { name: /Card 1 of 1/ }).getAttribute("data-hue")).toBe("1");
   });
 
@@ -218,6 +218,22 @@ describe("PageMap", () => {
     expect(screen.shadow.activeElement).toBe(block(/Button 1 of 3/));
     await user.keyboard("{ArrowUp}");
     expect(screen.shadow.activeElement).toBe(block(/Button 1 of 3/));
+  });
+
+  it("shows the focused block's words in its tooltip as the arrows reach it, one at a time", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Sheet />);
+    const block = (name: RegExp) => screen.getByRole("button", { name });
+    const shown = () => [...screen.shadow.querySelectorAll('[role="tooltip"][data-open]')].map((tip) => tip.textContent);
+    // Focus from the keyboard: user-event's Tab doesn't walk into a shadow root, so it moves UI SDK's modality alone.
+    await user.keyboard("{Tab}");
+    act(() => block(/Button 1 of 3/).focus());
+    expect(shown()).toEqual(["Button ×3"]);
+    await user.keyboard("{End}");
+    expect(shown()).toEqual([tooltipWords(block(/Card 1 of 1/))]);
+    expect(shown()).not.toEqual(["Button ×3"]);
+    await user.keyboard("{Home}");
+    expect(shown()).toEqual(["Button ×3"]);
   });
 
   it("leaves a key with a modifier to the browser", async () => {

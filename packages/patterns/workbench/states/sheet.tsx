@@ -31,7 +31,8 @@ export function SheetStates() {
     const next = focusNext.current;
     focusNext.current = null;
     if (next === "open") line.current?.querySelector<HTMLElement>("[data-open]")?.focus();
-    if (next === "hide") stage.current?.querySelector<HTMLElement>(`[title="${WORDS.header.hide.title}"]`)?.focus();
+    // Hide, by its name: its glyph's hidden words.
+    if (next === "hide") [...(stage.current?.querySelectorAll<HTMLElement>("[data-header-tools] button") ?? [])].find((tool) => tool.textContent === WORDS.header.hide.label)?.focus();
   }, [closing]);
   const hide = () => {
     focusNext.current = "open";

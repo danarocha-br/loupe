@@ -33,3 +33,5 @@
 .wb-seats { display: grid; grid-template-columns: repeat(3, 56px); gap: var(--space-md); }
 .wb-seat { height: var(--height-lg); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--sunk); color: var(--ink); font: var(--font-control); }
 .wb-seat:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Room above a control for its open tooltip, which stands 6px over it. */
+.wb-tooltip-room { padding-top: 56px; }

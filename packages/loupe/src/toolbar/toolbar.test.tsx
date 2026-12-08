@@ -23,6 +23,7 @@ import { loadPanel } from "./start.js";
 import { HOST_ATTRIBUTE } from "./styles.js";
 import { type Heard, listen } from "@loupe/ui/listen";
 import { dismissUndo } from "./undo.js";
+import { tooltipWords } from "@loupe/ui/tooltip-words";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -360,7 +361,7 @@ describe("the Toolbar", () => {
     await settle();
     await settle();
     expect(twoChanges() - saidBefore, JSON.stringify(heard)).toBe(1);
-    expect(panelButton("Reset all").title).toBe("Reset all…");
+    expect(tooltipWords(panelButton("Reset all"))).toBe("Reset all…");
   });
 
   it("lists a scope that only leaves an Instance out, drops it with the rest, and Undo puts it back", async () => {
@@ -776,8 +777,8 @@ describe("group and page scopes", () => {
     await clickInPanel(pill("variant", '"default"'));
     await type(textField(), "Ana");
     // Each is a bare glyph with "Reset" in its tooltip; each is named apart.
-    expect(screen().getByRole("button", { name: "Reset variant" }).getAttribute("title")).toBe("Reset");
-    expect(screen().getByRole("button", { name: "Reset children" }).getAttribute("title")).toBe("Reset");
+    expect(tooltipWords(screen().getByRole("button", { name: "Reset variant" }))).toBe("Reset");
+    expect(tooltipWords(screen().getByRole("button", { name: "Reset children" }))).toBe("Reset");
     await clickInPanel(screen().getByRole("button", { name: "Reset variant" }));
     expect(loupe.props(ANA).overrides).toEqual({ children: "Ana" });
   });
@@ -800,7 +801,7 @@ describe("group and page scopes", () => {
     await select(ANA);
     await clickInPanel(selectTool("Select one"));
     await clickInPanel(pill("variant", '"ghost"'));
-    expect(inRow("variant", "Reset to group value for variant").title).toBe("Reset to group value");
+    expect(tooltipWords(inRow("variant", "Reset to group value for variant"))).toBe("Reset to group value");
 
     await clickInPanel(selectTool("Select multiple"));
     // The row at the card's foot says what it drops: the call site's one prop, on the three it reaches (Bia is left out).
@@ -1037,6 +1038,23 @@ describe("leaving a selection, and hiding the marks", () => {
     expect(selectedId()).toBe(ANA);
 
     await escape();
+    expect(selectedId()).toBeNull();
+  });
+
+  it("closes a tool's tooltip on Esc before it goes back to the list", async () => {
+    await mount();
+    await select(ANA);
+    // Focus from the keyboard opens Back's tooltip; Esc closes it alone, and the next Esc deselects.
+    const back = shadow().querySelector("[data-header-back]") as HTMLButtonElement;
+    await userEvent.setup().keyboard("{Tab}");
+    act(() => back.focus());
+    await settle();
+    const openTooltip = () => shadow().querySelector('[role="tooltip"][data-open]');
+    expect(openTooltip()?.textContent).toBe(tooltipWords(back));
+    await keyEscape(back);
+    expect(openTooltip()).toBeNull();
+    expect(selectedId()).toBe(ANA);
+    await keyEscape(back);
     expect(selectedId()).toBeNull();
   });
 

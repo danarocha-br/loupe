@@ -20,6 +20,14 @@ if (typeof HTMLElement !== "undefined") {
   HTMLElement.prototype.hidePopover = () => {};
 }
 
+// jsdom has no PointerEvent. user-event then makes its own, which UI SDK's strict check of a
+// hover's event (`trigger-hover` takes a `PointerEvent`, by `instanceof window.PointerEvent`)
+// can't know: a Tooltip's hover would throw. One on the window serves both, as user-event's
+// own does, its pointer fields set by user-event on each event.
+if (typeof window !== "undefined" && typeof MouseEvent !== "undefined" && !("PointerEvent" in window)) {
+  Object.assign(window, { PointerEvent: class PointerEvent extends MouseEvent {} });
+}
+
 // jsdom caches computed styles per document and clears the cache only on a change in
 // the document's own tree, never in a shadow root's: a panel that drops `hidden`
 // inside a surface would still read `display: none`. A style read inside a shadow root

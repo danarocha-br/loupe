@@ -13,6 +13,7 @@ import { registry } from "../runtime/registry.js";
 import { resetLoupe } from "../runtime/slot.js";
 import { BLOCKED } from "./copy.js";
 import { COPY_WORDS } from "./panel-view/index.js";
+import { tooltipWords } from "@loupe/ui/tooltip-words";
 import { type Heard, listen } from "@loupe/ui/listen";
 import { OPEN_KEY } from "./launcher-place.js";
 import { loadPanel } from "./start.js";
@@ -181,8 +182,10 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     for (const half of [copy(), more()]) {
       expect(half.disabled).toBe(false);
       expect(half.getAttribute("aria-disabled")).toBe("true");
-      expect(half.title).toBe("Nothing to copy yet");
     }
+    // Why both halves are off, in their tooltips, on hover and on keyboard focus.
+    expect(tooltipWords(copy())).toBe("Nothing to copy yet");
+    expect(tooltipWords(more())).toBe("Nothing to copy yet");
     act(() => copy().click());
     act(() => more().click());
     await settle();
@@ -190,7 +193,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(more().getAttribute("aria-expanded")).toBe("false");
     await change();
     expect(copy().hasAttribute("aria-disabled")).toBe(false);
-    expect(copy().title).toBe("Copy the Proposal for your coding agent or an engineer");
+    expect(tooltipWords(copy())).toBe("Copy the Proposal for your coding agent or an engineer");
     act(() => copy().click());
     await until(() => copies.length === 1);
     await settle();
@@ -531,7 +534,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(shadow().activeElement).toBe(cardHeading());
     act(() => button("Select all")?.click());
     expect([byHand().selectionStart, byHand().selectionEnd]).toEqual([0, byHand().value.length]);
-    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
+    act(() => (shadow().querySelector("[data-not-copied] [data-not-copied-close]") as HTMLButtonElement).click());
     expect(card()).toBeNull();
     expect(shadow().activeElement).toBe(copy());
 
@@ -594,7 +597,7 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     act(() => copy().click());
     await until(() => card() !== null);
     act(() => pageButton.focus());
-    act(() => (shadow().querySelector(`[data-not-copied] button[aria-label="${COPY_WORDS.closeCard}"]`) as HTMLButtonElement).click());
+    act(() => (shadow().querySelector("[data-not-copied] [data-not-copied-close]") as HTMLButtonElement).click());
     expect(card()).toBeNull();
     expect(shadow().activeElement).toBe(copy());
   });

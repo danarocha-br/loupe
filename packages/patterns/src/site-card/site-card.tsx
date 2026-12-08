@@ -7,7 +7,7 @@
 // pointing go out through its callbacks. See site-card.md.
 
 import type { CallSiteItem } from "../view.js";
-import { ChevronIcon, Dot, EyeIcon } from "@loupe/ui";
+import { ChevronIcon, Dot, EyeIcon, Tooltip } from "@loupe/ui";
 import { hovering } from "../marks/marks.js";
 
 export type SiteCardProps = {
@@ -36,22 +36,22 @@ export function SiteCard({ site, onSite, onInstance, onHover }: SiteCardProps) {
         {site.instances.map(({ id, label, inspect }) => {
           const hover = hovering(onHover, [id]);
           return (
-            <button
-              key={id}
-              type="button"
-              data-instance={id}
-              title={label}
-              aria-label={inspect}
-              onClick={() => onInstance(id)}
-              {...hover}
-              // The card outlines its whole call site: a dot outlines its one Instance.
-              onMouseOver={(event) => {
-                event.stopPropagation();
-                hover.onMouseOver();
-              }}
-            >
-              <Dot tone="current" small />
-            </button>
+            <Tooltip key={id} words={label}>
+              <button
+                type="button"
+                data-instance={id}
+                aria-label={inspect}
+                onClick={() => onInstance(id)}
+                {...hover}
+                // The card outlines its whole call site: a dot outlines its one Instance.
+                onMouseOver={(event) => {
+                  event.stopPropagation();
+                  hover.onMouseOver();
+                }}
+              >
+                <Dot tone="current" small />
+              </button>
+            </Tooltip>
           );
         })}
       </span>
