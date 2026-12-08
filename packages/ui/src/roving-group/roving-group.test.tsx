@@ -5,7 +5,7 @@
 
 import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { RovingButton, RovingGroup } from "./roving-group.js";
 
@@ -29,6 +29,17 @@ function Seats({ order = SEATS, onPress = () => {} }: { order?: readonly string[
 }
 
 const setup = () => userEvent.setup({ document });
+/** Each key pressed from here on, with whether a handler prevented it (the browser's default), read once every handler has run. */
+function keysPressed() {
+  const pressed: [string, boolean][] = [];
+  const record = (event: KeyboardEvent) => {
+    if (!["Alt", "Control", "Meta", "Shift"].includes(event.key)) pressed.push([event.key, event.defaultPrevented]);
+  };
+  document.addEventListener("keydown", record);
+  onTestFinished(() => document.removeEventListener("keydown", record));
+  return pressed;
+}
+
 type Screen = ReturnType<typeof renderInSurface>;
 const seat = (screen: Screen, name: string) => screen.getByRole("button", { name: `Seat ${name}` });
 const stops = (screen: Screen) =>
@@ -82,10 +93,28 @@ describe("RovingGroup", () => {
     const user = setup();
     const screen = renderInSurface(<Seats />);
     seat(screen, "a1").focus();
+    const pressed = keysPressed();
     for (const modifier of ["Alt", "Control", "Meta", "Shift"]) {
       await user.keyboard(`{${modifier}>}{ArrowRight}{End}{/${modifier}}`);
       expect(screen.shadow.activeElement, modifier).toBe(seat(screen, "a1"));
     }
+    // Not prevented either: the key is the browser's to act on.
+    expect(pressed.filter(([, prevented]) => prevented)).toEqual([]);
+    expect(pressed).toHaveLength(8);
+  });
+
+  it("uses up an arrow at an end, so it doesn't scroll what holds the group", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Seats />);
+    seat(screen, "b2").focus();
+    const pressed = keysPressed();
+    await user.keyboard("{ArrowRight}{ArrowDown}{End}");
+    expect(screen.shadow.activeElement).toBe(seat(screen, "b2"));
+    expect(pressed).toEqual([
+      ["ArrowRight", true],
+      ["ArrowDown", true],
+      ["End", true],
+    ]);
   });
 
   it("leaves a key to a caller's handler that prevents it", async () => {
@@ -140,6 +169,16 @@ describe("RovingGroup", () => {
     expect(screen.getAllByRole("button")[0]?.textContent).toBe("Seat a2");
     expect(screen.shadow.activeElement).toBe(seat(screen, "a1"));
     expect(stops(screen)).toEqual(["Seat a1"]);
+  });
+
+  it("lets focus go when it's let go right after a render that moved nothing", async () => {
+    const screen = renderInSurface(<Seats />);
+    act(() => seat(screen, "a1").focus());
+    screen.rerender(<Seats />);
+    // Let go to the page within the same task, before a microtask could take it back.
+    seat(screen, "a1").blur();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.shadow.activeElement).toBeNull();
   });
 
   it("doesn't take focus back from elsewhere as it draws its buttons in a new place", async () => {

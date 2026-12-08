@@ -60,19 +60,19 @@ export type RovingButtonProps = {
   DataAttributes;
 
 /**
- * The focused button as this render begins, kept focused through it: a button whose place
- * among the others changes is moved in the DOM, and a moved node loses focus, which React
- * gives back in a document but not in a shadow root. Read while rendering, before React
- * moves it; a hook of its own because it reads a ref in render, so React Compiler skips it
- * rather than `RovingGroup`.
+ * The button focused as this render begins, if any. Read while rendering, before React moves
+ * the buttons: a button whose place among the others changes is moved in the DOM, and a
+ * moved node loses focus, which React gives back in a document but not in a shadow root. A
+ * hook of its own because it reads a ref in render, so React Compiler skips it rather than
+ * `RovingGroup`.
  */
-function useFocusKept(root: RefObject<HTMLDivElement | null>) {
+function useFocusedButton(root: RefObject<HTMLDivElement | null>): RefObject<HTMLElement | null> {
+  const focused = useRef<HTMLElement | null>(null);
+  focused.current = null;
   const el = root.current;
-  if (!el) return;
-  const active = (el.getRootNode() as Document | ShadowRoot).activeElement;
-  if (active instanceof HTMLElement && active !== el && el.contains(active)) {
-    keepFocus(() => (active.isConnected ? active : undefined));
-  }
+  const active = el ? (el.getRootNode() as Document | ShadowRoot).activeElement : null;
+  if (el && active instanceof HTMLElement && active !== el && el.contains(active)) focused.current = active;
+  return focused;
 }
 
 /**
@@ -82,10 +82,15 @@ function useFocusKept(root: RefObject<HTMLDivElement | null>) {
 export function RovingGroup({ label, ...props }: RovingGroupProps) {
   const group = usePrimitive(rovingGroup, {});
   const root = useRef<HTMLDivElement | null>(null);
-  useFocusKept(root);
-  // The stop is on the first button drawn until one is focused: after the buttons are drawn
-  // in a new order, the group decides it again (`check`), as it can't see what moved them.
+  const focused = useFocusedButton(root);
   useLayoutEffect(() => {
+    // A focused button this commit moved has lost focus: it gets it back (`keepFocus`), unless
+    // focus goes elsewhere first. Only then, so focus let go after a render stays let go.
+    const was = focused.current;
+    const shown = root.current?.getRootNode() as Document | ShadowRoot | undefined;
+    if (was && shown && shown.activeElement !== was) keepFocus(() => (was.isConnected ? was : undefined));
+    // The stop is on the first button drawn until one is focused: after the buttons are drawn
+    // in a new order, the group decides it again (`check`), as it can't see what moved them.
     group.api.roving.check();
   });
   return usePart(group, "root", {}, { ...props, "aria-label": label, ref: root }, "div");

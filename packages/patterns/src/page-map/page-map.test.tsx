@@ -6,7 +6,7 @@
 
 import { userEvent } from "@testing-library/user-event";
 import { act, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
@@ -46,6 +46,17 @@ function Sheet({
 }
 
 const setup = () => userEvent.setup({ document });
+/** Each key pressed from here on, with whether a handler prevented it (the browser's default), read once every handler has run. */
+function keysPressed() {
+  const pressed: [string, boolean][] = [];
+  const record = (event: KeyboardEvent) => {
+    if (!["Alt", "Control", "Meta", "Shift"].includes(event.key)) pressed.push([event.key, event.defaultPrevented]);
+  };
+  document.addEventListener("keydown", record);
+  onTestFinished(() => document.removeEventListener("keydown", record));
+  return pressed;
+}
+
 /** The blocks that hold the Tab stop, by their names: one, always. */
 const stop = (screen: ReturnType<typeof renderInSurface>) =>
   screen
@@ -177,8 +188,7 @@ describe("PageMap", () => {
   it("is one Tab stop, on the first block in reading order", () => {
     // user-event's Tab doesn't walk into a shadow root: the stop is read from `tabIndex`.
     const screen = renderInSurface(<Sheet />);
-    const stops = screen.getAllByRole("button").filter((block) => block.tabIndex === 0);
-    expect(stops.map((block) => block.textContent)).toEqual(["Inspect Button 1 of 3, Ana Souza"]);
+    expect(stop(screen)).toEqual(["Inspect Button 1 of 3, Ana Souza"]);
     expect(screen.getAllByRole("button").filter((block) => block.tabIndex === -1)).toHaveLength(3);
   });
 
@@ -194,9 +204,11 @@ describe("PageMap", () => {
     expect(screen.shadow.activeElement).toBe(block(/Button 3 of 3/));
     await user.keyboard("{End}");
     expect(screen.shadow.activeElement).toBe(block(/Card 1 of 1/));
-    // Nothing past the end: the key leaves focus where it is.
+    // Nothing past the end: the key leaves focus where it is, and is used up, so the list doesn't scroll.
+    const pressed = keysPressed();
     await user.keyboard("{ArrowRight}");
     expect(screen.shadow.activeElement).toBe(block(/Card 1 of 1/));
+    expect(pressed).toEqual([["ArrowRight", true]]);
     expect(block(/Card 1 of 1/).tabIndex).toBe(0);
     expect(block(/Button 1 of 3/).tabIndex).toBe(-1);
 
@@ -212,10 +224,14 @@ describe("PageMap", () => {
     const user = setup();
     const screen = renderInSurface(<Sheet />);
     screen.getByRole("button", { name: /Button 1 of 3/ }).focus();
+    const pressed = keysPressed();
     for (const modifier of ["Alt", "Control", "Meta", "Shift"]) {
       await user.keyboard(`{${modifier}>}{ArrowRight}{ArrowDown}{End}{/${modifier}}`);
       expect(screen.shadow.activeElement, modifier).toBe(screen.getByRole("button", { name: /Button 1 of 3/ }));
     }
+    // Not prevented either: Alt and Left is the browser's Back.
+    expect(pressed.filter(([, prevented]) => prevented)).toEqual([]);
+    expect(pressed).toHaveLength(12);
   });
 
   it("lights its component on focus, as the pointer does, and lets go on blur", async () => {
