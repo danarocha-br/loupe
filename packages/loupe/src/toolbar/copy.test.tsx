@@ -376,15 +376,70 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(heard.assertive).toEqual([]);
   });
 
-  it("leaves a press on the split button to the split: the chevron's own, or another copy", async () => {
-    // A press anywhere else closes the popover: ui/popover's tests.
+  it("leaves a press on the chevron to the chevron, which says what it opens; a press on the main half closes the details and copies what was typed", async () => {
+    await change();
+    await openDetails();
+    // The chevron is the details' trigger: it names them, and points at them while they stand.
+    expect(more().getAttribute("aria-haspopup")).toBe("dialog");
+    expect(more().getAttribute("aria-controls")).toBe(popover()?.id);
+    expect(popover()?.getAttribute("aria-labelledby")).toBe(more().id);
+    act(() => {
+      more().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    });
+    expect(popover()).not.toBeNull();
+    type(field("Title"), "Typed so far");
+    // The main half is outside the details: its press closes them, as any press outside does...
+    act(() => {
+      copy().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    });
+    expect(popover()).toBeNull();
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(more().hasAttribute("aria-controls")).toBe(false);
+    // ...and its click copies under the title typed there, focus on it.
+    act(() => copy().click());
+    await until(() => copies.length === 1);
+    expect(copiedProposal().title).toBe("Typed so far");
+    expect(shadow().activeElement).toBe(copy());
+  });
+
+  it("closes the details on a press on the page, copying nothing", async () => {
     await change();
     await openDetails();
     act(() => {
-      more().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
-      copy().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+      document.querySelector("main button")?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
     });
+    expect(popover()).toBeNull();
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(copies).toEqual([]);
+  });
+
+  it("keeps the details open as Shift+Tab moves focus from the title back to the chevron", async () => {
+    await change();
+    await openDetails();
+    expect(shadow().activeElement).toBe(field("Title"));
+    // Focus leaving the details for their trigger, as Shift+Tab moves it: not leaving them.
+    act(() => more().focus());
     expect(popover()).not.toBeNull();
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    // From there the chevron closes them, and focus stays on it.
+    act(() => more().click());
+    expect(popover()).toBeNull();
+    expect(shadow().activeElement).toBe(more());
+  });
+
+  it("keeps the details open as focus moves on from the chevron to the main half: only focus leaving the details closes them", async () => {
+    await change();
+    await openDetails();
+    act(() => more().focus());
+    // Shift+Tab on, as a browser moves it: focus left the chevron, never the details.
+    act(() => copy().focus());
+    expect(popover()).not.toBeNull();
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(shadow().activeElement).toBe(copy());
+    // Esc there still closes them, and hands focus to nothing new: it stays on the main half.
+    escape(copy());
+    expect(popover()).toBeNull();
+    expect(shadow().activeElement).toBe(copy());
   });
 
   it("says why, with no text to copy, when the Proposal itself couldn't be built", async () => {
@@ -412,9 +467,12 @@ describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small 
     expect(popover()).toBeNull();
     expect(shadow().activeElement).toBe(more());
     await openDetails();
+    // A click that brings no focus, as a tap in WebKit: focus was in the title, and goes back to the chevron.
+    expect(shadow().activeElement).toBe(field("Title"));
     act(() => more().click());
     expect(popover()).toBeNull();
     expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(shadow().activeElement).toBe(more());
     expect(copies).toEqual([]);
   });
 

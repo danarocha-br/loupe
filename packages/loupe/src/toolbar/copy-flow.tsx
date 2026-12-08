@@ -1,10 +1,10 @@
 // Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a round
 // button that opens into a split while the pointer is over it, focus is within it, or the
 // details or the refused card stand. Its main half copies in one click, under the title given
-// so far or the suggested one; its chevron opens a small popover over the footer for a title
-// and a designer, and focus goes back to the chevron as it closes, or on to the card a refusal
-// of the details' copy brings. Copied, the button shows a tick and a toast says what went, in
-// the footer's bar slot, over the undo bar when one stands.
+// so far or the suggested one; its chevron, the popover's trigger, opens a small popover over
+// the footer for a title and a designer, and focus goes back to the chevron as it closes, or on
+// to the card a refusal of the details' copy brings. Copied, the button shows a tick and a
+// toast says what went, in the footer's bar slot, over the undo bar when one stands.
 // Refused, it shows a warning, and a card at the top of the middle, before the notices, says
 // why, holds the Proposal's text to copy by hand, and tries again: focus moves to its heading,
 // and it stands until a copy lands or its × or Esc closes it, when focus goes back to Copy.
@@ -48,7 +48,6 @@ export function useCopyFlow() {
   // Whether the details closed on a refusal of their copy, read after the render that closed
   // them: focus then moves on to the card, not back to the chevron.
   const closedOnRefusal = useRef(false);
-  const split = useRef<HTMLDivElement>(null);
   const chevron = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const titleField = useRef<HTMLInputElement>(null);
@@ -87,14 +86,13 @@ export function useCopyFlow() {
     setFailure(null);
     if (copyButton && (from === "button" || activeIn(copyButton) !== null)) copyButton.focus();
   };
-  /** The chevron: opens the details, or closes them and keeps focus on it. */
-  const toggleDetails = () => {
-    if (!details) {
-      closedOnRefusal.current = false;
-      return setDetails(true);
-    }
-    setDetails(false);
-    chevron.current?.focus();
+  /**
+   * What the popover asks: to open the details (the chevron, their trigger) or to close them
+   * (the chevron again, Escape, or a press or focus outside). It hands focus back itself.
+   */
+  const askDetails = (open: boolean) => {
+    if (open) closedOnRefusal.current = false;
+    setDetails(open);
   };
   // The popover takes Escape itself (ui/popover) and hands focus back; the card's Esc is this
   // one's. Claimed while either stands (escape.ts), so the selection beneath keeps the key.
@@ -142,10 +140,7 @@ export function useCopyFlow() {
     );
   };
 
-  /** The details closed by the popover itself: Escape or a press outside. It hands focus back. */
-  const closeDetails = () => setDetails(false);
-
-  return { details, toggleDetails, closeDetails, failure, copied, toast, busy, split, chevron, main, titleField, card, cardHeading, detailsReturn, run, closeCard };
+  return { details, askDetails, failure, copied, toast, busy, chevron, main, titleField, card, cardHeading, detailsReturn, run, closeCard };
 }
 
 /**
@@ -155,31 +150,27 @@ export function useCopyFlow() {
  * open, and again whenever it changes while they stand.
  */
 export function CopyFlow({ flow, nothingToCopy, over }: { flow: CopyFlowState; nothingToCopy: string | null; over: RefObject<HTMLElement | null> }) {
-  const { details, toggleDetails, closeDetails, failure, copied, busy, split, chevron, main, titleField, detailsReturn, run } = flow;
+  const { details, askDetails, failure, copied, busy, chevron, main, titleField, detailsReturn, run } = flow;
   // The warning stands while the refusal does, whichever half it came from.
   const state = failure !== null ? "failed" : copied !== null ? "copied" : "idle";
   return (
-    <>
+    // The chevron is the details' trigger, which names them and says whether they stand open. A
+    // press on the main half is outside them: it closes them, then copies what was typed so far.
+    <Popover open={details} onOpenChange={askDetails}>
       <CopySplit
-        ref={split}
         mainRef={main}
         chevronRef={chevron}
         state={state}
         busy={busy}
         nothingToCopy={nothingToCopy}
-        expanded={details}
         open={details || failure !== null}
         words={COPY_WORDS}
         onCopy={() => run("copy", formDetails())}
-        onDetails={toggleDetails}
       />
-      {/* A press on the split is its own: the chevron toggles, the main half copies again. */}
-      <Popover open={details} onOpenChange={(open) => !open && closeDetails()} inside={split}>
-        <PopoverPanel label={COPY_WORDS.details} anchor={over} returnFocus={detailsReturn} initialFocus={titleField}>
-          <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
-        </PopoverPanel>
-      </Popover>
-    </>
+      <PopoverPanel anchor={over} returnFocus={detailsReturn} initialFocus={titleField}>
+        <Details titleField={titleField} busy={busy} onCopy={(copyDetails) => run("details", copyDetails)} />
+      </PopoverPanel>
+    </Popover>
   );
 }
 

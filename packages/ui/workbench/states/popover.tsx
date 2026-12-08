@@ -1,28 +1,26 @@
 import { type FocusEvent, useRef, useState } from "react";
-import { Button, Field, Popover, PopoverPanel } from "../../src/index.js";
+import { Button, Field, lookAttributes, Popover, PopoverPanel, PopoverTrigger } from "../../src/index.js";
 import { Frame, States } from "../shell/frame.js";
 
 /**
- * Popover's states: over a footer, opened by a press; and open as it is drawn, without one.
+ * Popover's states: over a footer, opened by a press on its trigger; and open as it is drawn,
+ * without one.
  */
 export function PopoverStates() {
   const [open, setOpen] = useState(false);
   const footer = useRef<HTMLDivElement>(null);
-  const toggles = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState("");
   return (
     <States>
-      <Frame title="Escape or a press outside closes it; focus goes back to what opened it">
-        <div ref={footer} className="wb-footer">
-          <div ref={toggles} className="wb-line">
-            <Button ref={opener} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-              Details
-            </Button>
+      <Frame title="Its trigger opens and closes it; Escape or a press outside closes it; focus goes back to the trigger">
+        <Popover open={open} onOpenChange={setOpen}>
+          <div ref={footer} className="wb-footer">
+            <div className="wb-line">
+              {/* Drawn as Button's soft look: the trigger is a plain button, its look its caller's. */}
+              <PopoverTrigger {...lookAttributes({})}>Details</PopoverTrigger>
+            </div>
           </div>
-        </div>
-        <Popover open={open} onOpenChange={setOpen} inside={toggles}>
-          <PopoverPanel label="Details" anchor={footer} returnFocus={opener}>
+          <PopoverPanel anchor={footer}>
             <div className="wb-states">
               <Field label="Name" optional="optional" value={name} onValueChange={setName} />
               <Button look="primary" onClick={() => setOpen(false)}>

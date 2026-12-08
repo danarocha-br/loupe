@@ -1,64 +1,77 @@
 // Popover: a non-modal box over what opened it (ADR 0003).
 // UI SDK's `popover`, in place in the DOM and in the browser's top layer, behind Loupe's
 // own interface: the root owns the open state's dismissal (Escape, a press or focus
-// outside), the panel its place and where focus goes. See popover.md.
+// outside), the trigger opens and closes it and says so, the panel owns its place and where
+// focus goes. See popover.md.
 
-import { PopoverContent, Popover as SdkPopover } from "@ui-sdk/react/popover";
-import { createContext, type CSSProperties, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PopoverContent, Popover as SdkPopover, PopoverTrigger as SdkPopoverTrigger } from "@ui-sdk/react/popover";
+import { type ComponentPropsWithRef, createContext, type CSSProperties, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 export type PopoverProps = {
   open: boolean;
-  /** Escape or a press or focus outside asks to close it. The caller keeps the state. */
-  onOpenChange(open: boolean): void;
   /**
-   * Counts as inside: a press or focus here doesn't close it. The control that toggles
-   * it, which opens and closes it itself.
+   * A press on its trigger asks to open or close it; Escape, or a press or focus outside it,
+   * asks to close it. The caller keeps the state.
    */
-  inside?: RefObject<HTMLElement | null>;
+  onOpenChange(open: boolean): void;
+  /** Its trigger and its panel, wherever they are drawn inside it. */
   children: ReactNode;
 };
 
+/**
+ * A button's props the trigger doesn't take from its caller: what UI SDK writes on it (its id,
+ * type, popup, whether that is open and where, whether it is disabled, the press), and the two it
+ * types itself below (`disabled`, `children`).
+ */
+type TriggerOwnProps = "type" | "id" | "disabled" | "onClick" | "aria-expanded" | "aria-haspopup" | "aria-controls" | "aria-disabled" | "children";
+
+export type PopoverTriggerProps = Omit<ComponentPropsWithRef<"button">, TriggerOwnProps> & {
+  /** Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. */
+  disabled?: boolean;
+  /** Disabled, it stays focusable and in the tab order, `aria-disabled` instead of the native attribute: it can still say why. */
+  focusableWhenDisabled?: boolean;
+  children: ReactNode;
+} & DataAttributes;
+
 export type PopoverPanelProps = {
-  /** The dialog's accessible name. */
-  label: string;
+  /**
+   * The dialog's name without a trigger. With one, the trigger's name names it: UI SDK points
+   * `aria-labelledby` at the trigger, which wins over a label.
+   */
+  label?: string;
   /** What it stands over: above it, as wide as it less 8px a side. Read as it opens. */
   anchor: RefObject<HTMLElement | null>;
-  /** Where focus goes back when it closes with focus inside: what opened it. */
-  returnFocus: RefObject<HTMLElement | null>;
+  /** Where focus goes back when it closes with focus inside: its trigger without it. */
+  returnFocus?: RefObject<HTMLElement | null>;
   /** Focused as it opens; the first focusable element inside without it. Either way, a field's text is not selected. */
   initialFocus?: RefObject<HTMLElement | null>;
   className?: string;
   children: ReactNode;
 } & DataAttributes;
 
-/** Whether an event happened on `element` or inside it, across shadow roots. */
-function on(event: Event | undefined, element: HTMLElement | null): boolean {
-  if (!event || !element) return false;
-  if (event.composedPath().includes(element)) return true;
-  const related = (event as FocusEvent).relatedTarget;
-  return related instanceof Node && element.contains(related);
-}
-
 /** Whether the root is open, for the panel to read its anchor as it opens. */
 const Open = createContext(false);
 
-export function Popover({ open, onOpenChange, inside, children }: PopoverProps) {
+export function Popover({ open, onOpenChange, children }: PopoverProps) {
   return (
     <Open value={open}>
-      <SdkPopover
-        open={open}
-        onOpenChange={(next, details) => {
-          // Escape still closes it from `inside`: only a press or focus there isn't leaving.
-          const leaving = details.reason === "outside-press" || details.reason === "focus-out";
-          if (!next && leaving && on(details.event as Event | undefined, inside?.current ?? null)) return details.cancel();
-          onOpenChange(next);
-        }}
-      >
+      {/* The caller hears the new state alone, not UI SDK's change details. */}
+      <SdkPopover open={open} onOpenChange={(next) => onOpenChange(next)}>
         {children}
       </SdkPopover>
     </Open>
   );
+}
+
+/**
+ * The button that opens and closes it, anywhere inside the root: a press on it is its own,
+ * never a press outside. It says what it opens (`aria-haspopup="dialog"`), whether that is
+ * open (`aria-expanded`) and, while it is, which box (`aria-controls`). Drawn outside a
+ * Popover, it is a plain button that opens nothing.
+ */
+export function PopoverTrigger(props: PopoverTriggerProps) {
+  return <SdkPopoverTrigger {...props} />;
 }
 
 /** What the box stands over, and that element's width, which the box takes less its insets. */
@@ -120,7 +133,7 @@ export function PopoverPanel({ label, anchor, returnFocus, initialFocus, classNa
       style={{ "--popover-anchor-width": `${over.width}px` } as CSSProperties}
       // UI SDK selects a text field's value as it focuses it: the panel focuses its own.
       initialFocus="none"
-      finalFocus={() => returnFocus.current}
+      finalFocus={returnFocus && (() => returnFocus.current)}
       aria-label={label}
       className={className}
       data-popover=""

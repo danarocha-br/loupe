@@ -1,25 +1,34 @@
 // @vitest-environment jsdom
-// Popover, by role, inside a real shadow root (ADR 0003): a named, non-modal dialog over
-// its anchor that Escape and a press outside close, that a press on its toggle leaves to
-// the toggle, and that hands focus back to what opened it.
+// Popover, by role, inside a real shadow root (ADR 0003): a non-modal dialog over its
+// anchor, named by its trigger, that the trigger opens and closes and says so of, that
+// Escape and a press outside close, and that hands focus back to what opened it.
 
 import { userEvent } from "@testing-library/user-event";
 import { act, useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET, UI_SDK_CSS } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
-import { Popover, PopoverPanel } from "./popover.js";
+import { Popover, PopoverPanel, PopoverTrigger } from "./popover.js";
 import CSS from "./popover.css?inline";
 
 afterEach(cleanup);
 
 const setup = () => userEvent.setup({ document });
 
-/** A footer, its toggle and the popover over it, as Copy Proposal draws them. */
-function Harness({ focusTitle = false, onOpenChange = () => {} }: { focusTitle?: boolean; onOpenChange?(open: boolean): void }) {
+type HarnessProps = {
+  focusTitle?: boolean;
+  /** Hand focus back to the Elsewhere button instead of the trigger. */
+  returnElsewhere?: boolean;
+  /** The trigger stays focusable but opens nothing. */
+  off?: boolean;
+  onOpenChange?(open: boolean): void;
+};
+
+/** A footer, its trigger and the popover over it, as Copy Proposal draws them. */
+function Harness({ focusTitle = false, returnElsewhere = false, off = false, onOpenChange = () => {} }: HarnessProps) {
   const [open, setOpen] = useState(false);
   const footer = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
+  const elsewhere = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const change = (next: boolean) => {
     onOpenChange(next);
@@ -27,14 +36,17 @@ function Harness({ focusTitle = false, onOpenChange = () => {} }: { focusTitle?:
   };
   return (
     <>
-      <button type="button">Elsewhere</button>
-      <div ref={footer}>
-        <button ref={toggle} type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-          Details
-        </button>
-      </div>
-      <Popover open={open} onOpenChange={change} inside={toggle}>
-        <PopoverPanel label="Copy with details" anchor={footer} returnFocus={toggle} initialFocus={focusTitle ? title : undefined}>
+      <button ref={elsewhere} type="button">
+        Elsewhere
+      </button>
+      <Popover open={open} onOpenChange={change}>
+        <div ref={footer}>
+          <button type="button">Copy</button>
+          <PopoverTrigger disabled={off} focusableWhenDisabled data-trigger="">
+            Details
+          </PopoverTrigger>
+        </div>
+        <PopoverPanel anchor={footer} returnFocus={returnElsewhere ? elsewhere : undefined} initialFocus={focusTitle ? title : undefined}>
           <button type="button">First</button>
           <input ref={title} aria-label="Title" defaultValue="A suggested title" />
           <button type="button" onClick={() => change(false)}>
@@ -47,22 +59,69 @@ function Harness({ focusTitle = false, onOpenChange = () => {} }: { focusTitle?:
 }
 
 describe("Popover", () => {
-  it("opens as a dialog named by its label, focusing the first thing in it", async () => {
+  it("opens from its trigger as a dialog named by it, focusing the first thing in it", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Details" }));
-    const dialog = screen.getByRole("dialog", { name: "Copy with details" });
+    const trigger = screen.getByRole("button", { name: "Details" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Details" });
+    expect(dialog.getAttribute("aria-labelledby")).toBe(trigger.id);
     expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "First" }));
     // In place, beside what opened it, and in the top layer.
-    expect(dialog.parentElement).toBe(screen.getByRole("button", { name: "Details" }).parentElement?.parentElement);
+    expect(dialog.parentElement).toBe(trigger.parentElement?.parentElement);
     expect(dialog.getAttribute("popover")).toBe("manual");
     // Nothing hangs off it: no caret part, no caret attribute.
     expect(dialog.querySelector("[data-popover-caret], svg")).toBeNull();
     expect(dialog.hasAttribute("data-caret")).toBe(false);
   });
 
-  it("focuses the first thing in it without selecting a field's text", async () => {
+  it("says on its trigger what it opens, whether it is open, and which box while it is", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Harness />);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    expect([trigger.getAttribute("type"), trigger.getAttribute("aria-haspopup"), trigger.getAttribute("aria-expanded")]).toEqual(["button", "dialog", "false"]);
+    expect(trigger.hasAttribute("aria-controls")).toBe(false);
+    // The caller's attributes pass through.
+    expect(trigger.hasAttribute("data-trigger")).toBe(true);
+    await user.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger.getAttribute("aria-controls")).toBe(screen.getByRole("dialog").id);
+    await user.keyboard("{Escape}");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.hasAttribute("aria-controls")).toBe(false);
+  });
+
+  it("opens from its trigger by Enter and by Space, asking its caller each time", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(<Harness onOpenChange={asked} />);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    act(() => trigger.focus());
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    expect(asked).toHaveBeenLastCalledWith(true);
+    await user.keyboard("{Escape}");
+    expect(screen.shadow.activeElement).toBe(trigger);
+    await user.keyboard(" ");
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+  });
+
+  it("keeps a disabled trigger focusable, saying so, and opening nothing", async () => {
+    const user = setup();
+    const asked = vi.fn();
+    const screen = renderInSurface(<Harness off onOpenChange={asked} />);
+    const trigger = screen.getByRole("button", { name: "Details" }) as HTMLButtonElement;
+    expect([trigger.disabled, trigger.getAttribute("aria-disabled")]).toEqual([false, "true"]);
+    await user.click(trigger);
+    act(() => trigger.focus());
+    await user.keyboard("{Enter}");
+    expect(screen.shadow.activeElement).toBe(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("is named by its label without a trigger, and focuses the first thing in it without selecting a field's text", async () => {
     const user = setup();
     function FieldFirst() {
       const [open, setOpen] = useState(false);
@@ -76,7 +135,7 @@ describe("Popover", () => {
             </button>
           </div>
           <Popover open={open} onOpenChange={setOpen}>
-            <PopoverPanel label="Rename" anchor={footer} returnFocus={toggle}>
+            <PopoverPanel label="Rename the file" anchor={footer} returnFocus={toggle}>
               <input aria-label="Name" defaultValue="A saved name" />
             </PopoverPanel>
           </Popover>
@@ -85,9 +144,12 @@ describe("Popover", () => {
     }
     const screen = renderInSurface(<FieldFirst />);
     await user.click(screen.getByRole("button", { name: "Rename" }));
+    expect(screen.getByRole("dialog", { name: "Rename the file" })).toBeTruthy();
     const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
     expect(screen.shadow.activeElement).toBe(name);
     expect(name.selectionEnd! - name.selectionStart!).toBe(0);
+    await user.keyboard("{Escape}");
+    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Rename" }));
   });
 
   it("focuses the caller's choice as it opens, without selecting a field's text", async () => {
@@ -99,30 +161,38 @@ describe("Popover", () => {
     expect(title.selectionEnd! - title.selectionStart!).toBe(0);
   });
 
-  it("closes on Escape and hands focus back to what opened it", async () => {
+  it("closes on Escape and hands focus back to its trigger", async () => {
     const user = setup();
     const asked = vi.fn();
     const screen = renderInSurface(<Harness onOpenChange={asked} />);
-    const toggle = screen.getByRole("button", { name: "Details" });
-    await user.click(toggle);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    await user.click(trigger);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(asked).toHaveBeenLastCalledWith(false);
-    expect(screen.shadow.activeElement).toBe(toggle);
+    expect(screen.shadow.activeElement).toBe(trigger);
   });
 
-  it("closes on Escape with focus on its toggle, which counts as inside only for a press or focus", async () => {
+  it("hands focus back where its caller says, when it says", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Harness returnElsewhere />);
+    await user.click(screen.getByRole("button", { name: "Details" }));
+    await user.keyboard("{Escape}");
+    expect(screen.shadow.activeElement).toBe(screen.getByRole("button", { name: "Elsewhere" }));
+  });
+
+  it("stays open as focus moves from inside to its trigger, and closes on Escape there", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
-    const toggle = screen.getByRole("button", { name: "Details" });
-    await user.click(toggle);
-    // Focus moved from inside to the toggle (Shift+Tab, in a browser): the popover stays open.
-    act(() => toggle.focus());
-    expect(screen.shadow.activeElement).toBe(toggle);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    await user.click(trigger);
+    // Shift+Tab from the first thing inside, as a browser moves it.
+    await user.tab({ shift: true });
+    expect(screen.shadow.activeElement).toBe(trigger);
     expect(screen.queryByRole("dialog")).not.toBeNull();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.shadow.activeElement).toBe(toggle);
+    expect(screen.shadow.activeElement).toBe(trigger);
   });
 
   it("takes Escape after the window's capture, so a layer claimed there keeps the key from those beneath", async () => {
@@ -145,37 +215,50 @@ describe("Popover", () => {
     }
   });
 
-  it("closes on a press outside, leaving focus where the press put it", async () => {
+  it("closes on a press outside, a button beside its trigger included, leaving focus where the press put it", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Details" }));
-    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
-    await user.click(elsewhere);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.shadow.activeElement).toBe(elsewhere);
+    for (const name of ["Elsewhere", "Copy"]) {
+      await user.click(screen.getByRole("button", { name: "Details" }));
+      const outside = screen.getByRole("button", { name });
+      await user.click(outside);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.shadow.activeElement).toBe(outside);
+    }
   });
 
-  it("leaves a press on its toggle to the toggle, and stays open for a press inside", async () => {
+  it("leaves a press on its trigger to the trigger, and stays open for a press inside", async () => {
     const user = setup();
-    const screen = renderInSurface(<Harness />);
-    const toggle = screen.getByRole("button", { name: "Details" });
-    await user.click(toggle);
+    const asked = vi.fn();
+    const screen = renderInSurface(<Harness onOpenChange={asked} />);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    await user.click(trigger);
     await user.click(screen.getByRole("textbox", { name: "Title" }));
     expect(screen.queryByRole("dialog")).not.toBeNull();
-    // Not an outside press: the toggle's own click closes it, once.
-    await user.click(toggle);
+    // Not an outside press: the trigger's own click closes it, once.
+    asked.mockClear();
+    await user.click(trigger);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(asked.mock.calls).toEqual([[false]]);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.shadow.activeElement).toBe(trigger);
   });
 
   it("hands focus back when the caller closes it with focus inside", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
-    const toggle = screen.getByRole("button", { name: "Details" });
-    await user.click(toggle);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    await user.click(trigger);
     await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.shadow.activeElement).toBe(toggle);
+    expect(screen.shadow.activeElement).toBe(trigger);
+  });
+
+  it("draws its trigger as a plain button outside a Popover", () => {
+    const screen = renderInSurface(<PopoverTrigger>Details</PopoverTrigger>);
+    const trigger = screen.getByRole("button", { name: "Details" });
+    expect(trigger.getAttribute("type")).toBe("button");
+    expect(trigger.hasAttribute("aria-expanded")).toBe(false);
   });
 
   it("has its anchor and its width when UI SDK first measures it, as it opens", async () => {
@@ -206,7 +289,6 @@ describe("Popover", () => {
     function Footer() {
       const [open, setOpen] = useState(false);
       const anchor = useRef<HTMLDivElement>(null);
-      const toggle = useRef<HTMLButtonElement>(null);
       useLayoutEffect(() => {
         footer = anchor.current!;
         footer.getBoundingClientRect = () => {
@@ -215,22 +297,20 @@ describe("Popover", () => {
         };
       }, []);
       return (
-        <div ref={anchor}>
-          <button ref={toggle} type="button" onClick={() => setOpen(!open)}>
-            Details
-          </button>
-          <Popover open={open} onOpenChange={setOpen} inside={toggle}>
-            <PopoverPanel label="Copy with details" anchor={anchor} returnFocus={toggle}>
-              <button type="button">First</button>
-            </PopoverPanel>
-          </Popover>
-        </div>
+        <Popover open={open} onOpenChange={setOpen}>
+          <div ref={anchor}>
+            <PopoverTrigger>Copy with details</PopoverTrigger>
+          </div>
+          <PopoverPanel anchor={anchor}>
+            <button type="button">First</button>
+          </PopoverPanel>
+        </Popover>
       );
     }
     try {
       const user = setup();
       const screen = renderInSurface(<Footer />);
-      const toggle = screen.getByRole("button", { name: "Details" });
+      const toggle = screen.getByRole("button", { name: "Copy with details" });
       // Opened, then opened again after the footer widened while it was closed, with no
       // ResizeObserver to say so (jsdom has none; a browser's may not have reported yet).
       // No waiting: measured on UI SDK's next frame would be too late.
@@ -248,9 +328,10 @@ describe("Popover", () => {
     }
   });
 
-  it("passes axe, open", async () => {
+  it("passes axe, closed and open", async () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
+    expect(await axeViolations(screen.host)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Details" }));
     expect(await axeViolations(screen.host)).toEqual([]);
   });
@@ -279,7 +360,7 @@ describe("Popover's CSS", () => {
     const user = setup();
     const screen = renderInSurface(<Harness />);
     await user.click(screen.getByRole("button", { name: "Details" }));
-    const panel = screen.getByRole("dialog", { name: "Copy with details" });
+    const panel = screen.getByRole("dialog", { name: "Details" });
     expect(panel.hasAttribute("popover")).toBe(true);
     // The layer's selector (its rule is held equal to UI SDK's in surface/ui-sdk.test.ts) reaches the part inside the shadow root...
     const selector = UI_SDK_CSS.match(/(:where\(\[data-slot\]\[popover\]\)) \{/)?.[1];

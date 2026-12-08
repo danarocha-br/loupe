@@ -1,4 +1,5 @@
 import { Frame, States } from "@loupe/ui/workbench";
+import { Popover } from "@loupe/ui";
 import { useState } from "react";
 import { CopySplit, PanelFooter, ResetAllConfirm } from "../../src/index.js";
 import { FOOTER, FOOTER_EMPTY, RESET_ALL_LONG, RESET_ALL_SHORT, UNDO_OFFER, WORDS } from "../../src/samples.js";
@@ -18,16 +19,17 @@ export function FooterStates() {
   const [confirm, setConfirm] = useState<ResetAllView | null>(null);
   const [dark, setDark] = useState(false);
   const split = (nothingToCopy: boolean, open = false) => (
-    <CopySplit
-      state="idle"
-      busy={false}
-      nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
-      expanded={false}
-      open={open}
-      words={WORDS.copy}
-      onCopy={() => say("copy")}
-      onDetails={() => say("details")}
-    />
+    // The chevron is the details' trigger, as in the view: closed here, a press says so.
+    <Popover open={false} onOpenChange={(next) => next && say("details")}>
+      <CopySplit
+        state="idle"
+        busy={false}
+        nothingToCopy={nothingToCopy ? WORDS.footer.nothingToCopy : null}
+        open={open}
+        words={WORDS.copy}
+        onCopy={() => say("copy")}
+      />
+    </Popover>
   );
   const drawnOnly = { words: WORDS.footer, undo: null, theme: "light", onResetAll() {}, onConfirm() {}, onUndo() {}, onTheme() {} } as const;
   return (

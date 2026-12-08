@@ -1286,6 +1286,42 @@ describe("held for review", () => {
   const reviewCard = () => screen().getByRole("heading", { level: 2, name: "Held for review" }).closest("[data-card]") as HTMLElement;
   const kept = () => loupe.records().map(({ target, values, suspended }) => ({ target, values, suspended: suspended !== null }));
 
+  it("stands Copy Proposal's details over the undo bar while one stands, over the footer otherwise; a press on Undo closes them", async () => {
+    // jsdom lays nothing out: the footer and its bar slot, told apart by their widths.
+    const widths = new Map<string, number>([
+      ["[data-footer]", 332],
+      ["[data-footer-slot]", 316],
+    ]);
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      for (const [selector, width] of widths) if (this.matches(selector)) return width;
+      return 0;
+    });
+    try {
+      const chevron = () => shadow().querySelector<HTMLButtonElement>("[data-copy-details]") as HTMLButtonElement;
+      const details = () => shadow().querySelector<HTMLElement>('[role="dialog"][data-popover]');
+      const over = () => details()?.style.getPropertyValue("--popover-anchor-width");
+      // Kept, the record applies again (something to copy) and Undo stands in the bar slot.
+      const review = await holdConfirm();
+      await clickInPanel(within(review).getByRole("button", { name: `Keep ${CONFIRM}` }));
+      expect(shadow().querySelector("[data-footer-undo]")).not.toBeNull();
+      await clickInPanel(chevron());
+      expect(over()).toBe("316px");
+      // Undo is outside the details: its press closes them, and its click takes the offer.
+      const undo = panelButton("Undo");
+      act(() => undo.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true })));
+      expect(details()).toBeNull();
+      await clickInPanel(undo);
+      expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
+      // With no undo bar, they stand over the whole footer.
+      act(() => loupe.set(ANA, "variant", "default"));
+      await settle();
+      await clickInPanel(chevron());
+      expect(over()).toBe("332px");
+    } finally {
+      offsetWidth.mockRestore();
+    }
+  });
+
   it("Keep applies a record held for changed code again, and offers to put it back in review", async () => {
     const review = await holdConfirm();
     const held = loupe.records();
