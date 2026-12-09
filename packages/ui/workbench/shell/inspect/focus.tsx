@@ -19,18 +19,21 @@
 // which brings each part it moves to into view (WCAG 2.1.1, axe's `scrollable-region-focusable`).
 //
 // The tool strip at the foot (`tools.tsx`) holds the inspect tools, one on at a time, Bounds as
-// the view opens (`bounds.tsx`), Text (`text.tsx`) and Radius (`radius.tsx`), each drawing its
-// labels (`labels.tsx`); the tool that is on, pressed again, turns tools off, and the component
-// is live. Then the Parts toggle, which opens the parts tree (`tree.tsx`) at the left, sharing
-// the cursor and the pin, and the list of keys (`keys.tsx`). A tool's letter, P and `?` act only
-// on a board or the strip, never in the component, the tree or a field.
+// the view opens (`bounds.tsx`), Spacing (`spacing.tsx`), Text (`text.tsx`) and Radius
+// (`radius.tsx`), each drawing its labels (`labels.tsx`); the tool that is on, pressed again,
+// turns tools off, and the component is live. Then the Parts toggle, which opens the parts tree
+// (`tree.tsx`) at the left, sharing the cursor and the pin, and the list of keys (`keys.tsx`). A
+// tool's letter, P and `?` act only on a board or the strip, never in the component, the tree or
+// a field.
 //
 // A part pinned is read on each board (`reading.ts`): its values traced to their tokens, its
 // literals explained. The Part panel (`panel.tsx`) opens at the right with them, and the boards
-// share what is left; the pinned part's pills add their tokens (`labels.tsx`). While the page is at
-// a text size of its own, the top bar says so: "20px".
+// share what is left; the pinned part's pills add their tokens (`labels.tsx`), and a pill with no
+// room, a numbered dot, gives its number to its row there. The status region says the pin once its
+// values are read: how many the panel lists. While the page is at a text size of its own, the top
+// bar says so: "20px".
 
-import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
@@ -41,12 +44,13 @@ import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./c
 import { KeysList } from "./keys.js";
 import { type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { BoundsDrawing } from "./bounds.js";
-import { hueProperties } from "./labels.js";
-import { PartPanel } from "./panel.js";
+import { type Dot, hueProperties } from "./labels.js";
+import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
 import { type Read, readPart } from "./reading.js";
 import type { Reading } from "./rows.js";
+import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
@@ -253,6 +257,7 @@ function Board({
   onMoved,
   reading,
   onRead,
+  onDots,
 }: {
   theme: Theme;
   label: string;
@@ -280,6 +285,8 @@ function Board({
   reading: Reading | undefined;
   /** The pinned part as this board reads it, as it is pinned and again as it changes; none while nothing is. */
   onRead(read: BoardRead | undefined): void;
+  /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
+  onDots(dots: readonly Dot[]): void;
 }) {
   const [half, setHalf] = useState<HTMLElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -362,9 +369,16 @@ function Board({
   // or off. The trace's own probes change the part's style: their records are dropped.
   const pin = pinned?.pin;
   const forced = useMedia(FORCED_COLORS);
+  const markedFor = marked?.pin;
   useLayoutEffect(() => {
-    if (pin === undefined || !markedElement?.isConnected) {
-      onRead(pin === undefined ? undefined : { pin, read: "absent" });
+    if (pin === undefined) {
+      onRead(undefined);
+      return;
+    }
+    // Not yet marked for this pin: nothing to say of it, so the view waits for its reading.
+    if (markedFor !== pin) return;
+    if (!markedElement?.isConnected) {
+      onRead({ pin, read: "absent" });
       return;
     }
     const readNow = () => onRead({ pin, read: readPart(markedElement, settings.inspect) });
@@ -383,7 +397,7 @@ function Board({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [pin, markedElement, inner, onRead, settings.inspect, settings.textSize, settings.stylesheet, forced]);
+  }, [pin, markedFor, markedElement, inner, onRead, settings.inspect, settings.textSize, settings.stylesheet, forced]);
   const pinnedPart = markedElement && partOf(parts, markedElement)?.along.at(-1);
   const pointedAt = partAt(pointed?.path);
   const onPinned = pointedAt !== undefined && pointedAt === pinnedPart;
@@ -393,17 +407,20 @@ function Board({
   // The tool's full drawing, on one board alone: the pinned part's, on the board it is pointed at
   // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
   // outline and chip alone.
-  // The pinned part's drawing has its reading: its pills add their tokens. Text and Radius draw
-  // nothing of a part with no text of its own or no rounded corner: its outline and chip alone.
-  const drawingOf = (full: boolean, part: Part, reading?: Reading): Drawing | undefined => {
+  // The pinned part's drawing has its reading, so its pills add their tokens, and says its dots.
+  // Text and Radius draw nothing of a part with no text of its own or no rounded corner: its
+  // outline and chip alone.
+  const drawingOf = (full: boolean, part: Part, reading?: Reading, dots?: (dots: readonly Dot[]) => void): Drawing | undefined => {
     if (!full) return undefined;
     switch (tool) {
       case "bounds":
-        return ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} reading={reading} />;
+        return ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
+      case "spacing":
+        return ({ element, box, room, avoid }) => <SpacingDrawing element={element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
       case "text":
-        return ({ box, room, avoid }) => <TextDrawing part={part} box={box} room={room} scale={scale} avoid={avoid} reading={reading} />;
+        return ({ box, room, avoid }) => <TextDrawing part={part} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
       case "radius":
-        return ({ box, room, avoid }) => <RadiusDrawing element={part.element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} />;
+        return ({ element, box, room, avoid }) => <RadiusDrawing element={element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
       default:
         return undefined;
     }
@@ -470,7 +487,7 @@ function Board({
       </div>
       {(pinnedPart || pointedPart) && (
         <OutlineLayer>
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
           {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned, pointedPart)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
         </OutlineLayer>
       )}
@@ -526,7 +543,7 @@ export function FocusView({
   const [pinned, setPinned] = useState<Pinned>();
   // Each saying is a new node in the status region, so the same words said again are said again.
   const [said, setSaid] = useState({ words: "", n: 0 });
-  const say = (words: string) => setSaid((now) => ({ words, n: now.n + 1 }));
+  const say = useCallback((words: string) => setSaid((now) => ({ words, n: now.n + 1 })), []);
   // Whether the pointer pointed last, rather than the keyboard's cursor: tools going off leave the
   // component the pointer, and what it pointed at is pointed at no more.
   const byPointer = useRef(false);
@@ -537,12 +554,15 @@ export function FocusView({
     const part = next.along.at(-1);
     if (!part) return;
     const again = pinned && samePath(pinned.path, next.path);
-    setPinned({ ...next, pin: again ? pinned.pin : (pins.current += 1) });
-    if (!again) say(pinnedWords(part));
+    const number = again ? pinned.pin : (pins.current += 1);
+    setPinned({ ...next, pin: number });
+    // Said once both boards have read it, with how many values the Part panel lists.
+    if (!again) setToSay({ pin: number, part });
   };
   const unpin = () => {
     const part = pinned?.along.at(-1);
     if (!pinned || !part) return;
+    setToSay(undefined);
     // Focus on a crumb or in the Part panel would go with them: it goes to the board the part was pinned on.
     if (inCrumbs(document.activeElement) || document.activeElement?.closest(PANEL)) boardOf(pinned.theme)?.focus({ preventScroll: true });
     setPinned(undefined);
@@ -583,6 +603,22 @@ export function FocusView({
     return typeof read === "object" ? read : undefined;
   };
   const pinnedPart = pinned?.along.at(-1);
+  // The pin waiting to be said, until both boards have read the part: its words count the panel's values.
+  const [toSay, setToSay] = useState<{ pin: number; part: Part }>();
+  const forced = useMedia(FORCED_COLORS);
+  const pinNow = pinned?.pin;
+  useEffect(() => {
+    if (!toSay || pinNow !== toSay.pin) return;
+    const light = reads.light?.pin === pinNow ? reads.light.read : undefined;
+    const dark = reads.dark?.pin === pinNow ? reads.dark.read : undefined;
+    if (light === undefined || dark === undefined) return;
+    setToSay(undefined);
+    const rows = panelRows(toSay.part, light, dark, forced);
+    say(pinnedWords(toSay.part, rows && valueCount(rows)));
+  }, [toSay, pinNow, reads, forced, say]);
+  // The pinned part's numbered dots, as the board drawing it in full places them, for its panel's
+  // rows: only the pinned part's drawing says them, and says none as it goes.
+  const [dots, setDots] = useState<readonly Dot[]>([]);
   const partsFor = useRef(new Map<Theme, (parts: Part[]) => void>());
   const onParts = (theme: Theme) => {
     let report = partsFor.current.get(theme);
@@ -679,6 +715,7 @@ export function FocusView({
       onMoved={(next) => (next ? setPinned(next) : unpin())}
       reading={readingOf(theme)}
       onRead={onRead(theme)}
+      onDots={setDots}
     />
   ));
 
@@ -743,7 +780,7 @@ export function FocusView({
           </div>
         )}
         {boards}
-        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} />}
+        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} dots={dots} />}
       </div>
       <ToolStrip tool={tool} onTool={choose} tree={tree} treeId={treeId} onTree={() => setTree((open) => !open)} onKeys={() => setKeys(true)} />
       <p id={hintId} hidden>

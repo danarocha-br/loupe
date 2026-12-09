@@ -15,7 +15,7 @@
 // half above and half below; the baseline sits the font's ascent under the text's top, in the
 // share of its height the font's own metrics give.
 
-import { Labels, over, px, type Rect, type Size, trailing, under } from "./labels.js";
+import { type Dot, Labels, over, px, type Rect, type Size, trailing, under } from "./labels.js";
 import type { Part } from "./parts.js";
 import { pillTokens, type Reading, tokenName } from "./rows.js";
 
@@ -153,8 +153,9 @@ export function typeTokens(reading: Reading): { words: string; literal: boolean 
  * Text's drawing of `part` at `box` over a board's drawing layer of size `room`, clear of `avoid`
  * (its name chip); with `reading`, the pinned part's. Nothing for a part with no text of its own.
  * Its lines are measured as it draws: it draws again whenever its outline is measured again.
+ * `onDots` hears whether its pill is a dot.
  */
-export function TextDrawing({ part, box, room, scale, avoid, reading }: { part: Part; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading }) {
+export function TextDrawing({ part, box, room, scale, avoid, reading, onDots }: { part: Part; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
   const texts = ownText(part);
   if (texts.length === 0) return null;
   // The drawing layer's top left in the page: the part's box over it, from where the page draws it.
@@ -188,6 +189,7 @@ export function TextDrawing({ part, box, room, scale, avoid, reading }: { part: 
         room={room}
         avoid={avoid}
         reading={reading}
+        onDots={onDots}
       />
     </>
   );

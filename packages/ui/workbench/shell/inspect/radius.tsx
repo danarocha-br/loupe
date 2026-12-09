@@ -10,7 +10,7 @@
 // pinned part's pill adds its token (`8 · radius-md`, `pill · radius-full`). Radius draws no
 // border: a border's width is Spacing's and the Part panel's.
 
-import { beside, type Corner, type Label, Labels, outside, px, type Rect, type Size } from "./labels.js";
+import { beside, type Corner, type Dot, type Label, Labels, outside, px, type Rect, type Size } from "./labels.js";
 import type { Reading } from "./rows.js";
 
 /** The corners, clockwise from the top left. */
@@ -87,8 +87,9 @@ export function radiusLabels(radii: Record<Corner, Radius>, box: Rect): Label[] 
  * Radius' drawing of `element` at `box` over a board's drawing layer of size `room`, clear of
  * `avoid` (its name chip); with `reading`, the pinned part's. Nothing for a part with no rounded
  * corner. Its radii are read as it draws: it draws again whenever its outline is measured again.
+ * `onDots` hears which of its pills are dots.
  */
-export function RadiusDrawing({ element, box, room, scale, avoid, reading }: { element: Element; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading }) {
+export function RadiusDrawing({ element, box, room, scale, avoid, reading, onDots }: { element: Element; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
   const size = { width: box.width / scale, height: box.height / scale };
   const radii = radiiOf(element, size);
   const shown = roundedCorners(radii);
@@ -100,7 +101,7 @@ export function RadiusDrawing({ element, box, room, scale, avoid, reading }: { e
         const arc = arcAt(box, corner, { width: radii[corner].x * share, height: radii[corner].y * share });
         return <div key={corner} className="wb-radius-arc" data-corner={corner} style={{ top: arc.top, left: arc.left, width: arc.width, height: arc.height }} />;
       })}
-      <Labels labels={radiusLabels(radii, box)} room={room} avoid={avoid} reading={reading} />
+      <Labels labels={radiusLabels(radii, box)} room={room} avoid={avoid} reading={reading} onDots={onDots} />
     </>
   );
 }

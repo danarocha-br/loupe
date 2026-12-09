@@ -122,6 +122,24 @@
   vertical-align: -1px;
 }
 
+/* A numbered dot's number, after its row's property: the same circle the board draws for a label
+   with no room, so a reader matches the two by number. */
+.wb-part-dot {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  margin-inline-start: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 500 10px/14px var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  vertical-align: 1px;
+}
+
 /* A row's token, its copy button at the end; the light theme's above the dark one's where they differ. */
 .wb-part-token {
   display: flex;
@@ -220,6 +238,10 @@
 @media (forced-colors: active) {
   .wb-part-open {
     color: LinkText;
+  }
+
+  .wb-part-dot {
+    border-color: CanvasText;
   }
 
   .wb-part-swatch {

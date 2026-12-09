@@ -4,14 +4,14 @@
 // values are raw, in the component's own px, whatever the zoom: what is drawn, read back. The pill
 // names the width and the height it measures, so a pinned part's adds their tokens (labels.tsx).
 
-import { Labels, px, type Rect, type Size, over, under } from "./labels.js";
+import { type Dot, Labels, px, type Rect, type Size, over, under } from "./labels.js";
 import type { Reading } from "./rows.js";
 
 /** The words of a part's Bounds pill, from its `box` as drawn at `scale`: `120 × 28`. */
 export const boundsText = (box: Size, scale: number): string => `${px(box.width / scale)} × ${px(box.height / scale)}`;
 
-/** Bounds' drawing of the part at `box` over a board's drawing layer of size `room`, clear of `avoid` (its name chip); with `reading`, the pinned part's. */
-export function BoundsDrawing({ box, room, scale, avoid, reading }: { box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading }) {
+/** Bounds' drawing of the part at `box` over a board's drawing layer of size `room`, clear of `avoid` (its name chip); with `reading`, the pinned part's. `onDots` hears whether its pill is a dot. */
+export function BoundsDrawing({ box, room, scale, avoid, reading, onDots }: { box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
   return (
     <>
       <div className="wb-bounds-guide" data-axis="x" style={{ top: box.top }} />
@@ -23,6 +23,7 @@ export function BoundsDrawing({ box, room, scale, avoid, reading }: { box: Rect;
         room={room}
         avoid={avoid}
         reading={reading}
+        onDots={onDots}
       />
     </>
   );

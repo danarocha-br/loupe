@@ -2,8 +2,8 @@
 // The tool strip and Bounds (tools.tsx, bounds.tsx, focus.tsx), as a reader uses them: a toolbar
 // at the view's foot, one tab stop with arrows between its buttons, Bounds on as the view opens;
 // B on a board or the strip turns it on and off, and off, the component is live and takes the
-// pointer; Spacing there but disabled; P and ? from the strip as from a board. Text and Radius
-// draw as `text.test.tsx` and `radius.test.tsx` say.
+// pointer; P and ? from the strip as from a board. Spacing, Text and Radius draw as
+// `spacing.test.tsx`, `text.test.tsx` and `radius.test.tsx` say.
 // Bounds draws a `W × H` pill and four guides for the part pinned, or pointed at while none is,
 // on the board with its chip; the other board, and another part pointed at, get the outline
 // alone. jsdom lays nothing out, so the tests lay the boards out themselves (`layOut`); it counts
@@ -123,7 +123,7 @@ describe("the strip", () => {
     const buttons = within(strip()).getAllByRole("button");
     expect(buttons.map((each) => [each.textContent, each.getAttribute("aria-keyshortcuts"), each.getAttribute("aria-pressed"), each.getAttribute("aria-disabled")])).toEqual([
       ["BoundsB", "B", "true", null],
-      ["SpacingS", null, "false", "true"],
+      ["SpacingS", "S", "false", null],
       ["TextT", "T", "false", null],
       ["RadiusR", "R", "false", null],
       ["PartsP", "P", "false", null],
@@ -182,16 +182,6 @@ describe("the strip", () => {
     expect(view().getByRole("dialog", { name: "Keys" })).toBeTruthy();
   });
 
-  it("does nothing for a tool not drawn yet: its key and its button", async () => {
-    draw();
-    await keys("s");
-    await userEvent.click(button("Spacing"));
-    expect(button("Bounds").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Spacing").getAttribute("aria-pressed")).toBe("false");
-    // Still what the view said as it opened.
-    expect(status().textContent).toBe("Fold, Primitive, 120 by 28");
-  });
-
   it("leaves a tool's key typed anywhere else alone: in the component, the parts tree, or on Close", async () => {
     draw();
     act(() => component(lightBoard()).getByRole("button", { name: "Go" }).focus());
@@ -208,7 +198,7 @@ describe("the strip", () => {
     draw();
     await keys("?");
     const table = within(view().getByRole("dialog", { name: "Keys" })).getByRole("table", { name: "On a board or the tool strip" });
-    expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["KeyWhat it does", "BBounds on, or tools off if it is on", "TText on, or tools off if it is on", "RRadius on, or tools off if it is on", "PShow or hide the parts tree", "?This list of keys"]);
+    expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["KeyWhat it does", "BBounds on, or tools off if it is on", "SSpacing on, or tools off if it is on", "TText on, or tools off if it is on", "RRadius on, or tools off if it is on", "PShow or hide the parts tree", "?This list of keys"]);
   });
 });
 

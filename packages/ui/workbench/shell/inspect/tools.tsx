@@ -1,9 +1,8 @@
 // The inspect tools and their strip (the inspect plan's slice 4; its tickets 05, points 3, 4 and
 // 11, and 07, point 6): Bounds, Spacing, Text and Radius, one on at a time, Bounds as the view
 // opens. Pressing the tool that is on turns tools off: the component is live, and takes the
-// pointer again, so its own hover and press show (`pick.tsx`). Bounds (`bounds.tsx`), Text
-// (`text.tsx`) and Radius (`radius.tsx`) draw; Spacing is drawn disabled until its slice (6)
-// draws it.
+// pointer again, so its own hover and press show (`pick.tsx`). Bounds (`bounds.tsx`), Spacing
+// (`spacing.tsx`), Text (`text.tsx`) and Radius (`radius.tsx`) each draw.
 //
 // The strip, at the view's foot, is a toolbar: one tab stop, the arrows between its buttons
 // (`RovingGroup`). After the tools, a divider, the Parts toggle and the list of keys. Each button
@@ -18,7 +17,7 @@ export type Tool = "bounds" | "spacing" | "text" | "radius";
 /** The tools, in the strip's order: each with its name and key, and whether this slice draws it yet. */
 export const TOOLS: readonly { tool: Tool; name: string; key: string; ready: boolean }[] = [
   { tool: "bounds", name: "Bounds", key: "B", ready: true },
-  { tool: "spacing", name: "Spacing", key: "S", ready: false },
+  { tool: "spacing", name: "Spacing", key: "S", ready: true },
   { tool: "text", name: "Text", key: "T", ready: true },
   { tool: "radius", name: "Radius", key: "R", ready: true },
 ];
