@@ -37,9 +37,16 @@ describe("homeLine()", () => {
     expect(homeLine(code("/**", " * <svg strokeWidth={1.5} />", " */"), stroke)).toBeUndefined();
     expect(homeLine(code("/* once:", "<svg strokeWidth={1.5} />", "*/"), stroke)).toBeUndefined();
     expect(homeLine(code("<g>{/* strokeWidth={1.5} */}</g>"), stroke)).toBeUndefined();
+    // An apostrophe in JSX text is no string that hides the comment after it.
+    expect(homeLine(code("<p>Don't {/* strokeWidth={1.5} */}</p>", "<svg strokeWidth={w} />"), stroke)).toBeUndefined();
     // A comment beside the one that writes it leaves it the one.
     expect(homeLine(code("// strokeWidth={1.5} was 2", "<svg strokeWidth={1.5} />"), stroke)).toBe(2);
-    expect(homeLine(code("const sizes = { width: 12 };"), { via: "style", name: "width", text: "12px" })).toBeUndefined();
+    const width = { via: "style", name: "width", text: "12px" } as const;
+    expect(homeLine(code("const sizes = { width: 12 };"), width)).toBeUndefined();
+    expect(homeLine(code("const style = { width: 12 };"), width)).toBeUndefined();
+    expect(homeLine(code("<i style={{ height: 4 }}><b x={{ width: 12 }} /></i>"), width)).toBeUndefined();
+    expect(homeLine(code("<i data-style={{ width: 12 }} />"), width)).toBeUndefined();
+    expect(homeLine(code("<i style={{ height: 4 }}><b style={{ width: 12 }} /></i>"), width)).toBe(1);
   });
 
   it("reads a bare number as px only for a length React writes in px, and a string as written", () => {

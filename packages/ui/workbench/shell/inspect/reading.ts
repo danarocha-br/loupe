@@ -63,12 +63,17 @@ export function withHomes(reading: Reading, sources: Sources | undefined): Promi
 }
 
 /**
- * A new reading with the homes an earlier one found for the literals it still has written outside
- * the stylesheet: said at once, so a re-read doesn't drop a home while `withHomes` reads the file
- * again. The reading itself where none carries over.
+ * A new reading with the homes `earlier`, a reading of the same pin, found for the literals it
+ * still has written as they were: on the same element, the same way, with the same text. Said at
+ * once, so a re-read doesn't drop a home while `withHomes` reads the file again; a literal written
+ * anew waits for its own. The reading itself where none carries over.
  */
-export function carryHomes(reading: Reading, homes: Reading["homes"]): Reading {
-  const kept = Object.entries(homes ?? {}).filter(([property]) => reading.explained.some((each) => each.property === property && each.written));
+export function carryHomes(reading: Reading, earlier: Reading | undefined): Reading {
+  const same = (property: string) => {
+    const now = reading.explained.find((each) => each.property === property)?.written;
+    const then = earlier?.explained.find((each) => each.property === property)?.written;
+    return now !== undefined && then !== undefined && now.element === then.element && now.via === then.via && now.name === then.name && now.text === then.text;
+  };
+  const kept = Object.entries(earlier?.homes ?? {}).filter(([property]) => same(property));
   return kept.length === 0 ? reading : { ...reading, homes: Object.fromEntries(kept) };
 }
-

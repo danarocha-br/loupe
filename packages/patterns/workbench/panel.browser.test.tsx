@@ -8,6 +8,7 @@
 // (`workbench/shell/inspect/panel.test.tsx`, `panel.browser.test.tsx`).
 
 import { UI_SOURCES, WORKBENCH_PAGE_CSS, Workbench } from "@loupe/ui/workbench";
+import { within } from "@testing-library/dom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -100,8 +101,8 @@ const strokeLine = () => {
 };
 
 describe("a literal by design", () => {
-  it("names its home, the line of its component's source that writes it: an icon's stroke in icon.tsx", async () => {
-    location.hash = "#footer/states-drawn/inspect";
+  it("names its home, the line of its component's source that writes it: a notice's glyph's stroke in icon.tsx", async () => {
+    location.hash = "#notice/states-drawn/inspect";
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -110,11 +111,14 @@ describe("a literal by design", () => {
     );
     const icon = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"] [data-loupe-surface]')?.shadowRoot?.querySelector("[data-icon]") as SVGElement | null | undefined;
     await vi.waitFor(() => expect(icon()).toBeTruthy());
+    // A glyph in a card, not in a button: a click on a control can reach the component before the board takes it.
     await userEvent.click(icon() as SVGElement);
     const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
     const line = strokeLine();
-    // The reading is said at once, its home once `icon.tsx` is read.
-    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }));
-    expect(panel()?.querySelector(`[aria-label="Open icon.tsx:${line} in the editor"]`)).toBeTruthy();
+    await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy(), { timeout: 5000 });
+    expect(panel()?.querySelector("h3")?.textContent).toMatch(/Icon$/);
+    // The reading is said at once, its home once `icon.tsx` is read, which may be the first time Vite serves it.
+    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });
+    expect(within(panel() as HTMLElement).getByRole("button", { name: `Open icon.tsx:${line} in the editor` })).toBeTruthy();
   });
 });

@@ -28,18 +28,27 @@ const NUMBER = "-?\\d*\\.?\\d+";
 
 /**
  * `text` with its comments blanked, `//` to the line's end and `/* … *\/` wherever it is (in JSX,
- * `{/* … *\/}`), its lines kept where they were: a comment is no place a value is written. Strings
- * are read past, so a `//` in one is no comment.
+ * `{/* … *\/}`, even after an apostrophe in JSX text), its lines kept where they were: a comment is
+ * no place a value is written. Strings are read past, so a `//` in one is no comment; a quote that
+ * isn't one (an apostrophe in JSX text) ends with its line. Where it misreads, a `//` in JSX text,
+ * it blanks more, and finds fewer homes.
  */
 export function withoutComments(text: string): string {
   let out = "";
   let quote = "";
   for (let at = 0; at < text.length; at++) {
     const char = text[at] as string;
-    if (quote) {
+    // A JSX comment, `{/* … */}`, wherever it is: an apostrophe in JSX text (`Don't`) is no string.
+    const jsx = char === "{" && text.startsWith("/*", at + 1);
+    if (quote && !jsx) {
       out += char;
       if (char === "\\") out += text[++at] ?? "";
       else if (char === quote || (char === "\n" && quote !== "`")) quote = "";
+      continue;
+    }
+    if (jsx) {
+      quote = "";
+      out += char;
       continue;
     }
     if (char === "/" && (text[at + 1] === "/" || text[at + 1] === "*")) {
@@ -57,8 +66,8 @@ export function withoutComments(text: string): string {
 
 /**
  * The line, from 1, of the one place in a component's `text` that writes `written`: an attribute
- * (`strokeWidth={1.5}`, `stroke-width="1.5"`) or a key of a `style` object written on that line
- * (`style={{ width: 12 }}`, `style={{ "min-width": "12px" }}`), the value alone, nothing computed
+ * (`strokeWidth={1.5}`, `stroke-width="1.5"`) or a key of a `style={{ … }}` written whole on that
+ * line (`style={{ width: 12 }}`, `style={{ "min-width": "12px" }}`), the value alone, nothing computed
  * from it. A length React writes in px may be its bare number, unquoted; a string is as written.
  * Comments are no place. Undefined where no line writes it, or more than one.
  */
@@ -73,7 +82,9 @@ export function homeLine(text: string, written: Pick<Written, "via" | "name" | "
     written.via === "attribute"
       ? new RegExp(`(?:^|[\\s{(])(?:${names})\\s*=\\s*(?:\\{\\s*(?:(["'\`])${exact}\\1|(?:${number}))\\s*\\}|(["'])${exact}\\2)`)
       : new RegExp(`(?:^|[\\s{,])(?:(["']?)(?:${names})\\1)\\s*:\\s*(?:(["'\`])${exact}\\2|(?:${number}))(?=\\s*[,}])`);
+  // Where a value may be written on a line: anywhere, for an attribute; in a `style={{ … }}` written there, for a style.
+  const places = (line: string) => (written.via === "attribute" ? [line] : [...line.matchAll(/(?:^|[\s<])style=\{\{([^{}]*)\}\}/g)].map((match) => ` ${match[1]} }`));
   const lines = withoutComments(text).split("\n");
-  const found = lines.flatMap((line, at) => ((written.via === "attribute" || /\bstyle\s*=/.test(line)) && pattern.test(line) ? [at + 1] : []));
+  const found = lines.flatMap((line, at) => (places(line).some((place) => pattern.test(place)) ? [at + 1] : []));
   return found.length === 1 ? found[0] : undefined;
 }

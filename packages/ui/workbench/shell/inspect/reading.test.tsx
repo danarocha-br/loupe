@@ -76,17 +76,21 @@ describe("withHomes()", () => {
 
 describe("carryHomes()", () => {
   const home = { file: "packages/ui/src/icon/icon.tsx", line: 35 };
+  const svg = () => document.createElementNS("http://www.w3.org/2000/svg", "svg");
 
-  it("keeps the homes of the literals a new reading still has written outside the stylesheet", () => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const reading = readingOf(svg, "attribute", "stroke-width", "1.5", "1.5px");
-    expect(carryHomes(reading, { "stroke-width": home, width: home }).homes).toEqual({ "stroke-width": home });
+  it("keeps the homes of the literals a new reading still has written as they were", () => {
+    const element = svg();
+    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), homes: { "stroke-width": home, width: home } };
+    expect(carryHomes(readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), earlier).homes).toEqual({ "stroke-width": home });
   });
 
-  it("gives the reading itself where none carries over", () => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const reading = readingOf(svg, "attribute", "stroke-width", "1.5", "1.5px");
-    expect(carryHomes(reading, undefined)).toBe(reading);
-    expect(carryHomes(reading, { width: home })).toBe(reading);
+  it("keeps none where a literal is written anew: another text, another element", () => {
+    const element = svg();
+    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), homes: { "stroke-width": home } };
+    const changed = readingOf(element, "attribute", "stroke-width", "2", "2px");
+    expect(carryHomes(changed, earlier)).toBe(changed);
+    const moved = readingOf(svg(), "attribute", "stroke-width", "1.5", "1.5px");
+    expect(carryHomes(moved, earlier)).toBe(moved);
+    expect(carryHomes(moved, undefined)).toBe(moved);
   });
 });
