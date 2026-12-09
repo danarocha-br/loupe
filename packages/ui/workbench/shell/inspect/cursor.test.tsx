@@ -122,7 +122,7 @@ describe("opening", () => {
     for (const board of [lightBoard(), darkBoard()]) {
       expect(board.tabIndex).toBe(0);
       expect(board.getAttribute("aria-roledescription")).toBe("board");
-      expect(document.getElementById(board.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Arrows move between its parts, Enter pins one, Page Up and Page Down scroll it. B turns Bounds on or off, P shows the parts tree, ? lists every key.");
+      expect(document.getElementById(board.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Arrows move between its parts, Enter pins one, Page Up and Page Down scroll it. B turns Bounds on or off, S turns Spacing on or off, P shows the parts tree, ? lists every key.");
     }
   });
 });

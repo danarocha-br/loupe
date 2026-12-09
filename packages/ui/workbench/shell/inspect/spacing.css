@@ -1,0 +1,64 @@
+/* Spacing (spacing.tsx): page CSS over a board's surface, outside its shadow root, so nothing the
+   component draws changes. Each band a wash of its hue's line, as Storybook draws the box model:
+   margin orange, border yellow, padding green, content blue; a gap Chrome's purple hatching. The
+   board sets each hue's shades (`hueProperties`, labels.tsx). */
+.wb-spacing-band,
+.wb-spacing-gap {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.wb-spacing-band[data-band="margin"] {
+  background: color-mix(in srgb, var(--hue-margin-line) 32%, transparent);
+}
+
+.wb-spacing-band[data-band="border"] {
+  background: color-mix(in srgb, var(--hue-border-line) 45%, transparent);
+}
+
+.wb-spacing-band[data-band="padding"] {
+  background: color-mix(in srgb, var(--hue-padding-line) 30%, transparent);
+}
+
+.wb-spacing-band[data-band="content"] {
+  background: color-mix(in srgb, var(--hue-bounds-line) 18%, transparent);
+}
+
+.wb-spacing-gap {
+  background:
+    repeating-linear-gradient(-45deg, var(--hue-gap-line) 0 1px, transparent 1px 5px),
+    color-mix(in srgb, var(--hue-gap-line) 14%, transparent);
+}
+
+/* Forced colours: the bands told apart by pattern, in the canvas's text colour: margin dotted,
+   border solid, padding a diagonal hatch, a gap a cross-hatch; the content left clear, under
+   the part's outline. */
+@media (forced-colors: active) {
+  .wb-spacing-band,
+  .wb-spacing-gap {
+    background: none;
+    forced-color-adjust: none;
+  }
+
+  .wb-spacing-band[data-band="margin"] {
+    background: radial-gradient(circle, CanvasText 0 1px, transparent 1px) 0 0 / 4px 4px;
+  }
+
+  .wb-spacing-band[data-band="border"] {
+    background: CanvasText;
+  }
+
+  .wb-spacing-band[data-band="content"] {
+    background: none;
+  }
+
+  .wb-spacing-band[data-band="padding"] {
+    background: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 5px);
+  }
+
+  .wb-spacing-gap {
+    background:
+      repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 5px),
+      repeating-linear-gradient(-45deg, CanvasText 0 1px, transparent 1px 5px);
+  }
+}

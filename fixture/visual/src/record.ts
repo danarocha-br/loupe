@@ -854,6 +854,10 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * at either size; the shell's tests check the panel's table and keys. A base with no panel can't
  * drive them: they are new. While a part is pinned the panel is open, so `…-pinned` and `…-off`
  * draw the boards it narrows as well.
+ *
+ * Then Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
+ * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
+ * pill with its token. A base with no Spacing to draw can't drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { page: id, frame, part } = INSPECTED[name];
@@ -983,6 +987,45 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       } finally {
         await context.close();
       }
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const spacing = `inspect/${theme}/${name}-${id}-spacing`;
+    if (!r.wanted(spacing)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(spacing, [spacing], error);
+        continue;
+      }
+      await boards(page);
+      // Pinned as the panel's scenes are: a base before the panel draws none, and the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(spacing, [spacing], error);
+        continue;
+      }
+      // A panel drawn whose values never come fails the run, on either side.
+      await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+      try {
+        await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]').press("s");
+        // A base before Spacing draws no band: the scene is new to it.
+        await page.locator("dialog[open] .wb-spacing-band").first().waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(spacing, [spacing], error);
+        continue;
+      }
+      await rest(page);
+      await r.capture(page, spacing, true, "dialog[open]");
+    } finally {
+      await context.close();
     }
   }
 }

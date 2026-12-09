@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
 import { COLOR } from "../../../src/tokens.js";
-import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
+import { CHIP, centred, DOT, estimate, HUES, hueProperties, leaderOf, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
 
 describe("px()", () => {
   it("writes CSS px with no unit, one decimal at most, zeros left off", () => {
@@ -22,6 +22,28 @@ describe("placeLabels()", () => {
   it("puts a label at its first place: under the box, centred on it", () => {
     const [placed] = placeLabels([{ size, places: [under(box, size), over(box, size)] }], room);
     expect(placed).toEqual({ rect: { top: 132, left: 130, width: 60, height: 18 } });
+  });
+
+  it("says where it sits at a place away from the point it marks, for a leader, and only there", () => {
+    const thin: Rect = { top: 100, left: 100, width: 120, height: 4 };
+    const [inside, away] = placeLabels(
+      [
+        { size, places: [centred({ ...thin, height: 40 }, size)] },
+        { size, places: [{ ...under(thin, size), away: true }] },
+      ],
+      room,
+    );
+    expect(inside?.away).toBeUndefined();
+    expect(away?.away).toBe(true);
+  });
+
+  it("keeps a label collapsed to a dot at a place away from its point away too, for its leader", () => {
+    const thin: Rect = { top: 100, left: 100, width: 120, height: 4 };
+    // A place with no slide: taken, the second label has nowhere else to go.
+    const place = { ...under(thin, size), away: true as const };
+    const fixed = { ...place, from: place.left, to: place.left };
+    const [, dot] = placeLabels([{ size, places: [fixed] }, { size, places: [fixed] }], room);
+    expect(dot).toMatchObject({ dot: 1, away: true });
   });
 
   it("passes over a place with no room: over the box at the board's foot", () => {
@@ -78,6 +100,21 @@ describe("placeLabels()", () => {
 
   it("estimates a pill by its words before it is measured", () => {
     expect(estimate("120 × 28")).toEqual({ width: 67, height: 18 });
+  });
+});
+
+describe("leaderOf()", () => {
+  const pill: Rect = { top: 50, left: 100, width: 40, height: 18 };
+
+  it("runs from the point a label marks to the nearest point of its pill", () => {
+    expect(leaderOf({ top: 80, left: 120 }, pill)).toEqual({ top: 80, left: 120, length: 12, angle: -Math.PI / 2 });
+    const aside = leaderOf({ top: 59, left: 90 }, pill);
+    expect([aside?.length, aside?.angle]).toEqual([10, 0]);
+  });
+
+  it("draws none where the pill holds the point, or sits a pixel from it", () => {
+    expect(leaderOf({ top: 55, left: 110 }, pill)).toBeUndefined();
+    expect(leaderOf({ top: 69, left: 110 }, pill)).toBeUndefined();
   });
 });
 

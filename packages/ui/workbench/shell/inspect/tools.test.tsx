@@ -2,7 +2,7 @@
 // The tool strip and Bounds (tools.tsx, bounds.tsx, focus.tsx), as a reader uses them: a toolbar
 // at the view's foot, one tab stop with arrows between its buttons, Bounds on as the view opens;
 // B on a board or the strip turns it on and off, and off, the component is live and takes the
-// pointer; Spacing, Text and Radius there but disabled; P and ? from the strip as from a board.
+// pointer; Text and Radius there but disabled; P and ? from the strip as from a board.
 // Bounds draws a `W × H` pill and four guides for the part pinned, or pointed at while none is,
 // on the board with its chip; the other board, and another part pointed at, get the outline
 // alone. jsdom lays nothing out, so the tests lay the boards out themselves (`layOut`); it counts
@@ -122,7 +122,7 @@ describe("the strip", () => {
     const buttons = within(strip()).getAllByRole("button");
     expect(buttons.map((each) => [each.textContent, each.getAttribute("aria-keyshortcuts"), each.getAttribute("aria-pressed"), each.getAttribute("aria-disabled")])).toEqual([
       ["BoundsB", "B", "true", null],
-      ["SpacingS", null, "false", "true"],
+      ["SpacingS", "S", "false", null],
       ["TextT", null, "false", "true"],
       ["RadiusR", null, "false", "true"],
       ["PartsP", "P", "false", null],
@@ -183,10 +183,10 @@ describe("the strip", () => {
 
   it("does nothing for a tool not drawn yet: its key and its button", async () => {
     draw();
-    await keys("str");
-    await userEvent.click(button("Spacing"));
+    await keys("tr");
+    await userEvent.click(button("Text"));
     expect(button("Bounds").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Spacing").getAttribute("aria-pressed")).toBe("false");
+    expect(button("Text").getAttribute("aria-pressed")).toBe("false");
     // Still what the view said as it opened.
     expect(status().textContent).toBe("Fold, Primitive, 120 by 28");
   });
@@ -207,7 +207,7 @@ describe("the strip", () => {
     draw();
     await keys("?");
     const table = within(view().getByRole("dialog", { name: "Keys" })).getByRole("table", { name: "On a board or the tool strip" });
-    expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["KeyWhat it does", "BBounds on, or tools off if it is on", "PShow or hide the parts tree", "?This list of keys"]);
+    expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["KeyWhat it does", "BBounds on, or tools off if it is on", "SSpacing on, or tools off if it is on", "PShow or hide the parts tree", "?This list of keys"]);
   });
 });
 
