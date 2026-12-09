@@ -123,6 +123,15 @@ export const outside = (box: Rect, corner: Corner, size: Size): Place => {
   return { top, left, slide: "x", from: box.left - size.width + 1, to: box.left + box.width - 1 };
 };
 
+/** Beside `corner` of `box`, outside its side edge and level with it, sliding along that edge (Radius', where over or under its corner is taken). */
+export const beside = (box: Rect, corner: Corner, size: Size): Place => ({
+  top: corner.startsWith("top") ? box.top : box.top + box.height - size.height,
+  left: corner.endsWith("left") ? box.left - GAP - size.width : box.left + box.width + GAP,
+  slide: "y",
+  from: box.top - size.height + 1,
+  to: box.top + box.height - 1,
+});
+
 /** Where a label is drawn: as a pill, or collapsed to a numbered dot. */
 export type Placed = { rect: Rect; dot?: number };
 
@@ -197,7 +206,8 @@ export type Label = {
   properties?: readonly string[];
   /**
    * What a pinned part's pill adds, where it isn't the tokens of its properties: Text's type role
-   * (`control`), not each of its values' formulas. Undefined adds nothing.
+   * (`control`), not each of its values' formulas. Undefined adds nothing. Its `properties` still
+   * name what it measures.
    */
   tokens?(reading: Reading): { words: string; literal: boolean } | undefined;
 };

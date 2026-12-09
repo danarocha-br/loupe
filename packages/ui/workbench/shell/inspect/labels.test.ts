@@ -1,11 +1,17 @@
 // The label layer's rules (labels.tsx), apart from any drawing: how a value is written, where a
 // label goes among others, and the colours every tool draws in, held to their contrast on both
-// boards, as `@loupe/ui`'s own tokens are (`src/contrast.test.ts`). Where the labels land as
+// boards, as `@loupe/ui`'s own tokens are (`src/contrast.test.ts`), and under forced colours,
+// where hue is gone, each mark told apart by its pattern in the system's colours. Where the labels land as
 // they draw, at every zoom, is `labels.browser.test.tsx`'s.
 
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
 import { COLOR } from "../../../src/tokens.js";
+import LABELS_CSS from "./labels.css?inline";
+import PICK_CSS from "./pick.css?inline";
+import RADIUS_CSS from "./radius.css?inline";
+import TEXT_CSS from "./text.css?inline";
+import TOOLS_CSS from "./tools.css?inline";
 import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
 
 describe("px()", () => {
@@ -101,5 +107,43 @@ describe("the colours", () => {
   it("gives a board its own theme's shades, the pick's outline among them, and the one chip", () => {
     expect(hueProperties("light")).toMatchObject({ "--hue-bounds-line": "#0b63c4", "--hue-text-ink": HUES.text.light.ink, "--chip-ground": "#0b63c4", "--chip-ink": "#ffffff" });
     expect(hueProperties("dark")).toMatchObject({ "--hue-bounds-line": "#3d95ea", "--hue-text-ink": HUES.text.dark.ink, "--chip-ground": "#0b63c4" });
+  });
+});
+
+/** The rules of a stylesheet's `@media (forced-colors: active)` block, by selector: each rule's declarations as written. */
+function forcedRules(css: string): Map<string, string> {
+  const start = css.indexOf("@media (forced-colors: active)");
+  const rules = new Map<string, string>();
+  if (start < 0) return rules;
+  let depth = 0;
+  let end = css.indexOf("{", start);
+  for (let at = end; at < css.length; at++) {
+    if (css[at] === "{") depth++;
+    else if (css[at] === "}" && --depth === 0) {
+      end = at;
+      break;
+    }
+  }
+  const body = css.slice(css.indexOf("{", start) + 1, end);
+  for (const [, selector, declarations] of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.set((selector as string).trim(), (declarations as string).replace(/\s+/g, " ").trim());
+  return rules;
+}
+
+describe("under forced colours", () => {
+  const all = new Map([...[PICK_CSS, TEXT_CSS, RADIUS_CSS, TOOLS_CSS, LABELS_CSS].flatMap((css) => [...forcedRules(css)])]);
+  const rule = (selector: string) => all.get(selector) ?? "";
+
+  it("draws every mark in the system's colours, never a tool's hue", () => {
+    for (const [selector, declarations] of all) expect([selector, declarations]).not.toEqual([selector, expect.stringContaining("var(--hue-")]);
+    for (const selector of [".wb-pick-outline", ".wb-text-line", ".wb-text-baseline", ".wb-radius-arc", ".wb-label", ".wb-bounds-guide"]) expect([selector, rule(selector)]).toEqual([selector, expect.stringContaining("forced-color-adjust: none")]);
+  });
+
+  it("tells each mark apart by its pattern: the outlines dashed and solid, Text's bands hatched across, Radius' arcs dotted", () => {
+    expect(rule(".wb-pick-outline")).toContain("border-style: dashed");
+    expect(rule('.wb-pick-outline[data-look="pinned"]')).toContain("border-style: solid");
+    expect(rule(".wb-text-line")).toMatch(/repeating-linear-gradient\(to bottom, GrayText/);
+    expect(rule(".wb-text-baseline")).toContain("background: CanvasText");
+    expect(rule(".wb-radius-arc")).toMatch(/border-color: CanvasText; border-style: dotted/);
+    expect(rule(".wb-label")).toMatch(/border-color: CanvasText; background: Canvas; color: CanvasText/);
   });
 });

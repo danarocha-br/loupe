@@ -55,7 +55,8 @@ function ascentShare(style: CSSStyleDeclaration): number {
       if (height > 0) share = metrics.fontBoundingBoxAscent / height;
     }
   }
-  ascents.set(font, share);
+  // Kept once the page's fonts have loaded: before, a fallback's metrics may stand in.
+  if (document.fonts?.status !== "loading") ascents.set(font, share);
   return share;
 }
 
@@ -79,7 +80,8 @@ export function textLines(texts: readonly Text[], origin: { top: number; left: n
     const range = document.createRange();
     range.selectNodeContents(text);
     for (const rect of range.getClientRects?.() ?? []) {
-      if (rect.width > 0 && rect.height > 0) fragments.push({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, element });
+      // Text clipped to a pixel, for screen readers alone, draws no line.
+      if (rect.width > 1 && rect.height > 1) fragments.push({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, element });
     }
   }
   const lines: Fragment[] = [];

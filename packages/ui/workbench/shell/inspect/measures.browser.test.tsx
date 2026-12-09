@@ -148,12 +148,12 @@ describe.each([16, 20])("Radius on a Button at %ipx", (textSize) => {
 });
 
 describe("under forced colours", () => {
-  it("draws Text's bands by their dashed edges and Radius' arcs dotted, in the system's colours", async () => {
+  it("draws Text's bands hatched across and Radius' arcs dotted, in the system's colours", async () => {
     await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
     const { light } = await pinned(16, "t");
     await vi.waitFor(() => expect(light.querySelector(".wb-text-line")).toBeTruthy());
     const band = getComputedStyle(light.querySelector(".wb-text-line") as HTMLElement);
-    expect([band.borderTopStyle, band.borderBottomStyle, band.backgroundImage, band.backgroundColor]).toEqual(["dashed", "dashed", "none", "rgba(0, 0, 0, 0)"]);
+    expect([band.borderTopStyle, band.backgroundImage]).toEqual(["none", expect.stringMatching(/^repeating-linear-gradient\(/)]);
     await userEvent.keyboard("r");
     await vi.waitFor(() => expect(light.querySelector(".wb-radius-arc")).toBeTruthy());
     const arc = getComputedStyle(light.querySelector(".wb-radius-arc") as HTMLElement);

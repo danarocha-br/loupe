@@ -15,12 +15,12 @@
   background: var(--hue-text-line);
 }
 
-/* Forced colours: by pattern, not hue (the inspect plan's ticket 07, point 7). A band is its two
-   edges, dashed in GrayText, and no fill; its baseline a solid CanvasText hairline. */
+/* Forced colours: by pattern, not hue (the inspect plan's ticket 07, point 7). A band is hatched
+   across in GrayText, apart from the outlines' dashed and solid Highlight and from Spacing's
+   diagonal and cross hatches; its baseline a solid CanvasText hairline. */
 @media (forced-colors: active) {
   .wb-text-line {
-    border-block: 1px dashed GrayText;
-    background: none;
+    background: repeating-linear-gradient(to bottom, GrayText 0 1px, transparent 1px 4px);
     forced-color-adjust: none;
   }
 

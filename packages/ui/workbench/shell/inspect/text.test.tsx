@@ -7,7 +7,7 @@
 // `measures.browser.test.tsx`'s.
 
 import axe from "axe-core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { draw, keys, labels, lightBoard, darkBoard, lines, marks, pin, status, styles, dialog } from "./measure.fixture.js";
 import type { Reading } from "./rows.js";
 import type { TracedValue } from "./trace.js";
@@ -71,10 +71,15 @@ describe("Text", () => {
 });
 
 describe("textWords()", () => {
+  const made: HTMLElement[] = [];
+  afterEach(() => {
+    for (const span of made.splice(0)) span.remove();
+  });
   const element = (style: Record<string, string>) => {
     const span = document.createElement("span");
     Object.assign(span.style, style);
     document.body.append(span);
+    made.push(span);
     return span;
   };
 

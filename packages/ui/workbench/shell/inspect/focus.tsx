@@ -21,10 +21,9 @@
 // The tool strip at the foot (`tools.tsx`) holds the inspect tools, one on at a time, Bounds as
 // the view opens (`bounds.tsx`), Text (`text.tsx`) and Radius (`radius.tsx`), each drawing its
 // labels (`labels.tsx`); the tool that is on, pressed again, turns tools off, and the component
-// is live. Then the Parts toggle, which opens
-// the parts tree (`tree.tsx`) at the left, sharing the cursor and the pin, and the list of keys
-// (`keys.tsx`). A tool's letter, P and `?` act only on a board or the strip, never in the
-// component, the tree or a field.
+// is live. Then the Parts toggle, which opens the parts tree (`tree.tsx`) at the left, sharing
+// the cursor and the pin, and the list of keys (`keys.tsx`). A tool's letter, P and `?` act only
+// on a board or the strip, never in the component, the tree or a field.
 //
 // A part pinned is read on each board (`reading.ts`): its values traced to their tokens, its
 // literals explained. The Part panel (`panel.tsx`) opens at the right with them, and the boards

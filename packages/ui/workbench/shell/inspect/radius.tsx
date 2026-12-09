@@ -7,10 +7,10 @@
 // half its height). One pill when every corner is rounded alike, else one per rounded corner;
 // each just outside its corner. A pill says the radius as written, in the component's own px
 // whatever the zoom (`8`, `8/4` for an elliptical corner); a pill radius, 999, reads `pill`. A
-// pinned part's pill adds its token (`8 · radius-md`, `pill · radius-full`). Its border is
-// Spacing's and the Part panel's.
+// pinned part's pill adds its token (`8 · radius-md`, `pill · radius-full`). Radius draws no
+// border: a border's width is Spacing's and the Part panel's.
 
-import { type Corner, type Label, Labels, outside, type Place, px, type Rect, type Size } from "./labels.js";
+import { beside, type Corner, type Label, Labels, outside, px, type Rect, type Size } from "./labels.js";
 import type { Reading } from "./rows.js";
 
 /** The corners, clockwise from the top left. */
@@ -66,18 +66,6 @@ const arcAt = (box: Rect, corner: Corner, arc: Size): Rect => ({
   top: corner.startsWith("top") ? box.top : box.top + box.height - arc.height,
   left: corner.endsWith("left") ? box.left : box.left + box.width - arc.width,
   ...arc,
-});
-
-/** The room between a pill and the corner it labels. */
-const GAP = 4;
-
-/** Beside `corner` of `box`, outside its side edge and level with it, sliding along that edge: where a corner's pill goes when over or under it is taken (by the name chip). */
-const beside = (box: Rect, corner: Corner, size: Size): Place => ({
-  top: corner.startsWith("top") ? box.top : box.top + box.height - size.height,
-  left: corner.endsWith("left") ? box.left - GAP - size.width : box.left + box.width + GAP,
-  slide: "y",
-  from: box.top - size.height + 1,
-  to: box.top + box.height - 1,
 });
 
 /**
