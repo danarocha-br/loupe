@@ -1,0 +1,43 @@
+/* Radius' drawing (radius.tsx): page CSS over a board, beside the outline and labels (pick.css,
+   labels.css). An arc in each rounded corner: a box the corner's drawn radius across and down,
+   stroked on the corner's two sides and rounded at it in full, so its stroke is the curve alone.
+   Its pills are the label layer's. */
+.wb-radius-arc {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 solid var(--hue-radius-line);
+}
+
+.wb-radius-arc[data-corner="top-left"] {
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 100%;
+}
+
+.wb-radius-arc[data-corner="top-right"] {
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 100%;
+}
+
+.wb-radius-arc[data-corner="bottom-right"] {
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-bottom-right-radius: 100%;
+}
+
+.wb-radius-arc[data-corner="bottom-left"] {
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 100%;
+}
+
+/* Forced colours: by pattern, not hue (the inspect plan's ticket 07, point 7). An arc is dotted
+   in CanvasText, apart from the pinned outline's solid Highlight it runs inside. */
+@media (forced-colors: active) {
+  .wb-radius-arc {
+    border-color: CanvasText;
+    border-style: dotted;
+    forced-color-adjust: none;
+  }
+}

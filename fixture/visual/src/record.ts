@@ -817,11 +817,12 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
 
 /**
  * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
- * part pinned in it, the first element on the light board that the selector finds.
+ * part pinned in it, the first element on the light board that the selector finds; and the part
+ * each of Text and Radius is drawn on, one with text of its own and one rounded.
  */
-const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }> = {
-  ui: { page: "button", frame: "Looks", part: "button" },
-  patterns: { page: "legend", frame: "Every state", part: "[data-legend]" },
+const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; text: string; radius: string }> = {
+  ui: { page: "button", frame: "Looks", part: "button", text: "button", radius: "button" },
+  patterns: { page: "legend", frame: "Every state", part: "[data-legend]", text: "[data-legend]", radius: '[data-legend-mark="shown"]' },
 };
 
 /**
@@ -848,6 +849,11 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * roles and keys. A base whose board takes no focus, or whose view opens no tree, can't drive
  * them: they are new.
  *
+ * Then Text and Radius, each on a part pinned by a click on the light board, the tool's key pressed
+ * there (`…-text`, `…-radius`): Text's bands, baselines and type pill on a part with text of its
+ * own, Radius' arcs and pill on a rounded one, the Part panel open beside the boards. A base whose
+ * strip draws the tool disabled can't drive them: they are new.
+ *
  * Last, the Part panel, at 16px and at the page's 20px text size (`…-panel`, `…-panel@20px`):
  * the part pinned by a click as above, recorded once the panel's table is drawn. The panel is the
  * shell's markup too: these pictures hold the boards it narrows, the pinned pill saying its tokens
@@ -856,12 +862,12 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * draw the boards it narrows as well.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part } = INSPECTED[name];
+  const { page: id, frame, part, text, radius } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   const inspect = (page: Page) => page.getByRole("button", { name: `Inspect: ${frame}`, exact: true });
   const boards = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
-  const pinByClick = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
+  const pinByClick = (page: Page, selector = part) => page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().click({ timeout: 5000 });
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
     const pinned = `${scene}-pinned`;
@@ -945,6 +951,44 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await r.capture(page, tree, true, "dialog[open]");
     } finally {
       await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    for (const [tool, key, selector] of [
+      ["Text", "t", text],
+      ["Radius", "r", radius],
+    ] as const) {
+      const scene = `inspect/${theme}/${name}-${id}-${tool.toLowerCase()}`;
+      if (!r.wanted(scene)) continue;
+      const context = await r.context({ colorScheme: theme });
+      try {
+        const page = await context.newPage();
+        await page.goto(`${url}#${id}`);
+        await page.locator("[data-loupe-surface]").first().waitFor();
+        try {
+          await inspect(page).click({ timeout: 5000 });
+        } catch (error) {
+          r.undriven(scene, [scene], error);
+          continue;
+        }
+        await boards(page);
+        // A base whose strip draws the tool disabled leaves it off: the scene is new to it.
+        try {
+          await pinByClick(page, selector);
+          await page.locator('dialog[open] nav[aria-label="Pinned part"]').waitFor({ timeout: 5000 });
+          await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]').press(key);
+          await page.locator('dialog[open] [role="toolbar"]').getByRole("button", { name: tool, pressed: true }).waitFor({ timeout: 5000 });
+        } catch (error) {
+          r.undriven(scene, [scene], error);
+          continue;
+        }
+        // A tool on whose pinned part draws no pill fails the run, on either side.
+        await page.locator("dialog[open] .wb-label").first().waitFor({ timeout: 5000 });
+        await rest(page);
+        await r.capture(page, scene, true, "dialog[open]");
+      } finally {
+        await context.close();
+      }
     }
   }
   const { storage } = WORKBENCHES[name];

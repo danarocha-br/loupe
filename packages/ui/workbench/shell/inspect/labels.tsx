@@ -195,11 +195,16 @@ export type Label = {
    * `["width", "height"]` for Bounds' `W × H`. Pinned, the pill adds the tokens they are written in.
    */
   properties?: readonly string[];
+  /**
+   * What a pinned part's pill adds, where it isn't the tokens of its properties: Text's type role
+   * (`control`), not each of its values' formulas. Undefined adds nothing.
+   */
+  tokens?(reading: Reading): { words: string; literal: boolean } | undefined;
 };
 
 /** A label's words as drawn: its value, and for a pinned part, the tokens of the properties it names, and whether they are all literals. */
 export function labelWords(label: Label, reading: Reading | undefined): { text: string; literal: boolean } {
-  const tokens = reading && label.properties ? pillTokens(reading, label.properties) : undefined;
+  const tokens = !reading ? undefined : label.tokens ? label.tokens(reading) : label.properties ? pillTokens(reading, label.properties) : undefined;
   return tokens ? { text: `${label.text} · ${tokens.words}`, literal: tokens.literal } : { text: label.text, literal: false };
 }
 

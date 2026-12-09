@@ -25,8 +25,10 @@ import KEYS_CSS from "./inspect/keys.css?inline";
 import LABELS_CSS from "./inspect/labels.css?inline";
 import PANEL_CSS from "./inspect/panel.css?inline";
 import PICK_CSS from "./inspect/pick.css?inline";
+import RADIUS_CSS from "./inspect/radius.css?inline";
 import TOOLS_CSS from "./inspect/tools.css?inline";
 import { type InspectSources, resolveSources } from "./inspect/sources.js";
+import TEXT_CSS from "./inspect/text.css?inline";
 import TREE_CSS from "./inspect/tree.css?inline";
 import { useMedia } from "./media.js";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
@@ -396,7 +398,7 @@ export function Workbench(options: WorkbenchOptions) {
  * font stacks, as the surfaces draw. `mountWorkbench` installs it; a test that draws `Workbench`
  * itself installs it the same way.
  */
-export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}`;
+export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${TEXT_CSS}\n${RADIUS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}`;
 
 /**
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
