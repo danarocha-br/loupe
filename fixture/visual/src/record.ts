@@ -98,15 +98,15 @@ async function load(page: Page, url: string): Promise<void> {
   await rest(page);
 }
 
-/** `advance`, then waits until two snapshots in a row match. */
-async function settle(page: Page): Promise<Recording> {
+/** `advance`, then waits until two snapshots in a row match; of the surfaces in `scope` alone, if given. */
+async function settle(page: Page, scope?: string): Promise<Recording> {
   await advance(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   let last = "";
   for (let i = 0; i < 40; i++) {
     await page.evaluate(freeze);
     await page.waitForTimeout(i === 0 ? 50 : 150);
-    const shot = await page.evaluate(snapshot);
+    const shot = await page.evaluate(snapshot, scope);
     const text = JSON.stringify(shot);
     if (text === last) return { ...shot, aria: {} };
     last = text;
@@ -131,8 +131,11 @@ async function until(page: Page, done: () => boolean, what: string): Promise<voi
   throw new Error(`${what} never happened in 10s of the page's time; the footer: ${said}`);
 }
 
-/** A flow's step: its scene's name, what brings it about, and whether axe audits it (by default). */
-type Step = [name: string, act: () => Promise<unknown>, audited?: boolean];
+/**
+ * A flow's step: its scene's name, what brings it about, whether axe audits it (by default), and
+ * the selector its capture keeps to, if any (`capture`'s `scope`).
+ */
+type Step = [name: string, act: () => Promise<unknown>, audited?: boolean, scope?: string];
 
 class Recorder {
   browser: Browser;
@@ -172,19 +175,21 @@ class Recorder {
 
   /**
    * Settles the page, then writes its snapshot, its ARIA tree and a screenshot of each root;
-   * with `audited`, then axe's violations, last, so nothing it does is in the pictures.
+   * with `audited`, then axe's violations, last, so nothing it does is in the pictures. With
+   * `scope`, a selector, only the surfaces inside what it names are recorded and audited.
    */
-  async capture(page: Page, scene: string, audited = false): Promise<void> {
+  async capture(page: Page, scene: string, audited = false, scope?: string): Promise<void> {
     if (!this.wanted(scene)) return advance(page);
-    const shot: Recording = await settle(page);
+    const shot: Recording = await settle(page, scope);
+    const surfaces = scope ? `${scope} [data-loupe-surface]` : "[data-loupe-surface]";
     for (const [name, root] of Object.entries(shot.roots)) {
-      const locator: Locator = root.index === undefined ? page.locator("[data-loupe-toolbar]") : page.locator("[data-loupe-surface]").nth(root.index);
+      const locator: Locator = root.index === undefined ? page.locator("[data-loupe-toolbar]") : page.locator(surfaces).nth(root.index);
       shot.aria[name] = await locator.ariaSnapshot().catch((error: Error) => `(no ARIA snapshot: ${error.message.split("\n")[0]})`);
       const path = shotFile(this.out, scene, name);
       if (root.index === undefined) await page.screenshot({ path, animations: "disabled", caret: "hide" });
       else await locator.screenshot({ path, animations: "disabled", caret: "hide" });
     }
-    if (audited) shot.axe = await audit(page);
+    if (audited) shot.axe = await audit(page, scope);
     writeFileSync(sceneFile(this.out, scene), JSON.stringify(shot));
     this.scenes.push(scene);
     const violations = shot.axe ? `, ${Object.values(shot.axe.failed).reduce((n, nodes) => n + nodes.length, 0)} axe violation(s)` : "";
@@ -202,7 +207,7 @@ class Recorder {
   async flow(page: Page, prefix: string, steps: Step[]): Promise<void> {
     const wanted = steps.map(([name]) => `${prefix}/${name}`).filter((scene) => this.wanted(scene));
     const last = steps.findLastIndex(([name]) => this.wanted(`${prefix}/${name}`));
-    for (const [name, act, audited = true] of steps.slice(0, last + 1)) {
+    for (const [name, act, audited = true, scope] of steps.slice(0, last + 1)) {
       try {
         await act();
       } catch (error) {
@@ -212,7 +217,7 @@ class Recorder {
         process.stdout.write(`  ${prefix}/${name}: couldn't be driven here, so it and the flow's later scenes are new to the diff (${reason})\n`);
         return;
       }
-      await this.capture(page, `${prefix}/${name}`, audited);
+      await this.capture(page, `${prefix}/${name}`, audited, scope);
     }
   }
 }
@@ -767,6 +772,43 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
   }
 }
 
+/** The frame each workbench's isolated view is recorded on: a page, and its frame's title. */
+const INSPECTED: Record<Workbench, { page: string; frame: string }> = {
+  ui: { page: "button", frame: "Looks" },
+  patterns: { page: "legend", frame: "Every state" },
+};
+
+/**
+ * The isolated view (the shell's `inspect/focus.tsx`) on one frame of each workbench, opened by
+ * the frame's Inspect button, the page light and dark: `inspect/<theme>/<workbench>-<page>`. Its
+ * boards alone are recorded and audited (`dialog[open]`): the page behind is inert, and the
+ * workbench's own scenes record it. A base without the button can't drive it: the scene is new.
+ */
+async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
+  const { page: id, frame } = INSPECTED[name];
+  for (const theme of ["light", "dark"] as const) {
+    const prefix = `inspect/${theme}`;
+    if (!r.wanted(`${prefix}/${name}-${id}`)) continue;
+    const context = await r.context({ colorScheme: theme });
+    const page = await context.newPage();
+    await r.flow(page, prefix, [
+      [
+        `${name}-${id}`,
+        async () => {
+          await page.goto(`${url}#${id}`);
+          await page.locator("[data-loupe-surface]").first().waitFor();
+          await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
+          await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+          await rest(page);
+        },
+        true,
+        "dialog[open]",
+      ],
+    ]);
+    await context.close();
+  }
+}
+
 /** The prefixes of the scenes recorded on the fixture: the Toolbar's. */
 const FIXTURE_SCENES = ["toolbar/", "overlay/", "float/", "states/", "settings/", "pill/", "focus/"];
 
@@ -782,10 +824,11 @@ export async function record(root: string, out: string, only?: string, lenient =
   try {
     const recorder = new Recorder(browser, out, only, lenient);
     for (const name of ["ui", "patterns"] as const) {
-      if (!hasWorkbench(root, name) || !recorder.wants(`${name}/`)) continue;
+      if (!hasWorkbench(root, name) || !(recorder.wants(`${name}/`) || recorder.wants(`inspect/`))) continue;
       const server = await startWorkbench(root, name);
       servers.push(server);
-      await workbench(recorder, server.url, name);
+      if (recorder.wants(`${name}/`)) await workbench(recorder, server.url, name);
+      await inspected(recorder, server.url, name);
       // Still its own once its scenes are taken: a server that died mid-run leaves its port to anyone.
       server.assertOwn();
     }

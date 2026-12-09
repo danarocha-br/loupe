@@ -41,8 +41,11 @@ export type Snapshot = {
  * Boxes are measured from an origin: the window for the Toolbar (its parts are fixed to it),
  * the host for a surface, and, below a section with a heading, that section. So a section
  * added above another moves one box, the section's, rather than every box under it.
+ *
+ * `scope`, a selector, keeps the surfaces inside what it names, and leaves the Toolbar out: an
+ * isolated view's boards (`dialog[open]`), not the inert page behind it.
  */
-export function snapshot(): Snapshot {
+export function snapshot(scope?: string): Snapshot {
   const PROPS = [
     "display", "position", "visibility", "opacity", "z-index", "box-sizing",
     "color", "background-color", "background-image", "background-position", "background-size",
@@ -73,10 +76,10 @@ export function snapshot(): Snapshot {
   const round = (n: number) => Math.round(n * 100) / 100;
 
   const roots: [string, ShadowRoot, Element | null, number | undefined][] = [];
-  const toolbar = document.querySelector("[data-loupe-toolbar]");
+  const toolbar = scope ? null : document.querySelector("[data-loupe-toolbar]");
   if (toolbar?.shadowRoot) roots.push(["toolbar", toolbar.shadowRoot, null, undefined]);
   const seen: Record<string, number> = {};
-  document.querySelectorAll("[data-loupe-surface]").forEach((host, index) => {
+  document.querySelectorAll(scope ? `${scope} [data-loupe-surface]` : "[data-loupe-surface]").forEach((host, index) => {
     if (!host.shadowRoot) return;
     const label = host.getAttribute("aria-label") ?? "surface";
     seen[label] = (seen[label] ?? 0) + 1;

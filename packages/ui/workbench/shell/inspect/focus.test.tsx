@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+// Focus, the isolated view (focus.tsx), as the workbench shell opens it: each frame's Inspect
+// button and E from its tools; a modal `<dialog>` named "Inspect: <frame title>", its zoom and
+// Close, the light and dark boards at the frame's width and the page's text size; its address,
+// a step in the history that Back closes and a link or a reload opens; Esc and Close, with focus
+// back on Inspect. jsdom has no layout and no `showModal()`: a modal is stood in for below, and
+// Fit's arithmetic is held by itself.
+
+import { within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import axe from "axe-core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Example, framesOf, type Page, playground, Workbench } from "../index.js";
+import { fitScale } from "./focus.js";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const doc = (name: string) => `# ${name}\n\n${name} does one thing.\n\n## ARIA and keys\n\nA native button.`;
+
+/** A primitive's page, with examples: one at the workbench's width, one at its own, one fluid. */
+const ONE: Page = {
+  id: "one",
+  name: "One",
+  group: "Controls",
+  doc: doc("One"),
+  examples: [
+    <Example key="looks" title="Looks" code="<button>Press</button>">
+      <button type="button">Press</button>
+    </Example>,
+    <Example key="narrow" title="Narrow" width={288}>
+      <input aria-label="Type here" />
+    </Example>,
+    <Example key="wide" title="Wide" width="fluid">
+      <p>Wide</p>
+    </Example>,
+  ],
+  playground: playground({ name: "Thing", controls: [{ prop: "on", values: [false, true], default: false }], render: () => <p>Live</p>, children: () => "" }),
+};
+
+/** A pattern's page, drawn in one frame of every state. */
+const TWO: Page = { id: "two", name: "Two", group: "Marks", doc: doc("Two"), States: () => <p>Two's states</p> };
+
+let container: HTMLElement;
+let root: Root | undefined;
+const draw = (options: { frameWidth?: number } = {}) => {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[ONE, TWO]} stylesheet="" folder="src/" storage="loupe-test-workbench" {...options} />));
+};
+const page = () => within(document.body);
+const dialog = () => document.querySelector("dialog");
+const inspect = (title: string) => page().getByRole("button", { name: `Inspect: ${title}` });
+/** The boards' surfaces, by their names. */
+const boards = () => [...(dialog()?.querySelectorAll<HTMLElement>("[data-loupe-surface]") ?? [])];
+const go = async (hash: string) =>
+  act(async () => {
+    location.hash = hash;
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+/** Lets a traversal of the history (Back) land: jsdom fires `popstate` and `hashchange` in a task. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+  // A modal, as far as the view reads it: `open` while shown, and `close` as it closes.
+  vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  });
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  history.replaceState(null, "", location.pathname);
+});
+
+// jsdom has neither: stood in for before each test spies on them.
+HTMLDialogElement.prototype.showModal ??= () => {};
+HTMLDialogElement.prototype.close ??= () => {};
+
+describe("a frame's Inspect button", () => {
+  it("stands among each example's tools, before View code, and on a page drawn in one frame; never on the Playground", async () => {
+    location.hash = "#one";
+    draw();
+    const looks = document.getElementById("one--looks") as HTMLElement;
+    expect(within(looks).getAllByRole("button").map((button) => button.textContent)).toEqual(["Inspect", "View code", "Copy code"]);
+    expect(inspect("Narrow")).toBeTruthy();
+    expect(within(document.getElementById("one--playground") as HTMLElement).queryByRole("button", { name: /^Inspect/ })).toBeNull();
+    await go("#two");
+    expect(inspect("Every state")).toBeTruthy();
+  });
+
+  it("gives every frame a stable id, its address on the page and its view's", () => {
+    expect(framesOf(ONE)).toEqual(["looks", "narrow", "wide"]);
+    expect(framesOf(TWO)).toEqual(["states-drawn"]);
+  });
+
+  it("says E opens it too", () => {
+    location.hash = "#one";
+    draw();
+    expect(inspect("Looks").getAttribute("aria-keyshortcuts")).toBe("E");
+    expect(inspect("Looks").getAttribute("aria-haspopup")).toBe("dialog");
+  });
+});
+
+describe("the isolated view", () => {
+  it("opens as a modal dialog named for its frame, pushing its address as a step in the history", async () => {
+    location.hash = "#one";
+    draw();
+    const before = history.length;
+    await userEvent.click(inspect("Looks"));
+    const view = page().getByRole("dialog", { name: "Inspect: Looks" });
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce();
+    expect(view.hasAttribute("open")).toBe(true);
+    expect(location.hash).toBe("#one/looks/inspect");
+    expect(history.length).toBe(before + 1);
+  });
+
+  it("draws the frame's component alone on a light and a dark board, in equal halves", async () => {
+    location.hash = "#one/looks/inspect";
+    draw();
+    expect(boards().map((board) => [board.getAttribute("aria-label"), board.getAttribute("data-loupe-theme")])).toEqual([
+      ["One, Looks, light", "light"],
+      ["One, Looks, dark", "dark"],
+    ]);
+    for (const board of boards()) expect(within(board.shadowRoot as unknown as HTMLElement).getByRole("button", { name: "Press" })).toBeTruthy();
+    expect([...(dialog()?.querySelectorAll(".wb-isolated-half") ?? [])].map((half) => half.getAttribute("data-theme"))).toEqual(["light", "dark"]);
+  });
+
+  it("has a top bar: its title, the zoom steps with Fit pressed, and Close", () => {
+    location.hash = "#one/looks/inspect";
+    draw();
+    const view = within(dialog() as HTMLElement);
+    expect(view.getByRole("heading", { name: "Inspect: Looks" })).toBeTruthy();
+    const zoom = view.getByRole("group", { name: "Zoom" });
+    expect(within(zoom).getAllByRole("button").map((step) => [step.textContent, step.getAttribute("aria-pressed"), step.getAttribute("aria-keyshortcuts")])).toEqual([
+      ["Fit", "true", "0"],
+      ["1×", "false", "1"],
+      ["2×", "false", "2"],
+      ["4×", "false", "4"],
+    ]);
+    expect(view.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+
+  it("zooms by its buttons and by 0, 1, 2 and 4, never with a modifier, never from inside the component", async () => {
+    location.hash = "#one/narrow/inspect";
+    draw();
+    const view = within(dialog() as HTMLElement);
+    const pressed = () => view.getAllByRole("button", { pressed: true }).map((step) => step.textContent);
+    const scale = () => (boards()[0]?.shadowRoot?.querySelector(".wb-isolated-zoom") as HTMLElement).style.scale;
+    await userEvent.click(view.getByRole("button", { name: "2×" }));
+    expect(pressed()).toEqual(["2×"]);
+    expect(scale()).toBe("2");
+    await userEvent.keyboard("4");
+    expect(pressed()).toEqual(["4×"]);
+    expect(scale()).toBe("4");
+    await userEvent.keyboard("1");
+    expect(pressed()).toEqual(["1×"]);
+    expect(scale()).toBe("");
+    await userEvent.keyboard("{Control>}2{/Control}");
+    expect(pressed()).toEqual(["1×"]);
+    // Typed into the component's own field, a digit is the field's.
+    const field = within(boards()[0]?.shadowRoot as unknown as HTMLElement).getByRole("textbox", { name: "Type here" });
+    await userEvent.type(field, "2");
+    expect(pressed()).toEqual(["1×"]);
+    expect((field as HTMLInputElement).value).toBe("2");
+    await userEvent.click(view.getByRole("button", { name: "Close" }));
+  });
+
+  it("keeps the frame's own width: the width it names, else the workbench's, else its own", async () => {
+    const width = () => (boards()[0]?.shadowRoot?.querySelector(".wb-preview-content") as HTMLElement).style.width;
+    location.hash = "#one/narrow/inspect";
+    draw({ frameWidth: 344 });
+    expect(width()).toBe("288px");
+    await go("#one/looks/inspect");
+    expect(width()).toBe("344px");
+    await go("#one/wide/inspect");
+    expect(width()).toBe("");
+  });
+
+  it("carries the page's text size into its boards", () => {
+    localStorage.setItem("loupe-test-workbench:text-size", "20");
+    location.hash = "#one/looks/inspect";
+    draw();
+    expect(boards().map((board) => board.style.fontSize)).toEqual(["20px", "20px"]);
+  });
+
+  it("opens on a page drawn in one frame, as wide as its stage", () => {
+    location.hash = "#two/states-drawn/inspect";
+    draw();
+    expect(page().getByRole("dialog", { name: "Inspect: Every state" })).toBeTruthy();
+    for (const board of boards()) expect(within(board.shadowRoot as unknown as HTMLElement).getByText("Two's states")).toBeTruthy();
+  });
+
+  it("opens none for a frame the page doesn't have, or one with no view", () => {
+    location.hash = "#one/nothing/inspect";
+    draw();
+    expect(dialog()).toBeNull();
+    location.hash = "#one/playground/inspect";
+    act(() => dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(dialog()).toBeNull();
+  });
+
+  it("has nothing axe objects to", async () => {
+    location.hash = "#one/looks/inspect";
+    draw();
+    const results = await axe.run(dialog() as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+});
+
+describe("opening and closing the isolated view", () => {
+  it("opens by E from the frame's own tools, never from what it draws", async () => {
+    location.hash = "#one";
+    draw();
+    const narrow = document.getElementById("one--narrow") as HTMLElement;
+    // The frame's own field, in its light artboard's surface.
+    const surface = narrow.querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement;
+    within(surface).getByRole("textbox", { name: "Type here" }).focus();
+    await userEvent.keyboard("e");
+    expect(dialog()).toBeNull();
+    inspect("Narrow").focus();
+    await userEvent.keyboard("{Control>}e{/Control}");
+    expect(dialog()).toBeNull();
+    // From any of the frame's tools: here View code, beside Inspect.
+    within(document.getElementById("one--looks") as HTMLElement).getByRole("button", { name: "View code" }).focus();
+    await userEvent.keyboard("e");
+    expect(page().getByRole("dialog", { name: "Inspect: Looks" })).toBeTruthy();
+    expect(location.hash).toBe("#one/looks/inspect");
+  });
+
+  it("closes by Esc, going back off its step, with focus back on its Inspect button", async () => {
+    location.hash = "#one";
+    draw();
+    await userEvent.click(inspect("Looks"));
+    const view = dialog() as HTMLDialogElement;
+    // Esc on a modal dialog: the browser's `cancel`, which the view holds and answers itself.
+    const cancel = new Event("cancel", { cancelable: true });
+    act(() => view.dispatchEvent(cancel));
+    expect(cancel.defaultPrevented).toBe(true);
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one");
+    expect(document.activeElement).toBe(inspect("Looks"));
+  });
+
+  it("closes by Back, and opens again by Forward", async () => {
+    location.hash = "#one";
+    draw();
+    await userEvent.click(inspect("Narrow"));
+    act(() => history.back());
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one");
+    expect(document.activeElement).toBe(inspect("Narrow"));
+    act(() => history.forward());
+    await settle();
+    expect(page().getByRole("dialog", { name: "Inspect: Narrow" })).toBeTruthy();
+  });
+
+  it("closes by Close, once however often it is asked", async () => {
+    location.hash = "#one";
+    draw();
+    await userEvent.click(inspect("Looks"));
+    const back = vi.spyOn(history, "back");
+    const close = within(dialog() as HTMLElement).getByRole("button", { name: "Close" });
+    act(() => {
+      close.click();
+      close.click();
+    });
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+    act(() => history.back());
+    await settle();
+    expect(dialog()).toBeNull();
+  });
+
+  it("opened by a link or a reload, closes to its frame's address in place of its own, with focus on its Inspect button", async () => {
+    location.hash = "#one/looks/inspect";
+    draw();
+    const before = history.length;
+    expect(page().getByRole("dialog", { name: "Inspect: Looks" })).toBeTruthy();
+    await userEvent.click(within(dialog() as HTMLElement).getByRole("button", { name: "Close" }));
+    expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one/looks");
+    expect(history.length).toBe(before);
+    expect(document.activeElement).toBe(inspect("Looks"));
+  });
+
+  it("closes when the browser closes the dialog by itself", async () => {
+    location.hash = "#one";
+    draw();
+    await userEvent.click(inspect("Looks"));
+    act(() => (dialog() as HTMLDialogElement).close());
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one");
+  });
+});
+
+describe("Fit", () => {
+  it("magnifies the component to fit the board in quarter steps, from 1× to 4×", () => {
+    // 80px of room around it: 100 × 40 in 480 × 280 fits 4×; in 300 × 200, 2.75× across but 3× down.
+    expect(fitScale({ width: 100, height: 40 }, { width: 480, height: 280 })).toBe(4);
+    expect(fitScale({ width: 80, height: 40 }, { width: 300, height: 200 })).toBe(2.75);
+    expect(fitScale({ width: 100, height: 100 }, { width: 1000, height: 260 })).toBe(1.75);
+  });
+
+  it("never goes under 1×: a component too big scrolls", () => {
+    expect(fitScale({ width: 900, height: 40 }, { width: 480, height: 280 })).toBe(1);
+  });
+
+  it("is 1× until both are measured", () => {
+    expect(fitScale({ width: 0, height: 0 }, { width: 480, height: 280 })).toBe(1);
+    expect(fitScale({ width: 100, height: 40 }, { width: 0, height: 0 })).toBe(1);
+  });
+});

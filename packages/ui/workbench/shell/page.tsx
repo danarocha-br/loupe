@@ -10,12 +10,13 @@
 // what it shows and the frame's name. The page around the stages is plain HTML, `workbench.css`; inside
 // them, the package's stylesheet alone.
 
-import { Children, type ComponentType, isValidElement, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
+import { Children, type ComponentType, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
 import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue } from "./frame.js";
+import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, slug } from "./sections.js";
 
@@ -57,14 +58,25 @@ function themesOf(themes: StageThemes): Theme[] {
 
 /**
  * A stage: a card in focus, with what it draws in `children`; over its top right, its `tools`;
- * under it, its `foot`.
+ * under it, its `foot`. With `onInspect`, E on one of its tools opens its isolated view, as its
+ * Inspect button does: from the frame's own buttons alone, never from inside what it draws.
  */
-function FrameCard({ tools, foot, children }: { tools?: ReactNode; foot?: ReactNode; children: ReactNode }) {
+function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; foot?: ReactNode; onInspect?(): void; children: ReactNode }) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!onInspect || event.key.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    event.preventDefault();
+    onInspect();
+  };
   return (
     <div className="wb-frame">
       <span className="wb-focus" aria-hidden="true" />
       <div className="wb-frame-body">
-        {tools && <div className="wb-frame-tools">{tools}</div>}
+        {tools && (
+          <div className="wb-frame-tools" onKeyDown={onKeyDown}>
+            {tools}
+          </div>
+        )}
         {children}
       </div>
       {foot && <div className="wb-frame-foot">{foot}</div>}
@@ -144,21 +156,43 @@ const PreviewIcon = () => (
   </svg>
 );
 
+const InspectIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M2 5.5V3a1 1 0 0 1 1-1h2.5M10.5 2H13a1 1 0 0 1 1 1v2.5M14 10.5V13a1 1 0 0 1-1 1h-2.5M5.5 14H3a1 1 0 0 1-1-1v-2.5" />
+    <circle cx="8" cy="8" r="2.25" />
+  </svg>
+);
+
+/** Opens the frame's isolated view, as E does from any of the frame's tools. Its name starts with the word it shows, then says which frame. */
+function InspectButton({ frame, title, onInspect }: { frame: string; title: string; onInspect(): void }) {
+  return (
+    <button type="button" className="wb-tool" {...{ [INSPECT_ATTRIBUTE]: frame }} aria-label={`Inspect: ${title}`} aria-keyshortcuts="E" aria-haspopup="dialog" onClick={onInspect}>
+      <InspectIcon />
+      Inspect
+    </button>
+  );
+}
+
 /** An example's frame: its artboards, or its code when the reader asks for it, and the buttons that show and copy that code. */
-function ExampleFrame({ title, note, name, code, children }: { title: string; note?: string; name: string; code?: string; children: ReactNode }) {
+function ExampleFrame({ frame, title, note, name, code, onInspect, children }: { frame: string; title: string; note?: string; name: string; code?: string; onInspect(): void; children: ReactNode }) {
   const id = useId();
   const [showCode, setShowCode] = useState(false);
-  const tools = code && (
+  const tools = (
     <>
-      <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
+      <InspectButton frame={frame} title={title} onInspect={onInspect} />
+      {code && (
+        <>
+          <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
         {showCode ? <PreviewIcon /> : <CodeIcon />}
-        {showCode ? "View preview" : "View code"}
-      </button>
-      <CopyButton code={code} whose={title} />
+            {showCode ? "View preview" : "View code"}
+          </button>
+          <CopyButton code={code} whose={title} />
+        </>
+      )}
     </>
   );
   return (
-    <FrameCard tools={tools} foot={<FrameFoot note={note} name={name} />}>
+    <FrameCard tools={tools} foot={<FrameFoot note={note} name={name} />} onInspect={onInspect}>
       <div id={id}>
         {showCode && code ? (
           <div className="wb-frame-code">
@@ -292,20 +326,27 @@ const propertiesTable: TableRenderer = (head, body) => {
   );
 };
 
-/** One of a page's stages: an example, its states, or its Playground, with what it draws alone (`node`, for a test) and its frame on the page. */
-type Stage = { id: string; title: string; node: ReactNode; draw(settings: StageSettings): ReactNode };
+/**
+ * One of a page's stages: an example, its states, or its Playground, with what it draws alone
+ * (`node`, for a test), its frame on the page, and what its isolated view draws, if it has one
+ * (`focus`). Its `id` is its address on the page, `#<page>/<id>`, and its view's,
+ * `#<page>/<id>/inspect`: an example's title as a slug, `states-drawn`, `playground`.
+ */
+type Stage = { id: string; title: string; node: ReactNode; draw(settings: StageSettings, onInspect: (frame: string) => void): ReactNode; focus?: FocusSpec };
 
 /** A page's stages, in the order it draws them: its examples (or every state, if it has none), then its Playground at its defaults. */
 function stagesOf(page: Page): Stage[] {
   const stages: Stage[] = [];
   for (const example of page.examples ?? []) {
     const { title, note, code, width, bare, children } = example.props;
+    const id = slug(title);
     stages.push({
-      id: slug(title),
+      id,
       title,
       node: children,
-      draw: (settings) => (
-        <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code}>
+      focus: { content: children, bare: bare ?? page.bare, width },
+      draw: (settings, onInspect) => (
+        <ExampleFrame frame={id} title={title} note={note} name={frameName(page.name, title, children)} code={code} onInspect={() => onInspect(id)}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
             {children}
           </Artboards>
@@ -315,22 +356,28 @@ function stagesOf(page: Page): Stage[] {
   }
   const { States } = page;
   if (States && !page.examples?.length) {
+    const drawn = page.bare ? (
+      <section className="wb-bare">
+        <States />
+      </section>
+    ) : (
+      <Card className="wb-card">
+        <States />
+      </Card>
+    );
     stages.push({
       id: "states-drawn",
       title: "Every state",
       node: <States />,
-      draw: (settings) => (
-        <FrameCard foot={<FrameFoot name={`${page.name} / Every state`} />}>
+      focus: { content: drawn, bare: true, fill: true },
+      draw: (settings, onInspect) => (
+        <FrameCard
+          tools={<InspectButton frame="states-drawn" title="Every state" onInspect={() => onInspect("states-drawn")} />}
+          foot={<FrameFoot name={`${page.name} / Every state`} />}
+          onInspect={() => onInspect("states-drawn")}
+        >
           <Artboards label={page.name} bare fill settings={settings}>
-            {page.bare ? (
-              <section className="wb-bare">
-                <States />
-              </section>
-            ) : (
-              <Card className="wb-card">
-                <States />
-              </Card>
-            )}
+            {drawn}
           </Artboards>
         </FrameCard>
       ),
@@ -353,12 +400,19 @@ export function previewsOf(page: Page): { name: string; node: ReactNode }[] {
   return stagesOf(page).map(({ title, node }) => ({ name: title, node }));
 }
 
+/** The ids of a page's frames that open an isolated view, in the order it draws them: each its address on the page. */
+export function framesOf(page: Page): string[] {
+  return stagesOf(page)
+    .filter((stage) => stage.focus)
+    .map((stage) => stage.id);
+}
+
 /** A section of the page, in the order it draws. */
 type Part = { id: string; title: string; draw(): ReactNode };
 
 /** Every numbered section of a page: its stages, then its `.md`'s sections. */
-function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
-  const parts: Part[] = stagesOf(page).map(({ id, title, draw }) => ({ id, title, draw: () => draw(settings) }));
+function partsOf(stages: Stage[], doc: DocParts, settings: StageSettings, onInspect: (frame: string) => void): Part[] {
+  const parts: Part[] = stages.map(({ id, title, draw }) => ({ id, title, draw: () => draw(settings, onInspect) }));
   for (const section of doc.sections) {
     const table = section.id === "properties" ? propertiesTable : undefined;
     parts.push({ id: section.id, title: section.heading, draw: () => <Markdown source={section.body} table={table} codeTitle={section.heading} /> });
@@ -400,9 +454,20 @@ function useCurrentSection(ids: string[]): string | undefined {
   return current;
 }
 
-export function PageView({ page, prev, next, folder, settings }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings }) {
+/** What a page's isolated view needs from the workbench: the frame the address names, if any, and how to open and close it. */
+export type Inspecting = {
+  /** The frame whose isolated view the address names. */
+  frame: string | undefined;
+  open(frame: string): void;
+  close(frame: string): void;
+};
+
+export function PageView({ page, prev, next, folder, settings, inspecting }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings; inspecting: Inspecting }) {
   const doc = parseDoc(page.doc);
-  const parts = partsOf(page, doc, settings);
+  const stages = stagesOf(page);
+  const parts = partsOf(stages, doc, settings, inspecting.open);
+  // A frame the address names that has no isolated view, or no frame of this page, opens none.
+  const focused = stages.find((stage) => stage.id === inspecting.frame && stage.focus);
   const anchor = (part: Part) => `${page.id}--${part.id}`;
   const current = useCurrentSection(parts.map(anchor));
   return (
@@ -465,6 +530,19 @@ export function PageView({ page, prev, next, folder, settings }: { page: Page; p
           ))}
         </ol>
       </nav>
+      {focused?.focus && (
+        <FocusView
+          key={focused.id}
+          page={{ id: page.id, name: page.name }}
+          frame={focused.id}
+          title={focused.title}
+          spec={focused.focus}
+          stylesheet={settings.stylesheet}
+          textSize={settings.textSize}
+          frameWidth={settings.frameWidth}
+          onClose={() => inspecting.close(focused.id)}
+        />
+      )}
     </div>
   );
 }

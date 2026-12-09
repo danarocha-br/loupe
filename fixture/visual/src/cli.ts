@@ -18,7 +18,7 @@
 // until its servers are down. A second run waits for it, and says whose run it waits on.
 //
 // Options: `--base <ref>`, `--only <scene prefix>[,<prefix>…]` (`ui/`, `ui/chip-group`, `patterns/`,
-// `patterns/sheet`, `toolbar/dark`, `overlay/`), `--update` to record the base again (`pnpm visual:update`),
+// `patterns/sheet`, `inspect/`, `toolbar/dark`, `overlay/`), `--update` to record the base again (`pnpm visual:update`),
 // `--no-wait` to exit 2 at once, instead of waiting, while another run has the turn.
 
 import { spawnSync } from "node:child_process";

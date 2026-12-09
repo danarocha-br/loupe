@@ -52,14 +52,17 @@ ${SOURCE}
   }).call(window, setTimeout, clearTimeout);
 })())`;
 
-/** Runs axe on every Loupe root in the page; scroll positions are put back as they were. */
-export async function audit(page: Page): Promise<Audit> {
+/**
+ * Runs axe on every Loupe root in the page, or with `scope` (a selector) on the surfaces inside
+ * what it names; scroll positions are put back as they were.
+ */
+export async function audit(page: Page, scope?: string): Promise<Audit> {
   await page.evaluate(LOAD);
-  return page.evaluate(async () => {
+  return page.evaluate(async (scope) => {
     type Found = { id: string; impact?: string | null; nodes: { target: unknown[]; failureSummary?: string }[] }[];
     type Result = { violations: Found; incomplete: Found };
     const axe = (window as unknown as { axe: { run(context: unknown, options: unknown): Promise<Result> } }).axe;
-    const hosts = [...document.querySelectorAll("[data-loupe-toolbar], [data-loupe-surface]")];
+    const hosts = [...document.querySelectorAll(scope ? `${scope} [data-loupe-surface]` : "[data-loupe-toolbar], [data-loupe-surface]")];
     if (hosts.length === 0) return { failed: {}, unsure: {} };
     // axe scrolls an element into view to read the colour behind it: put every scroll back.
     const scrolled: [Element, number, number][] = [];
@@ -89,7 +92,7 @@ export async function audit(page: Page): Promise<Audit> {
       }
       scrollTo(x, y);
     }
-  });
+  }, scope);
 }
 
 /**
