@@ -13,13 +13,34 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
-import { type Part, type PartPath, type PartsCuration, pathTo, readParts } from "./parts.js";
+import { type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
 /** A part on a board: which board, and where in its parts. */
 export type Target = { theme: Theme; path: PartPath };
 
-/** The pinned part: its board, its path, and the parts along it to it, outermost first, itself last. */
-export type Pinned = Target & { along: Part[] };
+/**
+ * The pinned part: its board, its path, and the parts along it to it, outermost first, itself
+ * last. `pin` counts the pins: each board marks the element its path named when this pin began,
+ * and follows that element, since its component's state can drift from the other board's.
+ */
+export type Pinned = Target & { along: Part[]; pin: number };
+
+/**
+ * The pinned part as `parts` now have it: the same object if nothing moved, its new path and parts
+ * along it if its element moved, none once its element is gone. Parts not yet read keep it.
+ */
+export function followed(parts: readonly Part[], pinned: Pinned): Pinned | undefined {
+  const element = pinned.along.at(-1)?.element;
+  if (!element?.isConnected) return undefined;
+  if (parts.length === 0) return pinned;
+  const now = partOf(parts, element);
+  if (!now) return undefined;
+  const same = samePath(now.path, pinned.path) && now.along.every((part, depth) => part.element === pinned.along[depth]?.element && part.name === pinned.along[depth]?.name);
+  return same ? pinned : { ...pinned, path: now.path, along: now.along };
+}
+
+/** Whether focus is on the breadcrumb, which goes when the pin does. */
+export const inCrumbs = (element: Element | null): boolean => element?.closest(".wb-pick-crumbs") != null;
 
 /** Whether two paths name the same part. */
 export const samePath = (a: PartPath | undefined, b: PartPath | undefined): boolean => a !== undefined && b !== undefined && a.length === b.length && a.every((index, at) => index === b[at]);
@@ -76,12 +97,12 @@ const DEFAULTS_HELD = new Set(["mousedown", "click", "dblclick", "auxclick", "co
 
 /**
  * Points and pins on a board: what is under the pointer, as it moves (`onPoint`), and what a
- * click lands on (`onPin`; none where it lands on no part). Listened for on the board's half,
+ * click on a part pins (`onPin`); a click on no part does nothing. Listened for on the board's half,
  * in the capture phase, so the component never hears the pointer: its own listeners are inside
  * the surface's shadow root, under the half. A click the keyboard makes (Enter or Space on a
  * focused button, `detail` 0) is the component's: the keyboard is still its own.
  */
-export function usePointing(half: HTMLElement | null, content: HTMLElement | null, parts: Part[], onPoint: (path: PartPath | undefined) => void, onPin: (path: PartPath | undefined) => void): void {
+export function usePointing(half: HTMLElement | null, content: HTMLElement | null, parts: Part[], onPoint: (path: PartPath | undefined) => void, onPin: (path: PartPath) => void): void {
   const latest = useRef({ parts, onPoint, onPin });
   useLayoutEffect(() => {
     latest.current = { parts, onPoint, onPin };
@@ -90,7 +111,8 @@ export function usePointing(half: HTMLElement | null, content: HTMLElement | nul
     if (!half || !content) return;
     const at = (event: Event): PartPath | undefined => {
       const target = event.composedPath()[0];
-      return target instanceof Element && content.contains(target) ? pathTo(latest.current.parts, target) : undefined;
+      // Anywhere in the board's surface: a popup a portal draws outside the content is a part too.
+      return target instanceof Element && content.getRootNode().contains(target) ? pathTo(latest.current.parts, target) : undefined;
     };
     const hold = (event: Event) => {
       if (event.type === "click" && (event as MouseEvent).detail === 0) return;
@@ -98,7 +120,10 @@ export function usePointing(half: HTMLElement | null, content: HTMLElement | nul
       if (DEFAULTS_HELD.has(event.type)) event.preventDefault();
       if (event.type === "pointerleave" && event.target === half) latest.current.onPoint(undefined);
       else if (event.type === "pointermove" || event.type === "pointerover") latest.current.onPoint(at(event));
-      else if (event.type === "click") latest.current.onPin(at(event));
+      else if (event.type === "click") {
+        const path = at(event);
+        if (path) latest.current.onPin(path);
+      }
     };
     for (const type of HELD) half.addEventListener(type, hold, true);
     return () => {

@@ -84,33 +84,18 @@ function fiberOf(element: Element): Fiber | undefined {
   return undefined;
 }
 
-/** Whether `node` holds `element`, through the shadow roots between them. */
-function holds(node: Node, element: Element): boolean {
-  for (let at: Node | null = element; at; at = at instanceof ShadowRoot ? at.host : at.parentNode) if (at === node) return true;
-  return false;
-}
-
 /**
- * An element's fiber in the tree React has committed. The one kept on the element is the one it
- * was made with, which after a render can be the other of its pair, whose children are stale, or
- * detached once removed: so this goes up to the root, then down its current tree to the element.
+ * A fiber's other of its pair, or itself: whichever is in the tree React has committed. The fiber
+ * kept on an element is the one it was made with, and after a render it can be the stale one,
+ * whose children are stale too, or detached once removed. So the pair is found among its parent's
+ * committed children, the parent's pair found the same way, up to the root, which knows its
+ * current tree. A `return` may name either of its parent's pair; either leads to the same root.
  */
-function currentFiberOf(element: Element): Fiber | undefined {
-  let top = fiberOf(element);
-  while (top?.return) top = top.return;
-  if (top?.tag !== HOST_ROOT) return undefined;
-  const current = (top.stateNode as { current?: Fiber } | null)?.current;
-  const down = (at: Fiber | null | undefined): Fiber | undefined => {
-    for (let f = at; f; f = f.sibling) {
-      if (f.stateNode === element) return f;
-      // A host that doesn't hold the element holds none of its fibers either; a portal may.
-      if (HOSTS.has(f.tag) && f.stateNode instanceof Node && !holds(f.stateNode, element)) continue;
-      const found = down(f.child);
-      if (found) return found;
-    }
-    return undefined;
-  };
-  return down(current?.child);
+function committed(fiber: Fiber): Fiber | undefined {
+  if (fiber.tag === HOST_ROOT) return (fiber.stateNode as { current?: Fiber } | null)?.current;
+  const parent = fiber.return ? committed(fiber.return) : undefined;
+  for (let f = parent?.child ?? null; f; f = f.sibling) if (f === fiber || f === fiber.alternate) return f;
+  return undefined;
 }
 
 /** A component's name: its `displayName`, else its function's, through `memo` and `forwardRef`. */
@@ -129,7 +114,8 @@ const REACT_FRAME = /\/react(?:-dom)?\/cjs\/|\/\.vite\/deps\/(?:react|react-dom)
 /** The file a fiber's element was made in: the first frame of its `_debugStack` outside React. */
 function callSite(fiber: Fiber): string | undefined {
   const stack = fiber._debugStack?.stack;
-  if (!stack) return undefined;
+  // Past its limit, React gives every element the one stack of its stand-in owner, `UnknownOwner`.
+  if (!stack || /\bUnknownOwner\b/.test(stack)) return undefined;
   for (const line of stack.split("\n").slice(1)) {
     const file = FRAME.exec(line.trim())?.[1];
     if (file && !REACT_FRAME.test(file)) return file.split(/[?#]/)[0];
@@ -168,56 +154,51 @@ function boxesOf(fiber: Fiber): Element[] {
   return found;
 }
 
-/** What the reader learns of each fiber, read once per walk. */
-type Reading = {
-  /** Each component's defining file: where the first element it made was written. */
-  defined: Map<Fiber, string | undefined>;
-};
+/**
+ * Each component's defining file, by its type: where the elements it makes are written, learned
+ * from the first of them a walk meets with a stack. Kept between walks, since React gives real
+ * stacks to the first 10,000 elements it makes in a second only.
+ */
+const definitions = new WeakMap<object, string>();
 
 /** A Loupe component's kind and folder, if it is one and isn't the shell's frame. */
-function loupeComponent(fiber: Fiber, reading: Reading): { name: string; kind: Kind; folder: string } | undefined {
+function loupeComponent(fiber: Fiber): { name: string; kind: Kind; folder: string } | undefined {
   const name = nameOf(fiber.type);
   if (!name) return undefined;
-  const file = loupeFile(reading.defined.get(fiber));
+  const file = loupeFile(typeof fiber.type === "object" || typeof fiber.type === "function" ? definitions.get(fiber.type as object) : undefined);
   if (!file) return undefined;
   if (SHELL_FILE.test(callSite(fiber) ?? "")) return undefined;
   return { name, ...file };
 }
 
-/** Records each component's defining file: the call site of the first fiber, in render order, that it owns. */
-function readDefinitions(root: Fiber): Reading {
-  const defined = new Map<Fiber, string | undefined>();
+/** Learns the defining file of each component under `root` not known yet: the call site of an element it made. */
+function learnDefinitions(root: Fiber): void {
   const down = (at: Fiber | null) => {
     for (let f = at; f; f = f.sibling) {
-      // A child names the owner it was made by, which may be the other fiber of the owner's pair.
-      const owner = f._debugOwner;
-      if (owner && !defined.has(owner)) {
+      const type = f._debugOwner?.type;
+      if (type && (typeof type === "object" || typeof type === "function") && !definitions.has(type)) {
         const site = callSite(f);
-        defined.set(owner, site);
-        if (owner.alternate) defined.set(owner.alternate, site);
+        if (site) definitions.set(type, site);
       }
       down(f.child);
     }
   };
   down(root.child);
-  return { defined };
 }
 
 /**
  * The part an element is, if any: by the Loupe components drawing it alone, outermost first, its
- * `data-slot`, or a part attribute of the Loupe component that made it.
+ * `data-slot`, or a part attribute of the Loupe component that made it. `above` is the components
+ * between it and the element above it, outermost first, as the walk down the committed tree met
+ * them: a `return` can name a stale fiber, so the walk never climbs back up.
  */
-function partFor(host: Fiber, walkRoot: Fiber, reading: Reading): Omit<Part, "children"> | undefined {
+function partFor(host: Fiber, above: readonly Fiber[]): Omit<Part, "children"> | undefined {
   const element = host.stateNode as Element;
   // What draws inside an `<svg>` is the svg's: an Icon's paths.
   if (element instanceof SVGElement && element.ownerSVGElement) return undefined;
-  // The components above this element, up to the element or the walk's root above them, outermost first.
-  const chain: Fiber[] = [];
-  for (let f = host.return; f && f !== walkRoot && !HOSTS.has(f.tag); f = f.return) {
-    if (COMPONENTS.has(f.tag) && boxesOf(f).length === 1) chain.unshift(f);
-  }
-  const makers = chain.flatMap((f) => {
-    const loupe = loupeComponent(f, reading);
+  // The components drawing this element alone, of those between it and the element above it.
+  const makers = above.filter((f) => boxesOf(f).length === 1).flatMap((f) => {
+    const loupe = loupeComponent(f);
     return loupe ? [loupe] : [];
   });
   const slot = element.getAttribute("data-slot");
@@ -226,7 +207,7 @@ function partFor(host: Fiber, walkRoot: Fiber, reading: Reading): Omit<Part, "ch
   if (named) return { name: named.name, kind: named.kind, folder: named.folder, element, builtFrom: [...rest.map(({ name, kind }) => ({ name, kind })), ...sdk] };
   if (slot) return { name: slot, kind: "UI SDK", element, builtFrom: [] };
   // A part attribute of the Loupe component whose render made the element.
-  const owner = host._debugOwner && loupeComponent(host._debugOwner, reading);
+  const owner = host._debugOwner && loupeComponent(host._debugOwner);
   if (!owner) return undefined;
   const prefix = `data-${kebab(owner.name)}-`;
   const marked = [...element.attributes].find((attribute) => attribute.name.startsWith(prefix))?.name.slice(prefix.length) ?? element.getAttribute("data-part");
@@ -240,23 +221,28 @@ function partFor(host: Fiber, walkRoot: Fiber, reading: Reading): Omit<Part, "ch
  * element is). Empty where React keeps no fibers or no development stacks.
  */
 export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
-  const walkRoot = currentFiberOf(root);
+  const kept = fiberOf(root);
+  const walkRoot = kept && committed(kept);
   if (!walkRoot) return [];
-  const reading = readDefinitions(walkRoot);
+  learnDefinitions(walkRoot);
   const hidden = new Set(curation.hide ?? []);
   const rename = curation.rename ?? {};
   const top: Part[] = [];
-  const down = (at: Fiber | null, into: Part[]) => {
+  const down = (at: Fiber | null, into: Part[], above: readonly Fiber[]) => {
     for (let f = at; f; f = f.sibling) {
-      const found = HOSTS.has(f.tag) ? partFor(f, walkRoot, reading) : undefined;
+      if (!HOSTS.has(f.tag)) {
+        down(f.child, into, COMPONENTS.has(f.tag) ? [...above, f] : above);
+        continue;
+      }
+      const found = partFor(f, above);
       if (found && !hidden.has(found.name)) {
         const part: Part = { ...found, name: rename[found.name] ?? found.name, children: [] };
         into.push(part);
-        down(f.child, part.children);
-      } else down(f.child, into);
+        down(f.child, part.children, []);
+      } else down(f.child, into, []);
     }
   };
-  down(walkRoot.child, top);
+  down(walkRoot.child, top, []);
   return top;
 }
 
@@ -292,6 +278,13 @@ export function pathTo(parts: readonly Part[], element: Element): PartPath | und
   };
   down(parts, []);
   return best;
+}
+
+/** The part whose box is `element`, with its path; undefined where `element` is no part's box. */
+export function partOf(parts: readonly Part[], element: Element): { path: PartPath; along: Part[] } | undefined {
+  const path = pathTo(parts, element);
+  const along = path ? partsAlong(parts, path) : [];
+  return path && along.at(-1)?.element === element ? { path, along } : undefined;
 }
 
 /** What a part is built from, as its detail says it: `Button (primitive) · button (UI SDK)`. */

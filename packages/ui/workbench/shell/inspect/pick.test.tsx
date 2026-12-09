@@ -13,7 +13,7 @@ import axe from "axe-core";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button, Fold, FoldPanel, FoldTrigger } from "../../../src/index.js";
+import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,12 +42,12 @@ const page = (parts?: Page["parts"]): Page => ({
   ],
 });
 
-/** Two Buttons: pressing Toggle takes First away, or brings it back. */
+/** A Tag and a Button: pressing Toggle takes the Tag, First, away, or brings it back. */
 function Shifting() {
   const [first, setFirst] = useState(true);
   return (
     <div>
-      {first && <Button>First</Button>}
+      {first && <Tag>First</Tag>}
       <Button onClick={() => setFirst((now) => !now)}>Toggle</Button>
     </div>
   );
@@ -220,25 +220,42 @@ describe("pinning a part", () => {
     expect(crumbs()).toBeNull();
   });
 
-  it("follows the part pinned as the component changes, and unpins it once it is gone", async () => {
-    draw(undefined, "shifting");
-    const toggle = () => {
-      board("light").getByRole("button", { name: "Toggle" }).focus();
-      return userEvent.keyboard("{Enter}");
-    };
-    await userEvent.click(board("light").getByRole("button", { name: "Toggle" }));
-    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
-    // First goes: Toggle moves up a place in the parts, still pinned and outlined.
-    await toggle();
-    expect(board("light").queryByRole("button", { name: "First" })).toBeNull();
-    expect(within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent).toBe("Button");
-    expect(drawn()[0]?.outlines).toEqual(["pinned"]);
-    // Pinned again on First, which then goes: unpinned, and said so.
-    await toggle();
-    await userEvent.click(board("light").getByRole("button", { name: "First" }));
-    await toggle();
-    expect(crumbs()).toBeNull();
-    expect(status().textContent).toBe("Unpinned Button");
+  it("follows the part pinned on each board as its own component changes, and unpins it once it is gone", async () => {
+    // jsdom lays nothing out: First and Toggle get boxes of their own, so an outline's place says which it marks.
+    const lefts: Record<string, number> = { First: 10, Toggle: 100 };
+    const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(lefts[this.textContent ?? ""] ?? 0, 0, 40, 20);
+    });
+    try {
+      draw(undefined, "shifting");
+      const pinnedAt = () => halves().map((half) => half.querySelector<HTMLElement>('.wb-pick-outline[data-look="pinned"]')?.style.left);
+      const current = () => within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent;
+      const toggle = async () => {
+        board("light").getByRole("button", { name: "Toggle" }).focus();
+        await userEvent.keyboard("{Enter}");
+      };
+      await userEvent.click(board("light").getByRole("button", { name: "Toggle" }));
+      act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+      expect(pinnedAt()).toEqual(["100px", "100px"]);
+      // First goes from the light board alone: each board still marks its own Toggle.
+      await toggle();
+      expect(board("light").queryByText("First")).toBeNull();
+      expect(board("dark").queryByText("First")).not.toBeNull();
+      expect(current()).toBe("Button");
+      expect(pinnedAt()).toEqual(["100px", "100px"]);
+      // Pinned on First, which then goes: unpinned, and said so.
+      await toggle();
+      await userEvent.click(board("light").getByText("First"));
+      act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+      expect(current()).toBe("Tag");
+      expect(pinnedAt()).toEqual(["10px", "10px"]);
+      await toggle();
+      expect(crumbs()).toBeNull();
+      expect(status().textContent).toBe("Unpinned Tag");
+      expect(pinnedAt()).toEqual([undefined, undefined]);
+    } finally {
+      boxes.mockRestore();
+    }
   });
 
   it("keeps focus in the view as Esc unpins from a crumb", async () => {

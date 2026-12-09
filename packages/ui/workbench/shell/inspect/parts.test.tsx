@@ -6,8 +6,10 @@
 // a page may hide or rename a part. Its pattern half is `@loupe/patterns`' (`workbench/parts.test.tsx`).
 // It reads React's internals: a React upgrade that moves one fails here.
 
+import { act, useState } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
+import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Kbd, Row, RowName, Tag } from "../../../src/index.js";
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { builtFromLine, type Part, partsAlong, pathTo, readParts } from "./parts.js";
 
@@ -37,6 +39,17 @@ function draw() {
     </div>,
   );
   return { screen, content: screen.shadow.querySelector("[data-content]") as Element };
+}
+
+/** A Tag, then a Button that takes the Tag away. */
+function Shifting() {
+  const [tag, setTag] = useState(true);
+  return (
+    <div data-content="">
+      {tag && <Tag>First</Tag>}
+      <Button onClick={() => setTag(false)}>Last</Button>
+    </div>
+  );
 }
 
 describe("readParts", () => {
@@ -113,5 +126,56 @@ describe("readParts", () => {
 
   it("reads none where React keeps no fiber", () => {
     expect(readParts(document.createElement("div"))).toEqual([]);
+  });
+
+  it("reads the tree React has committed, after a render took a part away", () => {
+    const { screen } = { screen: renderInSurface(<Shifting />) };
+    const content = screen.shadow.querySelector("[data-content]") as Element;
+    expect(readParts(content).map((part) => part.name)).toEqual(["Tag", "Button"]);
+    act(() => screen.shadow.querySelector("button")?.click());
+    const parts = readParts(content);
+    expect(parts.map((part) => part.name)).toEqual(["Button"]);
+    expect(parts[0]?.element.textContent).toBe("Last");
+  });
+
+  it("finds content a portal draws into an element outside the surface", () => {
+    const outside = document.body.appendChild(document.createElement("div"));
+    try {
+      renderInSurface(
+        <div>
+          {createPortal(
+            <div data-content="">
+              <Button>Go</Button>
+            </div>,
+            outside,
+          )}
+        </div>,
+      );
+      const content = outside.querySelector("[data-content]") as Element;
+      expect(said(readParts(content))).toEqual([["Button", "Primitive", "ui/src/button", "button (UI SDK)", []]]);
+    } finally {
+      cleanup();
+      outside.remove();
+    }
+  });
+
+  it("keeps what it learned of a component past React's limit on development stacks", () => {
+    const first = renderInSurface(
+      <div data-content="">
+        <Kbd>K</Kbd>
+      </div>,
+    );
+    expect(said(readParts(first.shadow.querySelector("[data-content]") as Element))).toEqual([["Kbd", "Primitive", "ui/src/kbd", "", []]]);
+    cleanup();
+    // React gives real stacks to the first 10,000 elements it makes in a second; the rest share a stand-in's.
+    const past = renderInSurface(
+      <div data-content="">
+        {Array.from({ length: 10_001 }, (_, index) => (
+          <span key={index} hidden />
+        ))}
+        <Kbd>K</Kbd>
+      </div>,
+    );
+    expect(said(readParts(past.shadow.querySelector("[data-content]") as Element))).toEqual([["Kbd", "Primitive", "ui/src/kbd", "", []]]);
   });
 });

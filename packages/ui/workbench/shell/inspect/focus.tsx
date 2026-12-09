@@ -19,8 +19,8 @@ import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
 import { sectionId } from "../sections.js";
-import { type PartPath, type PartsCuration, partsAlong, pathTo } from "./parts.js";
-import { Crumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
+import { type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
+import { Crumbs, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
@@ -185,7 +185,7 @@ function Board({
   onMeasure?(measured: Measured): void;
   onPoint(target: Target | undefined): void;
   /** A click on a part: its path and the parts along it. */
-  onPin(pinned: Pinned): void;
+  onPin(pinned: Omit<Pinned, "pin">): void;
   /** The part pinned on this board, at its new place as the component changed, or none once it is gone. */
   onMoved(pinned: Pinned | undefined): void;
 }) {
@@ -199,22 +199,30 @@ function Board({
     inner,
     parts,
     (path) => onPoint(path && { theme, path }),
-    (path) => path && onPin({ theme, path, along: partsAlong(parts, path) }),
+    (path) => onPin({ theme, path, along: partsAlong(parts, path) }),
   );
-  // The part pinned on this board is its element: as the component changes, it is followed to
-  // its new place in the parts, or unpinned once it is gone.
+  const partAt = (path: PartPath | undefined) => (path ? partsAlong(parts, path).at(-1) : undefined);
+  // The part pinned on this board is its element: on the board pinned on, the one clicked; on the
+  // other, the one at the same path as the pin began. Each board's component keeps its own state,
+  // so each follows its own element, and marks nothing once it is gone.
+  const [marked, setMarked] = useState<{ pin: number; element: Element | undefined }>();
+  useLayoutEffect(() => {
+    if (!pinned || (marked?.pin === pinned.pin && marked.element)) return;
+    const element = pinned.theme === theme ? pinned.along.at(-1)?.element : partAt(pinned.path)?.element;
+    if (marked?.pin !== pinned.pin || element) setMarked({ pin: pinned.pin, element });
+  });
+  // On the board pinned on, the pin follows its element to its new place in the parts, and goes
+  // once its element does.
   useLayoutEffect(() => {
     if (!pinned || pinned.theme !== theme || !inner) return;
-    const element = pinned.along.at(-1)?.element;
-    const path = element?.isConnected ? pathTo(parts, element) : undefined;
-    const along = path ? partsAlong(parts, path) : [];
-    if (along.at(-1)?.element !== element) onMoved(undefined);
-    else if (path && along.some((part, depth) => part !== pinned.along[depth])) onMoved({ theme, path, along });
+    const now = followed(parts, pinned);
+    if (now !== pinned) onMoved(now);
   });
-  const partAt = (path: PartPath | undefined) => (path ? partsAlong(parts, path).at(-1) : undefined);
-  const pinnedPart = partAt(pinned?.path);
-  const onPinned = pointed !== undefined && samePath(pointed.path, pinned?.path);
-  const pointedPart = onPinned ? undefined : partAt(pointed?.path);
+  const markedElement = pinned && marked?.pin === pinned.pin ? marked.element : undefined;
+  const pinnedPart = markedElement && partOf(parts, markedElement)?.along.at(-1);
+  const pointedAt = partAt(pointed?.path);
+  const onPinned = pointedAt !== undefined && pointedAt === pinnedPart;
+  const pointedPart = onPinned ? undefined : pointedAt;
   const natural = useSize(content);
   const room = useSize(board, true);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
@@ -309,11 +317,12 @@ export function FocusView({
   const [said, setSaid] = useState("");
   const point = (next: Target | undefined) => setPointed((now) => (now?.theme === next?.theme && (now === next || samePath(now?.path, next?.path)) ? now : next));
   // Pinning the part pinned already only moves its chip to the board clicked: nothing new to say.
-  const pin = (next: Pinned) => {
+  const pins = useRef(0);
+  const pin = (next: Omit<Pinned, "pin">) => {
     const part = next.along.at(-1);
     if (!part) return;
     const again = pinned && samePath(pinned.path, next.path);
-    setPinned(next);
+    setPinned({ ...next, pin: again ? pinned.pin : (pins.current += 1) });
     if (!again) setSaid(pinnedWords(part));
   };
   const unpin = () => {
@@ -321,7 +330,7 @@ export function FocusView({
     if (!part) return;
     // Focus on a crumb would go with the breadcrumb: it stays in the view instead.
     const element = dialog.current;
-    if (element && document.activeElement?.closest(".wb-pick-crumbs")) {
+    if (element && inCrumbs(document.activeElement)) {
       element.tabIndex = -1;
       element.focus({ preventScroll: true });
     }
@@ -394,7 +403,7 @@ export function FocusView({
         <span className="wb-isolated-page" aria-hidden="true">
           {page.name}
         </span>
-        {pinned && <Crumbs along={pinned.along} onPin={(depth) => pin({ ...pinned, path: pinned.path.slice(0, depth + 1), along: pinned.along.slice(0, depth + 1) })} />}
+        {pinned && <Crumbs along={pinned.along} onPin={(depth) => pin({ theme: pinned.theme, path: pinned.path.slice(0, depth + 1), along: pinned.along.slice(0, depth + 1) })} />}
         <div className="wb-isolated-zooms" role="group" aria-label="Zoom">
           {ZOOMS.map((step) => (
             <button key={step.label} type="button" className="wb-isolated-zoom-step" aria-pressed={zoom === step.zoom} aria-keyshortcuts={step.key} onClick={() => setZoom(step.zoom)}>
