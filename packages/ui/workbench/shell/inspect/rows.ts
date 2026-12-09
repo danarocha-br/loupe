@@ -108,20 +108,22 @@ const pxOf = (value: string): number | undefined => {
 /** A term of a formula as CSS writes it: `var(--space-lg)`, `var(--loupe-px) * 12`. */
 const termCss = ({ token, times }: Term) => (Math.abs(times) === 1 ? `var(--${token})` : `var(--${token}) * ${Math.abs(times)}`);
 
+/** A formula's terms, the ones it adds first, then the ones it takes away, as `formulaText` orders them. */
+const ordered = (terms: readonly Term[]) => [...terms.filter((term) => term.times > 0), ...terms.filter((term) => term.times < 0)];
+
 /** A formula as CSS writes it: `var(--space-lg)` alone, else `calc(var(--space-2xl) - var(--space-3xs))`. */
 export function formulaCss({ terms, constant }: Formula): string {
-  const ordered = [...terms.filter((term) => term.times > 0), ...terms.filter((term) => term.times < 0)];
-  if (ordered.length === 1 && ordered[0]?.times === 1 && constant === 0) return termCss(ordered[0]);
-  const body = ordered.map((term, index) => (index === 0 ? (term.times < 0 ? `-1 * ${termCss(term)}` : termCss(term)) : `${term.times < 0 ? "-" : "+"} ${termCss(term)}`));
+  const sorted = ordered(terms);
+  if (sorted.length === 1 && sorted[0]?.times === 1 && constant === 0) return termCss(sorted[0]);
+  const body = sorted.map((term, index) => (index === 0 ? (term.times < 0 ? `-1 * ${termCss(term)}` : termCss(term)) : `${term.times < 0 ? "-" : "+"} ${termCss(term)}`));
   if (constant !== 0) body.push(`${constant < 0 ? "-" : "+"} ${Math.abs(constant)}px`);
   return `calc(${body.join(" ")})`;
 }
 
 /** A formula as segments, a token each and the signs between, reading as `formulaText` writes it. */
 function formulaSegments(formula: Formula): Segment[] {
-  const ordered = [...formula.terms.filter((term) => term.times > 0), ...formula.terms.filter((term) => term.times < 0)];
   const segments: Segment[] = [];
-  ordered.forEach((term, index) => {
+  ordered(formula.terms).forEach((term, index) => {
     if (index > 0) segments.push({ text: ` ${term.times < 0 ? "−" : "+"} ` });
     else if (term.times < 0) segments.push({ text: "−" });
     // `formulaText` of the term alone, its sign put aside: `size(12)`, `space-lg`, `2 × space-lg`.
@@ -140,7 +142,9 @@ function tokensCell(value: TracedValue): TokenCell {
     const rest = others(value);
     const segments = formulaSegments(value.formula);
     for (const token of rest) segments.push({ text: " · " }, { token, text: tokenName(token) });
-    return { kind: "tokens", segments, css: formulaCss(value.formula) };
+    // A type step's value is written by its role, `font: var(--font-control)`: the row copies the role.
+    const role = rest.find((token) => token.startsWith("font-"));
+    return { kind: "tokens", segments, css: role ? `var(--${role})` : formulaCss(value.formula) };
   }
   if (LAID_OUT.has(value.property)) return { kind: "laid-out" };
   const named = value.tokens.filter((token) => token !== TEXT_UNIT);
@@ -185,7 +189,10 @@ export function pillTokens(reading: Reading, properties: readonly string[]): { w
 }
 
 /** What a value is, in a theme, for the row: its cell and its token cell, with what it compares by. */
-type Read = { cell: Cell; token: TokenCell; same: string; drawsNothing: boolean };
+type Drawn = { cell: Cell; token: TokenCell; same: string; drawsNothing: boolean };
+
+/** A value as each board draws it. */
+type Themed = { light: Drawn; dark: Drawn };
 
 /** A transparent colour: nothing drawn. */
 const CLEAR = new Set(["rgba(0, 0, 0, 0)", "transparent"]);
@@ -198,7 +205,7 @@ function blank(property: string, value: string): boolean {
 }
 
 /** How one value reads in one theme. */
-function read(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Read {
+function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Drawn {
   const { property } = value;
   const colour = COLOURS.has(property);
   // A border's colour where the side has no width, a fill or stroke off an SVG, an outline's colour
@@ -233,15 +240,14 @@ export function rowsOf(light: Reading, dark: Reading, { forced = false, svg = fa
   const widthsOf = (reading: Reading) => new Map(reading.trace.values.filter((value) => /^border-\w+-width$/.test(value.property)).map((value) => [value.property, value.value]));
   const lightWidths = widthsOf(light);
   const darkWidths = widthsOf(dark);
-  const reads = new Map<string, { light: Read; dark: Read }>();
+  const reads = new Map<string, Themed>();
   for (const value of light.trace.values) {
     if (!groupOf(value.property)) continue;
     const other = dark.trace.values.find((each) => each.property === value.property) ?? value;
-    reads.set(value.property, { light: read(value, light, forced, svg, lightWidths), dark: read(other, dark, forced, svg, darkWidths) });
+    reads.set(value.property, { light: drawnIn(value, light, forced, svg, lightWidths), dark: drawnIn(other, dark, forced, svg, darkWidths) });
   }
-  type Both = { light: Read; dark: Read };
   // A shorthand's group is its sides': `padding` is Spacing as `padding-top` is.
-  const rowOf = (property: string, side: string, both: Both): Row => ({
+  const rowOf = (property: string, side: string, both: Themed): Row => ({
     property,
     group: groupOf(side) as Group,
     light: both.light.cell,
@@ -250,8 +256,8 @@ export function rowsOf(light: Reading, dark: Reading, { forced = false, svg = fa
     // A token the light board's value has none of may be the dark one's.
     token: both.light.token.kind === "literal" && both.dark.token.kind !== "literal" ? both.dark.token : both.light.token,
   });
-  const alike = (list: readonly Both[]) => list.every((each) => each.light.same === list[0]?.light.same && each.dark.same === list[0]?.dark.same);
-  const quiet = (each: Both) => each.light.drawsNothing && each.dark.drawsNothing;
+  const alike = (list: readonly Themed[]) => list.every((each) => each.light.same === list[0]?.light.same && each.dark.same === list[0]?.dark.same);
+  const quiet = (each: Themed) => each.light.drawsNothing && each.dark.drawsNothing;
   const rows: Row[] = [];
   const taken = new Set<string>();
   for (const [property, both] of reads) {
@@ -259,10 +265,10 @@ export function rowsOf(light: Reading, dark: Reading, { forced = false, svg = fa
     const family = SIDES.find(([, sides]) => sides.includes(property));
     const sides = family?.[1].filter((side) => reads.has(side)) ?? [property];
     for (const side of sides) taken.add(side);
-    const all = sides.map((side) => [side, reads.get(side) as Both] as const);
+    const all = sides.map((side) => [side, reads.get(side) as Themed] as const);
     const shown = all.filter(([, each]) => !quiet(each));
     if (shown.length === 0) continue;
-    const [first] = shown[0] as readonly [string, Both];
+    const [first] = shown[0] as readonly [string, Themed];
     if (family && sides.length === family[1].length && alike(all.map(([, each]) => each))) {
       rows.push(rowOf(family[0], first, both));
       continue;
@@ -271,9 +277,9 @@ export function rowsOf(light: Reading, dark: Reading, { forced = false, svg = fa
     const pairs = family && sides.length === family[1].length ? PAIRS[family[0]] : undefined;
     if (pairs) {
       for (const [shorthand, pair] of Object.entries(pairs)) {
-        const each = pair.map((side) => [side, reads.get(side) as Both] as const);
+        const each = pair.map((side) => [side, reads.get(side) as Themed] as const);
         if (each.every(([, one]) => quiet(one))) continue;
-        if (alike(each.map(([, one]) => one))) rows.push(rowOf(shorthand, pair[0] as string, (each[0] as readonly [string, Both])[1]));
+        if (alike(each.map(([, one]) => one))) rows.push(rowOf(shorthand, pair[0] as string, (each[0] as readonly [string, Themed])[1]));
         else for (const [side, one] of each) if (!quiet(one)) rows.push(rowOf(side, side, one));
       }
       continue;

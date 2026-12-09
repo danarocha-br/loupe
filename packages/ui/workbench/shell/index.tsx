@@ -398,17 +398,18 @@ export function Workbench(options: WorkbenchOptions) {
 }
 
 /**
- * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
- * a way to draw it again with new pages, for a package's `main.tsx` to take an edit of its
- * states in place; the stylesheet it takes again itself, from the dev server (`../vite.ts`).
- * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
- */
-/**
  * The page's own CSS, around the surfaces: the shell's and its isolated view's, in the tokens' own
  * font stacks, as the surfaces draw. `mountWorkbench` installs it; a test that draws `Workbench`
  * itself installs it the same way.
  */
 export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}`;
+
+/**
+ * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
+ * a way to draw it again with new pages, for a package's `main.tsx` to take an edit of its
+ * states in place; the stylesheet it takes again itself, from the dev server (`../vite.ts`).
+ * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
+ */
 
 export function mountWorkbench(options: WorkbenchOptions): (next: Partial<WorkbenchOptions>) => void {
   // The mono's face, as the Toolbar's panel registers it: every surface on the page draws in it.

@@ -14,7 +14,7 @@
 // Page DOM, in the page's own colours, outside every board's surface: it changes nothing the
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { CopyGlyph } from "../code.js";
 import { builtFromLine, type Part } from "./parts.js";
 import type { Read } from "./reading.js";
@@ -42,6 +42,18 @@ function usePartLocation(part: Part, sources: Sources | undefined): Location | u
   if (found?.part === part) return found.location;
   return part.file ? { file: part.file, line: 0 } : undefined;
 }
+
+const FORCED = "(forced-colors: active)";
+
+/** Follows forced colours as they turn on or off; off where the page can't ask. */
+function subscribeForced(change: () => void): () => void {
+  if (typeof matchMedia !== "function") return () => {};
+  const query = matchMedia(FORCED);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+const forcedNow = () => typeof matchMedia === "function" && matchMedia(FORCED).matches;
+const useForcedColors = () => useSyncExternalStore(subscribeForced, forcedNow, () => false);
 
 /** A location as the panel writes it: `fold.tsx:42`, or the file alone before its line is known. */
 const locationText = ({ file, line }: Location) => (line > 0 ? `${fileName(file)}:${line}` : fileName(file));
@@ -79,7 +91,7 @@ function TokenWords({ row, sources, onOpen }: { row: Row; sources: Sources | und
         <span className="wb-part-muted">literal</span>
         {equals.length > 0 && <span className="wb-part-equals">= {equals.map(tokenName).join(", ")}, not the token</span>}
         {where ? (
-          <OpenButton location={where} text={locationText(where)} label={`Open ${fileName(where.file)} at line ${where.line} in the editor`} onOpen={onOpen} />
+          <OpenButton location={where} text={locationText(where)} label={`Open ${locationText(where)} in the editor`} onOpen={onOpen} />
         ) : source ? (
           <code className="wb-part-code" title="A rule written in TypeScript: no file">
             {source.selector}
@@ -133,35 +145,38 @@ function Values({ groups, sources, onOpen, onCopy }: { groups: readonly Grouped[
               {group}
             </th>
           </tr>
-          {rows.map((row) => (
-            <tr key={row.property}>
-              <th scope="row">{row.property}</th>
-              {split && row.differs ? (
-                <>
-                  <td>
+          {rows.map((row) => {
+            const { token } = row;
+            return (
+              <tr key={row.property}>
+                <th scope="row">{row.property}</th>
+                {split && row.differs ? (
+                  <>
+                    <td>
+                      <Value cell={row.light} />
+                    </td>
+                    <td>
+                      <Value cell={row.dark} />
+                    </td>
+                  </>
+                ) : (
+                  <td colSpan={split ? 2 : 1}>
                     <Value cell={row.light} />
                   </td>
-                  <td>
-                    <Value cell={row.dark} />
-                  </td>
-                </>
-              ) : (
-                <td colSpan={split ? 2 : 1}>
-                  <Value cell={row.light} />
+                )}
+                <td>
+                  <span className="wb-part-token">
+                    <TokenWords row={row} sources={sources} onOpen={onOpen} />
+                    {token.kind === "tokens" && (
+                      <button type="button" className="wb-part-copy" aria-label={`Copy ${token.css}`} title={`Copy ${token.css}`} onClick={() => onCopy(token.css)}>
+                        <CopyGlyph size={14} stroke={1.5} />
+                      </button>
+                    )}
+                  </span>
                 </td>
-              )}
-              <td>
-                <span className="wb-part-token">
-                  <TokenWords row={row} sources={sources} onOpen={onOpen} />
-                  {row.token.kind === "tokens" && (
-                    <button type="button" className="wb-part-copy" aria-label={`Copy ${row.token.css}`} title={`Copy ${row.token.css}`} onClick={() => onCopy((row.token as { css: string }).css)}>
-                      <CopyGlyph size={14} stroke={1.5} />
-                    </button>
-                  )}
-                </span>
-              </td>
-            </tr>
-          ))}
+              </tr>
+            );
+          })}
         </tbody>
       ))}
     </table>
@@ -190,7 +205,7 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
       () => say(`Couldn't copy ${css}`),
     );
   };
-  const forced = typeof matchMedia === "function" && matchMedia("(forced-colors: active)").matches;
+  const forced = useForcedColors();
   // A board whose component has no such part (its own state drifted) reads as the other's.
   const lightReading = light?.reading ?? dark?.reading;
   const darkReading = dark?.reading ?? light?.reading;
@@ -219,7 +234,7 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
                 <OpenButton
                   location={location}
                   text={locationText(location)}
-                  label={location.line > 0 ? `Open ${fileName(location.file)} at line ${location.line} in the editor` : `Open ${fileName(location.file)} in the editor`}
+                  label={`Open ${locationText(location)} in the editor`}
                   onOpen={open}
                 />
               </dd>

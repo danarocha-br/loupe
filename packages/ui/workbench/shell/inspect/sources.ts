@@ -10,7 +10,7 @@
 // Loupe: the shell's alone.
 
 import type { CssSource } from "./explain/index.js";
-import type { Part } from "./parts.js";
+import { kebab, type Part } from "./parts.js";
 
 /**
  * What a package's workbench gives the inspect view to point into, each as `import.meta.glob`
@@ -73,7 +73,7 @@ export type Location = { file: string; line: number };
 /** A file's own name, without its folders: `chip-group.css`. */
 export const fileName = (file: string): string => file.slice(file.lastIndexOf("/") + 1);
 
-/** `control` → `bodyStrong`'s kind of key: a custom property's name as `tokens.ts` keys it, `body-strong` → `bodyStrong`. */
+/** A token's kebab name as `tokens.ts` may key it in camel case: `body-strong` → `bodyStrong`. */
 const camel = (name: string) => name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
 
 /** The keys a token may be written under in `tokens.ts`, as its kebab name or its camel one, quoted or not. */
@@ -127,9 +127,6 @@ export function tokenLocation(token: string, files: readonly SourceFile[]): Loca
   }
   return undefined;
 }
-
-/** `FoldTrigger` as its attributes spell it: `fold-trigger`. */
-const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /**
  * The line, from 1, a part is written on in its file's `text`: its component's declaration, or for

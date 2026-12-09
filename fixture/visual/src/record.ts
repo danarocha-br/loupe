@@ -959,7 +959,13 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         await page.locator("[data-loupe-surface]").first().waitFor();
         try {
           await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
-          await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor({ timeout: 5000 });
+        } catch (error) {
+          r.undriven(panel, [panel], error);
+          continue;
+        }
+        // Opened, its two boards are drawn on either side: one missing fails the run, as in the scenes above.
+        await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+        try {
           await page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
           await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
         } catch (error) {

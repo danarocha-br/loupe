@@ -141,7 +141,7 @@ function loupeFile(file: string | undefined): { kind: Kind; folder: string; file
 const SHELL_FILE = /\/workbench\/shell\/[^/]+$/;
 
 /** `ScopeSection` as its attributes spell it: `scope-section`. */
-const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+export const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** The elements a component's render comes down to: its first elements, never through another element or a portal. */
 function boxesOf(fiber: Fiber): Element[] {

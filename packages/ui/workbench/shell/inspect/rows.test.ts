@@ -118,9 +118,12 @@ describe("rowsOf()", () => {
     expect(lines(tinted, tinted, { forced: true })).toEqual(["Colour background-color: system colour → system"]);
   });
 
-  it("copies the CSS that writes a row: its token, or its formula in calc()", () => {
+  it("copies the CSS that writes a row: its token, its type step's role, or its formula in calc()", () => {
     expect(formulaCss(one("space-lg"))).toBe("var(--space-lg)");
     expect(formulaCss(one("loupe-px", 13))).toBe("calc(var(--loupe-px) * 13)");
+    // A type step's row copies its role, which writes it.
+    const [step] = rowsOf(reading([value("font-size", "12px", ["loupe-px", "font-control"], one("loupe-px", 12))]), reading([]))[0]?.rows ?? [];
+    expect(step?.token).toMatchObject({ kind: "tokens", css: "var(--font-control)" });
     expect(
       formulaCss({
         terms: [

@@ -119,7 +119,7 @@ describe("the Part panel", () => {
     const region = panel.getByRole("region", { name: "Button" });
     const facts = [...region.querySelectorAll("dt")].map((term) => `${term.textContent}: ${term.nextElementSibling?.textContent}`);
     expect(facts).toEqual(["Kind: Primitive", "Built from: button (UI SDK)", "File: button.tsx:4"]);
-    expect(within(region).getByRole("button", { name: "Open button.tsx at line 4 in the editor" })).toBeTruthy();
+    expect(within(region).getByRole("button", { name: "Open button.tsx:4 in the editor" })).toBeTruthy();
   });
 
   it("tables its values by group, Light and Dark split only in a row they differ in", async () => {
@@ -151,19 +151,19 @@ describe("the Part panel", () => {
 
   it("is reached by Tab in order: the file, then each row's tokens and copy button, and a literal's rule", async () => {
     const panel = await drawPanel();
-    act(() => panel.getByRole("button", { name: "Open button.tsx at line 4 in the editor" }).focus());
+    act(() => panel.getByRole("button", { name: "Open button.tsx:4 in the editor" }).focus());
     const order: string[] = [];
     for (let at = 0; at < 9; at++) {
       order.push(document.activeElement?.getAttribute("aria-label") ?? "");
       await userEvent.tab();
     }
     expect(order).toEqual([
-      "Open button.tsx at line 4 in the editor",
+      "Open button.tsx:4 in the editor",
       "Open height-lg in the editor",
       "Copy var(--height-lg)",
       "Open space-md in the editor",
       "Copy var(--space-md)",
-      "Open chip-group.css at line 53 in the editor",
+      "Open chip-group.css:53 in the editor",
       "Open on-primary in the editor",
       "Copy var(--on-primary)",
       "",
@@ -175,8 +175,8 @@ describe("the Part panel", () => {
     await userEvent.click(panel.getByRole("button", { name: "Open height-lg in the editor" }));
     act(() => panel.getByRole("button", { name: "Open space-md in the editor" }).focus());
     await userEvent.keyboard("{Enter}");
-    await userEvent.click(panel.getByRole("button", { name: "Open chip-group.css at line 53 in the editor" }));
-    await userEvent.click(panel.getByRole("button", { name: "Open button.tsx at line 4 in the editor" }));
+    await userEvent.click(panel.getByRole("button", { name: "Open chip-group.css:53 in the editor" }));
+    await userEvent.click(panel.getByRole("button", { name: "Open button.tsx:4 in the editor" }));
     expect(fetched.map((url) => decodeURIComponent(url.slice(url.indexOf("=") + 1)))).toEqual([
       `packages/ui/src/tokens.ts:${tokensLine("export const HEIGHT", "lg:")}`,
       `packages/ui/src/tokens.ts:${tokensLine("export const SPACE", "md:")}`,
@@ -254,18 +254,42 @@ describe("the Part panel in the isolated view", () => {
   }
 
   it("opens beside the boards as a part is pinned, named for it, and closes as it is unpinned", async () => {
-    drawView();
-    expect(view().queryByRole("region")).toBeNull();
-    await userEvent.click(view().getByRole("button", { name: "Parts" }));
-    act(() => view().getByRole("treeitem", { name: /^Button/ }).focus());
-    await act(() => userEvent.keyboard("{Enter}"));
-    const region = view().getByRole("region", { name: "Button" });
+    const region = await pinButton();
     expect(region.closest(".wb-isolated-boards")).not.toBeNull();
     // jsdom can't trace: the panel says so rather than show values it couldn't read.
     expect(within(region).getByText("Its values couldn't be read on this page.")).toBeTruthy();
     // Esc, the dialog's cancel, unpins first.
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     expect(view().queryByRole("region")).toBeNull();
+  });
+
+  /** The view with the Button pinned from the parts tree, and its panel. */
+  async function pinButton() {
+    drawView();
+    await userEvent.click(view().getByRole("button", { name: "Parts" }));
+    act(() => view().getByRole("treeitem", { name: /^Button/ }).focus());
+    await act(() => userEvent.keyboard("{Enter}"));
+    return view().getByRole("region", { name: "Button" });
+  }
+
+  it("leaves the view's letter keys alone while focus is in it", async () => {
+    const region = await pinButton();
+    const file = await vi.waitFor(() => within(region).getByRole("button", { name: "Open button.tsx:4 in the editor" }));
+    act(() => file.focus());
+    const strip = () => within(view().getByRole("toolbar", { name: "Inspect tools" }));
+    const pressed = () => strip().getAllByRole("button").map((button) => `${button.textContent} ${button.getAttribute("aria-pressed")}`);
+    const before = pressed();
+    await act(() => userEvent.keyboard("bstrp"));
+    expect(pressed()).toEqual(before);
+    expect(view().getByRole("tree", { name: "Parts" })).toBeTruthy();
+    expect(document.activeElement).toBe(file);
+  });
+
+  it("has nothing axe objects to, the panel open", async () => {
+    const region = await pinButton();
+    await vi.waitFor(() => within(region).getByRole("button", { name: "Open button.tsx:4 in the editor" }));
+    const results = await axe.run(dialog(), { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
   });
 
   it("says, in the top bar, a text size of the page's own", () => {

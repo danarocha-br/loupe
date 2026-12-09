@@ -17,8 +17,8 @@
   white-space: nowrap;
 }
 
-/* A pinned pill whose values no token gives: muted, its edge dashed and its words light
-   (`2 · literal`), in its hue's own shades, so it holds the same contrast on either board. */
+/* A pinned pill whose values no token gives (`2 · literal`): its edge dashed and its words light,
+   in its hue's own colours, so it holds the same contrast on either board. */
 .wb-label[data-literal] {
   border-style: dashed;
   font-weight: 400;
