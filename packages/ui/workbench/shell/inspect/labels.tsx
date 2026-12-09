@@ -78,9 +78,10 @@ export type Size = { width: number; height: number };
 
 /**
  * A place a label may sit: its top left, and the axis it may slide along while it collides,
- * between `from` and `to` (the least and most that coordinate may be).
+ * between `from` and `to` (the least and most that coordinate may be); `away` where it is away
+ * from the point its label marks, a leader joining them (Spacing's, off a band too thin for it).
  */
-export type Place = { top: number; left: number; slide: "x" | "y"; from: number; to: number };
+export type Place = { top: number; left: number; slide: "x" | "y"; from: number; to: number; away?: true };
 
 /** The room between a label and the edge it labels. */
 const GAP = 4;
@@ -124,8 +125,8 @@ export const outside = (box: Rect, corner: Corner, size: Size): Place => {
   return { top, left, slide: "x", from: box.left - size.width + 1, to: box.left + box.width - 1 };
 };
 
-/** Where a label is drawn: as a pill, or collapsed to a numbered dot. */
-export type Placed = { rect: Rect; dot?: number };
+/** Where a label is drawn: as a pill, or collapsed to a numbered dot; `away` at a place away from its anchor. */
+export type Placed = { rect: Rect; dot?: number; away?: true };
 
 /** A dot's size: a circle a digit or two fits in. */
 export const DOT = 16;
@@ -174,7 +175,7 @@ export function placeLabels(labels: readonly { size: Size; places: readonly Plac
         const rect = across ? { top: fixed, left: along, ...size } : { top: along, left: fixed, ...size };
         if (taken.some((other) => overlaps(rect, other))) continue;
         taken.push(rect);
-        return { rect };
+        return place.away ? { rect, away: true } : { rect };
       }
     }
     const first = places[0];
@@ -196,7 +197,7 @@ export type Label = {
    * `["width", "height"]` for Bounds' `W × H`. Pinned, the pill adds the tokens they are written in.
    */
   properties?: readonly string[];
-  /** The point it marks, over the board: drawn away from it, a leader joins them (a band too thin for its pill). */
+  /** The point it marks, over the board: drawn at a place away from it, a leader joins them (a band too thin for its pill). */
   anchor?: { top: number; left: number };
 };
 
@@ -272,7 +273,7 @@ export function Labels({ labels, room, avoid, reading, onDots }: { labels: reado
     <>
       {labels.map((label, at) => {
         const where = placed[at] as Placed;
-        const leader = label.anchor && leaderOf(label.anchor, where.rect);
+        const leader = label.anchor && where.away && leaderOf(label.anchor, where.rect);
         return (
           <Fragment key={label.id}>
             {leader && (

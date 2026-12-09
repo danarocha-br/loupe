@@ -2,14 +2,16 @@
 // light board, then S. Its padding drawn on its two sides that have one, as wide as the cascade
 // makes them, magnified with the component; the gap between its icon and its words hatched
 // between them; each pill saying its value and its token; the zero sides left off. And the pin
-// said once its values are read, with how many the Part panel lists. jsdom lays nothing out: the
+// said once its values are read, with how many the Part panel lists. Given a margin and a border,
+// their bands too; drawn again as a tweak changes its padding though its box stays the same; and
+// under forced colours, each band told apart by its pattern. jsdom lays nothing out: the
 // geometry's rules are `spacing.test.ts`'s, the tool's keys and the panel's dots
 // `spacing.view.test.tsx`'s.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import { Button, CheckIcon } from "../../../src/index.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
@@ -43,7 +45,8 @@ beforeAll(() => {
 let container: HTMLElement | undefined;
 let root: Root | undefined;
 
-afterEach(() => {
+afterEach(async () => {
+  await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "none" }] });
   act(() => root?.unmount());
   container?.remove();
   history.replaceState(null, "", location.pathname);
@@ -114,5 +117,52 @@ describe("Spacing on a padded part with a gap", () => {
     expect(rows).toBeGreaterThan(5);
     // The click pins the Button's element, named here by UI SDK's part (`panel.browser.test.tsx` says why).
     await vi.waitFor(() => expect(document.querySelector('dialog[open] [role="status"]')?.textContent).toMatch(new RegExp(`^Pinned \\w+, ${rows} values in the Part panel$`)));
+  });
+});
+
+/** `button` given `css`, and Spacing drawn again for it. */
+async function restyle(half: HTMLElement, button: HTMLElement, css: Partial<CSSStyleDeclaration>, drawn: () => void) {
+  act(() => Object.assign(button.style, css));
+  await vi.waitFor(drawn);
+  return half;
+}
+
+const band = (half: HTMLElement, name: string, side?: string) => half.querySelector(`.wb-spacing-band[data-band="${name}"]${side ? `[data-side="${side}"]` : ""}`);
+
+describe("Spacing on a part with a margin and a border", () => {
+  it("draws them outside its padding, magnified with it", async () => {
+    const { half, button } = await spacing();
+    await restyle(half, button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
+    const drawn = rectOf(button);
+    const border = rectOf(band(half, "border", "left"));
+    const margin = rectOf(band(half, "margin", "left"));
+    expect(border.width).toBeCloseTo(4, 0);
+    expect(border.left).toBeCloseTo(drawn.left, 0);
+    expect(margin.width).toBeCloseTo(12, 0);
+    expect(margin.right).toBeCloseTo(drawn.left, 0);
+    expect(rectOf(band(half, "padding", "left")).left).toBeCloseTo(border.right, 0);
+  });
+
+  it("draws again as its padding changes, though its box stays the same", async () => {
+    const { half, button } = await spacing();
+    await restyle(half, button, { boxSizing: "border-box", width: `${button.offsetWidth}px` }, () => expect(band(half, "padding", "left")).toBeTruthy());
+    const box = rectOf(button);
+    await restyle(half, button, { paddingLeft: "16px" }, () => expect(rectOf(band(half, "padding", "left")).width).toBeCloseTo(32, 0));
+    expect(rectOf(button)).toEqual(box);
+  });
+
+  it("tells each band apart by its pattern under forced colours: margin dotted, border solid, padding hatched, a gap cross-hatched", async () => {
+    const { half, button } = await spacing();
+    await restyle(half, button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
+    await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+    await vi.waitFor(() => expect(matchMedia("(forced-colors: active)").matches).toBe(true));
+    const look = (element: Element | null) => getComputedStyle(element as Element);
+    expect(look(band(half, "margin", "top")).backgroundImage).toMatch(/^radial-gradient/);
+    expect(look(band(half, "border", "top")).backgroundImage).toBe("none");
+    expect(look(band(half, "border", "top")).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(look(band(half, "padding", "left")).backgroundImage).toMatch(/^repeating-linear-gradient\(45deg/);
+    expect(look(half.querySelector(".wb-spacing-gap")).backgroundImage).toMatch(/^repeating-linear-gradient\(45deg.*repeating-linear-gradient\(-45deg/);
+    expect(look(band(half, "content")).backgroundImage).toBe("none");
+    expect(look(band(half, "content")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   });
 });

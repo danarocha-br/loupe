@@ -116,9 +116,9 @@ describe("away()", () => {
   const size = { width: 28, height: 18 };
 
   it("puts a pill outward from its side, past a leader, sliding along the band", () => {
-    expect(away(band, "top", size)).toEqual({ top: 74, left: 96, slide: "x", from: 73, to: 119 });
+    expect(away(band, "top", size)).toEqual({ top: 74, left: 96, slide: "x", from: 73, to: 119, away: true });
     expect(away(band, "bottom", size)).toMatchObject({ top: 112, slide: "x" });
-    expect(away(band, "left", size)).toEqual({ top: 93, left: 64, slide: "y", from: 83, to: 103 });
+    expect(away(band, "left", size)).toEqual({ top: 93, left: 64, slide: "y", from: 83, to: 103, away: true });
     expect(away(band, "right", size)).toMatchObject({ left: 128, slide: "y" });
   });
 });

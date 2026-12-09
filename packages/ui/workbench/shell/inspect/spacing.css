@@ -48,6 +48,10 @@
     background: CanvasText;
   }
 
+  .wb-spacing-band[data-band="content"] {
+    background: none;
+  }
+
   .wb-spacing-band[data-band="padding"] {
     background: repeating-linear-gradient(45deg, CanvasText 0 1px, transparent 1px 5px);
   }

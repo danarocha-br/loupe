@@ -24,6 +24,19 @@ describe("placeLabels()", () => {
     expect(placed).toEqual({ rect: { top: 132, left: 130, width: 60, height: 18 } });
   });
 
+  it("says where it sits at a place away from the point it marks, for a leader, and only there", () => {
+    const thin: Rect = { top: 100, left: 100, width: 120, height: 4 };
+    const [inside, away] = placeLabels(
+      [
+        { size, places: [centred({ ...thin, height: 40 }, size)] },
+        { size, places: [{ ...under(thin, size), away: true }] },
+      ],
+      room,
+    );
+    expect(inside?.away).toBeUndefined();
+    expect(away?.away).toBe(true);
+  });
+
   it("passes over a place with no room: over the box at the board's foot", () => {
     const low = { ...box, top: 270 };
     const [placed] = placeLabels([{ size, places: [under(low, size), over(low, size)] }], room);

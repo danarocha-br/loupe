@@ -12,6 +12,7 @@
 // Under forced colours the bands are told apart by pattern, not hue: margin dotted, border solid,
 // padding a diagonal hatch, a gap a cross-hatch (`spacing.css`).
 
+import { useLayoutEffect, useState } from "react";
 import { centred, Labels, type Dot, type Label, type Place, px, type Rect, type Size } from "./labels.js";
 import type { Reading } from "./rows.js";
 
@@ -175,7 +176,7 @@ function itemsOf(element: Element): DOMRect[] {
 export function readSpacing(element: Element): { model: BoxModel; flow?: Flow; items: DOMRect[] } {
   const style = getComputedStyle(element);
   const sides = (of: (side: Side) => string): Sides => ({ top: lengthOf(style.getPropertyValue(of("top"))), right: lengthOf(style.getPropertyValue(of("right"))), bottom: lengthOf(style.getPropertyValue(of("bottom"))), left: lengthOf(style.getPropertyValue(of("left"))) });
-  const model: BoxModel = { margin: sides((side) => `margin-${side}`), border: sides((side) => `border-${side}-width`), padding: sides((side) => `padding-${side}`) };
+  const model: BoxModel = { margin: sides((side) => propertyOf("margin", side)), border: sides((side) => propertyOf("border", side)), padding: sides((side) => propertyOf("padding", side)) };
   const kind = /(?:^|-)flex$/.test(style.display) ? "flex" : /(?:^|-)grid$/.test(style.display) ? "grid" : undefined;
   if (!kind) return { model, items: [] };
   const flow: Flow = { kind, across: !style.flexDirection.startsWith("column"), rowGap: lengthOf(style.rowGap), columnGap: lengthOf(style.columnGap) };
@@ -189,10 +190,10 @@ const LEADER = 8;
 export function away(band: Rect, side: Side, size: Size): Place {
   if (side === "top" || side === "bottom") {
     const top = side === "top" ? band.top - LEADER - size.height : bottom(band) + LEADER;
-    return { top, left: band.left + (band.width - size.width) / 2, slide: "x", from: band.left - size.width + 1, to: right(band) - 1 };
+    return { top, left: band.left + (band.width - size.width) / 2, slide: "x", from: band.left - size.width + 1, to: right(band) - 1, away: true };
   }
   const left = side === "left" ? band.left - LEADER - size.width : right(band) + LEADER;
-  return { top: band.top + (band.height - size.height) / 2, left, slide: "y", from: band.top - size.height + 1, to: bottom(band) - 1 };
+  return { top: band.top + (band.height - size.height) / 2, left, slide: "y", from: band.top - size.height + 1, to: bottom(band) - 1, away: true };
 }
 
 /** A band's places for a pill of `size`: centred in it where it holds the pill, then away from it on each of `sides`, in order. */
@@ -224,6 +225,34 @@ export function spacingLabels(sides: readonly BandSide[], gaps: readonly Gap[]):
   ];
 }
 
+/**
+ * Draws again as `element`'s layout may have changed though its border box, which its outline
+ * measures, hasn't: its content box or a child's size, its attributes or styles (a tweak), its
+ * children or text. Spacing reads them as it draws.
+ */
+function useRedrawn(element: Element): void {
+  const [, setChanges] = useState(0);
+  useLayoutEffect(() => {
+    const again = () => setChanges((now) => now + 1);
+    const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(again);
+    const observe = () => {
+      resized?.disconnect();
+      resized?.observe(element);
+      for (const child of element.children) resized?.observe(child);
+    };
+    observe();
+    const changed = new MutationObserver(() => {
+      observe();
+      again();
+    });
+    changed.observe(element, { attributes: true, childList: true, subtree: true, characterData: true });
+    return () => {
+      resized?.disconnect();
+      changed.disconnect();
+    };
+  }, [element]);
+}
+
 /** A rect as an absolutely placed element's style. */
 const placedAt = ({ top, left, width, height }: Rect) => ({ top, left, width, height });
 
@@ -233,6 +262,7 @@ const placedAt = ({ top, left, width, height }: Rect) => ({ top, left, width, he
  * pinned part's, its pills add their tokens. `onDots` hears which of them are dots.
  */
 export function SpacingDrawing({ element, box, room, scale, avoid, reading, onDots }: { element: Element; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
+  useRedrawn(element);
   const { model, flow, items } = readSpacing(element);
   const { sides, content } = boxBands(box, model, scale);
   // The children's boxes over the board, by where the part's own box is on the page.
