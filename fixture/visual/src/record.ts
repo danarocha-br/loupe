@@ -131,10 +131,16 @@ async function until(page: Page, done: () => boolean, what: string): Promise<voi
   throw new Error(`${what} never happened in 10s of the page's time; the footer: ${said}`);
 }
 
+/**
+ * A step's wait that ran out once its control was there: the base has the control, so this is
+ * no missing control to skip leniently (`undriven`), and it stops the run on either side.
+ */
+export class Unsettled extends Error {}
+
 /** A flow's step: its scene's name, what brings it about, and whether axe audits it (by default). */
 type Step = [name: string, act: () => Promise<unknown>, audited?: boolean];
 
-class Recorder {
+export class Recorder {
   browser: Browser;
   out: string;
   only: string | undefined;
@@ -197,8 +203,9 @@ class Recorder {
    * Drives a flow: each step's action, then its capture. It stops after the last wanted
    * scene, so a focused run (`--only toolbar/light/01-pill`) never fails on a later control.
    * Leniently, a step whose action throws skips the rest of the flow's wanted scenes, with the
-   * error: the base has no such control yet. A capture that throws (a screenshot, the audit)
-   * is no missing control, and stops the run on either side.
+   * error: the base has no such control yet. A capture that throws (a screenshot, the audit),
+   * or a wait that ran out once its control was there (`Unsettled`), is no missing control,
+   * and stops the run on either side.
    * Every scene is audited unless its step says `false` (the peek, see-through by design).
    */
   async flow(page: Page, prefix: string, steps: Step[]): Promise<void> {
@@ -218,10 +225,10 @@ class Recorder {
   /**
    * A step that couldn't drive `scene`: leniently, it and the `wanted` scenes not yet taken (the
    * flow's later ones) are new to the diff, with the error, since the base has no such control
-   * yet. Otherwise the error stands.
+   * yet. Otherwise, or when the step's control was there (`Unsettled`), the error stands.
    */
   undriven(scene: string, wanted: string[], error: unknown): void {
-    if (!this.lenient) throw error;
+    if (!this.lenient || error instanceof Unsettled) throw error;
     const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!;
     for (const later of wanted.filter((s) => !this.scenes.includes(s))) this.skipped[later] = reason;
     process.stdout.write(`  ${scene}: couldn't be driven here, so it and the flow's later scenes are new to the diff (${reason})\n`);
@@ -328,6 +335,7 @@ async function toolbarStates(r: Recorder, url: string, theme: "light" | "dark"):
       async () => {
         await press(page, "Copy with details");
         await inToolbar(page, '[role="dialog"]').waitFor();
+        await suggestedTitle(page);
       },
     ],
     [
@@ -447,6 +455,34 @@ async function inspectFirst(page: Page): Promise<void> {
 
 /** Waits for the Inspector's props, moving the stopped clock on for them. */
 const inspector = (page: Page) => until(page, () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-prop]") != null, "the Inspector");
+
+/**
+ * Waits for Copy Proposal's details to take the suggested title. The popover opens with its
+ * Title field empty and fills it once `suggestTitle()` answers, which waits on the server
+ * (`readProjectContext`'s git commands, behind any Server Action still queued) and the flags'
+ * read. `settle` takes two equal snapshots 150ms apart, both empty when that answer is slow:
+ * on a full run, a busy machine drew the field without its value and `data-filled` on one
+ * side and with them on the other (toolbar/dark/09-details, on #194).
+ *
+ * It waits in real time, the page's clock left stopped: no timer of the app's stands between
+ * the click and the answer. Moving the clock for it, as `until` does, would move it as far as
+ * the answer is slow, and an answer slow enough would take an announcement past its clearing
+ * (7s) before the capture. The popover is open by then, so a field that never fills throws
+ * `Unsettled`: the base's recording doesn't skip the scene as one it can't drive.
+ */
+async function suggestedTitle(page: Page): Promise<void> {
+  const title = () => {
+    const field = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-copy-form] input[name="title"]');
+    return field instanceof HTMLInputElement ? { value: field.value, filled: field.hasAttribute("data-filled") } : null;
+  };
+  for (let i = 0; i < 600; i++) {
+    const field = await page.evaluate(title);
+    if (field && field.value !== "" && field.filled) return;
+    await page.waitForTimeout(50);
+  }
+  const field = await page.evaluate(title);
+  throw new Unsettled(`the suggested title never arrived in 30s; ${field ? `the Title field holds "${field.value}"` : "the popover has no Title field"}`);
+}
 
 /**
  * The states the hand harness had no step for: Undo after a reset, the Alt peek, the copy
@@ -728,6 +764,7 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
         await tabTo(page, inToolbar(page, "[data-copy-details]"), "Copy Proposal's ⌃");
         await page.keyboard.press("Enter");
         await focused(page, '[data-copy-form] input[name="title"]');
+        await suggestedTitle(page);
       },
     ],
   ]);
