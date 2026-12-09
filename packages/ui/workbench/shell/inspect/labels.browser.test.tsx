@@ -145,3 +145,17 @@ describe("Bounds' guides", () => {
     ]);
   });
 });
+
+describe("the outline", () => {
+  it("follows its part as the component grows round it, though neither the part nor the board changes size", async () => {
+    const { light, button } = await open();
+    await zoom("1×", 1, button, light);
+    const from = button.getBoundingClientRect().top;
+    // The component grows under the button, as a Fold opening does: centred, the button moves up, its size kept.
+    const grown = document.createElement("div");
+    grown.style.height = "42px";
+    act(() => button.after(grown));
+    await vi.waitFor(() => expect(button.getBoundingClientRect().top).toBeLessThan(from - 10));
+    await vi.waitFor(() => expect(drawing(light).outline.top).toBeCloseTo(button.getBoundingClientRect().top, 1));
+  });
+});

@@ -260,6 +260,8 @@ function Board({
 }) {
   const [half, setHalf] = useState<HTMLElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  // Takes the component's magnified size: what an outline hears the component's layout on.
+  const [sizer, setSizer] = useState<HTMLElement | null>(null);
   const [inner, setInner] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLElement | null>(null);
   // The board's ground inside the surface, its padding round the component.
@@ -391,7 +393,7 @@ function Board({
             <FrameWidth value={settings.frameWidth}>
               <div ref={setGround} className="wb-isolated-board" data-bare={spec.bare || undefined}>
                 {/* Takes the magnified size, so a component magnified past the board scrolls, and one smaller stays centred. */}
-                <div className="wb-isolated-sizer" style={natural.width ? { width: `${natural.width * scale}px`, height: `${natural.height * scale}px` } : undefined}>
+                <div ref={setSizer} className="wb-isolated-sizer" style={natural.width ? { width: `${natural.width * scale}px`, height: `${natural.height * scale}px` } : undefined}>
                   <div ref={setContent} className="wb-isolated-scale" style={{ scale: scale === 1 ? undefined : String(scale) }}>
                     <div ref={setInner} className="wb-preview-content" style={width === undefined ? undefined : { width: `${width}px` }}>
                       {spec.content}
@@ -405,8 +407,8 @@ function Board({
       </div>
       {(pinnedPart || pointedPart) && (
         <OutlineLayer>
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull)} half={half} scroller={scroller} scale={scale} />}
-          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={scroller} scale={scale} />}
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
+          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
         </OutlineLayer>
       )}
     </div>
