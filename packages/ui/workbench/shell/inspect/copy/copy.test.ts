@@ -299,6 +299,16 @@ describe("one tweak, however often it was changed", () => {
     expect(settle([first, value("space-lg", 12, 10)])).toEqual([]);
     expect(settle([value("well", "a", "b", { theme: "light" }), value("well", "c", "d", { theme: "dark" })])).toHaveLength(2);
     expect(settle([value("font-body", 13, 14, { field: "size" }), value("font-body", 400, 500, { field: "weight" })])).toHaveLength(2);
+    // A part's property written by two rules is two swaps.
+    const rule = (line: number): TweakRecord => ({ kind: "token-swap", target: "Part", theme: null, property: "gap", from: "var(--a)", to: "var(--b)", file: "x.css", line });
+    expect(settle([rule(3), rule(9)])).toHaveLength(2);
+  });
+
+  it("has no theme on a token that has none, in the header or the JSON", () => {
+    const dark = value("space-lg", 10, 12, { theme: "dark" });
+    expect(copyChanges([dark], { files: FILES }).split("\n")[2]).toBe("- space-lg 10 → 12");
+    expect(JSON.parse(copyJSON([dark], { files: FILES }))[0].theme).toBeNull();
+    expect(copyChanges([value("well", "grey[20]", "grey[24]", { theme: "dark" })], { files: FILES })).toContain("- well, dark:");
   });
 });
 

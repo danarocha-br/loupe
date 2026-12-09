@@ -17,14 +17,11 @@
 import { codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
 import { editSwap } from "./css-source.js";
 import { lineDiff } from "./diff.js";
-import { type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
-import { editToken, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
+import { type Files, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
+import { editToken, isThemed, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
 
-export { type PropTweak, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TweakTheme, type TypeField } from "./record.js";
+export { type Files, type PropTweak, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TweakTheme, type TypeField } from "./record.js";
 export { PATTERNS_TOKENS, UI_TOKENS } from "./tokens-source.js";
-
-/** The files a copy reads, by repo-relative path: `packages/ui/src/tokens.ts`. */
-export type Files = Readonly<Record<string, string>>;
 
 /** What a copy reads besides the records. */
 export type CopyContext = {
@@ -142,8 +139,12 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
   return { diffs, described: words, props: line };
 }
 
+/** The records as copied: a theme only where the token has one (a space tweaked "in dark" is one value, in no theme), and each tweak once. */
+const settledOf = (records: readonly TweakRecord[]): TweakRecord[] =>
+  settle(records.map((record) => (record.kind === "token-value" && record.theme !== null && !isThemed(record.target) ? { ...record, theme: null } : record)));
+
 function build(records: readonly TweakRecord[], context: CopyContext, headline: boolean): string {
-  const settled = settle(records);
+  const settled = settledOf(records);
   if (settled.length === 0) return "";
   const made = plan(settled, context);
   const head = settled.map((record) => `- ${headerLine(record, context)}`);
@@ -170,7 +171,7 @@ export function copyOne(record: TweakRecord, context: CopyContext): string {
  * and line it lands in where those are known: a token value's placed in the files, a swap's from its record.
  */
 export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyContext, "files">): string {
-  const listed = settle(records).map((record) => {
+  const listed = settledOf(records).map((record) => {
     const where = record.kind === "token-value" && (record.file === undefined || record.line === undefined) ? placeToken(context.files, record) : null;
     const file = record.file ?? where?.file;
     const line = record.line ?? where?.line;

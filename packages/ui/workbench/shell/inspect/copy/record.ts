@@ -6,6 +6,9 @@
 
 import type { Value } from "../../doc.js";
 
+/** The files a copy reads, by repo-relative path: `packages/ui/src/tokens.ts`. */
+export type Files = Readonly<Record<string, string>>;
+
 /** The theme a tweak is made in: `light` or `dark` for a token that differs by theme (a colour, a shadow), `null` for one that doesn't. */
 export type TweakTheme = "light" | "dark" | null;
 
@@ -60,12 +63,13 @@ export type PropTweak = Where & {
   to: Value;
 };
 
+/** What the reader changed in a frame: one of the three kinds. */
 export type TweakRecord = TokenValueTweak | TokenSwapTweak | PropTweak;
 
-/** Which tweak a record is, for the same row changed twice: kind, target and, where they apply, the type field, property and theme. */
+/** Which tweak a record is, for the same row changed twice: kind, target and, where they apply, the type field, theme, and a swap's property and rule (two rules may write one property of a part). */
 function identity(record: TweakRecord): string {
-  const extra = record.kind === "token-value" ? (record.field ?? "") : record.kind === "token-swap" ? record.property : "";
-  return [record.kind, record.target, extra, record.theme ?? ""].join("\0");
+  const extra = record.kind === "token-value" ? [record.field ?? ""] : record.kind === "token-swap" ? [record.property, record.file ?? "", record.line ?? ""] : [];
+  return [record.kind, record.target, record.theme ?? "", ...extra].join("\0");
 }
 
 /**

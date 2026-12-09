@@ -7,7 +7,8 @@
 //
 // Never shipped, nothing from Loupe.
 
-import type { TokenValueTweak, TweakTheme, TypeField } from "./record.js";
+import { escapeRegExp } from "./regexp.js";
+import type { Files, TokenValueTweak, TweakTheme, TypeField } from "./record.js";
 
 /** The design system's tokens, repo-relative: the file a token of the system is written in. */
 export const UI_TOKENS = "packages/ui/src/tokens.ts";
@@ -62,8 +63,10 @@ function slotsOf(target: string, theme: TweakTheme, field: TypeField | undefined
   return [true, false].map((colour) => ({ file: UI_TOKENS, anchors: inTheme(colour), key: target, shape: "entry", source: true }));
 }
 
+/** Whether a token differs by theme, so a tweak of it is made in one: a colour or a shadow of the system. */
+export const isThemed = (target: string): boolean => slotsOf(target, "light", undefined).some((slot) => slot.source);
+
 const indentOf = (line: string) => line.length - line.trimStart().length;
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The first line in `[from, to)` that an anchor matches, and the line where what it opens closes: the first after it that is indented as it is and starts with `}`. */
 function block(lines: readonly string[], anchor: RegExp, from: number, to: number): [number, number] | null {
@@ -92,7 +95,7 @@ function find(lines: readonly string[], slot: Slot): number | null {
     [from, to] = [found[0] + 1, found[1]];
   }
   const indent = indentOf(lines[from - 1] as string) + 2;
-  const entry = new RegExp(`^ {${indent}}(?:"${escape(String(slot.key))}"|${escape(String(slot.key))})\\s*:`);
+  const entry = new RegExp(`^ {${indent}}(?:"${escapeRegExp(String(slot.key))}"|${escapeRegExp(String(slot.key))})\\s*:`);
   for (let line = from; line < to; line++) if (entry.test(lines[line] as string)) return line;
   return null;
 }
@@ -141,7 +144,7 @@ export type TokenEdit = {
  * The edit a token-value tweak makes, in the text of the files: where its line is, and the line with its
  * value written. Null where the token isn't in the files' layout, so the caller describes it.
  */
-export function editToken(files: Readonly<Record<string, string>>, tweak: TokenValueTweak): TokenEdit | null {
+export function editToken(files: Files, tweak: TokenValueTweak): TokenEdit | null {
   for (const slot of slotsOf(tweak.target, tweak.theme, tweak.field)) {
     const text = files[slot.file];
     if (text === undefined) continue;
@@ -159,7 +162,7 @@ export function editToken(files: Readonly<Record<string, string>>, tweak: TokenV
  * Where a token's line is, for a record's own file and line: the same search as `editToken`, with the
  * value as it stands.
  */
-export function placeToken(files: Readonly<Record<string, string>>, tweak: TokenValueTweak): { file: string; line: number } | null {
+export function placeToken(files: Files, tweak: TokenValueTweak): { file: string; line: number } | null {
   const edit = editToken(files, tweak);
   return edit && { file: edit.file, line: edit.line };
 }
