@@ -288,6 +288,15 @@ export function partOf(parts: readonly Part[], element: Element): { path: PartPa
 }
 
 /** What a part is built from, as its detail says it: `Button (primitive) · button (UI SDK)`. */
+/**
+ * A part's name read after its parent's: an attribute part's own (`glyph`), not its owner's again
+ * (`Row › glyph`). The breadcrumb and the parts tree both read names so.
+ */
+export function nameUnder(part: Part, parent: Part | undefined): string {
+  const owner = parent && `${parent.name} › `;
+  return owner && part.name.startsWith(owner) ? part.name.slice(owner.length) : part.name;
+}
+
 export function builtFromLine(part: Part): string {
   return part.builtFrom.map(({ name, kind }) => `${name} (${kind === "UI SDK" ? kind : kind.toLowerCase()})`).join(" · ");
 }

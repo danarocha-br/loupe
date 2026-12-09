@@ -1,0 +1,182 @@
+/* The parts tree (tree.tsx) and its toggle: page CSS, outside every shadow root. The tree opens
+   in a panel at the left of the boards, as tall as they are, its rows indented by their level:
+   a chevron for a row with parts inside it, the part's name in mono, its kind and folder faint
+   at the right. The row the cursor is on shows as a hovered one; the pinned row in a tint of the
+   focus blue, with a dot. A board is a tab stop: its focus ring is the page's. */
+.wb-isolated-boards:has(> .wb-parts) {
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.wb-parts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--rule);
+  overscroll-behavior: contain;
+}
+
+.wb-parts-title {
+  margin: 6px 8px 8px;
+  color: var(--muted);
+  font: 600 12px/16px var(--sans);
+}
+
+.wb-tree,
+.wb-tree-group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The focus ring is the row's, not the whole subtree's. */
+.wb-tree-item:focus-visible {
+  outline: none;
+}
+
+.wb-tree-item:focus-visible>.wb-tree-row {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.wb-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding-inline-end: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .wb-tree-row:hover {
+    background: var(--hover);
+  }
+}
+
+.wb-tree-row[data-cursor] {
+  background: var(--hover);
+}
+
+.wb-tree-item[aria-selected="true"]>.wb-tree-row {
+  background: color-mix(in srgb, var(--focus) 16%, var(--card));
+}
+
+.wb-tree-twisty {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.wb-tree-item[aria-expanded="true"]>.wb-tree-row>.wb-tree-twisty svg {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-tree-twisty svg {
+    transition: rotate 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+.wb-tree-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: 12px/16px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-name {
+  font-weight: 600;
+}
+
+/* Inline, so the space between the kind and the folder is read in the row's description. */
+.wb-tree-about {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 8px;
+  overflow: hidden;
+  color: var(--faint);
+  font: 10px/14px var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On the pinned row's tint, the faint text would fall under 4.5:1 in dark. */
+.wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-about {
+  color: var(--muted);
+}
+
+.wb-tree-folder {
+  font-family: var(--mono);
+}
+
+.wb-tree-pin {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--focus);
+}
+
+.wb-tree-empty {
+  margin: 0 8px;
+  color: var(--faint);
+  font: 12px/18px var(--sans);
+}
+
+/* The Parts toggle, pressed while the tree shows. */
+.wb-isolated-toggle[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--card);
+}
+
+/* On a narrow window the boards stack: the tree above them, a third of the height. */
+@media (max-width: 760px) {
+  .wb-isolated-boards:has(> .wb-parts) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .wb-parts {
+    border: 1px solid CanvasText;
+  }
+
+  .wb-tree-row[data-cursor] {
+    outline: 1px dashed Highlight;
+    outline-offset: -1px;
+  }
+
+  .wb-tree-item[aria-selected="true"]>.wb-tree-row {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .wb-tree-item[aria-selected="true"]>.wb-tree-row :is(.wb-tree-name, .wb-tree-about, .wb-tree-twisty) {
+    color: HighlightText;
+  }
+
+  .wb-tree-pin {
+    background: HighlightText;
+  }
+
+  .wb-isolated-toggle[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

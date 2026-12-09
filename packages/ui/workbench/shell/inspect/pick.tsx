@@ -13,7 +13,7 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
-import { type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
+import { nameUnder, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
 /** A part on a board: which board, and where in its parts. */
 export type Target = { theme: Theme; path: PartPath };
@@ -217,12 +217,11 @@ export function Crumbs({ along, onPin }: { along: readonly Part[]; onPin(depth: 
       <ol>
         {along.map((part, depth) => {
           const current = depth === along.length - 1;
-          const owner = depth > 0 ? `${along[depth - 1]?.name} › ` : undefined;
           return (
             // Its depth is its key: two parts along it may share a name.
             <li key={depth}>
               <button type="button" className="wb-pick-crumb" aria-current={current ? "true" : undefined} onClick={current ? undefined : () => onPin(depth)}>
-                {owner && part.name.startsWith(owner) ? part.name.slice(owner.length) : part.name}
+                {nameUnder(part, along[depth - 1])}
               </button>
             </li>
           );

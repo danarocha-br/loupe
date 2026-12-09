@@ -1,0 +1,91 @@
+/* The list of keys (keys.tsx): a small modal card over the isolated view, in the page's colours,
+   its keys as slabs of mono, a table for each place they answer. */
+.wb-keys {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 64px);
+  padding: 14px 20px 20px;
+  overflow: auto;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.wb-keys::backdrop {
+  background: rgba(10, 10, 10, 0.25);
+}
+
+.wb-keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wb-keys-title {
+  margin: 0;
+  font: 600 14px/20px var(--sans);
+}
+
+.wb-keys-table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font: 13px/20px var(--sans);
+}
+
+.wb-keys-table caption {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font: 600 12px/16px var(--sans);
+  text-align: start;
+}
+
+.wb-keys-table th {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--faint);
+  font: 500 11px/16px var(--sans);
+  text-align: start;
+}
+
+.wb-keys-table td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.wb-keys-table td:first-child {
+  width: 38%;
+  padding-right: 12px;
+  white-space: nowrap;
+}
+
+.wb-keys kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font: 11px/20px var(--mono);
+  text-align: center;
+}
+
+.wb-keys-or {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+@media (forced-colors: active) {
+  .wb-keys {
+    border: 1px solid CanvasText;
+  }
+
+  .wb-keys kbd {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

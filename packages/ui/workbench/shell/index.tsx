@@ -21,7 +21,9 @@ import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
+import KEYS_CSS from "./inspect/keys.css?inline";
 import PICK_CSS from "./inspect/pick.css?inline";
+import TREE_CSS from "./inspect/tree.css?inline";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
@@ -390,7 +392,7 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Partial<Workbe
   registerFonts();
   const style = document.createElement("style");
   // The page draws in the tokens' own font stacks, as the surfaces do.
-  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}`;
+  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${TREE_CSS}\n${KEYS_CSS}`;
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;

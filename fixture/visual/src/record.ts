@@ -834,6 +834,14 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * in its pictures. A base without the button, or whose view draws no breadcrumb as a part is
  * pinned, can't drive the scene: it is new. One with the button whose view then draws no two
  * boards fails its capture, on either side.
+ *
+ * Then the view opened again from the keyboard, Enter on the frame's Inspect button: focus on
+ * the light board, the cursor on the outermost part, its outline on both boards and its chip on
+ * the light one (`…-keyboard`); and P pressed on that board, the parts tree open beside the
+ * boards (`…-tree`). The tree is the shell's own markup, not a Loupe root, so these pictures
+ * hold the boards it narrows and the outline over them; the shell's tests check the tree's
+ * roles and keys. A base whose board takes no focus, or whose view opens no tree, can't drive
+ * them: they are new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { page: id, frame, part } = INSPECTED[name];
@@ -866,6 +874,47 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       }
       await rest(page);
       await r.capture(page, pinned, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const keyboard = `inspect/${theme}/${name}-${id}-keyboard`;
+    const tree = `inspect/${theme}/${name}-${id}-tree`;
+    const wanted = [keyboard, tree].filter((each) => r.wanted(each));
+    if (!wanted.length) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      await rest(page);
+      const board = page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]');
+      try {
+        await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).focus({ timeout: 5000 });
+        await page.keyboard.press("Enter");
+      } catch (error) {
+        r.undriven(keyboard, wanted, error);
+        continue;
+      }
+      // Opened, its two boards are drawn on either side: one missing fails the run, as in the click's scenes.
+      await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+      try {
+        await board.and(page.locator(":focus")).waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(keyboard, wanted, error);
+        continue;
+      }
+      await r.capture(page, keyboard, true, "dialog[open]");
+      if (!r.wanted(tree)) continue;
+      try {
+        await board.press("p");
+        await page.locator('dialog[open] [role="tree"]').waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tree, [tree], error);
+        continue;
+      }
+      await r.capture(page, tree, true, "dialog[open]");
     } finally {
       await context.close();
     }
