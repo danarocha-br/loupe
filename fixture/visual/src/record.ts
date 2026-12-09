@@ -815,24 +815,33 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
   }
 }
 
-/** The frame each workbench's isolated view is recorded on: a page, and its frame's title. */
-const INSPECTED: Record<Workbench, { page: string; frame: string }> = {
-  ui: { page: "button", frame: "Looks" },
-  patterns: { page: "legend", frame: "Every state" },
+/**
+ * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
+ * part pinned in it, the first element on the light board that the selector finds.
+ */
+const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }> = {
+  ui: { page: "button", frame: "Looks", part: "button" },
+  patterns: { page: "legend", frame: "Every state", part: "[data-legend]" },
 };
 
 /**
  * The isolated view (the shell's `inspect/focus.tsx`) on one frame of each workbench, opened by
- * the frame's Inspect button, the page light and dark: `inspect/<theme>/<workbench>-<page>`. Its
- * boards alone are recorded and audited (`dialog[open]`): the page behind is inert, and the
- * workbench's own scenes record it. A base without the button can't drive it: the scene is new.
- * One with the button whose view then draws no two boards fails its capture, on either side.
+ * the frame's Inspect button, the page light and dark: `inspect/<theme>/<workbench>-<page>`;
+ * then with a part pinned by a click on the light board, the pointer at rest off the boards
+ * (`inspect/<theme>/<workbench>-<page>-pinned`): its outline on both, its chip on the light one.
+ * The boards alone are recorded and audited (`dialog[open]`): the page behind is inert, and the
+ * workbench's own scenes record it; the outline and its chip, drawn over a board's surface, are
+ * in its pictures. A base without the button, or whose view draws no breadcrumb as a part is
+ * pinned, can't drive the scene: it is new. One with the button whose view then draws no two
+ * boards fails its capture, on either side.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame } = INSPECTED[name];
+  const { page: id, frame, part } = INSPECTED[name];
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
-    if (!r.wanted(scene)) continue;
+    const pinned = `${scene}-pinned`;
+    const wanted = [scene, pinned].filter((each) => r.wanted(each));
+    if (!wanted.length) continue;
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
@@ -841,12 +850,22 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
       } catch (error) {
-        r.undriven(scene, [scene], error);
+        r.undriven(scene, wanted, error);
         continue;
       }
       await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
       await rest(page);
       await r.capture(page, scene, true, "dialog[open]");
+      if (!r.wanted(pinned)) continue;
+      try {
+        await page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
+        await page.locator('dialog[open] nav[aria-label="Pinned part"]').waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(pinned, [pinned], error);
+        continue;
+      }
+      await rest(page);
+      await r.capture(page, pinned, true, "dialog[open]");
     } finally {
       await context.close();
     }

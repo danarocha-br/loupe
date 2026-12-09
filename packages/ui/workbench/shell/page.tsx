@@ -17,6 +17,7 @@ import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
 import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
+import type { PartsCuration } from "./inspect/parts.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
 
@@ -37,6 +38,8 @@ export type Page = {
   States?: ComponentType;
   /** Drawn on the ground rather than in a card: a card never sits on a card. */
   bare?: boolean;
+  /** In its frames' isolated views, a part hidden or renamed, by name: what the parts read from React's tree isn't enough. */
+  parts?: PartsCuration;
 };
 
 /** Which themes a stage draws: both side by side, or one. */
@@ -352,7 +355,7 @@ function stagesOf(page: Page): Stage[] {
       id,
       title,
       node: children,
-      focus: { content: children, bare: bare ?? page.bare, width },
+      focus: { content: children, bare: bare ?? page.bare, width, parts: page.parts },
       draw: (settings, onInspect) => (
         <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code} onInspect={() => onInspect(id)}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
@@ -377,7 +380,7 @@ function stagesOf(page: Page): Stage[] {
       id: "states-drawn",
       title: "Every state",
       node: <States />,
-      focus: { content: drawn, bare: true, fill: true },
+      focus: { content: drawn, bare: true, fill: true, parts: page.parts },
       draw: (settings, onInspect) => (
         <FrameCard
           tools={<InspectButton title="Every state" onInspect={() => onInspect("states-drawn")} />}
