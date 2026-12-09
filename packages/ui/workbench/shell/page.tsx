@@ -17,6 +17,7 @@ import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
 import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
+import type { Sources } from "./inspect/sources.js";
 import type { PartsCuration } from "./inspect/parts.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
@@ -52,6 +53,8 @@ export type StageSettings = {
   themes: StageThemes;
   /** The width a frame takes unless it names its own. */
   frameWidth: number | undefined;
+  /** The package's files, for the isolated view's Part panel to point into; none in a test that gives none. */
+  inspect?: Sources;
 };
 
 /** The themes a stage draws, in order. */

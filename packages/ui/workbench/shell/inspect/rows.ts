@@ -1,0 +1,304 @@
+// What the Part panel says of a pinned part (the inspect plan's slice 5b; its tickets 05, point 2,
+// 06, points 1 to 5, and 07, point 5), and the tokens a pinned part's pills add: plain data, from
+// the trace of the part on each board (`trace.ts`) and its literals explained (`explain/`).
+//
+// - A value reads as a label writes it, value first: CSS px with no unit (`13`, `17.5` at 20px), a
+//   colour as `tokens.ts` writes it (`#1B222014`) where a token gives it. Its token by its bare name
+//   (`space-lg`), a type step by its role (`control`), a length's formula in full
+//   (`space-2xl − space-3xs`, `size(14)`): the value is what is drawn, the formula what is written.
+// - Rows are grouped Size, Spacing, Type, Shape and Colour. A box's four sides, or a gap's two,
+//   read as one row where they agree (`padding`); a box's opposite sides as their logical shorthand
+//   where they do (`padding-block`, `padding-inline`); else a row each.
+// - A row gives its light value and its dark one, which the panel splits only where they differ.
+// - A width or height that hugs its content or fills its container has no formula: it is laid
+//   out. A value no token moves is a literal, with what the explain layer could verify: the tokens
+//   it equals ("= radius-2xs, not the token") and its rule's file and line, else "source unclear".
+// - A literal that draws nothing (a zero margin, `none`, a transparent colour, a border colour with
+//   no border) is no row: every part has dozens.
+// - Under forced colours a colour row reads "system colour", untraced: the system draws it.
+
+import type { Explained } from "./explain/index.js";
+import { BOX } from "./explain/values.js";
+import { px } from "./labels.js";
+import { type Formula, formulaText, LAID_OUT, orderedTerms, pxOf, type Term, type Trace, type TracedValue } from "./trace.js";
+
+/** A group of the panel's rows. */
+export type Group = "Size" | "Spacing" | "Type" | "Shape" | "Colour";
+
+/** The groups, in the panel's order. */
+export const GROUPS: readonly Group[] = ["Size", "Spacing", "Type", "Shape", "Colour"];
+
+/** One board's reading of the pinned part: its trace and its literals explained. */
+export type Reading = { trace: Trace; explained: readonly Explained[] };
+
+/** A value in one theme, as its cell says it, and the colour its swatch draws, for a colour. */
+export type Cell = { text: string; swatch?: string };
+
+/** One piece of a row's token words: a token, which opens where it is written, or the words between. */
+export type Segment = { token: string; text: string } | { text: string; token?: undefined };
+
+/** What a row's token cell says. */
+export type TokenCell =
+  /**
+   * Written in tokens: the words, each token a segment of its own, and the CSS that writes it,
+   * which the row copies; none where a token is a piece of what is written, a colour in a
+   * `box-shadow`, so that the token alone is no such value.
+   */
+  | { kind: "tokens"; segments: readonly Segment[]; css: string | undefined }
+  /** A size layout gives, hugging its content or filling its container: no formula. */
+  | { kind: "laid-out" }
+  /** No token: the tokens it equals and its rule, where verified, or its element's own `style`. */
+  | { kind: "literal"; equals: readonly string[]; source: { selector: string; file: string | null; line: number | null } | null; inline: boolean }
+  /** A colour under forced colours: the system's. */
+  | { kind: "system" };
+
+/** One row of the panel. */
+export type Row = {
+  /** The property, or the shorthand its sides agree in: `padding-top`, `padding`, `gap`. */
+  property: string;
+  group: Group;
+  light: Cell;
+  dark: Cell;
+  /** Whether the two themes draw it differently. */
+  differs: boolean;
+  token: TokenCell;
+  /** The dark board's token cell, where it isn't the light one's: `lift-card` in light, `edge` in dark. */
+  darkToken?: TokenCell;
+};
+
+/** The rows of one group, in the panel's order. */
+export type Grouped = { group: Group; rows: readonly Row[] };
+
+const COLOURS = new Set(["color", "background-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "outline-color", "fill", "stroke"]);
+
+/** A property's group; undefined for one the panel doesn't list. */
+export function groupOf(property: string): Group | undefined {
+  if (/^(?:min-|max-)?(?:width|height)$/.test(property)) return "Size";
+  if (/^(?:padding|margin)-|^(?:row|column)-gap$/.test(property)) return "Spacing";
+  if (/^font-|^line-height$|^letter-spacing$/.test(property)) return "Type";
+  if (/-radius$|^border-(?:top|right|bottom|left)-width$|^box-shadow$/.test(property)) return "Shape";
+  if (COLOURS.has(property) || property === "opacity") return "Colour";
+  return undefined;
+}
+
+/** Sides that read as one row where they agree, by the shorthand that writes them: a box's, as the explain layer knows them, and a gap's two. */
+const SIDES: readonly (readonly [string, readonly string[]])[] = [...Object.entries(BOX), ["gap", ["row-gap", "column-gap"]]];
+
+/** A box's opposite sides, by the logical shorthand that writes the pair. */
+const PAIRS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  padding: { "padding-block": ["padding-top", "padding-bottom"], "padding-inline": ["padding-right", "padding-left"] },
+  margin: { "margin-block": ["margin-top", "margin-bottom"], "margin-inline": ["margin-right", "margin-left"] },
+};
+
+/** The custom property `size(N)` is N of. */
+const TEXT_UNIT = "loupe-px";
+
+/** A token as a label names it: bare, a type step by its role (`font-control` is `control`). */
+export const tokenName = (token: string): string => (token.startsWith("font-") ? token.slice("font-".length) : token);
+
+/** A term of a formula as CSS writes it: `var(--space-lg)`, `var(--loupe-px) * 12`. */
+const termCss = ({ token, times }: Term) => (Math.abs(times) === 1 ? `var(--${token})` : `var(--${token}) * ${Math.abs(times)}`);
+
+/** A formula as CSS writes it: `var(--space-lg)` alone, else `calc(var(--space-2xl) - var(--space-3xs))`. */
+export function formulaCss({ terms, constant }: Formula): string {
+  const sorted = orderedTerms(terms);
+  if (sorted.length === 1 && sorted[0]?.times === 1 && constant === 0) return termCss(sorted[0]);
+  const body = sorted.map((term, index) => (index === 0 ? (term.times < 0 ? `-1 * ${termCss(term)}` : termCss(term)) : `${term.times < 0 ? "-" : "+"} ${termCss(term)}`));
+  if (constant !== 0) body.push(`${constant < 0 ? "-" : "+"} ${Math.abs(constant)}px`);
+  return `calc(${body.join(" ")})`;
+}
+
+/** A formula as segments, a token each and the signs between, reading as `formulaText` writes it. */
+function formulaSegments(formula: Formula): Segment[] {
+  const segments: Segment[] = [];
+  orderedTerms(formula.terms).forEach((term, index) => {
+    if (index > 0) segments.push({ text: ` ${term.times < 0 ? "−" : "+"} ` });
+    else if (term.times < 0) segments.push({ text: "−" });
+    // `formulaText` of the term alone, its sign put aside: `size(12)`, `space-lg`, `2 × space-lg`.
+    segments.push({ token: term.token, text: formulaText({ terms: [{ ...term, times: Math.abs(term.times) }], constant: 0 }) });
+  });
+  if (formula.constant !== 0) segments.push({ text: ` ${formula.constant < 0 ? "−" : "+"} ${Math.abs(formula.constant)}` });
+  return segments;
+}
+
+/** The tokens a value names besides its formula's: a type step's role beside its `size(N)`. */
+const others = (value: TracedValue) => value.tokens.filter((token) => token !== TEXT_UNIT && !value.formula?.terms.some((term) => term.token === token));
+
+/**
+ * Whether a shadow names a token for a piece of it, not the whole: `inset 0 0 0 1px
+ * var(--select-edge)`, whose token is a colour, where a shadow token (`lift-card`) has its lengths.
+ */
+const piece = (value: TracedValue, reading: Reading) => value.property === "box-shadow" && value.tokens.some((token) => !/\dpx/.test(reading.trace.tokens[token] ?? ""));
+
+/** What a value's token cell says, when it has tokens. */
+function tokensCell(value: TracedValue, reading: Reading): TokenCell {
+  if (value.formula) {
+    const rest = others(value);
+    const segments = formulaSegments(value.formula);
+    for (const token of rest) segments.push({ text: " · " }, { token, text: tokenName(token) });
+    // A type step's value is written by its role, `font: var(--font-control)`: the row copies the role.
+    const role = rest.find((token) => token.startsWith("font-"));
+    return { kind: "tokens", segments, css: role ? `var(--${role})` : formulaCss(value.formula) };
+  }
+  if (LAID_OUT.has(value.property)) return { kind: "laid-out" };
+  const named = value.tokens.filter((token) => token !== TEXT_UNIT);
+  const shown = named.length > 0 ? named : value.tokens;
+  const segments: Segment[] = [];
+  shown.forEach((token, index) => {
+    if (index > 0) segments.push({ text: " · " });
+    segments.push({ token, text: tokenName(token) });
+  });
+  return { kind: "tokens", segments, css: piece(value, reading) ? undefined : `var(--${shown[0]})` };
+}
+
+/**
+ * A width or height no token gives and no rule writes: the layout's, a flex item's stretch or its
+ * content's size, which reads as laid out, not as a literal of unclear source.
+ */
+function laidOut(value: TracedValue, reading: Reading): boolean {
+  if (!LAID_OUT.has(value.property) || !value.literal) return false;
+  const explained = reading.explained.find((each) => each.property === value.property);
+  // Written in its element's own `style` (a sheet's width from its sample), it is no layout's.
+  return !explained?.source && explained?.unclear !== "inline";
+}
+
+/** The words a pinned pill adds for one value: its formula, its tokens, `laid out` or `literal`. */
+function pillWord(value: TracedValue, reading: Reading): string {
+  if (laidOut(value, reading)) return "laid out";
+  if (value.literal) return "literal";
+  const cell = tokensCell(value, reading);
+  return cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : "laid out";
+}
+
+/**
+ * What a pinned part's pill adds after its value, for the properties it measures: `height-md`,
+ * `size(14)`, `laid out × height-md` for a width and a height (one word where they agree), and
+ * whether every one is a literal, which draws the pill muted and dashed. Undefined where the trace
+ * read none of them. Its reading's explanation tells a width the layout gave from one a rule wrote.
+ */
+export function pillTokens(reading: Reading, properties: readonly string[]): { words: string; literal: boolean } | undefined {
+  const values = properties.flatMap((property) => reading.trace.values.find((value) => value.property === property) ?? []);
+  if (values.length === 0) return undefined;
+  const words = values.map((value) => pillWord(value, reading));
+  const literal = values.every((value) => value.literal && !laidOut(value, reading));
+  return { words: words.every((word) => word === words[0]) ? (words[0] as string) : words.join(" × "), literal };
+}
+
+/** What a value is, in a theme, for the row: its cell and its token cell, with what it compares by. */
+type Drawn = { cell: Cell; token: TokenCell; same: string; drawsNothing: boolean };
+
+/** A value as each board draws it. */
+type Themed = { light: Drawn; dark: Drawn };
+
+/** A transparent colour: nothing drawn. */
+const CLEAR = new Set(["rgba(0, 0, 0, 0)", "transparent"]);
+
+/** A value that draws nothing where no token gives it: none, normal, auto, zero. */
+function blank(property: string, value: string): boolean {
+  if (value === "none" || value === "normal" || value === "auto" || CLEAR.has(value)) return true;
+  if (property === "opacity") return value === "1";
+  return pxOf(value) === 0 && property !== "width" && property !== "height";
+}
+
+/** How one value reads in one theme. */
+function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Drawn {
+  const { property } = value;
+  const colour = COLOURS.has(property);
+  // A border's colour where the side has no width, a fill or stroke off an SVG, an outline's colour
+  // no token gives: nothing a reader sees.
+  const side = /^border-(top|right|bottom|left)-color$/.exec(property);
+  const unseen = (side !== null && widths.get(`border-${side[1]}-width`) === "0px") || ((property === "fill" || property === "stroke") && !svg) || (property === "outline-color" && value.literal);
+  const drawsNothing = unseen || (value.literal && blank(property, value.value));
+  if (colour && forced) return { cell: { text: "system colour" }, token: { kind: "system" }, same: "system", drawsNothing };
+  const token: TokenCell = laidOut(value, reading) ? { kind: "laid-out" } : value.literal ? literalCell(property, reading) : tokensCell(value, reading);
+  // A colour or shadow a token gives reads as `tokens.ts` writes it, a shadow it is a piece of as
+  // drawn; a length in px without its unit.
+  const written = !value.literal && value.tokens.length === 1 && (colour || (property === "box-shadow" && !piece(value, reading))) ? reading.trace.tokens[value.tokens[0] as string] : undefined;
+  const length = pxOf(value.value);
+  const text = written ?? (length === undefined ? firstFamily(property, value.value) : px(length));
+  return { cell: colour ? { text, swatch: value.value } : { text }, token, same: `${text}\n${JSON.stringify(token)}`, drawsNothing };
+}
+
+/** A font stack read as its first family, as a reader names it: `system-ui`, `__loupe-Geist Mono`. */
+const firstFamily = (property: string, value: string) => (property === "font-family" ? (value.split(",")[0] as string).trim().replace(/^["']|["']$/g, "") : value);
+
+/** A literal's token cell, from what the explain layer found. */
+function literalCell(property: string, reading: Reading): TokenCell {
+  const explained = reading.explained.find((each) => each.property === property);
+  const source = explained?.source ? { selector: explained.source.selector, file: explained.source.file, line: explained.source.line } : null;
+  return { kind: "literal", equals: explained?.equals ?? [], source, inline: explained?.unclear === "inline" };
+}
+
+/** What a board the part isn't read on shows: a dash, and nothing it draws. */
+const MISSING: Drawn = { cell: { text: "—" }, token: { kind: "laid-out" }, same: "—", drawsNothing: true };
+
+/**
+ * The pinned part's rows, grouped, from its reading on each board; undefined for a board it isn't
+ * read on (its component drew no such part, or its values couldn't be read), whose cells are a dash.
+ * `svg`: the part is drawn in SVG, so its fill and stroke draw; `forced`: forced colours are on.
+ */
+export function rowsOf(light: Reading | undefined, dark: Reading | undefined, { forced = false, svg = false }: { forced?: boolean; svg?: boolean } = {}): Grouped[] {
+  const widthsOf = (reading: Reading) => new Map(reading.trace.values.filter((value) => /^border-\w+-width$/.test(value.property)).map((value) => [value.property, value.value]));
+  const drawn = (reading: Reading | undefined, property: string): Drawn => {
+    const value = reading?.trace.values.find((each) => each.property === property);
+    return reading && value ? drawnIn(value, reading, forced, svg, widthsOf(reading)) : MISSING;
+  };
+  const reads = new Map<string, Themed>();
+  for (const value of (light ?? dark)?.trace.values ?? []) {
+    if (!groupOf(value.property)) continue;
+    reads.set(value.property, { light: drawn(light, value.property), dark: drawn(dark, value.property) });
+  }
+  // A shorthand's group is its sides': `padding` is Spacing as `padding-top` is.
+  const rowOf = (property: string, side: string, both: Themed): Row => {
+    // A board it isn't read on has no token: the other's is the row's.
+    const [token, other] = both.light === MISSING ? [both.dark.token, undefined] : [both.light.token, both.dark === MISSING ? undefined : both.dark.token];
+    return {
+      property,
+      group: groupOf(side) as Group,
+      light: both.light.cell,
+      dark: both.dark.cell,
+      differs: both.light.cell.text !== both.dark.cell.text || both.light.cell.swatch !== both.dark.cell.swatch,
+      token,
+      ...(other && JSON.stringify(other) !== JSON.stringify(token) ? { darkToken: other } : {}),
+    };
+  };
+  // Alike where each side draws the same, and draws at all on the same sides: a top border alone is no `border-color`.
+  const alike = (list: readonly Themed[]) =>
+    list.every(
+      (each) =>
+        each.light.same === list[0]?.light.same &&
+        each.light.drawsNothing === list[0]?.light.drawsNothing &&
+        each.dark.same === list[0]?.dark.same &&
+        each.dark.drawsNothing === list[0]?.dark.drawsNothing,
+    );
+  const quiet = (each: Themed) => each.light.drawsNothing && each.dark.drawsNothing;
+  const rows: Row[] = [];
+  const taken = new Set<string>();
+  for (const [property, both] of reads) {
+    if (taken.has(property)) continue;
+    const family = SIDES.find(([, sides]) => sides.includes(property));
+    const sides = family?.[1].filter((side) => reads.has(side)) ?? [property];
+    for (const side of sides) taken.add(side);
+    const all = sides.map((side) => [side, reads.get(side) as Themed] as const);
+    const shown = all.filter(([, each]) => !quiet(each));
+    if (shown.length === 0) continue;
+    const [first] = shown[0] as readonly [string, Themed];
+    if (family && sides.length === family[1].length && alike(all.map(([, each]) => each))) {
+      rows.push(rowOf(family[0], first, both));
+      continue;
+    }
+    // Opposite sides alike read as their logical shorthand, `padding-inline`; a pair that draws nothing is no row.
+    const pairs = family && sides.length === family[1].length ? PAIRS[family[0]] : undefined;
+    if (pairs) {
+      for (const [shorthand, pair] of Object.entries(pairs)) {
+        const each = pair.map((side) => [side, reads.get(side) as Themed] as const);
+        if (each.every(([, one]) => quiet(one))) continue;
+        if (alike(each.map(([, one]) => one))) rows.push(rowOf(shorthand, pair[0] as string, (each[0] as readonly [string, Themed])[1]));
+        else for (const [side, one] of each) if (!quiet(one)) rows.push(rowOf(side, side, one));
+      }
+      continue;
+    }
+    for (const [side, each] of shown) rows.push(rowOf(side, side, each));
+  }
+  return GROUPS.map((group) => ({ group, rows: rows.filter((row) => row.group === group) })).filter((grouped) => grouped.rows.length > 0);
+}

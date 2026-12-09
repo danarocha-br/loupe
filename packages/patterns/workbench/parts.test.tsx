@@ -5,7 +5,7 @@
 // glyph) are parts of their own, of the pattern's kind and folder. Its primitive half is
 // `@loupe/ui`'s (`workbench/shell/inspect/parts.test.tsx`).
 
-import { builtFromLine, type Part, readParts } from "@loupe/ui/workbench";
+import { builtFromLine, type Part, partFolder, readParts } from "@loupe/ui/workbench";
 import { afterEach, describe, expect, it } from "vitest";
 import { ScopeReset, ScopeSection } from "../src/index.js";
 import { MEMBERS, WORDS } from "../src/samples.js";
@@ -17,7 +17,7 @@ afterEach(cleanup);
 const flat = (parts: readonly Part[], around = ""): [string, string, string, string][] =>
   parts.flatMap((part) => {
     const path = around ? `${around} › ${part.name}` : part.name;
-    return [[path, part.kind, part.folder ?? "", builtFromLine(part)] as [string, string, string, string], ...flat(part.children, path)];
+    return [[path, part.kind, partFolder(part) ?? "", builtFromLine(part)] as [string, string, string, string], ...flat(part.children, path)];
   });
 
 function draw() {
@@ -34,8 +34,8 @@ function draw() {
 describe("a pattern's parts", () => {
   it("names a pattern drawn on a primitive by the pattern, built from the primitive and UI SDK's part", () => {
     const [section, reset] = draw();
-    expect([section?.name, section?.kind, section?.folder, section && builtFromLine(section)]).toEqual(["ScopeSection", "Pattern", "patterns/src/scope-section", "Fold (primitive) · collapsible (UI SDK)"]);
-    expect([reset?.name, reset?.kind, reset?.folder, reset && builtFromLine(reset)]).toEqual(["ScopeReset", "Pattern", "patterns/src/scope-section", ""]);
+    expect([section?.name, section?.kind, section && partFolder(section), section && builtFromLine(section)]).toEqual(["ScopeSection", "Pattern", "patterns/src/scope-section", "Fold (primitive) · collapsible (UI SDK)"]);
+    expect([reset?.name, reset?.kind, reset && partFolder(reset), reset && builtFromLine(reset)]).toEqual(["ScopeReset", "Pattern", "patterns/src/scope-section", ""]);
   });
 
   it("makes a pattern's unexported helpers and its part attributes parts of the pattern's", () => {

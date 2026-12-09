@@ -220,7 +220,7 @@ function probesOf(root: ShadowRoot, element: Element): Probe[] {
 }
 
 /** A computed length in px, or undefined for anything else (`auto`, `normal`, a colour). */
-function pxOf(value: string): number | undefined {
+export function pxOf(value: string): number | undefined {
   const match = PX.exec(value);
   return match ? Number(match[1]) : undefined;
 }
@@ -239,7 +239,7 @@ const hundredths = (n: number) => Math.round(n * 100) / 100 || 0;
  * content or fills its container moves with tokens it isn't written in (the text's size, a
  * child's height, the container's padding), so it has a formula only where a rule declares it.
  */
-const LAID_OUT = new Set(["width", "height"]);
+export const LAID_OUT: ReadonlySet<string> = new Set(["width", "height"]);
 
 /** An element's own inline style, put back as the host's is: by its attribute. */
 function keepStyle(element: Element): () => void {
@@ -397,14 +397,16 @@ const termText = ({ token, times }: Term) => {
   return count === 1 ? token : `${count} × ${token}`;
 };
 
+/** A formula's terms in the order it is written: the ones it adds first, then the ones it takes away. */
+export const orderedTerms = (terms: readonly Term[]): Term[] => [...terms.filter((term) => term.times > 0), ...terms.filter((term) => term.times < 0)];
+
 /**
  * A formula as a label writes it, its terms in order but the added ones first: `space-2xl −
  * space-3xs`, `size(18) + space-lg`, `size(14)`; a constant last, in px without its unit:
  * `space-md + 1`.
  */
 export function formulaText({ terms, constant }: Formula): string {
-  const ordered = [...terms.filter((term) => term.times > 0), ...terms.filter((term) => term.times < 0)];
-  const parts = ordered.map((term, index) => (index === 0 ? (term.times < 0 ? `−${termText(term)}` : termText(term)) : `${term.times < 0 ? "−" : "+"} ${termText(term)}`));
+  const parts = orderedTerms(terms).map((term, index) => (index === 0 ? (term.times < 0 ? `−${termText(term)}` : termText(term)) : `${term.times < 0 ? "−" : "+"} ${termText(term)}`));
   if (constant !== 0) parts.push(`${constant < 0 ? "−" : "+"} ${Math.abs(constant)}`);
   return parts.join(" ");
 }
