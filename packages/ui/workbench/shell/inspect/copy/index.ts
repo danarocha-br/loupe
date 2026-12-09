@@ -14,14 +14,13 @@
 // Pure: it reads text it is handed (`Files`, the `.css` and `.ts` a Vite `?raw` glob serves, by repo-relative
 // path) and writes text. No UI, never shipped, nothing from Loupe. Tweak mode's panel wires it up.
 
-import { codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
+import { attribute, codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
 import { editSwap } from "./css-source.js";
 import { lineDiff } from "./diff.js";
 import { type Files, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
 import { editToken, isThemed, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
 
-export { type Files, type PropTweak, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TweakTheme, type TypeField } from "./record.js";
-export { PATTERNS_TOKENS, UI_TOKENS } from "./tokens-source.js";
+export { type Files, type TweakRecord } from "./record.js";
 
 /** What a copy reads besides the records. */
 export type CopyContext = {
@@ -35,13 +34,16 @@ export type CopyContext = {
 
 /**
  * A Vite glob's files as `Files`: its keys are paths relative to the module that imported them, so each is
- * made repo-relative from where that module is (`from`, its folder).
+ * made repo-relative from where that module is (`from`, its folder). A key a glob wrote with a leading
+ * slash is relative to Vite's project root instead, which `root` (repo-relative) names; a glob of the
+ * other kind needs no `root`, and a key that needs one without it is an error, never a guessed path.
  * `repoFiles(import.meta.glob("../../../../src/**\/*.css", { query: "?raw", import: "default", eager: true }), "packages/ui/workbench/shell/inspect/copy")`.
  */
-export function repoFiles(modules: Readonly<Record<string, string>>, from: string): Files {
+export function repoFiles(modules: Readonly<Record<string, string>>, from: string, root?: string): Files {
   const files: Record<string, string> = {};
   for (const [key, text] of Object.entries(modules)) {
-    const stack = key.startsWith("/") ? [] : from.split("/").filter(Boolean);
+    if (key.startsWith("/") && root === undefined) throw new Error(`repoFiles: "${key}" is relative to Vite's root, which needs a root`);
+    const stack = (key.startsWith("/") ? root : from)?.split("/").filter(Boolean) ?? [];
     for (const part of key.split("/")) {
       if (part === "..") stack.pop();
       else if (part !== "." && part !== "") stack.push(part);
@@ -71,13 +73,6 @@ export function headerLine(record: TweakRecord, context?: Pick<CopyContext, "pla
   const name = nameOf(record);
   const also = record.alsoMoves ? ` (also moves ${plural(record.alsoMoves, "part")})` : "";
   return `${record.theme ? `${name}, ${record.theme}: ` : `${name} `}${change}${also}`;
-}
-
-/** A prop as the Playground's code line writes it: `size="sm"`, `round`, `n={2}`. */
-function attribute(prop: string, value: unknown): string {
-  if (value === true) return prop;
-  if (value === false || typeof value === "number") return `${prop}={${value}}`;
-  return `${prop}="${value}"`;
 }
 
 /** A tweak the diffs can't carry, in a line: `ScopeMoveButton (patterns/src/scope-section/scope-section.css): padding-top var(--space-lg) → var(--space-xl)`. */
@@ -149,7 +144,7 @@ function build(records: readonly TweakRecord[], context: CopyContext, headline: 
   const made = plan(settled, context);
   const head = settled.map((record) => `- ${headerLine(record, context)}`);
   if (headline) head.unshift(`${plural(settled.length, "tweak")}${context.title ? ` in ${context.title}` : ""}`, "");
-  const sections = [head.join("\n"), made.diffs.join("").trimEnd(), made.described.join("\n"), made.props ?? ""];
+  const sections = [head.join("\n"), made.diffs.join("").replace(/\n$/, ""), made.described.join("\n"), made.props ?? ""];
   return `${sections.filter((section) => section !== "").join("\n\n")}\n`;
 }
 
@@ -172,9 +167,9 @@ export function copyOne(record: TweakRecord, context: CopyContext): string {
  */
 export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyContext, "files">): string {
   const listed = settledOf(records).map((record) => {
-    const where = record.kind === "token-value" && (record.file === undefined || record.line === undefined) ? placeToken(context.files, record) : null;
-    const file = record.file ?? where?.file;
-    const line = record.line ?? where?.line;
+    // A token value lands where the engine places it (a record's own file and line can be stale, and the patch ignores them); a swap's come from its record.
+    const where = record.kind === "token-value" ? placeToken(context.files, record) : null;
+    const { file, line } = record.kind === "token-value" ? { file: where?.file, line: where?.line } : record;
     const extra = record.kind === "token-value" ? { field: record.field, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property } : {};
     return { kind: record.kind, target: record.target, theme: record.theme, from: record.from, to: record.to, ...extra, file, line };
   });

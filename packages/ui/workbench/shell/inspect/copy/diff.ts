@@ -20,7 +20,13 @@ export function lineDiff(path: string, text: string, edits: ReadonlyMap<number, 
   // A file that ends in a newline splits into one more, empty, element.
   const ends = lines[lines.length - 1] === "";
   if (ends) lines.pop();
-  const changed = [...edits].filter(([line, next]) => lines[line - 1] !== undefined && lines[line - 1] !== next).map(([line]) => line).sort((a, b) => a - b);
+  // A CRLF file's lines keep their `\r`, as `git diff` writes them, and an edit takes the ending of the line it replaces.
+  const edited = (line: number) => {
+    const next = edits.get(line);
+    const old = lines[line - 1];
+    return next === undefined || old === undefined ? undefined : `${next.replace(/\r$/, "")}${old.endsWith("\r") ? "\r" : ""}`;
+  };
+  const changed = [...edits.keys()].filter((line) => edited(line) !== undefined && edited(line) !== lines[line - 1]).sort((a, b) => a - b);
   if (changed.length === 0) return "";
 
   // Each run of changes whose contexts touch is one hunk.
@@ -41,7 +47,7 @@ export function lineDiff(path: string, text: string, edits: ReadonlyMap<number, 
     out.push(`@@ -${range(from, to - from + 1)} +${range(from, to - from + 1)} @@`);
     for (let line = from; line <= to; line++) {
       const old = lines[line - 1] as string;
-      const next = edits.get(line);
+      const next = edited(line);
       if (next !== undefined && next !== old) out.push(...written("-", line, old), ...written("+", line, next));
       else out.push(...written(" ", line, old));
     }

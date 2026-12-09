@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { COLOR, hostDeclarations, SHADOW, TYPE } from "../../../../src/tokens.js";
 import { playground } from "../../doc.js";
-import { copyChanges, copyJSON, copyOne, type Files, headerLine, PATTERNS_TOKENS, repoFiles, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, UI_TOKENS } from "./index.js";
+import { copyChanges, copyJSON, copyOne, type Files, headerLine, repoFiles, type TweakRecord } from "./index.js";
 import { lineDiff } from "./diff.js";
-import { settle } from "./record.js";
+import { settle, type TokenSwapTweak, type TokenValueTweak } from "./record.js";
+import { PATTERNS_TOKENS, UI_TOKENS } from "./tokens-source.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: HERE, encoding: "utf8" }).trim();
@@ -26,8 +27,10 @@ const ui = repoFiles(
   "packages/ui/workbench/shell/inspect/copy",
 );
 const patterns: Record<string, string> = {};
-for (const file of readdirSync(path.join(ROOT, "packages/patterns/src"), { recursive: true, encoding: "utf8" })) {
-  if (/(?:^|\/)(?:tokens\.ts|[^/]+\.css)$/.test(file) && !file.endsWith(".test.ts")) patterns[`packages/patterns/src/${file}`] = readFileSync(path.join(ROOT, "packages/patterns/src", file), "utf8");
+for (const native of readdirSync(path.join(ROOT, "packages/patterns/src"), { recursive: true, encoding: "utf8" })) {
+  // The listing is in the platform's separators: read it by its own path, key it repo-relative with `/`.
+  const file = native.split(path.sep).join("/");
+  if (/(?:^|\/)(?:tokens\.ts|[^/]+\.css)$/.test(file) && !file.endsWith(".test.ts")) patterns[`packages/patterns/src/${file}`] = readFileSync(path.join(ROOT, "packages/patterns/src", native), "utf8");
 }
 const FILES: Files = { ...ui, ...patterns };
 
@@ -255,6 +258,70 @@ describe("a swap", () => {
   });
 });
 
+describe("sources shaped other than the files here", () => {
+  const FILE = "packages/ui/src/tokens.ts";
+  const SPACE = ["export const SPACE = {", "  lg: 10,", "  xl: 12,", "};", ""];
+  const copy = (lines: string[], record: TweakRecord, eol = "\n") => {
+    const text = lines.join(eol);
+    return { text, patch: copyChanges([record], { files: { [FILE]: text } }) };
+  };
+  const described = (patch: string) => expect(patch).not.toContain("diff --git");
+
+  it("ends a hunk on its blank context line, with the line's marker kept", () => {
+    const { text, patch } = copy([...SPACE, ""], value("space-lg", 10, 12));
+    expect(patch.endsWith("\n \n")).toBe(true);
+    expect(applied(patch, { [FILE]: text })[FILE]).toBe(text.replace("lg: 10", "lg: 12"));
+  });
+
+  it("keeps the trailing whitespace of an added line", () => {
+    const text = "line 1\nline 2 \nline 3\n";
+    const patch = lineDiff("a.txt", text, new Map([[2, "two  "]]));
+    expect(applied(patch, { "a.txt": text })["a.txt"]).toBe("line 1\ntwo  \nline 3\n");
+  });
+
+  it("edits a CRLF file with its own line endings", () => {
+    const { text, patch } = copy(SPACE, value("space-lg", 10, 12), "\r\n");
+    expect(applied(patch, { [FILE]: text })[FILE]).toBe("export const SPACE = {\r\n  lg: 12,\r\n  xl: 12,\r\n};\r\n");
+  });
+
+  it("describes a token whose value runs over lines, or whose object is on one", () => {
+    described(copy(["export const COLOR = {", "  dark: {", "    well: grey[20],", "  },", "};", ""], value("well", "grey[20]", "(\n  grey[24]\n)", { theme: "dark" })).patch);
+    const one = copy(["export const SPACE = { lg: 10, xl: 12 };", "export const RADIUS = {", "  lg: 8,", "};", ""], value("space-lg", 10, 12)).patch;
+    described(one);
+    expect(one).toContain("(not found in the tokens files)");
+  });
+
+  it("describes a type number written as more than digits", () => {
+    const lines = ["export const TYPE = {", '  body: { family: "sans", weight: 4e2, size: 13, lineHeight: 18 },', "};", ""];
+    described(copy(lines, value("font-body", 400, 500, { field: "weight" })).patch);
+    const { text, patch } = copy(lines, value("font-body", 13, 14, { field: "size" }));
+    expect(applied(patch, { [FILE]: text })[FILE]).toContain("size: 14, lineHeight: 18");
+  });
+
+  describe("in a stylesheet", () => {
+    const CSS = "packages/patterns/src/x/x.css";
+    const swap = (css: string[], more: Partial<TokenSwapTweak>) => {
+      const text = css.join("\n");
+      const record: TokenSwapTweak = { kind: "token-swap", target: "Part", theme: null, property: "gap", from: "4px", to: "8px", file: CSS, line: 1, ...more };
+      return { text, patch: copyChanges([record], { files: { [CSS]: text } }) };
+    };
+
+    it("edits the declaration, not a comment that says the same", () => {
+      const { text, patch } = swap([".x { /* gap: 4px; */ gap: 4px; }", ""], {});
+      expect(applied(patch, { [CSS]: text })[CSS]).toBe(".x { /* gap: 4px; */ gap: 8px; }\n");
+    });
+
+    it("describes a line with two declarations of the property, since a line is all the record names", () => {
+      described(swap([".x { gap: 4px; gap: 4px; }", ""], {}).patch);
+    });
+
+    it("describes a value across lines that the replacement would fold into one", () => {
+      const css = [".x {", "  padding: var(", "    --space-lg", "  );", "  color: red;", "}", ""];
+      described(swap(css, { line: 2, property: "padding", from: "var(\n    --space-lg\n  )", to: "var(--space-xl)" }).patch);
+    });
+  });
+});
+
 describe("the header", () => {
   it("lists each tweak in plain words", () => {
     expect(headerLine(value("space-lg", 10, 12, { alsoMoves: 4 }))).toBe("space-lg 10 → 12 (also moves 4 parts)");
@@ -331,6 +398,11 @@ describe("copy as JSON", () => {
     expect(Object.keys((JSON.parse(copyJSON(records, { files: FILES })) as object[])[0] as object).slice(0, 5)).toEqual(["kind", "target", "theme", "from", "to"]);
   });
 
+  it("gives a token value the file and line the engine places, whatever a stale record says", () => {
+    const json = JSON.parse(copyJSON([value("space-lg", 10, 12, { file: "packages/ui/src/old.ts", line: 3 })], { files: FILES })) as { file: string; line: number }[];
+    expect([json[0]?.file, json[0]?.line]).toEqual([UI_TOKENS, lineOf(UI_TOKENS, "  lg: 10,")]);
+  });
+
   it("leaves out a file and line it can't place", () => {
     expect(JSON.parse(copyJSON([value("space-nope", 1, 2)], { files: FILES }))).toEqual([{ kind: "token-value", target: "space-nope", theme: null, from: 1, to: 2 }]);
   });
@@ -338,6 +410,11 @@ describe("copy as JSON", () => {
 
 describe("repoFiles", () => {
   it("makes a glob's keys repo-relative, from the folder of the module that imported them", () => {
-    expect(repoFiles({ "../src/a.css": "a", "./b.css": "b", "/x/c.css": "c" }, "packages/ui/workbench")).toEqual({ "packages/ui/src/a.css": "a", "packages/ui/workbench/b.css": "b", "x/c.css": "c" });
+    expect(repoFiles({ "../src/a.css": "a", "./b.css": "b" }, "packages/ui/workbench")).toEqual({ "packages/ui/src/a.css": "a", "packages/ui/workbench/b.css": "b" });
+  });
+
+  it("makes a key with a leading slash relative to Vite's root, which it must be told", () => {
+    expect(repoFiles({ "/shell/c.css": "c" }, "packages/ui/workbench/shell/inspect/copy", "packages/ui/workbench")).toEqual({ "packages/ui/workbench/shell/c.css": "c" });
+    expect(() => repoFiles({ "/shell/c.css": "c" }, "packages/ui/workbench")).toThrow(/root/);
   });
 });

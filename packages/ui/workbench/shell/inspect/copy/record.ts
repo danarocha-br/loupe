@@ -4,16 +4,17 @@
 //
 // Never shipped, nothing from Loupe.
 
+import type { Theme, TypeStyle } from "../../../../src/tokens.js";
 import type { Value } from "../../doc.js";
 
 /** The files a copy reads, by repo-relative path: `packages/ui/src/tokens.ts`. */
 export type Files = Readonly<Record<string, string>>;
 
 /** The theme a tweak is made in: `light` or `dark` for a token that differs by theme (a colour, a shadow), `null` for one that doesn't. */
-export type TweakTheme = "light" | "dark" | null;
+export type TweakTheme = Theme | null;
 
 /** The three numbers of a type role that can be tweaked, each a key of `TYPE.<role>`. The family is read-only. */
-export type TypeField = "size" | "lineHeight" | "weight";
+export type TypeField = keyof Omit<TypeStyle, "family">;
 
 /** What every kind records: the theme where it applies, and where in the code the tweak lands, where that is known. */
 type Where = {

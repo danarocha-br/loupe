@@ -73,6 +73,9 @@ function block(lines: readonly string[], anchor: RegExp, from: number, to: numbe
   for (let at = from; at < to; at++) {
     if (!anchor.test(lines[at] as string)) continue;
     const indent = indentOf(lines[at] as string);
+    // An object written on one line (`SPACE = { lg: 10 };`) has no line of its own entries.
+    const text = lines[at] as string;
+    if ((text.match(/\{/g)?.length ?? 0) <= (text.match(/\}/g)?.length ?? 0)) return null;
     for (let end = at + 1; end < to; end++) if (indentOf(lines[end] as string) === indent && (lines[end] as string).trimStart().startsWith("}")) return [at, end];
     return null;
   }
@@ -108,8 +111,11 @@ function written(slot: Slot, value: number | string): string {
 /** The line with the slot's value replaced, or null where it is not shaped as this reads. */
 function replaced(line: string, slot: Slot, value: number | string): string | null {
   const next = written(slot, value);
+  // One line stays one line: an expression across lines is described, not patched.
+  if (/[\r\n]/.test(next)) return null;
   if (slot.field) {
-    const number = new RegExp(`(\\b${slot.field}:\\s*)(-?\\d+(?:\\.\\d+)?)`, "g");
+    // The whole number: `4e2` or `0x10` is not `4` or `0` with something after it.
+    const number = new RegExp(`(\\b${slot.field}:\\s*)(-?\\d+(?:\\.\\d+)?)(?=\\s*(?:,|\\}|//|$))`, "g");
     const hits = line.match(number)?.length ?? 0;
     return hits === 1 && typeof value === "number" ? line.replace(number, (_, head: string) => `${head}${next}`) : null;
   }
@@ -130,7 +136,7 @@ function replaced(line: string, slot: Slot, value: number | string): string | nu
 }
 
 /** A token's line, found and edited. */
-export type TokenEdit = {
+type TokenEdit = {
   file: string;
   /** 1-based. */
   line: number;
@@ -148,7 +154,7 @@ export function editToken(files: Files, tweak: TokenValueTweak): TokenEdit | nul
   for (const slot of slotsOf(tweak.target, tweak.theme, tweak.field)) {
     const text = files[slot.file];
     if (text === undefined) continue;
-    const lines = text.split("\n");
+    const lines = text.split(/\r?\n/);
     const at = find(lines, slot);
     if (at === null) continue;
     const before = lines[at] as string;
