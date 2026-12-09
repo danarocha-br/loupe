@@ -1,6 +1,10 @@
 # ChipGroup
 
-Choosing one value from a set, as chips. It is a radio group wherever it appears (ADR 0003): a prop's options, a flag's options, the select tools' mode in the header and the start tiles. It is built on UI SDK's `@ui-sdk/react/radio`, behind Loupe's own interface.
+Choosing one value from a set, as chips: a prop's options, a flag's options, the select tools' mode in the header and the start tiles.
+
+A radio group wherever it appears (ADR 0003), on UI SDK's `@ui-sdk/react/radio`, behind Loupe's own interface: 28px chips in a `sunk` fill and a `hairline` ring, the chosen one in `chosen`, each mark of a value drawn on its chip.
+
+## Usage
 
 ```tsx
 <ChipGroup label="variant" value={checked} onChoose={(value) => write(value)}>
@@ -13,24 +17,32 @@ Choosing one value from a set, as chips. It is a radio group wherever it appears
 
 The group owns the keys, the tab stop and the ARIA. Each Chip's content is the caller's.
 
-## Interface
+## Properties
 
-- **`ChipGroup`**
-  - `label`: the group's accessible name.
-  - `value`: the checked chip's value, or `null` to check none, for a group whose value is decided elsewhere (a flag while the app decides).
-  - `onChoose(value)`: a chip was chosen, by a click, Space or Enter, on any chip, the checked one included. The group is controlled: nothing is checked until the caller passes the new `value`.
-  - `look`: `chips` (the default) draws the option chips; `bare` leaves the look to the caller's `className` and lays a chip's content out as its own children (the select tools, the start tiles).
-  - `busy`: a choice is on its way. It is said on the group (`aria-busy`), and the chips stay usable, so focus is never dropped.
-- **`Chip`**
-  - `value`: a string. A caller with other values keys them: by type and value (`string:ghost`), or by place in the list.
-  - `appValue`: the app's own value under an Override: a dashed `changed` ring and `changed-text` words. The chip draws no word of its own, so the mark is said once, by `description`.
-  - `isDefault`: the design system's default: a dot after the label.
-  - `mixed`: a value some Instances hold and others don't ("on some"): the `mixed` fill in its `mixed-edge` ring.
-  - `count`: a number after everything else (Instances showing this value at a scope), in Mono Small.
-  - `description`: what the marks mean, read after the label by a screen reader. A mark is only seen, so each says what it means here.
-  - `onClick`, `onKeyDown`: run before the chip's own, so a Tooltip around a chip passes its own (a press closes it).
-  - Any `data-*` attribute passes through to the button (`data-option`, `data-scope`, `data-armed`).
-- **`focusChipGroup(group)`**: moves focus into the group drawn as `group` (its element, `[data-chip-group]`), onto the chip that holds its tab stop, where Tab would land. It goes through UI SDK's radio controller (`focus()`), never the chips' `tabindex`. It returns `false`, and moves nothing, for any other element or a group that has unmounted, so the caller can fall back: a prop's Reset moves focus to its row's chips or else its switch or field; a flag's Clear to that flag's chips, or else the card's first control.
+`ChipGroup`, the group:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | | The group's accessible name. |
+| `value` | `string` `null` | | The checked chip's value, or `null` to check none, for a group whose value is decided elsewhere (a flag while the app decides). |
+| `onChoose` | `(value) => void` | | A chip was chosen, by a click, Space or Enter, on any chip, the checked one included. The group is controlled: nothing is checked until the caller passes the new `value`. |
+| `look` | `chips` `bare` | `chips` | `chips` draws the option chips; `bare` leaves the look to the caller's `className` and lays a chip's content out as its own children (the select tools, the start tiles). |
+| `busy` | `boolean` | `false` | A choice is on its way. It is said on the group (`aria-busy`), and the chips stay usable, so focus is never dropped. |
+
+`Chip`, one value:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | | A caller with other values keys them: by type and value (`string:ghost`), or by place in the list. |
+| `appValue` | `boolean` | `false` | The app's own value under an Override: a dashed `changed` ring and `changed-text` words. The chip draws no word of its own, so the mark is said once, by `description`. |
+| `isDefault` | `boolean` | `false` | The design system's default: a dot after the label. |
+| `mixed` | `boolean` | `false` | A value some Instances hold and others don't ("on some"): the `mixed` fill in its `mixed-edge` ring. |
+| `count` | `number` | | A number after everything else (Instances showing this value at a scope), in Mono Small. |
+| `description` | `string` | | What the marks mean, read after the label by a screen reader. A mark is only seen, so each says what it means here. |
+| `onClick`, `onKeyDown` | `(event) => void` | | Run before the chip's own, so a Tooltip around a chip passes its own (a press closes it). |
+| `data-*` | | | Passed through to the button (`data-option`, `data-scope`, `data-armed`). |
+
+`focusChipGroup(group)` moves focus into the group drawn as `group` (its element, `[data-chip-group]`), onto the chip that holds its tab stop, where Tab would land. It goes through UI SDK's radio controller (`focus()`), never the chips' `tabindex`. It returns `false`, and moves nothing, for any other element or a group that has unmounted, so the caller can fall back: a prop's Reset moves focus to its row's chips or else its switch or field; a flag's Clear to that flag's chips, or else the card's first control.
 
 ## States
 

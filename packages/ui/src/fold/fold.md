@@ -1,6 +1,10 @@
 # Fold
 
-A row that shows and hides what's under it: a component's call sites in the list, the props an Instance shows but can't change, the props a library sets, a scope's Instances, why flag previews are off. It is a disclosure on UI SDK's `@ui-sdk/react/collapsible`, behind Loupe's own interface.
+A row that shows and hides what's under it: a component's call sites in the list, the props an Instance shows but can't change, the props a library sets, a scope's Instances, why flag previews are off.
+
+A disclosure on UI SDK's `@ui-sdk/react/collapsible`, behind Loupe's own interface: a native button the caller lays out, a chevron that turns as it opens, and a panel that opens at once.
+
+## Usage
 
 ```tsx
 <Fold defaultOpen={false}>
@@ -14,17 +18,33 @@ A row that shows and hides what's under it: a component's call sites in the list
 
 The Fold owns the open state, the trigger's ARIA and its keys. The trigger's content and the panel's are the caller's, laid out by the caller's class.
 
-## Interface
+## Properties
 
-- **`Fold`**
-  - `defaultOpen`: open at first, when the Fold keeps its own state.
-  - `open` with `onOpenChange(open)`: the caller keeps the state. Nothing opens until the caller passes the new `open`.
-  - `onOpenChange(open)` alone: told of each change while the Fold keeps its state.
-  - `className`, and any `data-*` attribute.
-- **`FoldTrigger`**: a native button. It takes a button's props (`title`, `onMouseOver`, `onFocus`, …) but not `type` or `onClick`'s job, which is the Fold's.
-  - `inline`: sits in a line of other controls at its own width (the scope's "3 Instances"). Otherwise it fills its row, as a `<summary>` did.
-- **`FoldPanel`**: what the Fold shows. Closed, it stays in the page as `hidden="until-found"`, as a closed `<details>` does: the browser's find in page opens it, and its content keeps its state. It takes no class: `until-found` hides by `content-visibility`, not `display`, so the panel keeps its box, and any padding, border or flex gap given to it would show under a closed row. Put the layout on an element inside it.
-- **The chevron** is Icon's `ChevronIcon` (pointing `right`), which the caller places in the trigger at its step. Fold's CSS turns it, `[data-chevron]`, while the trigger is open.
+`Fold`, the root:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultOpen` | `boolean` | `false` | Open at first, when the Fold keeps its own state. |
+| `open` | `boolean` | | Open now: with `onOpenChange`, the caller keeps the state. Nothing opens until the caller passes the new `open`. |
+| `onOpenChange` | `(open) => void` | | Told of each change. Alone, while the Fold keeps its state; with `open`, so the caller can pass the new one. |
+| `className`, `data-*` | | | Passed through. |
+
+`FoldTrigger`, the row that opens and closes it, a native button:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inline` | `boolean` | `false` | Sits in a line of other controls at its own width (the scope's "3 Instances"). Otherwise it fills its row, as a `<summary>` did. |
+| `title`, `onMouseOver`, `onFocus`, … | | | A button's props, passed through, but not `type`, nor `onClick`'s job, which is the Fold's. |
+
+`FoldPanel`, what the Fold shows:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` | | What it shows. It takes no class: lay it out on an element inside it. |
+
+Closed, the panel stays in the page as `hidden="until-found"`, as a closed `<details>` does: the browser's find in page opens it, and its content keeps its state. `until-found` hides by `content-visibility`, not `display`, so the panel keeps its box, and any padding, border or flex gap given to it would show under a closed row: put the layout on an element inside it.
+
+The chevron is Icon's `ChevronIcon` (pointing `right`), which the caller places in the trigger at its step. Fold's CSS turns it, `[data-chevron]`, while the trigger is open.
 
 ## States
 

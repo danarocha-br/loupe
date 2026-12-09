@@ -1,9 +1,13 @@
 // The primitives' `.md` files as React elements, for the workbench to show beside each
 // primitive. Only what those files write: `#` headings, paragraphs, `-` and `1.` lists (nested
-// by two spaces), tables, fenced code, and inline `code`, **strong**, *emphasis* and [links](…).
+// by two spaces), tables (stacked into labelled rows where the page is narrow), fenced code (a `CodeBlock`, coloured), and inline `code`, **strong**, *emphasis* and [links](…).
 // Elements, never HTML strings: nothing in a file is ever parsed as markup.
 
 import { Fragment, type ReactNode } from "react";
+import { CodeBlock } from "./code.js";
+
+/** A table's first header that names the one attribute its rows are values of: a lone `code`. */
+const ATTRIBUTE = /^`([^`]+)`$/;
 
 const INLINE = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\))/g;
 
@@ -22,13 +26,22 @@ export function inline(text: string): ReactNode[] {
     });
 }
 
-/** A table's row of cells, without its outer pipes. A pipe inside `code` stays in its cell. */
+/**
+ * A table's row of cells, without its outer pipes. A pipe written `\|` is the character, in
+ * `code` too, as GitHub reads it; an unescaped one inside `code` also stays in its cell.
+ */
 function cells(line: string): string[] {
   const row = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   const found: string[] = [];
   let cell = "";
   let inCode = false;
-  for (const char of row) {
+  for (let at = 0; at < row.length; at += 1) {
+    const char = row[at] as string;
+    if (char === "\\" && row[at + 1] === "|") {
+      cell += "|";
+      at += 1;
+      continue;
+    }
     if (char === "`") inCode = !inCode;
     if (char === "|" && !inCode) {
       found.push(cell.trim());
@@ -80,10 +93,19 @@ function List({ items }: { items: Item[] }) {
   );
 }
 
-/** A Markdown file as elements, block by block. */
-export function Markdown({ source }: { source: string }) {
+/** Draws a table its own way, from its header's cells and its rows': or `undefined`, to draw it as written. */
+export type TableRenderer = (head: string[], body: string[][]) => ReactNode | undefined;
+
+/**
+ * A Markdown file as elements, block by block, as a section of a page draws it under its own
+ * `h2`: a `###` is an `h3`, and nothing draws above an `h2`. `codeTitle` names a code block
+ * that no heading in the source sits over.
+ */
+export function Markdown({ source, table, codeTitle }: { source: string; table?: TableRenderer; codeTitle?: string }) {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
+  // A code block is named for the heading it sits under: the file's own, else the caller's.
+  let under = codeTitle ?? "Code";
   let at = 0;
   while (at < lines.length) {
     const line = lines[at] as string;
@@ -98,16 +120,13 @@ export function Markdown({ source }: { source: string }) {
       at += 1;
       while (at < lines.length && !(lines[at] as string).startsWith("```")) code.push(lines[at++] as string);
       at += 1;
-      blocks.push(
-        <pre key={key} data-language={fence[1] || undefined}>
-          <code>{code.join("\n")}</code>
-        </pre>,
-      );
+      blocks.push(<CodeBlock key={key} code={code.join("\n")} language={fence[1] || undefined} name={under} />);
       continue;
     }
     const heading = /^(#{1,4}) (.*)$/.exec(line);
     if (heading) {
-      const Tag = `h${Math.min(heading[1]!.length + 1, 5)}` as "h2" | "h3" | "h4" | "h5";
+      const Tag = `h${Math.min(Math.max(heading[1]!.length, 2), 5)}` as "h2" | "h3" | "h4" | "h5";
+      under = (heading[2] as string).replace(/[`*]/g, "");
       blocks.push(<Tag key={key}>{inline(heading[2] as string)}</Tag>);
       at += 1;
       continue;
@@ -116,21 +135,42 @@ export function Markdown({ source }: { source: string }) {
       const rows: string[][] = [];
       while (at < lines.length && (lines[at] as string).trimStart().startsWith("|")) rows.push(cells(lines[at++] as string));
       const [head = [], , ...body] = rows;
+      const drawn = table?.(head, body);
+      if (drawn !== undefined) {
+        blocks.push(<Fragment key={key}>{drawn}</Fragment>);
+        continue;
+      }
+      // A table keyed by one attribute (its first header a lone `code`, as a States table writes
+      // `data-look`) is captioned with it and its count of values, and its first column is "Value".
+      const keyedBy = ATTRIBUTE.exec(head[0] ?? "")?.[1];
+      // A first column of code (a value, an attribute, a key) keeps each on one line, on one edge down the page.
+      const codeLead = body.length > 0 && body.every((row) => (row[0] ?? "").startsWith("`"));
+      const labels = head.map((cell, index) => (index === 0 && keyedBy ? "Value" : cell.replace(/[`*]/g, "")));
       blocks.push(
         <div key={key} className="md-table">
-          <table>
-            <thead>
-              <tr>
-                {head.map((cell, index) => (
-                  <th key={index}>{inline(cell)}</th>
+          <table role="table" data-code-lead={codeLead ? "" : undefined}>
+            {keyedBy && (
+              <caption>
+                <code>{keyedBy}</code>
+                <span className="md-table-count">{body.length === 1 ? "1 value" : `${body.length} values`}</span>
+              </caption>
+            )}
+            <thead role="rowgroup">
+              <tr role="row">
+                {labels.map((label, index) => (
+                  <th key={index} role="columnheader" scope="col">
+                    {index === 0 && keyedBy ? label : inline(head[index] as string)}
+                  </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {body.map((row, index) => (
-                <tr key={index}>
+                <tr key={index} role="row">
                   {row.map((cell, column) => (
-                    <td key={column}>{inline(cell)}</td>
+                    <td key={column} role="cell" data-label={labels[column]}>
+                      {inline(cell)}
+                    </td>
                   ))}
                 </tr>
               ))}

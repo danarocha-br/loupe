@@ -1,6 +1,10 @@
 # Card
 
-The surface the sheet's content stands on: the status strip under the header, the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector. A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+The surface the sheet's content stands on: the status strip under the header, the start card, the notices, the change list, Held for review, On this page, Appears on interaction, Feature flags, and the Inspector.
+
+A `div` in the card's white with `2xl` corners (14) and the `card` lift, padded by its look: three looks, for the three ways its padding meets its rows. Its head, CardHead, is a `div` that lays out a title and what counts it; the heading inside is the view's.
+
+## Usage
 
 ```tsx
 <Card look="list">
@@ -12,17 +16,31 @@ The surface the sheet's content stands on: the status strip under the header, th
 </Card>
 ```
 
-## Interface
+## Properties
 
-- `look`, `plain` by default:
-  - `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart.
-  - `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 14px on top, 12px at its foot, its parts 6px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
-  - `divided`: no padding, its parts flush and each after the first on a 1px `rule` hairline. Each part pads itself (a Row's `inset` look, the identity).
-- `ref`: the card's element, for a view that moves focus within it (Feature flags finds the next control once one is disabled).
-- `className` and any `data-*` attribute (a view's `data-testid`).
-- `children`: the card's parts.
+`Card`, the root:
 
-CardHead takes `className`, `data-*` and its children: the title at the left and what counts it at the right, on one baseline, 12px apart at least. Given a `glyph` (an Icon of up to 18px, which hides itself), it leads with it, as Paper's card heads do (On this page, Held for review, Feature flags): the glyph in `icon`, the title 10px after it and what counts it at the right, centred on one line, the title giving way so the count never wraps; or, with `wraps`, the count going 2px under the title where both don't fit (Held for review's). A `glyph` of `null` or `false` leads with nothing, and the head stays plain. The head is then a part of its own, padded 12px over and under and 14px in, for a card whose parts sit flush: a `divided` card, or a `list` card its pattern sets flush. A pattern may colour the glyph and the count, and set the title's words and how they break.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `look` | `plain` `list` `divided` | `plain` | How its padding meets its rows, each look below. |
+| `ref` | `Ref<HTMLDivElement>` | | The card's element, for a view that moves focus within it (Feature flags finds the next control once one is disabled). |
+| `className`, `data-*` | | | Passed through (a view's `data-testid`). |
+| `children` | `ReactNode` | | The card's parts. |
+
+- `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart.
+- `list`: no side padding, so the rows in it run edge to edge and their hover and hairlines reach both edges; 14px on top, 12px at its foot, its parts 6px apart. Its CardHead keeps the text's 14px from the left and sits 4px over the first row.
+- `divided`: no padding, its parts flush and each after the first on a 1px `rule` hairline. Each part pads itself (a Row's `inset` look, the identity).
+
+`CardHead`, its head:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` | | The title at the left and what counts it at the right, on one baseline, 12px apart at least. |
+| `glyph` | `ReactNode` | | An Icon of up to 18px, which hides itself, leading the head as Paper's card heads do (On this page, Held for review, Feature flags): the glyph in `icon`, the title 10px after it and what counts it at the right, centred on one line, the title giving way so the count never wraps. The head is then a part of its own, padded 12px over and under and 14px in, for a card whose parts sit flush: a `divided` card, or a `list` card its pattern sets flush. `null` or `false` leads with nothing, and the head stays plain. |
+| `wraps` | `boolean` | `false` | With a glyph, the count goes 2px under the title where both don't fit (Held for review's). |
+| `className`, `data-*` | | | Passed through. |
+
+A pattern may colour the glyph and the count, and set the title's words and how they break.
 
 ## Which variants are a look, and which stay the view's
 

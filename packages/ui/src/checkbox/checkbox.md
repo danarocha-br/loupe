@@ -1,6 +1,10 @@
 # Checkbox
 
-Ticked, not, or mixed: a row that puts something in or leaves it out, such as one member of a list, or a group whose members are some in and some out. It is a button with the `checkbox` role on UI SDK's `@ui-sdk/react/checkbox`, behind Loupe's own interface. A label wraps the box and its words, so the whole row is the target, and the words name the box.
+Ticked, not, or mixed: a row that puts something in or leaves it out, such as one member of a list, or a group whose members are some in and some out.
+
+A button with the `checkbox` role on UI SDK's `@ui-sdk/react/checkbox`, behind Loupe's own interface: a 16px box, `chosen` with a tick or a dash. A label wraps the box and its words, so the whole row is the target, and the words name the box.
+
+## Usage
 
 ```tsx
 <Checkbox checked={group.allIn} onCheckedChange={(next) => write(next)}>
@@ -8,13 +12,16 @@ Ticked, not, or mixed: a row that puts something in or leaves it out, such as on
 </Checkbox>
 ```
 
-## Interface
+## Properties
 
-- `checked`: `true`, `false` or `"mixed"`. The caller keeps it: nothing ticks until the caller passes the new value, so the box shows what the app shows. Only the caller sets `mixed`.
-- `onCheckedChange(checked)`: a click on the box or its words, or Space, asks for the other value: `true` from unticked or mixed, `false` from ticked. It never asks for `mixed`.
-- `children`: the words beside the box, which name it. Any content: a name, a count, a tag.
-- `boxAt`: `start` (the default) puts the box before its words; `end` puts it after them, at the row's end, the words filling the row up to it (a call site's box at All on page). The words come first in the source too, so the order read is the order seen.
-- `disabled`, `className`, and any `data-*` attribute, all on the label, the row.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `checked` | `true` `false` `"mixed"` | | The caller keeps it: nothing ticks until the caller passes the new value, so the box shows what the app shows. Only the caller sets `mixed`. |
+| `onCheckedChange` | `(checked) => void` | | A click on the box or its words, or Space, asks for the other value: `true` from unticked or mixed, `false` from ticked. It never asks for `mixed`. |
+| `children` | `ReactNode` | | The words beside the box, which name it. Any content: a name, a count, a tag. |
+| `boxAt` | `start` `end` | `start` | `start` puts the box before its words; `end` puts it after them, at the row's end, the words filling the row up to it (a call site's box at All on page). The words come first in the source too, so the order read is the order seen. |
+| `disabled` | `boolean` | `false` | On the label, the row. |
+| `className`, `data-*` | | | On the label, the row. |
 
 ## Parts
 

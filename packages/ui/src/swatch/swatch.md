@@ -1,6 +1,10 @@
 # Swatch
 
-A small square mark set before words, in the colour it stands for: a component's hue in a list row or the header's capsule, and a legend's marks. It is a `span`, always `aria-hidden`.
+A small square mark set before words, in the colour it stands for: a component's hue in a list row or the header's capsule, and a legend's marks.
+
+A `span`, always `aria-hidden`, on no UI SDK part: a 10px square with `2xs` corners, filled, dashed, outlined or half filled, in `currentColor`.
+
+## Usage
 
 ```tsx
 <li data-hue={group.hue}>
@@ -15,11 +19,14 @@ A small square mark set before words, in the colour it stands for: a component's
 @media (forced-colors: active) { [data-row-swatch] { color: CanvasText; } }
 ```
 
-## Interface
+## Properties
 
-- `look`: `fill` (the default), `dashed`, `outline` or `half`.
-- It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(--hue)`, a role). A swatch has no colour of its own, and a `[data-hue]` sets only `--hue`, not `color`.
-- `className` and any `data-*` attribute pass through. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (an inspect-only component's swatch at `OPACITY.hidden`) are the caller's.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `look` | `fill` `dashed` `outline` `half` | `fill` | Its shape, each drawn under States. |
+| `className`, `data-*` | | | Passed through. |
+
+It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(--hue)`, a role). A swatch has no colour of its own, and a `[data-hue]` sets only `--hue`, not `color`. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (an inspect-only component's swatch at `OPACITY.hidden`) are the caller's too.
 
 ## States
 

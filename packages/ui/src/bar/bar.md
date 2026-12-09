@@ -1,21 +1,29 @@
 # Bar
 
-A short line spoken over the panel, on an `inverse` slab: what just happened, and the one thing to do about it. The undo offer and the copied toast draw on it. It is Loupe's own, not UI SDK's toast: it has no live role and no timer, so it says nothing itself and stands until its caller takes it away.
+A short line spoken over the panel: what just happened, and the one thing to do about it. The undo offer and the copied toast draw on it.
+
+Loupe's own, not UI SDK's toast: an `inverse` slab at least 48 tall, a lead, a title, a detail under it and an action at the right. It has no live role and no timer, so it says nothing itself and stands until its caller takes it away.
+
+## Usage
 
 ```tsx
 <Bar lead={<CheckIcon size={16} />} title="Reset 3 Overrides" action={<Button look="secondary" size="lg" round onClick={undo}>Undo</Button>} />
 <Bar aria-hidden lead={<BarOk />} title="Copied “Button variant”" detail="Paste it into your coding agent." />
 ```
 
-## Interface
+## Properties
 
-- `title`: what happened, in one line where it fits. A node, so a caller can wrap part of it (a `bdi` round the app's own words).
-- `detail`: a second line under the title, muted.
-- `lead`: a glyph before the words, or `BarOk`, a tick on a round `ok` badge for something that went right. It is decoration, hidden from a screen reader: the title says it.
-- `action`: a control at the right, the caller's own (a round Undo). Bar places it; the caller names it and runs it.
-- `aria-hidden`: hides the whole bar, for a caller whose announcer already says it (the copied toast).
-- `inert`: takes the whole bar out of reach, its action included, for a bar on its way out that its caller still draws as it fades (the undo bar).
-- `className` and any `data-*` attribute pass through. Where the bar stands, how it comes and goes, and how long it stays are the caller's.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `ReactNode` | | What happened, in one line where it fits. A node, so a caller can wrap part of it (a `bdi` round the app's own words). |
+| `detail` | `ReactNode` | | A second line under the title, muted. |
+| `lead` | `ReactNode` | | A glyph before the words, or `BarOk`, a tick on a round `ok` badge for something that went right. It is decoration, hidden from a screen reader: the title says it. |
+| `action` | `ReactNode` | | A control at the right, the caller's own (a round Undo). Bar places it; the caller names it and runs it. |
+| `aria-hidden` | `boolean` | `false` | Hides the whole bar, for a caller whose announcer already says it (the copied toast). |
+| `inert` | `boolean` | `false` | Takes the whole bar out of reach, its action included, for a bar on its way out that its caller still draws as it fades (the undo bar). |
+| `className`, `data-*` | | | Passed through. |
+
+Where the bar stands, how it comes and goes, and how long it stays are the caller's.
 
 ## States
 

@@ -1,6 +1,10 @@
 # Field
 
-A text control with its label, an optional hint and marker, and its error: Copy Proposal's Title and Designer, the Proposal's text in a refused copy, a text prop's field in the Inspector. It is UI SDK's `@ui-sdk/react/field` around its `input` or `textarea`, behind Loupe's own interface: plain props, and the caller keeps the value.
+A text control with its label, an optional hint and marker, and its error: Copy Proposal's Title and Designer, the Proposal's text in a refused copy, a text prop's field in the Inspector.
+
+UI SDK's `@ui-sdk/react/field` around its `input` or `textarea`, behind Loupe's own interface: plain props, and the caller keeps the value. Two looks: a box to type in, and a well onto a long read-only text.
+
+## Usage
 
 ```tsx
 <Field label="Title" name="title" required error={missing ? TITLE_MISSING : undefined} value={title} onValueChange={setTitle} />
@@ -9,17 +13,25 @@ A text control with its label, an optional hint and marker, and its error: Copy 
 <Field label="The Proposal" labelHidden look="well" multiline readOnly value={proposal} ref={text} />
 ```
 
-## Interface
+## Properties
 
-- `label`: names the control, shown above it. `labelHidden` keeps it for a screen reader only, where the row around the field already shows the name.
-- `optional`: the marker after the label, in the caller's words ("optional"). It is part of the name a screen reader says.
-- `hint`: under the control, describing it. `hintHidden` keeps it for a screen reader only: a text prop's field is named by the prop's name, as the row shows it (`children`), and described by its label (`Text`).
-- `error`: under the control while it is set. It marks the control invalid and describes it; unset, both go.
-- `look`: `field` (the default) or `well`.
-- `value` and `onValueChange(value)`: the caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back.
-- `multiline`: a `textarea` instead of an `input`. In the `field` look it grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height. In the `field` look, `rows` is 1 unless the caller passes another: where UI SDK measures, that is the height it starts from; `field-sizing` goes by the text alone.
-- `focusField(control)`: focuses the control once its error, if it has one, describes it (see ARIA).
-- `ref`, `name`, `required`, `readOnly`, `placeholder`, `rows`, `spellCheck`, `onKeyDown`, `onBlur` and the other native props pass to the control. `className` goes on the field around the label and the control.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | | Names the control, shown above it. |
+| `labelHidden` | `boolean` | `false` | Keeps the label for a screen reader only, where the row around the field already shows the name. |
+| `optional` | `string` | | The marker after the label, in the caller's words ("optional"). It is part of the name a screen reader says. |
+| `hint` | `ReactNode` | | Under the control, describing it. |
+| `hintHidden` | `boolean` | `false` | Keeps the hint for a screen reader only: a text prop's field is named by the prop's name, as the row shows it (`children`), and described by its label (`Text`). |
+| `error` | `string` | | Under the control while it is set. It marks the control invalid and describes it; unset, both go. |
+| `look` | `field` `well` | `field` | A box to type in, or a fixed window onto a long read-only text. Each is under States. |
+| `value` | `string` | | The caller keeps the value. UI SDK shows what was typed until the caller's next render, so a caller that refuses a value renders again to put it back. |
+| `onValueChange` | `(value) => void` | | What was typed. |
+| `multiline` | `boolean` | `false` | A `textarea` instead of an `input`. In the `field` look it grows with its text (UI SDK's `autoResize`: `field-sizing: content` where the browser has it, measured where not); the `well` keeps its height. |
+| `rows` | `number` | `1` in the `field` look | Where UI SDK measures, the height a multiline field starts from; `field-sizing` goes by the text alone. |
+| `ref`, `name`, `required`, `readOnly`, `placeholder`, `spellCheck`, `onKeyDown`, `onBlur` | | | Passed to the control, with the other native props. |
+| `className` | `string` | | On the field around the label and the control. |
+
+`focusField(control)` focuses the control once its error, if it has one, describes it (see ARIA and keys).
 
 ## States
 

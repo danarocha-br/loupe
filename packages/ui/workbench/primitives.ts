@@ -23,50 +23,50 @@ import SWITCH_MD from "../src/switch/switch.md?raw";
 import TAG_MD from "../src/tag/tag.md?raw";
 import TOGGLE_MD from "../src/toggle/toggle.md?raw";
 import TOOLTIP_MD from "../src/tooltip/tooltip.md?raw";
-import { AlertDialogStates } from "./states/alert-dialog.js";
-import { AnnouncerStates } from "./states/announcer.js";
-import { BadgeStates } from "./states/badge.js";
-import { BarStates } from "./states/bar.js";
-import { ButtonStates } from "./states/button.js";
-import { CardStates } from "./states/card.js";
-import { CheckboxStates } from "./states/checkbox.js";
-import { ChipGroupStates } from "./states/chip-group.js";
-import { DotStates } from "./states/dot.js";
-import { FieldStates } from "./states/field.js";
-import { FoldStates } from "./states/fold.js";
-import { IconStates } from "./states/icon.js";
-import { KbdStates } from "./states/kbd.js";
-import { PopoverStates } from "./states/popover.js";
-import { RovingGroupStates } from "./states/roving-group.js";
-import { RowStates } from "./states/row.js";
-import { SwatchStates } from "./states/swatch.js";
-import { SwitchStates } from "./states/switch.js";
-import { TagStates } from "./states/tag.js";
-import { ToggleStates } from "./states/toggle.js";
-import { TooltipStates } from "./states/tooltip.js";
+import { ALERT_DIALOG_EXAMPLES, ALERT_DIALOG_PLAYGROUND } from "./states/alert-dialog.js";
+import { ANNOUNCER_EXAMPLES } from "./states/announcer.js";
+import { BADGE_EXAMPLES, BADGE_PLAYGROUND } from "./states/badge.js";
+import { BAR_EXAMPLES, BAR_PLAYGROUND } from "./states/bar.js";
+import { BUTTON_EXAMPLES, BUTTON_PLAYGROUND } from "./states/button.js";
+import { CARD_EXAMPLES, CARD_PLAYGROUND } from "./states/card.js";
+import { CHECKBOX_EXAMPLES, CHECKBOX_PLAYGROUND } from "./states/checkbox.js";
+import { CHIP_GROUP_EXAMPLES, CHIP_GROUP_PLAYGROUND } from "./states/chip-group.js";
+import { DOT_EXAMPLES, DOT_PLAYGROUND } from "./states/dot.js";
+import { FIELD_EXAMPLES, FIELD_PLAYGROUND } from "./states/field.js";
+import { FOLD_EXAMPLES, FOLD_PLAYGROUND } from "./states/fold.js";
+import { ICON_EXAMPLES, ICON_PLAYGROUND } from "./states/icon.js";
+import { KBD_EXAMPLES } from "./states/kbd.js";
+import { POPOVER_EXAMPLES } from "./states/popover.js";
+import { ROVING_GROUP_EXAMPLES } from "./states/roving-group.js";
+import { ROW_EXAMPLES, ROW_PLAYGROUND } from "./states/row.js";
+import { SWATCH_EXAMPLES, SWATCH_PLAYGROUND } from "./states/swatch.js";
+import { SWITCH_EXAMPLES, SWITCH_PLAYGROUND } from "./states/switch.js";
+import { TAG_EXAMPLES, TAG_PLAYGROUND } from "./states/tag.js";
+import { TOGGLE_EXAMPLES, TOGGLE_PLAYGROUND } from "./states/toggle.js";
+import { TOOLTIP_EXAMPLES, TOOLTIP_PLAYGROUND } from "./states/tooltip.js";
 import type { Page } from "./shell/index.js";
 
-/** In the order DESIGN.md's Layers lists them: the controls, the marks, the surfaces, the icons, the announcer. */
+/** In the order DESIGN.md's Layers lists them, by the nav's groups: the controls, the overlays, the marks, the surfaces, the icons and the announcer. */
 export const PRIMITIVES: Page[] = [
-  { id: "chip-group", name: "ChipGroup", doc: CHIP_GROUP_MD, States: ChipGroupStates },
-  { id: "roving-group", name: "RovingGroup", doc: ROVING_GROUP_MD, States: RovingGroupStates },
-  { id: "fold", name: "Fold", doc: FOLD_MD, States: FoldStates },
-  { id: "button", name: "Button", doc: BUTTON_MD, States: ButtonStates },
-  { id: "toggle", name: "Toggle", doc: TOGGLE_MD, States: ToggleStates },
-  { id: "switch", name: "Switch", doc: SWITCH_MD, States: SwitchStates },
-  { id: "checkbox", name: "Checkbox", doc: CHECKBOX_MD, States: CheckboxStates },
-  { id: "field", name: "Field", doc: FIELD_MD, States: FieldStates },
-  { id: "popover", name: "Popover", doc: POPOVER_MD, States: PopoverStates },
-  { id: "tooltip", name: "Tooltip", doc: TOOLTIP_MD, States: TooltipStates },
-  { id: "alert-dialog", name: "AlertDialog", doc: ALERT_DIALOG_MD, States: AlertDialogStates },
-  { id: "tag", name: "Tag", doc: TAG_MD, States: TagStates },
-  { id: "dot", name: "Dot", doc: DOT_MD, States: DotStates },
-  { id: "swatch", name: "Swatch", doc: SWATCH_MD, States: SwatchStates },
-  { id: "badge", name: "Badge", doc: BADGE_MD, States: BadgeStates },
-  { id: "kbd", name: "Kbd", doc: KBD_MD, States: KbdStates },
-  { id: "card", name: "Card", doc: CARD_MD, States: CardStates, bare: true },
-  { id: "row", name: "Row", doc: ROW_MD, States: RowStates, bare: true },
-  { id: "bar", name: "Bar", doc: BAR_MD, States: BarStates },
-  { id: "icon", name: "Icon", doc: ICON_MD, States: IconStates },
-  { id: "announcer", name: "Announcer", doc: ANNOUNCER_MD, States: AnnouncerStates },
+  { id: "chip-group", group: "Controls", name: "ChipGroup", doc: CHIP_GROUP_MD, playground: CHIP_GROUP_PLAYGROUND, examples: CHIP_GROUP_EXAMPLES },
+  { id: "roving-group", group: "Controls", name: "RovingGroup", doc: ROVING_GROUP_MD, examples: ROVING_GROUP_EXAMPLES },
+  { id: "fold", group: "Controls", name: "Fold", doc: FOLD_MD, playground: FOLD_PLAYGROUND, examples: FOLD_EXAMPLES },
+  { id: "button", group: "Controls", name: "Button", doc: BUTTON_MD, playground: BUTTON_PLAYGROUND, examples: BUTTON_EXAMPLES },
+  { id: "toggle", group: "Controls", name: "Toggle", doc: TOGGLE_MD, playground: TOGGLE_PLAYGROUND, examples: TOGGLE_EXAMPLES },
+  { id: "switch", group: "Controls", name: "Switch", doc: SWITCH_MD, playground: SWITCH_PLAYGROUND, examples: SWITCH_EXAMPLES },
+  { id: "checkbox", group: "Controls", name: "Checkbox", doc: CHECKBOX_MD, playground: CHECKBOX_PLAYGROUND, examples: CHECKBOX_EXAMPLES },
+  { id: "field", group: "Controls", name: "Field", doc: FIELD_MD, playground: FIELD_PLAYGROUND, examples: FIELD_EXAMPLES },
+  { id: "popover", group: "Overlays", name: "Popover", doc: POPOVER_MD, examples: POPOVER_EXAMPLES },
+  { id: "tooltip", group: "Overlays", name: "Tooltip", doc: TOOLTIP_MD, playground: TOOLTIP_PLAYGROUND, examples: TOOLTIP_EXAMPLES },
+  { id: "alert-dialog", group: "Overlays", name: "AlertDialog", doc: ALERT_DIALOG_MD, playground: ALERT_DIALOG_PLAYGROUND, examples: ALERT_DIALOG_EXAMPLES },
+  { id: "tag", group: "Marks", name: "Tag", doc: TAG_MD, playground: TAG_PLAYGROUND, examples: TAG_EXAMPLES },
+  { id: "dot", group: "Marks", name: "Dot", doc: DOT_MD, playground: DOT_PLAYGROUND, examples: DOT_EXAMPLES },
+  { id: "swatch", group: "Marks", name: "Swatch", doc: SWATCH_MD, playground: SWATCH_PLAYGROUND, examples: SWATCH_EXAMPLES },
+  { id: "badge", group: "Marks", name: "Badge", doc: BADGE_MD, playground: BADGE_PLAYGROUND, examples: BADGE_EXAMPLES },
+  { id: "kbd", group: "Marks", name: "Kbd", doc: KBD_MD, examples: KBD_EXAMPLES },
+  { id: "card", group: "Surfaces", name: "Card", doc: CARD_MD, playground: CARD_PLAYGROUND, examples: CARD_EXAMPLES, bare: true },
+  { id: "row", group: "Surfaces", name: "Row", doc: ROW_MD, playground: ROW_PLAYGROUND, examples: ROW_EXAMPLES, bare: true },
+  { id: "bar", group: "Surfaces", name: "Bar", doc: BAR_MD, playground: BAR_PLAYGROUND, examples: BAR_EXAMPLES },
+  { id: "icon", group: "Icons and announcements", name: "Icon", doc: ICON_MD, playground: ICON_PLAYGROUND, examples: ICON_EXAMPLES },
+  { id: "announcer", group: "Icons and announcements", name: "Announcer", doc: ANNOUNCER_MD, examples: ANNOUNCER_EXAMPLES },
 ];

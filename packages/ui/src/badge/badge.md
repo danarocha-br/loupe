@@ -1,18 +1,25 @@
 # Badge
 
-A change's number on a small `inverse` slab: before each row of the change list, before a changed prop's name in the Inspector, and at the end of the identity's headline. It is a `span` with `role="img"`, named by its caller.
+A change's number on a small `inverse` slab: before each row of the change list, before a changed prop's name in the Inspector, and at the end of the identity's headline.
+
+A `span` with `role="img"`, named by its caller, on no UI SDK part: at least 20 × 20, its number tabular on `inverse`, or hollow in a `stroke` ring.
+
+## Usage
 
 ```tsx
 <Badge n={1} label="Change 1" title="Change 1 in the Proposal" />
 <Badge n={2} label="Change 2" disabled />
 ```
 
-## Interface
+## Properties
 
-- `n` and `label`, together: the number, and the name a screen reader reads ("Change 1"). A bare "1" means nothing without what it numbers, so the caller names it; a primitive knows no domain word.
-- `disabled`: the hollow look, for a number whose thing isn't on the page now. It is a look, not a state: `aria-disabled` isn't allowed on an image, and nothing about the badge is operable. The words beside it ("Not mounted") or the caller's `label` say why.
-- `title`: more on hover. A tooltip reaches neither a keyboard nor a touch screen, so it is never the only place something is said.
-- `className` and any `data-*` attribute pass through. Where it sits in a row is the caller's.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `n` | `number` | | Required, with `label`: the number. |
+| `label` | `string` | | Required, with `n`: the name a screen reader reads ("Change 1"). A bare "1" means nothing without what it numbers, so the caller names it; a primitive knows no domain word. |
+| `disabled` | `boolean` | `false` | The hollow look, for a number whose thing isn't on the page now. It is a look, not a state: `aria-disabled` isn't allowed on an image, and nothing about the badge is operable. The words beside it ("Not mounted") or the caller's `label` say why. |
+| `title` | `string` | | More on hover. A tooltip reaches neither a keyboard nor a touch screen, so it is never the only place something is said. |
+| `className`, `data-*` | | | Passed through. Where it sits in a row is the caller's. |
 
 ## States
 

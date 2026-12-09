@@ -22,7 +22,7 @@ describe("the workbench's dev server", () => {
   const config = workbenchConfig({ root: "/workbench", compiler, port: 3200 });
 
   it("adds React Refresh and the stylesheet's swap to the build's React Compiler and JSX", () => {
-    expect(names(config)).toEqual(expect.arrayContaining(["vite:react-refresh", "loupe:workbench-stylesheet"]));
+    expect(names(config)).toEqual(expect.arrayContaining(["vite:react-refresh", "loupe:workbench-stylesheet", "loupe:workbench-example-code"]));
     expect(config.plugins).toContain(compiler);
     expect(config.oxc).toEqual(build.oxc);
     expect(config.server?.port).toBe(3200);

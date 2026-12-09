@@ -1,152 +1,177 @@
 import { useState } from "react";
-import { Button, Card, CardHead, CircleSlashIcon, ResetIcon, Row, RowAction, RowLine, RowMeta, RowName, RowValue, Switch, Tag, TypeIcon } from "../../src/index.js";
-import { Frame, States } from "../shell/frame.js";
+import { Button, Card, CardHead, type CardLook, CircleSlashIcon, ResetIcon, Row, RowAction, RowLine, type RowLook, RowMeta, RowName, RowValue, Switch, Tag, TypeIcon } from "../../src/index.js";
+import { Example, playground } from "../shell/doc.js";
 
-/** Row's four looks, each in the card it is made for, and its parts: a glyph, a code name, a value, meta, an action, and the widths a name and its meta must hold in. */
-export function RowStates() {
+/** A Switch in a row holds its own state here, so the row's code reads as a caller's. */
+function DisabledSwitch() {
   const [on, setOn] = useState(false);
-  return (
-    <States>
-      <Frame title="Inset, in a divided card: an 18px glyph, a code name, an action">
-        <Card look="divided">
-          <Row glyph={<TypeIcon size={18} />}>
-            <RowLine>
-              <RowName>children</RowName>
-              <RowAction>
-                <Button>
-                  <ResetIcon size={14} />
-                  Reset
-                </Button>
-              </RowAction>
-            </RowLine>
-          </Row>
-          <Row glyph={<CircleSlashIcon size={18} />}>
-            <RowLine>
-              <RowName>disabled</RowName>
-              <RowAction>
-                <Switch label="Disabled" checked={on} onCheckedChange={setOn} />
-              </RowAction>
-            </RowLine>
-          </Row>
-          <Row>
-            <RowLine>
-              <RowName>noGlyph</RowName>
-              <RowValue>12</RowValue>
-            </RowLine>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="Code name with meta at 344, the window's card: name, meta and Reset share one line" width={344}>
-        <Card look="divided">
-          <Row glyph={<TypeIcon size={18} />}>
-            <RowLine>
-              <RowName>focusableWhenDisabled</RowName>
-              <RowMeta>Same on all 4</RowMeta>
-              <RowAction>
-                <Button>
-                  <ResetIcon size={14} />
-                  Reset
-                </Button>
-              </RowAction>
-            </RowLine>
-          </Row>
-          <Row glyph={<CircleSlashIcon size={18} />}>
-            <RowLine>
-              <RowName>disabled</RowName>
-              <RowValue>false</RowValue>
-              <RowMeta>Set in code</RowMeta>
-            </RowLine>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="A 36-character name on a 288px line: one line at 16px, two at 20px, the meta under it at both" width={344}>
-        <Card look="divided">
-          <Row glyph={<TypeIcon size={18} />}>
-            <RowLine>
-              <RowName>accessibilityLabelledByWhenCollapsed</RowName>
-              <RowMeta>Same on all 4</RowMeta>
-            </RowLine>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="Ruled, in a plain card: a code name, a value at the line's right">
-        <Card>
-          <CardHead>
-            <h3>Ruled rows</h3>
-          </CardHead>
-          <Row look="ruled">
-            <RowLine>
-              <RowName>showBetaFeature</RowName>
-              <RowValue>true</RowValue>
-            </RowLine>
-          </Row>
-          <Row look="ruled">
-            <RowLine>
-              <RowName>checkoutVariant</RowName>
-              <Tag look="dashed">Not visible now</Tag>
-              <RowValue>"b"</RowValue>
-            </RowLine>
-            <p className="wb-note">What is under the line, 8px apart.</p>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="Pair: two mono columns">
-        <Card>
-          <Row look="pair">
-            <RowLine>
-              <RowName>aria-label</RowName>
-              <RowValue>"More actions"</RowValue>
-            </RowLine>
-          </Row>
-          <Row look="pair">
-            <RowLine>
-              <RowName>a-much-longer-name-than-its-column</RowName>
-              <RowValue>ƒ handleSelect</RowValue>
-            </RowLine>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="Pair with meta at 344: beside the value where it fits, on a line under where it doesn't, the value whole" width={344}>
-        <Card>
-          <Row look="pair">
-            <RowLine>
-              <RowName>onClick</RowName>
-              <RowValue>ƒ close</RowValue>
-              <RowMeta>FUNCTION</RowMeta>
-            </RowLine>
-          </Row>
-          <Row look="pair">
-            <RowLine>
-              <RowName>type</RowName>
-              <RowValue>"button"</RowValue>
-              <RowMeta>set by the library</RowMeta>
-            </RowLine>
-          </Row>
-          <Row look="pair">
-            <RowLine>
-              <RowName>aria-label</RowName>
-              <RowValue>"More actions for this member"</RowValue>
-              <RowMeta>set by the library</RowMeta>
-            </RowLine>
-          </Row>
-        </Card>
-      </Frame>
-      <Frame title="Item, in a list card: edge to edge, a line under the name">
-        <Card look="list">
-          <CardHead>
-            <h3>Items</h3>
-          </CardHead>
-          <ul className="wb-list">
-            <Row as="li" look="item">
-              Dialog
-              <span className="wb-note">A line under the name, 2px apart.</span>
-            </Row>
-            <Row as="li" look="item">
-              Tooltip
-            </Row>
-          </ul>
-        </Card>
-      </Frame>
-    </States>
-  );
+  return <Switch label="Disabled" checked={on} onCheckedChange={setOn} />;
 }
+
+/** The card each look is made for. */
+const CARD: Record<RowLook, CardLook> = { inset: "divided", ruled: "plain", pair: "plain", item: "list" };
+
+type PlaygroundProps = { look: RowLook };
+
+/** A Row whose look the reader presses, in the card that look is made for. Its default is Row's own, so the code line is what a caller writes. */
+export const ROW_PLAYGROUND = playground<PlaygroundProps>({
+  name: "Row",
+  controls: [{ prop: "look", values: ["inset", "ruled", "pair", "item"], default: "inset" }],
+  render: ({ look }) => (
+    <div style={{ width: 320, maxWidth: "100%" }}>
+      <Card look={CARD[look]}>
+        <Row look={look}>
+          <RowLine>
+            <RowName>size</RowName>
+            <RowValue>"md"</RowValue>
+          </RowLine>
+        </Row>
+      </Card>
+    </div>
+  ),
+  children: () => '<RowLine><RowName>size</RowName><RowValue>"md"</RowValue></RowLine>',
+});
+
+/** Row's examples: each look in the card it is made for, then its meta and a long name at the window's width. */
+export const ROW_EXAMPLES = [
+  <Example key="inset" title="Inset" width={360} note="The default look is `inset`: padded 14px, for the `divided` Card, which draws the hairline between its rows. A glyph stands in an 18px column of its own, so the names line up whatever the glyph; a row without one starts at the padding.">
+    <Card look="divided">
+      <Row glyph={<TypeIcon size={18} />}>
+        <RowLine>
+          <RowName>children</RowName>
+          <RowAction>
+            <Button>
+              <ResetIcon size={14} />
+              Reset
+            </Button>
+          </RowAction>
+        </RowLine>
+      </Row>
+      <Row glyph={<CircleSlashIcon size={18} />}>
+        <RowLine>
+          <RowName>disabled</RowName>
+          <RowAction>
+            <DisabledSwitch />
+          </RowAction>
+        </RowLine>
+      </Row>
+      <Row>
+        <RowLine>
+          <RowName>noGlyph</RowName>
+          <RowValue>12</RowValue>
+        </RowLine>
+      </Row>
+    </Card>
+  </Example>,
+  <Example key="ruled" title="Ruled" width={360} note={"Not the default look. `look=\"ruled\"` draws a hairline above, padded only above and below, for rows on a padded ground: a notice's modules, inside its inset Row. A code name, a value at the line's right, what is under the line 8px apart."}>
+    <Card>
+      <CardHead>
+        <h3>Ruled rows</h3>
+      </CardHead>
+      <Row look="ruled">
+        <RowLine>
+          <RowName>showBetaFeature</RowName>
+          <RowValue>true</RowValue>
+        </RowLine>
+      </Row>
+      <Row look="ruled">
+        <RowLine>
+          <RowName>checkoutVariant</RowName>
+          <Tag look="dashed">Not visible now</Tag>
+          <RowValue>"b"</RowValue>
+        </RowLine>
+        <p className="wb-note">What is under the line, 8px apart.</p>
+      </Row>
+    </Card>
+  </Example>,
+  <Example key="pair" title="Pair" width={360} note={"Not the default look. `look=\"pair\"` is ruled and tight, its line two mono columns: the name, muted, in 38% of the line, and the value in ink. A name longer than its column wraps in it."}>
+    <Card>
+      <Row look="pair">
+        <RowLine>
+          <RowName>aria-label</RowName>
+          <RowValue>"More actions"</RowValue>
+        </RowLine>
+      </Row>
+      <Row look="pair">
+        <RowLine>
+          <RowName>a-much-longer-name-than-its-column</RowName>
+          <RowValue>ƒ handleSelect</RowValue>
+        </RowLine>
+      </Row>
+    </Card>
+  </Example>,
+  <Example key="item" title="Item" width={360} note={"Not the default look. `look=\"item\"` is for a `list` Card: edge to edge on its hairline, the text 14px in, what is under the name 2px apart. In a list it is the list item, `as=\"li\"`."}>
+    <Card look="list">
+      <CardHead>
+        <h3>Items</h3>
+      </CardHead>
+      <ul className="wb-list">
+        <Row as="li" look="item">
+          Dialog
+          <span className="wb-note">A line under the name, 2px apart.</span>
+        </Row>
+        <Row as="li" look="item">
+          Tooltip
+        </Row>
+      </ul>
+    </Card>
+  </Example>,
+  <Example key="meta" title="Meta" width={344} note="No meta by default. `RowMeta` says what the row says about its value, faint, at the line's right. At 344, the window's card, a code name, its meta and Reset share one line.">
+    <Card look="divided">
+      <Row glyph={<TypeIcon size={18} />}>
+        <RowLine>
+          <RowName>focusableWhenDisabled</RowName>
+          <RowMeta>Same on all 4</RowMeta>
+          <RowAction>
+            <Button>
+              <ResetIcon size={14} />
+              Reset
+            </Button>
+          </RowAction>
+        </RowLine>
+      </Row>
+      <Row glyph={<CircleSlashIcon size={18} />}>
+        <RowLine>
+          <RowName>disabled</RowName>
+          <RowValue>false</RowValue>
+          <RowMeta>Set in code</RowMeta>
+        </RowLine>
+      </Row>
+    </Card>
+  </Example>,
+  <Example key="a-long-name" title="A long name" width={344} note="A 36-character name on a 288px line: one line at a 16px text size, two at 20px, its meta under it at both. A camelCase name breaks anywhere rather than past the line.">
+    <Card look="divided">
+      <Row glyph={<TypeIcon size={18} />}>
+        <RowLine>
+          <RowName>accessibilityLabelledByWhenCollapsed</RowName>
+          <RowMeta>Same on all 4</RowMeta>
+        </RowLine>
+      </Row>
+    </Card>
+  </Example>,
+  <Example key="pair-with-meta" title="Pair with meta" width={344} note="At 344, a pair's meta stands beside the value where it fits, and on a line under where it doesn't, the value kept whole.">
+    <Card>
+      <Row look="pair">
+        <RowLine>
+          <RowName>onClick</RowName>
+          <RowValue>ƒ close</RowValue>
+          <RowMeta>FUNCTION</RowMeta>
+        </RowLine>
+      </Row>
+      <Row look="pair">
+        <RowLine>
+          <RowName>type</RowName>
+          <RowValue>"button"</RowValue>
+          <RowMeta>set by the library</RowMeta>
+        </RowLine>
+      </Row>
+      <Row look="pair">
+        <RowLine>
+          <RowName>aria-label</RowName>
+          <RowValue>"More actions for this member"</RowValue>
+          <RowMeta>set by the library</RowMeta>
+        </RowLine>
+      </Row>
+    </Card>
+  </Example>,
+];

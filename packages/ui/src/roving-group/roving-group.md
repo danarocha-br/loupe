@@ -1,6 +1,10 @@
 # RovingGroup
 
-A toolbar of buttons laid out in two dimensions: one Tab stop between them, and all four arrows in the order they're drawn (ADR 0003). The page map draws it, its blocks being the buttons (ADR 0006). UI SDK's own Toolbar moves on one axis, so this is built from core's behaviours, as UI SDK's docs build one: `definePrimitive` with `createRovingFocus` on both axes, and `keepFocus` for a button its caller moves.
+A toolbar of buttons laid out in two dimensions: one Tab stop between them, and all four arrows in the order they're drawn. The page map draws it, its blocks being the buttons (ADR 0006).
+
+UI SDK's own Toolbar moves on one axis, so this is built from core's behaviours, as UI SDK's docs build one: `definePrimitive` with `createRovingFocus` on both axes, and `keepFocus` for a button its caller moves (ADR 0003). It draws nothing of its own.
+
+## Usage
 
 ```tsx
 <RovingGroup label="Page map" data-page-map="">
@@ -16,14 +20,22 @@ A toolbar of buttons laid out in two dimensions: one Tab stop between them, and 
 
 The group owns the Tab stop, the keys and the ARIA. Each button's look, place and content are the caller's: the primitive has no CSS.
 
-## Interface
+## Properties
 
-- **`RovingGroup`**
-  - `label`: the toolbar's accessible name.
-  - Any other prop or `data-*` attribute passes through to its `div` (`onMouseLeave`, `data-page-map`). The buttons can sit at any depth inside it.
-- **`RovingButton`**
-  - `value`: which button this is, for the group. The Tab stop and the arrows know it by this, whatever its words, so a button keeps the stop through a change of its name. It isn't written to the element.
-  - Any other prop or `data-*` attribute passes through to its `<button type="button">` (`onClick`, `onFocus`, `style`, `title`). Its `tabIndex` is the group's.
+`RovingGroup`, the toolbar:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | | The toolbar's accessible name. |
+| `children` | `ReactNode` | | Its buttons, at any depth inside it. |
+| Other props, `data-*` | | | Passed through to its `div` (`onMouseLeave`, `data-page-map`). |
+
+`RovingButton`, one button:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | | Which button this is, for the group. The Tab stop and the arrows know it by this, whatever its words, so a button keeps the stop through a change of its name. It isn't written to the element. |
+| Other props, `data-*` | | | Passed through to its `<button type="button">` (`onClick`, `onFocus`, `style`, `title`). Its `tabIndex` is the group's. |
 
 ## States
 

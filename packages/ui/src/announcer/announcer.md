@@ -1,6 +1,10 @@
 # Announcer
 
-The one place a surface speaks to a screen reader (ADR 0008). Two live regions, one polite and one assertive, mounted once in the surface: in the Toolbar's shadow root from the collapsed pill on, and in every `<Surface>` frame of the workbench and the tests. They are there, empty, before the first message, since some screen readers only hear a region that existed before its text changed. No view writes a live region of its own.
+The one place a surface speaks to a screen reader (ADR 0008): a copy landed, a count changed, a copy the browser refused.
+
+Two live regions, one polite and one assertive, mounted once in the surface: in the Toolbar's shadow root from the collapsed pill on, and in every `<Surface>` frame of the workbench and the tests. They are there, empty, before the first message, since some screen readers only hear a region that existed before its text changed. No view writes a live region of its own. Nothing is drawn: the regions are hidden by size and clipping.
+
+## Usage
 
 ```tsx
 const announce = useAnnounce();
@@ -11,12 +15,30 @@ useAnnounceChange(footer.countText); // text a view shows, said as it changes
 useAnnounceChange(offer?.text ?? "", { key: offer }); // said each time it is made, the same words included
 ```
 
-## Interface
+## Properties
 
-- `Announcer`: the surface mounts it around what it draws (`surface/index.tsx` here, and Loupe's `src/toolbar/index.tsx`). It renders its children, then the two regions.
-- `useAnnounce()` returns `announce(text, { politeness })`, bound to the place that called it. Empty text, or text that is only spaces, says nothing. Outside a surface it does nothing and throws nothing.
-- `useAnnounceChange(text, { politeness, key })` says `text` each time it changes, or each time `key` changes when one is given, unless it is empty. What a view shows as it mounts is read with the view, so it isn't said.
-- For tests, `announcer.fixture.ts` exports `listen(root)`: it finds the regions by role in a surface's shadow root (and throws unless there is exactly one of each), and records each message written, by politeness, oldest first.
+`Announcer`: the surface mounts it around what it draws (`surface/index.tsx` here, and Loupe's `src/toolbar/index.tsx`). It renders its children, then the two regions.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` | | What the surface draws, before the regions. |
+
+`useAnnounce()` returns `announce(text, { politeness })`, bound to the place that called it. Empty text, or text that is only spaces, says nothing. Outside a surface it does nothing and throws nothing.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `string` | | What is said. |
+| `politeness` | `polite` `assertive` | `polite` | Whether it waits for a pause or interrupts: see Polite or assertive. |
+
+`useAnnounceChange(text, { politeness, key })` says `text` each time it changes, or each time `key` changes when one is given, unless it is empty. What a view shows as it mounts is read with the view, so it isn't said.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `text` | `string` | | What is said as it changes. |
+| `politeness` | `polite` `assertive` | `polite` | As `announce`'s. |
+| `key` | `unknown` | | Said each time this changes instead, the same words included. |
+
+For tests, `announcer.fixture.ts` exports `listen(root)`: it finds the regions by role in a surface's shadow root (and throws unless there is exactly one of each), and records each message written, by politeness, oldest first.
 
 ## Polite or assertive
 

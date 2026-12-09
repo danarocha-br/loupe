@@ -20,10 +20,10 @@ const draw = (source: string) => {
 afterEach(() => container.remove());
 
 describe("the workbench's Markdown", () => {
-  it("draws headings a level under the page's, paragraphs and inline marks", () => {
-    const doc = draw("# Button\n\nRuns an `action`, **bold** and *Enter*,\nover two lines.\n\n## States");
+  it("draws headings under a section's own h2, paragraphs and inline marks", () => {
+    const doc = draw("# Button\n\nRuns an `action`, **bold** and *Enter*,\nover two lines.\n\n### Under a section");
     expect(doc.querySelector("h2")?.textContent).toBe("Button");
-    expect(doc.querySelector("h3")?.textContent).toBe("States");
+    expect(doc.querySelector("h3")?.textContent).toBe("Under a section");
     expect(doc.querySelector("p")?.textContent).toBe("Runs an action, bold and Enter, over two lines.");
     expect(doc.querySelector("p code")?.textContent).toBe("action");
     expect(doc.querySelector("p strong")?.textContent).toBe("bold");
@@ -52,12 +52,42 @@ describe("the workbench's Markdown", () => {
     const doc = draw("| Attribute | Draws |\n| --- | --- |\n| `data-a` · `a|b` | A block. |");
     expect([...doc.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Attribute", "Draws"]);
     expect([...doc.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["data-a · a|b", "A block."]);
+    expect(doc.querySelector("caption")).toBeNull();
+  });
+
+  it("reads a pipe written `\\|` as the character, in code too, as GitHub does", () => {
+    const doc = draw("| Prop | Type |\n| --- | --- |\n| `ref` | `RefObject<T \\| null>` |");
+    expect([...doc.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["ref", "RefObject<T | null>"]);
+  });
+
+  it("labels each cell with its column's name, so a narrow page can stack a row", () => {
+    const doc = draw("| Attribute | `Draws` |\n| --- | --- |\n| `data-a` | A block. |");
+    expect([...doc.querySelectorAll("td")].map((cell) => cell.dataset.label)).toEqual(["Attribute", "Draws"]);
+    expect(doc.querySelector("table")?.getAttribute("role")).toBe("table");
+    expect([...doc.querySelectorAll("td")].every((cell) => cell.getAttribute("role") === "cell")).toBe(true);
+    expect(doc.querySelector("table")?.hasAttribute("data-code-lead")).toBe(true);
+    expect(draw("| Site | Dot |\n| --- | --- |\n| Notice cards | `error` |").querySelector("table")?.hasAttribute("data-code-lead")).toBe(false);
+  });
+
+  it("captions a table keyed by one attribute with it and its count of values, its first column Value", () => {
+    const doc = draw("| `data-size` | Height |\n| --- | --- |\n| `md` | 28px |\n| `lg` | 36px |");
+    const caption = doc.querySelector("caption");
+    expect(caption?.querySelector("code")?.textContent).toBe("data-size");
+    expect(caption?.textContent).toBe("data-size2 values");
+    expect([...doc.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Value", "Height"]);
+    expect([...doc.querySelectorAll("td")].map((cell) => cell.dataset.label)).toEqual(["Value", "Height", "Value", "Height"]);
+    expect(draw("| `data-one` | Draws |\n| --- | --- |\n| `a` | A. |").querySelector(".md-table-count")?.textContent).toBe("1 value");
   });
 
   it("keeps fenced code as written, and markup in it as text", () => {
     const doc = draw("```tsx\n<Button onClick={go}>\n  Go\n</Button>\n```");
-    expect(doc.querySelector("pre")?.getAttribute("data-language")).toBe("tsx");
+    expect(doc.querySelector(".wb-codeblock-badge")?.textContent).toBe("TSX");
     expect(doc.querySelector("pre code")?.textContent).toBe("<Button onClick={go}>\n  Go\n</Button>");
-    expect(doc.querySelector("button")).toBeNull();
+    expect(doc.querySelector("pre button")).toBeNull();
+  });
+
+  it("names a code block for the heading it sits under", () => {
+    const doc = draw("## Usage\n\n```tsx\n<Button />\n```");
+    expect(doc.querySelector(".wb-codeblock-name")?.textContent).toBe("Usage");
   });
 });

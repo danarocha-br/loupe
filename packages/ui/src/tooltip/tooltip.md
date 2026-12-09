@@ -1,6 +1,10 @@
 # Tooltip
 
-A control's few words, shown when the pointer rests on it and when keyboard focus reaches it: what a glyph-only tool does, which a `title` showed on hover alone. It is UI SDK's `@ui-sdk/react/tooltip`, shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: the control, given as the one child, and its words.
+A control's few words, shown when the pointer rests on it and when keyboard focus reaches it: what a glyph-only tool does, which a `title` showed on hover alone.
+
+UI SDK's `@ui-sdk/react/tooltip`, shown in the browser's top layer, inside the surface's shadow root, behind Loupe's own interface: the control, given as the one child, and its words. It draws as a small inverse slab over the control.
+
+## Usage
 
 ```tsx
 <Tooltip words={marksHidden ? words.marks.show : words.marks.hide}>
@@ -13,13 +17,16 @@ A control's few words, shown when the pointer rests on it and when keyboard focu
 
 Use it for a control whose words aren't on screen: a glyph tool (Button or Toggle `iconOnly`, a glyph Chip, a bare glyph button). A control whose words are visible keeps its words and takes no tooltip. Nothing that isn't a control takes one either: it can't be hovered by every reader nor focused.
 
-## Interface
+## Properties
 
-- `words`: what it shows. A few plain words; it can't be focused, so it holds nothing to press.
-- `names`: the words are the control's name. Without it (the default) the control keeps the name it has, its hidden words or `aria-label`, and the words describe it. With it, the control has no name of its own: no `aria-label`, no hidden words, only a glyph.
-- Its words stand above the control, and flip below it when there isn't room, 8px inside the window.
-- `defaultOpen`: open from the first draw, as a workbench state draws it.
-- `children`: the control, one element that passes props and a ref down to its button: a Button, a Toggle, a Chip or a plain `<button>`. Its own handlers run first, then the tooltip's, and its ref still reaches it. Give it no `title`: the tooltip says it, and a `title` would show beside it on hover.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `words` | `string` | | What it shows. A few plain words; it can't be focused, so it holds nothing to press. |
+| `names` | `boolean` | `false` | The words are the control's name. Without it the control keeps the name it has, its hidden words or `aria-label`, and the words describe it. With it, the control has no name of its own: no `aria-label`, no hidden words, only a glyph. |
+| `defaultOpen` | `boolean` | `false` | Open from the first draw, as a workbench state draws it. |
+| `children` | `ReactElement` | | The control, one element that passes props and a ref down to its button: a Button, a Toggle, a Chip or a plain `<button>`. Its own handlers run first, then the tooltip's, and its ref still reaches it. Give it no `title`: the tooltip says it, and a `title` would show beside it on hover. |
+
+Its words stand above the control, and flip below it when there isn't room, 8px inside the window.
 
 The words stand at the top of the control's shadow root, not beside the control, so a rule that reads the control's place among its siblings (`:last-child`, `+`) reads it as it was. They are drawn once the control's root is known, so never beside it. Until it first opens, a tooltip is asleep (UI SDK binds its control alone), so a hundred of them, a page map's blocks, cost little until one is pointed at or focused.
 
