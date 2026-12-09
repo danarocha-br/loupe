@@ -17,6 +17,13 @@ const draw = mountWorkbench({
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/ui/src/",
   storage: "loupe-ui-workbench",
+  // What the isolated view's Part panel points into: a literal's rule, a token's line, a part's file.
+  inspect: {
+    from: "packages/ui/workbench/",
+    css: import.meta.glob<string>("../src/**/*.css", { query: "?raw", import: "default", eager: true }),
+    tokens: import.meta.glob<string>("../src/tokens.ts", { query: "?raw", import: "default", eager: true }),
+    code: import.meta.glob("../src/**/*.tsx", { query: "?raw", import: "default" }),
+  },
 });
 
 // An edit of a primitive's states draws them again in place, the reader's settings and the page's state kept.
