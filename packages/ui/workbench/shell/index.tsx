@@ -31,6 +31,7 @@ export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./fra
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
 export { builtFromLine, type Kind, type Part, type PartsCuration, readParts } from "./inspect/parts.js";
+export { type Formula, formulaText, type Term, type Trace, type TracedValue, type TraceOptions, TRACED_PROPERTIES, tokensOf, trace } from "./inspect/trace.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare

@@ -11,9 +11,9 @@ import { STYLESHEET } from "./stylesheet.js";
 export { axeViolations, cleanup, type Rendered, tooltipWords } from "@loupe/ui/testing";
 export * from "./samples.js";
 
-/** Draws `ui` in a surface under `STYLESHEET`; `cleanup()` (or `unmount()`) takes it away. */
-export function renderInSurface(ui: ReactNode, { theme = "light" }: { theme?: Theme } = {}): Rendered {
-  return renderInSystem(ui, { theme, stylesheet: STYLESHEET });
+/** Draws `ui` in a surface under `STYLESHEET`, at the reader's `textSize` if given; `cleanup()` (or `unmount()`) takes it away. */
+export function renderInSurface(ui: ReactNode, { theme = "light", textSize }: { theme?: Theme; textSize?: number } = {}): Rendered {
+  return renderInSystem(ui, { theme, stylesheet: STYLESHEET, textSize });
 }
 
 /** The markup a glyph draws, to tell which one a pattern drew: glyphs carry no name of their own. */

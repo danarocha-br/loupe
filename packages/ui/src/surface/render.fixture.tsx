@@ -26,14 +26,14 @@ const mounted = new Set<() => void>();
  */
 export function renderInSurface(
   ui: ReactNode,
-  { theme = "light", stylesheet, strict = false }: { theme?: Theme; stylesheet?: string; strict?: boolean } = {},
+  { theme = "light", stylesheet, strict = false, textSize }: { theme?: Theme; stylesheet?: string; strict?: boolean; textSize?: number } = {},
 ): Rendered {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   const draw = (next: ReactNode) => {
     const surface = (
-      <Surface stylesheet={stylesheet} theme={theme}>
+      <Surface stylesheet={stylesheet} theme={theme} textSize={textSize}>
         {next}
       </Surface>
     );

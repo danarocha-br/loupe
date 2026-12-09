@@ -42,6 +42,14 @@ A view (`panel-view` and the Toolbar's React views, `packages/loupe/src/toolbar/
 
 Primitives are built on UI SDK (`@ui-sdk/react`, `@ui-sdk/core`, pinned to one exact version in `packages/ui/package.json`). `packages/loupe/package.json` repeats the pin, because `dist/ui` imports UI SDK; a test fails when the two differ. `@loupe/patterns` names UI SDK nowhere: it draws it through `@loupe/ui`'s primitives. Its `ui-sdk` skill is installed at `.claude/skills/ui-sdk/`, copied from `packages/ui/node_modules/@ui-sdk/core/skills/ui-sdk/`. Refresh that copy when the pin moves. The installed docs are in `packages/ui/node_modules/@ui-sdk/react/docs/`; start at `llms.txt`.
 
+## Tests in a real browser: `pnpm test:browser`
+
+Most tests run in jsdom (`pnpm test`). What jsdom can't do, a real cascade through the adopted sheet's layers, a registered `--loupe-px` and layout, is tested in Chromium through Vitest's browser mode: a `*.browser.test.tsx`, which `pnpm test` leaves out. The workbench's trace (`packages/ui/workbench/shell/inspect/trace.ts`) is tested there, on a primitive in `@loupe/ui` and on a pattern in `@loupe/patterns`, at 16px and at 20px.
+- **Run them** with `pnpm test:browser` from the root, or one package's: `pnpm --filter @loupe/ui test:browser`.
+- **They need the Chromium headless shell `pnpm visual` runs on**, by the same Playwright: install it once per machine, with the command in the next section.
+- **CI runs them** in its `verify` job, after the jsdom tests.
+- **Each package's `vitest.browser.config.ts` bundles the CommonJS the tests load up front**: React, Testing Library and axe. A dependency found only as a test imports it would bring a second React. A new CommonJS dependency of a browser test goes in its `optimizeDeps.include`.
+
 ## Before a PR: `pnpm visual`
 
 A refactor keeps the layout identical to main. Prove it with `pnpm visual` before you open the PR, and paste its last line in the description. It records your working tree and its base, `git merge-base HEAD main`, on this machine, and diffs them:
