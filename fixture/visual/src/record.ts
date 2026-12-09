@@ -842,7 +842,7 @@ const INSPECTED: Record<
     text: "[data-legend]",
     radius: '[data-legend-mark="shown"]',
     tweak: { field: "space-lg", value: "16" },
-    colour: { group: "faint, light", step: "grey[37]" },
+    colour: { group: "faint, light, color", step: "grey[37]" },
   },
 };
 
