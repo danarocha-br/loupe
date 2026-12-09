@@ -202,8 +202,8 @@
 
 /* A colour's or a shadow's steps: its name, then its swatches on its theme's ground (the board's
    `well`), wrapping. The radio sits under its swatch, unseen: the swatch is its box, ringed in the
-   tweak's amber where it is checked, and in the focus blue where focused by keys. The step a token
-   was has a dot. A shadow's swatch is a tile of its theme's `card` lifted by it. */
+   tweak's amber where it is checked; the step, ringed further out in the focus blue where focused
+   by keys, so a checked swatch focused shows both. The step a token was has a dot. A shadow's swatch is a tile of its theme's `card` lifted by it. */
 .wb-tweak-steps {
   display: grid;
   gap: 4px;
@@ -269,9 +269,10 @@
   outline-offset: 1px;
 }
 
-.wb-tweak-radio:focus-visible + .wb-tweak-swatch {
+.wb-tweak-step:has(.wb-tweak-radio:focus-visible) {
   outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .wb-tweak-reset {
@@ -344,5 +345,13 @@
 
   .wb-tweak-radio:checked + .wb-tweak-swatch {
     outline-color: Highlight;
+  }
+
+  .wb-tweak-step[data-from]::after {
+    background: CanvasText;
+  }
+
+  .wb-tweak-step:has(.wb-tweak-radio:focus-visible) {
+    outline-color: CanvasText;
   }
 }

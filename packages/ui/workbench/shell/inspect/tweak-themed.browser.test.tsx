@@ -25,6 +25,7 @@ const PAGE: Page = {
     <Example key="looks" title="Looks">
       <Button look="secondary">Lift</Button>
       <Button>Soft</Button>
+      <Button look="secondary">Lift too</Button>
     </Example>,
   ],
 };
@@ -98,11 +99,12 @@ describe("Tweak mode's colours on a primitive", () => {
   it("draws a colour's step on its own theme's board alone, read back on its row; Reset puts it back", async () => {
     const { panel, swatch } = await tweaking();
     const before = { light: color(light()), dark: color(dark()) };
-    expect(before).toEqual({ light: [RAMPS.grey[14], RAMPS.grey[14]].map((hex) => computed("color", hex)), dark: [RAMPS.grey[96], RAMPS.grey[96]].map((hex) => computed("color", hex)) });
+    const every = (hex: string) => [0, 1, 2].map(() => computed("color", hex));
+    expect(before).toEqual({ light: every(RAMPS.grey[14]), dark: every(RAMPS.grey[96]) });
 
-    // Ink draws both Buttons' text: both move, on the light board alone.
+    // Ink draws every Button's text: all move, on the light board alone.
     await userEvent.click(swatch("ink, light, color", "grey[37]"));
-    await vi.waitFor(() => expect(color(light())).toEqual([computed("color", RAMPS.grey[37]), computed("color", RAMPS.grey[37])]));
+    await vi.waitFor(() => expect(color(light())).toEqual(every(RAMPS.grey[37])));
     expect(color(dark())).toEqual(before.dark);
     expect(hostOn(light()).style.getPropertyValue("--ink")).toBe(RAMPS.grey[37]);
     expect(hostOn(dark()).getAttribute("style") ?? "").toBe("");
@@ -145,7 +147,9 @@ describe("Tweak mode's shadows on a primitive", () => {
     await vi.waitFor(() => expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-popover"])));
     expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(darkBefore);
 
-    // Dark rings the Button by `edge`, at 7%: its step keeps the alpha.
+    // Dark alone rings a secondary Button, by `edge`: the other one it changes is counted on the dark board.
+    await vi.waitFor(() => expect(swatch("edge, dark", "grey[100]").closest(".wb-tweak-edit")?.textContent).toContain("also changes 1 part"));
+    // At 7%: its step keeps the alpha.
     await userEvent.click(swatch("edge, dark", "grey[84]"));
     await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(computed("boxShadow", `inset 0 0 0 1px ${RAMPS.grey[84]}12`)));
     expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-popover"]));

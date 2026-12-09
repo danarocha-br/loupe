@@ -23,7 +23,7 @@ import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
 import { type Editable, editableOf, editKey, shownNumber } from "./tweaks/editable.js";
 import type { Tweak } from "./tweaks/state.js";
-import { type Step, stepOf, type ThemedEditable, themedOf } from "./tweaks/themed.js";
+import { type Step, stepWords, type ThemedEditable, themedOf } from "./tweaks/themed.js";
 
 /** What the Part panel needs to be editable: the switch, the frame's tweaks, and what changes them. */
 export type Tweaking = {
@@ -223,9 +223,6 @@ function StepsField({ edit, name, value, onStep }: { edit: ThemedEditable; name:
     </span>
   );
 }
-
-/** A theme-bound value as the panel says it: a colour by its source text, `grey[24]`; a shadow by its step's name, `lift-popover`. */
-const stepWords = (edit: ThemedEditable, source: string): string => (edit.kind === "shadow" ? (stepOf(edit, source)?.name ?? source) : source);
 
 /**
  * A row's values to tweak: with the switch on, a field each, "was 10" and Reset once tweaked, its

@@ -64,7 +64,7 @@ import type { Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { hostValues, isEditable } from "./tweaks/editable.js";
 import { changesOf, resetAll, resetTweak, setTweak, useTweaks } from "./tweaks/state.js";
-import { stepOf } from "./tweaks/themed.js";
+import { namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -696,26 +696,30 @@ export function FocusView({
   const [tweakOn, setTweakOn] = useState(false);
   const hostTweaks = useMemo(() => {
     const changes = changesOf(tweaks);
-    const of = (theme: Theme) => {
+    const valuesOn = (theme: Theme) => {
       const values = hostValues(changes, theme);
       return { values, key: JSON.stringify(values) };
     };
-    return { light: of("light"), dark: of("dark") };
+    return { light: valuesOn("light"), dark: valuesOn("dark") };
   }, [tweaks]);
   // The other parts each of the pinned part's tokens changes, counted on the light board while
-  // Tweak mode is on; the token whose field is pointed at or focused outlines them.
+  // Tweak mode is on, and a token only the dark board draws (a ring a dark rule alone writes) on the
+  // dark one; the token whose field is pointed at or focused outlines them.
   const [active, setActive] = useState<string>();
   const [movedBy, setMovedBy] = useState<{ pin: number; paths: ReadonlyMap<string, PartPath[]> }>();
-  const lightReading = readingOf("light") ?? readingOf("dark");
-  const tokensKey = Object.keys(lightReading?.trace.tokens ?? {})
-    .filter(isEditable)
-    .join(" ");
-  const lightPinned = pinned && (pinned.theme === "light" ? pinned.along.at(-1)?.element : partsAlong(boardParts.light, pinned.path).at(-1)?.element);
+  const editableIn = (theme: Theme) => Object.keys(readingOf(theme)?.trace.tokens ?? {}).filter(isEditable);
+  const lightTokens = editableIn("light");
+  const tokensKey = [...lightTokens.map((token) => `light:${token}`), ...editableIn("dark").flatMap((token) => (lightTokens.includes(token) ? [] : [`dark:${token}`]))].join(" ");
+  const pinnedOn = (theme: Theme) => pinned && (pinned.theme === theme ? pinned.along.at(-1)?.element : partsAlong(boardParts[theme], pinned.path).at(-1)?.element);
   useEffect(() => {
     if (!tweakOn || pinNow === undefined || !tokensKey) return;
-    setMovedBy({ pin: pinNow, paths: new Map(tokensKey.split(" ").map((token) => [token, partsMovedBy(boardParts.light, token, lightPinned)])) });
+    const counted = tokensKey.split(" ").map((key) => {
+      const [theme, token] = key.split(/:(.*)/) as [Theme, string];
+      return [token, partsMovedBy(boardParts[theme], token, pinnedOn(theme))] as const;
+    });
+    setMovedBy({ pin: pinNow, paths: new Map(counted) });
     // Counted again for a new pin, new tokens or new parts: not as the tweaks change, which move no token to another part.
-  }, [tweakOn, pinNow, tokensKey, boardParts.light]);
+  }, [tweakOn, pinNow, tokensKey, boardParts.light, boardParts.dark]);
   const movedNow = movedBy && movedBy.pin === pinNow ? movedBy.paths : undefined;
   const counts = useMemo(() => new Map([...(movedNow ?? [])].map(([token, paths]) => [token, paths.length])), [movedNow]);
   const also = (active && tweakOn && movedNow?.get(active)) || NO_PATHS;
@@ -742,9 +746,7 @@ export function FocusView({
     setStep: (edit, step) => {
       const part = pinned?.along.at(-1);
       if (!pinned || !part) return;
-      // A shadow is said by its lifts' names: its source text is no name to read.
-      const names = edit.kind === "shadow" ? { from: stepOf(edit, edit.from)?.name ?? edit.token, to: step.name } : undefined;
-      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
+      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
     },
     reset: (key) => resetTweak(frameKey, key),
     resetAll: () => resetAll(frameKey),

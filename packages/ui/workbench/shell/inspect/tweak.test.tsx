@@ -24,7 +24,7 @@ import { resolveSources } from "./sources.js";
 import type { Formula, TracedValue } from "./trace.js";
 import type { Tweaking } from "./tweak.js";
 import { forgetTweaks, resetAll, resetTweak, setTweak, tweaksOf, useTweaks } from "./tweaks/state.js";
-import { stepOf, themedOf } from "./tweaks/themed.js";
+import { namesOf, themedOf } from "./tweaks/themed.js";
 import { freshView } from "./view.fixture.js";
 
 const TOKENS = Object.values(import.meta.glob<string>("../../../src/tokens.ts", { query: "?raw", import: "default", eager: true }))[0] as string;
@@ -76,7 +76,7 @@ function Harness({ read = READ }: { read?: Read }) {
     ]),
     set: (edit, to) => setTweak(FRAME, { token: edit.token, field: edit.field, from: edit.from, to, part: PART }),
     setStep: (edit, step) =>
-      setTweak(FRAME, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: edit.kind === "shadow" ? { from: stepOf(edit, edit.from)?.name ?? edit.token, to: step.name } : undefined, part: PART }),
+      setTweak(FRAME, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: PART }),
     reset: (key) => resetTweak(FRAME, key),
     resetAll: () => resetAll(FRAME),
     choose: (tweak) => chosen.push(tweak.key),

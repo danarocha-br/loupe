@@ -116,5 +116,12 @@ function read(token: string, theme: Theme): ThemedEditable | null {
 /** The step a token's source text is, in `theme`. */
 export const stepOf = (edit: ThemedEditable, source: string): Step | undefined => edit.steps.find((step) => step.source === source);
 
+/** A theme-bound value in words, as the panel and the header say it: a colour by its source text, `grey[24]`; a shadow by its step's name, `lift-popover`. */
+export const stepWords = (edit: ThemedEditable, source: string): string => (edit.kind === "shadow" ? (stepOf(edit, source)?.name ?? source) : source);
+
+/** What a tweak to `step` records as its names: a shadow's, whose source text is no name to read; none for a colour, whose text is its name. */
+export const namesOf = (edit: ThemedEditable, step: Step): { from: string; to: string } | undefined =>
+  edit.kind === "shadow" ? { from: stepWords(edit, edit.from), to: step.name } : undefined;
+
 /** Whether a token is theme-bound and edited in some theme. */
 export const isThemedEditable = (token: string): boolean => themedOf(token, "light") !== undefined || themedOf(token, "dark") !== undefined;
