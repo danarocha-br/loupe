@@ -61,3 +61,14 @@ export function withHomes(reading: Reading, sources: Sources | undefined): Promi
     return Object.keys(homes).length === 0 ? reading : { ...reading, homes };
   });
 }
+
+/**
+ * A new reading with the homes an earlier one found for the literals it still has written outside
+ * the stylesheet: said at once, so a re-read doesn't drop a home while `withHomes` reads the file
+ * again. The reading itself where none carries over.
+ */
+export function carryHomes(reading: Reading, homes: Reading["homes"]): Reading {
+  const kept = Object.entries(homes ?? {}).filter(([property]) => reading.explained.some((each) => each.property === property && each.written));
+  return kept.length === 0 ? reading : { ...reading, homes: Object.fromEntries(kept) };
+}
+

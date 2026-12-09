@@ -112,8 +112,9 @@ describe("a literal by design", () => {
     await vi.waitFor(() => expect(icon()).toBeTruthy());
     await userEvent.click(icon() as SVGElement);
     const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
+    const line = strokeLine();
     // The reading is said at once, its home once `icon.tsx` is read.
-    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${strokeLine()}` }));
-    expect(panel()?.querySelector(`[aria-label="Open icon.tsx:${strokeLine()} in the editor"]`)).toBeTruthy();
+    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }));
+    expect(panel()?.querySelector(`[aria-label="Open icon.tsx:${line} in the editor"]`)).toBeTruthy();
   });
 });

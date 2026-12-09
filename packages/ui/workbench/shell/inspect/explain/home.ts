@@ -23,26 +23,57 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Properties React writes a bare number in px for, of those the trace reads: lengths. `line-height`, `opacity` and the like keep it unitless. */
 const PX = /^(?:(?:min-|max-)?(?:width|height)|(?:padding|margin)-\w+|(?:row-|column-)?gap|border-[\w-]*(?:radius|width)|font-size|letter-spacing)$/;
 
-/** A line that is only a comment: `// width: 12`, a doc comment's `* strokeWidth={1.5}`. */
-const COMMENT = /^\s*(?:\/\/|\/\*|\*)/;
+/** A number as code writes it: `1.5`, `-2`, `.5`. */
+const NUMBER = "-?\\d*\\.?\\d+";
+
+/**
+ * `text` with its comments blanked, `//` to the line's end and `/* … *\/` wherever it is (in JSX,
+ * `{/* … *\/}`), its lines kept where they were: a comment is no place a value is written. Strings
+ * are read past, so a `//` in one is no comment.
+ */
+export function withoutComments(text: string): string {
+  let out = "";
+  let quote = "";
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at] as string;
+    if (quote) {
+      out += char;
+      if (char === "\\") out += text[++at] ?? "";
+      else if (char === quote || (char === "\n" && quote !== "`")) quote = "";
+      continue;
+    }
+    if (char === "/" && (text[at + 1] === "/" || text[at + 1] === "*")) {
+      const end = text[at + 1] === "/" ? text.indexOf("\n", at) : text.indexOf("*/", at + 2) + 2;
+      const comment = text.slice(at, end < at + 2 ? text.length : end);
+      out += comment.replace(/[^\n]/g, " ");
+      at += comment.length - 1;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") quote = char;
+    out += char;
+  }
+  return out;
+}
 
 /**
  * The line, from 1, of the one place in a component's `text` that writes `written`: an attribute
  * (`strokeWidth={1.5}`, `stroke-width="1.5"`) or a key of a `style` object written on that line
- * (`style={{ width: 12 }}`, `style={{ "min-width": "12px" }}`). A length React writes in px may be
- * its bare number, unquoted; a string is as written. Comments are no place. Undefined where no
- * line writes it, or more than one.
+ * (`style={{ width: 12 }}`, `style={{ "min-width": "12px" }}`), the value alone, nothing computed
+ * from it. A length React writes in px may be its bare number, unquoted; a string is as written.
+ * Comments are no place. Undefined where no line writes it, or more than one.
  */
 export function homeLine(text: string, written: Pick<Written, "via" | "name" | "text">): number | undefined {
   const names = [...new Set([camel(written.name), written.name])].map(escape).join("|");
   const exact = escape(written.text);
-  const bare = written.via === "style" && PX.test(written.name) ? /^(-?\d*\.?\d+)px$/.exec(written.text)?.[1] : undefined;
+  const isNumber = new RegExp(`^${NUMBER}$`);
+  const bare = written.via === "style" && PX.test(written.name) && /px$/.test(written.text) ? written.text.slice(0, -2) : undefined;
   // Unquoted, a number: the attribute's text, or a length's bare number in a style.
-  const number = [...(/^-?\d*\.?\d+$/.test(written.text) ? [exact] : []), ...(bare === undefined ? [] : [escape(bare)])].join("|") || "(?!)";
+  const number = [written.text, bare].filter((each): each is string => each !== undefined && isNumber.test(each)).map(escape).join("|") || "(?!)";
   const pattern =
     written.via === "attribute"
       ? new RegExp(`(?:^|[\\s{(])(?:${names})\\s*=\\s*(?:\\{\\s*(?:(["'\`])${exact}\\1|(?:${number}))\\s*\\}|(["'])${exact}\\2)`)
-      : new RegExp(`(?:^|[\\s{,])(?:(["']?)(?:${names})\\1)\\s*:\\s*(?:(["'\`])${exact}\\2|(?:${number})(?![\\w.]))`);
-  const found = text.split("\n").flatMap((line, at) => (!COMMENT.test(line) && (written.via === "attribute" || /\bstyle\s*=/.test(line)) && pattern.test(line) ? [at + 1] : []));
+      : new RegExp(`(?:^|[\\s{,])(?:(["']?)(?:${names})\\1)\\s*:\\s*(?:(["'\`])${exact}\\2|(?:${number}))(?=\\s*[,}])`);
+  const lines = withoutComments(text).split("\n");
+  const found = lines.flatMap((line, at) => ((written.via === "attribute" || /\bstyle\s*=/.test(line)) && pattern.test(line) ? [at + 1] : []));
   return found.length === 1 ? found[0] : undefined;
 }

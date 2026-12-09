@@ -53,7 +53,7 @@ import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
-import { type Read, readPart, withHomes } from "./reading.js";
+import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
 import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
@@ -405,6 +405,8 @@ function Board({
   const pin = pinned?.pin;
   const forced = useMedia(FORCED_COLORS);
   const markedFor = marked?.pin;
+  // The homes of the pinned part's literals by design, as last found, by the pin they were found for.
+  const homesFor = useRef<{ pin: number; homes: NonNullable<Reading["homes"]> }>(undefined);
   useLayoutEffect(() => {
     if (pin === undefined) {
       onRead(undefined);
@@ -417,32 +419,29 @@ function Board({
       return;
     }
     // A literal by design's home is read from its component's source after: the reading is said
-    // at once, with the homes the last one found for the literals it still has, so a re-read
-    // doesn't drop them while the file is read again; then with its own, unless a newer reading
-    // or another pin came first.
+    // at once, with the homes found last for this pin carried over (`carryHomes`), so neither a
+    // re-read nor the effect run again drops them while the file is read; then with its own,
+    // unless a newer reading or another pin came first.
     let asked = 0;
     let current = true;
-    let homes: Reading["homes"];
     const readNow = () => {
       const read = readPart(markedElement, settings.inspect);
       const ask = ++asked;
       const homed = typeof read === "object" ? withHomes(read, settings.inspect) : undefined;
       if (typeof read !== "object" || !homed) {
-        homes = undefined;
+        homesFor.current = undefined;
         onRead({ pin, read });
         return;
       }
-      const kept = homes && Object.entries(homes).filter(([property]) => read.explained.some((each) => each.property === property && each.written));
-      const shown = kept && kept.length > 0 ? { ...read, homes: Object.fromEntries(kept) } : read;
+      const shown = carryHomes(read, homesFor.current?.pin === pin ? homesFor.current.homes : undefined);
       onRead({ pin, read: shown });
-      homed.then(
-        (found) => {
-          if (!current || ask !== asked) return;
-          homes = found.homes;
-          if (found !== read || shown !== read) onRead({ pin, read: found });
-        },
-        () => {},
-      );
+      const settle = (found: Reading) => {
+        if (!current || ask !== asked) return;
+        homesFor.current = found.homes ? { pin, homes: found.homes } : undefined;
+        if (found !== shown) onRead({ pin, read: found });
+      };
+      // A file that couldn't be read: the reading stands without homes, none carried over.
+      homed.then(settle, () => settle(read));
     };
     readNow();
     if (!inner || typeof MutationObserver !== "function") {
