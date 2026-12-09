@@ -188,8 +188,8 @@ function useBoxOver(element: Element | undefined, half: HTMLElement | null, scro
 
 const sameBox = (a: Rect, b: Rect): boolean => a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
 
-/** How a part is drawn: pointed at (a hairline), or pinned (a heavier line). */
-export type OutlineLook = "pointed" | "pinned";
+/** How a part is drawn: pointed at (a hairline), pinned (a heavier line), or also changed by the token being tweaked (a dashed hairline). */
+export type OutlineLook = "pointed" | "pinned" | "also";
 
 /** What a tool draws of a part, given its element and where it is: its box, the room over the board, and its chip, to keep clear of. */
 export type Drawing = (at: { element: Element; box: Rect; room: Size; avoid: readonly Rect[] }) => ReactNode;

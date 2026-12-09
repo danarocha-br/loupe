@@ -16,6 +16,9 @@
 //
 // Page DOM, in the page's own colours, outside every board's surface: it changes nothing the
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
+//
+// In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
+// (`tweak.tsx`): Tweak mode.
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -26,6 +29,7 @@ import type { Read } from "./reading.js";
 import type { Dot } from "./labels.js";
 import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
+import { copyAndSay, RowEdits, rowTweaked, sharedEdits, TweakHead, type Tweaking } from "./tweak.js";
 
 /** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
 function usePartLocation(part: Part, sources: Sources | undefined): Location | undefined {
@@ -63,11 +67,13 @@ function OpenButton({ location, text, onOpen }: { location: Location | undefined
 }
 
 /** One theme's value: its swatch, for a colour, and its words. */
-function Value({ cell }: { cell: Cell }) {
+function Value({ cell, tweaked }: { cell: Cell; tweaked?: boolean }) {
   return (
     <>
       {cell.swatch && <span className="wb-part-swatch" style={{ background: cell.swatch }} aria-hidden="true" />}
-      <span className="wb-part-value">{cell.text}</span>
+      <span className="wb-part-value" data-tweaked={tweaked ? "" : undefined}>
+        {cell.text}
+      </span>
     </>
   );
 }
@@ -133,11 +139,31 @@ const dotsOf = (property: string, dots: readonly Dot[]) => {
   return dots.filter((dot) => dot.properties.some((each) => covers.includes(each))).map((dot) => dot.number);
 };
 
-/** The part's values as a table, grouped, with its tokens to open and its CSS to copy; a row a dot on the board marks bears its number. */
-function Values({ groups, dots, sources, onOpen, onCopy }: { groups: readonly Grouped[]; dots: readonly Dot[]; sources: Sources | undefined; onOpen(location: Location): void; onCopy(css: string): void }) {
+/**
+ * The part's values as a table, grouped, with its tokens to open and its CSS to copy; a row a dot
+ * on the board marks bears its number; in Tweak mode, its values to change.
+ */
+function Values({
+  groups,
+  dots,
+  sources,
+  onOpen,
+  onCopy,
+  tweaking,
+  say,
+}: {
+  groups: readonly Grouped[];
+  dots: readonly Dot[];
+  sources: Sources | undefined;
+  onOpen(location: Location): void;
+  onCopy(css: string): void;
+  tweaking?: Tweaking;
+  say(words: string): void;
+}) {
   // Light and Dark only where a row differs: else one Value column.
   const split = groups.some(({ rows }) => rows.some((row) => row.differs));
   const columns = split ? 4 : 3;
+  const shared = sharedEdits(groups.flatMap(({ rows }) => rows));
   return (
     <table className="wb-part-table">
       <caption className="sr-only">Values</caption>
@@ -162,10 +188,14 @@ function Values({ groups, dots, sources, onOpen, onCopy }: { groups: readonly Gr
               {group}
             </th>
           </tr>
-          {rows.map((row) => (
+          {rows.map((row) => {
+            const tweaked = tweaking !== undefined && rowTweaked(row, tweaking.tweaks);
+            return (
               <tr key={row.property}>
                 <th scope="row">
+                  {tweaked && <span className="wb-tweak-dot" aria-hidden="true" />}
                   {row.property}
+                  {tweaked && <span className="sr-only">, tweaked</span>}
                   {/* The board's dots are hidden from assistive technology, so their numbers here are too. */}
                   {dotsOf(row.property, dots).map((number) => (
                     <span key={number} className="wb-part-dot" aria-hidden="true">
@@ -176,15 +206,15 @@ function Values({ groups, dots, sources, onOpen, onCopy }: { groups: readonly Gr
                 {split && row.differs ? (
                   <>
                     <td>
-                      <Value cell={row.light} />
+                      <Value cell={row.light} tweaked={tweaked} />
                     </td>
                     <td>
-                      <Value cell={row.dark} />
+                      <Value cell={row.dark} tweaked={tweaked} />
                     </td>
                   </>
                 ) : (
                   <td colSpan={split ? 2 : 1}>
-                    <Value cell={row.light} />
+                    <Value cell={row.light} tweaked={tweaked} />
                   </td>
                 )}
                 <td>
@@ -196,9 +226,11 @@ function Values({ groups, dots, sources, onOpen, onCopy }: { groups: readonly Gr
                   ) : (
                     <Token token={row.token} sources={sources} onOpen={onOpen} onCopy={onCopy} />
                   )}
+                  {tweaking && <RowEdits row={row} shared={shared} tweaking={tweaking} say={say} />}
                 </td>
               </tr>
-            ))}
+            );
+          })}
         </tbody>
       ))}
     </table>
@@ -225,26 +257,33 @@ export const valueCount = (groups: readonly Grouped[]): number => groups.reduce(
 /**
  * The Part panel of the pinned `part`, from its reading on each board. `sources` are the
  * workbench's files, for its lines; `say` speaks in the view's status region; `dots` are the
- * numbered dots on the board, each marking its row.
+ * numbered dots on the board, each marking its row; `tweaking`, where given, makes it editable
+ * behind its Tweak switch.
  */
-export function PartPanel({ part, light, dark, sources, say, dots = [] }: { part: Part; light: Read | undefined; dark: Read | undefined; sources: Sources | undefined; say(words: string): void; dots?: readonly Dot[] }) {
+export function PartPanel({
+  part,
+  light,
+  dark,
+  sources,
+  say,
+  dots = [],
+  tweaking,
+}: {
+  part: Part;
+  light: Read | undefined;
+  dark: Read | undefined;
+  sources: Sources | undefined;
+  say(words: string): void;
+  dots?: readonly Dot[];
+  tweaking?: Tweaking;
+}) {
   const headingId = useId();
   const location = usePartLocation(part, sources);
   const built = builtFromLine(part);
   const open = (where: Location) => {
     openInEditor(where).catch(() => say(`Couldn't open ${fileName(where.file)}: the dev server didn't answer`));
   };
-  const copy = (css: string) => {
-    const done = navigator.clipboard?.writeText(css);
-    if (!done) {
-      say(`Couldn't copy ${css}`);
-      return;
-    }
-    done.then(
-      () => say(`Copied ${css}`),
-      () => say(`Couldn't copy ${css}`),
-    );
-  };
+  const copy = (css: string) => copyAndSay(css, css, say);
   const forced = useMedia(FORCED_COLORS);
   const groups = panelRows(part, light, dark, forced);
   // A board the part isn't read on, said once both have reported: which, and why.
@@ -275,6 +314,7 @@ export function PartPanel({ part, light, dark, sources, say, dots = [] }: { part
             </div>
           )}
         </dl>
+        {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
@@ -283,7 +323,7 @@ export function PartPanel({ part, light, dark, sources, say, dots = [] }: { part
       ))}
       {groups ? (
         groups.length > 0 ? (
-          <Values groups={groups} dots={dots} sources={sources} onOpen={open} onCopy={copy} />
+          <Values groups={groups} dots={dots} sources={sources} onOpen={open} onCopy={copy} tweaking={tweaking} say={say} />
         ) : (
           <p className="wb-part-note">It draws nothing of its own.</p>
         )

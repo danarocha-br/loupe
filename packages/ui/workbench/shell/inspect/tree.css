@@ -129,6 +129,15 @@
   background: var(--focus);
 }
 
+/* A part a tweak was made on (Tweak mode): a dot in the tweak's amber. */
+.wb-tree-tweak {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tweak);
+}
+
 .wb-tree-empty {
   margin: 0 8px;
   color: var(--faint);
@@ -165,5 +174,9 @@
 
   .wb-tree-pin {
     background: HighlightText;
+  }
+
+  .wb-tree-tweak {
+    background: CanvasText;
   }
 }

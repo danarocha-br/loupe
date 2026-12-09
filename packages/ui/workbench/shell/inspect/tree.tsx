@@ -59,6 +59,7 @@ export function PartsTree({
   labelledBy,
   onCursor,
   onPin,
+  tweaked,
 }: {
   parts: readonly Part[];
   cursor: PartPath | undefined;
@@ -66,6 +67,8 @@ export function PartsTree({
   labelledBy: string;
   onCursor(path: PartPath): void;
   onPin(path: PartPath): void;
+  /** The parts tweaks were made on, by their paths: each row dotted (Tweak mode). */
+  tweaked?: readonly PartPath[];
 }) {
   const ids = useId();
   const tree = useRef<HTMLUListElement>(null);
@@ -172,6 +175,7 @@ export function PartsTree({
     const key = keyOf(row.path);
     const children = row.open ? rows.filter((each) => each.path.length === row.path.length + 1 && samePath(each.path.slice(0, -1), row.path)) : [];
     const isPinned = samePath(row.path, pinned);
+    const isTweaked = tweaked?.some((path) => samePath(path, row.path)) ?? false;
     return (
       <li
         key={key}
@@ -215,7 +219,9 @@ export function PartsTree({
                 <span className="wb-tree-folder">{partFolder(row.part)}</span>
               </>
             )}
+            {isTweaked && <span className="sr-only">, tweaked</span>}
           </span>
+          {isTweaked && <span className="wb-tree-tweak" aria-hidden="true" />}
           {isPinned && <span className="wb-tree-pin" aria-hidden="true" />}
         </div>
         {children.length > 0 && (
