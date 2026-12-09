@@ -49,7 +49,16 @@ describe.each([16, 20])("a pattern's literals at %ipx", (textSize) => {
     }
   });
 
-  it("are left unclear where the walk and the probe disagree: a rule under @container the browser applied and the walk can't judge", () => {
+  it("are left unclear where the walk and the probe disagree: a probe's literal over a declaration that names a token", () => {
+    const head = draw(textSize).getRootNode() as ShadowRoot;
+    const part = head.querySelector("[data-scope-head]") as Element;
+    const real = trace(part);
+    // `padding-top: var(--space-2xl)` on the head: a probe that missed the token would call 14px a literal.
+    const forged = { ...real, values: real.values.map((value) => (value.property === "padding-top" ? { ...value, tokens: [], formula: undefined, literal: true } : value)) };
+    expect(explain(part, forged, { sources: SOURCES }).find(({ property }) => property === "padding-top")).toMatchObject({ value: "14px", source: null, unclear: "token" });
+  });
+
+  it("are left unclear where the walk can't judge: a rule under @container the browser applied", () => {
     const reach = draw(textSize);
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(":host { display: block; container-type: inline-size } @container (min-width: 1px) { [data-scope-reach] { margin-top: 7px } }");

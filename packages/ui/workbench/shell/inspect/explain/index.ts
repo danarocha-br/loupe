@@ -20,7 +20,7 @@
 // real browser: jsdom has no cascade layers to walk. Never shipped, nothing from Loupe.
 
 import { tokensOf, type Trace } from "../trace.js";
-import { beats, collect, type Entry, type Key, matchesSelector, selectorsOf, specificityOf } from "./cascade.js";
+import { beats, collect, type Entry, type Key, matchesSelector, moreSpecific, type Specificity, selectorsOf, specificityOf } from "./cascade.js";
 import { type CssSource, indexSources, type Index } from "./source.js";
 import { familyOf, INHERITED, longhandOf, shorthandsOf, withComputing } from "./values.js";
 
@@ -85,7 +85,7 @@ export type ExplainOptions = {
 const indexes = new WeakMap<readonly CssSource[], Index>();
 
 /** A rule that matched, with the selector that did it. `unsure`: it may not apply (a condition, or a selector the browser won't evaluate). */
-type Match = { entry: Entry; selector: string; specificity: readonly [number, number, number]; unsure: boolean };
+type Match = { entry: Entry; selector: string; specificity: Specificity; unsure: boolean };
 
 /** Where the walk looks for a value: an element, or its pseudo-element. */
 type Step = { element: Element; pseudo?: "::before" | "::after" };
@@ -108,8 +108,6 @@ function declaredIn(style: CSSStyleDeclaration, property: string): Declared | un
   }
   return undefined;
 }
-
-const moreSpecific = (a: readonly [number, number, number], b: readonly [number, number, number] | null) => b === null || a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])));
 
 /**
  * Explains the literals of a trace: for each value no token moves, the rule that wrote it and
@@ -136,7 +134,7 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       const found: Match[] = [];
       for (const entry of collected.entries) {
         if (entry.applies === "no") continue;
-        let best: { selector: string; specificity: readonly [number, number, number] } | null = null;
+        let best: { selector: string; specificity: Specificity } | null = null;
         let unsure = entry.applies === "unknown" || entry.nested;
         for (const selector of selectorsOf(entry.rule.selectorText)) {
           const hit = matchesSelector(step.element, selector, step.pseudo);

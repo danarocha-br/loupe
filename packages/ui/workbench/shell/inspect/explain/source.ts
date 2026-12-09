@@ -28,7 +28,7 @@ export function cssSources(modules: Readonly<Record<string, string>>): CssSource
 type Scanned = { line: number; declarations: ReadonlyMap<string, number> };
 
 /** At-rules whose blocks hold rules the browser lists; every other block's content is no style rule of its own. */
-const RULE_BLOCKS = new Set(["media", "supports", "layer", "container", "scope", "starting-style", "document"]);
+const RULE_BLOCKS = new Set(["media", "supports", "layer", "container", "scope", "starting-style"]);
 
 /**
  * The style rules of a stylesheet's text, in order, each with its lines. It reads braces, strings,
@@ -58,7 +58,12 @@ export function scan(text: string): Scanned[] {
     if (char === "\n") line++;
     if (quote) {
       buffer += char;
-      if (char === "\\") buffer += text[++at] ?? "";
+      if (char === "\\") {
+        // An escaped newline in a string is still a line.
+        const escaped = text[++at] ?? "";
+        if (escaped === "\n") line++;
+        buffer += escaped;
+      }
       else if (char === quote) quote = "";
       continue;
     }

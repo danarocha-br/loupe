@@ -1,13 +1,23 @@
 // The stylesheet walk the explain layer stands on: every style rule of a shadow root's sheets in
 // the order the cascade reads them, with the layer it sits in, the conditions it sits under and
 // whether those conditions hold, and the cascade's own order between two declarations of one
-// property (CSS Cascade 5, §6.1: importance, layer, the style attribute, specificity, order).
+// property (CSS Cascade 5, §6.1: importance, the style attribute, layer, specificity, order).
 //
 // The CSSOM has no matched-rules API and no specificity, so both are worked out here: a selector
 // is tested with `Element.matches` and its specificity read by `parsel-js`, a dependency-free
 // selector parser (`:host(x)` is `:host` plus `x`, written for it as `:host:is(x)`).
 
 import { specificity as parselSpecificity } from "parsel-js";
+
+/** A selector's specificity: ids, classes and attributes, then types. */
+export type Specificity = readonly [number, number, number];
+
+/** Whether `a` is more specific than `b`; anything is, over none. */
+export function moreSpecific(a: Specificity, b: Specificity | null): boolean {
+  if (b === null) return true;
+  for (let at = 0; at < 3; at++) if (a[at] !== b[at]) return (a[at] as number) > (b[at] as number);
+  return false;
+}
 
 /** Whether a rule's conditions hold: a media query or `@supports` the browser can answer, or one it can't (`@container`). */
 export type Applies = "yes" | "no" | "unknown";
@@ -32,6 +42,9 @@ export type Collected = {
   /** A layer's rank in the cascade: a later layer's is higher. Unlayered is `[Infinity]`. */
   rank(layer: readonly string[]): readonly number[];
 };
+
+/** `@starting-style`'s rule, where the browser has one. */
+const STARTING_STYLE = (globalThis as { CSSStartingStyleRule?: abstract new () => CSSRule }).CSSStartingStyleRule;
 
 /** A grouping rule's own prelude as written, without its body: `@media (min-width: 1px)`. */
 const preludeOf = (rule: CSSRule) => rule.cssText.slice(0, rule.cssText.indexOf("{")).trim();
@@ -59,7 +72,7 @@ export function collect(sheets: Iterable<CSSStyleSheet>, view: Window): Collecte
       if (rule instanceof CSSStyleRule) {
         entries.push({ rule, layer, chain, applies, nested, order: entries.length });
         // Nesting: the rules written inside this one.
-        if (rule.cssRules.length > 0) walk(rule.cssRules, layer, chain, "unknown", true);
+        if (rule.cssRules.length > 0) walk(rule.cssRules, layer, chain, applies === "no" ? "no" : "unknown", true);
       } else if (rule instanceof CSSLayerStatementRule) {
         for (const name of rule.nameList) register([...layer, ...name.split(".")]);
       } else if (rule instanceof CSSLayerBlockRule) {
@@ -74,7 +87,7 @@ export function collect(sheets: Iterable<CSSStyleSheet>, view: Window): Collecte
         walk(rule.cssRules, layer, [...chain, preludeOf(rule)], holds, nested);
       } else if (rule instanceof CSSGroupingRule) {
         // `@starting-style` styles only an element's first frame; `@container` and `@scope` can't be answered from here.
-        const holds = rule.constructor.name === "CSSStartingStyleRule" ? "no" : applies === "no" ? "no" : "unknown";
+        const holds = STARTING_STYLE && rule instanceof STARTING_STYLE ? "no" : applies === "no" ? "no" : "unknown";
         walk(rule.cssRules, layer, [...chain, preludeOf(rule)], holds, nested);
       }
     }
@@ -122,7 +135,7 @@ function hostArgument(selector: string): string | null {
 }
 
 /** A selector's specificity, `:host(x)` counted as `:host` and `x` (CSS Scoping §3.2.1). */
-export function specificityOf(selector: string): readonly [number, number, number] {
+export function specificityOf(selector: string): Specificity {
   const text = hostArgument(selector) === null ? selector : `:host:is(${hostArgument(selector)})`;
   const [a = 0, b = 0, c = 0] = parselSpecificity(text);
   return [a, b, c];
@@ -167,7 +180,7 @@ export type Key = {
   layer: readonly number[];
   /** Written in the element's own `style` attribute. */
   inline: boolean;
-  specificity: readonly [number, number, number];
+  specificity: Specificity;
   order: number;
 };
 
@@ -182,19 +195,16 @@ function compareLists(a: readonly number[], b: readonly number[]): number {
 }
 
 /**
- * Whether `a` wins over `b` by the cascade's order: an important declaration beats a normal one;
- * of two normal ones the later layer wins, unlayered above all, and of two important ones the
- * earlier layer, unlayered last; then the style attribute, specificity and the order they appear in.
+ * Whether `a` wins over `b` by the cascade's order: an important declaration beats a normal one; then
+ * the style attribute, whatever the layers; then of two normal ones the later layer wins, unlayered
+ * above all, and of two important ones the earlier layer, unlayered last; then specificity and the
+ * order they appear in.
  */
 export function beats(a: Key, b: Key): boolean {
   if (a.important !== b.important) return a.important;
+  if (a.inline !== b.inline) return a.inline;
   const layers = compareLists(a.layer, b.layer);
   if (layers !== 0) return a.important ? layers < 0 : layers > 0;
-  if (a.inline !== b.inline) return a.inline;
-  const [a0, a1, a2] = a.specificity;
-  const [b0, b1, b2] = b.specificity;
-  if (a0 !== b0) return a0 > b0;
-  if (a1 !== b1) return a1 > b1;
-  if (a2 !== b2) return a2 > b2;
+  if (moreSpecific(a.specificity, b.specificity) !== moreSpecific(b.specificity, a.specificity)) return moreSpecific(a.specificity, b.specificity);
   return a.order > b.order;
 }

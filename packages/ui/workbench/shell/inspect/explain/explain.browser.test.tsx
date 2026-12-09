@@ -157,6 +157,20 @@ describe("where it says source unclear", () => {
     expect(of(explained(button), "padding-top")).toMatchObject({ value: "9px", source: null, unclear: "inline" });
   });
 
+  it("lets an important style attribute win over an important layered rule, and says it is the attribute's", () => {
+    const screen = renderInSurface(<Button>Widen</Button>);
+    const button = screen.getByRole("button");
+    adopt(screen, "@layer primitives { [data-button] { padding-top: 5px !important } }");
+    button.style.setProperty("padding-top", "9px", "important");
+    expect(of(explained(button), "padding-top")).toMatchObject({ value: "9px", source: null, unclear: "inline" });
+  });
+
+  it("reads a rule written as :host(x) and a part inside, in the dark theme's too", () => {
+    const screen = renderInSurface(<Button>Widen</Button>, { theme: "dark" });
+    adopt(screen, '[data-button] { padding-top: 3px } :host([data-loupe-theme="dark"]) [data-button] { padding-top: 11px }');
+    expect(of(explained(screen.getByRole("button")), "padding-top")).toMatchObject({ value: "11px", unclear: null, source: { selector: ':host([data-loupe-theme="dark"]) [data-button]', written: "11px" } });
+  });
+
   it("won't name one a rule it can't evaluate could have won: the browser applied an @container's, the probe saw a literal", () => {
     const screen = renderInSurface(<Button>Widen</Button>);
     adopt(screen, ":host { display: block; container-type: inline-size } @container (min-width: 1px) { [data-button] { padding-top: 7px } }");

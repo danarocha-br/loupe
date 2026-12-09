@@ -18,8 +18,11 @@ describe("the cascade's order", () => {
     // Important: the earlier layer wins, and the unlayered loses.
     expect(beats(key({ important: true, layer: [1] }), key({ important: true, layer: [2] }))).toBe(true);
     expect(beats(key({ important: true, layer: [Number.POSITIVE_INFINITY] }), key({ important: true, layer: [2] }))).toBe(false);
-    // The style attribute over any rule of its layer; then specificity, then order.
+    // The style attribute over any rule, layered or not, important or not: it is ranked before layers.
     expect(beats(key({ inline: true }), key({ specificity: [9, 9, 9] }))).toBe(true);
+    expect(beats(key({ inline: true, important: true, layer: [Number.POSITIVE_INFINITY] }), key({ important: true, layer: [0] }))).toBe(true);
+    expect(beats(key({ inline: true, layer: [0] }), key({ layer: [Number.POSITIVE_INFINITY] }))).toBe(true);
+    // Then specificity, then order.
     expect(beats(key({ specificity: [0, 2, 0] }), key({ specificity: [0, 1, 9], order: 5 }))).toBe(true);
     expect(beats(key({ order: 2 }), key({ order: 1 }))).toBe(true);
   });
