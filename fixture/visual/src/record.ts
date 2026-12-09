@@ -131,6 +131,20 @@ async function until(page: Page, done: () => boolean, what: string): Promise<voi
   throw new Error(`${what} never happened in 10s of the page's time; the footer: ${said}`);
 }
 
+/**
+ * Waits in real time, the page's clock left stopped, until `done` holds: for an answer from
+ * outside the page that no timer of the app's stands between, Copy Proposal's suggested title.
+ * Moving the clock for it, as `until` does, would move it as far as the answer is slow, and an
+ * answer slow enough would take an announcement past its clearing (7s) before the capture.
+ */
+async function arrives(page: Page, done: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 600; i++) {
+    if (await page.evaluate(done)) return;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`${what} never arrived in 30s`);
+}
+
 /** A flow's step: its scene's name, what brings it about, and whether axe audits it (by default). */
 type Step = [name: string, act: () => Promise<unknown>, audited?: boolean];
 
@@ -328,6 +342,7 @@ async function toolbarStates(r: Recorder, url: string, theme: "light" | "dark"):
       async () => {
         await press(page, "Copy with details");
         await inToolbar(page, '[role="dialog"]').waitFor();
+        await suggestedTitle(page);
       },
     ],
     [
@@ -447,6 +462,24 @@ async function inspectFirst(page: Page): Promise<void> {
 
 /** Waits for the Inspector's props, moving the stopped clock on for them. */
 const inspector = (page: Page) => until(page, () => document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector("[data-prop]") != null, "the Inspector");
+
+/**
+ * Waits for Copy Proposal's details to take the suggested title. The popover opens with its
+ * Title field empty and fills it once `suggestTitle()` answers, which waits on the server
+ * (`readProjectContext`'s git commands, behind any Server Action still queued) and the flags'
+ * read. `settle` takes two equal snapshots 200ms apart, both empty when that answer is slow:
+ * on a full run, a busy machine drew the field without its value and `data-filled` on one
+ * side and with them on the other (toolbar/dark/09-details, on #194).
+ */
+const suggestedTitle = (page: Page) =>
+  arrives(
+    page,
+    () => {
+      const field = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-copy-form] input[name="title"]');
+      return field instanceof HTMLInputElement && field.value !== "" && field.closest("[data-copy-field]")?.querySelector("[data-filled]") != null;
+    },
+    "the suggested title",
+  );
 
 /**
  * The states the hand harness had no step for: Undo after a reset, the Alt peek, the copy
@@ -728,6 +761,7 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
         await tabTo(page, inToolbar(page, "[data-copy-details]"), "Copy Proposal's ⌃");
         await page.keyboard.press("Enter");
         await focused(page, '[data-copy-form] input[name="title"]');
+        await suggestedTitle(page);
       },
     ],
   ]);
