@@ -1,8 +1,9 @@
 /* Focus, the isolated view (focus.tsx): a dialog over the whole window, the page inert and
    dimmed behind it. Along the top, its title and the page it is from, the zoom steps and
    Close; under them, the light and dark boards in two equal halves, side by side, stacked on
-   a narrow window. Page CSS, outside every shadow root, in the page's own colours
-   (workbench.css); inside the boards, the package's stylesheet (frames.css). */
+   a narrow window; at the foot, the tool strip (tools.css). Page CSS, outside every shadow
+   root, in the page's own colours (workbench.css); inside the boards, the package's
+   stylesheet (frames.css). */
 .wb-isolated {
   box-sizing: border-box;
   width: 100vw;
@@ -18,7 +19,7 @@
 
 .wb-isolated[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .wb-isolated::backdrop {

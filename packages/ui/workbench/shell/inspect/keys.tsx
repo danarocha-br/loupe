@@ -1,9 +1,10 @@
 // The list of keys (the inspect plan's slice 3, its ticket 05, point 11): every key the isolated
 // view answers, by where it answers it, in a small modal dialog over the view that `?` on a board
-// or the Keys button opens. Esc or Close closes it, and nothing else in the view: focus goes back
-// where it was.
+// or the strip, or the strip's Keys button, opens. Esc or Close closes it, and nothing else in
+// the view: focus goes back where it was.
 
 import { useEffectEvent, useId, useLayoutEffect, useRef } from "react";
+import { TOOLS } from "./tools.js";
 import { ZOOMS } from "./zoom.js";
 
 /** A key, or keys that do one thing, and what it does. */
@@ -19,6 +20,13 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
       { keys: ["←"], does: "Out to the part around it" },
       { keys: ["Home", "End"], does: "The first or last part" },
       { keys: ["Enter", "Space"], does: "Pin the part" },
+    ],
+  },
+  {
+    where: "On a board or the tool strip",
+    keys: [
+      // The tools drawn so far: one not drawn yet has a key that does nothing.
+      ...TOOLS.filter(({ ready }) => ready).map(({ name, key }) => ({ keys: [key], does: `${name} on, or tools off if it is on` })),
       { keys: ["P"], does: "Show or hide the parts tree" },
       { keys: ["?"], does: "This list of keys" },
     ],
@@ -35,7 +43,7 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
     ],
   },
   {
-    where: "On a board or the bar above the boards",
+    where: "Anywhere in the view but its component, the tree or a field",
     keys: [
       ...ZOOMS.map(({ zoom, label, key }) => ({ keys: [key], does: zoom === "fit" ? "Fit the component to its board" : `Magnify it ${label}` })),
       { keys: ["Esc"], does: "Unpin the part, then close the view" },

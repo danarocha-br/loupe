@@ -4,15 +4,17 @@
 // keeps what is pointed at and pinned, by the part's path, which is the same on both boards: they
 // draw the same component.
 //
-// While the view is open, a board's component is looked at, not used: the board holds the
-// pointer's events before they reach it (a click pins, it doesn't press), and leaves it the
-// keyboard and the wheel. Tools Off gives it the pointer back (slice 4).
+// While a tool is on, a board's component is looked at, not used: the board holds the pointer's
+// events before they reach it (a click pins, it doesn't press), and leaves it the keyboard and
+// the wheel. With tools off (`tools.tsx`), the component is live: it takes the pointer again, so
+// its own hover and press show, and the pointer points at nothing.
 //
 // Everything drawn here is page DOM, over the board's surface and outside its shadow root, so
 // nothing the component draws, and nothing a first render records, changes.
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
+import { estimate, type Rect, type Size } from "./labels.js";
 import { nameUnder, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
 /** A part on a board: which board, and where in its parts. */
@@ -101,14 +103,22 @@ const DEFAULTS_HELD = new Set(["mousedown", "click", "dblclick", "auxclick", "co
  * in the capture phase, so the component never hears the pointer: its own listeners are inside
  * the surface's shadow root, under the half. A click the keyboard makes (Enter or Space on a
  * focused button, `detail` 0) is the component's: the keyboard is still its own.
+ *
+ * While `live` (tools off), the component hears the pointer and the board holds nothing: the
+ * pointer leaving the board alone is heard, so what it pointed at before stops being pointed at.
  */
-export function usePointing(half: HTMLElement | null, content: HTMLElement | null, parts: Part[], onPoint: (path: PartPath | undefined) => void, onPin: (path: PartPath) => void): void {
+export function usePointing(half: HTMLElement | null, content: HTMLElement | null, parts: Part[], onPoint: (path: PartPath | undefined) => void, onPin: (path: PartPath) => void, live = false): void {
   const latest = useRef({ parts, onPoint, onPin });
   useLayoutEffect(() => {
     latest.current = { parts, onPoint, onPin };
   });
   useEffect(() => {
     if (!half || !content) return;
+    if (live) {
+      const left = () => latest.current.onPoint(undefined);
+      half.addEventListener("pointerleave", left);
+      return () => half.removeEventListener("pointerleave", left);
+    }
     const at = (event: Event): PartPath | undefined => {
       const target = event.composedPath()[0];
       // Anywhere in the board's surface: a popup a portal draws outside the content is a part too.
@@ -129,33 +139,37 @@ export function usePointing(half: HTMLElement | null, content: HTMLElement | nul
     return () => {
       for (const type of HELD) half.removeEventListener(type, hold, true);
     };
-  }, [half, content]);
+  }, [half, content, live]);
 }
 
-/** A box over the half: where it draws, in px from the half's top left. */
-type Box = { top: number; left: number; width: number; height: number };
+/** Where a part is drawn over its board's half, in px from the half's top left, and the half's own size: the room its labels have. */
+type Over = { box: Rect; room: Size };
 
 /**
- * Where `element` is drawn over `half`, kept as the board scrolls or zooms, the component's
- * layout changes or the window resizes. Undefined while there is none to measure.
+ * Where `element` is drawn over `half`, and the half's size, kept as the board scrolls or zooms,
+ * the component's layout changes, the window resizes or a transition ends: the view's own, as it
+ * opens magnified a little, moves nothing a resize would hear. Undefined while there is none to
+ * measure.
  */
-function useBoxOver(element: Element | undefined, half: HTMLElement | null, scroller: HTMLElement | null, scale: number): Box | undefined {
-  const [box, setBox] = useState<Box>();
+function useBoxOver(element: Element | undefined, half: HTMLElement | null, scroller: HTMLElement | null, scale: number): Over | undefined {
+  const [over, setOver] = useState<Over>();
   useLayoutEffect(() => {
     // An element the component has just let go of is measured nowhere: its parts are read again.
     if (!element?.isConnected || !half) {
-      setBox(undefined);
+      setOver(undefined);
       return;
     }
     const measure = () => {
-      const over = half.getBoundingClientRect();
+      const origin = half.getBoundingClientRect();
       const at = element.getBoundingClientRect();
-      const next = { top: at.top - over.top, left: at.left - over.left, width: at.width, height: at.height };
-      setBox((now) => (now && now.top === next.top && now.left === next.left && now.width === next.width && now.height === next.height ? now : next));
+      const next = { box: { top: at.top - origin.top, left: at.left - origin.left, width: at.width, height: at.height }, room: { width: half.clientWidth, height: half.clientHeight } };
+      setOver((now) => (now && sameBox(now.box, next.box) && now.room.width === next.room.width && now.room.height === next.room.height ? now : next));
     };
     measure();
     scroller?.addEventListener("scroll", measure, { passive: true });
     addEventListener("resize", measure);
+    document.addEventListener("transitionend", measure, true);
+    document.addEventListener("transitioncancel", measure, true);
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     observer?.observe(element);
     observer?.observe(half);
@@ -163,29 +177,49 @@ function useBoxOver(element: Element | undefined, half: HTMLElement | null, scro
     return () => {
       scroller?.removeEventListener("scroll", measure);
       removeEventListener("resize", measure);
+      document.removeEventListener("transitionend", measure, true);
+      document.removeEventListener("transitioncancel", measure, true);
       observer?.disconnect();
     };
   }, [element, half, scroller, scale]);
-  return box;
+  return over;
 }
+
+const sameBox = (a: Rect, b: Rect): boolean => a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
 
 /** How a part is drawn: pointed at (a hairline), or pinned (a heavier line). */
 export type OutlineLook = "pointed" | "pinned";
 
+/** What a tool draws of a part, given where it is: its box, the room over the board, and its chip, to keep clear of. */
+export type Drawing = (at: { box: Rect; room: Size; avoid: readonly Rect[] }) => ReactNode;
+
 /**
  * A part's outline over its board, and, where `chip`, its name and kind on a chip above it (under
- * it where there is no room above). Hidden from assistive technology: the breadcrumb and the
- * status region say what is pinned.
+ * it where there is no room above), and what the tool on draws of it (`drawing`), clear of the
+ * chip. Hidden from assistive technology: the breadcrumb and the status region say what is
+ * pinned.
  */
-export function PartOutline({ part, look, chip, half, scroller, scale }: { part: Part; look: OutlineLook; chip: boolean; half: HTMLElement | null; scroller: HTMLElement | null; scale: number }) {
-  const box = useBoxOver(part.element, half, scroller, scale);
-  if (!box) return null;
+export function PartOutline({ part, look, chip, drawing, half, scroller, scale }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; half: HTMLElement | null; scroller: HTMLElement | null; scale: number }) {
+  const over = useBoxOver(part.element, half, scroller, scale);
+  // The chip's width, once drawn, for the tool's labels to keep clear of; estimated till then.
+  const [chipElement, setChipElement] = useState<HTMLElement | null>(null);
+  const [chipWidth, setChipWidth] = useState<number>();
+  useLayoutEffect(() => {
+    const width = chipElement?.offsetWidth;
+    if (width) setChipWidth(width);
+  });
+  if (!over) return null;
+  const { box, room } = over;
   const below = box.top < CHIP_ROOM;
+  const chipAt = { top: below ? box.top + box.height + 4 : box.top - CHIP_ROOM, left: Math.max(0, box.left) };
+  const chipRect = chip ? { ...chipAt, width: chipWidth ?? estimate(`${part.name} ${part.kind}`).width, height: CHIP_HEIGHT } : undefined;
+  // The tool's drawing first, so its guides pass under the outline and the chip.
   return (
     <>
+      {drawing?.({ box, room, avoid: chipRect ? [chipRect] : [] })}
       <div className="wb-pick-outline" data-look={look} style={{ top: box.top, left: box.left, width: box.width, height: box.height }} />
       {chip && (
-        <div className="wb-pick-chip" data-look={look} style={{ top: below ? box.top + box.height + 4 : box.top - CHIP_ROOM, left: Math.max(0, box.left) }}>
+        <div ref={setChipElement} className="wb-pick-chip" data-look={look} style={chipAt}>
           <span className="wb-pick-name">{part.name}</span>
           <span className="wb-pick-kind">{part.kind}</span>
         </div>
@@ -194,8 +228,9 @@ export function PartOutline({ part, look, chip, half, scroller, scale }: { part:
   );
 }
 
-/** The room a chip takes above a part: its height and a gap. */
-const CHIP_ROOM = 24;
+/** A chip's height, and the room it takes above a part: its height and a gap. */
+const CHIP_HEIGHT = 20;
+const CHIP_ROOM = CHIP_HEIGHT + 4;
 
 /** The drawing layer over a board, page DOM over its surface. */
 export function OutlineLayer({ children }: { children: ReactNode }) {

@@ -1,0 +1,105 @@
+// The label layer's rules (labels.tsx), apart from any drawing: how a value is written, where a
+// label goes among others, and the colours every tool draws in, held to their contrast on both
+// boards, as `@loupe/ui`'s own tokens are (`src/contrast.test.ts`). Where the labels land as
+// they draw, at every zoom, is `labels.browser.test.tsx`'s.
+
+import { describe, expect, it } from "vitest";
+import { contrast } from "../../../src/contrast.fixture.js";
+import { COLOR } from "../../../src/tokens.js";
+import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
+
+describe("px()", () => {
+  it("writes CSS px with no unit, one decimal at most, zeros left off", () => {
+    expect([px(120), px(17.5), px(13.333), px(28.04), px(0.04), px(-0.04)]).toEqual(["120", "17.5", "13.3", "28", "0", "0"]);
+  });
+});
+
+describe("placeLabels()", () => {
+  const room = { width: 400, height: 300 };
+  const box: Rect = { top: 100, left: 100, width: 120, height: 28 };
+  const size = { width: 60, height: 18 };
+
+  it("puts a label at its first place: under the box, centred on it", () => {
+    const [placed] = placeLabels([{ size, places: [under(box, size), over(box, size)] }], room);
+    expect(placed).toEqual({ rect: { top: 132, left: 130, width: 60, height: 18 } });
+  });
+
+  it("passes over a place with no room: over the box at the board's foot", () => {
+    const low = { ...box, top: 270 };
+    const [placed] = placeLabels([{ size, places: [under(low, size), over(low, size)] }], room);
+    expect(placed?.rect.top).toBe(270 - 4 - 18);
+  });
+
+  it("slides a label along its edge, nearest first, clear of what is drawn before it, and keeps it in the room", () => {
+    const chip: Rect = { top: 132, left: 100, width: 80, height: 20 };
+    const [placed] = placeLabels([{ size, places: [under(box, size)] }], room, [chip]);
+    expect(placed?.rect).toEqual({ top: 132, left: 182, width: 60, height: 18 });
+    // At the board's right edge, it slides back into it.
+    const edge = { ...box, left: 380 };
+    expect(placeLabels([{ size, places: [under(edge, size)] }], room)[0]?.rect.left).toBe(340);
+  });
+
+  it("collapses a label with no place left to a numbered dot at its first place, numbered in order", () => {
+    const narrow: Rect = { top: 100, left: 100, width: 20, height: 20 };
+    const blocked: Rect = { top: 60, left: 0, width: 400, height: 80 };
+    const labels = [under(narrow, size), over(narrow, size)];
+    const [first, second] = placeLabels(
+      [
+        { size, places: labels },
+        { size, places: labels },
+      ],
+      room,
+      [blocked],
+    );
+    // Centred where its pill would have been, under the box.
+    expect(first).toEqual({ rect: { top: 124 + 9 - DOT / 2, left: 110 - DOT / 2, width: DOT, height: DOT }, dot: 1 });
+    expect(second?.dot).toBe(2);
+  });
+
+  it("keeps two labels apart: the second slides off the first", () => {
+    const [a, b] = placeLabels(
+      [
+        { size, places: [under(box, size)] },
+        { size, places: [under(box, size)] },
+      ],
+      room,
+    );
+    expect(a?.rect.left).toBe(130);
+    expect(b?.rect.left).toBe(130 + 64);
+  });
+
+  it("offers each tool's places: in a band, beside a line, outside a corner", () => {
+    expect(centred({ top: 0, left: 0, width: 100, height: 10 }, size)).toMatchObject({ top: -4, left: 20, slide: "x" });
+    expect(centred({ top: 0, left: 0, width: 10, height: 100 }, size)).toMatchObject({ top: 41, slide: "y" });
+    expect(trailing({ top: 10, left: 10, width: 50, height: 20 }, size)).toMatchObject({ top: 11, left: 64, slide: "y" });
+    expect(outside(box, "top-right", size)).toMatchObject({ top: 78, left: 190 });
+    expect(outside(box, "bottom-left", size)).toMatchObject({ top: 132, left: 70 });
+  });
+
+  it("estimates a pill by its words before it is measured", () => {
+    expect(estimate("120 × 28")).toEqual({ width: 67, height: 18 });
+  });
+});
+
+describe("the colours", () => {
+  const grounds = (theme: "light" | "dark") => [COLOR[theme].card, COLOR[theme].ground] as string[];
+
+  it.each(["light", "dark"] as const)("writes every pill's words at 4.5:1 or more on its tint, %s", (theme) => {
+    for (const [hue, shades] of Object.entries(HUES)) expect([hue, contrast(shades[theme].ink, shades[theme].tint)]).toEqual([hue, expect.toSatisfy((ratio: number) => ratio >= 4.5)]);
+  });
+
+  it.each(["light", "dark"] as const)("strokes every tool's line at 3:1 or more on both boards' grounds, %s", (theme) => {
+    for (const [hue, shades] of Object.entries(HUES)) {
+      for (const ground of grounds(theme)) expect([hue, ground, contrast(shades[theme].line, ground)]).toEqual([hue, ground, expect.toSatisfy((ratio: number) => ratio >= 3)]);
+    }
+  });
+
+  it("writes the name chip at 4.5:1 or more, on both boards", () => {
+    expect(contrast(CHIP.ink, CHIP.ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives a board its own theme's shades, the pick's outline among them, and the one chip", () => {
+    expect(hueProperties("light")).toMatchObject({ "--hue-bounds-line": "#0b63c4", "--hue-text-ink": HUES.text.light.ink, "--chip-ground": "#0b63c4", "--chip-ink": "#ffffff" });
+    expect(hueProperties("dark")).toMatchObject({ "--hue-bounds-line": "#3d95ea", "--hue-text-ink": HUES.text.dark.ink, "--chip-ground": "#0b63c4" });
+  });
+});

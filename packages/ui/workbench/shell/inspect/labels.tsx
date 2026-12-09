@@ -1,0 +1,236 @@
+// The label layer (the inspect plan's slice 4; its tickets 06, points 1, 6 and 7, and 07, point 7):
+// the pills every inspect tool writes its values on, over a board. Each tool gives a label its
+// places, in order (Bounds' pill under the part's box, else over it); the layer puts it at the
+// first place where it collides with nothing drawn before it, sliding it along that place's
+// edge first; a label with nowhere left collapses to a numbered dot, whose number later marks
+// its row in the Part panel.
+//
+// Labels are page DOM over the board, outside the magnified component, so they keep their size
+// at every zoom: only where they sit follows it. They are hidden from assistive technology with
+// the layer they are drawn in (`OutlineLayer`): the status region, and the Part panel, say what
+// they say.
+//
+// Each tool draws in a hue of its own: the darkest shade on a tint, 4.5:1 or more in both
+// themes, and a line that holds 3:1 on either board's ground (`labels.test.ts`). The board sets
+// them as custom properties (`hueProperties`), which `labels.css` and `pick.css` read. Under
+// forced colours, labels are the system's Canvas and CanvasText, with a border.
+
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import type { Theme } from "../../../src/surface/index.js";
+
+/** A tool's hue, or a hue one of its bands draws in (Spacing's margin, border, padding and gap). */
+export type Hue = "bounds" | "margin" | "border" | "padding" | "gap" | "text" | "radius";
+
+/** A hue's shades in a theme: `ink` written on `tint` in a pill, and `line`, what the tool strokes. */
+export type Shades = { ink: string; tint: string; line: string };
+
+/**
+ * Every hue, light and dark. Bounds is the content blue Storybook draws a box's content in, and
+ * the pick's own (`pick.css`): its line is the outline every part pointed at or pinned is drawn
+ * in. Spacing's bands are Storybook's: margin orange, border yellow, padding green, the gap
+ * Chrome's purple; Text and Radius one hue each.
+ */
+export const HUES: Readonly<Record<Hue, Readonly<Record<Theme, Shades>>>> = {
+  bounds: { light: { ink: "#0a4f9e", tint: "#e6f0fb", line: "#0b63c4" }, dark: { ink: "#9cc8f5", tint: "#10253d", line: "#3d95ea" } },
+  margin: { light: { ink: "#8a4500", tint: "#fdefe0", line: "#c25e00" }, dark: { ink: "#f5b26b", tint: "#3a2410", line: "#e8913a" } },
+  border: { light: { ink: "#6b5300", tint: "#fbf3d3", line: "#9a7600" }, dark: { ink: "#e8cf5f", tint: "#332b0c", line: "#d4b33a" } },
+  padding: { light: { ink: "#1d6a2c", tint: "#e4f3e7", line: "#2c8a44" }, dark: { ink: "#84d295", tint: "#13301a", line: "#4fb569" } },
+  gap: { light: { ink: "#6638b0", tint: "#efe8fb", line: "#7b4fd0" }, dark: { ink: "#c4a8f5", tint: "#281a40", line: "#a582ee" } },
+  text: { light: { ink: "#a1245f", tint: "#fbe7f0", line: "#c2337e" }, dark: { ink: "#f29cc6", tint: "#3a1528", line: "#e2649f" } },
+  radius: { light: { ink: "#0b6565", tint: "#dff2f2", line: "#10807f" }, dark: { ink: "#6fd3d3", tint: "#0f2f2f", line: "#35b0b0" } },
+};
+
+/** The name chip (`pick.tsx`): white on the light board's blue, on both boards. */
+export const CHIP = { ink: "#ffffff", ground: HUES.bounds.light.line } as const;
+
+/** The custom properties a board's drawings read their colours from: `--hue-bounds-ink`, …, `--chip-ground`. */
+export function hueProperties(theme: Theme): CSSProperties {
+  const properties: Record<string, string> = { "--chip-ink": CHIP.ink, "--chip-ground": CHIP.ground };
+  for (const [hue, themes] of Object.entries(HUES)) {
+    for (const [shade, value] of Object.entries(themes[theme])) properties[`--hue-${hue}-${shade}`] = value;
+  }
+  return properties as CSSProperties;
+}
+
+/** A label's colours, `labels.css`'s `--label-ink`, `--label-tint` and `--label-line`: its hue's shades, as the board sets them. */
+const hueOf = (hue: Hue): CSSProperties =>
+  ({ "--label-ink": `var(--hue-${hue}-ink)`, "--label-tint": `var(--hue-${hue}-tint)`, "--label-line": `var(--hue-${hue}-line)` }) as CSSProperties;
+
+/** CSS px as a label writes it: no unit, one decimal at most, zeros left off (`120`, `17.5`). */
+export function px(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return String(rounded === 0 ? 0 : rounded);
+}
+
+/** A box over a board, in px from its drawing layer's top left. */
+export type Rect = { top: number; left: number; width: number; height: number };
+
+/** A label's size, or the room a layer has. */
+export type Size = { width: number; height: number };
+
+/**
+ * A place a label may sit: its top left, and the axis it may slide along while it collides,
+ * between `from` and `to` (the least and most that coordinate may be).
+ */
+export type Place = { top: number; left: number; slide: "x" | "y"; from: number; to: number };
+
+/** The room between a label and the edge it labels. */
+const GAP = 4;
+
+/** Under `box`, centred on it, sliding along its bottom edge as long as it stays beside it. */
+export const under = (box: Rect, size: Size): Place => ({
+  top: box.top + box.height + GAP,
+  left: box.left + (box.width - size.width) / 2,
+  slide: "x",
+  from: box.left - size.width + 1,
+  to: box.left + box.width - 1,
+});
+
+/** Over `box`, centred on it, sliding along its top edge. */
+export const over = (box: Rect, size: Size): Place => ({ ...under(box, size), top: box.top - GAP - size.height });
+
+/** Centred in `band`, sliding along it (Spacing's, in each band). */
+export const centred = (band: Rect, size: Size): Place => {
+  const across = band.width >= band.height;
+  return across
+    ? { top: band.top + (band.height - size.height) / 2, left: band.left + (band.width - size.width) / 2, slide: "x", from: band.left, to: band.left + band.width - size.width }
+    : { top: band.top + (band.height - size.height) / 2, left: band.left + (band.width - size.width) / 2, slide: "y", from: band.top, to: band.top + band.height - size.height };
+};
+
+/** On the trailing side of `line`, centred on it, sliding down past it (Text's, on its first line). */
+export const trailing = (line: Rect, size: Size): Place => ({
+  top: line.top + (line.height - size.height) / 2,
+  left: line.left + line.width + GAP,
+  slide: "y",
+  from: line.top - size.height + 1,
+  to: line.top + line.height - 1,
+});
+
+/** A corner of a box. */
+export type Corner = "top-left" | "top-right" | "bottom-right" | "bottom-left";
+
+/** Just outside `corner` of `box`, sliding along the edge it is over or under (Radius', at each corner). */
+export const outside = (box: Rect, corner: Corner, size: Size): Place => {
+  const top = corner.startsWith("top") ? box.top - GAP - size.height : box.top + box.height + GAP;
+  const left = corner.endsWith("left") ? box.left - size.width / 2 : box.left + box.width - size.width / 2;
+  return { top, left, slide: "x", from: box.left - size.width + 1, to: box.left + box.width - 1 };
+};
+
+/** Where a label is drawn: as a pill, or collapsed to a numbered dot. */
+export type Placed = { rect: Rect; dot?: number };
+
+/** A dot's size: a circle a digit or two fits in. */
+export const DOT = 16;
+
+/** How far a label slides at a time, looking for room. */
+const STEP = 4;
+
+/** Whether two boxes overlap, with a pixel between them counted as overlap. */
+const overlaps = (a: Rect, b: Rect): boolean => a.left < b.left + b.width + 1 && b.left < a.left + a.width + 1 && a.top < b.top + b.height + 1 && b.top < a.top + a.height + 1;
+
+/**
+ * The coordinates a place's slide tries, nearest first, inside its range and the room. A range
+ * wholly outside the room (a part scrolled past the board's edge) leaves one try: in the room, at
+ * its edge nearest the part.
+ */
+function slides(start: number, from: number, to: number, least: number, most: number): number[] {
+  if (most < least) return [];
+  const low = Math.max(from, least);
+  const high = Math.min(to, most);
+  if (low > high) return [Math.min(Math.max(start, least), most)];
+  const first = Math.min(Math.max(start, low), high);
+  const tries = [first];
+  for (let step = STEP; first - step >= low || first + step <= high; step += STEP) {
+    if (first + step <= high) tries.push(first + step);
+    if (first - step >= low) tries.push(first - step);
+  }
+  return tries;
+}
+
+/**
+ * Where each label goes, in order: at its first place that fits in `room` and collides with no
+ * label before it nor anything in `avoid` (a name chip), slid along that place's edge until it
+ * does; else collapsed to a dot at its first place, numbered from 1 in order. A place whose
+ * other axis leaves the room (under a box at the board's foot) is passed over.
+ */
+export function placeLabels(labels: readonly { size: Size; places: readonly Place[] }[], room: Size, avoid: readonly Rect[] = []): Placed[] {
+  const taken: Rect[] = [...avoid];
+  let dots = 0;
+  return labels.map(({ size, places }) => {
+    for (const place of places) {
+      const across = place.slide === "x";
+      const fixed = across ? place.top : place.left;
+      if (fixed < 0 || fixed + (across ? size.height : size.width) > (across ? room.height : room.width)) continue;
+      const most = across ? room.width - size.width : room.height - size.height;
+      for (const along of slides(across ? place.left : place.top, place.from, place.to, 0, most)) {
+        const rect = across ? { top: fixed, left: along, ...size } : { top: along, left: fixed, ...size };
+        if (taken.some((other) => overlaps(rect, other))) continue;
+        taken.push(rect);
+        return { rect };
+      }
+    }
+    const first = places[0];
+    const centre = first ? { top: first.top + size.height / 2, left: first.left + size.width / 2 } : { top: 0, left: 0 };
+    const clamp = (value: number, most: number) => Math.min(Math.max(value - DOT / 2, 0), Math.max(most - DOT, 0));
+    return { rect: { top: clamp(centre.top, room.height), left: clamp(centre.left, room.width), width: DOT, height: DOT }, dot: (dots += 1) };
+  });
+}
+
+/** A label a tool draws: its hue, its words, and its places for a label of a given size. */
+export type Label = { id: string; hue: Hue; text: string; places(size: Size): readonly Place[] };
+
+/** A pill's size before it is measured: its mono's advance at 11px, its padding and its border. */
+export const estimate = (text: string): Size => ({ width: Math.ceil(text.length * 6.6) + 14, height: 18 });
+
+/**
+ * A tool's labels over a board, in `room`, the drawing layer's size, clear of `avoid`. Each is
+ * placed by its estimated size, then by its own once drawn: measured before the page paints.
+ */
+export function Labels({ labels, room, avoid }: { labels: readonly Label[]; room: Size; avoid?: readonly Rect[] }) {
+  const drawn = useRef(new Map<string, HTMLElement>());
+  // Sizes measured, by label and words: a label whose words change is measured again.
+  const [sizes, setSizes] = useState<ReadonlyMap<string, Size>>(new Map());
+  const keyOf = (label: Label) => `${label.id}\n${label.text}`;
+  const sized = labels.map((label) => sizes.get(keyOf(label)) ?? estimate(label.text));
+  const placed = placeLabels(
+    labels.map((label, at) => ({ size: sized[at] as Size, places: label.places(sized[at] as Size) })),
+    room,
+    avoid,
+  );
+  useLayoutEffect(() => {
+    let next: Map<string, Size> | undefined;
+    labels.forEach((label, at) => {
+      const element = drawn.current.get(label.id);
+      // A dot holds a number, not the label's words: what it measures isn't the pill's size.
+      if (!element || placed[at]?.dot !== undefined) return;
+      const size = { width: element.offsetWidth, height: element.offsetHeight };
+      const known = sizes.get(keyOf(label));
+      if (size.width === 0 || (known && known.width === size.width && known.height === size.height)) return;
+      next ??= new Map(sizes);
+      next.set(keyOf(label), size);
+    });
+    if (next) setSizes(next);
+  });
+  return (
+    <>
+      {labels.map((label, at) => {
+        const where = placed[at] as Placed;
+        return (
+          <span
+            key={label.id}
+            ref={(element) => {
+              if (element) drawn.current.set(label.id, element);
+              else drawn.current.delete(label.id);
+            }}
+            className="wb-label"
+            data-hue={label.hue}
+            data-dot={where.dot === undefined ? undefined : ""}
+            style={{ top: where.rect.top, left: where.rect.left, ...hueOf(label.hue) }}
+          >
+            {where.dot ?? label.text}
+          </span>
+        );
+      })}
+    </>
+  );
+}

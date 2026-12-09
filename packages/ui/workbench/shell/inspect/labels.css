@@ -1,0 +1,39 @@
+/* The label layer (labels.tsx): page CSS, over a board's surface and outside its shadow root, so
+   nothing the component draws changes, and nothing the zoom magnifies. A pill is the workbench's
+   mono at 11px, its tool's darkest shade on its tint, edged in its line; a dot, a label with
+   no room, its number in a circle. The board sets each hue's shades (`hueProperties`), and each
+   label takes its own hue's (`Labels`). */
+.wb-label {
+  position: absolute;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--label-line);
+  border-radius: 4px;
+  background: var(--label-tint);
+  color: var(--label-ink);
+  font: 500 11px/16px var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wb-label[data-dot] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Forced colours: every label in the canvas's colours with a border; the tools tell apart by
+   what they stroke, not by hue. */
+@media (forced-colors: active) {
+  .wb-label {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
