@@ -33,6 +33,19 @@ export type Snapshot = {
   roots: Record<string, Root>;
 };
 
+/** The roots a capture records: the surfaces `surfaces` selects, and the Toolbar's if `toolbar`. */
+export type Within = { surfaces: string; toolbar: boolean };
+
+/**
+ * The roots a capture records, resolved once for its snapshot, its screenshots and its audit, so
+ * all three take the same hosts in the same order: every root; or with `scope`, a selector, the
+ * surfaces inside what it names and not the Toolbar: an isolated view's boards (`dialog[open]`),
+ * not the inert page behind it.
+ */
+export function withinScope(scope?: string): Within {
+  return scope ? { surfaces: `${scope} [data-loupe-surface]`, toolbar: false } : { surfaces: "[data-loupe-surface]", toolbar: true };
+}
+
 /**
  * Walks every Loupe shadow root. Keys are paths of tag, the names (not values) of the
  * element's data- and role attributes, a section's heading, and the index among siblings
@@ -42,10 +55,10 @@ export type Snapshot = {
  * the host for a surface, and, below a section with a heading, that section. So a section
  * added above another moves one box, the section's, rather than every box under it.
  *
- * `scope`, a selector, keeps the surfaces inside what it names, and leaves the Toolbar out: an
- * isolated view's boards (`dialog[open]`), not the inert page behind it.
+ * `within` names the roots it records: the surfaces its selector selects, and the Toolbar's,
+ * unless it leaves the Toolbar out (`withinScope`).
  */
-export function snapshot(scope?: string): Snapshot {
+export function snapshot(within: Within = { surfaces: "[data-loupe-surface]", toolbar: true }): Snapshot {
   const PROPS = [
     "display", "position", "visibility", "opacity", "z-index", "box-sizing",
     "color", "background-color", "background-image", "background-position", "background-size",
@@ -76,10 +89,10 @@ export function snapshot(scope?: string): Snapshot {
   const round = (n: number) => Math.round(n * 100) / 100;
 
   const roots: [string, ShadowRoot, Element | null, number | undefined][] = [];
-  const toolbar = scope ? null : document.querySelector("[data-loupe-toolbar]");
+  const toolbar = within.toolbar ? document.querySelector("[data-loupe-toolbar]") : null;
   if (toolbar?.shadowRoot) roots.push(["toolbar", toolbar.shadowRoot, null, undefined]);
   const seen: Record<string, number> = {};
-  document.querySelectorAll(scope ? `${scope} [data-loupe-surface]` : "[data-loupe-surface]").forEach((host, index) => {
+  document.querySelectorAll(within.surfaces).forEach((host, index) => {
     if (!host.shadowRoot) return;
     const label = host.getAttribute("aria-label") ?? "surface";
     seen[label] = (seen[label] ?? 0) + 1;

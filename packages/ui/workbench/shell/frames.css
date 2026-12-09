@@ -37,7 +37,7 @@
 .wb-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-small); color: var(--faint); cursor: pointer; }
 /* A board of the isolated view (inspect/focus.tsx): the component alone, on a card's colour or
    the ground's, centred while it fits and scrolled when magnified past the board; its padding,
-   clear of the theme's tag, is the room Fit leaves (`FIT_ROOM`). The sizer takes the magnified
+   clear of the theme's tag, is the room Fit leaves: Fit reads the room inside it. The sizer takes the magnified
    size; the zoom magnifies from its top left corner. */
 .wb-isolated-board { display: flex; flex: 1; min-height: 0; overflow: auto; padding: 40px; background: var(--card); }
 .wb-isolated-board[data-bare] { background: var(--ground); }

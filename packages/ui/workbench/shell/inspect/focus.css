@@ -85,8 +85,10 @@
   cursor: pointer;
 }
 
-.wb-isolated-zoom-step:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .wb-isolated-zoom-step:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+  }
 }
 
 .wb-isolated-zoom-step[aria-pressed="true"] {
@@ -109,7 +111,17 @@
   min-height: 0;
 }
 
+/* On a narrow window the bar wraps: the title on a line of its own, the zoom steps and Close under it, so Close stays on screen. */
 @media (max-width: 760px) {
+  .wb-isolated-bar {
+    flex-wrap: wrap;
+  }
+
+  .wb-isolated-title {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
   .wb-isolated-boards {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
@@ -125,8 +137,10 @@
     border: 1px solid CanvasText;
   }
 
+  /* The pressed step in the system's highlight, as the page's theme segments (workbench.css): its outline left to keyboard focus. */
   .wb-isolated-zoom-step[aria-pressed="true"] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 }

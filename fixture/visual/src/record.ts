@@ -23,7 +23,7 @@ import { type Browser, type BrowserContext, type BrowserContextOptions, chromium
 import { type Audit, audit } from "./audit.ts";
 import { manifestFile, mayselect, sceneFile, selects, shotFile, skippedFile } from "./files.ts";
 import { hasWorkbench, type Server, startFixture, startWorkbench, type Workbench } from "./servers.ts";
-import { freeze, type Snapshot, snapshot } from "./snapshot.ts";
+import { freeze, type Snapshot, snapshot, type Within, withinScope } from "./snapshot.ts";
 
 export type Recording = Snapshot & { aria: Record<string, string>; axe?: Audit };
 
@@ -98,15 +98,15 @@ async function load(page: Page, url: string): Promise<void> {
   await rest(page);
 }
 
-/** `advance`, then waits until two snapshots in a row match; of the surfaces in `scope` alone, if given. */
-async function settle(page: Page, scope?: string): Promise<Recording> {
+/** `advance`, then waits until two snapshots in a row match, of the roots `within` names. */
+async function settle(page: Page, within: Within): Promise<Recording> {
   await advance(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   let last = "";
   for (let i = 0; i < 40; i++) {
     await page.evaluate(freeze);
     await page.waitForTimeout(i === 0 ? 50 : 150);
-    const shot = await page.evaluate(snapshot, scope);
+    const shot = await page.evaluate(snapshot, within);
     const text = JSON.stringify(shot);
     if (text === last) return { ...shot, aria: {} };
     last = text;
@@ -131,11 +131,8 @@ async function until(page: Page, done: () => boolean, what: string): Promise<voi
   throw new Error(`${what} never happened in 10s of the page's time; the footer: ${said}`);
 }
 
-/**
- * A flow's step: its scene's name, what brings it about, whether axe audits it (by default), and
- * the selector its capture keeps to, if any (`capture`'s `scope`).
- */
-type Step = [name: string, act: () => Promise<unknown>, audited?: boolean, scope?: string];
+/** A flow's step: its scene's name, what brings it about, and whether axe audits it (by default). */
+type Step = [name: string, act: () => Promise<unknown>, audited?: boolean];
 
 class Recorder {
   browser: Browser;
@@ -180,16 +177,16 @@ class Recorder {
    */
   async capture(page: Page, scene: string, audited = false, scope?: string): Promise<void> {
     if (!this.wanted(scene)) return advance(page);
-    const shot: Recording = await settle(page, scope);
-    const surfaces = scope ? `${scope} [data-loupe-surface]` : "[data-loupe-surface]";
+    const within = withinScope(scope);
+    const shot: Recording = await settle(page, within);
     for (const [name, root] of Object.entries(shot.roots)) {
-      const locator: Locator = root.index === undefined ? page.locator("[data-loupe-toolbar]") : page.locator(surfaces).nth(root.index);
+      const locator: Locator = root.index === undefined ? page.locator("[data-loupe-toolbar]") : page.locator(within.surfaces).nth(root.index);
       shot.aria[name] = await locator.ariaSnapshot().catch((error: Error) => `(no ARIA snapshot: ${error.message.split("\n")[0]})`);
       const path = shotFile(this.out, scene, name);
       if (root.index === undefined) await page.screenshot({ path, animations: "disabled", caret: "hide" });
       else await locator.screenshot({ path, animations: "disabled", caret: "hide" });
     }
-    if (audited) shot.axe = await audit(page, scope);
+    if (audited) shot.axe = await audit(page, within);
     writeFileSync(sceneFile(this.out, scene), JSON.stringify(shot));
     this.scenes.push(scene);
     const violations = shot.axe ? `, ${Object.values(shot.axe.failed).reduce((n, nodes) => n + nodes.length, 0)} axe violation(s)` : "";
@@ -207,18 +204,27 @@ class Recorder {
   async flow(page: Page, prefix: string, steps: Step[]): Promise<void> {
     const wanted = steps.map(([name]) => `${prefix}/${name}`).filter((scene) => this.wanted(scene));
     const last = steps.findLastIndex(([name]) => this.wanted(`${prefix}/${name}`));
-    for (const [name, act, audited = true, scope] of steps.slice(0, last + 1)) {
+    for (const [name, act, audited = true] of steps.slice(0, last + 1)) {
       try {
         await act();
       } catch (error) {
-        if (!this.lenient) throw error;
-        const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!;
-        for (const scene of wanted.filter((s) => !this.scenes.includes(s))) this.skipped[scene] = reason;
-        process.stdout.write(`  ${prefix}/${name}: couldn't be driven here, so it and the flow's later scenes are new to the diff (${reason})\n`);
+        this.undriven(`${prefix}/${name}`, wanted, error);
         return;
       }
-      await this.capture(page, `${prefix}/${name}`, audited, scope);
+      await this.capture(page, `${prefix}/${name}`, audited);
     }
+  }
+
+  /**
+   * A step that couldn't drive `scene`: leniently, it and the `wanted` scenes not yet taken (the
+   * flow's later ones) are new to the diff, with the error, since the base has no such control
+   * yet. Otherwise the error stands.
+   */
+  undriven(scene: string, wanted: string[], error: unknown): void {
+    if (!this.lenient) throw error;
+    const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!;
+    for (const later of wanted.filter((s) => !this.scenes.includes(s))) this.skipped[later] = reason;
+    process.stdout.write(`  ${scene}: couldn't be driven here, so it and the flow's later scenes are new to the diff (${reason})\n`);
   }
 }
 
@@ -783,29 +789,30 @@ const INSPECTED: Record<Workbench, { page: string; frame: string }> = {
  * the frame's Inspect button, the page light and dark: `inspect/<theme>/<workbench>-<page>`. Its
  * boards alone are recorded and audited (`dialog[open]`): the page behind is inert, and the
  * workbench's own scenes record it. A base without the button can't drive it: the scene is new.
+ * One with the button whose view then draws no two boards fails its capture, on either side.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { page: id, frame } = INSPECTED[name];
   for (const theme of ["light", "dark"] as const) {
-    const prefix = `inspect/${theme}`;
-    if (!r.wanted(`${prefix}/${name}-${id}`)) continue;
+    const scene = `inspect/${theme}/${name}-${id}`;
+    if (!r.wanted(scene)) continue;
     const context = await r.context({ colorScheme: theme });
-    const page = await context.newPage();
-    await r.flow(page, prefix, [
-      [
-        `${name}-${id}`,
-        async () => {
-          await page.goto(`${url}#${id}`);
-          await page.locator("[data-loupe-surface]").first().waitFor();
-          await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
-          await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
-          await rest(page);
-        },
-        true,
-        "dialog[open]",
-      ],
-    ]);
-    await context.close();
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(scene, [scene], error);
+        continue;
+      }
+      await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+      await rest(page);
+      await r.capture(page, scene, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
   }
 }
 

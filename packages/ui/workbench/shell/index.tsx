@@ -79,8 +79,14 @@ function usePageTheme(theme: PageTheme): void {
  */
 type Route = { page: string; section: string | undefined; inspect: boolean };
 
-/** In `history.state` on the step an Inspect button pushes: closing the view goes back off it. */
+/**
+ * In `history.state` on the step an Inspect button pushes, with this document's `LOADED`: closing
+ * the view goes back off it. A reload keeps the step's state but not the document, so a view
+ * reloaded, or reached by Forward after a reload, puts its frame's address in its place instead,
+ * as a link's does: going back would leave the frame for whatever was before the step.
+ */
 const INSPECT_STATE = "wbInspect";
+const LOADED = performance.timeOrigin;
 
 function readRoute(): Route {
   // A fragment that isn't valid percent-encoding (`#%`) names no page: the front page shows.
@@ -303,9 +309,9 @@ export function Workbench(options: WorkbenchOptions) {
   // puts the frame's own address in its place, where the page scrolls to the frame.
   const inspecting: Inspecting = {
     frame: inspected,
-    open: (frame) => one && go(inspectHash(one.id, frame), "push", { [INSPECT_STATE]: true }),
+    open: (frame) => one && go(inspectHash(one.id, frame), "push", { [INSPECT_STATE]: LOADED }),
     close: (frame) => {
-      if ((history.state as Record<string, unknown> | null)?.[INSPECT_STATE]) history.back();
+      if ((history.state as Record<string, unknown> | null)?.[INSPECT_STATE] === LOADED) history.back();
       else if (one) go(`#${one.id}/${frame}`, "replace");
     },
   };

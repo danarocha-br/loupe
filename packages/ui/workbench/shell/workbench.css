@@ -595,6 +595,13 @@ pre {
   scale: 0.97;
 }
 
+/* An example's artboards while its code shows (page.tsx): laid out at the frame's width, for its isolated view, but unseen and taking no room. */
+.wb-frame-unseen {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 /* What the frame shows, when the reader asks for its code: the mono on a card, the tools over its corner. */
 .wb-frame-code {
   min-height: 168px;

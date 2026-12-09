@@ -43,7 +43,7 @@ const ONE: Page = {
 /** A pattern's page, drawn in one frame of every state. */
 const TWO: Page = { id: "two", name: "Two", group: "Marks", doc: doc("Two"), States: () => <p>Two's states</p> };
 
-let container: HTMLElement;
+let container: HTMLElement | undefined;
 let root: Root | undefined;
 const draw = (options: { frameWidth?: number } = {}) => {
   container = document.createElement("div");
@@ -80,7 +80,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
-  container.remove();
+  container?.remove();
+  container = undefined;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -180,6 +181,16 @@ describe("the isolated view", () => {
     await userEvent.click(view.getByRole("button", { name: "Close" }));
   });
 
+  it("leaves a digit pressed on the component's own button to the component", async () => {
+    location.hash = "#one/looks/inspect";
+    draw();
+    const view = within(dialog() as HTMLElement);
+    // The button is in the board's surface, a shadow root: the key reaches the dialog retargeted.
+    within(boards()[0]?.shadowRoot as unknown as HTMLElement).getByRole("button", { name: "Press" }).focus();
+    await userEvent.keyboard("2");
+    expect(view.getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
+  });
+
   it("keeps the frame's own width: the width it names, else the workbench's, else the one it lays out at on the page (none in jsdom)", async () => {
     const width = () => (boards()[0]?.shadowRoot?.querySelector(".wb-preview-content") as HTMLElement).style.width;
     location.hash = "#one/narrow/inspect";
@@ -189,6 +200,19 @@ describe("the isolated view", () => {
     expect(width()).toBe("344px");
     await go("#one/wide/inspect");
     expect(width()).toBe("");
+  });
+
+  it("finds the frame's width on the page while its code shows: the artboards stay laid out under the code, unseen and inert", async () => {
+    location.hash = "#one";
+    draw();
+    const looks = document.getElementById("one--looks") as HTMLElement;
+    await userEvent.click(within(looks).getByRole("button", { name: "View code" }));
+    expect(within(looks).getByRole("button", { name: "View preview" })).toBeTruthy();
+    const artboards = looks.querySelector("[data-loupe-surface]")?.closest(".wb-frame-unseen");
+    expect(artboards?.hasAttribute("inert")).toBe(true);
+    await userEvent.click(within(looks).getByRole("button", { name: "View preview" }));
+    expect(looks.querySelector(".wb-frame-unseen")).toBeNull();
+    expect(looks.querySelector("[inert]")).toBeNull();
   });
 
   it("carries the page's text size into its boards", () => {
@@ -302,6 +326,17 @@ describe("opening and closing the isolated view", () => {
     expect(document.activeElement).toBe(inspect("Looks"));
   });
 
+  it("reloaded on a step it pushed before, closes as a link's does: to its frame's address, never back off the step", async () => {
+    // A reload keeps the step's state, but the document that pushed it is gone.
+    history.replaceState({ wbInspect: -1 }, "", "#one/looks/inspect");
+    draw();
+    const back = vi.spyOn(history, "back");
+    await userEvent.click(within(dialog() as HTMLElement).getByRole("button", { name: "Close" }));
+    expect(back).not.toHaveBeenCalled();
+    expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one/looks");
+  });
+
   it("closes when the browser closes the dialog by itself", async () => {
     location.hash = "#one";
     draw();
@@ -315,14 +350,14 @@ describe("opening and closing the isolated view", () => {
 
 describe("Fit", () => {
   it("magnifies the component to fit the board in quarter steps, from 1× to 4×", () => {
-    // 80px of room around it: 100 × 40 in 480 × 280 fits 4×; in 300 × 200, 2.75× across but 3× down.
-    expect(fitScale({ width: 100, height: 40 }, { width: 480, height: 280 })).toBe(4);
-    expect(fitScale({ width: 80, height: 40 }, { width: 300, height: 200 })).toBe(2.75);
-    expect(fitScale({ width: 100, height: 100 }, { width: 1000, height: 260 })).toBe(1.75);
+    // In the room inside the board's padding: 100 × 40 in 400 × 200 fits 4×; in 220 × 120, 2.75× across but 3× down.
+    expect(fitScale({ width: 100, height: 40 }, { width: 400, height: 200 })).toBe(4);
+    expect(fitScale({ width: 80, height: 40 }, { width: 220, height: 120 })).toBe(2.75);
+    expect(fitScale({ width: 100, height: 100 }, { width: 920, height: 180 })).toBe(1.75);
   });
 
   it("never goes under 1×: a component too big scrolls", () => {
-    expect(fitScale({ width: 900, height: 40 }, { width: 480, height: 280 })).toBe(1);
+    expect(fitScale({ width: 900, height: 40 }, { width: 400, height: 200 })).toBe(1);
   });
 
   it("is 1× until both are measured", () => {

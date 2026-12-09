@@ -15,7 +15,7 @@ import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
 import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
-import { FrameTheme, FrameWidth, type FrameWidthValue } from "./frame.js";
+import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
@@ -91,7 +91,7 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
  * whose frames size themselves).
  */
 function Artboards({ label, bare, width, fill, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; settings: StageSettings; children: ReactNode }) {
-  const px = fill || width === "fluid" ? undefined : (width ?? settings.frameWidth);
+  const px = namedWidth({ width, fill }, settings.frameWidth);
   return (
     <div className="wb-stage-pair">
       {themesOf(settings.themes).map((theme) => (
@@ -164,22 +164,29 @@ const InspectIcon = () => (
 );
 
 /** Opens the frame's isolated view, as E does from any of the frame's tools. Its name starts with the word it shows, then says which frame. */
-function InspectButton({ frame, title, onInspect }: { frame: string; title: string; onInspect(): void }) {
+function InspectButton({ title, onInspect }: { title: string; onInspect(): void }) {
   return (
-    <button type="button" className="wb-tool" {...{ [INSPECT_ATTRIBUTE]: frame }} aria-label={`Inspect: ${title}`} aria-keyshortcuts="E" aria-haspopup="dialog" onClick={onInspect}>
+    <button type="button" className="wb-tool" {...{ [INSPECT_ATTRIBUTE]: "" }} aria-label={`Inspect: ${title}`} aria-keyshortcuts="E" aria-haspopup="dialog" onClick={onInspect}>
       <InspectIcon />
       Inspect
     </button>
   );
 }
 
-/** An example's frame: its artboards, or its code when the reader asks for it, and the buttons that show and copy that code. */
-function ExampleFrame({ frame, title, note, name, code, onInspect, children }: { frame: string; title: string; note?: string; name: string; code?: string; onInspect(): void; children: ReactNode }) {
+/**
+ * An example's frame: its artboards, or its code when the reader asks for it, and the buttons
+ * that show and copy that code. While the code shows, the artboards stay laid out under it,
+ * unseen, unreachable and taking no room: the frame keeps its width for its isolated view, and
+ * what it draws keeps its state.
+ */
+function ExampleFrame({ title, note, name, code, onInspect, children }: { title: string; note?: string; name: string; code?: string; onInspect(): void; children: ReactNode }) {
   const id = useId();
   const [showCode, setShowCode] = useState(false);
+  // The code the frame shows instead of its artboards, if the reader asked for it.
+  const shown = showCode && code ? code : undefined;
   const tools = (
     <>
-      <InspectButton frame={frame} title={title} onInspect={onInspect} />
+      <InspectButton title={title} onInspect={onInspect} />
       {code && (
         <>
           <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
@@ -194,13 +201,14 @@ function ExampleFrame({ frame, title, note, name, code, onInspect, children }: {
   return (
     <FrameCard tools={tools} foot={<FrameFoot note={note} name={name} />} onInspect={onInspect}>
       <div id={id}>
-        {showCode && code ? (
+        {shown !== undefined && (
           <div className="wb-frame-code">
-            <CodeLines code={code} language="tsx" label={`${title}'s code`} />
+            <CodeLines code={shown} language="tsx" label={`${title}'s code`} />
           </div>
-        ) : (
-          children
         )}
+        <div className={shown === undefined ? undefined : "wb-frame-unseen"} inert={shown !== undefined || undefined}>
+          {children}
+        </div>
       </div>
     </FrameCard>
   );
@@ -346,7 +354,7 @@ function stagesOf(page: Page): Stage[] {
       node: children,
       focus: { content: children, bare: bare ?? page.bare, width },
       draw: (settings, onInspect) => (
-        <ExampleFrame frame={id} title={title} note={note} name={frameName(page.name, title, children)} code={code} onInspect={() => onInspect(id)}>
+        <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code} onInspect={() => onInspect(id)}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
             {children}
           </Artboards>
@@ -372,7 +380,7 @@ function stagesOf(page: Page): Stage[] {
       focus: { content: drawn, bare: true, fill: true },
       draw: (settings, onInspect) => (
         <FrameCard
-          tools={<InspectButton frame="states-drawn" title="Every state" onInspect={() => onInspect("states-drawn")} />}
+          tools={<InspectButton title="Every state" onInspect={() => onInspect("states-drawn")} />}
           foot={<FrameFoot name={`${page.name} / Every state`} />}
           onInspect={() => onInspect("states-drawn")}
         >
@@ -466,8 +474,8 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
   const doc = parseDoc(page.doc);
   const stages = stagesOf(page);
   const parts = partsOf(stages, doc, settings, inspecting.open);
-  // A frame the address names that has no isolated view, or no frame of this page, opens none.
-  const focused = stages.find((stage) => stage.id === inspecting.frame && stage.focus);
+  // The frame the address names: the workbench has checked it opens a view (`framesOf`).
+  const focused = inspecting.frame === undefined ? undefined : stages.find((stage) => stage.id === inspecting.frame);
   const anchor = (part: Part) => sectionId(page.id, part.id);
   const current = useCurrentSection(parts.map(anchor));
   return (

@@ -11,8 +11,9 @@
 // Its tools (parts, the inspect tools, pinning) come in later slices, in this folder.
 
 import { type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
-import { FrameTheme, FrameWidth, type FrameWidthValue } from "../frame.js";
+import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
 import { sectionId } from "../sections.js";
 
@@ -24,7 +25,7 @@ export function inspectHash(page: string, frame: string): string {
 /** The last part of an isolated view's address. */
 export const INSPECT_SEGMENT = "inspect";
 
-/** On each frame's Inspect button, its frame's id: where focus goes back to as the view closes. */
+/** Marks each frame's Inspect button: where focus goes back to as the view closes. */
 export const INSPECT_ATTRIBUTE = "data-wb-inspect";
 
 /** What a frame gives its isolated view: what it draws, and how its stage draws it. */
@@ -50,46 +51,61 @@ export const ZOOMS: readonly { zoom: Zoom; label: string; key: string }[] = [
   { zoom: 4, label: "4×", key: "4" },
 ];
 
-/** The most Fit magnifies, and the room a board leaves around the component on each side, in px (`.wb-isolated-board`'s padding, frames.css). */
+/** The most Fit magnifies. */
 const FIT_MAX = 4;
-const FIT_ROOM = 40;
 
 /**
- * The magnification that fits a component of `natural` size in a board of `room`, in quarter
- * steps: never under 1× (a component too big scrolls), never over `FIT_MAX`. Unmeasured, 1×.
+ * The magnification that fits a component of `natural` size in `room`, the board's content box
+ * (inside its padding), in quarter steps: never under 1× (a component too big scrolls), never
+ * over `FIT_MAX`. Unmeasured, 1×.
  */
 export function fitScale(natural: { width: number; height: number }, room: { width: number; height: number }): number {
   if (natural.width <= 0 || natural.height <= 0 || room.width <= 0 || room.height <= 0) return 1;
-  const across = (room.width - 2 * FIT_ROOM) / natural.width;
-  const down = (room.height - 2 * FIT_ROOM) / natural.height;
+  const across = room.width / natural.width;
+  const down = room.height / natural.height;
   return Math.max(1, Math.min(FIT_MAX, Math.floor(Math.min(across, down) * 4) / 4));
 }
 
 /** The keys that zoom, by the key's value: never with a modifier, never from inside a board. */
 const ZOOM_KEYS = new Map(ZOOMS.map(({ zoom, key }) => [key, zoom]));
 
-/** Whether a key typed at `target` belongs to it rather than to the view: inside a board's component, or in a field. */
-function ownsKeys(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target.closest("[data-wb-isolated-board]")) return true;
-  return target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
+/** What keeps its keys from the view: a board (and the component in it), or a field. */
+const OWNS_KEYS = '[data-wb-isolated-board], input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * Whether a key belongs to where it was typed rather than to the view. By the event's composed
+ * path: a key typed in a board's component is typed inside its surface's shadow root, which
+ * `closest()` can't climb out of.
+ */
+function ownsKeys(event: Event): boolean {
+  return event.composedPath().some((node) => node instanceof Element && node.matches(OWNS_KEYS));
 }
 
 /** A size measured from an element, and kept as it changes. */
 type Size = { width: number; height: number };
 
-/** The size `element` lays out at, transforms aside, kept as it changes. */
-function useSize(element: HTMLElement | null): Size {
+/** The size `element` lays out at, transforms aside, kept as it changes: its border box, or with `inner`, its content box, inside its padding. */
+function useSize(element: HTMLElement | null, inner = false): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   useLayoutEffect(() => {
     if (!element) return;
-    const read = () => setSize((now) => (now.width === element.offsetWidth && now.height === element.offsetHeight ? now : { width: element.offsetWidth, height: element.offsetHeight }));
+    const measure = (): Size => {
+      if (!inner) return { width: element.offsetWidth, height: element.offsetHeight };
+      const style = getComputedStyle(element);
+      const across = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const down = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      return { width: Math.max(0, element.clientWidth - across), height: Math.max(0, element.clientHeight - down) };
+    };
+    const read = () => {
+      const next = measure();
+      setSize((now) => (now.width === next.width && now.height === next.height ? now : next));
+    };
     read();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(read);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element]);
+  }, [element, inner]);
   return size;
 }
 
@@ -128,7 +144,7 @@ function usePageWidth(page: string, frame: string, needed: boolean): number | un
   return width;
 }
 
-/** What a board measures, for Fit: the component's size, transforms aside, and the board's own. */
+/** What a board measures, for Fit: the component's size, transforms aside, and the room inside the board's padding. */
 type Measured = { natural: Size; room: Size };
 
 /**
@@ -155,7 +171,7 @@ function Board({
   const [content, setContent] = useState<HTMLElement | null>(null);
   const [board, setBoard] = useState<HTMLElement | null>(null);
   const natural = useSize(content);
-  const room = useSize(board);
+  const room = useSize(board, true);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
   // Opened, a component too big for the board starts at its top left, as it reads; a new
   // magnification after that keeps the component's middle in the middle of the board.
@@ -193,12 +209,6 @@ function Board({
   );
 }
 
-const CloseIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true" focusable="false">
-    <path d="m4 4 8 8M12 4l-8 8" />
-  </svg>
-);
-
 /**
  * The isolated view of one frame, open while it is mounted: `showModal()` as it mounts, closed as
  * it unmounts, with focus back on the frame's Inspect button. Esc, Close or the dialog closing
@@ -229,7 +239,7 @@ export function FocusView({
   const scale = zoom === "fit" ? fitScale(measured.natural, measured.room) : zoom;
   // The frame's own width: what it names, else the workbench's, else what it lays out at on the
   // page, so it wraps where the page wraps it.
-  const named = spec.fill || spec.width === "fluid" ? undefined : (spec.width ?? settings.frameWidth);
+  const named = namedWidth(spec, settings.frameWidth);
   const onPage = usePageWidth(page.id, frame, named === undefined);
   const width = named ?? onPage;
 
@@ -261,7 +271,7 @@ export function FocusView({
   }, [page.id, frame]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.nativeEvent)) return;
     const next = ZOOM_KEYS.get(event.key);
     if (next === undefined) return;
     event.preventDefault();
@@ -307,8 +317,8 @@ export function FocusView({
             </button>
           ))}
         </div>
-        <button type="button" className="wb-tool wb-isolated-close" onClick={close}>
-          <CloseIcon />
+        <button type="button" className="wb-tool" onClick={close}>
+          <CloseIcon size={14} />
           Close
         </button>
       </div>
