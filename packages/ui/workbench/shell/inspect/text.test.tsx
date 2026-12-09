@@ -6,13 +6,13 @@
 // type are given by hand (`measures.fixture.tsx`); where Chromium lays them, at every zoom, is
 // `measures.browser.test.tsx`'s.
 
+import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
-import { userEvent } from "@testing-library/user-event";
 import { component, darkBoard, dialog, draw, keys, labels, lightBoard, lines, marks, pin, status, styles } from "./measures.fixture.js";
 import type { Reading } from "./rows.js";
-import type { TracedValue } from "./trace.js";
 import { textWords, typeTokens } from "./text.js";
+import type { TracedValue } from "./trace.js";
 
 const TYPE = { "font-size": "13px", "line-height": "18px", "font-weight": "500", "letter-spacing": "normal" };
 

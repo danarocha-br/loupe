@@ -5,13 +5,13 @@
 // jsdom has no cascade: the radii are given by hand (`measures.fixture.tsx`); the arcs Chromium
 // draws, at every zoom, are `measures.browser.test.tsx`'s.
 
+import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
-import { userEvent } from "@testing-library/user-event";
 import { component, dialog, draw, keys, labels, lightBoard, marks, pin, status, styles } from "./measures.fixture.js";
 import { labelWords } from "./labels.js";
-import type { Reading } from "./rows.js";
 import { CORNERS, cornerProperty, drawnShare, radiusLabels, radiusWords } from "./radius.js";
+import type { Reading } from "./rows.js";
 
 const ALL = (value: string) => Object.fromEntries(CORNERS.map((corner) => [cornerProperty(corner), value]));
 const corners = () => marks(lightBoard(), ".wb-radius-arc").map((arc) => [arc.dataset.corner, arc.style.width, arc.style.height]);

@@ -1,4 +1,4 @@
-// For the jsdom tests of Text and Radius, (`text.test.tsx`, `radius.test.tsx`): the isolated view
+// For the jsdom tests of Text and Radius (`text.test.tsx`, `radius.test.tsx`): the isolated view
 // of a Fold, open, with what jsdom can't do done by hand. jsdom lays nothing out and has no
 // cascade: every part is drawn at 100, 100, 120 by 28 from its board's top left; a text's lines
 // are what `lines` gives; an element's computed style is jsdom's own with what `styles` gives

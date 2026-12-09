@@ -121,12 +121,12 @@ const trackingOf = (style: CSSStyleDeclaration): number | undefined => {
 
 /**
  * The words of a Text pill, from the type `element` is set in: `13/18 · 500`, `13/18 · 500 ·
- * tracking 0.5`. A `normal` line height reads as `drawn`, the height its line is drawn at.
+ * tracking 0.5`. A `normal` line height reads as `drawnLineHeight`, the height its line is drawn at.
  */
-export function textWords(element: Element, drawn?: number): string {
+export function textWords(element: Element, drawnLineHeight?: number): string {
   const style = getComputedStyle(element);
   const size = Number.parseFloat(style.fontSize);
-  const line = style.lineHeight.endsWith("px") ? px(Number.parseFloat(style.lineHeight)) : drawn === undefined ? style.lineHeight : px(drawn);
+  const line = style.lineHeight.endsWith("px") ? px(Number.parseFloat(style.lineHeight)) : drawnLineHeight === undefined ? style.lineHeight : px(drawnLineHeight);
   const tracking = trackingOf(style);
   return `${px(size)}/${line} · ${style.fontWeight}${tracking === undefined ? "" : ` · tracking ${px(tracking)}`}`;
 }
