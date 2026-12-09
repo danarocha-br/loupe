@@ -29,6 +29,7 @@ import SPACING_CSS from "./inspect/spacing.css?inline";
 import TOOLS_CSS from "./inspect/tools.css?inline";
 import { type InspectSources, resolveSources } from "./inspect/sources.js";
 import TREE_CSS from "./inspect/tree.css?inline";
+import TWEAK_CSS from "./inspect/tweak.css?inline";
 import { useMedia } from "./media.js";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
@@ -397,7 +398,7 @@ export function Workbench(options: WorkbenchOptions) {
  * font stacks, as the surfaces draw. `mountWorkbench` installs it; a test that draws `Workbench`
  * itself installs it the same way.
  */
-export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${SPACING_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}`;
+export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${SPACING_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}\n${TWEAK_CSS}`;
 
 /**
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back

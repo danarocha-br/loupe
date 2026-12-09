@@ -53,7 +53,8 @@ export function repoFiles(modules: Readonly<Record<string, string>>, from: strin
   return files;
 }
 
-const FIELD_WORDS: Record<TypeField, string> = { size: "size", lineHeight: "line height", weight: "weight" };
+/** A type field in words, as a tweak's name and its control say it. */
+export const FIELD_WORDS: Record<TypeField, string> = { size: "size", lineHeight: "line height", weight: "weight" };
 
 /** A path as the described line writes it: `patterns/src/scope-section/scope-section.css`. */
 const shown = (file: string) => file.replace(/^packages\//, "");

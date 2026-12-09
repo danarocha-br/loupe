@@ -32,6 +32,11 @@
 // room, a numbered dot, gives its number to its row there. The status region says the pin once its
 // values are read: how many the panel lists. While the page is at a text size of its own, the top
 // bar says so: "20px".
+//
+// The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on both
+// boards' hosts (`tweaks/apply.ts`), kept per frame through closing and opening the view again
+// (`tweaks/state.ts`), "Tweaked" on each board while any is, and the parts they were made on dotted
+// in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
@@ -52,6 +57,10 @@ import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
+import type { Tweaking } from "./tweak.js";
+import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
+import { hostValues, isEditable } from "./tweaks/editable.js";
+import { changesOf, resetAll, resetTweak, setTweak, useTweaks } from "./tweaks/state.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -130,6 +139,22 @@ function takesLetters(event: Event): boolean {
 function ownsKeys(event: Event): boolean {
   return !onBoard(event) && event.composedPath().some((node) => node instanceof Element && node.matches(OWNS_KEYS));
 }
+
+/** No parts: what nothing outlines. */
+const NO_PATHS: readonly PartPath[] = [];
+
+/** A path as a key: `0.2.1`. */
+const pathKey = (path: PartPath | undefined) => path?.join(".") ?? "";
+
+/**
+ * Whether a record, among `records`, leaves its node as it was: an attribute changed and put back
+ * (the first of its node's records for it had the value it has now). A child or text changed is a change.
+ */
+const restored = (records: readonly MutationRecord[]) => (record: MutationRecord) => {
+  if (record.type !== "attributes" || !(record.target instanceof Element) || !record.attributeName) return false;
+  const first = records.find((each) => each.target === record.target && each.attributeName === record.attributeName);
+  return first?.oldValue === record.target.getAttribute(record.attributeName);
+};
 
 /** A pin of the part at `path` on a board: the board, the path, and the parts along it on that board's `parts`. */
 const pinOf = (theme: Theme, parts: readonly Part[], path: PartPath): Omit<Pinned, "pin"> => ({ theme, path, along: partsAlong(parts, path) });
@@ -256,6 +281,8 @@ function Board({
   reading,
   onRead,
   onDots,
+  tweaks,
+  also,
 }: {
   theme: Theme;
   label: string;
@@ -285,6 +312,10 @@ function Board({
   onRead(read: BoardRead | undefined): void;
   /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
   onDots(dots: readonly Dot[]): void;
+  /** The frame's tweaks as its host's custom properties, and their key, which changes as they do. */
+  tweaks: { values: Readonly<Record<string, string>>; key: string };
+  /** The parts the token being tweaked also changes, outlined dashed. */
+  also: readonly PartPath[];
 }) {
   const [half, setHalf] = useState<HTMLElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -295,6 +326,8 @@ function Board({
   // The board's ground inside the surface, its padding round the component.
   const [ground, setGround] = useState<HTMLElement | null>(null);
   const parts = useBoardParts(inner, spec.parts);
+  // The tweaks on the host, before the pinned part is read again with them.
+  useHostValues(inner, tweaks.values, tweaks.key);
   useLayoutEffect(() => onParts(parts), [onParts, parts]);
   usePointing(
     half,
@@ -364,7 +397,9 @@ function Board({
   const markedElement = pinned && marked?.pin === pinned.pin ? marked.element : undefined;
   // The pinned part read on this board as it is pinned, and again as the component changes (a chip
   // selected with the tools off), at a new text size or stylesheet, and as forced colours turn on
-  // or off. The trace's own probes change the part's style: their records are dropped.
+  // or off. The trace's own probes change the part's style: their records are dropped. Tweak mode's
+  // count puts every style it changes back as it was: records that leave an attribute as it was are
+  // no change.
   const pin = pinned?.pin;
   const forced = useMedia(FORCED_COLORS);
   const markedFor = marked?.pin;
@@ -383,25 +418,28 @@ function Board({
     readNow();
     if (!inner || typeof MutationObserver !== "function") return;
     let frame = 0;
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((records) => {
+      if (records.every(restored(records))) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         readNow();
         observer.takeRecords();
       });
     });
-    observer.observe(inner, { attributes: true, childList: true, characterData: true, subtree: true });
+    observer.observe(inner, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [pin, markedFor, markedElement, inner, onRead, settings.inspect, settings.textSize, settings.stylesheet, forced]);
+  }, [pin, markedFor, markedElement, inner, onRead, settings.inspect, settings.textSize, settings.stylesheet, forced, tweaks.key]);
   const pinnedPart = markedElement && partOf(parts, markedElement)?.along.at(-1);
   const pointedAt = partAt(pointed?.path);
   const onPinned = pointedAt !== undefined && pointedAt === pinnedPart;
   const pointedPart = onPinned ? undefined : pointedAt;
   const pinnedChip = pinned?.theme === theme || (onPinned && pointed?.theme === theme);
   const pointedChip = pointed?.theme === theme;
+  const alsoParts = also.flatMap((path) => partAt(path) ?? []).filter((part) => part !== pinnedPart && part !== pointedPart);
+  const tweaked = Object.keys(tweaks.values).length > 0;
   // The tool's full drawing, on one board alone: the pinned part's, on the board it is pointed at
   // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
   // outline and chip alone.
@@ -449,7 +487,7 @@ function Board({
         tabIndex={0}
         role="group"
         aria-roledescription="board"
-        aria-label={`${theme === "light" ? "Light" : "Dark"} board`}
+        aria-label={`${theme === "light" ? "Light" : "Dark"} board${tweaked ? ", tweaked" : ""}`}
         aria-describedby={hint}
         onFocus={onFocus}
         onBlur={(event) => event.target === event.currentTarget && setTaking(false)}
@@ -472,8 +510,16 @@ function Board({
           </FrameTheme>
         </Surface>
       </div>
-      {(pinnedPart || pointedPart) && (
+      {tweaked && (
+        <span className="wb-isolated-tweaked" aria-hidden="true">
+          Tweaked
+        </span>
+      )}
+      {(pinnedPart || pointedPart || alsoParts.length > 0) && (
         <OutlineLayer>
+          {alsoParts.map((part) => (
+            <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} />
+          ))}
           {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, reading, onDots)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
           {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
         </OutlineLayer>
@@ -629,6 +675,67 @@ export function FocusView({
   const treeId = useId();
   const hintId = useId();
 
+  // Tweak mode: the switch, off as the view opens; the frame's tweaks, kept as long as the page is.
+  const frameKey = `${page.id}/${frame}`;
+  const tweaks = useTweaks(frameKey);
+  const [tweakOn, setTweakOn] = useState(false);
+  const hostTweaks = useMemo(() => {
+    const values = hostValues(changesOf(tweaks));
+    return { values, key: JSON.stringify(values) };
+  }, [tweaks]);
+  // The other parts each of the pinned part's tokens changes, counted on the light board while
+  // Tweak mode is on; the token whose field is pointed at or focused outlines them.
+  const [active, setActive] = useState<string>();
+  const [movedBy, setMovedBy] = useState<{ pin: number; paths: ReadonlyMap<string, PartPath[]> }>();
+  const lightReading = readingOf("light") ?? readingOf("dark");
+  const tokensKey = Object.keys(lightReading?.trace.tokens ?? {})
+    .filter(isEditable)
+    .join(" ");
+  const lightPinned = pinned && (pinned.theme === "light" ? pinned.along.at(-1)?.element : partsAlong(boardParts.light, pinned.path).at(-1)?.element);
+  useEffect(() => {
+    if (!tweakOn || pinNow === undefined || !tokensKey) return;
+    setMovedBy({ pin: pinNow, paths: new Map(tokensKey.split(" ").map((token) => [token, partsMovedBy(boardParts.light, token, lightPinned)])) });
+    // Counted again for a new pin, new tokens or new parts: not as the tweaks change, which move no token to another part.
+  }, [tweakOn, pinNow, tokensKey, boardParts.light]);
+  const movedNow = movedBy && movedBy.pin === pinNow ? movedBy.paths : undefined;
+  const counts = useMemo(() => new Map([...(movedNow ?? [])].map(([token, paths]) => [token, paths.length])), [movedNow]);
+  const also = (active && tweakOn && movedNow?.get(active)) || NO_PATHS;
+  const chosen = useRef(false);
+  useEffect(() => {
+    if (!chosen.current) return;
+    chosen.current = false;
+    dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-count`)?.focus();
+  }, [pinNow]);
+  const files = useMemo(() => Object.fromEntries([...(settings.inspect?.tokens ?? []), ...(settings.inspect?.css ?? [])].map(({ file, text }) => [file, text])), [settings.inspect]);
+  const tweaking: Tweaking = {
+    on: tweakOn,
+    onSwitch: (on) => {
+      setTweakOn(on);
+      if (!on) setActive(undefined);
+    },
+    tweaks,
+    users: counts,
+    set: (edit, to) => {
+      const part = pinned?.along.at(-1);
+      if (!pinned || !part) return;
+      setTweak(frameKey, { token: edit.token, field: edit.field, from: edit.from, to, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
+    },
+    reset: (key) => resetTweak(frameKey, key),
+    resetAll: () => resetAll(frameKey),
+    choose: (tweak) => {
+      const along = partsAlong(boardParts[tweak.part.theme], tweak.part.path);
+      if (!along.at(-1)) {
+        say(`${tweak.part.name} isn't drawn now`);
+        return;
+      }
+      // Another part's panel takes this one's place, the list with it: focus goes to its tweaks.
+      chosen.current = !pinned || !samePath(pinned.path, tweak.part.path);
+      pin({ theme: tweak.part.theme, path: tweak.part.path, along });
+    },
+    onActive: setActive,
+    context: { files, title: `${page.name}, ${title}` },
+  };
+
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -703,6 +810,8 @@ export function FocusView({
       reading={readingOf(theme)}
       onRead={onRead(theme)}
       onDots={setDots}
+      tweaks={hostTweaks}
+      also={also}
     />
   ));
 
@@ -763,11 +872,12 @@ export function FocusView({
                 point({ theme: "light", path });
               }}
               onPin={(path) => pin(pinOf("light", boardParts.light, path))}
+              tweaked={tweaks.map((tweak) => tweak.part.path)}
             />
           </div>
         )}
         {boards}
-        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} dots={dots} />}
+        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} dots={dots} tweaking={tweaking} />}
       </div>
       <ToolStrip tool={tool} onTool={choose} tree={tree} treeId={treeId} onTree={() => setTree((open) => !open)} onKeys={() => setKeys(true)} />
       <p id={hintId} hidden>
