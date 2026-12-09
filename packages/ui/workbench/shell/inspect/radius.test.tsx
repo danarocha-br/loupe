@@ -8,8 +8,8 @@
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
-import { component, dialog, draw, keys, labels, lightBoard, marks, pin, status, styles } from "./measures.fixture.js";
 import { labelWords } from "./labels.js";
+import { component, dialog, draw, keys, labels, lightBoard, marks, pin, status, styles } from "./measures.fixture.js";
 import { CORNERS, cornerProperty, drawnShare, radiusLabels, radiusWords } from "./radius.js";
 import type { Reading } from "./rows.js";
 

@@ -37,12 +37,12 @@ export function ownText(part: Part): Text[] {
 export type TextLine = { band: Rect; baseline: number; element: Element };
 
 /** A font's ascent, as a share of its ascent and descent: how far down the text's box its baseline is. */
-const ascents = new Map<string, number>();
+const ascentShares = new Map<string, number>();
 
 /** The ascent's share for `style`'s font, from its metrics; 0.8 where there are none to read (jsdom). */
 function ascentShare(style: CSSStyleDeclaration): number {
   const font = style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const known = ascents.get(font);
+  const known = ascentShares.get(font);
   if (known !== undefined) return known;
   let share = 0.8;
   // An offscreen canvas: jsdom has none, where a page's canvas would only say it isn't implemented.
@@ -56,7 +56,7 @@ function ascentShare(style: CSSStyleDeclaration): number {
     }
   }
   // Kept once the page's fonts have loaded: before, a fallback's metrics may stand in.
-  if (document.fonts?.status !== "loading") ascents.set(font, share);
+  if (document.fonts?.status !== "loading") ascentShares.set(font, share);
   return share;
 }
 

@@ -8,11 +8,11 @@ import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
 import { COLOR } from "../../../src/tokens.js";
 import LABELS_CSS from "./labels.css?inline";
+import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
 import PICK_CSS from "./pick.css?inline";
 import RADIUS_CSS from "./radius.css?inline";
 import TEXT_CSS from "./text.css?inline";
 import TOOLS_CSS from "./tools.css?inline";
-import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
 
 describe("px()", () => {
   it("writes CSS px with no unit, one decimal at most, zeros left off", () => {
