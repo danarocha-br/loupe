@@ -38,8 +38,8 @@ export function radiiOf(element: Element, size: Size): Record<Corner, Radius> {
   return Object.fromEntries(CORNERS.map((corner) => [corner, radiusOf(style.getPropertyValue(cornerProperty(corner)), size)])) as Record<Corner, Radius>;
 }
 
-/** Whether a corner is rounded. */
-const rounded = ({ x, y }: Radius): boolean => x > 0 && y > 0;
+/** The corners that are rounded, across and down, clockwise from the top left. */
+const roundedCorners = (radii: Record<Corner, Radius>): Corner[] => CORNERS.filter((corner) => radii[corner].x > 0 && radii[corner].y > 0);
 
 /**
  * How much the browser scales every radius down by, so that no two on one side overlap (CSS
@@ -55,7 +55,7 @@ export function drawnShare(radii: Record<Corner, Radius>, size: Size): number {
   return Math.min(1, ...sides.filter(([, sum]) => sum > 0).map(([side, sum]) => side / sum));
 }
 
-/** A corner's radius as a pill writes it: `8`, `8/4` where it isn't round, `pill` for 999. */
+/** A corner's radius as a pill writes it: `8`, `8/4` where it isn't round, `pill` for 999 (a percentage, resolved, reads as its px). */
 export function radiusWords({ x, y }: Radius): string {
   if (x >= PILL && y >= PILL) return "pill";
   return px(x) === px(y) ? px(x) : `${px(x)}/${px(y)}`;
@@ -74,7 +74,7 @@ const arcAt = (box: Rect, corner: Corner, arc: Size): Rect => ({
  * beside it.
  */
 export function radiusLabels(radii: Record<Corner, Radius>, box: Rect): Label[] {
-  const shown = CORNERS.filter((corner) => rounded(radii[corner]));
+  const shown = roundedCorners(radii);
   const words = shown.map((corner) => radiusWords(radii[corner]));
   if (shown.length === CORNERS.length && words.every((each) => each === words[0])) {
     const order: readonly Corner[] = ["top-right", "bottom-right", "bottom-left", "top-left"];
@@ -91,7 +91,7 @@ export function radiusLabels(radii: Record<Corner, Radius>, box: Rect): Label[] 
 export function RadiusDrawing({ element, box, room, scale, avoid, reading }: { element: Element; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading }) {
   const size = { width: box.width / scale, height: box.height / scale };
   const radii = radiiOf(element, size);
-  const shown = CORNERS.filter((corner) => rounded(radii[corner]));
+  const shown = roundedCorners(radii);
   if (shown.length === 0) return null;
   const share = drawnShare(radii, size) * scale;
   return (

@@ -1,4 +1,4 @@
-// For the jsdom tests of Text and Radius (`text.test.tsx`, `radius.test.tsx`): the isolated view
+// For the jsdom tests of Text and Radius, (`text.test.tsx`, `radius.test.tsx`): the isolated view
 // of a Fold, open, with what jsdom can't do done by hand. jsdom lays nothing out and has no
 // cascade: every part is drawn at 100, 100, 120 by 28 from its board's top left; a text's lines
 // are what `lines` gives; an element's computed style is jsdom's own with what `styles` gives
@@ -57,7 +57,6 @@ export const dialog = () => document.querySelector("dialog") as HTMLDialogElemen
 export const view = () => within(dialog());
 export const lightBoard = () => view().getByRole("group", { name: "Light board" });
 export const darkBoard = () => view().getByRole("group", { name: "Dark board" });
-export const strip = () => view().getByRole("toolbar", { name: "Inspect tools" });
 export const status = () => view().getByRole("status");
 /** A board's component, inside its surface's shadow root. */
 export const component = (board: HTMLElement) => within(board.querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
@@ -69,7 +68,7 @@ export const pin = async (name: string) => {
   await userEvent.click(component(lightBoard()).getByRole("button", { name }));
   leave();
 };
-/** What a board's half draws with `selector`, as each element's `data-corner` or its inline box. */
+/** The elements a board's half draws that `selector` finds: its outlines, its marks and its labels. */
 export const marks = (board: HTMLElement, selector: string) => [...halfOf(board).querySelectorAll<HTMLElement>(selector)];
 export const labels = (board: HTMLElement) => marks(board, ".wb-label").map((label) => label.textContent);
 

@@ -119,11 +119,14 @@ const trackingOf = (style: CSSStyleDeclaration): number | undefined => {
   return Number.isFinite(value) && Math.round(value * 10) !== 0 ? value : undefined;
 };
 
-/** The words of a Text pill, from the type `element` is set in: `13/18 · 500`, `13/18 · 500 · tracking 0.5`. */
-export function textWords(element: Element): string {
+/**
+ * The words of a Text pill, from the type `element` is set in: `13/18 · 500`, `13/18 · 500 ·
+ * tracking 0.5`. A `normal` line height reads as `drawn`, the height its line is drawn at.
+ */
+export function textWords(element: Element, drawn?: number): string {
   const style = getComputedStyle(element);
   const size = Number.parseFloat(style.fontSize);
-  const line = style.lineHeight.endsWith("px") ? px(Number.parseFloat(style.lineHeight)) : style.lineHeight;
+  const line = style.lineHeight.endsWith("px") ? px(Number.parseFloat(style.lineHeight)) : drawn === undefined ? style.lineHeight : px(drawn);
   const tracking = trackingOf(style);
   return `${px(size)}/${line} · ${style.fontWeight}${tracking === undefined ? "" : ` · tracking ${px(tracking)}`}`;
 }
@@ -174,8 +177,9 @@ export function TextDrawing({ part, box, room, scale, avoid, reading }: { part: 
           {
             id: "type",
             hue: "text",
-            text: textWords(first.element),
+            text: textWords(first.element, first.band.height / scale),
             properties: TYPE_PROPERTIES,
+            // Its type's role, read off the part's trace; none where its text is set in another type.
             tokens: traced ? typeTokens : () => undefined,
             // Past the part's trailing edge, level with its first line: clear of the text it measures.
             places: (size) => [trailing({ ...first.band, left: box.left, width: box.width }, size), under(box, size), over(box, size)],

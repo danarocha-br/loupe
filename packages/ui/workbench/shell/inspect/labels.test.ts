@@ -1,8 +1,8 @@
 // The label layer's rules (labels.tsx), apart from any drawing: how a value is written, where a
 // label goes among others, and the colours every tool draws in, held to their contrast on both
 // boards, as `@loupe/ui`'s own tokens are (`src/contrast.test.ts`), and under forced colours,
-// where hue is gone, each mark told apart by its pattern in the system's colours. Where the labels land as
-// they draw, at every zoom, is `labels.browser.test.tsx`'s.
+// where hue is gone, each mark told apart by its pattern in the system's colours. Where the
+// labels land as they draw, at every zoom, is `labels.browser.test.tsx`'s.
 
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
@@ -110,22 +110,23 @@ describe("the colours", () => {
   });
 });
 
-/** The rules of a stylesheet's `@media (forced-colors: active)` block, by selector: each rule's declarations as written. */
+/** The rules of a stylesheet's `@media (forced-colors: active)` blocks, by selector: each rule's declarations as written. */
 function forcedRules(css: string): Map<string, string> {
-  const start = css.indexOf("@media (forced-colors: active)");
   const rules = new Map<string, string>();
-  if (start < 0) return rules;
-  let depth = 0;
-  let end = css.indexOf("{", start);
-  for (let at = end; at < css.length; at++) {
-    if (css[at] === "{") depth++;
-    else if (css[at] === "}" && --depth === 0) {
-      end = at;
-      break;
+  const media = "@media (forced-colors: active)";
+  for (let start = css.indexOf(media); start >= 0; start = css.indexOf(media, start + media.length)) {
+    const open = css.indexOf("{", start);
+    let depth = 0;
+    let end = open;
+    for (let at = open; at < css.length; at++) {
+      if (css[at] === "{") depth++;
+      else if (css[at] === "}" && --depth === 0) {
+        end = at;
+        break;
+      }
     }
+    for (const [, selector, declarations] of css.slice(open + 1, end).matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.set((selector as string).trim(), (declarations as string).replace(/\s+/g, " ").trim());
   }
-  const body = css.slice(css.indexOf("{", start) + 1, end);
-  for (const [, selector, declarations] of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.set((selector as string).trim(), (declarations as string).replace(/\s+/g, " ").trim());
   return rules;
 }
 

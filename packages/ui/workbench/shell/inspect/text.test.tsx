@@ -3,12 +3,13 @@
 // pinned or pointed at, gets a band and a baseline a line and one `size/line · weight` pill, the
 // tracking where it isn't zero; a part with none, its outline and chip alone. A pinned pill adds
 // the type role its trace finds. jsdom lays nothing out and has no cascade: the lines and the
-// type are given by hand (`measure.fixture.tsx`); where Chromium lays them, at every zoom, is
+// type are given by hand (`measures.fixture.tsx`); where Chromium lays them, at every zoom, is
 // `measures.browser.test.tsx`'s.
 
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
-import { draw, keys, labels, lightBoard, darkBoard, lines, marks, pin, status, styles, dialog } from "./measure.fixture.js";
+import { userEvent } from "@testing-library/user-event";
+import { component, darkBoard, dialog, draw, keys, labels, lightBoard, lines, marks, pin, status, styles } from "./measures.fixture.js";
 import type { Reading } from "./rows.js";
 import type { TracedValue } from "./trace.js";
 import { textWords, typeTokens } from "./text.js";
@@ -37,6 +38,26 @@ describe("Text", () => {
     // The other board draws its outline alone.
     expect(marks(darkBoard(), ".wb-text-line")).toHaveLength(0);
     expect(labels(darkBoard())).toEqual([]);
+  });
+
+  it("draws the part under the cursor while none is pinned, its value alone", async () => {
+    styles.Go = TYPE;
+    lines.Go = [new DOMRect(104, 105, 20, 15)];
+    draw();
+    await keys("t");
+    await userEvent.hover(component(lightBoard()).getByRole("button", { name: "Go" }));
+    expect(marks(lightBoard(), ".wb-pick-outline").map((outline) => outline.dataset.look)).toEqual(["pointed"]);
+    expect(marks(lightBoard(), ".wb-text-line")).toHaveLength(1);
+    expect(labels(lightBoard())).toEqual(["13/18 · 500"]);
+  });
+
+  it("writes a normal line height as the height its line is drawn at", async () => {
+    styles.Go = { ...TYPE, "line-height": "normal" };
+    lines.Go = [new DOMRect(104, 105, 20, 15)];
+    draw();
+    await pin("Go");
+    await keys("t");
+    expect(labels(lightBoard())).toEqual(["13/15 · 500"]);
   });
 
   it("joins a line's fragments into one band", async () => {
