@@ -173,9 +173,10 @@ describe("the isolated view", () => {
     expect(scale()).toBe("");
     await userEvent.keyboard("{Control>}2{/Control}");
     expect(pressed()).toEqual(["1×"]);
-    // Typed into the component's own field, a digit is the field's.
+    // Typed into the component's own field, a digit is the field's. (Reached by focus: a board holds the pointer back from its component.)
     const field = within(boards()[0]?.shadowRoot as unknown as HTMLElement).getByRole("textbox", { name: "Type here" });
-    await userEvent.type(field, "2");
+    field.focus();
+    await userEvent.keyboard("2");
     expect(pressed()).toEqual(["1×"]);
     expect((field as HTMLInputElement).value).toBe("2");
     await userEvent.click(view.getByRole("button", { name: "Close" }));

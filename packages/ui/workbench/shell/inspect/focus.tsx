@@ -8,7 +8,10 @@
 // magnifies it: Fit (the default), 1×, 2× or 4×, never under 1×. The boards are surfaces at the
 // page's text size, and forced colours reach them as they reach the page.
 //
-// Its tools (parts, the inspect tools, pinning) come in later slices, in this folder.
+// Pointing at a part on a board outlines it, on both boards, and a click pins it (`pick.tsx`,
+// by the parts `parts.ts` reads): the breadcrumb in the top bar names the pinned part and every
+// part around it, and the status region says what was pinned. Esc unpins first, then closes.
+// The inspect tools come in later slices, in this folder.
 
 import { type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
@@ -16,6 +19,8 @@ import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
 import { sectionId } from "../sections.js";
+import { type Kind, type PartPath, type PartsOverride, partsAlong } from "./parts.js";
+import { Crumbs, PartOutline, type Picked, PickLayer, pinnedWords, samePath, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
@@ -38,6 +43,8 @@ export type FocusSpec = {
   width?: FrameWidthValue;
   /** Drawn as wide as its stage (a page drawn in one frame). */
   fill?: boolean;
+  /** The page's say over its parts: a part hidden or renamed. */
+  parts?: PartsOverride;
 };
 
 /** A zoom step: Fit, or a magnification. */
@@ -147,9 +154,14 @@ function usePageWidth(page: string, frame: string, needed: boolean): number | un
 /** What a board measures, for Fit: the component's size, transforms aside, and the room inside the board's padding. */
 type Measured = { natural: Size; room: Size };
 
+/** The pinned part: on which board, where in its parts, and the parts along it to it, outermost first, by name and kind. */
+type Pinned = Picked & { along: { name: string; kind: Kind }[] };
+
 /**
  * One theme's board: the component alone in a surface of that theme, at its width, magnified.
- * With `onMeasure`, it says what it measures (Fit reads the light board's).
+ * With `onMeasure`, it says what it measures (Fit reads the light board's). The parts pointed at
+ * and pinned, on either board, are outlined on it; their chip only on the board they were
+ * pointed at or pinned on.
  */
 function Board({
   theme,
@@ -158,7 +170,11 @@ function Board({
   width,
   scale,
   settings,
+  pointed,
+  pinned,
   onMeasure,
+  onPoint,
+  onPick,
 }: {
   theme: Theme;
   label: string;
@@ -166,10 +182,30 @@ function Board({
   width: number | undefined;
   scale: number;
   settings: StageSettings;
+  pointed: Picked | undefined;
+  pinned: Picked | undefined;
   onMeasure?(measured: Measured): void;
+  onPoint(picked: Picked | undefined): void;
+  /** A click: on a part, its path and the parts along it; on none, nothing. */
+  onPick(picked: (Picked & { along: Pinned["along"] }) | undefined): void;
 }) {
+  const [half, setHalf] = useState<HTMLElement | null>(null);
+  const [inner, setInner] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLElement | null>(null);
   const [board, setBoard] = useState<HTMLElement | null>(null);
+  const read = useBoardParts(inner, spec.parts);
+  usePointing(
+    half,
+    inner,
+    read,
+    (path) => onPoint(path && { theme, path }),
+    (path) => onPick(path && { theme, path, along: partsAlong(read(), path).map(({ name, kind }) => ({ name, kind })) }),
+  );
+  const parts = inner ? read() : [];
+  const partAt = (path: PartPath | undefined) => (path ? partsAlong(parts, path).at(-1) : undefined);
+  const pinnedPart = partAt(pinned?.path);
+  const onPinned = pointed !== undefined && samePath(pointed.path, pinned?.path);
+  const pointedPart = onPinned ? undefined : partAt(pointed?.path);
   const natural = useSize(content);
   const room = useSize(board, true);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
@@ -185,7 +221,7 @@ function Board({
     shownAt.current = scale;
   }, [board, scale, natural.width]);
   return (
-    <div className="wb-stage-half wb-isolated-half" data-theme={theme} data-wb-isolated-board="">
+    <div ref={setHalf} className="wb-stage-half wb-isolated-half" data-theme={theme} data-wb-isolated-board="">
       <span className="wb-stage-tag" aria-hidden="true">
         {theme}
       </span>
@@ -196,7 +232,7 @@ function Board({
               {/* Takes the magnified size, so a component magnified past the board scrolls, and one smaller stays centred. */}
               <div className="wb-isolated-sizer" style={natural.width ? { width: `${natural.width * scale}px`, height: `${natural.height * scale}px` } : undefined}>
                 <div ref={setContent} className="wb-isolated-scale" style={{ scale: scale === 1 ? undefined : String(scale) }}>
-                  <div className="wb-preview-content" style={width === undefined ? undefined : { width: `${width}px` }}>
+                  <div ref={setInner} className="wb-preview-content" style={width === undefined ? undefined : { width: `${width}px` }}>
                     {spec.content}
                   </div>
                 </div>
@@ -205,6 +241,12 @@ function Board({
           </FrameWidth>
         </FrameTheme>
       </Surface>
+      {(pinnedPart || pointedPart) && (
+        <PickLayer>
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinned?.theme === theme || (onPinned && pointed?.theme === theme)} half={half} scroller={board} scale={scale} />}
+          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointed?.theme === theme} half={half} scroller={board} scale={scale} />}
+        </PickLayer>
+      )}
     </div>
   );
 }
@@ -252,6 +294,24 @@ export function FocusView({
   };
   const closedByItself = useEffectEvent(close);
 
+  // What is pointed at and pinned, and what the status region last said: empty as the view opens.
+  const [pointed, setPointed] = useState<Picked>();
+  const [pinned, setPinned] = useState<Pinned>();
+  const [said, setSaid] = useState("");
+  const point = (next: Picked | undefined) => setPointed((now) => (now?.theme === next?.theme && (now === next || samePath(now?.path, next?.path)) ? now : next));
+  const pin = (next: Pinned) => {
+    if (pinned && samePath(pinned.path, next.path)) return;
+    const part = next.along.at(-1);
+    if (!part) return;
+    setPinned(next);
+    setSaid(pinnedWords(part));
+  };
+  const unpin = () => {
+    if (!pinned) return;
+    setPinned(undefined);
+    setSaid(unpinnedWords(pinned.along.at(-1)?.name ?? ""));
+  };
+
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -287,8 +347,12 @@ export function FocusView({
       width={width}
       scale={scale}
       settings={settings}
+      pointed={pointed}
+      pinned={pinned}
       // Fit reads the light board, and the component in it: the dark one is the same size.
       onMeasure={theme === "light" ? setMeasured : undefined}
+      onPoint={point}
+      onPick={(picked) => (picked ? pin(picked) : unpin())}
     />
   ));
 
@@ -299,7 +363,9 @@ export function FocusView({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        close();
+        // Esc unpins first; with nothing pinned, it closes.
+        if (pinned) unpin();
+        else close();
       }}
       onKeyDown={onKeyDown}
     >
@@ -310,6 +376,7 @@ export function FocusView({
         <span className="wb-isolated-page" aria-hidden="true">
           {page.name}
         </span>
+        {pinned && <Crumbs along={pinned.along.map(({ name }) => name)} onPick={(depth) => pin({ ...pinned, path: pinned.path.slice(0, depth + 1), along: pinned.along.slice(0, depth + 1) })} />}
         <div className="wb-isolated-zooms" role="group" aria-label="Zoom">
           {ZOOMS.map((step) => (
             <button key={step.label} type="button" className="wb-isolated-zoom-step" aria-pressed={zoom === step.zoom} aria-keyshortcuts={step.key} onClick={() => setZoom(step.zoom)}>
@@ -323,6 +390,9 @@ export function FocusView({
         </button>
       </div>
       <div className="wb-isolated-boards">{boards}</div>
+      <p role="status" className="sr-only">
+        {said}
+      </p>
     </dialog>
   );
 }

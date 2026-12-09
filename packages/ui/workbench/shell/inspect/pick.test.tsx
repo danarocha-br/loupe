@@ -1,0 +1,217 @@
+// @vitest-environment jsdom
+// Pointing and picking in the isolated view (pick.tsx, focus.tsx), as a reader does it: the
+// pointer over a part outlines it on both boards, its name and kind on a chip on the board
+// pointed at; a click pins it, and the component never hears the pointer; the breadcrumb names
+// the pinned part and every part around it, as buttons, the last current, and climbs out; the
+// status region, empty as the view opens, says what was pinned; Esc unpins first, then closes.
+// jsdom lays nothing out: where an outline draws is the browser's (`pnpm visual`'s
+// `inspect/…-pinned`); what draws, and what it says, are here.
+
+import { within } from "@testing-library/dom";
+import { userEvent } from "@testing-library/user-event";
+import axe from "axe-core";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Button, Fold, FoldPanel, FoldTrigger } from "../../../src/index.js";
+import { Example, type Page, Workbench } from "../index.js";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const pressed = vi.fn();
+
+/** A page with one example: an open Fold, its trigger, and in its panel a Button. */
+const page = (parts?: Page["parts"]): Page => ({
+  id: "fold",
+  name: "Fold",
+  group: "Layout",
+  doc: "# Fold\n\nShows and hides.\n",
+  parts,
+  examples: [
+    <Example key="open" title="Open">
+      <Fold defaultOpen>
+        <FoldTrigger>Details</FoldTrigger>
+        <FoldPanel>
+          <Button onClick={pressed}>Go</Button>
+        </FoldPanel>
+      </Fold>
+    </Example>,
+  ],
+});
+
+let container: HTMLElement | undefined;
+let root: Root | undefined;
+const draw = (parts?: Page["parts"]) => {
+  location.hash = "#fold/open/inspect";
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[page(parts)]} stylesheet="" folder="src/" storage="loupe-test-workbench" />));
+};
+
+const dialog = () => document.querySelector("dialog") as HTMLDialogElement;
+const view = () => within(dialog());
+const halves = () => [...dialog().querySelectorAll<HTMLElement>(".wb-isolated-half")];
+/** A board's component, by theme: inside its surface's shadow root. */
+const board = (theme: "light" | "dark") => {
+  const half = halves().find((each) => each.getAttribute("data-theme") === theme) as HTMLElement;
+  return within(half.querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
+};
+/** What each board draws over its component: its outlines' looks, and its chips' words. */
+const drawn = () =>
+  halves().map((half) => ({
+    outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
+    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
+  }));
+const crumbs = () => view().queryByRole("navigation", { name: "Pinned part" });
+const status = () => view().getByRole("status");
+const esc = () => {
+  const cancel = new Event("cancel", { cancelable: true });
+  act(() => dialog().dispatchEvent(cancel));
+  return cancel;
+};
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+  vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  });
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  container?.remove();
+  container = undefined;
+  pressed.mockClear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  history.replaceState(null, "", location.pathname);
+});
+
+HTMLDialogElement.prototype.showModal ??= () => {};
+HTMLDialogElement.prototype.close ??= () => {};
+
+describe("pointing at a part", () => {
+  it("draws nothing as the view opens", () => {
+    draw();
+    expect(dialog().querySelector(".wb-pick-layer")).toBeNull();
+    expect(crumbs()).toBeNull();
+  });
+
+  it("outlines the innermost part under the pointer on both boards, its name and kind on a chip on the board pointed at", async () => {
+    draw();
+    await userEvent.hover(board("light").getByRole("button", { name: "Go" }));
+    expect(drawn()).toEqual([
+      { outlines: ["pointed"], chips: ["ButtonPrimitive"] },
+      { outlines: ["pointed"], chips: [] },
+    ]);
+    await userEvent.hover(board("dark").getByRole("button", { name: "Details" }));
+    expect(drawn()).toEqual([
+      { outlines: ["pointed"], chips: [] },
+      { outlines: ["pointed"], chips: ["FoldTriggerPrimitive"] },
+    ]);
+    // Hidden from assistive technology: the breadcrumb and the status region say what is pinned.
+    expect(dialog().querySelector(".wb-pick-layer")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws nothing once the pointer leaves the board", async () => {
+    draw();
+    await userEvent.hover(board("light").getByRole("button", { name: "Go" }));
+    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+    expect(dialog().querySelector(".wb-pick-layer")).toBeNull();
+  });
+});
+
+describe("pinning a part", () => {
+  it("pins the part a click lands on, which the component never hears", async () => {
+    draw();
+    const go = board("light").getByRole("button", { name: "Go" });
+    await userEvent.click(go);
+    expect(pressed).not.toHaveBeenCalled();
+    // Nor focused by the press.
+    expect(halves()[0]?.querySelector("[data-loupe-surface]")?.shadowRoot?.activeElement ?? null).toBeNull();
+    // The pointer still on it: the pinned outline alone, its chip where it was pinned.
+    expect(drawn()).toEqual([
+      { outlines: ["pinned"], chips: ["ButtonPrimitive"] },
+      { outlines: ["pinned"], chips: [] },
+    ]);
+    await userEvent.hover(board("light").getByRole("button", { name: "Details" }));
+    expect(drawn()).toEqual([
+      { outlines: ["pinned", "pointed"], chips: ["ButtonPrimitive", "FoldTriggerPrimitive"] },
+      { outlines: ["pinned", "pointed"], chips: [] },
+    ]);
+  });
+
+  it("names the pinned part and every part around it in a breadcrumb of buttons, the last current", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    const nav = crumbs() as HTMLElement;
+    expect(within(nav).getAllByRole("button").map((crumb) => [crumb.textContent, crumb.getAttribute("aria-current")])).toEqual([
+      ["Fold", null],
+      ["FoldPanel", null],
+      ["Button", "true"],
+    ]);
+    expect(within(nav).getByRole("list")).toBeTruthy();
+  });
+
+  it("climbs out by a crumb: it pins the part it names", async () => {
+    draw();
+    await userEvent.click(board("dark").getByRole("button", { name: "Go" }));
+    // Off the board to the top bar: user-event leaves the button, the browser the board too.
+    act(() => halves()[1]?.dispatchEvent(new Event("pointerleave")));
+    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }));
+    expect(within(crumbs() as HTMLElement).getAllByRole("button").map((crumb) => crumb.textContent)).toEqual(["Fold"]);
+    expect(status().textContent).toBe("Pinned Fold, Primitive");
+    // Still the board it was pinned on.
+    expect(drawn().map(({ chips }) => chips)).toEqual([[], ["FoldPrimitive"]]);
+  });
+
+  it("says each pin in one polite status region, empty as the view opens", async () => {
+    draw();
+    expect(view().getAllByRole("status")).toHaveLength(1);
+    expect(status().textContent).toBe("");
+    await userEvent.click(board("light").getByRole("button", { name: "Details" }));
+    expect(status().textContent).toBe("Pinned FoldTrigger, Primitive");
+  });
+
+  it("unpins on a click that lands on no part", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    await userEvent.click(halves()[0]?.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector(".wb-isolated-board") as HTMLElement);
+    expect(crumbs()).toBeNull();
+    expect(status().textContent).toBe("Unpinned Button");
+  });
+
+  it("takes a page's say over its parts: a part renamed", async () => {
+    draw({ rename: { Button: "GoButton" } });
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    expect(within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent).toBe("GoButton");
+  });
+
+  it("has nothing axe objects to, a part pinned", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    const results = await axe.run(dialog(), { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+});
+
+describe("Esc", () => {
+  it("unpins first, the view left open, then closes it", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    expect(esc().defaultPrevented).toBe(true);
+    expect(dialog()).toBeTruthy();
+    expect(crumbs()).toBeNull();
+    expect(status().textContent).toBe("Unpinned Button");
+    esc();
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+});

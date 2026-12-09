@@ -21,6 +21,7 @@ import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
+import PICK_CSS from "./inspect/pick.css?inline";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
@@ -28,6 +29,8 @@ import PAGE_CSS from "./workbench.css?inline";
 export { Example, type ExampleProps, playground, Variant, Variants } from "./doc.js";
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
+/** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
+export { builtFromLine, type Kind, type Part, type PartsOverride, readParts } from "./inspect/parts.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare
@@ -387,7 +390,7 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Partial<Workbe
   registerFonts();
   const style = document.createElement("style");
   // The page draws in the tokens' own font stacks, as the surfaces do.
-  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}`;
+  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}`;
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;
