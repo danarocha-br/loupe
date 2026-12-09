@@ -16,7 +16,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
-import { freshView } from "./view.fixture.js";
+import { freshView, halfOf } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,7 +65,7 @@ const button = (name: string) => within(strip()).getByRole("button", { name });
 const component = (board: HTMLElement) => within(board.querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
 /** What each board draws over its component: its outlines' looks, its chips' words, its labels' words and its guides. */
 const drawn = () =>
-  [lightBoard(), darkBoard()].map((board) => board.closest(".wb-isolated-half") as HTMLElement).map((half) => ({
+  [lightBoard(), darkBoard()].map(halfOf).map((half) => ({
     outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
     chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
     labels: [...half.querySelectorAll(".wb-label")].map((label) => label.textContent),
@@ -76,7 +76,7 @@ const crumbs = () => view().queryByRole("navigation", { name: "Pinned part" });
 const current = () => within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent;
 const keys = (text: string) => act(() => userEvent.keyboard(text));
 /** Leaves the boards with the pointer: nothing pointed at. */
-const leave = () => act(() => lightBoard().closest(".wb-isolated-half")?.dispatchEvent(new Event("pointerleave")));
+const leave = () => act(() => halfOf(lightBoard()).dispatchEvent(new Event("pointerleave")));
 
 /** Lays the boards out: each part drawn at 100, 100, 120 by 28 from its board's top left, each board 800 by 600. */
 function layOut(size: (element: Element) => DOMRect | undefined = () => undefined) {

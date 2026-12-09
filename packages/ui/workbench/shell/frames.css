@@ -36,10 +36,10 @@
 /* The sidebar's "Both themes" (index.tsx): its name, then the system's Switch at the row's end, the whole row a label. */
 .wb-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-small); color: var(--faint); cursor: pointer; }
 /* A board of the isolated view (inspect/focus.tsx): the component alone, on a card's colour or
-   the ground's, centred while it fits, and growing with it when magnified past the board, which
-   its scroller, page markup round the surface (focus.css), then scrolls; its padding, clear of
-   the theme's tag, is the room Fit leaves: Fit reads the room inside it. The sizer takes the
-   magnified size; the zoom magnifies from its top left corner. */
+   the ground's, centred while it fits. Magnified past the board, it grows with the component,
+   and its scroller (focus.css) scrolls it. Its padding, clear of the theme's tag, is the room
+   Fit leaves: Fit reads the room inside it. The sizer takes the magnified size; the zoom
+   magnifies from its top left corner. */
 .wb-isolated-board { display: flex; flex: 1 0 auto; padding: 40px; background: var(--card); }
 .wb-isolated-board[data-bare] { background: var(--ground); }
 .wb-isolated-sizer { flex: none; margin: auto; }

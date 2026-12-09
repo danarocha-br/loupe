@@ -25,7 +25,7 @@
 // (`keys.tsx`). A tool's letter, P and `?` act only on a board or the strip, never in the
 // component, the tree or a field.
 
-import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
@@ -88,8 +88,8 @@ const ZOOM_KEYS = new Map(ZOOMS.map(({ zoom, key }) => [key, zoom]));
 /** A board: a tab stop of its own, the scroller its component is magnified in. */
 const BOARD = "[data-wb-isolated-board]";
 
-/** The tab stop of the board of `theme`. */
-const boardIn = (theme: Theme) => `${BOARD}[data-theme="${theme}"]`;
+/** The selector of the board of `theme`: its tab stop. */
+const boardSelector = (theme: Theme) => `${BOARD}[data-theme="${theme}"]`;
 
 /** What keeps its keys from the view: the component on a board, the parts tree, the list of keys, or a field. */
 const OWNS_KEYS = `${BOARD}, [role="tree"], .wb-keys, input, textarea, select, [contenteditable]:not([contenteditable="false"])`;
@@ -121,24 +121,13 @@ const pinOf = (theme: Theme, parts: readonly Part[], path: PartPath): Omit<Pinne
 /** A size measured from an element, and kept as it changes. */
 type Size = { width: number; height: number };
 
-/**
- * The size `element` lays out at, transforms aside, kept as it changes: its border box, or with
- * `padded`, the room inside it, its client box less `padded`'s padding (a scroller's, less the
- * padding of what it scrolls).
- */
-function useSize(element: HTMLElement | null, padded?: HTMLElement | null): Size {
+/** A size `measure` reads from `element`, read again as `element` resizes; zero until both are there. */
+function useMeasured(element: HTMLElement | null, measure: ((element: HTMLElement) => Size) | undefined): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   useLayoutEffect(() => {
-    if (!element || padded === null) return;
-    const measure = (): Size => {
-      if (!padded) return { width: element.offsetWidth, height: element.offsetHeight };
-      const style = getComputedStyle(padded);
-      const across = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-      const down = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-      return { width: Math.max(0, element.clientWidth - across), height: Math.max(0, element.clientHeight - down) };
-    };
+    if (!element || !measure) return;
     const read = () => {
-      const next = measure();
+      const next = measure(element);
       setSize((now) => (now.width === next.width && now.height === next.height ? now : next));
     };
     read();
@@ -146,8 +135,32 @@ function useSize(element: HTMLElement | null, padded?: HTMLElement | null): Size
     const observer = new ResizeObserver(read);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element, padded]);
+  }, [element, measure]);
   return size;
+}
+
+/** The size `element` lays out at, transforms aside, kept as it changes: its border box. */
+const borderBox = (element: HTMLElement): Size => ({ width: element.offsetWidth, height: element.offsetHeight });
+const useSize = (element: HTMLElement | null): Size => useMeasured(element, borderBox);
+
+/**
+ * The room a component has in `scroller`, kept as it changes: its client box, less the padding
+ * of `padded`, what it scrolls. Zero until both are there.
+ */
+function useRoom(scroller: HTMLElement | null, padded: HTMLElement | null): Size {
+  const measure = useMemo(
+    () =>
+      padded
+        ? (element: HTMLElement): Size => {
+            const style = getComputedStyle(padded);
+            const across = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+            const down = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+            return { width: Math.max(0, element.clientWidth - across), height: Math.max(0, element.clientHeight - down) };
+          }
+        : undefined,
+    [padded],
+  );
+  return useMeasured(scroller, measure);
 }
 
 /**
@@ -249,7 +262,8 @@ function Board({
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [inner, setInner] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLElement | null>(null);
-  const [board, setBoard] = useState<HTMLElement | null>(null);
+  // The board's ground inside the surface, its padding round the component.
+  const [ground, setGround] = useState<HTMLElement | null>(null);
   const parts = useBoardParts(inner, spec.parts);
   useLayoutEffect(() => onParts(parts), [onParts, parts]);
   usePointing(
@@ -331,9 +345,9 @@ function Board({
     full && tool === "bounds" ? ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} /> : undefined;
   const pinnedFull = onPinned ? pointed?.theme === theme : pinned?.theme === theme;
   const natural = useSize(content);
-  // The room inside the board's padding, while the component fits: the board grows past it with a
+  // The room inside the ground's padding, measured on the scroller: the ground grows past it with a
   // component magnified past it, the scroller doesn't.
-  const room = useSize(scroller, board);
+  const room = useRoom(scroller, ground);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
   // Opened, a component too big for the board starts at its top left, as it reads; a new
   // magnification after that keeps the component's middle in the middle of the board.
@@ -375,7 +389,7 @@ function Board({
         <Surface stylesheet={settings.stylesheet} theme={theme} textSize={settings.textSize === 16 ? undefined : settings.textSize} label={label}>
           <FrameTheme value={theme}>
             <FrameWidth value={settings.frameWidth}>
-              <div ref={setBoard} className="wb-isolated-board" data-bare={spec.bare || undefined}>
+              <div ref={setGround} className="wb-isolated-board" data-bare={spec.bare || undefined}>
                 {/* Takes the magnified size, so a component magnified past the board scrolls, and one smaller stays centred. */}
                 <div className="wb-isolated-sizer" style={natural.width ? { width: `${natural.width * scale}px`, height: `${natural.height * scale}px` } : undefined}>
                   <div ref={setContent} className="wb-isolated-scale" style={{ scale: scale === 1 ? undefined : String(scale) }}>
@@ -478,7 +492,7 @@ export function FocusView({
     say(words);
   };
   /** A board's tab stop. */
-  const boardOf = (theme: Theme) => dialog.current?.querySelector<HTMLElement>(boardIn(theme));
+  const boardOf = (theme: Theme) => dialog.current?.querySelector<HTMLElement>(boardSelector(theme));
 
   // Each board's parts, as it reads them: the parts tree lists the light board's.
   const [boardParts, setBoardParts] = useState<Record<Theme, Part[]>>({ light: [], dark: [] });
@@ -511,7 +525,7 @@ export function FocusView({
     asked.current = false;
     if (!element.open) element.showModal();
     // Focus on the light board, which takes the cursor: on the outermost part.
-    element.querySelector<HTMLElement>(boardIn("light"))?.focus({ preventScroll: true });
+    element.querySelector<HTMLElement>(boardSelector("light"))?.focus({ preventScroll: true });
     // A dialog the browser closes by itself (an Esc it won't let the page hold) is asked to close
     // too; one opened again since (Strict Mode mounts twice) is not.
     const closed = () => {
@@ -637,7 +651,7 @@ export function FocusView({
       </div>
       <ToolStrip tool={tool} onTool={choose} tree={tree} treeId={treeId} onTree={() => setTree((open) => !open)} onKeys={() => setKeys(true)} />
       <p id={hintId} hidden>
-        Arrows move between its parts, Enter pins one. {toolKeysWords()}, P shows the parts tree, ? lists every key.
+        Arrows move between its parts, Enter pins one, Page Up and Page Down scroll it. {toolKeysWords()}, P shows the parts tree, ? lists every key.
       </p>
       <p role="status" className="sr-only">
         <span key={said.n}>{said.words}</span>

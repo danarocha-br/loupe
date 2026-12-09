@@ -106,19 +106,25 @@
   padding: 6px;
 }
 
-/* A board is a stage's half (workbench.css), held to its share of the window: what it draws
-   scrolls inside it, in its scroller, the board's tab stop (focus.tsx). Its theme's tag and the
-   outlines (pick.css) stay over the scroller, in the half. */
+/* A board is a stage's half (workbench.css), held to its share of the window. Its theme's tag
+   and the outlines (pick.css) stay over its scroller, still as it scrolls. */
 .wb-isolated-half {
   min-height: 0;
 }
 
+/* The board's tab stop (focus.tsx): what it draws scrolls in it, magnified past the half. Page
+   markup round the surface, so its scrollbars take the board's theme here. */
 .wb-isolated-scroller {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: auto;
+  color-scheme: light;
+}
+
+.wb-isolated-scroller[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* The surface fills the scroller, and grows past it with a component magnified past it, as wide
@@ -132,12 +138,12 @@
   min-width: 100%;
 }
 
-/* The tab stop's ring round the half, as the page draws focus (workbench.css): the half's rounded
-   edge would clip it round the scroller. */
+/* No ring round the scroller: the half's rounded edge would clip it. */
 .wb-isolated-scroller:focus-visible {
   outline: none;
 }
 
+/* The tab stop's ring round its half, as the page draws focus (workbench.css). */
 .wb-isolated-half:has(> .wb-isolated-scroller:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

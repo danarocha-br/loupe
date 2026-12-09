@@ -17,7 +17,7 @@ import FOCUS_CSS from "./focus.css?inline";
 import LABELS_CSS from "./labels.css?inline";
 import PICK_CSS from "./pick.css?inline";
 import TOOLS_CSS from "./tools.css?inline";
-import { freshView } from "./view.fixture.js";
+import { freshView, halfOf } from "./view.fixture.js";
 
 /**
  * A component a little wider and taller than a board has room for at 2×, in a 1280 × 900 window,
@@ -112,8 +112,10 @@ describe("a board magnified past its room", () => {
     await pressed(light, "{PageUp}");
     expect(light.scrollTop).toBeLessThan(down);
     // Its focus ring is drawn round its half, which would clip one round the scroller.
-    const half = light.closest(".wb-isolated-half") as HTMLElement;
+    const half = halfOf(light);
     expect([getComputedStyle(half).outlineStyle, getComputedStyle(half).outlineWidth, getComputedStyle(light).outlineStyle]).toEqual(["solid", "2px", "none"]);
+    // Its scrollbars in its own theme, whatever the page's.
+    expect([getComputedStyle(light).colorScheme, getComputedStyle(board("dark")).colorScheme]).toEqual(["light", "dark"]);
     // The arrows are the cursor's (`cursor.test.tsx`), never the board's: they scroll nothing.
     const at = [light.scrollLeft, light.scrollTop];
     for (const key of ["{ArrowDown}", "{ArrowRight}", "{ArrowUp}", "{ArrowLeft}"]) await userEvent.keyboard(key);
