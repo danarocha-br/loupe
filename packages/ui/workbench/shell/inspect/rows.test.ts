@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Explained } from "./explain/index.js";
-import { formulaCss, GROUPS, pillTokens, type Reading, rowsOf } from "./rows.js";
+import { formulaCss, GROUPS, pillTokens, type Reading, rowCovers, rowsOf } from "./rows.js";
 import type { Formula, TracedValue } from "./trace.js";
 
 /** A traced value: tokens make it a token's, none a literal. */
@@ -170,6 +170,17 @@ describe("rowsOf()", () => {
       segments: [{ token: "space-2xl", text: "space-2xl" }, { text: " − " }, { token: "space-3xs", text: "space-3xs" }],
       css: "calc(var(--space-2xl) - var(--space-3xs))",
     });
+  });
+});
+
+describe("rowCovers()", () => {
+  it("names the sides a shorthand's row stands for, and a side's row itself", () => {
+    expect(rowCovers("padding")).toEqual(["padding-top", "padding-right", "padding-bottom", "padding-left"]);
+    expect(rowCovers("padding-inline")).toEqual(["padding-right", "padding-left"]);
+    expect(rowCovers("margin-block")).toEqual(["margin-top", "margin-bottom"]);
+    expect(rowCovers("gap")).toEqual(["row-gap", "column-gap"]);
+    expect(rowCovers("border-width")).toEqual(["border-top-width", "border-right-width", "border-bottom-width", "border-left-width"]);
+    expect([rowCovers("padding-top"), rowCovers("width")]).toEqual([["padding-top"], ["width"]]);
   });
 });
 

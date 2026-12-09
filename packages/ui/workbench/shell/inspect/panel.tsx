@@ -23,7 +23,8 @@ import { CopyGlyph } from "../code.js";
 import { FORCED_COLORS, useMedia } from "../media.js";
 import { builtFromLine, type Part } from "./parts.js";
 import type { Read } from "./reading.js";
-import { type Cell, type Grouped, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
+import type { Dot } from "./labels.js";
+import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
 
 /** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
@@ -126,8 +127,14 @@ function Token({ token, theme, sources, onOpen, onCopy }: { token: TokenCell; th
   );
 }
 
-/** The part's values as a table, grouped, with its tokens to open and its CSS to copy. */
-function Values({ groups, sources, onOpen, onCopy }: { groups: readonly Grouped[]; sources: Sources | undefined; onOpen(location: Location): void; onCopy(css: string): void }) {
+/** The numbers of the dots on the board that mark the row of `property`, in order. */
+const dotsOf = (property: string, dots: readonly Dot[]) => {
+  const covers = rowCovers(property);
+  return dots.filter((dot) => dot.properties.some((each) => covers.includes(each))).map((dot) => dot.number);
+};
+
+/** The part's values as a table, grouped, with its tokens to open and its CSS to copy; a row a dot on the board marks bears its number. */
+function Values({ groups, dots, sources, onOpen, onCopy }: { groups: readonly Grouped[]; dots: readonly Dot[]; sources: Sources | undefined; onOpen(location: Location): void; onCopy(css: string): void }) {
   // Light and Dark only where a row differs: else one Value column.
   const split = groups.some(({ rows }) => rows.some((row) => row.differs));
   const columns = split ? 4 : 3;
@@ -157,7 +164,15 @@ function Values({ groups, sources, onOpen, onCopy }: { groups: readonly Grouped[
           </tr>
           {rows.map((row) => (
               <tr key={row.property}>
-                <th scope="row">{row.property}</th>
+                <th scope="row">
+                  {row.property}
+                  {/* The board's dots are hidden from assistive technology, so their numbers here are too. */}
+                  {dotsOf(row.property, dots).map((number) => (
+                    <span key={number} className="wb-part-dot" aria-hidden="true">
+                      {number}
+                    </span>
+                  ))}
+                </th>
                 {split && row.differs ? (
                   <>
                     <td>
@@ -198,11 +213,21 @@ function missingWords(theme: Theme, read: Read): string | undefined {
   return undefined;
 }
 
+/** The panel's rows of `part`, from its reading on each board; none where neither board read its values. */
+export function panelRows(part: Part, light: Read | undefined, dark: Read | undefined, forced: boolean): Grouped[] | undefined {
+  const values = (read: Read | undefined) => (typeof read === "object" ? read : undefined);
+  return values(light) || values(dark) ? rowsOf(values(light), values(dark), { forced, svg: part.element instanceof SVGElement }) : undefined;
+}
+
+/** How many values the panel lists: its rows. */
+export const valueCount = (groups: readonly Grouped[]): number => groups.reduce((count, { rows }) => count + rows.length, 0);
+
 /**
  * The Part panel of the pinned `part`, from its reading on each board. `sources` are the
- * workbench's files, for its lines; `say` speaks in the view's status region.
+ * workbench's files, for its lines; `say` speaks in the view's status region; `dots` are the
+ * numbered dots on the board, each marking its row.
  */
-export function PartPanel({ part, light, dark, sources, say }: { part: Part; light: Read | undefined; dark: Read | undefined; sources: Sources | undefined; say(words: string): void }) {
+export function PartPanel({ part, light, dark, sources, say, dots = [] }: { part: Part; light: Read | undefined; dark: Read | undefined; sources: Sources | undefined; say(words: string): void; dots?: readonly Dot[] }) {
   const headingId = useId();
   const location = usePartLocation(part, sources);
   const built = builtFromLine(part);
@@ -221,8 +246,7 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
     );
   };
   const forced = useMedia(FORCED_COLORS);
-  const values = (read: Read | undefined) => (typeof read === "object" ? read : undefined);
-  const groups = values(light) || values(dark) ? rowsOf(values(light), values(dark), { forced, svg: part.element instanceof SVGElement }) : undefined;
+  const groups = panelRows(part, light, dark, forced);
   // A board the part isn't read on, said once both have reported: which, and why.
   const missing = light && dark ? (["light", "dark"] as const).flatMap((theme) => missingWords(theme, theme === "light" ? light : dark) ?? []) : [];
   return (
@@ -259,7 +283,7 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
       ))}
       {groups ? (
         groups.length > 0 ? (
-          <Values groups={groups} sources={sources} onOpen={open} onCopy={copy} />
+          <Values groups={groups} dots={dots} sources={sources} onOpen={open} onCopy={copy} />
         ) : (
           <p className="wb-part-note">It draws nothing of its own.</p>
         )

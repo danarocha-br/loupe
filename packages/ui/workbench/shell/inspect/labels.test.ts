@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
 import { COLOR } from "../../../src/tokens.js";
-import { CHIP, centred, DOT, estimate, HUES, hueProperties, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
+import { CHIP, centred, DOT, estimate, HUES, hueProperties, leaderOf, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
 
 describe("px()", () => {
   it("writes CSS px with no unit, one decimal at most, zeros left off", () => {
@@ -78,6 +78,21 @@ describe("placeLabels()", () => {
 
   it("estimates a pill by its words before it is measured", () => {
     expect(estimate("120 × 28")).toEqual({ width: 67, height: 18 });
+  });
+});
+
+describe("leaderOf()", () => {
+  const pill: Rect = { top: 50, left: 100, width: 40, height: 18 };
+
+  it("runs from the point a label marks to the nearest point of its pill", () => {
+    expect(leaderOf({ top: 80, left: 120 }, pill)).toEqual({ top: 80, left: 120, length: 12, angle: -Math.PI / 2 });
+    const aside = leaderOf({ top: 59, left: 90 }, pill);
+    expect([aside?.length, aside?.angle]).toEqual([10, 0]);
+  });
+
+  it("draws none where the pill holds the point, or sits a pixel from it", () => {
+    expect(leaderOf({ top: 55, left: 110 }, pill)).toBeUndefined();
+    expect(leaderOf({ top: 69, left: 110 }, pill)).toBeUndefined();
   });
 });
 

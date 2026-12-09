@@ -90,6 +90,21 @@ const PAIRS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>
   margin: { "margin-block": ["margin-top", "margin-bottom"], "margin-inline": ["margin-right", "margin-left"] },
 };
 
+/**
+ * The properties a row of `property` stands for: a shorthand its sides (`padding`, `gap`,
+ * `padding-inline`), any other the property alone. A numbered dot on a board marks the row of the
+ * property its label measures (`panel.tsx`).
+ */
+export function rowCovers(property: string): readonly string[] {
+  const sides = SIDES.find(([shorthand]) => shorthand === property)?.[1];
+  if (sides) return sides;
+  for (const pairs of Object.values(PAIRS)) {
+    const pair = pairs[property];
+    if (pair) return pair;
+  }
+  return [property];
+}
+
 /** The custom property `size(N)` is N of. */
 const TEXT_UNIT = "loupe-px";
 

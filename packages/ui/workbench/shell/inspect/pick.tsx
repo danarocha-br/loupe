@@ -191,8 +191,8 @@ const sameBox = (a: Rect, b: Rect): boolean => a.top === b.top && a.left === b.l
 /** How a part is drawn: pointed at (a hairline), or pinned (a heavier line). */
 export type OutlineLook = "pointed" | "pinned";
 
-/** What a tool draws of a part, given where it is: its box, the room over the board, and its chip, to keep clear of. */
-export type Drawing = (at: { box: Rect; room: Size; avoid: readonly Rect[] }) => ReactNode;
+/** What a tool draws of a part, given its element and where it is: its box, the room over the board, and its chip, to keep clear of. */
+export type Drawing = (at: { element: Element; box: Rect; room: Size; avoid: readonly Rect[] }) => ReactNode;
 
 /**
  * A part's outline over its board, and, where `chip`, its name and kind on a chip above it (under
@@ -217,7 +217,7 @@ export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, 
   // The tool's drawing first, so its guides pass under the outline and the chip.
   return (
     <>
-      {drawing?.({ box, room, avoid: chipRect ? [chipRect] : [] })}
+      {drawing?.({ element: part.element, box, room, avoid: chipRect ? [chipRect] : [] })}
       <div className="wb-pick-outline" data-look={look} style={{ top: box.top, left: box.left, width: box.width, height: box.height }} />
       {chip && (
         <div ref={setChipElement} className="wb-pick-chip" data-look={look} style={chipAt}>
@@ -267,8 +267,15 @@ export function Crumbs({ along, onPin }: { along: readonly Part[]; onPin(depth: 
   );
 }
 
-/** What the status region says as a part is pinned: `Pinned FoldTrigger, Primitive`. */
-export const pinnedWords = (part: Part): string => `Pinned ${part.name}, ${part.kind}`;
+/**
+ * What the status region says as a part is pinned, once its values are read: how many the Part
+ * panel lists, `Pinned FoldTrigger, 9 values in the Part panel`; its kind, `Pinned FoldTrigger,
+ * Primitive`, where they couldn't be read.
+ */
+export function pinnedWords(part: Part, values?: number): string {
+  if (values === undefined) return `Pinned ${part.name}, ${part.kind}`;
+  return `Pinned ${part.name}, ${values === 0 ? "no values" : values === 1 ? "1 value" : `${values} values`} in the Part panel`;
+}
 
 /** What it says as the pin comes off: `Unpinned FoldTrigger`. */
 export const unpinnedWords = (part: Part): string => `Unpinned ${part.name}`;
