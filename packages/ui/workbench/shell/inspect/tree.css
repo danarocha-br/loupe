@@ -135,13 +135,6 @@
   font: 12px/18px var(--sans);
 }
 
-/* The Parts toggle, pressed while the tree shows. */
-.wb-isolated-toggle[aria-pressed="true"] {
-  background: var(--ink);
-  box-shadow: none;
-  color: var(--card);
-}
-
 /* On a narrow window the boards stack: the tree above them, a third of the height. */
 @media (max-width: 760px) {
   .wb-isolated-boards:has(> .wb-parts) {
@@ -172,11 +165,5 @@
 
   .wb-tree-pin {
     background: HighlightText;
-  }
-
-  .wb-isolated-toggle[aria-pressed="true"] {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
   }
 }

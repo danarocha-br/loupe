@@ -160,7 +160,7 @@ describe("the isolated view", () => {
     location.hash = "#one/narrow/inspect";
     draw();
     const view = within(dialog() as HTMLElement);
-    const pressed = () => view.getAllByRole("button", { pressed: true }).map((step) => step.textContent);
+    const pressed = () => within(view.getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent);
     const scale = () => (boards()[0]?.shadowRoot?.querySelector(".wb-isolated-scale") as HTMLElement).style.scale;
     await userEvent.click(view.getByRole("button", { name: "2×" }));
     expect(pressed()).toEqual(["2×"]);
@@ -189,7 +189,7 @@ describe("the isolated view", () => {
     // The button is in the board's surface, a shadow root: the key reaches the dialog retargeted.
     within(boards()[0]?.shadowRoot as unknown as HTMLElement).getByRole("button", { name: "Press" }).focus();
     await userEvent.keyboard("2");
-    expect(view.getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
+    expect(within(view.getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
   });
 
   it("keeps the frame's own width: the width it names, else the workbench's, else the one it lays out at on the page (none in jsdom)", async () => {

@@ -122,7 +122,7 @@ describe("opening", () => {
     for (const board of [lightBoard(), darkBoard()]) {
       expect(board.tabIndex).toBe(0);
       expect(board.getAttribute("aria-roledescription")).toBe("board");
-      expect(document.getElementById(board.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Arrows move between its parts, Enter pins one. P shows the parts tree, ? lists every key.");
+      expect(document.getElementById(board.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Arrows move between its parts, Enter pins one. B turns Bounds on or off, P shows the parts tree, ? lists every key.");
     }
   });
 });
@@ -280,7 +280,7 @@ describe("the cursor's keys", () => {
   it("zooms by a digit typed on a board itself", async () => {
     draw();
     await keys("2");
-    expect(view().getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["2×"]);
+    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["2×"]);
   });
 });
 
@@ -313,11 +313,11 @@ describe("letter keys", () => {
     act(() => lightBoard().dispatchEvent(new Event("pointerleave")));
     await keys("?");
     const list = view().getByRole("dialog", { name: "Keys" });
-    expect(within(list).getAllByRole("table").map((table) => table.querySelector("caption")?.textContent)).toEqual(["On a board", "In the parts tree", "On a board or the bar above the boards"]);
+    expect(within(list).getAllByRole("table").map((table) => table.querySelector("caption")?.textContent)).toEqual(["On a board", "On a board or the tool strip", "In the parts tree", "Anywhere in the view but its component, the tree or a field"]);
     expect(within(list).getByRole("row", { name: "P Show or hide the parts tree" })).toBeTruthy();
     // Its keys are its own: a digit zooms nothing behind it.
     await keys("2");
-    expect(view().getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
+    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
     const cancel = new Event("cancel", { cancelable: true });
     act(() => list.dispatchEvent(cancel));
     expect(view().queryByRole("dialog", { name: "Keys" })).toBeNull();

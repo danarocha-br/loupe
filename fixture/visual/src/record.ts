@@ -835,6 +835,11 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * pinned, can't drive the scene: it is new. One with the button whose view then draws no two
  * boards fails its capture, on either side.
  *
+ * Bounds, the tool on as the view opens, draws the pinned part's `W × H` pill and guides there.
+ * Then, the part still pinned and focus on the board it was clicked on, B pressed there: tools
+ * off, the component live, the pinned outline and chip alone (`…-off`). A base whose strip never
+ * says the component is live can't drive it: it is new.
+ *
  * Then the view opened again from the keyboard, Enter on the frame's Inspect button: focus on
  * the light board, the cursor on the outermost part, its outline on both boards and its chip on
  * the light one (`…-keyboard`); and P pressed on that board, the parts tree open beside the
@@ -848,7 +853,10 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
     const pinned = `${scene}-pinned`;
-    const wanted = [scene, pinned].filter((each) => r.wanted(each));
+    const off = `${scene}-off`;
+    // The wanted scenes among those a step leads to: it runs while there is one.
+    const leadingTo = (...scenes: string[]) => scenes.filter((each) => r.wanted(each));
+    const wanted = leadingTo(scene, pinned, off);
     if (!wanted.length) continue;
     const context = await r.context({ colorScheme: theme });
     try {
@@ -864,16 +872,25 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
       await rest(page);
       await r.capture(page, scene, true, "dialog[open]");
-      if (!r.wanted(pinned)) continue;
+      if (!leadingTo(pinned, off).length) continue;
       try {
         await page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
         await page.locator('dialog[open] nav[aria-label="Pinned part"]').waitFor({ timeout: 5000 });
       } catch (error) {
-        r.undriven(pinned, [pinned], error);
+        r.undriven(pinned, leadingTo(pinned, off), error);
         continue;
       }
       await rest(page);
       await r.capture(page, pinned, true, "dialog[open]");
+      if (!r.wanted(off)) continue;
+      try {
+        await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]').press("b");
+        await page.locator('dialog[open] [role="toolbar"]').getByText("Component live").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(off, [off], error);
+        continue;
+      }
+      await r.capture(page, off, true, "dialog[open]");
     } finally {
       await context.close();
     }

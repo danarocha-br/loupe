@@ -14,10 +14,14 @@
 //
 // The keyboard does the same (`cursor.ts`): each board is a tab stop, where the arrows move a
 // cursor through the parts, drawn as the pointer's hover is, and Enter or Space pins. The view
-// opens with focus on the light board. The Parts toggle (P on a board) opens the parts tree
-// (`tree.tsx`) at the left, which shares the cursor and the pin; `?` on a board lists every key
-// (`keys.tsx`). A letter key acts only on a board, never in the component, the tree or a field.
-// The inspect tools come in later slices, in this folder.
+// opens with focus on the light board.
+//
+// The tool strip at the foot (`tools.tsx`) holds the inspect tools, one on at a time, Bounds as
+// the view opens (`bounds.tsx`), each drawing its labels (`labels.tsx`); the tool that is on,
+// pressed again, turns tools off, and the component is live. Then the Parts toggle, which opens
+// the parts tree (`tree.tsx`) at the left, sharing the cursor and the pin, and the list of keys
+// (`keys.tsx`). A tool's letter, P and `?` act only on a board or the strip, never in the
+// component, the tree or a field.
 
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
@@ -28,7 +32,10 @@ import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
 import { type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
-import { Crumbs, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
+import { BoundsDrawing } from "./bounds.js";
+import { hueProperties } from "./labels.js";
+import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
+import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
@@ -82,10 +89,16 @@ const BOARD = "[data-wb-isolated-board]";
 /** What keeps its keys from the view: the component on a board, the parts tree, the list of keys, or a field. */
 const OWNS_KEYS = `${BOARD}, [role="tree"], .wb-keys, input, textarea, select, [contenteditable]:not([contenteditable="false"])`;
 
-/** Whether a key was typed on a board itself, not in its component: where the view's letter keys act. */
+/** Whether a key was typed on a board itself, not in its component. */
 function onBoard(event: Event): boolean {
   const [origin] = event.composedPath();
   return origin instanceof Element && origin.matches(BOARD);
+}
+
+/** Whether a key was typed on a board itself or on the tool strip: where the view's letter keys act. */
+function takesLetters(event: Event): boolean {
+  const [origin] = event.composedPath();
+  return onBoard(event) || (origin instanceof Element && origin.closest(`[${STRIP_ATTRIBUTE}]`) !== null);
 }
 
 /**
@@ -185,6 +198,7 @@ function Board({
   settings,
   pointed,
   pinned,
+  tool,
   hint,
   onMeasure,
   onParts,
@@ -201,6 +215,8 @@ function Board({
   settings: StageSettings;
   pointed: Target | undefined;
   pinned: Pinned | undefined;
+  /** The inspect tool on, or none: the component is live. */
+  tool: Tool | undefined;
   /** The id of what says the board's keys. */
   hint: string;
   onMeasure?(measured: Measured): void;
@@ -231,6 +247,7 @@ function Board({
       if (half && document.activeElement !== half) half.focus({ preventScroll: true });
       onPin(pinOf(theme, parts, path));
     },
+    tool === undefined,
   );
   /** Puts the cursor on `path`, in view, and says which part it is on, at the component's own size. */
   const cursorOn = (path: PartPath | undefined) => {
@@ -289,6 +306,14 @@ function Board({
   const pointedAt = partAt(pointed?.path);
   const onPinned = pointedAt !== undefined && pointedAt === pinnedPart;
   const pointedPart = onPinned ? undefined : pointedAt;
+  const pinnedChip = pinned?.theme === theme || (onPinned && pointed?.theme === theme);
+  const pointedChip = pointed?.theme === theme;
+  // The tool's full drawing, on one board alone: the pinned part's, on the board it is pointed at
+  // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
+  // outline and chip alone.
+  const drawingOf = (full: boolean): Drawing | undefined =>
+    full && tool === "bounds" ? ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} /> : undefined;
+  const pinnedFull = onPinned ? pointed?.theme === theme : pinned?.theme === theme;
   const natural = useSize(content);
   const room = useSize(board, true);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
@@ -308,6 +333,8 @@ function Board({
       ref={setHalf}
       className="wb-stage-half wb-isolated-half"
       data-theme={theme}
+      // The colours its drawings read: each tool's hue, in this board's theme.
+      style={hueProperties(theme)}
       data-wb-isolated-board=""
       // A tab stop: the arrows move its cursor.
       tabIndex={0}
@@ -340,8 +367,8 @@ function Board({
       </Surface>
       {(pinnedPart || pointedPart) && (
         <OutlineLayer>
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinned?.theme === theme || (onPinned && pointed?.theme === theme)} half={half} scroller={board} scale={scale} />}
-          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointed?.theme === theme} half={half} scroller={board} scale={scale} />}
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull)} half={half} scroller={board} scale={scale} />}
+          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={board} scale={scale} />}
         </OutlineLayer>
       )}
     </div>
@@ -397,6 +424,9 @@ export function FocusView({
   // Each saying is a new node in the status region, so the same words said again are said again.
   const [said, setSaid] = useState({ words: "", n: 0 });
   const say = (words: string) => setSaid((now) => ({ words, n: now.n + 1 }));
+  // Whether the pointer pointed last, rather than the keyboard's cursor: tools going off leave the
+  // component the pointer, and what it pointed at is pointed at no more.
+  const byPointer = useRef(false);
   const point = (next: Target | undefined) => setPointed((now) => (now?.theme === next?.theme && (now === next || samePath(now?.path, next?.path)) ? now : next));
   // Pinning the part pinned already only moves its chip to the board clicked: nothing new to say.
   const pins = useRef(0);
@@ -419,6 +449,7 @@ export function FocusView({
   // The cursor, the keyboard's pointing: moved by a board's keys, said in the status region; moved
   // by the parts tree's focus, which says its rows itself.
   const cursorTo = (target: Target, words: string) => {
+    byPointer.current = false;
     point(target);
     say(words);
   };
@@ -435,6 +466,14 @@ export function FocusView({
       partsFor.current.set(theme, report);
     }
     return report;
+  };
+  // The inspect tool on, Bounds as the view opens; none, and the component is live.
+  const [tool, setTool] = useState<Tool | undefined>(FIRST_TOOL);
+  const choose = (pressed: Tool) => {
+    const next = tool === pressed ? undefined : pressed;
+    setTool(next);
+    if (next === undefined && byPointer.current) point(undefined);
+    say(toolWords(next));
   };
   // The parts tree, opened by its toggle or P; the list of keys, by its button or ?.
   const [tree, setTree] = useState(false);
@@ -464,16 +503,25 @@ export function FocusView({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.nativeEvent)) return;
-    // Letter keys act on a board alone (WCAG 2.1.4): never in the component, the tree or a field.
-    if (onBoard(event.nativeEvent) && (event.key === "p" || event.key === "P")) {
-      event.preventDefault();
-      setTree((open) => !open);
-      return;
-    }
-    if (onBoard(event.nativeEvent) && event.key === "?") {
-      event.preventDefault();
-      setKeys(true);
-      return;
+    // Letter keys act on a board or the strip alone (WCAG 2.1.4): never in the component, the
+    // tree or a field. A tool's key not drawn yet does nothing, as its button does.
+    if (takesLetters(event.nativeEvent)) {
+      const named = toolOfKey(event.key);
+      if (named) {
+        event.preventDefault();
+        if (named.ready) choose(named.tool);
+        return;
+      }
+      if (event.key === "p" || event.key === "P") {
+        event.preventDefault();
+        setTree((open) => !open);
+        return;
+      }
+      if (event.key === "?") {
+        event.preventDefault();
+        setKeys(true);
+        return;
+      }
     }
     const next = ZOOM_KEYS.get(event.key);
     if (next === undefined) return;
@@ -492,11 +540,15 @@ export function FocusView({
       settings={settings}
       pointed={pointed}
       pinned={pinned}
+      tool={tool}
       hint={hintId}
       // Fit reads the light board, and the component in it: the dark one is the same size.
       onMeasure={theme === "light" ? setMeasured : undefined}
       onParts={onParts(theme)}
-      onPoint={point}
+      onPoint={(target) => {
+        byPointer.current = true;
+        point(target);
+      }}
       onCursor={cursorTo}
       onPin={pin}
       onMoved={(next) => (next ? setPinned(next) : unpin())}
@@ -531,12 +583,6 @@ export function FocusView({
             </button>
           ))}
         </div>
-        <button type="button" className="wb-tool wb-isolated-toggle" aria-pressed={tree} aria-keyshortcuts="P" aria-controls={tree ? treeId : undefined} onClick={() => setTree((open) => !open)}>
-          Parts
-        </button>
-        <button type="button" className="wb-tool" aria-keyshortcuts="?" aria-haspopup="dialog" onClick={() => setKeys(true)}>
-          Keys
-        </button>
         <button type="button" className="wb-tool" onClick={close}>
           <CloseIcon size={14} />
           Close
@@ -555,15 +601,19 @@ export function FocusView({
               labelledBy={`${treeId}-title`}
               // Its rows are the light board's parts, so its cursor and its pins are on the light
               // board: the dark one's component keeps its own state, and may have other parts.
-              onCursor={(path) => point({ theme: "light", path })}
+              onCursor={(path) => {
+                byPointer.current = false;
+                point({ theme: "light", path });
+              }}
               onPin={(path) => pin(pinOf("light", boardParts.light, path))}
             />
           </div>
         )}
         {boards}
       </div>
+      <ToolStrip tool={tool} onTool={choose} tree={tree} treeId={treeId} onTree={() => setTree((open) => !open)} onKeys={() => setKeys(true)} />
       <p id={hintId} hidden>
-        Arrows move between its parts, Enter pins one. P shows the parts tree, ? lists every key.
+        Arrows move between its parts, Enter pins one. {toolKeysWords()}, P shows the parts tree, ? lists every key.
       </p>
       <p role="status" className="sr-only">
         <span key={said.n}>{said.words}</span>

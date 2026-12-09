@@ -1,0 +1,123 @@
+/* The tool strip (tools.tsx), centred at the isolated view's foot: a card of toggle buttons, each
+   with its key, a divider, the Parts toggle and Keys; with no tool on, "Component live" after
+   them. Page CSS, in the page's own colours (workbench.css). Bounds' guides (bounds.tsx) are
+   drawn over a board, with its outline and labels (pick.css, labels.css). */
+.wb-strip-foot {
+  display: flex;
+  justify-content: center;
+  padding: 0 6px 10px;
+}
+
+.wb-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.wb-strip-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: 500 12px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-strip-button kbd {
+  font: 10.5px/1 var(--mono);
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .wb-strip-button:not([aria-pressed="true"], [aria-disabled="true"]):hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+
+.wb-strip-button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+}
+
+/* A tool its slice hasn't drawn yet: there, and named, but it does nothing. */
+.wb-strip-button[aria-disabled="true"] {
+  color: var(--faint);
+  cursor: default;
+}
+
+.wb-strip-divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--rule);
+}
+
+.wb-strip-live {
+  flex: none;
+  padding: 0 10px 0 6px;
+  color: var(--muted);
+  font: 12px/1 var(--sans);
+  white-space: nowrap;
+}
+
+/* Bounds' guides: hairlines through the part's four edges, across its board, in its line faded. */
+.wb-bounds-guide {
+  position: absolute;
+  background: var(--hue-bounds-line);
+  opacity: 0.35;
+}
+
+.wb-bounds-guide[data-axis="x"] {
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.wb-bounds-guide[data-axis="y"] {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+/* Forced colours: the pressed button in the system's highlight, a tool not drawn yet in GrayText,
+   the guides in GrayText. */
+@media (forced-colors: active) {
+  .wb-strip {
+    border: 1px solid CanvasText;
+  }
+
+  .wb-strip-button[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .wb-strip-button[aria-disabled="true"] {
+    color: GrayText;
+  }
+
+  .wb-strip-divider {
+    background: CanvasText;
+  }
+
+  .wb-bounds-guide {
+    background: GrayText;
+    opacity: 1;
+    forced-color-adjust: none;
+  }
+}
