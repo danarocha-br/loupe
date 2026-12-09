@@ -22,6 +22,11 @@
   border-width: 2px;
 }
 
+/* A part the token being tweaked also changes (tweak.tsx): dashed, under the pinned part's line. */
+.wb-pick-outline[data-look="also"] {
+  border-style: dashed;
+}
+
 .wb-pick-chip {
   position: absolute;
   display: flex;

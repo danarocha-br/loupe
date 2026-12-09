@@ -817,11 +817,12 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
 
 /**
  * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
- * part pinned in it, the first element on the light board that the selector finds.
+ * part pinned in it, the first element on the light board that the selector finds; and the
+ * token tweaked on that part in `…-tweak`, by its field's name, and the value typed there.
  */
-const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }> = {
-  ui: { page: "button", frame: "Looks", part: "button" },
-  patterns: { page: "legend", frame: "Every state", part: "[data-legend]" },
+const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; tweak: { field: string; value: string } }> = {
+  ui: { page: "button", frame: "Looks", part: "button", tweak: { field: "height-lg", value: "44" } },
+  patterns: { page: "legend", frame: "Every state", part: "[data-legend]", tweak: { field: "space-lg", value: "16" } },
 };
 
 /**
@@ -848,19 +849,25 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  * roles and keys. A base whose board takes no focus, or whose view opens no tree, can't drive
  * them: they are new.
  *
- * Last, the Part panel, at 16px and at the page's 20px text size (`…-panel`, `…-panel@20px`):
+ * Then the Part panel, at 16px and at the page's 20px text size (`…-panel`, `…-panel@20px`):
  * the part pinned by a click as above, recorded once the panel's table is drawn. The panel is the
  * shell's markup too: these pictures hold the boards it narrows, the pinned pill saying its tokens
  * at either size; the shell's tests check the panel's table and keys. A base with no panel can't
  * drive them: they are new. While a part is pinned the panel is open, so `…-pinned` and `…-off`
  * draw the boards it narrows as well.
  *
- * Then Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
+ * Then a tweak (`…-tweak`): the part pinned by a click as for `…-panel`, Tweak switched on in the
+ * panel's head, and a value typed in one token's field, focus left there. Both boards draw the
+ * part at the new value, and the other parts the token moves outlined dashed on both. The panel's
+ * marks and the boards' "Tweaked" are the shell's markup, which its tests check. A base with no
+ * Tweak switch can't drive it: it is new.
+ *
+ * Last, Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
  * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
  * pill with its token. A base with no Spacing to draw can't drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part } = INSPECTED[name];
+  const { page: id, frame, part, tweak } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   const inspect = (page: Page) => page.getByRole("button", { name: `Inspect: ${frame}`, exact: true });
@@ -987,6 +994,40 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       } finally {
         await context.close();
       }
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const tweaked = `inspect/${theme}/${name}-${id}-tweak`;
+    if (!r.wanted(tweaked)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel, or before its Tweak switch, can't tweak: the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+        await rest(page);
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      // A switch whose field never comes, or whose value never reaches the boards, fails the run.
+      await page.locator(`dialog[open] .wb-part-panel input[aria-label="${tweak.field}"]`).fill(tweak.value, { timeout: 5000 });
+      await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
+      await page.locator('dialog[open] .wb-pick-outline[data-look="also"]').first().waitFor({ timeout: 5000 });
+      await r.capture(page, tweaked, true, "dialog[open]");
+    } finally {
+      await context.close();
     }
   }
   for (const theme of ["light", "dark"] as const) {

@@ -26,6 +26,8 @@
   --bracket: light-dark(rgba(27, 34, 32, 0.2), rgba(255, 255, 255, 0.2));
   --bracket-near: light-dark(rgba(27, 34, 32, 0.34), rgba(255, 255, 255, 0.3));
   --focus: light-dark(#1f7ac7, #2a8bd0);
+  /* A tweak's marks in the isolated view (inspect/tweak.tsx): Loupe's change amber, 4.5:1 and more as text on a card. */
+  --tweak: light-dark(#8a5300, #e7a660);
   /* Code's reading palette (code.tsx): coral keywords, pale-blue strings, lilac calls, blue
      numbers and props, green tags, grey comments. Light is warmer: the same roles on warm ink,
      but amber strings, so a string never reads as a prop beside it. Each light colour is 4.5:1

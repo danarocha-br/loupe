@@ -209,6 +209,12 @@ function sentinelOf(type: TokenType, value: string, index: number): Pick<Probe, 
   }
 }
 
+/** A sentinel for a token whose value is `value`, as the trace's first probe would have it; none for a value it leaves alone. */
+export function sentinelFor(value: string): string | undefined {
+  const type = typeOf(value);
+  return type && sentinelOf(type, value, 0).sentinel;
+}
+
 /** The tokens of `root`'s surface, each with its value at `element` and a sentinel. */
 function probesOf(root: ShadowRoot, element: Element): Probe[] {
   const style = getComputedStyle(element);
@@ -241,8 +247,8 @@ const hundredths = (n: number) => Math.round(n * 100) / 100 || 0;
  */
 export const LAID_OUT: ReadonlySet<string> = new Set(["width", "height"]);
 
-/** An element's own inline style, put back as the host's is: by its attribute. */
-function keepStyle(element: Element): () => void {
+/** An element's own inline style, put back as the host's is: by its attribute. Tweak mode's count (`tweaks/apply.ts`) puts the host and the parts back the same way. */
+export function keepStyle(element: Element): () => void {
   const style = element.getAttribute("style");
   return () => {
     // The attribute itself, not the declarations: Chromium writes a changed inline style back to its
@@ -379,7 +385,7 @@ function confirm(
  * `getComputedStyle` gives the computed value (`28px`, `auto`, `50%`), not the laid-out box.
  * Hides the element, for its pseudo-element too, and puts its inline style back exactly.
  */
-function declaredSizes(element: Element, computed: CSSStyleDeclaration, properties: readonly string[]): ReadonlyMap<string, string> {
+export function declaredSizes(element: Element, computed: CSSStyleDeclaration, properties: readonly string[]): ReadonlyMap<string, string> {
   if (!(element instanceof HTMLElement || element instanceof SVGElement)) return new Map();
   const restore = keepStyle(element);
   try {
