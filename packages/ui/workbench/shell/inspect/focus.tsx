@@ -33,7 +33,7 @@
 // values are read: how many the panel lists. While the page is at a text size of its own, the top
 // bar says so: "20px".
 
-import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
@@ -530,7 +530,7 @@ export function FocusView({
   const [pinned, setPinned] = useState<Pinned>();
   // Each saying is a new node in the status region, so the same words said again are said again.
   const [said, setSaid] = useState({ words: "", n: 0 });
-  const say = (words: string) => setSaid((now) => ({ words, n: now.n + 1 }));
+  const say = useCallback((words: string) => setSaid((now) => ({ words, n: now.n + 1 })), []);
   // Whether the pointer pointed last, rather than the keyboard's cursor: tools going off leave the
   // component the pointer, and what it pointed at is pointed at no more.
   const byPointer = useRef(false);
@@ -593,16 +593,16 @@ export function FocusView({
   // The pin waiting to be said, until both boards have read the part: its words count the panel's values.
   const [toSay, setToSay] = useState<{ pin: number; part: Part }>();
   const forced = useMedia(FORCED_COLORS);
-  const sayPin = useEffectEvent(() => {
-    if (!toSay || pinned?.pin !== toSay.pin) return;
-    const light = readOf("light");
-    const dark = readOf("dark");
+  const pinNow = pinned?.pin;
+  useEffect(() => {
+    if (!toSay || pinNow !== toSay.pin) return;
+    const light = reads.light?.pin === pinNow ? reads.light.read : undefined;
+    const dark = reads.dark?.pin === pinNow ? reads.dark.read : undefined;
     if (light === undefined || dark === undefined) return;
     setToSay(undefined);
     const rows = panelRows(toSay.part, light, dark, forced);
     say(pinnedWords(toSay.part, rows && valueCount(rows)));
-  });
-  useEffect(() => sayPin(), [toSay, pinned, reads, forced]);
+  }, [toSay, pinNow, reads, forced, say]);
   // The pinned part's numbered dots, as the board drawing it in full places them, for its panel's
   // rows: only the pinned part's drawing says them, and says none as it goes.
   const [dots, setDots] = useState<readonly Dot[]>([]);

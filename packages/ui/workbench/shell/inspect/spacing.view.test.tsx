@@ -196,4 +196,15 @@ describe("a numbered dot", () => {
     await keys("b");
     expect(table.querySelector(".wb-part-dot")).toBeNull();
   });
+  it("gives Spacing's numbers to the row of the shorthand its sides are written in", async () => {
+    // The Button fills its board: its padding is too thin for a pill, with no room away from it.
+    layOut((element) => (element.getRootNode() instanceof ShadowRoot && element.textContent === "Go" ? new DOMRect(0, 0, 800, 600) : undefined));
+    await draw();
+    await keys("s");
+    await act(() => userEvent.click(goOn(lightBoard())));
+    expect([...halfOf(lightBoard()).querySelectorAll(".wb-label[data-dot]")].map((dot) => dot.textContent)).toEqual(["1", "2"]);
+    const table = within(view().getByRole("region", { name: "Button" })).getByRole("table");
+    const numbered = [...table.querySelectorAll(".wb-part-dot")].map((each) => `${each.closest("th")?.firstChild?.textContent} ${each.textContent}`);
+    expect(numbered).toEqual(["padding-inline 1", "padding-inline 2"]);
+  });
 });

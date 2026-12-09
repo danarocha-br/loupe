@@ -22,7 +22,7 @@
 // them as custom properties (`hueProperties`), which `labels.css` and `pick.css` read. Under
 // forced colours, labels are the system's Canvas and CanvasText, with a border.
 
-import { type CSSProperties, Fragment, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
 import { pillTokens, type Reading } from "./rows.js";
 
@@ -159,8 +159,8 @@ function slides(start: number, from: number, to: number, least: number, most: nu
 /**
  * Where each label goes, in order: at its first place that fits in `room` and collides with no
  * label before it nor anything in `avoid` (a name chip), slid along that place's edge until it
- * does; else collapsed to a dot at its first place, numbered from 1 in order (away where that
- * place is, for its leader). A place whose
+ * does; else collapsed to a dot at its first place, numbered from 1 in order, away where that
+ * place is, for its leader. A place whose
  * other axis leaves the room (under a box at the board's foot) is passed over.
  */
 export function placeLabels(labels: readonly { size: Size; places: readonly Place[] }[], room: Size, avoid: readonly Rect[] = []): Placed[] {
@@ -264,11 +264,10 @@ export function Labels({ labels, room, avoid, reading, onDots }: { labels: reado
     return number === undefined ? [] : [{ number, properties: label.properties ?? [] }];
   });
   const dotsKey = JSON.stringify(dots);
-  const latestDots = useRef(dots);
-  latestDots.current = dots;
+  const sayDots = useEffectEvent(() => onDots?.(dots));
   useLayoutEffect(() => {
     if (!onDots) return;
-    onDots(latestDots.current);
+    sayDots();
     return () => onDots([]);
   }, [onDots, dotsKey]);
   return (

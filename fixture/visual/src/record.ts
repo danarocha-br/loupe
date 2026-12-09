@@ -1004,9 +1004,10 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         continue;
       }
       await boards(page);
+      // Pinned as the panel's scenes are, which a base with no panel has already passed over.
+      await pinByClick(page);
+      await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
       try {
-        await pinByClick(page);
-        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
         await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]').press("s");
         // A base before Spacing draws no band: the scene is new to it.
         await page.locator("dialog[open] .wb-spacing-band").first().waitFor({ timeout: 5000 });
