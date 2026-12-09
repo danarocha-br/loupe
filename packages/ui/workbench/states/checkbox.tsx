@@ -1,18 +1,7 @@
-import { useState } from "react";
 import { Checkbox, type CheckboxChecked } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 
 type PlaygroundProps = { checked: CheckboxChecked; boxAt: "start" | "end"; disabled: boolean };
-
-/** A Checkbox the reader ticks, starting as the Playground's `checked` says: drawn again when that changes. */
-function TickableCheckbox({ checked: initial, boxAt, disabled }: PlaygroundProps) {
-  const [checked, setChecked] = useState(initial);
-  return (
-    <Checkbox checked={checked} boxAt={boxAt} disabled={disabled} onCheckedChange={setChecked}>
-      member-row-menu.tsx:37
-    </Checkbox>
-  );
-}
 
 /** A Checkbox the reader ticks, its box at either end, enabled or not. Each default is Checkbox's own, so the code line is what a caller writes. */
 export const CHECKBOX_PLAYGROUND = playground<PlaygroundProps>({
@@ -22,10 +11,13 @@ export const CHECKBOX_PLAYGROUND = playground<PlaygroundProps>({
     { prop: "boxAt", values: ["start", "end"], default: "start" },
     { prop: "disabled", values: [false, true], default: false },
   ],
-  render: (props) => (
+  // Ticked on the stage, it writes `checked` as the inspector does, so both stay one.
+  render: ({ checked, boxAt, disabled }, set) => (
     // As wide as a row of the list, so the words fill it up to a box at the end.
     <div style={{ width: 288, maxWidth: "100%" }}>
-      <TickableCheckbox key={String(props.checked)} {...props} />
+      <Checkbox checked={checked} boxAt={boxAt} disabled={disabled} onCheckedChange={(next) => set("checked", next)}>
+        member-row-menu.tsx:37
+      </Checkbox>
     </div>
   ),
   children: () => "member-row-menu.tsx:37",

@@ -7,11 +7,12 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Page, PAGE_THEME_ATTRIBUTE, Workbench } from "./index.js";
+import { NARROW, type Page, PAGE_THEME_ATTRIBUTE, Workbench } from "./index.js";
+import PAGE_CSS from "./workbench.css?inline";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const page = (id: string, name: string, group?: string): Page => ({
+const page = (id: string, name: string, group: string): Page => ({
   id,
   name,
   group,
@@ -91,7 +92,7 @@ describe("the workbench shell's nav and pages", () => {
   });
 
   it("folds the side to a button naming the page on a narrow window, which opens it, and closes it as a page opens", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 760px)", media: query, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === NARROW, media: query, addEventListener() {}, removeEventListener() {} }));
     location.hash = "#one";
     draw();
     const toggle = container.querySelector<HTMLButtonElement>("aside button[aria-expanded]") as HTMLButtonElement;
@@ -226,5 +227,11 @@ describe("the workbench shell's page theme", () => {
     expect(theme()).toBe("dark");
     act(() => radio("Light").click());
     expect(theme()).toBe("light");
+  });
+});
+
+describe("the workbench shell's stylesheet", () => {
+  it("folds its layout at the query the side folds at", () => {
+    expect(PAGE_CSS).toContain(`@media ${NARROW} {`);
   });
 });

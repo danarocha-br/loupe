@@ -1,4 +1,4 @@
-// An example's Code tab comes from its own source (example-code.ts): its children as written,
+// What an example's View code shows comes from its own source (example-code.ts): its children as written,
 // each Variant and Variants taken off, dedented, a snippet a line; once, and never over a
 // `code` the example names itself.
 
@@ -43,6 +43,18 @@ describe("an example's code", () => {
   it("leaves out comments, and keeps an expression as written", () => {
     const source = `const x = <Example title="T">{/* a note */}{LOOKS.map((l) => <Button look={l} />)}</Example>;`;
     expect(codeOf(source)).toBe("{LOOKS.map((l) => <Button look={l} />)}");
+  });
+
+  it("puts first what the file declares that the snippet uses, and what that uses, in the file's order", () => {
+    const source = [
+      "const SEATS = [\"A1\", \"A2\"];",
+      "const UNUSED = 1;",
+      "function Seats() {",
+      "  return SEATS.map((seat) => <Switch key={seat} label={seat} />);",
+      "}",
+      'export const EXAMPLES = [<Example key="k" title="T"><Seats /></Example>];',
+    ].join("\n");
+    expect(codeOf(source)).toBe('const SEATS = ["A1", "A2"];\n\nfunction Seats() {\n  return SEATS.map((seat) => <Switch key={seat} label={seat} />);\n}\n\n<Seats />');
   });
 
   it("never replaces a code the example names itself, and leaves a file without examples as it was", () => {

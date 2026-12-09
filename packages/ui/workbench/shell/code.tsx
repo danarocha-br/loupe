@@ -27,27 +27,30 @@ function tsx(source: string): Token[] {
   const tokens: Token[] = [];
   let inTag = false;
   let closing = false;
-  let depth = 0; // elements open around this point
-  let braces = 0; // `{` open inside an element's children
+  // What is open around this point, innermost last: an element, whose children are text, or a
+  // `{…}` in children, which is code again, with the `{` open inside it. An element inside a
+  // `{…}` opens children of its own, so the nesting goes as deep as the code does.
+  const open: ({ kind: "element" } | { kind: "code"; braces: number })[] = [];
   let inValue = 0; // `{` open inside a tag, around an attribute's value
   let at = 0;
   const push = (kind: TokenKind, text: string) => tokens.push({ kind, text });
   while (at < source.length) {
     const rest = source.slice(at);
-    const children = !inTag && depth > 0 && braces === 0;
+    const top = open.at(-1);
+    const children = !inTag && top?.kind === "element";
     // A tag opens at `<` and a name, or `<>`: in children, or where a value starts (not `a < b`).
-    const open = inTag ? null : /^<(\/?)([A-Za-z][\w.]*|(?=>))/.exec(rest);
-    if (open && (children || !/[\w)\]]$/.test(source.slice(0, at).trimEnd()))) {
-      push("plain", `<${open[1]}`);
-      if (open[2]) push("tag", open[2]);
+    const tag = inTag ? null : /^<(\/?)([A-Za-z][\w.]*|(?=>))/.exec(rest);
+    if (tag && (children || !/[\w)\]]$/.test(source.slice(0, at).trimEnd()))) {
+      push("plain", `<${tag[1]}`);
+      if (tag[2]) push("tag", tag[2]);
       inTag = true;
-      closing = open[1] === "/";
-      at += open[0].length;
+      closing = tag[1] === "/";
+      at += tag[0].length;
       continue;
     }
     if (children) {
       if (rest.startsWith("{")) {
-        braces = 1;
+        open.push({ kind: "code", braces: 1 });
         push("plain", "{");
         at += 1;
         continue;
@@ -69,14 +72,20 @@ function tsx(source: string): Token[] {
     }
     if (inTag && inValue === 0 && rest.startsWith(">")) {
       inTag = false;
-      depth = Math.max(0, depth + (closing ? -1 : 1));
+      // A closing tag ends its element, and any `{…}` left open inside it.
+      if (closing) {
+        while (open.length > 0 && open.pop()?.kind !== "element") {}
+      } else open.push({ kind: "element" });
       push("plain", ">");
       at += 1;
       continue;
     }
-    if (!inTag && braces > 0) {
-      if (rest.startsWith("{")) braces += 1;
-      if (rest.startsWith("}")) braces -= 1;
+    if (!inTag && top?.kind === "code") {
+      if (rest.startsWith("{")) top.braces += 1;
+      if (rest.startsWith("}")) {
+        top.braces -= 1;
+        if (top.braces === 0) open.pop();
+      }
     }
     const match =
       /^\/\/[^\n]*/.exec(rest) ??
@@ -202,8 +211,8 @@ function lines(tokens: Token[]): Token[][] {
 }
 
 /** One line of code, coloured: the Playground's line a caller would write. */
-export function CodeLine({ code, language = "tsx" }: { code: string; language?: string }) {
-  return <code className="wb-code-line">{spans(highlight(code, language))}</code>;
+export function CodeLine({ code }: { code: string }) {
+  return <code className="wb-code-line">{spans(highlight(code, "tsx"))}</code>;
 }
 
 /**
@@ -213,7 +222,7 @@ export function CodeLine({ code, language = "tsx" }: { code: string; language?: 
 export function CodeLines({ code, language, label }: { code: string; language: string | undefined; label?: string }) {
   const rows = lines(highlight(code.replace(/\n$/, ""), language));
   return (
-    <pre className="wb-code-lines" data-language={language || undefined} tabIndex={0} aria-label={label}>
+    <pre className="wb-code-lines" tabIndex={0} aria-label={label}>
       <code>
         {rows.map((line, index) => (
           <span key={index} className="wb-code-row">
@@ -274,7 +283,7 @@ export function CopyIconButton({ code, label }: { code: string; label: string })
  * A block of code: a header with a fold, its language's badge, its name and where it lives, and
  * a copy button; under it, its lines. Folded, the header alone.
  */
-export function CodeBlock({ code, language, name, path }: { code: string; language: string | undefined; name: string; path?: string }) {
+export function CodeBlock({ code, language, name }: { code: string; language: string | undefined; name: string }) {
   const id = useId();
   const [open, setOpen] = useState(true);
   const badge = language ? (BADGES[language] ?? language.toUpperCase()) : undefined;
@@ -291,7 +300,6 @@ export function CodeBlock({ code, language, name, path }: { code: string; langua
             </span>
           )}
           <span className="wb-codeblock-name">{name}</span>
-          {path && <span className="wb-codeblock-path">{path}</span>}
         </button>
         <CopyIconButton code={code} label={`${name}'s code`} />
       </div>

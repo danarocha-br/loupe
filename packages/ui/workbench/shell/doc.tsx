@@ -4,7 +4,7 @@
 // one frame of every state (`States`).
 //
 // An Example is data the page reads, never drawn where it is written: its title and note go
-// on the page, its children on a stage in each theme, and its code under the Code tab. That
+// on the page, its children on a stage in each theme, and its code behind View code. That
 // code is the children's own JSX, as the states file writes it, with each `Variant` taken off
 // (`exampleCode`, in the workbench's dev server): nothing is written twice.
 
@@ -16,7 +16,7 @@ export type ExampleProps = {
   title: string;
   /** A sentence or two: what it is for, or what to try. */
   note?: string;
-  /** Its children's JSX as written, which the workbench's dev server fills in. Without it the example has no Code tab. */
+  /** Its children's JSX as written, which the workbench's dev server fills in. Without it the example has no View code. */
   code?: string;
   /** The width its stage gives what it draws, as a frame's: a number of px, or `"fluid"`. */
   width?: FrameWidthValue;
@@ -81,8 +81,8 @@ export type PlaygroundSpec<P extends Props> = {
   name: string;
   /** In the order they are drawn, and resolved: a default may read only the props before it. */
   controls: readonly Control<P>[];
-  /** The component with these props, on the stage. */
-  render(props: P): ReactNode;
+  /** The component with these props, on the stage. `set` writes a prop as the reader's own press does, for a preview that changes itself (a Switch turned on the stage), so the props, the inspector and the code line stay one. */
+  render(props: P, set: <K extends keyof P & string>(prop: K, value: P[K]) => void): ReactNode;
   /** Its children in the code line. */
   children(props: P): string;
 };

@@ -15,7 +15,7 @@
 // - a package's states, or the patterns' sample data, draw again in place (`main.tsx`).
 // Anything else (a token, the shell's own page CSS) reloads the page, as before.
 //
-// And each `<Example>` in a states file is given its own children's JSX for its Code tab
+// And each `<Example>` in a states file is given its own children's JSX for View code
 // (`exampleCode`, `example-code.ts`).
 
 import { join } from "node:path";

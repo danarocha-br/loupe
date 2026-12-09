@@ -43,7 +43,7 @@ export const POPOVER_EXAMPLES = [
     key="open-and-close"
     title="Open and close"
     width={360}
-    note="Closed by default: the caller keeps `open`. `PopoverTrigger` opens and closes it over the footer, and sets its `aria-expanded` and `aria-controls`; Escape, a press outside or focus leaving it closes it, and focus goes back to the trigger. The trigger is a plain button: its look is the caller's, here Button's `soft` through `lookAttributes`."
+    note="Closed by default: the caller keeps `open`. `PopoverTrigger` opens and closes it over the footer, and sets its `aria-expanded` and `aria-controls`; Escape, a press outside or focus leaving it closes it. Escape, or the trigger, puts focus back on the trigger; a press outside or Tab out leaves it where it went. The trigger is a plain button: its look is the caller's, here Button's `soft` through `lookAttributes`."
   >
     <WithOpen>
       {({ open, setOpen, footer }) => (

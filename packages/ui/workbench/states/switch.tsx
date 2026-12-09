@@ -1,12 +1,5 @@
-import { useState } from "react";
 import { Switch } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
-
-/** A Switch the reader turns, starting as the Playground's `checked` says: drawn again when that changes. */
-function TurnableSwitch({ checked: initial, disabled }: { checked: boolean; disabled: boolean }) {
-  const [checked, setChecked] = useState(initial);
-  return <Switch label="open" checked={checked} disabled={disabled} onCheckedChange={setChecked} />;
-}
 
 /** A Switch the reader turns, on and off, enabled or not. */
 export const SWITCH_PLAYGROUND = playground<{ checked: boolean; disabled: boolean }>({
@@ -15,7 +8,8 @@ export const SWITCH_PLAYGROUND = playground<{ checked: boolean; disabled: boolea
     { prop: "checked", values: [false, true], default: false, required: true },
     { prop: "disabled", values: [false, true], default: false },
   ],
-  render: ({ checked, disabled }) => <TurnableSwitch key={String(checked)} checked={checked} disabled={disabled} />,
+  // Turned on the stage, it writes `checked` as the inspector does, so both stay one.
+  render: ({ checked, disabled }, set) => <Switch label="open" checked={checked} disabled={disabled} onCheckedChange={(next) => set("checked", next)} />,
   children: () => "",
 });
 

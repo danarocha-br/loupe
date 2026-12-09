@@ -9,7 +9,7 @@ A native button on UI SDK's `@ui-sdk/react/button`, behind Loupe's own interface
 ```tsx
 <Button onClick={discard}>Discard</Button>
 <Button look="select" onClick={widen}>
-  <LayersIcon size={14} />
+  <ArrowsOutIcon size={12} />
   Widen to All on page · 7
 </Button>
 <Button look="secondary" onClick={cancel}>Cancel</Button>

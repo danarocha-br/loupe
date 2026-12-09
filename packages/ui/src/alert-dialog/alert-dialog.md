@@ -42,7 +42,7 @@ There is no trigger part: the control that opens it sets `open`, and takes `aria
 | `actions` | `ReactNode` | | Its answers, `AlertDialogClose` parts, the least destructive first: it opens with focus on the first. |
 | `children` | `ReactNode` | | What it lists, between the sentence and the answers. When the caller caps the box's height, this part scrolls and the answers stay pinned at the foot. |
 | `container` | `Element` | in place | The element it renders into, in the surface's shadow root, so its DOM stands apart from what opened it. |
-| `returnFocus` | `RefObject<HTMLElement | null>` | what had focus as it opened | Where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). While it holds nothing, focus goes back to what had it as the dialog opened. |
+| `returnFocus` | `RefObject<HTMLElement \| null>` | what had focus as it opened | Where focus goes when it closes with focus inside it. UI SDK reads it after the caller's closing render, so an answer can point it at what that render drew (an Undo). While it holds nothing, focus goes back to what had it as the dialog opened. |
 | `className` | `string` | | Places it. It knows no anchor: `alert-dialog.css` centres it in the window (`inset: 0; margin: auto`, which the surface's `ui-sdk` layer's `[popover]` reset takes off the browser's own rules), and its caller's class stands it anywhere else (over a footer). |
 | `static` | `boolean` | `false` | Draws it open as it stands, in place. See below. |
 | `data-*` | | | Passed to the box. |

@@ -23,7 +23,6 @@
   --inverse: light-dark(#1b2220, #f2f2f2);
   --on-inverse: light-dark(#ffffff, #141414);
   --default: #7a7a7a;
-  --select-text: light-dark(#1f6fb5, #6cc5ee);
   --bracket: light-dark(rgba(27, 34, 32, 0.2), rgba(255, 255, 255, 0.2));
   --bracket-near: light-dark(rgba(27, 34, 32, 0.34), rgba(255, 255, 255, 0.3));
   --focus: light-dark(#1f7ac7, #2a8bd0);
@@ -42,8 +41,7 @@
   --code-ground: light-dark(#fbfbfa, #1e1e1e);
   --shade: light-dark(rgba(27, 34, 32, 0.06), transparent);
   --lift: 0 0 0 1px var(--rule), 0 1px 2px -1px var(--shade), 0 2px 4px var(--shade);
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --mono: "__loupe-Geist Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  /* --sans and --mono are the tokens' `FONT`, written before this sheet as it is installed (index.tsx). */
   color-scheme: light dark;
   font: 14px/22px var(--sans);
   color: var(--ink);
@@ -742,6 +740,15 @@ pre {
   box-shadow: none;
 }
 
+/* Forced colours drop the fill: the chosen chip takes the system's selection colours. */
+@media (forced-colors: active) {
+  .wb-chip:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 .wb-chip:has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -1174,7 +1181,7 @@ pre {
   }
 }
 
-/* Narrow: the side stacks over the page, folded to its head until its button opens it. */
+/* Narrow: the side stacks over the page, folded to its head until its button opens it. The query is index.tsx's `NARROW`, which a test holds equal. */
 @media (max-width: 760px) {
   .wb-page {
     grid-template-columns: minmax(0, 1fr);
@@ -1357,7 +1364,7 @@ pre {
 
 .wb-codeblock-badge {
   flex: none;
-  color: #519aba;
+  color: light-dark(#2f708b, #519aba);
   font: 600 10.5px/1 var(--mono);
   letter-spacing: 0.02em;
 }
@@ -1375,14 +1382,6 @@ pre {
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wb-codeblock-path {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

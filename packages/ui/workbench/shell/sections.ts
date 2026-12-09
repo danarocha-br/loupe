@@ -1,4 +1,4 @@
-// A page's `.md` cut into what the page draws from it: its title, the lead (its first
+// A page's `.md` cut into what the page draws from it: the lead (its first
 // paragraph, under the name), the rest of what comes before its first `##` (under the lead),
 // and one section per `##` heading, each drawn as a numbered section of the page. A `##`
 // inside a fenced block is code, not a heading.
@@ -12,7 +12,6 @@ export type Section = {
 };
 
 export type DocParts = {
-  title: string;
   /** The first paragraph after the title, on one line. */
   lead: string;
   /** What follows the lead before the first section, as written. */
@@ -32,7 +31,7 @@ export function slug(text: string): string {
 /** The `.md`'s parts, in the order the file writes them. */
 export function parseDoc(source: string): DocParts {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
-  let title = "";
+  let titled = false;
   const before: string[] = [];
   const sections: { heading: string; lines: string[] }[] = [];
   let inFence = false;
@@ -40,7 +39,8 @@ export function parseDoc(source: string): DocParts {
     if (line.startsWith("```")) inFence = !inFence;
     const h1 = !inFence && /^# (.*)$/.exec(line);
     const h2 = !inFence && /^## (.*)$/.exec(line);
-    if (h1 && !title && sections.length === 0) title = (h1[1] as string).trim();
+    // The file's `#` title is the page's name, which the page draws from its entry: it is left out.
+    if (h1 && !titled && sections.length === 0) titled = true;
     else if (h2) sections.push({ heading: (h2[1] as string).trim(), lines: [] });
     else (sections.at(-1)?.lines ?? before).push(line);
   }
@@ -50,7 +50,6 @@ export function parseDoc(source: string): DocParts {
   const lead: string[] = [];
   while (at < before.length && (before[at] as string).trim() !== "" && !/^(```|\||- |\d+\. |#)/.test((before[at] as string).trimStart())) lead.push((before[at++] as string).trim());
   return {
-    title,
     lead: lead.join(" "),
     intro: before.slice(at).join("\n").trim(),
     sections: sections.map(({ heading, lines: body }) => ({ id: slug(heading), heading, body: body.join("\n").trim() })),

@@ -1,12 +1,17 @@
 import { Badge } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 
+const NUMBERS = [1, 3, 12, 128];
+
+/** The name a row gives a change's badge. */
+const changeLabel = (n: number) => `Change ${n}`;
+
 /** A Badge whose number, name and look the reader presses. Its name follows its number unless pressed. */
 export const BADGE_PLAYGROUND = playground<{ n: number; label: string; disabled: boolean }>({
   name: "Badge",
   controls: [
-    { prop: "n", values: [1, 3, 12, 128], default: 1, required: true },
-    { prop: "label", values: ["Change 1", "Change 3", "Change 12", "Change 128"], default: ({ n }) => `Change ${n}`, required: true },
+    { prop: "n", values: NUMBERS, default: 1, required: true },
+    { prop: "label", values: NUMBERS.map(changeLabel), default: ({ n }) => changeLabel(n ?? 1), required: true },
     { prop: "disabled", values: [false, true], default: false },
   ],
   render: ({ n, label, disabled }) => <Badge n={n} label={label} disabled={disabled} />,

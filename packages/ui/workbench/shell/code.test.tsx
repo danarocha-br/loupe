@@ -37,6 +37,15 @@ describe("the workbench's highlighter", () => {
     expect(of("plain", code).join("")).toContain("Widen to All on page · 7 {count}");
   });
 
+  it("reads an element inside a `{…}` in children, its own children as text, and what follows it", () => {
+    const code = "<Announcer>\n  {ready && <Button onClick={go}>Go now</Button>}\n  <Kbd>Esc</Kbd>\n</Announcer>";
+    expect(of("tag", code)).toEqual(["Announcer", "Button", "Button", "Kbd", "Kbd", "Announcer"]);
+    expect(of("attr", code)).toEqual(["onClick"]);
+    // The nested Button's words are its children, text; `ready` after the brace is code.
+    expect(of("plain", code).join("")).toContain("Go now");
+    expect(of("plain", code)).toContain("ready");
+  });
+
   it("leaves a comparison alone: `a < b` opens no tag", () => {
     expect(of("tag", "const less = a < b;")).toEqual([]);
   });

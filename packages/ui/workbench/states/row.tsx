@@ -18,7 +18,7 @@ export const ROW_PLAYGROUND = playground<PlaygroundProps>({
   name: "Row",
   controls: [{ prop: "look", values: ["inset", "ruled", "pair", "item"], default: "inset" }],
   render: ({ look }) => (
-    <div style={{ width: 320 }}>
+    <div style={{ width: 320, maxWidth: "100%" }}>
       <Card look={CARD[look]}>
         <Row look={look}>
           <RowLine>
@@ -63,7 +63,7 @@ export const ROW_EXAMPLES = [
       </Row>
     </Card>
   </Example>,
-  <Example key="ruled" title="Ruled" width={360} note={"Not the default look. `look=\"ruled\"` draws a hairline above, padded only above and below, for a padded card: Feature flags, a notice's modules. A code name, a value at the line's right, what is under the line 8px apart."}>
+  <Example key="ruled" title="Ruled" width={360} note={"Not the default look. `look=\"ruled\"` draws a hairline above, padded only above and below, for rows on a padded ground: a notice's modules, inside its inset Row. A code name, a value at the line's right, what is under the line 8px apart."}>
     <Card>
       <CardHead>
         <h3>Ruled rows</h3>

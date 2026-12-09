@@ -26,13 +26,22 @@ export function inline(text: string): ReactNode[] {
     });
 }
 
-/** A table's row of cells, without its outer pipes. A pipe inside `code` stays in its cell. */
+/**
+ * A table's row of cells, without its outer pipes. A pipe written `\|` is the character, in
+ * `code` too, as GitHub reads it; an unescaped one inside `code` also stays in its cell.
+ */
 function cells(line: string): string[] {
   const row = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   const found: string[] = [];
   let cell = "";
   let inCode = false;
-  for (const char of row) {
+  for (let at = 0; at < row.length; at += 1) {
+    const char = row[at] as string;
+    if (char === "\\" && row[at + 1] === "|") {
+      cell += "|";
+      at += 1;
+      continue;
+    }
     if (char === "`") inCode = !inCode;
     if (char === "|" && !inCode) {
       found.push(cell.trim());
@@ -88,15 +97,15 @@ function List({ items }: { items: Item[] }) {
 export type TableRenderer = (head: string[], body: string[][]) => ReactNode | undefined;
 
 /**
- * A Markdown file as elements, block by block. `depth` is the level a `#` heading draws at
- * (`h2` by default, under a page's own `h1`); a section of a page that already has its `h2`
- * passes 1, so its `###` draws as an `h3`.
+ * A Markdown file as elements, block by block, as a section of a page draws it under its own
+ * `h2`: a `###` is an `h3`, and nothing draws above an `h2`. `codeTitle` names a code block
+ * that no heading in the source sits over.
  */
-export function Markdown({ source, depth = 2, table, name }: { source: string; depth?: number; table?: TableRenderer; name?: string }) {
+export function Markdown({ source, table, codeTitle }: { source: string; table?: TableRenderer; codeTitle?: string }) {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   // A code block is named for the heading it sits under: the file's own, else the caller's.
-  let under = name ?? "Code";
+  let under = codeTitle ?? "Code";
   let at = 0;
   while (at < lines.length) {
     const line = lines[at] as string;
@@ -116,7 +125,7 @@ export function Markdown({ source, depth = 2, table, name }: { source: string; d
     }
     const heading = /^(#{1,4}) (.*)$/.exec(line);
     if (heading) {
-      const Tag = `h${Math.min(Math.max(heading[1]!.length + depth - 1, 2), 5)}` as "h2" | "h3" | "h4" | "h5";
+      const Tag = `h${Math.min(Math.max(heading[1]!.length, 2), 5)}` as "h2" | "h3" | "h4" | "h5";
       under = (heading[2] as string).replace(/[`*]/g, "");
       blocks.push(<Tag key={key}>{inline(heading[2] as string)}</Tag>);
       at += 1;

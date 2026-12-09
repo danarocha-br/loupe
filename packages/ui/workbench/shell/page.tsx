@@ -26,8 +26,8 @@ export type Page = {
   name: string;
   /** Its `.md`, as written. */
   doc: string;
-  /** The nav's group it is listed under: `Controls`. Pages without one are listed under the nav's name. */
-  group?: string;
+  /** The nav's group it is listed under: `Controls`. */
+  group: string;
   /** A live copy whose props the reader presses. */
   playground?: PlaygroundSpec<Props>;
   /** Its examples, a numbered section each. */
@@ -81,7 +81,7 @@ function FrameCard({ tools, foot, children }: { tools?: ReactNode; foot?: ReactN
 function Artboards({ label, bare, width, fill, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; settings: StageSettings; children: ReactNode }) {
   const px = fill || width === "fluid" ? undefined : (width ?? settings.frameWidth);
   return (
-    <div className="wb-stage-pair" data-themes={settings.themes}>
+    <div className="wb-stage-pair">
       {themesOf(settings.themes).map((theme) => (
         <div key={theme} className="wb-stage-half" data-theme={theme}>
           <span className="wb-stage-tag" aria-hidden="true">
@@ -196,7 +196,8 @@ function ControlRow({ name, values, value, fallback, onPress }: { name: string; 
       <span className="wb-chips">
         {values.map((option) => (
           <label key={String(option)} className="wb-chip">
-            <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} />
+            {/* A press on the default already checked still counts: it lets a prop pressed before, and since followed by its default, follow it again. */}
+            <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} onClick={() => value === option && option === fallback && onPress(option)} />
             {option === false && worded ? "none" : String(option)}
             {option === fallback && (
               <span className="wb-default" title="Default">
@@ -221,6 +222,9 @@ function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Prop
     before[control.prop] = props[control.prop] as Value;
     return { control, fallback };
   });
+  const fallbacks = new Map(rows.map(({ control, fallback }) => [control.prop, fallback]));
+  // Pressing the default lets the prop follow its default again, from the inspector or the stage.
+  const set = (prop: string, value: Value) => setPressed((now) => ({ ...now, [prop]: value === fallbacks.get(prop) ? undefined : value }));
   const code = codeLine(spec, props);
   const foot = (
     <>
@@ -234,7 +238,7 @@ function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Prop
     <FrameCard foot={foot}>
       <div className="wb-playground">
         <Artboards label={label} bare={bare} settings={settings} width="fluid">
-          <div className="wb-variants">{spec.render(props)}</div>
+          <div className="wb-variants">{spec.render(props, set)}</div>
         </Artboards>
         <section className="wb-inspector" aria-label={`${spec.name}'s props`}>
           <p className="wb-inspector-name">
@@ -247,8 +251,7 @@ function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Prop
               values={control.values as readonly Value[]}
               value={props[control.prop] as Value}
               fallback={fallback}
-              // Pressing the default lets the prop follow its default again.
-              onPress={(value) => setPressed((now) => ({ ...now, [control.prop]: value === fallback ? undefined : value }))}
+              onPress={(value) => set(control.prop, value)}
             />
           ))}
         </section>
@@ -289,32 +292,19 @@ const propertiesTable: TableRenderer = (head, body) => {
   );
 };
 
-/**
- * What a page draws on its stages, by name: its Playground at its defaults, each example, or
- * every state in one frame. For a test to draw each in a surface of its own, as the page does.
- */
-export function previewsOf(page: Page): { name: string; node: ReactNode }[] {
-  const previews: { name: string; node: ReactNode }[] = [];
-  for (const example of page.examples ?? []) previews.push({ name: example.props.title, node: example.props.children });
-  const { States } = page;
-  if (States && !page.examples?.length) previews.push({ name: "Every state", node: <States /> });
-  if (page.playground) previews.push({ name: "Playground", node: page.playground.render(resolve(page.playground, {})) });
-  return previews;
-}
+/** One of a page's stages: an example, its states, or its Playground, with what it draws alone (`node`, for a test) and its frame on the page. */
+type Stage = { id: string; title: string; node: ReactNode; draw(settings: StageSettings): ReactNode };
 
-/** A section of the page, in the order it draws. */
-type Part = { id: string; title: string; draw(): ReactNode; kind: string };
-
-/** Every numbered section of a page: its examples (or its States), its Playground, then its `.md`'s sections. */
-function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
-  const parts: Part[] = [];
+/** A page's stages, in the order it draws them: its examples (or every state, if it has none), then its Playground at its defaults. */
+function stagesOf(page: Page): Stage[] {
+  const stages: Stage[] = [];
   for (const example of page.examples ?? []) {
     const { title, note, code, width, bare, children } = example.props;
-    parts.push({
+    stages.push({
       id: slug(title),
       title,
-      kind: "example",
-      draw: () => (
+      node: children,
+      draw: (settings) => (
         <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
             {children}
@@ -325,11 +315,11 @@ function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
   }
   const { States } = page;
   if (States && !page.examples?.length) {
-    parts.push({
+    stages.push({
       id: "states-drawn",
       title: "Every state",
-      kind: "states",
-      draw: () => (
+      node: <States />,
+      draw: (settings) => (
         <FrameCard foot={<FrameFoot name={`${page.name} / Every state`} />}>
           <Artboards label={page.name} bare fill settings={settings}>
             {page.bare ? (
@@ -346,13 +336,32 @@ function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
       ),
     });
   }
-  if (page.playground) {
-    const spec = page.playground;
-    parts.push({ id: "playground", title: "Playground", kind: "playground", draw: () => <Playground spec={spec} label={`${page.name}, Playground`} bare={page.bare} settings={settings} /> });
+  const spec = page.playground;
+  if (spec) {
+    stages.push({
+      id: "playground",
+      title: "Playground",
+      node: spec.render(resolve(spec, {}), () => {}),
+      draw: (settings) => <Playground spec={spec} label={`${page.name}, Playground`} bare={page.bare} settings={settings} />,
+    });
   }
+  return stages;
+}
+
+/** What a page draws on its stages, by name, each alone: the stages the page itself draws, for a test to draw each in a surface of its own. */
+export function previewsOf(page: Page): { name: string; node: ReactNode }[] {
+  return stagesOf(page).map(({ title, node }) => ({ name: title, node }));
+}
+
+/** A section of the page, in the order it draws. */
+type Part = { id: string; title: string; draw(): ReactNode };
+
+/** Every numbered section of a page: its stages, then its `.md`'s sections. */
+function partsOf(page: Page, doc: DocParts, settings: StageSettings): Part[] {
+  const parts: Part[] = stagesOf(page).map(({ id, title, draw }) => ({ id, title, draw: () => draw(settings) }));
   for (const section of doc.sections) {
     const table = section.id === "properties" ? propertiesTable : undefined;
-    parts.push({ id: section.id, title: section.heading, kind: "doc", draw: () => <Markdown source={section.body} depth={1} table={table} name={section.heading} /> });
+    parts.push({ id: section.id, title: section.heading, draw: () => <Markdown source={section.body} table={table} codeTitle={section.heading} /> });
   }
   return parts;
 }
@@ -410,12 +419,12 @@ export function PageView({ page, prev, next, folder, settings }: { page: Page; p
           {doc.lead && <p className="wb-lead">{inline(doc.lead)}</p>}
           {doc.intro && (
             <div className="wb-prose wb-intro">
-              <Markdown source={doc.intro} depth={1} />
+              <Markdown source={doc.intro} />
             </div>
           )}
         </header>
         {parts.map((part) => (
-          <section key={part.id} id={anchor(part)} className="wb-section" data-kind={part.kind} data-section={part.id} aria-labelledby={`${anchor(part)}-heading`}>
+          <section key={part.id} id={anchor(part)} className="wb-section" aria-labelledby={`${anchor(part)}-heading`}>
             <div id={`${anchor(part)}-heading`}>
               <SectionHeading title={part.title} href={`#${page.id}/${part.id}`} />
             </div>

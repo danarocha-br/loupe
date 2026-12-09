@@ -20,10 +20,10 @@ const draw = (source: string) => {
 afterEach(() => container.remove());
 
 describe("the workbench's Markdown", () => {
-  it("draws headings a level under the page's, paragraphs and inline marks", () => {
-    const doc = draw("# Button\n\nRuns an `action`, **bold** and *Enter*,\nover two lines.\n\n## States");
+  it("draws headings under a section's own h2, paragraphs and inline marks", () => {
+    const doc = draw("# Button\n\nRuns an `action`, **bold** and *Enter*,\nover two lines.\n\n### Under a section");
     expect(doc.querySelector("h2")?.textContent).toBe("Button");
-    expect(doc.querySelector("h3")?.textContent).toBe("States");
+    expect(doc.querySelector("h3")?.textContent).toBe("Under a section");
     expect(doc.querySelector("p")?.textContent).toBe("Runs an action, bold and Enter, over two lines.");
     expect(doc.querySelector("p code")?.textContent).toBe("action");
     expect(doc.querySelector("p strong")?.textContent).toBe("bold");
@@ -55,6 +55,11 @@ describe("the workbench's Markdown", () => {
     expect(doc.querySelector("caption")).toBeNull();
   });
 
+  it("reads a pipe written `\\|` as the character, in code too, as GitHub does", () => {
+    const doc = draw("| Prop | Type |\n| --- | --- |\n| `ref` | `RefObject<T \\| null>` |");
+    expect([...doc.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual(["ref", "RefObject<T | null>"]);
+  });
+
   it("labels each cell with its column's name, so a narrow page can stack a row", () => {
     const doc = draw("| Attribute | `Draws` |\n| --- | --- |\n| `data-a` | A block. |");
     expect([...doc.querySelectorAll("td")].map((cell) => cell.dataset.label)).toEqual(["Attribute", "Draws"]);
@@ -76,7 +81,7 @@ describe("the workbench's Markdown", () => {
 
   it("keeps fenced code as written, and markup in it as text", () => {
     const doc = draw("```tsx\n<Button onClick={go}>\n  Go\n</Button>\n```");
-    expect(doc.querySelector("pre")?.getAttribute("data-language")).toBe("tsx");
+    expect(doc.querySelector(".wb-codeblock-badge")?.textContent).toBe("TSX");
     expect(doc.querySelector("pre code")?.textContent).toBe("<Button onClick={go}>\n  Go\n</Button>");
     expect(doc.querySelector("pre button")).toBeNull();
   });

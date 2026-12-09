@@ -36,7 +36,7 @@ An optional glyph in a column of its own, then a line of a name, what qualifies 
 | `children` | `ReactNode` | | Its RowLine, then whatever sits under the line. |
 
 - `inset`: padded 14px at the top and sides and 13px at the foot, so its glyph stands 15px under the hairline above it, as Paper draws it; what is under the line 13px apart. For a card with no padding of its own, the `divided` Card, which draws the hairline.
-- `ruled`: a 1px `rule` hairline above, 8px above and below, nothing at the sides; what is under the line 8px apart. For a padded card: a notice's modules, Feature flags.
+- `ruled`: a 1px `rule` hairline above, 8px above and below, nothing at the sides; what is under the line 8px apart. For rows on a padded ground: a notice's modules, inside its inset Row.
 - `pair`: ruled, 6px above and below, 2px apart; its line is two mono columns, the name (12px, `muted`, 38% of the line and at least 96px) and the value (12px, ink), then what comes after the value, at the line's right. The value is no wider than what the name's column leaves, and wraps there; what doesn't fit beside the two, such as a long reason, goes to a line under them rather than squeeze it. A tag before the value sits beside the name, and a value that no longer fits beside both takes the next line.
 - `item`: a 1px `rule` hairline above, padded 8px above and below and 14px at the sides; what is under the line 2px apart. For a `list` Card, whose rows run edge to edge. A caller with its own rhythm sets `--row-gap` and the padding above and below.
 

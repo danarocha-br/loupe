@@ -25,8 +25,9 @@ export const FIELD_PLAYGROUND = playground<PlaygroundProps>({
     { prop: "readOnly", values: [false, true], default: false },
   ],
   render: ({ label, look, multiline, labelHidden, readOnly }) => (
-    <div style={{ width: 320 }}>
-      <WithValue key={look} initial={look === "well" ? LONG_TEXT : "Calmer rows"}>
+    <div style={{ width: 320, maxWidth: "100%" }}>
+      {/* The long read-only text is many lines: only a multiline well takes it, and a one-line field a line. */}
+      <WithValue key={`${look} ${multiline}`} initial={look === "well" && multiline ? LONG_TEXT : "Calmer rows"}>
         {(value, setValue) =>
           multiline ? (
             <Field label={label} look={look} multiline labelHidden={labelHidden} readOnly={readOnly} value={value} onValueChange={setValue} />

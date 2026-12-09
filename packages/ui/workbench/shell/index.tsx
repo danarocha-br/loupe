@@ -14,6 +14,7 @@
 import { type ReactNode, StrictMode, useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { registerFonts } from "../../src/surface/fonts/index.js";
+import { FONT } from "../../src/tokens.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { Switch } from "../../src/switch/switch.js";
 import FRAMES_CSS from "./frames.css?inline";
@@ -125,8 +126,8 @@ function useMedia(query: string): boolean {
   return matches;
 }
 
-/** Where the side folds to its head: the nav and the page no longer fit side by side. */
-const NARROW = "(max-width: 760px)";
+/** Where the side folds to its head: the nav and the page no longer fit side by side. `workbench.css` folds its layout at the same query, which a test holds equal. */
+export const NARROW = "(max-width: 760px)";
 
 /**
  * Loupe's lens, the brand mark, in the sidebar's tile: the bytes of `@loupe/patterns`' `LoupeLens`
@@ -231,12 +232,9 @@ function NavGroup({ group, pages, current }: { group: string; pages: Page[]; cur
 }
 
 /** The pages by their nav group, in the order the list first names each group. */
-function groupsOf(pages: readonly Page[], fallback: string): [string, Page[]][] {
+function groupsOf(pages: readonly Page[]): [string, Page[]][] {
   const groups = new Map<string, Page[]>();
-  for (const page of pages) {
-    const group = page.group ?? fallback;
-    groups.set(group, [...(groups.get(group) ?? []), page]);
-  }
+  for (const page of pages) groups.set(page.group, [...(groups.get(page.group) ?? []), page]);
   return [...groups];
 }
 
@@ -254,16 +252,16 @@ export function Workbench(options: WorkbenchOptions) {
   const stage: StageThemes = both ? "both" : pageTheme;
   const at = pages.findIndex((page) => page.id === route.page);
   const one = pages[at];
-  const groups = groupsOf(pages, nav);
+  const groups = groupsOf(pages);
   useEffect(() => {
     document.title = one ? `${one.name} · ${title}` : `${title} workbench`;
   }, [one, title]);
-  // A section named in the address is scrolled to; a page opened without one starts at its top.
-  // By its id, so states drawn again in place (an edit) keep the page where it is.
+  // A section named in the address is scrolled to; a page opened without one, the front page
+  // included, starts at its top. By its id, so states drawn again in place (an edit) keep the
+  // page where it is.
   const shownId = one?.id;
   useEffect(() => {
-    if (!shownId) return;
-    const target = route.section && document.getElementById(`${shownId}--${route.section}`);
+    const target = shownId && route.section && document.getElementById(`${shownId}--${route.section}`);
     if (target) target.scrollIntoView({ block: "start" });
     else document.scrollingElement?.scrollTo?.(0, 0);
   }, [shownId, route.section]);
@@ -338,7 +336,8 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Partial<Workbe
   // The mono's face, as the Toolbar's panel registers it: every surface on the page draws in it.
   registerFonts();
   const style = document.createElement("style");
-  style.textContent = PAGE_CSS;
+  // The page draws in the tokens' own font stacks, as the surfaces do.
+  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}`;
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;

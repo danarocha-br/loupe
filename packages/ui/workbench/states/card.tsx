@@ -16,18 +16,13 @@ const PARTS: Record<CardLook, { node: ReactNode; code: string }> = {
     node: (
       <>
         <CardHead>
-          <h3>Feature flags</h3>
-          <span className="wb-note">2 declared</span>
+          <h3>Pick a component</h3>
+          <span className="wb-note">2 tools</span>
         </CardHead>
-        <Row look="ruled">
-          <RowLine>
-            <RowName>showBetaFeature</RowName>
-            <RowValue>true</RowValue>
-          </RowLine>
-        </Row>
+        <p className="wb-note">Click one on the page to change it.</p>
       </>
     ),
-    code: '<CardHead>…</CardHead><Row look="ruled">…</Row>',
+    code: "<CardHead>…</CardHead><p>…</p>",
   },
   list: {
     node: (
@@ -65,7 +60,7 @@ const PARTS: Record<CardLook, { node: ReactNode; code: string }> = {
         </Row>
       </>
     ),
-    code: "<Row glyph={…}>…</Row><Row glyph={…}>…</Row>",
+    code: "<Row glyph={<ResizeIcon size={18} />}>…</Row><Row glyph={<HalfCircleIcon size={18} />}>…</Row>",
   },
 };
 
@@ -76,7 +71,7 @@ export const CARD_PLAYGROUND = playground<PlaygroundProps>({
   name: "Card",
   controls: [{ prop: "look", values: ["plain", "list", "divided"], default: "plain" }],
   render: ({ look }) => (
-    <div style={{ width: 320 }}>
+    <div style={{ width: 320, maxWidth: "100%" }}>
       <Card look={look}>{PARTS[look].node}</Card>
     </div>
   ),
@@ -85,33 +80,17 @@ export const CARD_PLAYGROUND = playground<PlaygroundProps>({
 
 /** Card's examples, one look each with the rows it is made for, and its head. */
 export const CARD_EXAMPLES = [
-  <Example key="plain" title="Plain" width={360} note="The default look is `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart. For ruled rows, a name in mono, a value, an action: Feature flags, a notice's modules.">
+  <Example key="plain" title="Plain" width={360} note="The default look is `plain`: padded 14px on top and at the sides and 12px at the foot, its parts 6px apart, for content that keeps the card's padding: the start card's tools, the status strip under the header. A card whose parts reach both edges, as a wash does, is `divided`.">
     <Card>
       <CardHead>
-        <h3>Feature flags</h3>
-        <span className="wb-note">2 declared · 1 previewing</span>
+        <h3>Pick a component</h3>
+        <span className="wb-note">2 tools</span>
       </CardHead>
-      <Row look="ruled">
-        <RowLine>
-          <Dot tone="changed" small />
-          <RowName>showBetaFeature</RowName>
-          <RowAction>
-            <Button>
-              <ResetIcon size={14} />
-              Clear
-            </Button>
-          </RowAction>
-        </RowLine>
-        <p className="wb-note">Previewing On</p>
-      </Row>
-      <ul className="wb-list">
-        <Row as="li" look="ruled">
-          <RowLine>
-            <span>Button, ButtonGroup, ButtonGroupSeparator</span>
-            <RowMeta title="ui/button.tsx">ui/button.tsx</RowMeta>
-          </RowLine>
-        </Row>
-      </ul>
+      <ChipGroup look="bare" label="Tool" value="one" onChoose={() => {}}>
+        <Chip value="one">Select one</Chip>
+        <Chip value="many">Select multiple</Chip>
+      </ChipGroup>
+      <p className="wb-note">Click a component on the page to change it.</p>
     </Card>
   </Example>,
   <Example key="list" title="List" width={360} note={"Not the default look. `look=\"list\"` has no side padding, so its item rows run edge to edge on their hairlines and their hover reaches both edges, the text 14px in. Its head keeps the text's 14px and sits 4px over the first row: the change list, Appears on interaction."}>
