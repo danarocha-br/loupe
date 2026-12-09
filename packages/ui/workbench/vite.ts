@@ -38,7 +38,7 @@ export type WorkbenchConfig = {
 export function workbenchConfig({ root, compiler, port }: WorkbenchConfig): UserConfig {
   return {
     root,
-    plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts")), openFromRepository(REPOSITORY)],
+    plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts")), openFromRepository()],
     oxc: { include: /\.[cm]?tsx?$/, jsx: { runtime: "automatic" } },
     server: { port },
   };
@@ -55,7 +55,7 @@ const OPEN_IN_EDITOR = "/__open-in-editor";
  * the package's. The Part panel names files from the repository's root (`packages/ui/src/tokens.ts:12`),
  * the same from either workbench: this makes such a path whole before Vite's own handler reads it.
  */
-export function openFromRepository(repository: string): Plugin {
+export function openFromRepository(): Plugin {
   return {
     name: "loupe:workbench-open-in-editor",
     apply: "serve",
@@ -66,7 +66,7 @@ export function openFromRepository(repository: string): Plugin {
         const parsed = new URL(url, "http://workbench");
         const file = parsed.searchParams.get("file");
         if (file && !isAbsolute(file) && !file.startsWith("file://")) {
-          parsed.searchParams.set("file", resolve(repository, file));
+          parsed.searchParams.set("file", resolve(REPOSITORY, file));
           request.url = `${parsed.pathname}${parsed.search}`;
         }
         next();

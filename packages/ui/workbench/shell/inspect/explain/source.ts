@@ -13,7 +13,7 @@
 
 import { collect, type Entry } from "./cascade.js";
 
-/** A `.css` file as Vite serves it: its path, and its text. */
+/** A source file as Vite serves it, a `.css` or a `tokens.ts`: its path, and its text. */
 export type CssSource = { file: string; text: string };
 
 /**

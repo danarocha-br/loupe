@@ -9,29 +9,34 @@
 // differs), then Token. A token opens `tokens.ts` at the line it is written on, and a row's copy
 // button copies the CSS that writes it, `var(--space-lg)`, said in the view's status region. A
 // literal says the tokens it equals, "= radius-2xs, not the token", and the rule it is written in,
-// `chip-group.css:53`, which opens there too; else "source unclear".
+// `chip-group.css:53`, which opens there too; "inline style" for its element's own `style`; else
+// "source unclear". Where the two themes' tokens differ (`lift-card`, `edge`), it gives each.
+// A board the part isn't read on (its component drew no such part, or its values couldn't be
+// read) is a dash in its column, and a note says which and why.
 //
 // Page DOM, in the page's own colours, outside every board's surface: it changes nothing the
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState } from "react";
+import type { Theme } from "../../../src/surface/index.js";
 import { CopyGlyph } from "../code.js";
+import { FORCED_COLORS, useMedia } from "../media.js";
 import { builtFromLine, type Part } from "./parts.js";
 import type { Read } from "./reading.js";
-import { type Cell, type Grouped, type Row, rowsOf, type Segment, tokenName } from "./rows.js";
+import { type Cell, type Grouped, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
 
-/** Where the part's component is written, once its file has been read: its line, where found. */
+/** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
 function usePartLocation(part: Part, sources: Sources | undefined): Location | undefined {
   const [found, setFound] = useState<{ part: Part; location: Location }>();
   useEffect(() => {
-    const file = part.file;
-    const reading = file ? sources?.code(file) : undefined;
-    if (!file || !reading) return;
+    const { source } = part;
+    const reading = source ? sources?.code(source.file) : undefined;
+    if (!source || !reading) return;
     let current = true;
     reading.then(
       (text) => {
-        if (current) setFound({ part, location: { file, line: partLine(part, text) ?? 1 } });
+        if (current) setFound({ part, location: { file: source.file, line: partLine(source, text) ?? 0 } });
       },
       () => {},
     );
@@ -40,29 +45,17 @@ function usePartLocation(part: Part, sources: Sources | undefined): Location | u
     };
   }, [part, sources]);
   if (found?.part === part) return found.location;
-  return part.file ? { file: part.file, line: 0 } : undefined;
+  return part.source ? { file: part.source.file, line: 0 } : undefined;
 }
-
-const FORCED = "(forced-colors: active)";
-
-/** Follows forced colours as they turn on or off; off where the page can't ask. */
-function subscribeForced(change: () => void): () => void {
-  if (typeof matchMedia !== "function") return () => {};
-  const query = matchMedia(FORCED);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-}
-const forcedNow = () => typeof matchMedia === "function" && matchMedia(FORCED).matches;
-const useForcedColors = () => useSyncExternalStore(subscribeForced, forcedNow, () => false);
 
 /** A location as the panel writes it: `fold.tsx:42`, or the file alone before its line is known. */
 const locationText = ({ file, line }: Location) => (line > 0 ? `${fileName(file)}:${line}` : fileName(file));
 
-/** A button that opens `location` in the editor, its words `text`, named for what it opens. */
-function OpenButton({ location, text, label, onOpen }: { location: Location | undefined; text: string; label: string; onOpen(location: Location): void }) {
+/** A button that opens `location` in the editor, its words `text`, named by them: "Open button.tsx:4 in the editor". */
+function OpenButton({ location, text, onOpen }: { location: Location | undefined; text: string; onOpen(location: Location): void }) {
   if (!location) return <code className="wb-part-code">{text}</code>;
   return (
-    <button type="button" className="wb-part-open" aria-label={label} onClick={() => onOpen({ ...location, line: Math.max(location.line, 1) })}>
+    <button type="button" className="wb-part-open" aria-label={`Open ${text} in the editor`} onClick={() => onOpen({ ...location, line: Math.max(location.line, 1) })}>
       {text}
     </button>
   );
@@ -78,20 +71,21 @@ function Value({ cell }: { cell: Cell }) {
   );
 }
 
-/** What a row's token cell holds: its tokens as buttons and the words between them, `laid out`, a literal's findings, or `system colour`. */
-function TokenWords({ row, sources, onOpen }: { row: Row; sources: Sources | undefined; onOpen(location: Location): void }) {
-  const { token } = row;
+/** What a token cell holds: its tokens as buttons and the words between them, `laid out`, a literal's findings, or `system colour`. */
+function TokenWords({ token, sources, onOpen }: { token: TokenCell; sources: Sources | undefined; onOpen(location: Location): void }) {
   if (token.kind === "laid-out") return <span className="wb-part-muted">laid out</span>;
   if (token.kind === "system") return <span className="wb-part-muted">system colour</span>;
   if (token.kind === "literal") {
-    const { source, equals } = token;
+    const { source, equals, inline } = token;
     const where = source?.file ? { file: source.file, line: source.line ?? 1 } : undefined;
     return (
       <span className="wb-part-literal">
         <span className="wb-part-muted">literal</span>
         {equals.length > 0 && <span className="wb-part-equals">= {equals.map(tokenName).join(", ")}, not the token</span>}
         {where ? (
-          <OpenButton location={where} text={locationText(where)} label={`Open ${locationText(where)} in the editor`} onOpen={onOpen} />
+          <OpenButton location={where} text={locationText(where)} onOpen={onOpen} />
+        ) : inline ? (
+          <span className="wb-part-muted">inline style</span>
         ) : source ? (
           <code className="wb-part-code" title="A rule written in TypeScript: no file">
             {source.selector}
@@ -109,8 +103,24 @@ function TokenWords({ row, sources, onOpen }: { row: Row; sources: Sources | und
           // Its index is its key: a sign may come twice.
           <span key={at}>{segment.text}</span>
         ) : (
-          <OpenButton key={at} location={sources && tokenLocation(segment.token, sources.tokens)} text={segment.text} label={`Open ${segment.text} in the editor`} onOpen={onOpen} />
+          <OpenButton key={at} location={sources && tokenLocation(segment.token, sources.tokens)} text={segment.text} onOpen={onOpen} />
         ),
+      )}
+    </span>
+  );
+}
+
+/** A row's token cell, and its copy button where it has CSS to copy; for one theme, where the two themes' tokens differ, named by it. */
+function Token({ token, theme, sources, onOpen, onCopy }: { token: TokenCell; theme?: Theme; sources: Sources | undefined; onOpen(location: Location): void; onCopy(css: string): void }) {
+  const css = token.kind === "tokens" ? token.css : undefined;
+  return (
+    <span className="wb-part-token">
+      {theme && <span className="wb-part-muted">{theme === "light" ? "Light" : "Dark"}</span>}
+      <TokenWords token={token} sources={sources} onOpen={onOpen} />
+      {css && (
+        <button type="button" className="wb-part-copy" aria-label={`Copy ${css}`} title={`Copy ${css}`} onClick={() => onCopy(css)}>
+          <CopyGlyph size={14} stroke={1.5} />
+        </button>
       )}
     </span>
   );
@@ -145,9 +155,7 @@ function Values({ groups, sources, onOpen, onCopy }: { groups: readonly Grouped[
               {group}
             </th>
           </tr>
-          {rows.map((row) => {
-            const { token } = row;
-            return (
+          {rows.map((row) => (
               <tr key={row.property}>
                 <th scope="row">{row.property}</th>
                 {split && row.differs ? (
@@ -165,22 +173,29 @@ function Values({ groups, sources, onOpen, onCopy }: { groups: readonly Grouped[
                   </td>
                 )}
                 <td>
-                  <span className="wb-part-token">
-                    <TokenWords row={row} sources={sources} onOpen={onOpen} />
-                    {token.kind === "tokens" && (
-                      <button type="button" className="wb-part-copy" aria-label={`Copy ${token.css}`} title={`Copy ${token.css}`} onClick={() => onCopy(token.css)}>
-                        <CopyGlyph size={14} stroke={1.5} />
-                      </button>
-                    )}
-                  </span>
+                  {row.darkToken ? (
+                    <>
+                      <Token token={row.token} theme="light" sources={sources} onOpen={onOpen} onCopy={onCopy} />
+                      <Token token={row.darkToken} theme="dark" sources={sources} onOpen={onOpen} onCopy={onCopy} />
+                    </>
+                  ) : (
+                    <Token token={row.token} sources={sources} onOpen={onOpen} onCopy={onCopy} />
+                  )}
                 </td>
               </tr>
-            );
-          })}
+            ))}
         </tbody>
       ))}
     </table>
   );
+}
+
+/** What the panel says of a board the part isn't read on; nothing for one it is. */
+function missingWords(theme: Theme, read: Read): string | undefined {
+  const board = theme === "light" ? "the light board" : "the dark board";
+  if (read === "absent") return `Not on ${board}: its component drew no such part.`;
+  if (read === "unreadable") return `Its values couldn't be read on ${board}.`;
+  return undefined;
 }
 
 /**
@@ -205,11 +220,11 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
       () => say(`Couldn't copy ${css}`),
     );
   };
-  const forced = useForcedColors();
-  // A board whose component has no such part (its own state drifted) reads as the other's.
-  const lightReading = light?.reading ?? dark?.reading;
-  const darkReading = dark?.reading ?? light?.reading;
-  const groups = lightReading && darkReading ? rowsOf(lightReading, darkReading, { forced, svg: part.element instanceof SVGElement }) : undefined;
+  const forced = useMedia(FORCED_COLORS);
+  const values = (read: Read | undefined) => (typeof read === "object" ? read : undefined);
+  const groups = values(light) || values(dark) ? rowsOf(values(light), values(dark), { forced, svg: part.element instanceof SVGElement }) : undefined;
+  // A board the part isn't read on, said once both have reported: which, and why.
+  const missing = light && dark ? (["light", "dark"] as const).flatMap((theme) => missingWords(theme, theme === "light" ? light : dark) ?? []) : [];
   return (
     <section className="wb-part-panel" aria-labelledby={headingId}>
       <header className="wb-part-head">
@@ -231,17 +246,17 @@ export function PartPanel({ part, light, dark, sources, say }: { part: Part; lig
             <div>
               <dt>File</dt>
               <dd>
-                <OpenButton
-                  location={location}
-                  text={locationText(location)}
-                  label={`Open ${locationText(location)} in the editor`}
-                  onOpen={open}
-                />
+                <OpenButton location={location} text={locationText(location)} onOpen={open} />
               </dd>
             </div>
           )}
         </dl>
       </header>
+      {groups && missing.map((words) => (
+        <p key={words} className="wb-part-note">
+          {words}
+        </p>
+      ))}
       {groups ? (
         groups.length > 0 ? (
           <Values groups={groups} sources={sources} onOpen={open} onCopy={copy} />

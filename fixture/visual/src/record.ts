@@ -857,6 +857,11 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string }
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
   const { page: id, frame, part } = INSPECTED[name];
+  // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
+  // boards (one missing fails the run), and pin the part by a click on the light board.
+  const inspect = (page: Page) => page.getByRole("button", { name: `Inspect: ${frame}`, exact: true });
+  const boards = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+  const pinByClick = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
     const pinned = `${scene}-pinned`;
@@ -871,17 +876,17 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.goto(`${url}#${id}`);
       await page.locator("[data-loupe-surface]").first().waitFor();
       try {
-        await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
+        await inspect(page).click({ timeout: 5000 });
       } catch (error) {
         r.undriven(scene, wanted, error);
         continue;
       }
-      await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+      await boards(page);
       await rest(page);
       await r.capture(page, scene, true, "dialog[open]");
       if (!leadingTo(pinned, off).length) continue;
       try {
-        await page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
+        await pinByClick(page);
         await page.locator('dialog[open] nav[aria-label="Pinned part"]').waitFor({ timeout: 5000 });
       } catch (error) {
         r.undriven(pinned, leadingTo(pinned, off), error);
@@ -915,14 +920,13 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await rest(page);
       const board = page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]');
       try {
-        await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).focus({ timeout: 5000 });
+        await inspect(page).focus({ timeout: 5000 });
         await page.keyboard.press("Enter");
       } catch (error) {
         r.undriven(keyboard, wanted, error);
         continue;
       }
-      // Opened, its two boards are drawn on either side: one missing fails the run, as in the click's scenes.
-      await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+      await boards(page);
       try {
         await board.and(page.locator(":focus")).waitFor({ timeout: 5000 });
       } catch (error) {
@@ -958,20 +962,22 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         await page.goto(`${url}#${id}`);
         await page.locator("[data-loupe-surface]").first().waitFor();
         try {
-          await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).click({ timeout: 5000 });
+          await inspect(page).click({ timeout: 5000 });
         } catch (error) {
           r.undriven(panel, [panel], error);
           continue;
         }
-        // Opened, its two boards are drawn on either side: one missing fails the run, as in the scenes above.
-        await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+        await boards(page);
+        // A base before the panel draws none: the scene is new to it.
         try {
-          await page.locator("dialog[open] [data-loupe-surface]").first().locator(part).first().click({ timeout: 5000 });
-          await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+          await pinByClick(page);
+          await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
         } catch (error) {
           r.undriven(panel, [panel], error);
           continue;
         }
+        // A panel drawn whose values never come fails the run, on either side.
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
         await rest(page);
         await r.capture(page, panel, true, "dialog[open]");
       } finally {

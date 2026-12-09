@@ -122,11 +122,15 @@
   vertical-align: -1px;
 }
 
+/* A row's token, its copy button at the end; the light theme's above the dark one's where they differ. */
 .wb-part-token {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 4px;
+}
+
+.wb-part-token + .wb-part-token {
+  margin-top: 4px;
 }
 
 .wb-part-tokens,
@@ -158,7 +162,8 @@
   border: 0;
   border-radius: 3px;
   background: none;
-  color: var(--focus);
+  /* The focus ring's blue, darker in light and lighter in dark: 4.5:1 and more as text on the panel. */
+  color: light-dark(#1f6fb5, #6cc5ee);
   font: inherit;
   text-align: start;
   text-decoration: underline;
@@ -182,6 +187,7 @@
   margin-block: -3px;
   padding: 0;
   border: 0;
+  margin-inline-start: auto;
   border-radius: 6px;
   background: none;
   color: var(--muted);
@@ -201,16 +207,6 @@
   outline-offset: 1px;
 }
 
-/* The top bar's badge while the page is at a text size of its own: "20px". */
-.wb-isolated-size {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--sunk);
-  color: var(--muted);
-  font: 500 11px/16px var(--mono);
-}
-
 /* On a narrow window the panel takes a row of its own under the boards. */
 @media (max-width: 760px) {
 
@@ -228,9 +224,5 @@
 
   .wb-part-swatch {
     display: none;
-  }
-
-  .wb-isolated-size {
-    border: 1px solid CanvasText;
   }
 }

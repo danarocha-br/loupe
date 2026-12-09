@@ -43,7 +43,7 @@ describe("opening a file in the editor", () => {
   /** What the plugin's middleware leaves of a request's address for Vite's own open-in-editor, and whether it passed it on. */
   function through(url: string): { url: string; passed: boolean } {
     let middleware: ((request: { url?: string }, response: unknown, next: () => void) => void) | undefined;
-    const plugin = openFromRepository("/repo");
+    const plugin = openFromRepository();
     const configure = plugin.configureServer as (server: unknown) => void;
     configure({ middlewares: { use: (fn: typeof middleware) => (middleware = fn) } });
     const request = { url };
@@ -55,7 +55,7 @@ describe("opening a file in the editor", () => {
   it("names a path from the repository's root whole, its line kept, before Vite's own handler reads it", () => {
     const { url, passed } = through(`/__open-in-editor?file=${encodeURIComponent("packages/ui/src/tokens.ts:12")}`);
     expect(passed).toBe(true);
-    expect(new URL(url, "http://x").searchParams.get("file")).toBe("/repo/packages/ui/src/tokens.ts:12");
+    expect(new URL(url, "http://x").searchParams.get("file")).toBe(fileURLToPath(new URL("../../../packages/ui/src/tokens.ts:12", import.meta.url)));
   });
 
   it("leaves a whole path, and every other request, as they are", () => {

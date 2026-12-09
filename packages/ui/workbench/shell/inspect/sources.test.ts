@@ -54,11 +54,20 @@ describe("partLine()", () => {
 });
 
 describe("the workbench's sources", () => {
-  it("are made the repository's paths, from the folder their globs are written in", () => {
+  it("are made the repository's paths, each from the folder its globs are written in, in the order given", () => {
     expect(repoPath("packages/patterns/workbench/", "../../ui/src/tokens.ts")).toBe("packages/ui/src/tokens.ts");
     const read = vi.fn(async () => "export function Button() {}");
-    const sources = resolveSources({ from: "packages/ui/workbench/", css: { "../src/button/button.css": "a{}" }, tokens: { "../src/tokens.ts": "x" }, code: { "../src/button/button.tsx": read } });
-    expect([sources.css, sources.tokens]).toEqual([[{ file: "packages/ui/src/button/button.css", text: "a{}" }], [{ file: "packages/ui/src/tokens.ts", text: "x" }]]);
+    const sources = resolveSources([
+      { from: "packages/ui/workbench/", css: { "../src/button/button.css": "a{}" }, tokens: { "../src/tokens.ts": "x" }, code: { "../src/button/button.tsx": read } },
+      { from: "packages/patterns/workbench/", css: { "./frame.css": "b{}" } },
+    ]);
+    expect([sources.css, sources.tokens]).toEqual([
+      [
+        { file: "packages/ui/src/button/button.css", text: "a{}" },
+        { file: "packages/patterns/workbench/frame.css", text: "b{}" },
+      ],
+      [{ file: "packages/ui/src/tokens.ts", text: "x" }],
+    ]);
     expect(sources.code("packages/ui/src/menu/menu.tsx")).toBeUndefined();
     return expect(sources.code("packages/ui/src/button/button.tsx")).resolves.toBe("export function Button() {}");
   });

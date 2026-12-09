@@ -7,28 +7,18 @@
 // `@loupe/ui`'s Swatch. The panel's roles, keys and the pill are `@loupe/ui`'s
 // (`workbench/shell/inspect/panel.test.tsx`, `panel.browser.test.tsx`).
 
-import { type InspectSources, WORKBENCH_PAGE_CSS, Workbench } from "@loupe/ui/workbench";
+import { UI_SOURCES, WORKBENCH_PAGE_CSS, Workbench } from "@loupe/ui/workbench";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { SHEET_WIDTH } from "../src/samples.js";
 import { PATTERNS } from "./patterns.js";
+import { PATTERNS_SOURCES } from "./sources.js";
 import { WORKBENCH_STYLESHEET } from "./stylesheet.js";
 
 /** What this workbench gives the panel (`main.tsx`). */
-const INSPECT: InspectSources = {
-  from: "packages/patterns/workbench/",
-  css: {
-    ...import.meta.glob<string>("../src/**/*.css", { query: "?raw", import: "default", eager: true }),
-    ...import.meta.glob<string>("../../ui/src/**/*.css", { query: "?raw", import: "default", eager: true }),
-  },
-  tokens: {
-    ...import.meta.glob<string>("../../ui/src/tokens.ts", { query: "?raw", import: "default", eager: true }),
-    ...import.meta.glob<string>("../src/tokens.ts", { query: "?raw", import: "default", eager: true }),
-  },
-  code: {},
-};
+const INSPECT = [UI_SOURCES, PATTERNS_SOURCES];
 
 const STORAGE = "loupe-test-patterns-panel";
 
@@ -51,7 +41,7 @@ afterEach(() => {
 
 /** The line of a `.css` file the workbench gives that holds `needle`, from 1. */
 function lineOf(file: string, needle: string): number {
-  const text = Object.entries(INSPECT.css).find(([path]) => path.endsWith(`/${file}`))?.[1] ?? "";
+  const text = INSPECT.flatMap((each) => Object.entries(each.css ?? {})).find(([path]) => path.endsWith(`/${file}`))?.[1] ?? "";
   return text.split("\n").findIndex((line) => line.includes(needle)) + 1;
 }
 

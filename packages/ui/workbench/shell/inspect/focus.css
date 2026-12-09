@@ -133,8 +133,22 @@
   }
 }
 
+/* The top bar's badge while the page is at a text size of its own: "20px". */
+.wb-isolated-size {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--muted);
+  font: 500 11px/16px var(--mono);
+}
+
 @media (forced-colors: active) {
   .wb-isolated {
+    border: 1px solid CanvasText;
+  }
+
+  .wb-isolated-size {
     border: 1px solid CanvasText;
   }
 

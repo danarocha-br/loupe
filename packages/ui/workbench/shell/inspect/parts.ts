@@ -35,10 +35,12 @@ export type Part = {
   /** Its Code Name: `FoldTrigger`, `Row › meta`, `collapsible-trigger`. */
   name: string;
   kind: Kind;
-  /** Its folder, from the packages: `ui/src/fold`. None for a UI SDK part. */
-  folder?: string;
-  /** The file its component is written in, from the repository's root: `packages/ui/src/fold/fold.tsx`. None for a UI SDK part. */
-  file?: string;
+  /**
+   * Where it is written: its component's file, from the repository's root
+   * (`packages/ui/src/fold/fold.tsx`), and its name there, a page's renaming aside
+   * (`FoldTrigger`, `Row › meta`). None for a UI SDK part.
+   */
+  source?: { file: string; name: string };
   /** What else draws its box, outermost first. */
   builtFrom: Maker[];
   /** Its box. */
@@ -128,14 +130,16 @@ function callSite(fiber: Fiber): string | undefined {
 /** A file in one of Loupe's packages' `src`: the package, and the path from it, `ui/src/fold/fold.tsx`. */
 const LOUPE_FILE = /\/packages\/(ui|patterns)\/src\/(.+)$/;
 
-/** The kind, folder and file of a Loupe file; none for any other (the workbench's, UI SDK's). */
-function loupeFile(file: string | undefined): { kind: Kind; folder: string; file: string } | undefined {
+/** The kind and file of a Loupe file, from the repository's root; none for any other (the workbench's, UI SDK's). */
+function loupeFile(file: string | undefined): { kind: Kind; file: string } | undefined {
   const match = file && LOUPE_FILE.exec(file);
   if (!match) return undefined;
   const [, pkg, path] = match as unknown as [string, string, string];
-  const folder = `${pkg}/src/${path.split("/").slice(0, -1).join("/")}`.replace(/\/$/, "");
-  return { kind: pkg === "patterns" ? "Pattern" : "Primitive", folder, file: `packages/${pkg}/src/${path}` };
+  return { kind: pkg === "patterns" ? "Pattern" : "Primitive", file: `packages/${pkg}/src/${path}` };
 }
+
+/** A part's folder, from the packages, as the parts tree names it: `ui/src/fold`. None for a UI SDK part. */
+export const partFolder = (part: Pick<Part, "source">): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
 
 /** The shell's own files, beside its entry: a Loupe component used there (the Card `page.tsx` draws a page's states in) is the workbench's frame, never a part. */
 const SHELL_FILE = /\/workbench\/shell\/[^/]+$/;
@@ -163,8 +167,8 @@ function boxesOf(fiber: Fiber): Element[] {
  */
 const definitions = new WeakMap<object, string>();
 
-/** A Loupe component's kind and folder, if it is one and isn't the shell's frame. */
-function loupeComponent(fiber: Fiber): { name: string; kind: Kind; folder: string; file: string } | undefined {
+/** A Loupe component's name, kind and file, if it is one and isn't the shell's frame. */
+function loupeComponent(fiber: Fiber): { name: string; kind: Kind; file: string } | undefined {
   const name = nameOf(fiber.type);
   if (!name) return undefined;
   const file = loupeFile(typeof fiber.type === "object" || typeof fiber.type === "function" ? definitions.get(fiber.type as object) : undefined);
@@ -206,7 +210,7 @@ function partFor(host: Fiber, above: readonly Fiber[]): Omit<Part, "children"> |
   const slot = element.getAttribute("data-slot");
   const sdk: Maker[] = slot ? [{ name: slot, kind: "UI SDK" }] : [];
   const [named, ...rest] = makers;
-  if (named) return { name: named.name, kind: named.kind, folder: named.folder, file: named.file, element, builtFrom: [...rest.map(({ name, kind }) => ({ name, kind })), ...sdk] };
+  if (named) return { name: named.name, kind: named.kind, source: { file: named.file, name: named.name }, element, builtFrom: [...rest.map(({ name, kind }) => ({ name, kind })), ...sdk] };
   if (slot) return { name: slot, kind: "UI SDK", element, builtFrom: [] };
   // A part attribute of the Loupe component whose render made the element.
   const owner = host._debugOwner && loupeComponent(host._debugOwner);
@@ -214,7 +218,8 @@ function partFor(host: Fiber, above: readonly Fiber[]): Omit<Part, "children"> |
   const prefix = `data-${kebab(owner.name)}-`;
   const marked = [...element.attributes].find((attribute) => attribute.name.startsWith(prefix))?.name.slice(prefix.length) ?? element.getAttribute("data-part");
   if (!marked) return undefined;
-  return { name: `${owner.name} › ${marked}`, kind: owner.kind, folder: owner.folder, file: owner.file, element, builtFrom: [] };
+  const name = `${owner.name} › ${marked}`;
+  return { name, kind: owner.kind, source: { file: owner.file, name }, element, builtFrom: [] };
 }
 
 /**

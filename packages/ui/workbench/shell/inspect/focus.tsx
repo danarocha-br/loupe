@@ -33,6 +33,7 @@ import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
+import { FORCED_COLORS, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
@@ -93,6 +94,9 @@ const ZOOM_KEYS = new Map(ZOOMS.map(({ zoom, key }) => [key, zoom]));
 
 /** A board: a tab stop of its own, and the component in it. */
 const BOARD = "[data-wb-isolated-board]";
+
+/** The Part panel, beside the boards while a part is pinned. */
+const PANEL = ".wb-part-panel";
 
 /** What keeps its keys from the view: the component on a board, the parts tree, the list of keys, or a field. */
 const OWNS_KEYS = `${BOARD}, [role="tree"], .wb-keys, input, textarea, select, [contenteditable]:not([contenteditable="false"])`;
@@ -217,6 +221,7 @@ function Board({
   onCursor,
   onPin,
   onMoved,
+  reading,
   onRead,
 }: {
   theme: Theme;
@@ -241,7 +246,9 @@ function Board({
   onPin(pinned: Omit<Pinned, "pin">): void;
   /** The part pinned on this board, at its new place as the component changed, or none once it is gone. */
   onMoved(pinned: Pinned | undefined): void;
-  /** The pinned part as this board reads it, once it is pinned; none while nothing is. */
+  /** The pinned part's reading on this board, as the view keeps it: its pills add their tokens. */
+  reading: Reading | undefined;
+  /** The pinned part as this board reads it, as it is pinned and again as it changes; none while nothing is. */
   onRead(read: BoardRead | undefined): void;
 }) {
   const [half, setHalf] = useState<HTMLElement | null>(null);
@@ -316,14 +323,33 @@ function Board({
     if (now !== pinned) onMoved(now);
   });
   const markedElement = pinned && marked?.pin === pinned.pin ? marked.element : undefined;
-  // The pinned part read on this board, as it is pinned, and again at a new text size or stylesheet.
-  const [read, setRead] = useState<BoardRead>();
+  // The pinned part read on this board as it is pinned, and again as the component changes (a chip
+  // selected with the tools off), at a new text size or stylesheet, and as forced colours turn on
+  // or off. The trace's own probes change the part's style: their records are dropped.
   const pin = pinned?.pin;
+  const forced = useMedia(FORCED_COLORS);
   useLayoutEffect(() => {
-    setRead(pin !== undefined && markedElement?.isConnected ? { pin, read: readPart(markedElement, settings.inspect) } : undefined);
-  }, [pin, markedElement, settings.inspect, settings.textSize, settings.stylesheet]);
-  useLayoutEffect(() => onRead(read), [onRead, read]);
-  const pinnedReading = read && read.pin === pin ? read.read.reading : undefined;
+    if (pin === undefined || !markedElement?.isConnected) {
+      onRead(pin === undefined ? undefined : { pin, read: "absent" });
+      return;
+    }
+    const readNow = () => onRead({ pin, read: readPart(markedElement, settings.inspect) });
+    readNow();
+    if (!inner || typeof MutationObserver !== "function") return;
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        readNow();
+        observer.takeRecords();
+      });
+    });
+    observer.observe(inner, { attributes: true, childList: true, characterData: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [pin, markedElement, inner, onRead, settings.inspect, settings.textSize, settings.stylesheet, forced]);
   const pinnedPart = markedElement && partOf(parts, markedElement)?.along.at(-1);
   const pointedAt = partAt(pointed?.path);
   const onPinned = pointedAt !== undefined && pointedAt === pinnedPart;
@@ -390,7 +416,7 @@ function Board({
       </Surface>
       {(pinnedPart || pointedPart) && (
         <OutlineLayer>
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedReading)} half={half} scroller={board} scale={scale} />}
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, reading)} half={half} scroller={board} scale={scale} />}
           {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={board} scale={scale} />}
         </OutlineLayer>
       )}
@@ -463,8 +489,8 @@ export function FocusView({
   const unpin = () => {
     const part = pinned?.along.at(-1);
     if (!pinned || !part) return;
-    // Focus on a crumb would go with the breadcrumb: it goes to the board the part was pinned on.
-    if (inCrumbs(document.activeElement)) boardOf(pinned.theme)?.focus({ preventScroll: true });
+    // Focus on a crumb or in the Part panel would go with them: it goes to the board the part was pinned on.
+    if (inCrumbs(document.activeElement) || document.activeElement?.closest(PANEL)) boardOf(pinned.theme)?.focus({ preventScroll: true });
     setPinned(undefined);
     say(unpinnedWords(part));
   };
@@ -493,9 +519,14 @@ export function FocusView({
     return report;
   };
   /** A board's reading, if it is of the part pinned now. */
-  const readOf = (theme: Theme) => {
+  const readOf = (theme: Theme): Read | undefined => {
     const read = reads[theme];
     return read && read.pin === pinned?.pin ? read.read : undefined;
+  };
+  /** A board's values of the part pinned now, where it read them. */
+  const readingOf = (theme: Theme) => {
+    const read = readOf(theme);
+    return typeof read === "object" ? read : undefined;
   };
   const pinnedPart = pinned?.along.at(-1);
   const partsFor = useRef(new Map<Theme, (parts: Part[]) => void>());
@@ -592,6 +623,7 @@ export function FocusView({
       onCursor={cursorTo}
       onPin={pin}
       onMoved={(next) => (next ? setPinned(next) : unpin())}
+      reading={readingOf(theme)}
       onRead={onRead(theme)}
     />
   ));

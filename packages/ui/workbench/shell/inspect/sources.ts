@@ -1,6 +1,7 @@
 // The files the Part panel points into (the inspect plan's slice 5b; its tickets 05, point 2, and
 // 06, points 1 and 5): each package's workbench hands the shell its `.css`, its `tokens.ts` and
-// its components' `.tsx`, as Vite serves them, and the panel finds lines in them: the line a token
+// its components' `.tsx`, as Vite serves them, the primitives' as `@loupe/ui/workbench` gives them
+// (`UI_SOURCES`, `ui-sources.ts`), and the panel finds lines in them: the line a token
 // is written on in `tokens.ts`, the line a part's component is written on, and the explain layer
 // (`explain/`) the line a literal's rule is. A row's token, a literal's source and the part's file
 // open there in the editor, by Vite's own open-in-editor (`/__open-in-editor`), which the
@@ -10,30 +11,29 @@
 // Loupe: the shell's alone.
 
 import type { CssSource } from "./explain/index.js";
+import type { Location } from "./explain/source.js";
 import { kebab, type Part } from "./parts.js";
 
 /**
- * What a package's workbench gives the inspect view to point into, each as `import.meta.glob`
- * gives it, keyed by the path from the module the glob is written in.
+ * Files a package gives the inspect view to point into, each as `import.meta.glob` gives it, keyed
+ * by the path from the module the glob is written in. A workbench gives a list of them: the
+ * primitives' (`UI_SOURCES`), and its own.
  */
 export type InspectSources = {
   /** The folder the globs are written in, from the repository's root: `packages/ui/workbench/`. */
   from: string;
-  /** The `.css` the stylesheet is made of, read raw and at once: `import.meta.glob("../src/**\/*.css", { query: "?raw", import: "default", eager: true })`. */
-  css: Readonly<Record<string, string>>;
-  /** The `tokens.ts` of every package whose tokens the surface declares, the same way. */
-  tokens: Readonly<Record<string, string>>;
+  /** The `.css` the surfaces' stylesheet is made of, read raw and at once: `import.meta.glob("../src/**\/*.css", { query: "?raw", import: "default", eager: true })`. */
+  css?: Readonly<Record<string, string>>;
+  /** The `tokens.ts` of a package whose tokens the surface declares, the same way. */
+  tokens?: Readonly<Record<string, string>>;
   /** The components' `.tsx`, read raw once a part of theirs is pinned: the same glob, not eager. */
-  code: Readonly<Record<string, () => Promise<unknown>>>;
+  code?: Readonly<Record<string, () => Promise<unknown>>>;
 };
-
-/** A file of the repository and its text. */
-export type SourceFile = { file: string; text: string };
 
 /** The sources as the view reads them: every path the repository's. */
 export type Sources = {
   css: readonly CssSource[];
-  tokens: readonly SourceFile[];
+  tokens: readonly CssSource[];
   /** Reads a component's file, by its path: undefined for a file the workbench didn't give. */
   code(file: string): Promise<string> | undefined;
 };
@@ -49,26 +49,26 @@ export function repoPath(from: string, path: string): string {
   return parts.join("/");
 }
 
-/** Resolved once for each object a workbench gives: the explain layer keeps its index of the `.css` by the array's identity. */
-const resolved = new WeakMap<InspectSources, Sources>();
+/** Resolved once for each list a workbench gives: the explain layer keeps its index of the `.css` by the array's identity. */
+const resolved = new WeakMap<readonly InspectSources[], Sources>();
 
 /** A workbench's sources, every path made the repository's. */
-export function resolveSources(given: InspectSources): Sources {
+export function resolveSources(given: readonly InspectSources[]): Sources {
   const known = resolved.get(given);
   if (known) return known;
-  const files = (modules: Readonly<Record<string, string>>) => Object.entries(modules).map(([path, text]) => ({ file: repoPath(given.from, path), text }));
-  const code = new Map(Object.entries(given.code).map(([path, read]) => [repoPath(given.from, path), read]));
+  const files = (pick: (each: InspectSources) => Readonly<Record<string, string>> | undefined) =>
+    given.flatMap((each) => Object.entries(pick(each) ?? {}).map(([path, text]) => ({ file: repoPath(each.from, path), text })));
+  const code = new Map(given.flatMap((each) => Object.entries(each.code ?? {}).map(([path, read]) => [repoPath(each.from, path), read] as const)));
   const sources: Sources = {
-    css: files(given.css),
-    tokens: files(given.tokens),
+    css: files((each) => each.css),
+    tokens: files((each) => each.tokens),
     code: (file) => code.get(file)?.().then((text) => String(text)),
   };
   resolved.set(given, sources);
   return sources;
 }
 
-/** Where something is written: a file of the repository and a line of it, from 1. */
-export type Location = { file: string; line: number };
+export type { Location };
 
 /** A file's own name, without its folders: `chip-group.css`. */
 export const fileName = (file: string): string => file.slice(file.lastIndexOf("/") + 1);
@@ -112,7 +112,7 @@ function candidates(token: string): { block: string; key?: string }[] {
 }
 
 /** The line, from 1, a token's value is written on in one of `files`, or undefined where none writes it. */
-export function tokenLocation(token: string, files: readonly SourceFile[]): Location | undefined {
+export function tokenLocation(token: string, files: readonly CssSource[]): Location | undefined {
   for (const { block, key } of candidates(token)) {
     for (const { file, text } of files) {
       const lines = text.split("\n");
@@ -130,8 +130,8 @@ export function tokenLocation(token: string, files: readonly SourceFile[]): Loca
 
 /**
  * The line, from 1, a part is written on in its file's `text`: its component's declaration, or for
- * a part a component marks by an attribute (`Row › meta`), where the attribute is written. Undefined
- * where neither is found: a part the page renamed.
+ * a part a component marks by an attribute (`Row › meta`), where the attribute is written, by its
+ * name there (`Part.source`, a page's renaming aside). Undefined where neither is found.
  */
 export function partLine(part: Pick<Part, "name">, text: string): number | undefined {
   const lines = text.split("\n");

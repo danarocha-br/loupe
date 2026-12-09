@@ -29,12 +29,13 @@ const TOKENS = Object.values(import.meta.glob<string>("../../../src/tokens.ts", 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const CODE = "// Buttons.\n\n/** Presses. */\nexport function Button() {}\n";
-const SOURCES = resolveSources({
-  from: "packages/ui/workbench/",
-  css: {},
-  tokens: { "../src/tokens.ts": TOKENS },
-  code: { "../src/button/button.tsx": async () => CODE },
-});
+const SOURCES = resolveSources([
+  {
+    from: "packages/ui/workbench/",
+    tokens: { "../src/tokens.ts": TOKENS },
+    code: { "../src/button/button.tsx": async () => CODE },
+  },
+]);
 
 /** The line `tokens.ts` writes `needle` on, after `after`. */
 function tokensLine(after: string, needle: string): number {
@@ -47,7 +48,7 @@ const one = (token: string, times = 1): Formula => ({ terms: [{ token, times }],
 const value = (property: string, drawn: string, tokens: readonly string[] = [], formula?: Formula): TracedValue => ({ property, value: drawn, tokens, formula, literal: tokens.length === 0 });
 
 /** A board's reading of a button: 36 high, its corner a literal 2px, its text white or near black. */
-function readOf(theme: "light" | "dark", element: Element, explained: readonly Explained[]): Read {
+function readOf(theme: "light" | "dark", explained: readonly Explained[]): Read {
   const ink = theme === "light" ? "#FFFFFF" : "#141414";
   const values = [
     value("height", "36px", ["height-lg"], one("height-lg")),
@@ -57,7 +58,7 @@ function readOf(theme: "light" | "dark", element: Element, explained: readonly E
     value("min-height", "20px"),
     value("color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(20, 20, 20)", ["on-primary"]),
   ];
-  return { element, reading: { trace: { values, tokens: { "on-primary": ink }, animating: false }, explained } };
+  return { trace: { values, tokens: { "on-primary": ink }, animating: false }, explained };
 }
 
 const RADIUS: readonly Explained[] = ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"].map((property) => ({
@@ -73,14 +74,17 @@ let container: HTMLElement | undefined;
 let root: Root | undefined;
 let said: string[] = [];
 
-/** The panel of a Button pinned, read on both boards; `same` makes the dark board's text the light one's. */
-async function drawPanel({ same = false }: { same?: boolean } = {}) {
+/**
+ * The panel of a Button pinned, read on both boards; `same` makes the dark board's text the light
+ * one's, `dark` stands in for its reading; `name` is the part's name, as a page may rename it.
+ */
+async function drawPanel({ same = false, dark: darkRead, name = "Button" }: { same?: boolean; dark?: Read; name?: string } = {}) {
   container = document.createElement("div");
   document.body.append(container);
   const element = document.createElement("button");
-  const part: Part = { name: "Button", kind: "Primitive", file: "packages/ui/src/button/button.tsx", folder: "ui/src/button", builtFrom: [{ name: "button", kind: "UI SDK" }], element, children: [] };
-  const light = readOf("light", element, EXPLAINED);
-  const dark = same ? light : readOf("dark", element, EXPLAINED);
+  const part: Part = { name, kind: "Primitive", source: { file: "packages/ui/src/button/button.tsx", name: "Button" }, builtFrom: [{ name: "button", kind: "UI SDK" }], element, children: [] };
+  const light = readOf("light", EXPLAINED);
+  const dark = darkRead ?? (same ? light : readOf("dark", EXPLAINED));
   said = [];
   root = createRoot(container);
   await act(async () => root?.render(<PartPanel part={part} light={light} dark={dark} sources={SOURCES} say={(words) => said.push(words)} />));
@@ -142,6 +146,22 @@ describe("the Part panel", () => {
     ]);
     // A row both themes agree in is one cell over the two columns.
     expect(within(table).getByRole("rowheader", { name: "height" }).nextElementSibling?.getAttribute("colspan")).toBe("2");
+  });
+
+  it("finds the line of a part a page renamed by its name in its file", async () => {
+    const panel = await drawPanel({ name: "GoButton" });
+    const region = panel.getByRole("region", { name: "GoButton" });
+    expect(await within(region).findByRole("button", { name: "Open button.tsx:4 in the editor" })).toBeTruthy();
+  });
+
+  it("says which board the part isn't read on, and why, a dash in its column", async () => {
+    const absent = await drawPanel({ dark: "absent" });
+    expect(absent.getByText("Not on the dark board: its component drew no such part.")).toBeTruthy();
+    expect(cells(absent.getByRole("table", { name: "Values" }))).toContain("height | 36 | — | height-lg");
+    act(() => root?.unmount());
+    container?.remove();
+    const unreadable = await drawPanel({ dark: "unreadable" });
+    expect(unreadable.getByText("Its values couldn't be read on the dark board.")).toBeTruthy();
   });
 
   it("has one Value column where no row differs", async () => {
@@ -247,7 +267,7 @@ describe("the Part panel in the isolated view", () => {
     document.body.append(container);
     root = createRoot(container);
     function Host() {
-      const [inspect] = useState(() => ({ from: "packages/ui/workbench/", css: {}, tokens: { "../src/tokens.ts": TOKENS }, code: { "../src/button/button.tsx": async () => CODE } }));
+      const [inspect] = useState(() => [{ from: "packages/ui/workbench/", tokens: { "../src/tokens.ts": TOKENS }, code: { "../src/button/button.tsx": async () => CODE } }]);
       return <Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet="" folder="src/" storage="loupe-test-panel" inspect={inspect} />;
     }
     act(() => root?.render(<Host />));
@@ -283,6 +303,17 @@ describe("the Part panel in the isolated view", () => {
     expect(pressed()).toEqual(before);
     expect(view().getByRole("tree", { name: "Parts" })).toBeTruthy();
     expect(document.activeElement).toBe(file);
+  });
+
+  it("gives focus in it to the board the part was pinned on, as Esc unpins", async () => {
+    const region = await pinButton();
+    const file = await vi.waitFor(() => within(region).getByRole("button", { name: "Open button.tsx:4 in the editor" }));
+    act(() => file.focus());
+    act(() => {
+      dialog().dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    expect(view().queryByRole("region")).toBeNull();
+    expect(document.activeElement).toBe(view().getByRole("group", { name: "Light board" }));
   });
 
   it("has nothing axe objects to, the panel open", async () => {

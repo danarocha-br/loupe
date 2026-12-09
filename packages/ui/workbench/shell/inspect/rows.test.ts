@@ -28,8 +28,9 @@ function lines(light: Reading, dark: Reading = light, options?: { forced?: boole
   return rowsOf(light, dark, options).flatMap(({ group, rows }) =>
     rows.map((row) => {
       const { token: cell } = row;
-      const literal = (source: { file: string | null; line: number | null } | null, equals: readonly string[]) => ["literal", ...(equals.length > 0 ? [`= ${equals.join(", ")}`] : []), source ? `${source.file}:${source.line}` : "source unclear"].join(" ");
-      const token = cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : cell.kind === "literal" ? literal(cell.source, cell.equals) : cell.kind;
+      const literal = (source: { file: string | null; line: number | null } | null, equals: readonly string[], inline: boolean) =>
+        ["literal", ...(equals.length > 0 ? [`= ${equals.join(", ")}`] : []), source ? `${source.file}:${source.line}` : inline ? "inline style" : "source unclear"].join(" ");
+      const token = cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : cell.kind === "literal" ? literal(cell.source, cell.equals, cell.inline) : cell.kind;
       return `${group} ${row.property}: ${row.light.text}${row.differs ? ` | ${row.dark.text}` : ""} → ${token}`;
     }),
   );
@@ -116,6 +117,36 @@ describe("rowsOf()", () => {
     const tinted = reading([value("background-color", "rgba(27, 34, 32, 0.08)", ["hover"])], [], { hover: "#1B222014" });
     expect(lines(tinted)).toEqual(["Colour background-color: #1B222014 → hover"]);
     expect(lines(tinted, tinted, { forced: true })).toEqual(["Colour background-color: system colour → system"]);
+  });
+
+  it("says a width its element's own style writes is a literal there, not laid out", () => {
+    const inline: Explained = { property: "width", value: "420px", equals: [], source: null, unclear: "inline" };
+    const sheet = reading([value("width", "420px")], [inline]);
+    expect(lines(sheet)).toEqual(["Size width: 420 → literal inline style"]);
+    expect(pillTokens(sheet, ["width"])).toEqual({ words: "literal", literal: true });
+  });
+
+  it("keeps a border colour to the sides it draws on, under forced colours too", () => {
+    const sides = ["top", "right", "bottom", "left"];
+    const ruled = reading([
+      ...sides.map((side) => (side === "top" ? value("border-top-width", "1px", ["hairline"], one("hairline")) : value(`border-${side}-width`, "0px"))),
+      ...sides.map((side) => value(`border-${side}-color`, "rgb(0, 0, 0)", ["edge"])),
+    ]);
+    expect(lines(ruled, ruled, { forced: true }).filter((line) => line.includes("color"))).toEqual(["Colour border-top-color: system colour → system"]);
+  });
+
+  it("gives each theme's token where they differ, and a dash for a board the part isn't read on", () => {
+    const light = reading([value("box-shadow", "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px", ["lift-card"])], [], { "lift-card": "0 1px 2px #0000001A" });
+    const dark = reading([value("box-shadow", "rgb(58, 58, 58) 0px 0px 0px 1px inset", ["edge"])], [], { edge: "#3A3A3A" });
+    const [row] = rowsOf(light, dark)[0]?.rows ?? [];
+    expect([row?.light.text, row?.dark.text]).toEqual(["0 1px 2px #0000001A", "rgb(58, 58, 58) 0px 0px 0px 1px inset"]);
+    expect(row?.token).toMatchObject({ kind: "tokens", css: "var(--lift-card)" });
+    // `edge` is a colour, a piece of the inset shadow as drawn: the row names it, and copies nothing, which alone would be no shadow.
+    expect(row?.darkToken).toEqual({ kind: "tokens", segments: [{ token: "edge", text: "edge" }], css: undefined });
+    const [alone] = rowsOf(light, undefined)[0]?.rows ?? [];
+    expect([alone?.light.text, alone?.dark.text, alone?.differs, alone?.darkToken]).toEqual(["0 1px 2px #0000001A", "—", true, undefined]);
+    const [darkOnly] = rowsOf(undefined, dark)[0]?.rows ?? [];
+    expect([darkOnly?.light.text, darkOnly?.token.kind]).toEqual(["—", "tokens"]);
   });
 
   it("copies the CSS that writes a row: its token, its type step's role, or its formula in calc()", () => {

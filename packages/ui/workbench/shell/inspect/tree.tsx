@@ -13,7 +13,7 @@
 
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronIcon } from "../../../src/index.js";
-import { nameUnder, type Part, type PartPath } from "./parts.js";
+import { nameUnder, type Part, type PartPath, partFolder } from "./parts.js";
 import { samePath } from "./pick.js";
 
 /** A row shown: its part and where it is. */
@@ -209,10 +209,10 @@ export function PartsTree({
           </span>
           <span id={`${ids}-${key}-about`} className="wb-tree-about">
             <span className="wb-tree-kind">{row.part.kind}</span>
-            {row.part.folder && (
+            {partFolder(row.part) && (
               <>
                 {" "}
-                <span className="wb-tree-folder">{row.part.folder}</span>
+                <span className="wb-tree-folder">{partFolder(row.part)}</span>
               </>
             )}
           </span>

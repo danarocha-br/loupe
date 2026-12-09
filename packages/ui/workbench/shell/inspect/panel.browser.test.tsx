@@ -14,7 +14,7 @@ import { Button } from "../../../src/index.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { px } from "./labels.js";
-import type { InspectSources } from "./sources.js";
+import { UI_SOURCES } from "./ui-sources.js";
 import { freshView } from "./view.fixture.js";
 
 const PAGE: Page = {
@@ -29,13 +29,8 @@ const PAGE: Page = {
   ],
 };
 
-/** The package's own files, as its workbench gives them (`../../main.tsx`), from this folder. */
-const INSPECT: InspectSources = {
-  from: "packages/ui/workbench/shell/inspect/",
-  css: import.meta.glob<string>("../../../src/**/*.css", { query: "?raw", import: "default", eager: true }),
-  tokens: import.meta.glob<string>("../../../src/tokens.ts", { query: "?raw", import: "default", eager: true }),
-  code: import.meta.glob("../../../src/**/*.tsx", { query: "?raw", import: "default" }),
-};
+/** The package's own files, as its workbench gives them (`../../main.tsx`). */
+const INSPECT = [UI_SOURCES];
 
 const STORAGE = "loupe-test-panel";
 
@@ -91,8 +86,16 @@ describe.each([16, 20])("the Part panel on a primitive at %ipx", (textSize) => {
     // The text unit grows with the text size; the role names the step.
     expect(row(panel, "font-size")).toEqual({ values: [px((12 * textSize) / 16)], token: "size(12) · control" });
     expect(row(panel, "border-radius")).toEqual({ values: ["8"], token: "radius-md" });
-    // A colour as tokens.ts writes it, light and dark apart.
-    expect(row(panel, "background-color")).toEqual({ values: ["#ECECE9", "#2B2B2B"], token: "hover" });
+    // A colour as tokens.ts writes it, light and dark apart, and each theme's token where they differ: `hover` light, `sunk` dark.
+    expect(row(panel, "background-color")).toEqual({ values: ["#ECECE9", "#2B2B2B"], token: "LighthoverDarksunk" });
+  });
+
+  it("reads the part again as the component changes it, its pill too", async () => {
+    const { panel, light } = await pin(textSize);
+    // What a state of its own would do: the Button made large, on each board.
+    for (const surface of document.querySelectorAll("dialog[open] [data-loupe-surface]")) surface.shadowRoot?.querySelector("button")?.setAttribute("data-size", "lg");
+    await vi.waitFor(() => expect(row(panel, "height")).toEqual({ values: ["36"], token: "height-lg" }));
+    await vi.waitFor(() => expect(light.querySelector(".wb-label")?.textContent).toMatch(/· laid out × height-lg$/));
   });
 
   it("adds the tokens to the pinned pill: its size, laid out across and height-md down", async () => {

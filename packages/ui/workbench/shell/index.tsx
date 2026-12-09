@@ -28,6 +28,7 @@ import PICK_CSS from "./inspect/pick.css?inline";
 import TOOLS_CSS from "./inspect/tools.css?inline";
 import { type InspectSources, resolveSources } from "./inspect/sources.js";
 import TREE_CSS from "./inspect/tree.css?inline";
+import { useMedia } from "./media.js";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
@@ -36,13 +37,14 @@ export { Example, type ExampleProps, playground, Variant, Variants } from "./doc
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
-export { builtFromLine, type Kind, type Part, type PartsCuration, readParts } from "./inspect/parts.js";
+export { builtFromLine, type Kind, type Part, type PartsCuration, partFolder, readParts } from "./inspect/parts.js";
 /** The trace, for a package's own test of it on its components (the patterns'): which tokens a part's values are drawn from. */
 export { type Formula, formulaText, type Term, type Trace, type TracedValue, type TraceOptions, TRACED_PROPERTIES, tokensOf, trace } from "./inspect/trace.js";
 /** The explain layer, for a package's own test of it: which rule wrote a part's literal values, and where. */
 export { type CssSource, cssSources, type Explained, type ExplainOptions, explain, type Source as LiteralSource, type Unclear } from "./inspect/explain/index.js";
 /** What a package gives the isolated view's Part panel to point into: its `.css`, its `tokens.ts` and its components' `.tsx`. */
 export type { InspectSources } from "./inspect/sources.js";
+export { UI_SOURCES } from "./inspect/ui-sources.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare
@@ -71,9 +73,10 @@ export type WorkbenchOptions = {
   /**
    * The files the isolated view's Part panel points into, as Vite's globs give them: the `.css` a
    * literal's rule is in, the `tokens.ts` a token is written in, the `.tsx` a part's component is.
-   * Without them, the panel names its tokens and opens nothing.
+   * Without them, the panel names its tokens and opens nothing. The primitives' are `UI_SOURCES`;
+   * a workbench adds its own after them.
    */
-  inspect?: InspectSources;
+  inspect?: readonly InspectSources[];
 };
 
 /** The page around the frames, light or dark: the system's, or the reader's choice. The stages draw their own themes whatever it is. */
@@ -164,18 +167,6 @@ function useKept<T extends string | number | boolean>(storage: string, key: stri
     }
   };
   return [value, keep];
-}
-
-/** Whether a media feature is on in this browser right now. */
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const list = matchMedia(query);
-    const change = () => setMatches(list.matches);
-    list.addEventListener("change", change);
-    return () => list.removeEventListener("change", change);
-  }, [query]);
-  return matches;
 }
 
 /** Where the side folds to its head: the nav and the page no longer fit side by side. `workbench.css` folds its layout at the same query, which a test holds equal. */
