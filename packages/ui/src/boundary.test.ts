@@ -99,7 +99,8 @@ describe("the package boundary", () => {
         const code = readFileSync(file, "utf8");
         const named = /@danarocha\/loupe\b/.test(code) ? [`${path.relative(pkg, file)} names Loupe`] : [];
         // Its dev server's React Refresh (`vite.ts`) too: the workbench's alone, never the build's (build.test.ts).
-        const server = /^(vite|@vitejs\/plugin-react|node:[\w/]+)$/;
+        // And `parsel-js`, a selector parser with no dependencies of its own, for the explain layer's specificity (`inspect/explain/cascade.ts`).
+        const server = /^(vite|@vitejs\/plugin-react|parsel-js|node:[\w/]+)$/;
         const allowed = isTest(file) ? { test: (specifier: string) => TEST_TOOLS.test(specifier) || server.test(specifier) } : server;
         return [
           ...named,

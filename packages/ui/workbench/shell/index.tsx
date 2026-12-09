@@ -37,6 +37,8 @@ export { type Page, previewsOf, type StageThemes } from "./page.js";
 export { builtFromLine, type Kind, type Part, type PartsCuration, readParts } from "./inspect/parts.js";
 /** The trace, for a package's own test of it on its components (the patterns'), and the Part panel to come: which tokens a part's values are drawn from. */
 export { type Formula, formulaText, type Term, type Trace, type TracedValue, type TraceOptions, TRACED_PROPERTIES, tokensOf, trace } from "./inspect/trace.js";
+/** The explain layer, for the Part panel to come (slice 5b) and a package's own test of it: which rule wrote a part's literal values, and where. */
+export { type CssSource, cssSources, type Explained, type ExplainOptions, explain, type Source as LiteralSource, type Unclear } from "./inspect/explain/index.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare
