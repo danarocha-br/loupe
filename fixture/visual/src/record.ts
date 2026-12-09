@@ -137,12 +137,12 @@ async function until(page: Page, done: () => boolean, what: string): Promise<voi
  * Moving the clock for it, as `until` does, would move it as far as the answer is slow, and an
  * answer slow enough would take an announcement past its clearing (7s) before the capture.
  */
-async function arrives(page: Page, done: () => boolean, what: string): Promise<void> {
+async function arrives(page: Page, done: () => boolean, what: string, state: () => string): Promise<void> {
   for (let i = 0; i < 600; i++) {
     if (await page.evaluate(done)) return;
     await page.waitForTimeout(50);
   }
-  throw new Error(`${what} never arrived in 30s`);
+  throw new Error(`${what} never arrived in 30s; ${await page.evaluate(state)}`);
 }
 
 /** A flow's step: its scene's name, what brings it about, and whether axe audits it (by default). */
@@ -467,7 +467,7 @@ const inspector = (page: Page) => until(page, () => document.querySelector("[dat
  * Waits for Copy Proposal's details to take the suggested title. The popover opens with its
  * Title field empty and fills it once `suggestTitle()` answers, which waits on the server
  * (`readProjectContext`'s git commands, behind any Server Action still queued) and the flags'
- * read. `settle` takes two equal snapshots 200ms apart, both empty when that answer is slow:
+ * read. `settle` takes two equal snapshots 150ms apart, both empty when that answer is slow:
  * on a full run, a busy machine drew the field without its value and `data-filled` on one
  * side and with them on the other (toolbar/dark/09-details, on #194).
  */
@@ -476,9 +476,13 @@ const suggestedTitle = (page: Page) =>
     page,
     () => {
       const field = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-copy-form] input[name="title"]');
-      return field instanceof HTMLInputElement && field.value !== "" && field.closest("[data-copy-field]")?.querySelector("[data-filled]") != null;
+      return field instanceof HTMLInputElement && field.value !== "" && field.hasAttribute("data-filled");
     },
     "the suggested title",
+    () => {
+      const field = document.querySelector("[data-loupe-toolbar]")?.shadowRoot?.querySelector('[data-copy-form] input[name="title"]');
+      return field instanceof HTMLInputElement ? `the Title field holds "${field.value}"` : "no Title field";
+    },
   );
 
 /**
