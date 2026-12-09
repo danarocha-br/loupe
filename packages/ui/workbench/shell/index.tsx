@@ -21,13 +21,13 @@ import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
-import { type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
+import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
+import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
 
 export { Example, type ExampleProps, playground, Variant, Variants } from "./doc.js";
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
-export { framesOf, type Page, previewsOf, type StageThemes } from "./page.js";
-export { inspectHash } from "./inspect/focus.js";
+export { type Page, previewsOf, type StageThemes } from "./page.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare
@@ -99,7 +99,7 @@ function readRoute(): Route {
  * `replace` the one the reader is on. Neither fires `hashchange`, so the route follows them
  * here; Back and Forward, and a link, fire it.
  */
-function useRoute(): [Route, (hash: string, how: "push" | "replace", state?: Record<string, unknown>) => void] {
+function useRoute(): [Route, (hash: string, how: "push" | "replace", state?: Record<string, unknown> | null) => void] {
   const [route, setRoute] = useState(readRoute);
   useEffect(() => {
     const change = () => setRoute(readRoute());
@@ -277,6 +277,8 @@ export function Workbench(options: WorkbenchOptions) {
   const stage: StageThemes = both ? "both" : pageTheme;
   const at = pages.findIndex((page) => page.id === route.page);
   const one = pages[at];
+  // The frame whose isolated view the address names: none for a section with no view (`#button/usage/inspect`), which the page scrolls to instead.
+  const inspected = route.inspect && one && route.section && framesOf(one).includes(route.section) ? route.section : undefined;
   const groups = groupsOf(pages);
   useEffect(() => {
     document.title = one ? `${one.name} · ${title}` : `${title} workbench`;
@@ -288,19 +290,19 @@ export function Workbench(options: WorkbenchOptions) {
   const shownId = one?.id;
   const scrolledFor = useRef<string>(undefined);
   useEffect(() => {
-    if (route.inspect) return;
+    if (inspected) return;
     const key = `${shownId ?? ""}/${route.section ?? ""}`;
     if (scrolledFor.current === key) return;
     scrolledFor.current = key;
-    const target = shownId && route.section && document.getElementById(`${shownId}--${route.section}`);
+    const target = shownId && route.section && document.getElementById(sectionId(shownId, route.section));
     if (target) target.scrollIntoView({ block: "start" });
     else document.scrollingElement?.scrollTo?.(0, 0);
-  }, [shownId, route.section, route.inspect]);
+  }, [shownId, route.section, inspected]);
   // A frame's isolated view: opened as a step in the history, so Back closes it. Closed, it goes
   // back off that step; opened by a link or a reload, with no step of its own to go back off, it
   // puts the frame's own address in its place, where the page scrolls to the frame.
   const inspecting: Inspecting = {
-    frame: route.inspect ? route.section : undefined,
+    frame: inspected,
     open: (frame) => one && go(inspectHash(one.id, frame), "push", { [INSPECT_STATE]: true }),
     close: (frame) => {
       if ((history.state as Record<string, unknown> | null)?.[INSPECT_STATE]) history.back();

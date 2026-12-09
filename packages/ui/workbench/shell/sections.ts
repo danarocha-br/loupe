@@ -19,6 +19,11 @@ export type DocParts = {
   sections: Section[];
 };
 
+/** The id of a page's section on the page, `button--looks`: its anchor, and where a frame's isolated view finds the frame. */
+export function sectionId(page: string, section: string): string {
+  return `${page}--${section}`;
+}
+
 /** A heading as an address: lower case, words joined by hyphens. */
 export function slug(text: string): string {
   return text

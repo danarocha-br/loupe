@@ -18,7 +18,7 @@ import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props
 import { FrameTheme, FrameWidth, type FrameWidthValue } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
-import { type DocParts, parseDoc, slug } from "./sections.js";
+import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
 
 /** One page of a workbench: a primitive, or a pattern. */
 export type Page = {
@@ -63,7 +63,7 @@ function themesOf(themes: StageThemes): Theme[] {
  */
 function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; foot?: ReactNode; onInspect?(): void; children: ReactNode }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!onInspect || event.key.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!onInspect || event.key !== "e" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
     if (!(event.target instanceof HTMLButtonElement)) return;
     event.preventDefault();
     onInspect();
@@ -183,7 +183,7 @@ function ExampleFrame({ frame, title, note, name, code, onInspect, children }: {
       {code && (
         <>
           <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
-        {showCode ? <PreviewIcon /> : <CodeIcon />}
+            {showCode ? <PreviewIcon /> : <CodeIcon />}
             {showCode ? "View preview" : "View code"}
           </button>
           <CopyButton code={code} whose={title} />
@@ -468,7 +468,7 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
   const parts = partsOf(stages, doc, settings, inspecting.open);
   // A frame the address names that has no isolated view, or no frame of this page, opens none.
   const focused = stages.find((stage) => stage.id === inspecting.frame && stage.focus);
-  const anchor = (part: Part) => `${page.id}--${part.id}`;
+  const anchor = (part: Part) => sectionId(page.id, part.id);
   const current = useCurrentSection(parts.map(anchor));
   return (
     <div className="wb-article-grid">
@@ -537,9 +537,7 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
           frame={focused.id}
           title={focused.title}
           spec={focused.focus}
-          stylesheet={settings.stylesheet}
-          textSize={settings.textSize}
-          frameWidth={settings.frameWidth}
+          settings={settings}
           onClose={() => inspecting.close(focused.id)}
         />
       )}

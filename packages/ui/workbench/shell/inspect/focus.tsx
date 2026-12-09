@@ -10,13 +10,15 @@
 //
 // Its tools (parts, the inspect tools, pinning) come in later slices, in this folder.
 
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue } from "../frame.js";
+import type { StageSettings } from "../page.js";
+import { sectionId } from "../sections.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
-  return `#${page}/${frame}/inspect`;
+  return `#${page}/${frame}/${INSPECT_SEGMENT}`;
 }
 
 /** The last part of an isolated view's address. */
@@ -92,9 +94,9 @@ function useSize(element: HTMLElement | null): Size {
 }
 
 /**
- * The width a frame as wide as its stage lays out at on the page: its stage's content box, read
- * from the frame's first surface once it has drawn. Undefined until then, and where nothing
- * lays out (jsdom).
+ * The width a frame that names none lays out at on the page: its stage's content box, read from
+ * the frame's first surface once it has drawn, and followed as the window resizes. Undefined
+ * until then, and where nothing lays out (jsdom).
  */
 function usePageWidth(page: string, frame: string, needed: boolean): number | undefined {
   const [width, setWidth] = useState<number>();
@@ -102,47 +104,59 @@ function usePageWidth(page: string, frame: string, needed: boolean): number | un
     if (!needed) return;
     let tries = 0;
     let handle = 0;
-    const read = () => {
-      const host = document.getElementById(`${page}--${frame}`)?.querySelector("[data-loupe-surface]");
+    let observer: ResizeObserver | undefined;
+    const find = () => {
+      const host = document.getElementById(sectionId(page, frame))?.querySelector("[data-loupe-surface]");
       const content = host?.shadowRoot?.querySelector<HTMLElement>(".wb-preview-content");
-      const px = content?.offsetWidth ?? 0;
-      if (px > 0) setWidth(px);
+      if (content && content.offsetWidth > 0) {
+        const read = () => setWidth(content.offsetWidth || undefined);
+        read();
+        if (typeof ResizeObserver !== "undefined") {
+          observer = new ResizeObserver(read);
+          observer.observe(content);
+        }
+      }
       // The page's surfaces draw a frame after they mount: on a reload, they mount with the view.
-      else if (++tries < 30) handle = requestAnimationFrame(read);
+      else if (++tries < 60) handle = requestAnimationFrame(find);
     };
-    read();
-    return () => cancelAnimationFrame(handle);
+    find();
+    return () => {
+      cancelAnimationFrame(handle);
+      observer?.disconnect();
+    };
   }, [page, frame, needed]);
   return width;
 }
 
-/** One theme's board: the component alone in a surface of that theme, at its width, magnified. */
+/** What a board measures, for Fit: the component's size, transforms aside, and the board's own. */
+type Measured = { natural: Size; room: Size };
+
+/**
+ * One theme's board: the component alone in a surface of that theme, at its width, magnified.
+ * With `onMeasure`, it says what it measures (Fit reads the light board's).
+ */
 function Board({
   theme,
   label,
   spec,
   width,
   scale,
-  stylesheet,
-  textSize,
-  frameWidth,
-  onBoard,
-  onContent,
+  settings,
+  onMeasure,
 }: {
   theme: Theme;
   label: string;
   spec: FocusSpec;
   width: number | undefined;
   scale: number;
-  stylesheet: string;
-  textSize: number;
-  frameWidth: number | undefined;
-  onBoard?(element: HTMLElement | null): void;
-  onContent?(element: HTMLElement | null): void;
+  settings: StageSettings;
+  onMeasure?(measured: Measured): void;
 }) {
   const [content, setContent] = useState<HTMLElement | null>(null);
   const [board, setBoard] = useState<HTMLElement | null>(null);
   const natural = useSize(content);
+  const room = useSize(board);
+  useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
   // Opened, a component too big for the board starts at its top left, as it reads; a new
   // magnification after that keeps the component's middle in the middle of the board.
   const shownAt = useRef<number>(undefined);
@@ -154,33 +168,18 @@ function Board({
     }
     shownAt.current = scale;
   }, [board, scale, natural.width]);
-  const holdBoard = useCallback(
-    (element: HTMLDivElement | null) => {
-      setBoard(element);
-      onBoard?.(element);
-    },
-    [onBoard],
-  );
-  // One function for as long as `onContent` is the same, so React doesn't detach and attach it on every render.
-  const keep = useCallback(
-    (element: HTMLDivElement | null) => {
-      setContent(element);
-      onContent?.(element);
-    },
-    [onContent],
-  );
   return (
-    <div className="wb-isolated-half" data-theme={theme} data-wb-isolated-board="">
+    <div className="wb-stage-half wb-isolated-half" data-theme={theme} data-wb-isolated-board="">
       <span className="wb-stage-tag" aria-hidden="true">
         {theme}
       </span>
-      <Surface stylesheet={stylesheet} theme={theme} textSize={textSize === 16 ? undefined : textSize} label={label}>
+      <Surface stylesheet={settings.stylesheet} theme={theme} textSize={settings.textSize === 16 ? undefined : settings.textSize} label={label}>
         <FrameTheme value={theme}>
-          <FrameWidth value={frameWidth}>
-            <div ref={holdBoard} className="wb-isolated-board" data-bare={spec.bare || undefined}>
+          <FrameWidth value={settings.frameWidth}>
+            <div ref={setBoard} className="wb-isolated-board" data-bare={spec.bare || undefined}>
               {/* Takes the magnified size, so a component magnified past the board scrolls, and one smaller stays centred. */}
               <div className="wb-isolated-sizer" style={natural.width ? { width: `${natural.width * scale}px`, height: `${natural.height * scale}px` } : undefined}>
-                <div ref={keep} className="wb-isolated-zoom" style={{ scale: scale === 1 ? undefined : String(scale) }}>
+                <div ref={setContent} className="wb-isolated-scale" style={{ scale: scale === 1 ? undefined : String(scale) }}>
                   <div className="wb-preview-content" style={width === undefined ? undefined : { width: `${width}px` }}>
                     {spec.content}
                   </div>
@@ -210,9 +209,7 @@ export function FocusView({
   frame,
   title,
   spec,
-  stylesheet,
-  textSize,
-  frameWidth,
+  settings,
   onClose,
 }: {
   /** The page's id, and its name, for the boards' names. */
@@ -221,25 +218,20 @@ export function FocusView({
   frame: string;
   title: string;
   spec: FocusSpec;
-  stylesheet: string;
-  textSize: number;
-  /** The workbench's frame width, for a frame that names none. */
-  frameWidth: number | undefined;
+  /** The page's: its stylesheet, its text size and the workbench's frame width, for a frame that names none. */
+  settings: StageSettings;
   onClose(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [zoom, setZoom] = useState<Zoom>("fit");
-  const [board, setBoard] = useState<HTMLElement | null>(null);
-  const [content, setContent] = useState<HTMLElement | null>(null);
-  const room = useSize(board);
-  const natural = useSize(content);
-  const scale = zoom === "fit" ? fitScale(natural, room) : zoom;
-  // The frame's own width: what it names, else the workbench's; for a frame as wide as its stage,
-  // what it lays out at on the page; else none, and it takes its own, as on the page.
-  const named = spec.fill || spec.width === "fluid" ? undefined : (spec.width ?? frameWidth);
-  const measured = usePageWidth(page.id, frame, Boolean(spec.fill));
-  const width = named ?? measured;
+  const [measured, setMeasured] = useState<Measured>({ natural: { width: 0, height: 0 }, room: { width: 0, height: 0 } });
+  const scale = zoom === "fit" ? fitScale(measured.natural, measured.room) : zoom;
+  // The frame's own width: what it names, else the workbench's, else what it lays out at on the
+  // page, so it wraps where the page wraps it.
+  const named = spec.fill || spec.width === "fluid" ? undefined : (spec.width ?? settings.frameWidth);
+  const onPage = usePageWidth(page.id, frame, named === undefined);
+  const width = named ?? onPage;
 
   // Asked once: Esc pressed twice, or Esc and the dialog closing after it, close it once.
   const asked = useRef(false);
@@ -264,7 +256,7 @@ export function FocusView({
     return () => {
       element.removeEventListener("close", closed);
       if (element.open) element.close();
-      document.getElementById(`${page.id}--${frame}`)?.querySelector<HTMLElement>(`[${INSPECT_ATTRIBUTE}]`)?.focus();
+      document.getElementById(sectionId(page.id, frame))?.querySelector<HTMLElement>(`[${INSPECT_ATTRIBUTE}]`)?.focus();
     };
   }, [page.id, frame]);
 
@@ -284,12 +276,9 @@ export function FocusView({
       spec={spec}
       width={width}
       scale={scale}
-      stylesheet={stylesheet}
-      textSize={textSize}
-      frameWidth={frameWidth}
+      settings={settings}
       // Fit reads the light board, and the component in it: the dark one is the same size.
-      onBoard={theme === "light" ? setBoard : undefined}
-      onContent={theme === "light" ? setContent : undefined}
+      onMeasure={theme === "light" ? setMeasured : undefined}
     />
   ));
 

@@ -42,4 +42,4 @@
 .wb-isolated-board { display: flex; flex: 1; min-height: 0; overflow: auto; padding: 40px; background: var(--card); }
 .wb-isolated-board[data-bare] { background: var(--ground); }
 .wb-isolated-sizer { flex: none; margin: auto; }
-.wb-isolated-zoom { width: max-content; transform-origin: 0 0; }
+.wb-isolated-scale { width: max-content; transform-origin: 0 0; }

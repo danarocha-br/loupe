@@ -12,7 +12,8 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Example, framesOf, type Page, playground, Workbench } from "../index.js";
+import { Example, type Page, playground, Workbench } from "../index.js";
+import { framesOf } from "../page.js";
 import { fitScale } from "./focus.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -159,7 +160,7 @@ describe("the isolated view", () => {
     draw();
     const view = within(dialog() as HTMLElement);
     const pressed = () => view.getAllByRole("button", { pressed: true }).map((step) => step.textContent);
-    const scale = () => (boards()[0]?.shadowRoot?.querySelector(".wb-isolated-zoom") as HTMLElement).style.scale;
+    const scale = () => (boards()[0]?.shadowRoot?.querySelector(".wb-isolated-scale") as HTMLElement).style.scale;
     await userEvent.click(view.getByRole("button", { name: "2×" }));
     expect(pressed()).toEqual(["2×"]);
     expect(scale()).toBe("2");
@@ -179,7 +180,7 @@ describe("the isolated view", () => {
     await userEvent.click(view.getByRole("button", { name: "Close" }));
   });
 
-  it("keeps the frame's own width: the width it names, else the workbench's, else its own", async () => {
+  it("keeps the frame's own width: the width it names, else the workbench's, else the one it lays out at on the page (none in jsdom)", async () => {
     const width = () => (boards()[0]?.shadowRoot?.querySelector(".wb-preview-content") as HTMLElement).style.width;
     location.hash = "#one/narrow/inspect";
     draw({ frameWidth: 344 });
@@ -233,6 +234,8 @@ describe("opening and closing the isolated view", () => {
     expect(dialog()).toBeNull();
     inspect("Narrow").focus();
     await userEvent.keyboard("{Control>}e{/Control}");
+    expect(dialog()).toBeNull();
+    await userEvent.keyboard("E");
     expect(dialog()).toBeNull();
     // From any of the frame's tools: here View code, beside Inspect.
     within(document.getElementById("one--looks") as HTMLElement).getByRole("button", { name: "View code" }).focus();
