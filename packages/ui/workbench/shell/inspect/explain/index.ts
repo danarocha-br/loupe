@@ -71,8 +71,16 @@ export type Explained = {
   equals: readonly string[];
 } & Outcome;
 
+/**
+ * Where a value no rule of the stylesheet writes is written instead, for `attribute` and `inline`:
+ * the element that carries it, by its SVG presentation attribute or its own `style`, the name
+ * there and the text. Given only where that text computes to the value drawn. The reading looks
+ * for it in the component's own source (`home.ts`): a literal by design names its home there.
+ */
+export type Written = { element: Element; via: "attribute" | "style"; name: string; text: string };
+
 /** Where a value is written, or why it isn't known. */
-type Outcome = { source: Source; unclear: null } | { source: null; unclear: Unclear };
+type Outcome = { source: Source; unclear: null; written?: undefined } | { source: null; unclear: Unclear; written?: Written };
 
 export type ExplainOptions = {
   /** The `.css` files the stylesheet is made of, for each rule's file and line: `cssSources(import.meta.glob(…, { query: "?raw" }))`. Without them a rule is named, and no file. */
@@ -193,12 +201,25 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       for (const [at, step] of steps.entries()) {
         const found = decide(step, property);
         if (found.kind === "none") continue;
-        if (found.kind === "unclear") return { source: null, unclear: found.reason };
+        if (found.kind === "unclear") {
+          // The element's own `style`: what it writes there, as a property of its own, not a shorthand's piece.
+          const text = found.reason === "inline" ? (step.element as HTMLElement).style.getPropertyValue(property) : "";
+          return { source: null, unclear: found.reason, ...writtenAs(property, value, step.element, "style", text) };
+        }
         return verify(property, value, step, found, at > 0);
       }
-      // Nothing set it: an SVG presentation attribute, on the part or what it inherits from, is the one thing a rule can't see.
-      if (!pseudo && steps.some(({ element: at }) => at instanceof SVGElement && at.hasAttribute(property))) return { source: null, unclear: "attribute" };
+      // Nothing set it: an SVG presentation attribute, on the part or the nearest it inherits from, is the one thing a rule can't see.
+      const carrier = pseudo ? undefined : steps.find(({ element: at }) => at instanceof SVGElement && at.hasAttribute(property))?.element;
+      if (carrier) return { source: null, unclear: "attribute", ...writtenAs(property, value, carrier, "attribute", carrier.getAttribute(property) ?? "") };
       return { source: null, unclear: "none" };
+    };
+
+    /** What `element` writes of `property` outside the stylesheet, where its text computes to the value drawn. */
+    const writtenAs = (property: string, value: string, element: Element, via: Written["via"], text: string): { written?: Written } => {
+      const trimmed = text.trim();
+      if (trimmed === "" || trimmed.includes("var(")) return {};
+      const drawn = compute(property, value);
+      return drawn !== undefined && compute(property, trimmed) === drawn ? { written: { element, via, name: property, text: trimmed } } : {};
     };
 
     /** Checks the winning declaration against the probe and the browser's own value, and finds where it is written. */

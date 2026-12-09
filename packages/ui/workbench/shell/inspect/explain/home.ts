@@ -1,0 +1,45 @@
+// A literal by design (the inspect plan's slice 8b; its tickets 01 and 06, point 5): a value no
+// rule of the stylesheet writes, set in a component's own source instead, its home. The icon's
+// stroke is one: `strokeWidth={1.5}` on the `<svg>` `icon.tsx` draws, which the label names as
+// `1.5 · icon.tsx` rather than `1.5 · literal`.
+//
+// The explain layer says which element carries such a value and how (`Written`: an SVG
+// presentation attribute, or the element's own `style`), and the parts module which Loupe file
+// that element was written in (`writtenIn`). This finds the line in that file's text that writes
+// it: the attribute or the style's key, by its JSX or its HTML name, with the value as written,
+// a number or a string, `px` or not. Only where exactly one line of the file is that, as the
+// `.css` lines are found (`source.ts`): two lines writing it, a value computed in code
+// (`width={size}`), a sample's style: no home, and the label says `literal` as before. Never a
+// guess.
+
+import type { Written } from "./index.js";
+
+/** A property's name as JSX writes it: `stroke-width` is `strokeWidth`. */
+const camel = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+
+/** `text` safe inside a regular expression. */
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The ways a value may be written: as it is, and a length in px also as its bare number, which React writes in px. */
+function spellings(text: string): string[] {
+  const bare = /^(-?\d*\.?\d+)px$/.exec(text)?.[1];
+  return bare === undefined ? [text] : [text, bare];
+}
+
+/**
+ * The line, from 1, of the one place in a component's `text` that writes `written`: an attribute
+ * (`strokeWidth={1.5}`, `stroke-width="1.5"`) or a `style` object's key (`width: 12`,
+ * `"min-width": "12px"`). Undefined where no line does, or more than one.
+ */
+export function homeLine(text: string, written: Pick<Written, "via" | "name" | "text">): number | undefined {
+  const names = [...new Set([camel(written.name), written.name])].map(escape).join("|");
+  const value = spellings(written.text).map(escape).join("|");
+  // A value as JSX gives it: a number or a string in braces, or a string alone; a key's, a number or a string.
+  const pattern =
+    written.via === "attribute"
+      ? new RegExp(`(?:^|[\\s{(])(?:${names})\\s*=\\s*(?:\\{\\s*(?:(["'\`])(?:${value})\\1|(?:${value}))\\s*\\}|(["'])(?:${value})\\2)`)
+      : new RegExp(`(?:^|[\\s{,])(?:(["']?)(?:${names})\\1)\\s*:\\s*(?:(["'\`])(?:${value})\\2|(?:${value})(?![\\w.]))`);
+  const lines = text.split("\n");
+  const found = lines.flatMap((line, at) => (pattern.test(line) ? [at + 1] : []));
+  return found.length === 1 ? found[0] : undefined;
+}

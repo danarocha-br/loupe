@@ -43,7 +43,7 @@ const READING: Reading = {
   explained: [],
 };
 
-vi.mock("./reading.js", () => ({ readPart: () => READING }));
+vi.mock("./reading.js", () => ({ readPart: () => READING, withHomes: () => undefined }));
 
 const PAGE: Page = {
   id: "button",

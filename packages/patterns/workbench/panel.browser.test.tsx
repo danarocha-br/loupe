@@ -90,3 +90,28 @@ describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize)
     expect(row(panel, "border-radius")).toEqual({ values: ["2"], token: "radius-2xs" });
   });
 });
+
+/** The line of `icon.tsx` that writes the glyphs' stroke, from 1. */
+const strokeLine = () => {
+  const text = Object.values(import.meta.glob<string>("../../ui/src/icon/icon.tsx", { query: "?raw", import: "default", eager: true }))[0] ?? "";
+  return text.split("\n").findIndex((line) => line.includes("strokeWidth={1.5}")) + 1;
+};
+
+describe("a literal by design", () => {
+  it("names its home, the line of its component's source that writes it: an icon's stroke in icon.tsx", async () => {
+    location.hash = "#footer/states-drawn/inspect";
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    act(() =>
+      root?.render(<Workbench title="@loupe/patterns" intro="Patterns." nav="Patterns" pages={PATTERNS} stylesheet={WORKBENCH_STYLESHEET} folder="packages/patterns/src/" storage={STORAGE} frameWidth={SHEET_WIDTH} inspect={INSPECT} />),
+    );
+    const icon = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"] [data-loupe-surface]')?.shadowRoot?.querySelector("[data-icon]") as SVGElement | null | undefined;
+    await vi.waitFor(() => expect(icon()).toBeTruthy());
+    await userEvent.click(icon() as SVGElement);
+    const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
+    // The reading is said at once, its home once `icon.tsx` is read.
+    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${strokeLine()}` }));
+    expect(panel()?.querySelector(`[aria-label="Open icon.tsx:${strokeLine()} in the editor"]`)).toBeTruthy();
+  });
+});

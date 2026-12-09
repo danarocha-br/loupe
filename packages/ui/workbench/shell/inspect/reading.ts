@@ -3,9 +3,11 @@
 // It costs a style recalculation, and a layout for a size, per token on each board: tens of
 // milliseconds, on a pick or a change of the component only, never on a pointer's move.
 
+import { homeLine } from "./explain/home.js";
 import { explain } from "./explain/index.js";
+import { writtenIn } from "./parts.js";
 import type { Reading } from "./rows.js";
-import type { Sources } from "./sources.js";
+import type { Location, Sources } from "./sources.js";
 import { trace } from "./trace.js";
 
 /**
@@ -29,4 +31,33 @@ export function readPart(element: Element, sources: Sources | undefined): Readin
   } catch {
     return "unreadable";
   }
+}
+
+/**
+ * A reading with its literals by design found their homes (`explain/home.ts`): each literal an SVG
+ * attribute or an element's own `style` writes, at the line of the component's `.tsx` that writes
+ * it, read from the workbench's sources. Undefined where it has none to look for, so the caller
+ * keeps what it has; the same reading where none is found.
+ */
+export function withHomes(reading: Reading, sources: Sources | undefined): Promise<Reading> | undefined {
+  const asks = reading.explained.flatMap(({ property, written }) => {
+    const file = written && writtenIn(written.element);
+    const text = file ? sources?.code(file) : undefined;
+    return written && file && text ? [{ property, written, file, text }] : [];
+  });
+  if (asks.length === 0) return undefined;
+  return Promise.all(
+    asks.map(({ property, written, file, text }) =>
+      text.then(
+        (code) => {
+          const line = homeLine(code, written);
+          return line === undefined ? [] : [[property, { file, line }] as const];
+        },
+        () => [],
+      ),
+    ),
+  ).then((found) => {
+    const homes: Record<string, Location> = Object.fromEntries(found.flat());
+    return Object.keys(homes).length === 0 ? reading : { ...reading, homes };
+  });
 }

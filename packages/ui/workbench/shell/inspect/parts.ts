@@ -193,6 +193,17 @@ function learnDefinitions(root: Fiber): void {
 }
 
 /**
+ * The Loupe file an element was written in, from the repository's root: its JSX's own call site,
+ * else the file of the component whose render made it. None for the workbench's, UI SDK's, or an
+ * element React didn't make. The explain layer's literals by design are looked for there.
+ */
+export function writtenIn(element: Element): string | undefined {
+  const fiber = fiberOf(element);
+  if (!fiber) return undefined;
+  return loupeFile(callSite(fiber))?.file ?? (fiber._debugOwner ? loupeComponent(fiber._debugOwner)?.file : undefined);
+}
+
+/**
  * The part an element is, if any: by the Loupe components drawing it alone, outermost first, its
  * `data-slot`, or a part attribute of the Loupe component that made it. `above` is the components
  * between it and the element above it, outermost first, as the walk down the committed tree met

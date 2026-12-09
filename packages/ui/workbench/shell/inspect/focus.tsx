@@ -53,7 +53,7 @@ import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
-import { type Read, readPart } from "./reading.js";
+import { type Read, readPart, withHomes } from "./reading.js";
 import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
@@ -416,9 +416,25 @@ function Board({
       onRead({ pin, read: "absent" });
       return;
     }
-    const readNow = () => onRead({ pin, read: readPart(markedElement, settings.inspect) });
+    // A literal by design's home is read from its component's source after: the reading is said
+    // at once, and again with its homes, unless a newer reading or another pin came first.
+    let asked = 0;
+    let current = true;
+    const readNow = () => {
+      const read = readPart(markedElement, settings.inspect);
+      onRead({ pin, read });
+      const ask = ++asked;
+      const homed = typeof read === "object" ? withHomes(read, settings.inspect) : undefined;
+      homed?.then((found) => {
+        if (current && ask === asked && found !== read) onRead({ pin, read: found });
+      });
+    };
     readNow();
-    if (!inner || typeof MutationObserver !== "function") return;
+    if (!inner || typeof MutationObserver !== "function") {
+      return () => {
+        current = false;
+      };
+    }
     let frame = 0;
     const observer = new MutationObserver((records) => {
       if (records.every(restored(records))) return;
@@ -430,6 +446,7 @@ function Board({
     });
     observer.observe(inner, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });
     return () => {
+      current = false;
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
