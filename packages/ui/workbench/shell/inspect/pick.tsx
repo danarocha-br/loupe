@@ -148,10 +148,11 @@ type Over = { box: Rect; room: Size };
 /**
  * Where `element` is drawn over `half`, and the half's size, kept as the board scrolls or zooms,
  * the component's layout changes, the window resizes or a transition ends: the view's own, as it
- * opens magnified a little, moves nothing a resize would hear. Undefined while there is none to
- * measure.
+ * opens magnified a little, moves nothing a resize would hear. The component's layout is heard on
+ * `sizer`, which takes its magnified size: centred, a part moves as the component grows round it,
+ * though neither it nor the board changes size. Undefined while there is none to measure.
  */
-function useBoxOver(element: Element | undefined, half: HTMLElement | null, scroller: HTMLElement | null, scale: number): Over | undefined {
+function useBoxOver(element: Element | undefined, half: HTMLElement | null, scroller: HTMLElement | null, sizer: HTMLElement | null, scale: number): Over | undefined {
   const [over, setOver] = useState<Over>();
   useLayoutEffect(() => {
     // An element the component has just let go of is measured nowhere: its parts are read again.
@@ -173,7 +174,7 @@ function useBoxOver(element: Element | undefined, half: HTMLElement | null, scro
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     observer?.observe(element);
     observer?.observe(half);
-    if (scroller?.firstElementChild) observer?.observe(scroller.firstElementChild);
+    if (sizer) observer?.observe(sizer);
     return () => {
       scroller?.removeEventListener("scroll", measure);
       removeEventListener("resize", measure);
@@ -181,7 +182,7 @@ function useBoxOver(element: Element | undefined, half: HTMLElement | null, scro
       document.removeEventListener("transitioncancel", measure, true);
       observer?.disconnect();
     };
-  }, [element, half, scroller, scale]);
+  }, [element, half, scroller, sizer, scale]);
   return over;
 }
 
@@ -199,8 +200,8 @@ export type Drawing = (at: { box: Rect; room: Size; avoid: readonly Rect[] }) =>
  * chip. Hidden from assistive technology: the breadcrumb and the status region say what is
  * pinned.
  */
-export function PartOutline({ part, look, chip, drawing, half, scroller, scale }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; half: HTMLElement | null; scroller: HTMLElement | null; scale: number }) {
-  const over = useBoxOver(part.element, half, scroller, scale);
+export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, scale }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; half: HTMLElement | null; scroller: HTMLElement | null; sizer: HTMLElement | null; scale: number }) {
+  const over = useBoxOver(part.element, half, scroller, sizer, scale);
   // The chip's width, once drawn, for the tool's labels to keep clear of; estimated till then.
   const [chipElement, setChipElement] = useState<HTMLElement | null>(null);
   const [chipWidth, setChipWidth] = useState<number>();

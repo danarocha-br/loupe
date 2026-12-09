@@ -15,7 +15,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { px } from "./labels.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView } from "./view.fixture.js";
+import { freshView, halfOf } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -51,7 +51,7 @@ afterEach(() => {
   history.replaceState(null, "", location.pathname);
 });
 
-/** Opens the isolated view of the Looks frame at `textSize`, and pins the light board's Button by a click. */
+/** Opens the isolated view of the Looks frame at `textSize`, and pins the light board's Button by a click: the light half has its pill. */
 async function pin(textSize: number) {
   freshView();
   localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
@@ -66,7 +66,7 @@ async function pin(textSize: number) {
   await userEvent.click(button);
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
-  return { panel: panel() as HTMLElement, button, light: light() as HTMLElement };
+  return { panel: panel() as HTMLElement, button, light: halfOf(light() as HTMLElement) };
 }
 
 /** A row of the panel by its property: its value cells' words and its token cell's. */

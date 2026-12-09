@@ -269,7 +269,7 @@ describe("pinning a part", () => {
     within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }).focus();
     esc();
     expect(crumbs()).toBeNull();
-    expect(document.activeElement).toBe(halves()[1]);
+    expect(document.activeElement).toBe(view().getByRole("group", { name: "Dark board" }));
   });
 
   it("takes a page's say over its parts: a part renamed", async () => {
