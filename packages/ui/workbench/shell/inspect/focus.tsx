@@ -19,12 +19,12 @@
 // which brings each part it moves to into view (WCAG 2.1.1, axe's `scrollable-region-focusable`).
 //
 // The tool strip at the foot (`tools.tsx`) holds the inspect tools, one on at a time, Bounds as
-// the view opens (`bounds.tsx`), then Spacing (`spacing.tsx`), each drawing its labels
-// (`labels.tsx`); the tool that is on,
-// pressed again, turns tools off, and the component is live. Then the Parts toggle, which opens
-// the parts tree (`tree.tsx`) at the left, sharing the cursor and the pin, and the list of keys
-// (`keys.tsx`). A tool's letter, P and `?` act only on a board or the strip, never in the
-// component, the tree or a field.
+// the view opens (`bounds.tsx`), Spacing (`spacing.tsx`), Text (`text.tsx`) and Radius
+// (`radius.tsx`), each drawing its labels (`labels.tsx`); the tool that is on, pressed again,
+// turns tools off, and the component is live. Then the Parts toggle, which opens the parts tree
+// (`tree.tsx`) at the left, sharing the cursor and the pin, and the list of keys (`keys.tsx`). A
+// tool's letter, P and `?` act only on a board or the strip, never in the component, the tree or
+// a field.
 //
 // A part pinned is read on each board (`reading.ts`): its values traced to their tokens, its
 // literals explained. The Part panel (`panel.tsx`) opens at the right with them, and the boards
@@ -52,9 +52,11 @@ import { BoundsDrawing } from "./bounds.js";
 import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
+import { RadiusDrawing } from "./radius.js";
 import { type Read, readPart } from "./reading.js";
 import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
+import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
 import type { Tweaking } from "./tweak.js";
@@ -444,11 +446,22 @@ function Board({
   // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
   // outline and chip alone.
   // The pinned part's drawing has its reading, so its pills add their tokens, and says its dots.
-  const drawingOf = (full: boolean, reading?: Reading, dots?: (dots: readonly Dot[]) => void): Drawing | undefined => {
+  // Text and Radius draw nothing of a part with no text of its own or no rounded corner: its
+  // outline and chip alone.
+  const drawingOf = (full: boolean, part: Part, reading?: Reading, dots?: (dots: readonly Dot[]) => void): Drawing | undefined => {
     if (!full) return undefined;
-    if (tool === "bounds") return ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
-    if (tool === "spacing") return ({ element, box, room, avoid }) => <SpacingDrawing element={element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
-    return undefined;
+    switch (tool) {
+      case "bounds":
+        return ({ box, room, avoid }) => <BoundsDrawing box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
+      case "spacing":
+        return ({ element, box, room, avoid }) => <SpacingDrawing element={element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
+      case "text":
+        return ({ box, room, avoid }) => <TextDrawing part={part} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
+      case "radius":
+        return ({ element, box, room, avoid }) => <RadiusDrawing element={element} box={box} room={room} scale={scale} avoid={avoid} reading={reading} onDots={dots} />;
+      default:
+        return undefined;
+    }
   };
   const pinnedFull = onPinned ? pointed?.theme === theme : pinned?.theme === theme;
   const natural = useSize(content);
@@ -520,8 +533,8 @@ function Board({
           {alsoParts.map((part) => (
             <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} />
           ))}
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, reading, onDots)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
-          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
+          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
+          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned, pointedPart)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
         </OutlineLayer>
       )}
     </div>

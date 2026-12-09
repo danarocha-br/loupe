@@ -125,6 +125,15 @@ export const outside = (box: Rect, corner: Corner, size: Size): Place => {
   return { top, left, slide: "x", from: box.left - size.width + 1, to: box.left + box.width - 1 };
 };
 
+/** Beside `corner` of `box`, outside its side edge and level with it, sliding along that edge (Radius', where over or under its corner is taken). */
+export const beside = (box: Rect, corner: Corner, size: Size): Place => ({
+  top: corner.startsWith("top") ? box.top : box.top + box.height - size.height,
+  left: corner.endsWith("left") ? box.left - GAP - size.width : box.left + box.width + GAP,
+  slide: "y",
+  from: box.top - size.height + 1,
+  to: box.top + box.height - 1,
+});
+
 /** Where a label is drawn: as a pill, or collapsed to a numbered dot; `away` at a place away from its anchor. */
 export type Placed = { rect: Rect; dot?: number; away?: true };
 
@@ -199,6 +208,12 @@ export type Label = {
    * `["width", "height"]` for Bounds' `W × H`. Pinned, the pill adds the tokens they are written in.
    */
   properties?: readonly string[];
+  /**
+   * What a pinned part's pill adds, where it isn't the tokens of its properties: Text's type role
+   * (`control`), not each of its values' formulas. Undefined adds nothing. Its `properties` still
+   * name what it measures.
+   */
+  tokens?(reading: Reading): { words: string; literal: boolean } | undefined;
   /** The point it marks, over the board: drawn at a place away from it, a leader joins them (a band too thin for its pill). */
   anchor?: { top: number; left: number };
 };
@@ -219,7 +234,7 @@ export function leaderOf(anchor: { top: number; left: number }, rect: Rect): { t
 
 /** A label's words as drawn: its value, and for a pinned part, the tokens of the properties it names, and whether they are all literals. */
 export function labelWords(label: Label, reading: Reading | undefined): { text: string; literal: boolean } {
-  const tokens = reading && label.properties ? pillTokens(reading, label.properties) : undefined;
+  const tokens = !reading ? undefined : label.tokens ? label.tokens(reading) : label.properties ? pillTokens(reading, label.properties) : undefined;
   return tokens ? { text: `${label.text} · ${tokens.words}`, literal: tokens.literal } : { text: label.text, literal: false };
 }
 

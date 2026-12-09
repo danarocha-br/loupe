@@ -1,0 +1,31 @@
+/* Text's drawing (text.tsx): page CSS over a board, beside the outline and labels (pick.css,
+   labels.css). Each line of a part's own text gets its line-height band, Text's line faded over
+   it, and its baseline, a hairline in Text's line. Its pill is the label layer's. */
+.wb-text-line {
+  position: absolute;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--hue-text-line) 14%, transparent);
+}
+
+.wb-text-baseline {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--hue-text-line);
+}
+
+/* Forced colours: by pattern, not hue (the inspect plan's ticket 07, point 7). A band is hatched
+   across in GrayText, apart from the outlines' dashed and solid Highlight; its baseline a solid
+   CanvasText hairline. */
+@media (forced-colors: active) {
+  .wb-text-line {
+    background: repeating-linear-gradient(to bottom, GrayText 0 1px, transparent 1px 4px);
+    forced-color-adjust: none;
+  }
+
+  .wb-text-baseline {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
