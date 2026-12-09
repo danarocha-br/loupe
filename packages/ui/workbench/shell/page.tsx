@@ -17,7 +17,7 @@ import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
 import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
-import type { PartsOverride } from "./inspect/parts.js";
+import type { PartsCuration } from "./inspect/parts.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
 
@@ -39,7 +39,7 @@ export type Page = {
   /** Drawn on the ground rather than in a card: a card never sits on a card. */
   bare?: boolean;
   /** In its frames' isolated views, a part hidden or renamed, by name: what the parts read from React's tree isn't enough. */
-  parts?: PartsOverride;
+  parts?: PartsCuration;
 };
 
 /** Which themes a stage draws: both side by side, or one. */

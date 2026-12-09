@@ -10,7 +10,7 @@
 import { within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Fold, FoldPanel, FoldTrigger } from "../../../src/index.js";
@@ -36,13 +36,27 @@ const page = (parts?: Page["parts"]): Page => ({
         </FoldPanel>
       </Fold>
     </Example>,
+    <Example key="shifting" title="Shifting">
+      <Shifting />
+    </Example>,
   ],
 });
 
+/** Two Buttons: pressing Toggle takes First away, or brings it back. */
+function Shifting() {
+  const [first, setFirst] = useState(true);
+  return (
+    <div>
+      {first && <Button>First</Button>}
+      <Button onClick={() => setFirst((now) => !now)}>Toggle</Button>
+    </div>
+  );
+}
+
 let container: HTMLElement | undefined;
 let root: Root | undefined;
-const draw = (parts?: Page["parts"]) => {
-  location.hash = "#fold/open/inspect";
+const draw = (parts?: Page["parts"], frame = "open") => {
+  location.hash = `#fold/${frame}/inspect`;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -181,12 +195,59 @@ describe("pinning a part", () => {
     expect(status().textContent).toBe("Pinned FoldTrigger, Primitive");
   });
 
-  it("unpins on a click that lands on no part", async () => {
+  it("keeps the pin on a click that lands on no part", async () => {
     draw();
     await userEvent.click(board("light").getByRole("button", { name: "Go" }));
     await userEvent.click(halves()[0]?.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector(".wb-isolated-board") as HTMLElement);
+    expect(within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent).toBe("Button");
+  });
+
+  it("moves the chip to the other board as the part pinned is clicked there, saying nothing new", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+    await userEvent.click(board("dark").getByRole("button", { name: "Go" }));
+    act(() => halves()[1]?.dispatchEvent(new Event("pointerleave")));
+    expect(drawn().map(({ chips }) => chips)).toEqual([[], ["ButtonPrimitive"]]);
+    expect(status().textContent).toBe("Pinned Button, Primitive");
+  });
+
+  it("leaves the keyboard to the component: Enter on its focused button presses it, and pins nothing", async () => {
+    draw();
+    board("light").getByRole("button", { name: "Go" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(pressed).toHaveBeenCalledOnce();
+    expect(crumbs()).toBeNull();
+  });
+
+  it("follows the part pinned as the component changes, and unpins it once it is gone", async () => {
+    draw(undefined, "shifting");
+    const toggle = () => {
+      board("light").getByRole("button", { name: "Toggle" }).focus();
+      return userEvent.keyboard("{Enter}");
+    };
+    await userEvent.click(board("light").getByRole("button", { name: "Toggle" }));
+    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+    // First goes: Toggle moves up a place in the parts, still pinned and outlined.
+    await toggle();
+    expect(board("light").queryByRole("button", { name: "First" })).toBeNull();
+    expect(within(crumbs() as HTMLElement).getByRole("button", { current: true }).textContent).toBe("Button");
+    expect(drawn()[0]?.outlines).toEqual(["pinned"]);
+    // Pinned again on First, which then goes: unpinned, and said so.
+    await toggle();
+    await userEvent.click(board("light").getByRole("button", { name: "First" }));
+    await toggle();
     expect(crumbs()).toBeNull();
     expect(status().textContent).toBe("Unpinned Button");
+  });
+
+  it("keeps focus in the view as Esc unpins from a crumb", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }).focus();
+    esc();
+    expect(crumbs()).toBeNull();
+    expect(document.activeElement).toBe(dialog());
   });
 
   it("takes a page's say over its parts: a part renamed", async () => {

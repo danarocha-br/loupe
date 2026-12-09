@@ -12,8 +12,10 @@
   pointer-events: none;
 }
 
-.wb-isolated-half[data-theme="light"] {
-  --pick: #0b63c4;
+/* The pick's blue: the light board's outline and every chip's ground; the dark board's outline lighter. */
+.wb-isolated-half {
+  --pick-blue: #0b63c4;
+  --pick: var(--pick-blue);
 }
 
 .wb-isolated-half[data-theme="dark"] {
@@ -39,7 +41,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 4px;
-  background: #0b63c4;
+  background: var(--pick-blue);
   color: #ffffff;
   font: 500 11px/20px var(--mono);
   white-space: nowrap;

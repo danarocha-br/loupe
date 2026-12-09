@@ -30,7 +30,7 @@ export { Example, type ExampleProps, playground, Variant, Variants } from "./doc
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
-export { builtFromLine, type Kind, type Part, type PartsOverride, readParts } from "./inspect/parts.js";
+export { builtFromLine, type Kind, type Part, type PartsCuration, readParts } from "./inspect/parts.js";
 
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare

@@ -1,6 +1,6 @@
 // Parts (the inspect plan's slice 2, its tickets 03 and 09): what a component on a board is made
 // of, read from React's own tree as it renders, in development. No page declares it; a page may
-// at most hide or rename a part (`PartsOverride`).
+// at most hide or rename a part (`PartsCuration`).
 //
 // A part is a named piece of what draws the component, one per box:
 // - a Loupe component (a pattern, a primitive, or a child part of either, exported or not)
@@ -46,7 +46,7 @@ export type Part = {
 };
 
 /** A page's say over its parts, at most: a part hidden (what is inside it stays, in its parent), or renamed. By name. */
-export type PartsOverride = {
+export type PartsCuration = {
   hide?: readonly string[];
   rename?: Readonly<Record<string, string>>;
 };
@@ -59,6 +59,7 @@ type Fiber = {
   child: Fiber | null;
   sibling: Fiber | null;
   return: Fiber | null;
+  alternate: Fiber | null;
   _debugOwner?: Fiber | null;
   _debugStack?: { stack?: string } | null;
 };
@@ -66,6 +67,7 @@ type Fiber = {
 // Fiber tags (react-reconciler's ReactWorkTags).
 const FUNCTION = 0;
 const CLASS = 1;
+const HOST_ROOT = 3;
 const HOST_PORTAL = 4;
 const HOST = 5;
 const FORWARD_REF = 11;
@@ -80,6 +82,35 @@ const HOSTS = new Set([HOST, HOST_HOISTABLE, HOST_SINGLETON]);
 function fiberOf(element: Element): Fiber | undefined {
   for (const key of Object.keys(element)) if (key.startsWith("__reactFiber$")) return (element as unknown as Record<string, Fiber>)[key];
   return undefined;
+}
+
+/** Whether `node` holds `element`, through the shadow roots between them. */
+function holds(node: Node, element: Element): boolean {
+  for (let at: Node | null = element; at; at = at instanceof ShadowRoot ? at.host : at.parentNode) if (at === node) return true;
+  return false;
+}
+
+/**
+ * An element's fiber in the tree React has committed. The one kept on the element is the one it
+ * was made with, which after a render can be the other of its pair, whose children are stale, or
+ * detached once removed: so this goes up to the root, then down its current tree to the element.
+ */
+function currentFiberOf(element: Element): Fiber | undefined {
+  let top = fiberOf(element);
+  while (top?.return) top = top.return;
+  if (top?.tag !== HOST_ROOT) return undefined;
+  const current = (top.stateNode as { current?: Fiber } | null)?.current;
+  const down = (at: Fiber | null | undefined): Fiber | undefined => {
+    for (let f = at; f; f = f.sibling) {
+      if (f.stateNode === element) return f;
+      // A host that doesn't hold the element holds none of its fibers either; a portal may.
+      if (HOSTS.has(f.tag) && f.stateNode instanceof Node && !holds(f.stateNode, element)) continue;
+      const found = down(f.child);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return down(current?.child);
 }
 
 /** A component's name: its `displayName`, else its function's, through `memo` and `forwardRef`. */
@@ -158,8 +189,13 @@ function readDefinitions(root: Fiber): Reading {
   const defined = new Map<Fiber, string | undefined>();
   const down = (at: Fiber | null) => {
     for (let f = at; f; f = f.sibling) {
+      // A child names the owner it was made by, which may be the other fiber of the owner's pair.
       const owner = f._debugOwner;
-      if (owner && !defined.has(owner)) defined.set(owner, callSite(f));
+      if (owner && !defined.has(owner)) {
+        const site = callSite(f);
+        defined.set(owner, site);
+        if (owner.alternate) defined.set(owner.alternate, site);
+      }
       down(f.child);
     }
   };
@@ -203,12 +239,12 @@ function partFor(host: Fiber, walkRoot: Fiber, reading: Reading): Omit<Part, "ch
  * the part around it, as React nests them (a popup's in its trigger's component, wherever its
  * element is). Empty where React keeps no fibers or no development stacks.
  */
-export function readParts(root: Element, override: PartsOverride = {}): Part[] {
-  const walkRoot = fiberOf(root);
+export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
+  const walkRoot = currentFiberOf(root);
   if (!walkRoot) return [];
   const reading = readDefinitions(walkRoot);
-  const hidden = new Set(override.hide ?? []);
-  const rename = override.rename ?? {};
+  const hidden = new Set(curation.hide ?? []);
+  const rename = curation.rename ?? {};
   const top: Part[] = [];
   const down = (at: Fiber | null, into: Part[]) => {
     for (let f = at; f; f = f.sibling) {

@@ -11,36 +11,38 @@
 // Everything drawn here is page DOM, over the board's surface and outside its shadow root, so
 // nothing the component draws, and nothing a first render records, changes.
 
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
-import { type Part, type PartPath, type PartsOverride, partsAlong, pathTo, readParts } from "./parts.js";
+import { type Part, type PartPath, type PartsCuration, pathTo, readParts } from "./parts.js";
 
-/** A part pointed at or pinned: on which board, and where in its parts. */
-export type Picked = { theme: Theme; path: PartPath };
+/** A part on a board: which board, and where in its parts. */
+export type Target = { theme: Theme; path: PartPath };
+
+/** The pinned part: its board, its path, and the parts along it to it, outermost first, itself last. */
+export type Pinned = Target & { along: Part[] };
 
 /** Whether two paths name the same part. */
 export const samePath = (a: PartPath | undefined, b: PartPath | undefined): boolean => a !== undefined && b !== undefined && a.length === b.length && a.every((index, at) => index === b[at]);
 
 /**
- * A board's parts, read when asked and kept until what the component draws changes (an element
- * added, removed or moved in its shadow root).
+ * A board's parts, read as it draws and again whenever what its surface draws changes (an
+ * element added, removed or moved anywhere in its shadow root, a popup's included).
  */
-export function useBoardParts(content: HTMLElement | null, override: PartsOverride | undefined): () => Part[] {
-  const kept = useRef<Part[] | undefined>(undefined);
-  useEffect(() => {
-    kept.current = undefined;
-    if (!content || typeof MutationObserver === "undefined") return;
-    const observer = new MutationObserver(() => {
-      kept.current = undefined;
-    });
-    observer.observe(content, { childList: true, subtree: true });
+export function useBoardParts(content: HTMLElement | null, curation: PartsCuration | undefined): Part[] {
+  const [parts, setParts] = useState<Part[]>([]);
+  useLayoutEffect(() => {
+    if (!content) {
+      setParts([]);
+      return;
+    }
+    const read = () => setParts(readParts(content, curation));
+    read();
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(read);
+    observer.observe(content.getRootNode(), { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [content, override]);
-  return useCallback(() => {
-    if (!content) return [];
-    kept.current ??= readParts(content, override);
-    return kept.current;
-  }, [content, override]);
+  }, [content, curation]);
+  return parts;
 }
 
 /** The pointer's events a board holds back from its component while it is looked at. */
@@ -63,42 +65,46 @@ const HELD = [
   "dblclick",
   "auxclick",
   "contextmenu",
+  "touchstart",
+  "touchmove",
+  "touchend",
+  "touchcancel",
 ] as const;
 
-/** The pointer's own: a click pins, a press never focuses nor presses. */
+/** The pointer's own: a click pins, a press never focuses nor presses. A touch keeps its own, so the board still scrolls under a finger. */
 const DEFAULTS_HELD = new Set(["mousedown", "click", "dblclick", "auxclick", "contextmenu"]);
 
 /**
- * Points and picks on a board: what is under the pointer, as it moves (`onPoint`), and what a
- * click lands on (`onPick`; none where it lands on no part). Listened for on the board's half,
+ * Points and pins on a board: what is under the pointer, as it moves (`onPoint`), and what a
+ * click lands on (`onPin`; none where it lands on no part). Listened for on the board's half,
  * in the capture phase, so the component never hears the pointer: its own listeners are inside
- * the surface's shadow root, under the half.
+ * the surface's shadow root, under the half. A click the keyboard makes (Enter or Space on a
+ * focused button, `detail` 0) is the component's: the keyboard is still its own.
  */
-export function usePointing(half: HTMLElement | null, content: HTMLElement | null, read: () => Part[], onPoint: (path: PartPath | undefined) => void, onPick: (path: PartPath | undefined) => void): void {
-  const point = useRef(onPoint);
-  const pick = useRef(onPick);
+export function usePointing(half: HTMLElement | null, content: HTMLElement | null, parts: Part[], onPoint: (path: PartPath | undefined) => void, onPin: (path: PartPath | undefined) => void): void {
+  const latest = useRef({ parts, onPoint, onPin });
   useLayoutEffect(() => {
-    point.current = onPoint;
-    pick.current = onPick;
+    latest.current = { parts, onPoint, onPin };
   });
   useEffect(() => {
     if (!half || !content) return;
     const at = (event: Event): PartPath | undefined => {
       const target = event.composedPath()[0];
-      return target instanceof Element && content.contains(target) ? pathTo(read(), target) : undefined;
+      return target instanceof Element && content.contains(target) ? pathTo(latest.current.parts, target) : undefined;
     };
     const hold = (event: Event) => {
+      if (event.type === "click" && (event as MouseEvent).detail === 0) return;
       event.stopPropagation();
       if (DEFAULTS_HELD.has(event.type)) event.preventDefault();
-      if (event.type === "pointerleave" && event.target === half) point.current(undefined);
-      else if (event.type === "pointermove" || event.type === "pointerover") point.current(at(event));
-      else if (event.type === "click") pick.current(at(event));
+      if (event.type === "pointerleave" && event.target === half) latest.current.onPoint(undefined);
+      else if (event.type === "pointermove" || event.type === "pointerover") latest.current.onPoint(at(event));
+      else if (event.type === "click") latest.current.onPin(at(event));
     };
     for (const type of HELD) half.addEventListener(type, hold, true);
     return () => {
       for (const type of HELD) half.removeEventListener(type, hold, true);
     };
-  }, [half, content, read]);
+  }, [half, content]);
 }
 
 /** A box over the half: where it draws, in px from the half's top left. */
@@ -111,7 +117,8 @@ type Box = { top: number; left: number; width: number; height: number };
 function useBoxOver(element: Element | undefined, half: HTMLElement | null, scroller: HTMLElement | null, scale: number): Box | undefined {
   const [box, setBox] = useState<Box>();
   useLayoutEffect(() => {
-    if (!element || !half) {
+    // An element the component has just let go of is measured nowhere: its parts are read again.
+    if (!element?.isConnected || !half) {
       setBox(undefined);
       return;
     }
@@ -166,7 +173,7 @@ export function PartOutline({ part, look, chip, half, scroller, scale }: { part:
 const CHIP_ROOM = 24;
 
 /** The drawing layer over a board, page DOM over its surface. */
-export function PickLayer({ children }: { children: ReactNode }) {
+export function OutlineLayer({ children }: { children: ReactNode }) {
   return (
     <div className="wb-pick-layer" aria-hidden="true">
       {children}
@@ -176,19 +183,21 @@ export function PickLayer({ children }: { children: ReactNode }) {
 
 /**
  * The pinned part and every part around it, outermost first, as buttons: one pins the part it
- * names, to climb out; the last, the pinned part, is current.
+ * names, to climb out; the last, the pinned part, is current. A part attribute's part reads as
+ * its own (`glyph`) after its owner's crumb (`Row`), not `Row › Row › glyph`.
  */
-export function Crumbs({ along, onPick }: { along: readonly string[]; onPick(depth: number): void }) {
+export function Crumbs({ along, onPin }: { along: readonly Part[]; onPin(depth: number): void }) {
   return (
     <nav className="wb-pick-crumbs" aria-label="Pinned part">
       <ol>
-        {along.map((name, depth) => {
+        {along.map((part, depth) => {
           const current = depth === along.length - 1;
+          const owner = depth > 0 ? `${along[depth - 1]?.name} › ` : undefined;
           return (
             // Its depth is its key: two parts along it may share a name.
             <li key={depth}>
-              <button type="button" className="wb-pick-crumb" aria-current={current ? "true" : undefined} onClick={current ? undefined : () => onPick(depth)}>
-                {name}
+              <button type="button" className="wb-pick-crumb" aria-current={current ? "true" : undefined} onClick={current ? undefined : () => onPin(depth)}>
+                {owner && part.name.startsWith(owner) ? part.name.slice(owner.length) : part.name}
               </button>
             </li>
           );
@@ -198,11 +207,8 @@ export function Crumbs({ along, onPick }: { along: readonly string[]; onPick(dep
   );
 }
 
-/** The names of the part at `path` and every part around it, outermost first. */
-export const namesAlong = (parts: readonly Part[], path: PartPath): string[] => partsAlong(parts, path).map((part) => part.name);
-
 /** What the status region says as a part is pinned: `Pinned FoldTrigger, Primitive`. */
-export const pinnedWords = (part: Pick<Part, "name" | "kind">): string => `Pinned ${part.name}, ${part.kind}`;
+export const pinnedWords = (part: Part): string => `Pinned ${part.name}, ${part.kind}`;
 
 /** What it says as the pin comes off: `Unpinned FoldTrigger`. */
-export const unpinnedWords = (name: string): string => `Unpinned ${name}`;
+export const unpinnedWords = (part: Part): string => `Unpinned ${part.name}`;
