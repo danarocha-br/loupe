@@ -55,11 +55,12 @@ async function open() {
   document.body.append(container);
   root = createRoot(container);
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage="loupe-test-labels" />));
-  const board = (theme: string) => document.querySelector(`dialog[open] [data-wb-isolated-board][data-theme="${theme}"]`) as HTMLElement;
-  await vi.waitFor(() => expect(board("light")?.querySelector(".wb-label")).not.toBeNull());
-  const light = board("light");
+  /** A board's half: its scroller, and the outlines and labels over it. */
+  const half = (theme: string) => document.querySelector(`dialog[open] .wb-isolated-half[data-theme="${theme}"]`) as HTMLElement;
+  await vi.waitFor(() => expect(half("light")?.querySelector(".wb-label")).not.toBeNull());
+  const light = half("light");
   const button = light.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector("button") as HTMLElement;
-  return { light, dark: board("dark"), button };
+  return { light, dark: half("dark"), button };
 }
 
 /** What the light board draws for the part under its cursor, in px over the page. */
@@ -142,5 +143,19 @@ describe("Bounds' guides", () => {
       [outline.left, half.height],
       [outline.right - 1, half.height],
     ]);
+  });
+});
+
+describe("the outline", () => {
+  it("follows its part as the component grows round it, though neither the part nor the board changes size", async () => {
+    const { light, button } = await open();
+    await zoom("1×", 1, button, light);
+    const from = button.getBoundingClientRect().top;
+    // The component grows under the button, as a Fold opening does: centred, the button moves up, its size kept.
+    const grown = document.createElement("div");
+    grown.style.height = "42px";
+    act(() => button.after(grown));
+    await vi.waitFor(() => expect(button.getBoundingClientRect().top).toBeLessThan(from - 10));
+    await vi.waitFor(() => expect(drawing(light).outline.top).toBeCloseTo(button.getBoundingClientRect().top, 1));
   });
 });

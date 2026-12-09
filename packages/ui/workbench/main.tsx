@@ -5,7 +5,7 @@
 // Loupe (boundary.test.ts).
 
 import { PRIMITIVES } from "./primitives.js";
-import { mountWorkbench } from "./shell/index.js";
+import { mountWorkbench, UI_SOURCES } from "./shell/index.js";
 import { WORKBENCH_STYLESHEET } from "./stylesheet.js";
 
 const draw = mountWorkbench({
@@ -17,6 +17,9 @@ const draw = mountWorkbench({
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/ui/src/",
   storage: "loupe-ui-workbench",
+  // What the isolated view's Part panel points into: a literal's rule, a token's line, a part's
+  // file. The primitives', and this workbench's frames, which its surfaces adopt.
+  inspect: [UI_SOURCES, { from: "packages/ui/workbench/", css: import.meta.glob<string>("./frame.css", { query: "?raw", import: "default", eager: true }) }],
 });
 
 // An edit of a primitive's states draws them again in place, the reader's settings and the page's state kept.

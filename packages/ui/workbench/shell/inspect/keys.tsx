@@ -20,6 +20,7 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
       { keys: ["←"], does: "Out to the part around it" },
       { keys: ["Home", "End"], does: "The first or last part" },
       { keys: ["Enter", "Space"], does: "Pin the part" },
+      { keys: ["Page Up", "Page Down"], does: "Scroll the board, magnified past it" },
     ],
   },
   {

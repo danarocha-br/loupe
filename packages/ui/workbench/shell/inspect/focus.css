@@ -106,10 +106,47 @@
   padding: 6px;
 }
 
-/* A board is a stage's half (workbench.css), held to its share of the window: what it draws scrolls inside it. */
-.wb-isolated-half,
-.wb-isolated-half>[data-loupe-surface] {
+/* A board is a stage's half (workbench.css), held to its share of the window. Its theme's tag
+   and the outlines (pick.css) stay over its scroller, still as it scrolls. */
+.wb-isolated-half {
   min-height: 0;
+}
+
+/* The board's tab stop (focus.tsx): what it draws scrolls in it, magnified past the half. Page
+   markup round the surface, so its scrollbars take the board's theme here. */
+.wb-isolated-scroller {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  color-scheme: light;
+}
+
+.wb-isolated-scroller[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The surface fills the scroller, and grows past it with a component magnified past it, as wide
+   as the board it draws (frames.css), so the board's padding goes round the component as it
+   scrolls. */
+.wb-isolated-scroller>[data-loupe-surface] {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* No ring round the scroller: the half's rounded edge would clip it. */
+.wb-isolated-scroller:focus-visible {
+  outline: none;
+}
+
+/* The tab stop's ring round its half, as the page draws focus (workbench.css). */
+.wb-isolated-half:has(> .wb-isolated-scroller:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* On a narrow window the bar wraps: the title on a line of its own, the zoom steps and Close under it, so Close stays on screen. */
@@ -133,8 +170,22 @@
   }
 }
 
+/* The top bar's badge while the page is at a text size of its own: "20px". */
+.wb-isolated-size {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--muted);
+  font: 500 11px/16px var(--mono);
+}
+
 @media (forced-colors: active) {
   .wb-isolated {
+    border: 1px solid CanvasText;
+  }
+
+  .wb-isolated-size {
     border: 1px solid CanvasText;
   }
 

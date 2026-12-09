@@ -1,5 +1,6 @@
 // For the isolated view's tests: `freshView()`, before each, starts it as a reader new to the
-// page would find it.
+// page would find it; `halfOf()` finds a board's half, where its outlines are drawn and the
+// pointer is heard.
 //
 // - React, in development, gives a real creation stack to the first 10,000 elements it makes,
 //   then a stand-in, until a render starts a second after it last counted. The parts read each
@@ -21,3 +22,6 @@ export function freshView(): void {
   if (internals) internals.recentlyCreatedOwnerStacks = 0;
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
 }
+
+/** The half round `board`, a board's tab stop: what holds its outlines, its theme's tag and the pointer's listeners. */
+export const halfOf = (board: HTMLElement): HTMLElement => board.closest(".wb-isolated-half") as HTMLElement;

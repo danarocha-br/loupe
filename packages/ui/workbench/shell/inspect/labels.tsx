@@ -5,6 +5,12 @@
 // edge first; a label with nowhere left collapses to a numbered dot, whose number later marks
 // its row in the Part panel.
 //
+// A label names the CSS properties it measures. A pinned part's labels add the tokens those are
+// written in, after the value (`value · token`, formulas in full: `28 · height-md`,
+// `13 · space-2xl − space-3xs`), from the part's trace (`rows.ts`'s `pillTokens`); a label whose
+// values no token gives is drawn muted and dashed, `2 · literal`. A part pointed at, not pinned,
+// shows its values alone. So a tool only names its properties: the layer writes their tokens.
+//
 // Labels are page DOM over the board, outside the magnified component, so they keep their size
 // at every zoom: only where they sit follows it. They are hidden from assistive technology with
 // the layer they are drawn in (`OutlineLayer`): the status region, and the Part panel, say what
@@ -17,6 +23,7 @@
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
+import { pillTokens, type Reading } from "./rows.js";
 
 /** A tool's hue, or a hue one of its bands draws in (Spacing's margin, border, padding and gap). */
 export type Hue = "bounds" | "margin" | "border" | "padding" | "gap" | "text" | "radius";
@@ -177,7 +184,24 @@ export function placeLabels(labels: readonly { size: Size; places: readonly Plac
 }
 
 /** A label a tool draws: its hue, its words, and its places for a label of a given size. */
-export type Label = { id: string; hue: Hue; text: string; places(size: Size): readonly Place[] };
+export type Label = {
+  id: string;
+  hue: Hue;
+  /** Its value, as the tool reads it off the board: `120 × 28`. */
+  text: string;
+  places(size: Size): readonly Place[];
+  /**
+   * The CSS properties its value measures, as `getComputedStyle` names them, in its value's order:
+   * `["width", "height"]` for Bounds' `W × H`. Pinned, the pill adds the tokens they are written in.
+   */
+  properties?: readonly string[];
+};
+
+/** A label's words as drawn: its value, and for a pinned part, the tokens of the properties it names, and whether they are all literals. */
+export function labelWords(label: Label, reading: Reading | undefined): { text: string; literal: boolean } {
+  const tokens = reading && label.properties ? pillTokens(reading, label.properties) : undefined;
+  return tokens ? { text: `${label.text} · ${tokens.words}`, literal: tokens.literal } : { text: label.text, literal: false };
+}
 
 /** A pill's size before it is measured: its mono's advance at 11px, its padding and its border. */
 export const estimate = (text: string): Size => ({ width: Math.ceil(text.length * 6.6) + 14, height: 18 });
@@ -185,13 +209,15 @@ export const estimate = (text: string): Size => ({ width: Math.ceil(text.length 
 /**
  * A tool's labels over a board, in `room`, the drawing layer's size, clear of `avoid`. Each is
  * placed by its estimated size, then by its own once drawn: measured before the page paints.
+ * With `reading`, the pinned part's, each label adds the tokens of the properties it names.
  */
-export function Labels({ labels, room, avoid }: { labels: readonly Label[]; room: Size; avoid?: readonly Rect[] }) {
+export function Labels({ labels, room, avoid, reading }: { labels: readonly Label[]; room: Size; avoid?: readonly Rect[]; reading?: Reading }) {
   const drawn = useRef(new Map<string, HTMLElement>());
   // Sizes measured, by label and words: a label whose words change is measured again.
   const [sizes, setSizes] = useState<ReadonlyMap<string, Size>>(new Map());
-  const keyOf = (label: Label) => `${label.id}\n${label.text}`;
-  const sized = labels.map((label) => sizes.get(keyOf(label)) ?? estimate(label.text));
+  const words = labels.map((label) => labelWords(label, reading));
+  const keyOf = (label: Label, at: number) => `${label.id}\n${words[at]?.text}`;
+  const sized = labels.map((label, at) => sizes.get(keyOf(label, at)) ?? estimate(words[at]?.text ?? label.text));
   const placed = placeLabels(
     labels.map((label, at) => ({ size: sized[at] as Size, places: label.places(sized[at] as Size) })),
     room,
@@ -204,10 +230,10 @@ export function Labels({ labels, room, avoid }: { labels: readonly Label[]; room
       // A dot holds a number, not the label's words: what it measures isn't the pill's size.
       if (!element || placed[at]?.dot !== undefined) return;
       const size = { width: element.offsetWidth, height: element.offsetHeight };
-      const known = sizes.get(keyOf(label));
+      const known = sizes.get(keyOf(label, at));
       if (size.width === 0 || (known && known.width === size.width && known.height === size.height)) return;
       next ??= new Map(sizes);
-      next.set(keyOf(label), size);
+      next.set(keyOf(label, at), size);
     });
     if (next) setSizes(next);
   });
@@ -225,9 +251,10 @@ export function Labels({ labels, room, avoid }: { labels: readonly Label[]; room
             className="wb-label"
             data-hue={label.hue}
             data-dot={where.dot === undefined ? undefined : ""}
+            data-literal={words[at]?.literal ? "" : undefined}
             style={{ top: where.rect.top, left: where.rect.left, ...hueOf(label.hue) }}
           >
-            {where.dot ?? label.text}
+            {where.dot ?? words[at]?.text}
           </span>
         );
       })}

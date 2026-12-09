@@ -23,9 +23,12 @@ import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
 import KEYS_CSS from "./inspect/keys.css?inline";
 import LABELS_CSS from "./inspect/labels.css?inline";
+import PANEL_CSS from "./inspect/panel.css?inline";
 import PICK_CSS from "./inspect/pick.css?inline";
 import TOOLS_CSS from "./inspect/tools.css?inline";
+import { type InspectSources, resolveSources } from "./inspect/sources.js";
 import TREE_CSS from "./inspect/tree.css?inline";
+import { useMedia } from "./media.js";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
@@ -34,11 +37,14 @@ export { Example, type ExampleProps, playground, Variant, Variants } from "./doc
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
-export { builtFromLine, type Kind, type Part, type PartsCuration, readParts } from "./inspect/parts.js";
-/** The trace, for a package's own test of it on its components (the patterns'), and the Part panel to come: which tokens a part's values are drawn from. */
+export { builtFromLine, type Kind, type Part, type PartsCuration, partFolder, readParts } from "./inspect/parts.js";
+/** The trace, for a package's own test of it on its components (the patterns'): which tokens a part's values are drawn from. */
 export { type Formula, formulaText, type Term, type Trace, type TracedValue, type TraceOptions, TRACED_PROPERTIES, tokensOf, trace } from "./inspect/trace.js";
-/** The explain layer, for the Part panel to come (slice 5b) and a package's own test of it: which rule wrote a part's literal values, and where. */
+/** The explain layer, for a package's own test of it: which rule wrote a part's literal values, and where. */
 export { type CssSource, cssSources, type Explained, type ExplainOptions, explain, type Source as LiteralSource, type Unclear } from "./inspect/explain/index.js";
+/** What a package gives the isolated view's Part panel to point into: its `.css`, its `tokens.ts` and its components' `.tsx`. */
+export type { InspectSources } from "./inspect/sources.js";
+export { UI_SOURCES } from "./inspect/ui-sources.js";
 
 /** The copy engine, for Tweak mode's panel to come (T1) and a package's own test of it: a frame's tweak records as the text a reader copies out. */
 export { type CopyContext, copyChanges, copyJSON, copyOne, type Files, headerLine, repoFiles, type TweakRecord } from "./inspect/copy/index.js";
@@ -67,6 +73,13 @@ export type WorkbenchOptions = {
   storage: string;
   /** The width in px a frame takes unless it names its own: for the patterns, the sheet's inner width. Without it, a frame fills its column. */
   frameWidth?: number;
+  /**
+   * The files the isolated view's Part panel points into, as Vite's globs give them: the `.css` a
+   * literal's rule is in, the `tokens.ts` a token is written in, the `.tsx` a part's component is.
+   * Without them, the panel names its tokens and opens nothing. The primitives' are `UI_SOURCES`;
+   * a workbench adds its own after them.
+   */
+  inspect?: readonly InspectSources[];
 };
 
 /** The page around the frames, light or dark: the system's, or the reader's choice. The stages draw their own themes whatever it is. */
@@ -157,18 +170,6 @@ function useKept<T extends string | number | boolean>(storage: string, key: stri
     }
   };
   return [value, keep];
-}
-
-/** Whether a media feature is on in this browser right now. */
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const list = matchMedia(query);
-    const change = () => setMatches(list.matches);
-    list.addEventListener("change", change);
-    return () => list.removeEventListener("change", change);
-  }, [query]);
-  return matches;
 }
 
 /** Where the side folds to its head: the nav and the page no longer fit side by side. `workbench.css` folds its layout at the same query, which a test holds equal. */
@@ -329,7 +330,7 @@ export function Workbench(options: WorkbenchOptions) {
       else if (one) go(`#${one.id}/${frame}`, "replace");
     },
   };
-  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth };
+  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth, inspect: options.inspect && resolveSources(options.inspect) };
   // On a narrow window the side folds to its head, the mark and a button naming the page, so
   // the page starts at the top of the screen; the button opens the nav and the settings over it.
   const narrow = useMedia(NARROW);
@@ -391,17 +392,24 @@ export function Workbench(options: WorkbenchOptions) {
 }
 
 /**
+ * The page's own CSS, around the surfaces: the shell's and its isolated view's, in the tokens' own
+ * font stacks, as the surfaces draw. `mountWorkbench` installs it; a test that draws `Workbench`
+ * itself installs it the same way.
+ */
+export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}`;
+
+/**
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
  * a way to draw it again with new pages, for a package's `main.tsx` to take an edit of its
  * states in place; the stylesheet it takes again itself, from the dev server (`../vite.ts`).
  * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
  */
+
 export function mountWorkbench(options: WorkbenchOptions): (next: Partial<WorkbenchOptions>) => void {
   // The mono's face, as the Toolbar's panel registers it: every surface on the page draws in it.
   registerFonts();
   const style = document.createElement("style");
-  // The page draws in the tokens' own font stacks, as the surfaces do.
-  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${KEYS_CSS}`;
+  style.textContent = WORKBENCH_PAGE_CSS;
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;

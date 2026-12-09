@@ -50,7 +50,7 @@ export function words(value: string): string[] {
 }
 
 /** The properties a shorthand sets, in the order its values go round the box: top, right, bottom, left. */
-const BOX: Readonly<Record<string, readonly string[]>> = {
+export const BOX: Readonly<Record<string, readonly string[]>> = {
   padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"],
   margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"],
   "border-radius": ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"],
