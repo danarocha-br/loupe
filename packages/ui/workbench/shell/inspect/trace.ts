@@ -4,24 +4,26 @@
 //
 // A token reaches CSS by name only on the host: the surface's `tokens` layer declares every one of
 // them in its `:host` rule (`ground.ts`), and every rule after it writes `var(--space-lg)`. So the
-// trace perturbs them there. It sets each token, or a group of them, to a sentinel of its own type
-// inline on the part's surface host, reads the part's computed values again, and puts the host's
-// inline style back exactly as it was. A value that moves depends on the tokens that moved it, and
-// the browser has done the cascade: layers, `:host()`, media queries, shorthands, aliases such as
-// `--row-gap` and `--hue`, inheritance and `currentColor`, `::before` and `::after`.
+// trace perturbs them there. It sets each token to a sentinel of its own type inline on the
+// part's surface host, reads the part's computed values again, and puts the host's inline style
+// back exactly as it was. A value that moves depends on the token that moved it, and the browser
+// has done the cascade: layers, `:host()`, media queries, shorthands, aliases such as `--row-gap`
+// and `--hue`, inheritance and `currentColor`, `::before` and `::after`.
 //
 // - Transitions are off while it reads, by the host's own switch (`data-loupe-switching`): a
 //   transition that has just started reports the value it starts from. The switch reaches the
 //   shadow root's elements, not their `::before` and `::after`, which transition nothing today.
-// - A group that moves a value is halved until each token in it is found alone, every value read
-//   on each pass, so one search serves them all.
+// - One token a pass, every value read on each, so one pass serves them all.
 // - A length token's own pass gives its coefficient: the change over the token's. A length whose
-//   tokens all have whole coefficients, and which they add up to, has a formula: `size(12)` (the
-//   coefficient on `--loupe-px`, the reader's text size over 16), `space-2xl − space-3xs`. So it
-//   reads the same at 16px and at 20px: the value is what is drawn, the formula what is written.
+//   tokens, written in px, all have whole coefficients has a formula: `size(12)` (the coefficient
+//   on `--loupe-px`, the reader's text size over 16), `space-2xl − space-3xs`. So it reads the
+//   same at 16px and at 20px: the value is what is drawn, the formula what is written. The
+//   browser confirms it: its tokens moved together must move the value by the sum of their moves
+//   alone (two tied branches of a `max()` don't), and a width or height must be declared, not laid
+//   out round its content or its container.
 // - A value no token moves is a literal: `opacity: 0.45`, a 1px ring, the icon's stroke.
 //
-// It costs a style recalculation, and a layout for a size, per pass: tens of milliseconds a part.
+// It costs a style recalculation, and a layout for a size, per token: tens of milliseconds a part.
 // Run it on a pick, never on a pointer's move. Never shipped, nothing from Loupe: the workbench
 // shell's alone, for the Part panel and the pinned pills to draw (slice 5b).
 
@@ -146,19 +148,24 @@ export function tokensOf(root: ShadowRoot): string[] {
 /** How a token is perturbed: by the type of its value, so its sentinel is never invalid where it is used. */
 type TokenType = "length" | "number" | "time" | "color" | "font" | "shadow" | "easing";
 
-/** A token as the trace perturbs it. */
-type Probe = { name: string; kind: TokenType; value: string; px?: number; sentinel: string };
+/**
+ * A token as the trace perturbs it. A length's sentinel moves it by `step` px, so a value's change
+ * over it is the token's coefficient; `px` is its value, where it is written in px (`10px`) and
+ * not in a unit only layout resolves (`0.75rem`, `50%`).
+ */
+type Probe = { name: string; type: TokenType; value: string; sentinel: string; step?: number; px?: number };
 
 const PX = /^(-?\d*\.?\d+(?:e-?\d+)?)px$/;
 const NUMBER = /^-?\d*\.?\d+$/;
 const TIME = /^(-?\d*\.?\d+)(ms|s)$/;
 
-/** A token's kind, by what its value is. Undefined for one the trace can't give a sentinel to, which it leaves alone. */
-function kindOf(value: string): TokenType | undefined {
+/** A token's type, by what its value is. Undefined for one the trace can't give a sentinel to, which it leaves alone. */
+function typeOf(value: string): TokenType | undefined {
   if (value === "") return undefined;
-  if (PX.test(value) || value === "0") return "length";
-  if (NUMBER.test(value)) return "number";
+  if (NUMBER.test(value) && value !== "0") return "number";
   if (TIME.test(value)) return "time";
+  // A length in any unit: a keyword (`auto`) has no digit, and is no length a sentinel can move.
+  if (/\d/.test(value) && CSS.supports("width", value)) return "length";
   if (CSS.supports("color", value)) return "color";
   if (CSS.supports("font", value)) return "font";
   if (CSS.supports("box-shadow", value)) return "shadow";
@@ -168,22 +175,22 @@ function kindOf(value: string): TokenType | undefined {
 
 /**
  * A length's sentinel moves it by this much and a fraction more per token: the fractional part of
- * the token's index times the golden ratio, so no two tokens a group moves at once move by the
- * same amount, and no small sum of them (`a − b`, `2a − b − c`) cancels out. More than a pixel: a
- * size is laid out in sixty-fourths of one, which a pixel's change would leave too coarse a
- * coefficient.
+ * the token's index times the golden ratio, so no two tokens moved at once move by the same amount,
+ * and no small sum of them (`a − b`, `2a − b − c`) cancels out. More than a pixel: a size is laid
+ * out in sixty-fourths of one, which a pixel's change would leave too coarse a coefficient.
  */
 const STEP = 3;
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
 const stepOf = (index: number) => STEP + ((index + 1) * GOLDEN) % 1;
 
 /** A sentinel of the token's own type, distinct from every other token's and from its own value. */
-function sentinelOf(kind: TokenType, value: string, index: number): { sentinel: string; px?: number } {
+function sentinelOf(type: TokenType, value: string, index: number): Pick<Probe, "sentinel" | "step" | "px"> {
   const n = index + 1;
-  switch (kind) {
+  switch (type) {
     case "length": {
-      const px = value === "0" ? 0 : Number(PX.exec(value)?.[1]);
-      return { sentinel: `${px + stepOf(index)}px`, px };
+      const step = stepOf(index);
+      const px = value === "0" ? 0 : pxOf(value);
+      return { sentinel: px === undefined ? `calc(${value} + ${step}px)` : `${px + step}px`, step, px };
     }
     case "number":
       return { sentinel: String(Number(value) / 2 + n / 1000) };
@@ -207,22 +214,43 @@ function probesOf(root: ShadowRoot, element: Element): Probe[] {
   const style = getComputedStyle(element);
   return tokensOf(root).flatMap((name, index) => {
     const value = style.getPropertyValue(`--${name}`).trim();
-    const kind = kindOf(value);
-    return kind ? [{ name, kind, value, ...sentinelOf(kind, value, index) }] : [];
+    const type = typeOf(value);
+    return type ? [{ name, type, value, ...sentinelOf(type, value, index) }] : [];
   });
 }
 
 /** A computed length in px, or undefined for anything else (`auto`, `normal`, a colour). */
-const pxOf = (value: string): number | undefined => {
+function pxOf(value: string): number | undefined {
   const match = PX.exec(value);
   return match ? Number(match[1]) : undefined;
-};
+}
 
 /** Close enough to a whole number to be one: a value laid out in sixty-fourths, a line height's four-decimal ratio. */
 const whole = (n: number, within = 0.02) => Math.abs(n - Math.round(n)) <= within;
 
+/** Close enough to be the same length, as layout and a four-decimal ratio round it. */
+const near = (a: number, b: number) => Math.abs(a - b) <= 0.05;
+
 /** Rounded to a hundredth, without a negative zero. */
 const hundredths = (n: number) => Math.round(n * 100) / 100 || 0;
+
+/**
+ * The sizes layout gives: a width or height is the box's, not its rule's. One that hugs its
+ * content or fills its container moves with tokens it isn't written in (the text's size, a
+ * child's height, the container's padding), so it has a formula only where a rule declares it.
+ */
+const LAID_OUT = new Set(["width", "height"]);
+
+/** An element's own inline style, put back as the host's is: by its attribute. */
+function keepStyle(element: Element): () => void {
+  const style = element.getAttribute("style");
+  return () => {
+    // The attribute itself, not the declarations: Chromium writes a changed inline style back to its
+    // attribute lazily, and a removed attribute would come back empty, as `style=""`.
+    element.setAttribute("style", style ?? "");
+    if (style === null) element.removeAttribute("style");
+  };
+}
 
 /**
  * A part's token-backed values: for each property, every token it moves with, and for a length
@@ -232,67 +260,56 @@ const hundredths = (n: number) => Math.round(n * 100) / 100 || 0;
 export function trace(element: Element, { pseudo, properties = TRACED_PROPERTIES }: TraceOptions = {}): Trace {
   const host = hostOf(element);
   const root = host.shadowRoot as ShadowRoot;
-  const style = host.getAttribute("style");
+  const restore = keepStyle(host);
   const switching = host.hasAttribute(SWITCHING_ATTRIBUTE);
-  const restore = () => {
-    // The attribute itself, not the declarations: Chromium writes a changed inline style back to its
-    // attribute lazily, and a removed attribute would come back empty, as `style=""`.
-    host.setAttribute("style", style ?? "");
-    if (style === null) host.removeAttribute("style");
-  };
   const computed = getComputedStyle(element, pseudo ?? null);
   const read = () => properties.map((property) => computed.getPropertyValue(property));
+  /** The values with some tokens at their sentinels, the host's style put back before anything else runs. */
+  const pass = (group: readonly Probe[]) => {
+    try {
+      for (const probe of group) host.style.setProperty(`--${probe.name}`, probe.sentinel);
+      return read();
+    } finally {
+      restore();
+    }
+  };
 
   try {
     // Before the first read: a transition the switch cuts short would move a value between reads.
-    host.setAttribute(SWITCHING_ATTRIBUTE, "");
+    if (!switching) host.setAttribute(SWITCHING_ATTRIBUTE, "");
     const probes = probesOf(root, element);
     const base = read();
 
-    // Which tokens move which values, and each length token's change on them.
+    // Each token alone: which values it moves, and by how much for each step of a length token's.
+    // One at a time, never a group at once: in a group, a clamp (`max(0px, a − b)`) can hold a
+    // value still that one of its tokens alone would move.
     const moved = properties.map(() => new Map<Probe, number>());
-    /** The values with a group of tokens at their sentinels, the host's style put back before anything else runs. */
-    const pass = (group: readonly Probe[]) => {
-      try {
-        for (const probe of group) host.style.setProperty(`--${probe.name}`, probe.sentinel);
-        return read();
-      } finally {
-        restore();
-      }
-    };
-    const search = (group: readonly Probe[], watched: readonly number[]) => {
-      if (group.length === 0 || watched.length === 0) return;
-      const now = pass(group);
-      const changed = watched.filter((at) => now[at] !== base[at]);
-      if (changed.length === 0) return;
-      if (group.length > 1) {
-        const half = Math.ceil(group.length / 2);
-        search(group.slice(0, half), changed);
-        search(group.slice(half), changed);
-        return;
-      }
-      const probe = group[0] as Probe;
-      const step = probe.kind === "length" ? (pxOf(probe.sentinel) as number) - (probe.px as number) : 0;
-      for (const at of changed) {
+    for (const probe of probes) {
+      const now = pass([probe]);
+      properties.forEach((_, at) => {
+        if (now[at] === base[at]) return;
         const before = pxOf(base[at] as string);
         const after = pxOf(now[at] as string);
-        moved[at]?.set(probe, before !== undefined && after !== undefined && step ? (after - before) / step : Number.NaN);
-      }
-    };
-    search(probes, properties.map((_, at) => at));
+        moved[at]?.set(probe, before !== undefined && after !== undefined && probe.step ? (after - before) / probe.step : Number.NaN);
+      });
+    }
+
+    const candidates = properties.map((property, at) => candidateOf(property, base[at] as string, moved[at] as Map<Probe, number>));
+    confirm(candidates, base, pass, () => declaredSizes(element, computed, properties));
 
     const order = new Map(probes.map((probe, index) => [probe, index]));
     const values = properties.map((property, at): TracedValue => {
-      const found = [...(moved[at] as Map<Probe, number>)].sort(([a], [b]) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-      const value = base[at] as string;
-      const tokens = found.map(([probe]) => probe.name);
-      return { property, value, tokens, formula: formulaOf(property, value, found), literal: tokens.length === 0 };
+      const tokens = [...(moved[at] as Map<Probe, number>).keys()].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)).map((probe) => probe.name);
+      return { property, value: base[at] as string, tokens, formula: candidates[at]?.formula, literal: tokens.length === 0 };
     });
     const tokens = Object.fromEntries(probes.filter((probe) => moved.some((found) => found.has(probe))).map((probe) => [probe.name, probe.value]));
-    // A pseudo-element's animations are its element's subtree's, marked with it.
+    // The part's own animations, or its pseudo-element's, which run on its element marked with it.
     const animating = element
       .getAnimations(pseudo ? { subtree: true } : undefined)
-      .some((animation) => animation.playState === "running" && (animation.effect as KeyframeEffect | null)?.pseudoElement === (pseudo ?? null));
+      .some((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+        return animation.playState === "running" && effect?.target === element && effect.pseudoElement === (pseudo ?? null);
+      });
     return { values, tokens, animating };
   } finally {
     restore();
@@ -306,33 +323,71 @@ export function trace(element: Element, { pseudo, properties = TRACED_PROPERTIES
   }
 }
 
-/**
- * The sizes layout gives: a width or height is the box's, not its rule's, so one that hugs its
- * text or fills its container moves with tokens it isn't written in (the text's size, the
- * container's padding). Only a size declared in tokens alone adds up to them exactly.
- */
-const LAID_OUT = new Set(["width", "height"]);
+/** A formula a value may have, before it is confirmed: its length tokens, each with its step. */
+type Candidate = { property: string; formula?: Formula; terms: readonly { probe: Probe; times: number }[] };
 
 /**
- * A length's formula, from its length tokens' coefficients: undefined unless the value is a
- * length, it moves with at least one of them, and every coefficient is whole. Whatever they don't
- * add up to is a constant (`calc(var(--space-md) + 1px)`), but for a size layout gives, which they
- * must add up to exactly: a hug or filled size has none. Tokens of other types it moves with (a
- * type step's `font-control`) stay out of it.
+ * A length's formula from its length tokens' coefficients, unconfirmed: none unless the value is a
+ * length, it moves with at least one of them, each is written in px, and every coefficient is
+ * whole. Whatever they don't add up to is a constant (`calc(var(--space-md) + 1px)`). Tokens of
+ * other types it moves with (a type step's `font-control`) stay out of it.
  */
-function formulaOf(property: string, value: string, found: readonly (readonly [Probe, number])[]): Formula | undefined {
+function candidateOf(property: string, value: string, found: ReadonlyMap<Probe, number>): Candidate | undefined {
   const px = pxOf(value);
-  const lengths = found.filter(([probe]) => probe.kind === "length");
+  const lengths = [...found].filter(([probe]) => probe.type === "length");
   if (px === undefined || lengths.length === 0) return undefined;
-  if (!lengths.every(([, times]) => Number.isFinite(times) && times !== 0 && whole(times))) return undefined;
+  if (!lengths.every(([probe, times]) => probe.px !== undefined && Number.isFinite(times) && times !== 0 && whole(times))) return undefined;
   // The largest share first, what is taken away last: `space-xl + space-3xs`, `space-2xl − space-3xs`.
-  const shares = lengths
-    .map(([probe, times]) => ({ token: probe.name, times: Math.round(times), share: Math.round(times) * (probe.px as number) }))
+  const terms = lengths
+    .map(([probe, times]) => ({ probe, times: Math.round(times), share: Math.round(times) * (probe.px as number) }))
     .sort((a, b) => b.share - a.share);
-  const sum = shares.reduce((total, { share }) => total + share, 0);
-  const constant = hundredths(px - sum);
-  if (constant !== 0 && LAID_OUT.has(property)) return undefined;
-  return { terms: shares.map(({ token, times }) => ({ token, times })), constant };
+  const sum = terms.reduce((total, { share }) => total + share, 0);
+  return { property, terms, formula: { terms: terms.map(({ probe, times }) => ({ token: probe.name, times })), constant: hundredths(px - sum) } };
+}
+
+/**
+ * Drops each candidate formula the browser doesn't bear out:
+ * - its tokens all moved at once must move the value by the sum of their single moves: two tied
+ *   branches of a `max()` each look like a term alone, and together move it by one step, not two;
+ * - a width or height must be declared, as a length, not laid out round its content or its container.
+ */
+function confirm(
+  candidates: (Candidate | undefined)[],
+  base: readonly string[],
+  pass: (group: readonly Probe[]) => string[],
+  declared: () => ReadonlyMap<string, string>,
+): void {
+  const open = () => candidates.flatMap((candidate, at) => (candidate?.formula ? [at] : []));
+  if (open().length === 0) return;
+  const together = pass([...new Set(open().flatMap((at) => candidates[at]?.terms.map(({ probe }) => probe) ?? []))]);
+  for (const at of open()) {
+    const candidate = candidates[at] as Candidate;
+    const expected = candidate.terms.reduce((total, { probe, times }) => total + times * (probe.step as number), 0);
+    const change = (pxOf(together[at] as string) ?? Number.NaN) - (pxOf(base[at] as string) as number);
+    if (!near(change, expected)) candidates[at] = { ...candidate, formula: undefined };
+  }
+  if (!open().some((at) => LAID_OUT.has(candidates[at]?.property ?? ""))) return;
+  const sizes = declared();
+  for (const at of open()) {
+    const candidate = candidates[at] as Candidate;
+    if (LAID_OUT.has(candidate.property) && pxOf(sizes.get(candidate.property) ?? "") === undefined) candidates[at] = { ...candidate, formula: undefined };
+  }
+}
+
+/**
+ * The width and height a part's rules declare, read with the part not drawn: then
+ * `getComputedStyle` gives the computed value (`28px`, `auto`, `50%`), not the laid-out box.
+ * Hides the element, for its pseudo-element too, and puts its inline style back exactly.
+ */
+function declaredSizes(element: Element, computed: CSSStyleDeclaration, properties: readonly string[]): ReadonlyMap<string, string> {
+  if (!(element instanceof HTMLElement || element instanceof SVGElement)) return new Map();
+  const restore = keepStyle(element);
+  try {
+    element.style.setProperty("display", "none", "important");
+    return new Map(properties.filter((property) => LAID_OUT.has(property)).map((property) => [property, computed.getPropertyValue(property)]));
+  } finally {
+    restore();
+  }
 }
 
 /** A term as a label writes it: `size(12)`, `space-lg`, `2 × space-lg`. Its sign is the formula's. */

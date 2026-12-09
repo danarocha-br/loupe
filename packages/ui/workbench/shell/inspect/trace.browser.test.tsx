@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, PointerIcon, Row, RowLine, RowName } from "../../../src/index.js";
-import { SWITCHING_ATTRIBUTE } from "../../../src/surface/index.js";
+import { stylesheet, SWITCHING_ATTRIBUTE } from "../../../src/surface/index.js";
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { formulaText, type Trace, tokensOf, trace } from "./trace.js";
 
@@ -134,13 +134,13 @@ describe("the host it perturbs", () => {
     expect(screen.host.hasAttribute(SWITCHING_ATTRIBUTE)).toBe(false);
   });
 
-  it("is left with no style attribute if it had none, and its switch if it had it", () => {
+  it("is left with no style attribute if it had none, and its switch as it was if it had it", () => {
     const screen = renderInSurface(<Button>Widen</Button>);
     expect(screen.host.hasAttribute("style")).toBe(false);
-    screen.host.setAttribute(SWITCHING_ATTRIBUTE, "");
+    screen.host.setAttribute(SWITCHING_ATTRIBUTE, "theme");
     trace(screen.getByRole("button"));
     expect(screen.host.getAttribute("style")).toBe(null);
-    expect(screen.host.hasAttribute(SWITCHING_ATTRIBUTE)).toBe(true);
+    expect(screen.host.getAttribute(SWITCHING_ATTRIBUTE)).toBe("theme");
   });
 
   it("is put back when a read throws mid-way", () => {
@@ -172,6 +172,76 @@ describe("the host it perturbs", () => {
     document.body.append(outside);
     expect(() => trace(outside)).toThrow(/surface/);
     outside.remove();
+  });
+});
+
+/**
+ * Rules no primitive has, in the patterns layer, and tokens of a consumer's own on the host: the
+ * shapes a formula, a clamp or a unit can take that the trace must not read wrong.
+ */
+const EDGES = stylesheet(
+  `
+[data-t="max"] { display: block; min-height: max(var(--height-lg), calc(var(--loupe-px) * 36)); }
+[data-t="pair"] { display: inline-flex; }
+[data-t="clamp"] { display: block; width: max(0px, calc(var(--a) - var(--b))); }
+[data-t="gutter"] { display: block; padding-left: var(--gutter); }
+[data-t="parent"]::before, [data-t="child"]::before { content: ""; display: block; height: var(--space-md); }
+[data-t="child"]::before { animation: t-fade 1s infinite; }
+@keyframes t-fade { from { opacity: 0; } to { opacity: 1; } }
+`,
+  { a: "10px", b: "10px", gutter: "0.75rem" },
+);
+
+describe("what isn't a formula, or a literal", () => {
+  /** The element marked `data-t="<name>"`. */
+  const marked = (screen: ReturnType<typeof renderInSurface>, name: string) => screen.shadow.querySelector(`[data-t="${name}"]`) as Element;
+
+  it("gives tied branches of a max() no formula, though each moves the value alone", () => {
+    // 36px either way at 16px: each branch alone looks like a term, and together they move it once, not twice.
+    const screen = renderInSurface(<div data-t="max" />, { stylesheet: EDGES });
+    expect(read(trace(marked(screen, "max")), "min-height")).toEqual(["36px", ["loupe-px", "height-lg"], undefined]);
+  });
+
+  it("gives a width that hugs its content no formula, and its content its own", () => {
+    // Two 28px icon-only buttons, no gap: 56px is twice height-md, and no rule writes it.
+    const screen = renderInSurface(
+      <div data-t="pair">
+        <Button iconOnly aria-label="Point">
+          <PointerIcon size={14} />
+        </Button>
+        <Button iconOnly aria-label="Point again">
+          <PointerIcon size={14} />
+        </Button>
+      </div>,
+      { stylesheet: EDGES },
+    );
+    expect(read(trace(marked(screen, "pair")), "width")).toEqual(["56px", ["height-md"], undefined]);
+    expect(read(trace(screen.getByRole("button", { name: "Point" })), "width")).toEqual(["28px", ["height-md"], "height-md"]);
+  });
+
+  it("finds a token a clamp would hide among the others moved with it", () => {
+    // `max(0px, a − b)` at 0: moved together, b outgrows a and the width stays 0; a alone moves it.
+    const screen = renderInSurface(<div data-t="clamp" />, { stylesheet: EDGES });
+    expect(read(trace(marked(screen, "clamp")), "width")[1]).toContain("a");
+  });
+
+  it("traces a token written in a unit only layout resolves, with no formula", () => {
+    const screen = renderInSurface(<div data-t="gutter" />, { stylesheet: EDGES });
+    expect(read(trace(marked(screen, "gutter")), "padding-left")).toEqual(["12px", ["gutter"], undefined]);
+  });
+
+  it("says a pseudo-element animates only for its own animation, not a child's", () => {
+    const screen = renderInSurface(
+      <div data-t="parent">
+        <div data-t="child" />
+      </div>,
+      { stylesheet: EDGES },
+    );
+    expect(trace(marked(screen, "parent"), { pseudo: "::before", properties: ["height"] })).toMatchObject({ animating: false });
+    expect(trace(marked(screen, "child"), { pseudo: "::before", properties: ["height"] })).toMatchObject({ animating: true });
+    // A pseudo-element's declared height has its formula; read with its element hidden, put back after.
+    expect(read(trace(marked(screen, "parent"), { pseudo: "::before", properties: ["height"] }), "height")).toEqual(["8px", ["space-md"], "space-md"]);
+    expect(marked(screen, "parent").hasAttribute("style")).toBe(false);
   });
 });
 
