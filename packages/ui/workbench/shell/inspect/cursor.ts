@@ -72,10 +72,14 @@ export function moved(parts: readonly Part[], at: PartPath, key: string): PartPa
   }
 }
 
+/** `path`, if it names a part on these parts; else none. */
+export function pathOn(parts: readonly Part[], path: PartPath | undefined): PartPath | undefined {
+  return path && partsAlong(parts, path).length === path.length ? path : undefined;
+}
+
 /** Where the cursor goes as a board takes it: where it is, else on the pinned part, else on the outermost; none while the board has no parts. */
 export function placed(parts: readonly Part[], ...candidates: (PartPath | undefined)[]): PartPath | undefined {
-  const at = candidates.find((path) => path && partsAlong(parts, path).length === path.length);
-  return at ?? (parts.length ? [0] : undefined);
+  return candidates.find((path) => pathOn(parts, path)) ?? (parts.length ? [0] : undefined);
 }
 
 /**

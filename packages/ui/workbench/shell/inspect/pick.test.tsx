@@ -189,7 +189,9 @@ describe("pinning a part", () => {
     expect(drawn().map(({ chips }) => chips)).toEqual([[], ["FoldPrimitive"]]);
   });
 
-  it("says each pin in one polite status region, empty as the view opens", async () => {
+  it("says each pin in one polite status region, empty as the view opens by a click", async () => {
+    // Opened by the keyboard, the view says where its cursor is (cursor.test.tsx).
+    document.dispatchEvent(new Event("pointerdown"));
     draw();
     expect(view().getAllByRole("status")).toHaveLength(1);
     expect(status().textContent).toBe("");

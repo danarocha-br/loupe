@@ -124,8 +124,8 @@ describe("the parts tree", () => {
     expect(focused()).toBe("RowName");
     await keys("{Home}");
     expect(focused()).toBe("Fold");
-    // The tree's own focus says its rows: the status region says nothing.
-    expect(status().textContent).toBe("");
+    // The tree's own focus says its rows: the status region still says what it said as the view opened.
+    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
   });
 
   it("closes a row by ← and opens it by →; goes out to the parent by ←, and into the first child by →", async () => {

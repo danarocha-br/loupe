@@ -30,11 +30,11 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
       { keys: ["←"], does: "Close the row, or go out to its parent" },
       { keys: ["Home", "End"], does: "The first or last row" },
       { keys: ["Enter", "Space"], does: "Pin the row's part" },
-      { keys: ["A–Z"], does: "The next row whose name starts with the letters typed" },
+      { keys: ["A name's first letters"], does: "The next row whose name starts with them" },
     ],
   },
   {
-    where: "Anywhere in the view",
+    where: "On a board or the bar above the boards",
     keys: [
       { keys: ["0"], does: "Fit the component to its board" },
       { keys: ["1", "2", "4"], does: "Magnify it 1×, 2× or 4×" },
@@ -47,7 +47,14 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
 export function KeysList({ onClose }: { onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const closedByItself = useEffectEvent(onClose);
+  // Asked once: Esc asks as it cancels, then again as the dialog closes.
+  const asked = useRef(false);
+  const close = () => {
+    if (asked.current) return;
+    asked.current = true;
+    onClose();
+  };
+  const closedByItself = useEffectEvent(close);
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -74,7 +81,7 @@ export function KeysList({ onClose }: { onClose(): void }) {
         // Esc closes this list alone, not the view under it: never held, so the browser still
         // lets the view hold the next Esc (to unpin), which it allows once per user activation.
         event.stopPropagation();
-        onClose();
+        close();
       }}
       // Its keys are its own: never the view's zoom or letter keys.
       onKeyDown={(event) => event.stopPropagation()}
@@ -83,7 +90,7 @@ export function KeysList({ onClose }: { onClose(): void }) {
         <h3 id={titleId} className="wb-keys-title">
           Keys
         </h3>
-        <button type="button" className="wb-tool wb-keys-close" onClick={onClose}>
+        <button type="button" className="wb-tool wb-keys-close" onClick={close}>
           Close
         </button>
       </div>

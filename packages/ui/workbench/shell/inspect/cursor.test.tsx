@@ -106,7 +106,7 @@ HTMLDialogElement.prototype.showModal ??= () => {};
 HTMLDialogElement.prototype.close ??= () => {};
 
 describe("opening", () => {
-  it("puts focus on the light board, its cursor on the outermost part, nothing pinned and nothing said", () => {
+  it("puts focus on the light board, its cursor on the outermost part, said, and nothing pinned", () => {
     draw();
     expect(document.activeElement).toBe(lightBoard());
     expect(drawn()).toEqual([
@@ -114,7 +114,7 @@ describe("opening", () => {
       { outlines: ["pointed"], chips: [] },
     ]);
     expect(crumbs()).toBeNull();
-    expect(status().textContent).toBe("");
+    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
   });
 
   it("makes each board one tab stop, named, that says its keys", () => {
@@ -251,7 +251,8 @@ describe("the cursor's keys", () => {
     component(lightBoard()).getByRole("button", { name: "Go" }).focus();
     await keys("{ArrowDown}p?");
     expect(chip()).toEqual(["FoldPrimitive"]);
-    expect(status().textContent).toBe("");
+    // Still what the view said as it opened.
+    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
     expect(tree()).toBeNull();
     expect(view().queryByRole("dialog", { name: "Keys" })).toBeNull();
   });
@@ -292,7 +293,7 @@ describe("letter keys", () => {
     act(() => lightBoard().dispatchEvent(new Event("pointerleave")));
     await keys("?");
     const list = view().getByRole("dialog", { name: "Keys" });
-    expect(within(list).getAllByRole("table").map((table) => table.querySelector("caption")?.textContent)).toEqual(["On a board", "In the parts tree", "Anywhere in the view"]);
+    expect(within(list).getAllByRole("table").map((table) => table.querySelector("caption")?.textContent)).toEqual(["On a board", "In the parts tree", "On a board or the bar above the boards"]);
     expect(within(list).getByRole("row", { name: "P Show or hide the parts tree" })).toBeTruthy();
     // Its keys are its own: a digit zooms nothing behind it.
     await keys("2");

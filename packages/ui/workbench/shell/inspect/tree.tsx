@@ -92,28 +92,15 @@ export function PartsTree({
     // By their keys: a path is a new array on every render.
   }, [cursorKey, pinnedKey]);
 
-  // The row a key moved to, focused once it is drawn (a row opened to reach it draws a render later).
-  const focusNext = useRef<string>(undefined);
   const rowElement = (key: string) => tree.current?.querySelector<HTMLElement>(`[data-wb-tree-path="${key}"]`);
-  useLayoutEffect(() => {
-    if (focusNext.current === undefined) return;
-    const element = rowElement(focusNext.current);
-    focusNext.current = undefined;
-    element?.focus();
-  });
   // The row taking the tab stop is in view, as a board moves the cursor through a long tree.
   const activeKey = active && keyOf(active.path);
   useLayoutEffect(() => {
     if (activeKey !== undefined) rowElement(activeKey)?.scrollIntoView?.({ block: "nearest" });
   }, [activeKey]);
 
-  const go = (path: PartPath | undefined) => {
-    if (!path) return;
-    const key = keyOf(path);
-    const element = rowElement(key);
-    if (element) element.focus();
-    else focusNext.current = key;
-  };
+  // A key goes only to a row that is drawn: one shown, the first inside an open row, or a parent.
+  const go = (path: PartPath | undefined) => path && rowElement(keyOf(path))?.focus();
   const setOpen = (path: PartPath, open: boolean) =>
     setClosed((now) => {
       const next = new Set(now);

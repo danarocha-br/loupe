@@ -25,7 +25,7 @@ import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
 import { sectionId } from "../sections.js";
-import { byKeyboard, CURSOR_KEYS, cursorWords, moved, placed } from "./cursor.js";
+import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
 import { type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { Crumbs, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
@@ -82,7 +82,7 @@ export function fitScale(natural: { width: number; height: number }, room: { wid
   return Math.max(1, Math.min(FIT_MAX, Math.floor(Math.min(across, down) * 4) / 4));
 }
 
-/** The keys that zoom, by the key's value: never with a modifier, never from inside a board. */
+/** The keys that zoom, by the key's value: never with a modifier, nor typed in a board's component, the parts tree, the list of keys or a field. */
 const ZOOM_KEYS = new Map(ZOOMS.map(({ zoom, key }) => [key, zoom]));
 
 /** A board: a tab stop of its own, and the component in it. */
@@ -105,7 +105,6 @@ function onBoard(event: Event): boolean {
 function ownsKeys(event: Event): boolean {
   return !onBoard(event) && event.composedPath().some((node) => node instanceof Element && node.matches(OWNS_KEYS));
 }
-
 
 /** A size measured from an element, and kept as it changes. */
 type Size = { width: number; height: number };
@@ -238,14 +237,18 @@ function Board({
       onPin({ theme, path, along: partsAlong(parts, path) });
     },
   );
-  /** Whether `path` names a part on this board. */
-  const here = (path: PartPath | undefined) => (path && partsAlong(parts, path).length === path.length ? path : undefined);
+  /** Puts the cursor on `path`, in view, and says which part it is on, at the component's own size. */
+  const cursorOn = (path: PartPath | undefined) => {
+    const along = path ? partsAlong(parts, path) : [];
+    const part = along.at(-1);
+    if (!path || !part) return;
+    const box = part.element.getBoundingClientRect();
+    part.element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    onCursor({ theme, path }, cursorWords(along, { width: box.width / scale, height: box.height / scale }));
+  };
   // Focused by the keyboard, the board takes the cursor; as the view opens, once its parts are read.
   const [taking, setTaking] = useState(false);
-  const take = () => {
-    const path = placed(parts, pointed?.path, pinned?.path);
-    if (path) onCursor({ theme, path });
-  };
+  const take = () => cursorOn(placed(parts, pointed?.path, pinned?.path));
   useLayoutEffect(() => {
     if (!taking || !parts.length) return;
     setTaking(false);
@@ -261,17 +264,11 @@ function Board({
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey) return;
     if (CURSOR_KEYS.has(event.key)) {
       event.preventDefault();
-      const from = here(pointed?.path);
-      const path = from ? moved(parts, from, event.key) : placed(parts, pinned?.path);
-      const along = path ? partsAlong(parts, path) : [];
-      const part = along.at(-1);
-      if (!path || !part) return;
-      const box = part.element.getBoundingClientRect();
-      part.element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-      onCursor({ theme, path }, cursorWords(along, { width: box.width / scale, height: box.height / scale }));
+      const from = pathOn(parts, pointed?.path);
+      cursorOn(from ? moved(parts, from, event.key) : placed(parts, pinned?.path));
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      const path = here(pointed?.path);
+      const path = pathOn(parts, pointed?.path);
       if (path) onPin({ theme, path, along: partsAlong(parts, path) });
     }
   };
