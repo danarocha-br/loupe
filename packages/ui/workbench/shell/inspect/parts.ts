@@ -49,6 +49,9 @@ export type Part = {
   children: Part[];
 };
 
+/** A prop's value as the Part panel shows it. */
+type PropValue = string | number | boolean;
+
 /** A page's say over its parts, at most: a part hidden (what is inside it stays, in its parent), or renamed. By name. */
 export type PartsCuration = {
   hide?: readonly string[];
@@ -66,6 +69,7 @@ type Fiber = {
   alternate: Fiber | null;
   _debugOwner?: Fiber | null;
   _debugStack?: { stack?: string } | null;
+  memoizedProps?: Readonly<Record<string, unknown>> | null;
 };
 
 // Fiber tags (react-reconciler's ReactWorkTags).
@@ -192,6 +196,16 @@ function learnDefinitions(root: Fiber): void {
   down(root.child);
 }
 
+/** Props never shown: what the component draws inside it, and the class the page gives it. */
+const UNSHOWN = new Set(["children", "className"]);
+
+/** The props a component was rendered with that the Part panel shows: words, numbers, on and off. None where it has none. */
+function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, PropValue> | undefined {
+  if (!props) return undefined;
+  const shown = Object.entries(props).filter((entry): entry is [string, PropValue] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
+  return shown.length ? Object.fromEntries(shown) : undefined;
+}
+
 /**
  * The part an element is, if any: by the Loupe components drawing it alone, outermost first, its
  * `data-slot`, or a part attribute of the Loupe component that made it. `above` is the components
@@ -251,6 +265,25 @@ export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
   };
   down(walkRoot.child, top, []);
   return top;
+}
+
+/**
+ * The props the component a part is named by was last rendered with, as the Part panel shows them
+ * read-only (the inspect plan's ticket 10, point 4): by `element`, the part's box, read from React's
+ * committed tree as it is now, so a prop changed since the parts were read shows. The component
+ * named is the outermost Loupe component drawing the box alone, between it and the element above,
+ * as `readParts` names it; with `name`, the outermost of those so named (a Button a Tooltip wraps),
+ * else none. None for a box no Loupe component draws (a UI SDK part, an attribute's).
+ */
+export function liveProps(element: Element, name?: string): Record<string, PropValue> | undefined {
+  const kept = fiberOf(element);
+  const host = kept && committed(kept);
+  let named: Fiber | undefined;
+  const up = (fiber: Fiber) => (fiber.return ? committed(fiber.return) : undefined);
+  for (let f = host && up(host); f && !HOSTS.has(f.tag) && f.tag !== HOST_ROOT && f.tag !== HOST_PORTAL; f = up(f)) {
+    if (COMPONENTS.has(f.tag) && boxesOf(f).length === 1 && loupeComponent(f) && (name === undefined || nameOf(f.type) === name)) named = f;
+  }
+  return named && shownProps(named.memoizedProps);
 }
 
 /** Where a part is in its tree: the index of it and of each part around it, outermost first. */

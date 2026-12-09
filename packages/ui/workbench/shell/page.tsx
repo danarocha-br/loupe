@@ -14,11 +14,12 @@ import { Children, type ComponentType, isValidElement, type KeyboardEvent, type 
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
-import { codeLine, defaultOf, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
+import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import type { Sources } from "./inspect/sources.js";
 import type { PartsCuration } from "./inspect/parts.js";
+import { usePlayground } from "./inspect/tweaks/playground.js";
 import { inline, Markdown, type TableRenderer } from "./markdown.js";
 import { type DocParts, parseDoc, sectionId, slug } from "./sections.js";
 
@@ -259,20 +260,14 @@ function ControlRow({ name, values, value, fallback, onPress }: { name: string; 
   );
 }
 
-/** The Playground, in one frame: the thing on its artboards, its props in an inspector beside them, and in its foot the line a caller would write. */
-function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Props>; label: string; bare?: boolean; settings: StageSettings }) {
-  const [pressed, setPressed] = useState<Partial<Props>>({});
-  const props = resolve(spec, pressed);
-  const before: Partial<Props> = {};
-  const rows = spec.controls.map((control) => {
-    // A required prop has no default to mark or to fall back to: what the reader pressed stands.
-    const fallback = control.required ? undefined : defaultOf(control, before);
-    before[control.prop] = props[control.prop] as Value;
-    return { control, fallback };
-  });
-  const fallbacks = new Map(rows.map(({ control, fallback }) => [control.prop, fallback]));
-  // Pressing the default lets the prop follow its default again, from the inspector or the stage.
-  const set = (prop: string, value: Value) => setPressed((now) => ({ ...now, [prop]: value === fallbacks.get(prop) ? undefined : value }));
+/**
+ * The Playground, in one frame: the thing on its artboards, its props in an inspector beside them,
+ * and in its foot the line a caller would write. Its props are one state with its isolated view's
+ * (`inspect/tweaks/playground.ts`): what is pressed here comes into the view, and a prop changed
+ * there in Tweak mode shows here.
+ */
+function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: PlaygroundSpec<Props>; frame: string; label: string; bare?: boolean; settings: StageSettings; onInspect(): void }) {
+  const { props, fallbacks, press } = usePlayground(spec, frame);
   const code = codeLine(spec, props);
   const foot = (
     <>
@@ -283,29 +278,35 @@ function Playground({ spec, label, bare, settings }: { spec: PlaygroundSpec<Prop
     </>
   );
   return (
-    <FrameCard foot={foot}>
+    <FrameCard tools={<InspectButton title="Playground" onInspect={onInspect} />} foot={foot} onInspect={onInspect}>
       <div className="wb-playground">
         <Artboards label={label} bare={bare} settings={settings} width="fluid">
-          <div className="wb-variants">{spec.render(props, set)}</div>
+          <PlaygroundStage spec={spec} frame={frame} />
         </Artboards>
         <section className="wb-inspector" aria-label={`${spec.name}'s props`}>
           <p className="wb-inspector-name">
             <code>{`<${spec.name}>`}</code>
           </p>
-          {rows.map(({ control, fallback }) => (
+          {spec.controls.map((control) => (
             <ControlRow
               key={control.prop}
               name={control.prop}
               values={control.values as readonly Value[]}
               value={props[control.prop] as Value}
-              fallback={fallback}
-              onPress={(value) => set(control.prop, value)}
+              fallback={fallbacks.get(control.prop)}
+              onPress={(value) => press(control.prop, value)}
             />
           ))}
         </section>
       </div>
     </FrameCard>
   );
+}
+
+/** What a Playground draws on its stage, at its props as they are now: on the page's artboards, and on its isolated view's boards. A press by the component itself is the reader's. */
+function PlaygroundStage({ spec, frame }: { spec: PlaygroundSpec<Props>; frame: string }) {
+  const { props, press } = usePlayground(spec, frame);
+  return <div className="wb-variants">{spec.render(props, press)}</div>;
 }
 
 /** A Properties table as the reader scans it: each prop, its values one under the other, and what it does with its default under that. A table of other columns draws as written. */
@@ -399,11 +400,14 @@ function stagesOf(page: Page): Stage[] {
   }
   const spec = page.playground;
   if (spec) {
+    const frame = `${page.id}/playground`;
     stages.push({
       id: "playground",
       title: "Playground",
       node: spec.render(resolve(spec, {}), () => {}),
-      draw: (settings) => <Playground spec={spec} label={`${page.name}, Playground`} bare={page.bare} settings={settings} />,
+      // Its view draws the same stage at the same props, and its Props section is the spec's.
+      focus: { content: <PlaygroundStage spec={spec} frame={frame} />, bare: page.bare, width: "fluid", parts: page.parts, playground: spec },
+      draw: (settings, onInspect) => <Playground spec={spec} frame={frame} label={`${page.name}, Playground`} bare={page.bare} settings={settings} onInspect={() => onInspect("playground")} />,
     });
   }
   return stages;
