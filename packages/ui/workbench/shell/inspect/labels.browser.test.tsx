@@ -55,7 +55,8 @@ async function open() {
   document.body.append(container);
   root = createRoot(container);
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage="loupe-test-labels" />));
-  const board = (theme: string) => document.querySelector(`dialog[open] [data-wb-isolated-board][data-theme="${theme}"]`) as HTMLElement;
+  /** A board's half: its scroller, and the outlines and labels over it. */
+  const board = (theme: string) => document.querySelector(`dialog[open] .wb-isolated-half[data-theme="${theme}"]`) as HTMLElement;
   await vi.waitFor(() => expect(board("light")?.querySelector(".wb-label")).not.toBeNull());
   const light = board("light");
   const button = light.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector("button") as HTMLElement;

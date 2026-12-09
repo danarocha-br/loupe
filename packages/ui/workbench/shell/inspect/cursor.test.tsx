@@ -65,7 +65,7 @@ const darkBoard = () => view().getByRole("group", { name: "Dark board" });
 const component = (board: HTMLElement) => within(board.querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
 /** What each board draws over its component: its outlines' looks, and its chips' words. */
 const drawn = () =>
-  [lightBoard(), darkBoard()].map((half) => ({
+  [lightBoard(), darkBoard()].map((board) => board.closest(".wb-isolated-half") as HTMLElement).map((half) => ({
     outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
     chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
   }));
@@ -214,7 +214,7 @@ describe("the cursor's keys", () => {
     draw();
     await userEvent.click(component(darkBoard()).getByRole("button", { name: "Go" }));
     // Off the boards, as the pointer leaves: no part pointed at.
-    act(() => darkBoard().dispatchEvent(new Event("pointerleave")));
+    act(() => darkBoard().closest(".wb-isolated-half")?.dispatchEvent(new Event("pointerleave")));
     // Focused after a click, it takes no cursor: the pinned outlines alone.
     act(() => lightBoard().focus());
     expect(drawn().map(({ outlines }) => outlines)).toEqual([["pinned"], ["pinned"]]);
@@ -310,7 +310,7 @@ describe("letter keys", () => {
   it("lists every key by ? on a board or the Keys button; Esc closes the list alone, focus back where it was", async () => {
     draw();
     await userEvent.click(component(lightBoard()).getByRole("button", { name: "Go" }));
-    act(() => lightBoard().dispatchEvent(new Event("pointerleave")));
+    act(() => lightBoard().closest(".wb-isolated-half")?.dispatchEvent(new Event("pointerleave")));
     await keys("?");
     const list = view().getByRole("dialog", { name: "Keys" });
     expect(within(list).getAllByRole("table").map((table) => table.querySelector("caption")?.textContent)).toEqual(["On a board", "On a board or the tool strip", "In the parts tree", "Anywhere in the view but its component, the tree or a field"]);

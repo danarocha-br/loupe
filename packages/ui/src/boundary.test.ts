@@ -32,7 +32,8 @@ function specifiers(code: string): string[] {
 
 const isTest = (file: string) => /\.(test|fixture)\.tsx?$/.test(file);
 const SHIPPED = /^(react|react-dom)(\/|$)|^@ui-sdk\/(react|core)(\/|$)/;
-const TEST_TOOLS = /^(vitest|@testing-library\/(dom|user-event)|axe-core|node:[\w/]+)$/;
+// `vitest/browser` for a browser test's real keys (`*.browser.test.tsx`): a key Chromium scrolls by.
+const TEST_TOOLS = /^(vitest(\/browser)?|@testing-library\/(dom|user-event)|axe-core|node:[\w/]+)$/;
 
 /**
  * What a file imports that it may not: a path out of `src` (out of the package, for a test,
