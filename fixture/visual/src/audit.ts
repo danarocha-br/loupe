@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { Page } from "playwright";
+import { type Within, withinScope } from "./snapshot.ts";
 
 /**
  * A scene's audit, per rule: `failed`, a line per node that fails it, with its impact; and
@@ -52,14 +53,14 @@ ${SOURCE}
   }).call(window, setTimeout, clearTimeout);
 })())`;
 
-/** Runs axe on every Loupe root in the page; scroll positions are put back as they were. */
-export async function audit(page: Page): Promise<Audit> {
+/** Runs axe on the Loupe roots `within` names (`withinScope`), every one by default; scroll positions are put back as they were. */
+export async function audit(page: Page, within: Within = withinScope()): Promise<Audit> {
   await page.evaluate(LOAD);
-  return page.evaluate(async () => {
+  return page.evaluate(async (within) => {
     type Found = { id: string; impact?: string | null; nodes: { target: unknown[]; failureSummary?: string }[] }[];
     type Result = { violations: Found; incomplete: Found };
     const axe = (window as unknown as { axe: { run(context: unknown, options: unknown): Promise<Result> } }).axe;
-    const hosts = [...document.querySelectorAll("[data-loupe-toolbar], [data-loupe-surface]")];
+    const hosts = [...document.querySelectorAll(within.toolbar ? `[data-loupe-toolbar], ${within.surfaces}` : within.surfaces)];
     if (hosts.length === 0) return { failed: {}, unsure: {} };
     // axe scrolls an element into view to read the colour behind it: put every scroll back.
     const scrolled: [Element, number, number][] = [];
@@ -89,7 +90,7 @@ export async function audit(page: Page): Promise<Audit> {
       }
       scrollTo(x, y);
     }
-  });
+  }, within);
 }
 
 /**

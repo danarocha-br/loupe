@@ -19,7 +19,10 @@ import { Surface, type Theme } from "../../src/surface/index.js";
 import { Switch } from "../../src/switch/switch.js";
 import FRAMES_CSS from "./frames.css?inline";
 import { STYLESHEET_EVENT } from "./hot.js";
-import { Overview, type Page, PageView, type StageThemes } from "./page.js";
+import FOCUS_CSS from "./inspect/focus.css?inline";
+import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
+import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
+import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
 
 export { Example, type ExampleProps, playground, Variant, Variants } from "./doc.js";
@@ -69,28 +72,56 @@ function usePageTheme(theme: PageTheme): void {
   }, [theme]);
 }
 
-/** What the address names: a page by its folder and, after a slash, one of its sections (`#button/looks`); or the front page. */
-type Route = { page: string; section: string | undefined };
+/**
+ * What the address names: a page by its folder and, after a slash, one of its sections
+ * (`#button/looks`), and after another, `inspect` for that frame's isolated view
+ * (`#button/looks/inspect`); or the front page.
+ */
+type Route = { page: string; section: string | undefined; inspect: boolean };
 
-function useRoute(): Route {
-  const read = (): Route => {
-    // A fragment that isn't valid percent-encoding (`#%`) names no page: the front page shows.
-    let hash: string;
-    try {
-      hash = decodeURIComponent(location.hash.slice(1));
-    } catch {
-      hash = "";
-    }
-    const [page = "", section] = hash.split("/");
-    return { page: page || "all", section: section || undefined };
-  };
-  const [route, setRoute] = useState(read);
+/**
+ * In `history.state` on the step an Inspect button pushes, with this document's `LOADED`: closing
+ * the view goes back off it. A reload keeps the step's state but not the document, so a view
+ * reloaded, or reached by Forward after a reload, puts its frame's address in its place instead,
+ * as a link's does: going back would leave the frame for whatever was before the step.
+ */
+const INSPECT_STATE = "wbInspect";
+const LOADED = performance.timeOrigin;
+
+function readRoute(): Route {
+  // A fragment that isn't valid percent-encoding (`#%`) names no page: the front page shows.
+  let hash: string;
+  try {
+    hash = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    hash = "";
+  }
+  const [page = "", section, last] = hash.split("/");
+  return { page: page || "all", section: section || undefined, inspect: Boolean(section) && last === INSPECT_SEGMENT };
+}
+
+/**
+ * The route, and how the workbench changes it itself: `push` a step in the history, or
+ * `replace` the one the reader is on. Neither fires `hashchange`, so the route follows them
+ * here; Back and Forward, and a link, fire it.
+ */
+function useRoute(): [Route, (hash: string, how: "push" | "replace", state?: Record<string, unknown> | null) => void] {
+  const [route, setRoute] = useState(readRoute);
   useEffect(() => {
-    const change = () => setRoute(read());
+    const change = () => setRoute(readRoute());
     addEventListener("hashchange", change);
-    return () => removeEventListener("hashchange", change);
+    addEventListener("popstate", change);
+    return () => {
+      removeEventListener("hashchange", change);
+      removeEventListener("popstate", change);
+    };
   }, []);
-  return route;
+  const go = (hash: string, how: "push" | "replace", state: Record<string, unknown> | null = null) => {
+    if (how === "push") history.pushState(state, "", hash);
+    else history.replaceState(state, "", hash);
+    setRoute(readRoute());
+  };
+  return [route, go];
 }
 
 /** A setting kept in this browser for the next visit: storage can throw (a private window), and the default stands then. */
@@ -241,7 +272,7 @@ function groupsOf(pages: readonly Page[]): [string, Page[]][] {
 /** The page: the nav and the reader's settings at the side, the page or the front page beside them. */
 export function Workbench(options: WorkbenchOptions) {
   const { title, intro, nav, pages, storage, folder } = options;
-  const route = useRoute();
+  const [route, go] = useRoute();
   // The text size has no control: the visual check sets it in storage, for its 20px recordings.
   const [textSize] = useKept<number>(storage, "text-size", 16);
   const [both, setBoth] = useKept<boolean>(storage, "both-themes", true);
@@ -252,19 +283,38 @@ export function Workbench(options: WorkbenchOptions) {
   const stage: StageThemes = both ? "both" : pageTheme;
   const at = pages.findIndex((page) => page.id === route.page);
   const one = pages[at];
+  // The frame whose isolated view the address names: none for a section with no view (`#button/usage/inspect`), which the page scrolls to instead.
+  const inspected = route.inspect && one && route.section && framesOf(one).includes(route.section) ? route.section : undefined;
   const groups = groupsOf(pages);
   useEffect(() => {
     document.title = one ? `${one.name} · ${title}` : `${title} workbench`;
   }, [one, title]);
   // A section named in the address is scrolled to; a page opened without one, the front page
   // included, starts at its top. By its id, so states drawn again in place (an edit) keep the
-  // page where it is.
+  // page where it is. An isolated view opening or closing leaves the page where it was: the
+  // address it goes back to is the one the page was scrolled for.
   const shownId = one?.id;
+  const scrolledFor = useRef<string>(undefined);
   useEffect(() => {
-    const target = shownId && route.section && document.getElementById(`${shownId}--${route.section}`);
+    if (inspected) return;
+    const key = `${shownId ?? ""}/${route.section ?? ""}`;
+    if (scrolledFor.current === key) return;
+    scrolledFor.current = key;
+    const target = shownId && route.section && document.getElementById(sectionId(shownId, route.section));
     if (target) target.scrollIntoView({ block: "start" });
     else document.scrollingElement?.scrollTo?.(0, 0);
-  }, [shownId, route.section]);
+  }, [shownId, route.section, inspected]);
+  // A frame's isolated view: opened as a step in the history, so Back closes it. Closed, it goes
+  // back off that step; opened by a link or a reload, with no step of its own to go back off, it
+  // puts the frame's own address in its place, where the page scrolls to the frame.
+  const inspecting: Inspecting = {
+    frame: inspected,
+    open: (frame) => one && go(inspectHash(one.id, frame), "push", { [INSPECT_STATE]: LOADED }),
+    close: (frame) => {
+      if ((history.state as Record<string, unknown> | null)?.[INSPECT_STATE] === LOADED) history.back();
+      else if (one) go(`#${one.id}/${frame}`, "replace");
+    },
+  };
   const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth };
   // On a narrow window the side folds to its head, the mark and a button naming the page, so
   // the page starts at the top of the screen; the button opens the nav and the settings over it.
@@ -317,7 +367,7 @@ export function Workbench(options: WorkbenchOptions) {
       </aside>
       <main className="wb-main">
         {one ? (
-          <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} />
+          <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} inspecting={inspecting} />
         ) : (
           <Overview title={title} intro={intro} groups={groups} folder={folder} />
         )}
@@ -337,7 +387,7 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Partial<Workbe
   registerFonts();
   const style = document.createElement("style");
   // The page draws in the tokens' own font stacks, as the surfaces do.
-  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}`;
+  style.textContent = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}`;
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;

@@ -44,8 +44,12 @@ export function Variant({ label, children }: { label: string; children: ReactNod
   const item = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<string>();
   const measure = () => {
-    const drawn = item.current?.firstElementChild?.getBoundingClientRect();
-    if (drawn) setBox(`${Math.round(drawn.width)} × ${Math.round(drawn.height)}`);
+    const at = item.current;
+    const drawn = at?.firstElementChild?.getBoundingClientRect();
+    if (!at || !drawn) return;
+    // In CSS px whatever an isolated view magnifies it by: the item's own box says by how much.
+    const scale = at.offsetWidth ? at.getBoundingClientRect().width / at.offsetWidth : 1;
+    setBox(`${Math.round(drawn.width / scale)} × ${Math.round(drawn.height / scale)}`);
   };
   return (
     <figure className="wb-variant" onPointerEnter={measure} onFocus={measure}>

@@ -28,6 +28,15 @@ export const FrameWidth = createContext<number | undefined>(undefined);
  */
 export type FrameWidthValue = number | "fluid";
 
+/**
+ * The width in px a frame draws what it holds at: the width it names, else the workbench's
+ * (`frameWidth`); none, so as wide as its stage, when it fills the stage or names `"fluid"`. The
+ * stage's artboards and the frame's isolated view both draw at it.
+ */
+export function namedWidth({ width, fill }: { width?: FrameWidthValue; fill?: boolean }, frameWidth: number | undefined): number | undefined {
+  return fill || width === "fluid" ? undefined : (width ?? frameWidth);
+}
+
 /** One state, or a few side by side, under a line that says what to try, at the workbench's width or its own. */
 export function Frame({ title, width, children }: { title: string; width?: FrameWidthValue; children: ReactNode }) {
   const fallback = useContext(FrameWidth);

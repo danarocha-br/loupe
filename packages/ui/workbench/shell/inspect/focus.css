@@ -1,0 +1,146 @@
+/* Focus, the isolated view (focus.tsx): a dialog over the whole window, the page inert and
+   dimmed behind it. Along the top, its title and the page it is from, the zoom steps and
+   Close; under them, the light and dark boards in two equal halves, side by side, stacked on
+   a narrow window. Page CSS, outside every shadow root, in the page's own colours
+   (workbench.css); inside the boards, the package's stylesheet (frames.css). */
+.wb-isolated {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.wb-isolated[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.wb-isolated::backdrop {
+  background: rgba(10, 10, 10, 0.4);
+}
+
+/* Opening, it fades in and settles from a little larger: at once under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .wb-isolated[open] {
+    transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1), scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    .wb-isolated[open] {
+      opacity: 0;
+      scale: 1.01;
+    }
+  }
+}
+
+.wb-isolated-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.wb-isolated-title {
+  margin: 0;
+  font: 600 14px/20px var(--sans);
+  white-space: nowrap;
+}
+
+.wb-isolated-page {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font: 11px/16px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-isolated-zooms {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--sunk);
+}
+
+.wb-isolated-zoom-step {
+  min-width: 40px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 500 12px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .wb-isolated-zoom-step:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+  }
+}
+
+.wb-isolated-zoom-step[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+}
+
+.wb-isolated-boards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  min-height: 0;
+  padding: 6px;
+}
+
+/* A board is a stage's half (workbench.css), held to its share of the window: what it draws scrolls inside it. */
+.wb-isolated-half,
+.wb-isolated-half>[data-loupe-surface] {
+  min-height: 0;
+}
+
+/* On a narrow window the bar wraps: the title on a line of its own, the zoom steps and Close under it, so Close stays on screen. */
+@media (max-width: 760px) {
+  .wb-isolated-bar {
+    flex-wrap: wrap;
+  }
+
+  .wb-isolated-title {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
+  .wb-isolated-boards {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .wb-isolated-page {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .wb-isolated {
+    border: 1px solid CanvasText;
+  }
+
+  /* The pressed step in the system's highlight, as the page's theme segments (workbench.css): its outline left to keyboard focus. */
+  .wb-isolated-zoom-step[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
