@@ -4,6 +4,7 @@
 // where it was.
 
 import { useEffectEvent, useId, useLayoutEffect, useRef } from "react";
+import { ZOOMS } from "./zoom.js";
 
 /** A key, or keys that do one thing, and what it does. */
 type Key = { keys: readonly string[]; does: string };
@@ -36,8 +37,7 @@ export const KEYS: readonly { where: string; keys: readonly Key[] }[] = [
   {
     where: "On a board or the bar above the boards",
     keys: [
-      { keys: ["0"], does: "Fit the component to its board" },
-      { keys: ["1", "2", "4"], does: "Magnify it 1×, 2× or 4×" },
+      ...ZOOMS.map(({ zoom, label, key }) => ({ keys: [key], does: zoom === "fit" ? "Fit the component to its board" : `Magnify it ${label}` })),
       { keys: ["Esc"], does: "Unpin the part, then close the view" },
     ],
   },

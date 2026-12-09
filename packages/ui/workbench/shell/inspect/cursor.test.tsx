@@ -237,6 +237,26 @@ describe("the cursor's keys", () => {
     expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
   });
 
+  it("brings focus to the board a part is clicked on, from its own component too", async () => {
+    draw();
+    // Tab into the component, then a click on a part of the same board: focus leaves the component.
+    act(() => component(lightBoard()).getByRole("button", { name: "Go" }).focus());
+    await userEvent.click(component(lightBoard()).getByRole("button", { name: "Go" }));
+    expect(document.activeElement).toBe(lightBoard());
+    await keys("{ArrowDown}");
+    expect(chip()).toContain("RowPrimitive");
+  });
+
+  it("says a landing again in a new node, though its words are the same", () => {
+    draw();
+    const opened = status().firstElementChild;
+    expect(opened?.textContent).toBe("Fold, Primitive, 0 by 0");
+    // The dark board takes the cursor where it is: the same part, the same words, said again.
+    act(() => darkBoard().focus());
+    expect(status().firstElementChild?.textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().firstElementChild).not.toBe(opened);
+  });
+
   it("brings focus to the board a part is clicked on", async () => {
     draw();
     await userEvent.click(component(darkBoard()).getByRole("button", { name: "Go" }));

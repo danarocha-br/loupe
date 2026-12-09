@@ -13,7 +13,7 @@
 
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronIcon } from "../../../src/index.js";
-import type { Part, PartPath } from "./parts.js";
+import { nameUnder, type Part, type PartPath } from "./parts.js";
 import { samePath } from "./pick.js";
 
 /** A row shown: its part and where it is. */
@@ -25,17 +25,10 @@ type Row = {
   /** Whether it is open, for a part with parts inside it. */
   open: boolean | undefined;
   setSize: number;
-  posInSet: number;
 };
 
 /** A path as a key: `0.2.1`. */
 const keyOf = (path: PartPath) => path.join(".");
-
-/** A part's name under its parent: an attribute part's own (`meta`), not its owner's again (`Row › meta`). */
-export function rowLabel(part: Part, parent: Part | undefined): string {
-  const owner = parent && `${parent.name} › `;
-  return owner && part.name.startsWith(owner) ? part.name.slice(owner.length) : part.name;
-}
 
 /** The rows shown, in order: every part whose parts around it are all open. */
 function rowsShown(parts: readonly Part[], closed: ReadonlySet<string>): Row[] {
@@ -44,7 +37,7 @@ function rowsShown(parts: readonly Part[], closed: ReadonlySet<string>): Row[] {
     level.forEach((part, index) => {
       const here = [...path, index];
       const open = part.children.length ? !closed.has(keyOf(here)) : undefined;
-      rows.push({ path: here, part, label: rowLabel(part, parent), open, setSize: level.length, posInSet: index + 1 });
+      rows.push({ path: here, part, label: nameUnder(part, parent), open, setSize: level.length });
       if (open) down(part.children, here, part);
     });
   down(parts, [], undefined);
@@ -80,7 +73,11 @@ export function PartsTree({
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const rows = rowsShown(parts, closed);
   const shown = (path: PartPath | undefined) => (path ? rows.find((row) => samePath(row.path, path)) : undefined);
-  const active = shown(cursor) ?? shown(pinned) ?? rows[0];
+  // The row focused, while focus is in the tree: a board's hover moving the cursor meanwhile moves
+  // no tab stop, so Tab leaves the tree. Outside it, the tab stop follows the cursor.
+  const [focusedKey, setFocusedKey] = useState<string>();
+  const focusedRow = focusedKey === undefined ? undefined : rows.find((row) => keyOf(row.path) === focusedKey);
+  const active = focusedRow ?? shown(cursor) ?? shown(pinned) ?? rows[0];
 
   // The cursor or the pin moved inside a closed row, by a board: the rows around it open. Only as
   // they move: a row closed around the pin afterwards stays closed.
@@ -96,7 +93,8 @@ export function PartsTree({
   // The row taking the tab stop is in view, as a board moves the cursor through a long tree.
   const activeKey = active && keyOf(active.path);
   useLayoutEffect(() => {
-    if (activeKey !== undefined) rowElement(activeKey)?.scrollIntoView?.({ block: "nearest" });
+    // Its own strip, not the li: an open row's li holds every row inside it, taller than the panel.
+    if (activeKey !== undefined) rowElement(activeKey)?.querySelector(":scope > .wb-tree-row")?.scrollIntoView?.({ block: "nearest" });
   }, [activeKey]);
 
   // A key goes only to a row that is drawn: one shown, the first inside an open row, or a parent.
@@ -183,20 +181,21 @@ export function PartsTree({
         tabIndex={row === active ? 0 : -1}
         aria-level={row.path.length}
         aria-setsize={row.setSize}
-        aria-posinset={row.posInSet}
+        aria-posinset={(row.path.at(-1) ?? 0) + 1}
         aria-expanded={row.open}
-        aria-selected={isPinned || undefined}
+        aria-selected={isPinned}
         aria-labelledby={`${ids}-${key}-name`}
         aria-describedby={`${ids}-${key}-about`}
         onFocus={(event) => {
-          if (event.target === event.currentTarget && !samePath(row.path, cursor)) onCursor(row.path);
+          if (event.target !== event.currentTarget) return;
+          setFocusedKey(key);
+          if (!samePath(row.path, cursor)) onCursor(row.path);
         }}
       >
         <div className="wb-tree-row" data-cursor={samePath(row.path, cursor) || undefined} style={{ paddingInlineStart: `${(row.path.length - 1) * 14 + 4}px` }} onClick={() => onPin(row.path)}>
           <span
             className="wb-tree-twisty"
             aria-hidden="true"
-            data-open={row.open}
             onClick={(event) => {
               if (row.open === undefined) return;
               event.stopPropagation();
@@ -230,7 +229,16 @@ export function PartsTree({
 
   if (!rows.length) return <p className="wb-tree-empty">No parts to show.</p>;
   return (
-    <ul ref={tree} role="tree" className="wb-tree" aria-labelledby={labelledBy} onKeyDown={onKeyDown}>
+    <ul
+      ref={tree}
+      role="tree"
+      className="wb-tree"
+      aria-labelledby={labelledBy}
+      onKeyDown={onKeyDown}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined);
+      }}
+    >
       {rows.filter((row) => row.path.length === 1).map(item)}
     </ul>
   );

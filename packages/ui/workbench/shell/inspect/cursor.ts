@@ -42,8 +42,18 @@ export function inTreeOrder(parts: readonly Part[]): PartPath[] {
   return order;
 }
 
+/** Each key that moves the cursor, and where it moves it from `index`, `at` in tree order `order`. */
+const MOVES: Record<string, (order: PartPath[], index: number, at: PartPath, parts: readonly Part[]) => PartPath | undefined> = {
+  Home: (order) => order[0],
+  End: (order) => order.at(-1),
+  ArrowDown: (order, index) => order[index + 1],
+  ArrowUp: (order, index) => order[index - 1],
+  ArrowRight: (_, __, at, parts) => (partsAlong(parts, at).at(-1)?.children.length ? [...at, 0] : undefined),
+  ArrowLeft: (_, __, at) => (at.length > 1 ? at.slice(0, -1) : undefined),
+};
+
 /** The keys that move the cursor. */
-export const CURSOR_KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"]);
+export const CURSOR_KEYS: ReadonlySet<string> = new Set(Object.keys(MOVES));
 
 /**
  * Where `key` moves the cursor from `at`; undefined where it can't (the last part's ↓, a part
@@ -54,22 +64,7 @@ export function moved(parts: readonly Part[], at: PartPath, key: string): PartPa
   const order = inTreeOrder(parts);
   const index = order.findIndex((path) => samePath(path, at));
   if (index < 0) return order[0];
-  switch (key) {
-    case "Home":
-      return order[0];
-    case "End":
-      return order.at(-1);
-    case "ArrowDown":
-      return order[index + 1];
-    case "ArrowUp":
-      return order[index - 1];
-    case "ArrowRight":
-      return partsAlong(parts, at).at(-1)?.children.length ? [...at, 0] : undefined;
-    case "ArrowLeft":
-      return at.length > 1 ? at.slice(0, -1) : undefined;
-    default:
-      return undefined;
-  }
+  return MOVES[key]?.(order, index, at, parts);
 }
 
 /** `path`, if it names a part on these parts; else none. */

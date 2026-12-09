@@ -63,6 +63,7 @@ const chips = () => [...dialog().querySelectorAll(".wb-isolated-half")].map((hal
 const status = () => view().getByRole("status");
 const current = () => within(view().getByRole("navigation", { name: "Pinned part" })).getByRole("button", { current: true }).textContent;
 const lightBoard = () => view().getByRole("group", { name: "Light board" });
+const darkBoard = () => view().getByRole("group", { name: "Dark board" });
 const keys = (text: string) => act(() => userEvent.keyboard(text));
 
 beforeEach(() => {
@@ -179,6 +180,40 @@ describe("the parts tree", () => {
     await userEvent.click(row("RowName").querySelector(".wb-tree-name") as HTMLElement);
     expect(current()).toBe("RowName");
     expect(document.activeElement).toBe(row("RowName"));
+  });
+
+  it("marks every row selectable: the pinned one selected, the others not", async () => {
+    await draw();
+    expect(within(tree()).getAllByRole("treeitem").map((item) => item.getAttribute("aria-selected"))).toEqual(Array(9).fill("false"));
+    act(() => row("Fold").focus());
+    await keys("{ArrowDown}{Enter}");
+    expect(row("FoldTrigger").getAttribute("aria-selected")).toBe("true");
+    expect(row("Fold").getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("pins the light board's part from a row, though the dark board's component has hidden it", async () => {
+    await draw();
+    // The dark board's Fold closed by its own trigger, from the keyboard: its panel's parts are gone there.
+    const darkComponent = within(darkBoard().querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
+    act(() => darkComponent.getByRole("button", { name: /Details/ }).focus());
+    await keys("{Enter}");
+    expect(darkComponent.queryByRole("button", { name: "Go" })).toBeNull();
+    act(() => darkBoard().focus());
+    await keys("{ArrowDown}");
+    act(() => row("Button").focus());
+    await keys("{Enter}");
+    expect(current()).toBe("Button");
+    expect(chips()[0]).toContain("ButtonPrimitive");
+  });
+
+  it("keeps the tab stop on the row focused while a board's hover moves the cursor, and follows the cursor once focus leaves", async () => {
+    await draw();
+    act(() => row("Fold").focus());
+    const lightComponent = within(lightBoard().querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
+    await userEvent.hover(lightComponent.getByRole("button", { name: "Go" }));
+    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Fold")]);
+    act(() => lightBoard().focus());
+    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Button")]);
   });
 
   it("follows the boards: the cursor moved on one takes the tree's tab stop, opening the rows around it, and focus stays on the board", async () => {

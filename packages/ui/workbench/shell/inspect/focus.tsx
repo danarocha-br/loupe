@@ -30,6 +30,7 @@ import { KeysList } from "./keys.js";
 import { type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { Crumbs, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { PartsTree } from "./tree.js";
+import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
@@ -56,16 +57,6 @@ export type FocusSpec = {
   parts?: PartsCuration;
 };
 
-/** A zoom step: Fit, or a magnification. */
-export type Zoom = "fit" | 1 | 2 | 4;
-
-/** The zoom steps, in order, each with its key. */
-export const ZOOMS: readonly { zoom: Zoom; label: string; key: string }[] = [
-  { zoom: "fit", label: "Fit", key: "0" },
-  { zoom: 1, label: "1×", key: "1" },
-  { zoom: 2, label: "2×", key: "2" },
-  { zoom: 4, label: "4×", key: "4" },
-];
 
 /** The most Fit magnifies. */
 const FIT_MAX = 4;
@@ -105,6 +96,9 @@ function onBoard(event: Event): boolean {
 function ownsKeys(event: Event): boolean {
   return !onBoard(event) && event.composedPath().some((node) => node instanceof Element && node.matches(OWNS_KEYS));
 }
+
+/** A pin of the part at `path` on a board: the board, the path, and the parts along it on that board's `parts`. */
+const pinOf = (theme: Theme, parts: readonly Part[], path: PartPath): Omit<Pinned, "pin"> => ({ theme, path, along: partsAlong(parts, path) });
 
 /** A size measured from an element, and kept as it changes. */
 type Size = { width: number; height: number };
@@ -213,8 +207,8 @@ function Board({
   /** Its parts, as they are read again. */
   onParts(parts: Part[]): void;
   onPoint(target: Target | undefined): void;
-  /** The cursor moved to a part on this board by a key, and what the move says, if it is one. */
-  onCursor(target: Target, words?: string): void;
+  /** The cursor moved to a part on this board by the keyboard, and what the move says. */
+  onCursor(target: Target, words: string): void;
   /** A click on a part: its path and the parts along it. */
   onPin(pinned: Omit<Pinned, "pin">): void;
   /** The part pinned on this board, at its new place as the component changed, or none once it is gone. */
@@ -233,8 +227,9 @@ function Board({
     (path) => onPoint(path && { theme, path }),
     (path) => {
       // A click on a part brings focus to its board, so the arrows go on from there.
-      if (half && !half.contains(document.activeElement)) half.focus({ preventScroll: true });
-      onPin({ theme, path, along: partsAlong(parts, path) });
+      // The board itself, not just something in it: focus in its component is in it too.
+      if (half && document.activeElement !== half) half.focus({ preventScroll: true });
+      onPin(pinOf(theme, parts, path));
     },
   );
   /** Puts the cursor on `path`, in view, and says which part it is on, at the component's own size. */
@@ -269,7 +264,7 @@ function Board({
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       const path = pathOn(parts, pointed?.path);
-      if (path) onPin({ theme, path, along: partsAlong(parts, path) });
+      if (path) onPin(pinOf(theme, parts, path));
     }
   };
   const partAt = (path: PartPath | undefined) => (path ? partsAlong(parts, path).at(-1) : undefined);
@@ -399,7 +394,9 @@ export function FocusView({
   // What is pointed at and pinned, and what the status region last said: empty as the view opens.
   const [pointed, setPointed] = useState<Target>();
   const [pinned, setPinned] = useState<Pinned>();
-  const [said, setSaid] = useState("");
+  // Each saying is a new node in the status region, so the same words said again are said again.
+  const [said, setSaid] = useState({ words: "", n: 0 });
+  const say = (words: string) => setSaid((now) => ({ words, n: now.n + 1 }));
   const point = (next: Target | undefined) => setPointed((now) => (now?.theme === next?.theme && (now === next || samePath(now?.path, next?.path)) ? now : next));
   // Pinning the part pinned already only moves its chip to the board clicked: nothing new to say.
   const pins = useRef(0);
@@ -408,7 +405,7 @@ export function FocusView({
     if (!part) return;
     const again = pinned && samePath(pinned.path, next.path);
     setPinned({ ...next, pin: again ? pinned.pin : (pins.current += 1) });
-    if (!again) setSaid(pinnedWords(part));
+    if (!again) say(pinnedWords(part));
   };
   const unpin = () => {
     const part = pinned?.along.at(-1);
@@ -416,14 +413,14 @@ export function FocusView({
     // Focus on a crumb would go with the breadcrumb: it goes to the board the part was pinned on.
     if (inCrumbs(document.activeElement)) boardOf(pinned.theme)?.focus({ preventScroll: true });
     setPinned(undefined);
-    setSaid(unpinnedWords(part));
+    say(unpinnedWords(part));
   };
 
   // The cursor, the keyboard's pointing: moved by a board's keys, said in the status region; moved
   // by the parts tree's focus, which says its rows itself.
-  const cursorTo = (target: Target, words?: string) => {
+  const cursorTo = (target: Target, words: string) => {
     point(target);
-    if (words) setSaid(words);
+    say(words);
   };
   /** A board's half, its tab stop. */
   const boardOf = (theme: Theme) => dialog.current?.querySelector<HTMLElement>(`${BOARD}[data-theme="${theme}"]`);
@@ -444,8 +441,6 @@ export function FocusView({
   const [keys, setKeys] = useState(false);
   const treeId = useId();
   const hintId = useId();
-  /** The board the cursor is on, else the light one: where the tree's cursor and pins go. */
-  const cursorTheme: Theme = pointed?.theme ?? pinned?.theme ?? "light";
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -547,7 +542,7 @@ export function FocusView({
           Close
         </button>
       </div>
-      <div className="wb-isolated-boards" data-tree={tree || undefined}>
+      <div className="wb-isolated-boards">
         {tree && (
           <div id={treeId} className="wb-parts">
             <h3 id={`${treeId}-title`} className="wb-parts-title">
@@ -558,11 +553,10 @@ export function FocusView({
               cursor={pointed?.path}
               pinned={pinned?.path}
               labelledBy={`${treeId}-title`}
-              onCursor={(path) => point({ theme: cursorTheme, path })}
-              onPin={(path) => {
-                const theme = boardParts[cursorTheme].length ? cursorTheme : "light";
-                pin({ theme, path, along: partsAlong(boardParts[theme], path) });
-              }}
+              // Its rows are the light board's parts, so its cursor and its pins are on the light
+              // board: the dark one's component keeps its own state, and may have other parts.
+              onCursor={(path) => point({ theme: "light", path })}
+              onPin={(path) => pin(pinOf("light", boardParts.light, path))}
             />
           </div>
         )}
@@ -572,7 +566,7 @@ export function FocusView({
         Arrows move between its parts, Enter pins one. P shows the parts tree, ? lists every key.
       </p>
       <p role="status" className="sr-only">
-        {said}
+        <span key={said.n}>{said.words}</span>
       </p>
       {keys && <KeysList onClose={() => setKeys(false)} />}
     </dialog>

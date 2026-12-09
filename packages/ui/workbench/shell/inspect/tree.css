@@ -3,7 +3,7 @@
    a chevron for a row with parts inside it, the part's name in mono, its kind and folder faint
    at the right. The row the cursor is on shows as a hovered one; the pinned row in a tint of the
    focus blue, with a dot. A board is a tab stop: its focus ring is the page's. */
-.wb-isolated-boards[data-tree] {
+.wb-isolated-boards:has(> .wb-parts) {
   grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(0, 1fr);
 }
 
@@ -76,7 +76,7 @@
   color: var(--muted);
 }
 
-.wb-tree-twisty[data-open="true"] svg {
+.wb-tree-item[aria-expanded="true"]>.wb-tree-row>.wb-tree-twisty svg {
   rotate: 90deg;
 }
 
@@ -112,6 +112,11 @@
   white-space: nowrap;
 }
 
+/* On the pinned row's tint, the faint text would fall under 4.5:1 in dark. */
+.wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-about {
+  color: var(--muted);
+}
+
 .wb-tree-folder {
   font-family: var(--mono);
 }
@@ -139,7 +144,7 @@
 
 /* On a narrow window the boards stack: the tree above them, a third of the height. */
 @media (max-width: 760px) {
-  .wb-isolated-boards[data-tree] {
+  .wb-isolated-boards:has(> .wb-parts) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
   }

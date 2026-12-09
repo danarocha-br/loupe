@@ -893,8 +893,14 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await page.getByRole("button", { name: `Inspect: ${frame}`, exact: true }).focus({ timeout: 5000 });
         await page.keyboard.press("Enter");
-        await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
-        await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]:focus').waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(keyboard, wanted, error);
+        continue;
+      }
+      // Opened, its two boards are drawn on either side: one missing fails the run, as in the click's scenes.
+      await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+      try {
+        await board.and(page.locator(":focus")).waitFor({ timeout: 5000 });
       } catch (error) {
         r.undriven(keyboard, wanted, error);
         continue;
