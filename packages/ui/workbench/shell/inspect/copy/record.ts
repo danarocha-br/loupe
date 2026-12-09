@@ -1,0 +1,88 @@
+// A tweak's record (the inspect plan's ticket 10, point 9): what the reader changed in a frame, one
+// record per tweak, of three kinds. Tweak mode's UI makes them; the copy engine (`index.ts`) turns
+// them into the text a reader copies out. Plain data, so it goes through `JSON.stringify` as it is.
+//
+// Never shipped, nothing from Loupe.
+
+import type { Theme, TypeStyle } from "../../../../src/tokens.js";
+import type { Value } from "../../doc.js";
+
+/** The files a copy reads, by repo-relative path: `packages/ui/src/tokens.ts`. */
+export type Files = Readonly<Record<string, string>>;
+
+/** The theme a tweak is made in: `light` or `dark` for a token that differs by theme (a colour, a shadow), `null` for one that doesn't. */
+export type TweakTheme = Theme | null;
+
+/** The three numbers of a type role that can be tweaked, each a key of `TYPE.<role>`. The family is read-only. */
+export type TypeField = keyof Omit<TypeStyle, "family">;
+
+/** What every kind records: the theme where it applies, and where in the code the tweak lands, where that is known. */
+type Where = {
+  theme: TweakTheme;
+  /** The file the change lands in, repo-relative: `packages/ui/src/tokens.ts`. A token value is placed by the engine itself; a swap carries the `.css` the explain layer found. */
+  file?: string;
+  /** The 1-based line in `file`. */
+  line?: number;
+};
+
+/** A token's own value changed, so every part that draws it moves: `space-lg`, 10 → 12. */
+export type TokenValueTweak = Where & {
+  kind: "token-value";
+  /** The custom property's name, without the `--`: `space-lg`, `well`, `font-body`. */
+  target: string;
+  /** For a type role (`font-body`): which of its numbers changed. */
+  field?: TypeField;
+  /**
+   * What the token was and is now. Numbers for a scale (`10` → `12`, px or ms as the scale holds them);
+   * for a colour or a shadow of `@loupe/ui`, the source text of its value: a ramp step, `grey[20]` → `grey[24]`.
+   * A token of `@loupe/patterns` holds a hex string or a number.
+   */
+  from: number | string;
+  to: number | string;
+  /** How many other parts the token moves, for the header's "also moves 4 parts". */
+  alsoMoves?: number;
+};
+
+/** A token swapped for one part alone: ScopeMoveButton's `padding-top`, `var(--space-lg)` → `var(--space-xl)`. */
+export type TokenSwapTweak = Where & {
+  kind: "token-swap";
+  /** The part, as the parts tree names it: `ScopeMoveButton`. */
+  target: string;
+  /** The declaration's own CSS property, as written in the rule: `padding-top`, `border-radius`. */
+  property: string;
+  /** The value as the rule writes it, and what it becomes: `var(--space-lg)` → `var(--space-xl)`; a literal's swap to a token is `2px` → `var(--radius-2xs)`. */
+  from: string;
+  to: string;
+};
+
+/** A prop of the frame's own component, as its Playground declares it: `size`, `md` → `sm`. */
+export type PropTweak = Where & {
+  kind: "prop";
+  /** The prop's name. */
+  target: string;
+  from: Value;
+  to: Value;
+};
+
+/** What the reader changed in a frame: one of the three kinds. */
+export type TweakRecord = TokenValueTweak | TokenSwapTweak | PropTweak;
+
+/** Which tweak a record is, for the same row changed twice: kind, target and, where they apply, the type field, theme, and a swap's property and rule (two rules may write one property of a part). */
+function identity(record: TweakRecord): string {
+  const extra = record.kind === "token-value" ? [record.field ?? ""] : record.kind === "token-swap" ? [record.property, record.file ?? "", record.line ?? ""] : [];
+  return [record.kind, record.target, record.theme ?? "", ...extra].join("\0");
+}
+
+/**
+ * The records as the engine copies them: the same row changed twice is one tweak, from its first `from` to its
+ * last `to`, and one changed back to where it started is none. Order is the order each tweak first appears in.
+ */
+export function settle(records: readonly TweakRecord[]): TweakRecord[] {
+  const kept = new Map<string, TweakRecord>();
+  for (const record of records) {
+    const key = identity(record);
+    const first = kept.get(key);
+    kept.set(key, first ? ({ ...record, from: first.from } as TweakRecord) : record);
+  }
+  return [...kept.values()].filter((record) => record.from !== record.to);
+}

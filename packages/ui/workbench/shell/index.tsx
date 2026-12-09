@@ -46,6 +46,9 @@ export { type CssSource, cssSources, type Explained, type ExplainOptions, explai
 export type { InspectSources } from "./inspect/sources.js";
 export { UI_SOURCES } from "./inspect/ui-sources.js";
 
+/** The copy engine, for Tweak mode's panel to come (T1) and a package's own test of it: a frame's tweak records as the text a reader copies out. */
+export { type CopyContext, copyChanges, copyJSON, copyOne, type Files, headerLine, repoFiles, type TweakRecord } from "./inspect/copy/index.js";
+
 /**
  * The frames' layout every workbench shares (`frames.css`): the stage, the card or bare
  * section, each state's frame, the variants, and the lines and lists the states draw in. A

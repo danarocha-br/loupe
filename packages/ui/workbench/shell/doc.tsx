@@ -111,6 +111,13 @@ export function resolve<P extends Props>(spec: PlaygroundSpec<P>, pressed: Parti
   return props as P;
 }
 
+/** A prop as the Playground's code line writes it: `size="sm"`, `round`, `n={2}`. */
+export function attribute(prop: string, value: unknown): string {
+  if (value === true) return prop;
+  if (value === false || typeof value === "number") return `${prop}={${value}}`;
+  return `${prop}="${value}"`;
+}
+
 /** The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call. */
 export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P): string {
   const parts: string[] = [];
@@ -118,9 +125,7 @@ export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P): st
   for (const control of spec.controls) {
     const value = props[control.prop];
     if (control.required || value !== defaultOf(control, before)) {
-      if (value === true) parts.push(control.prop);
-      else if (value === false || typeof value === "number") parts.push(`${control.prop}={${value}}`);
-      else parts.push(`${control.prop}="${value}"`);
+      parts.push(attribute(control.prop, value));
     }
     (before as Props)[control.prop] = value as Value;
   }
