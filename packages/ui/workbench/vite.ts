@@ -16,9 +16,11 @@
 // Anything else (a token, the shell's own page CSS) reloads the page, as before.
 //
 // And each `<Example>` in a states file is given its own children's JSX for View code
-// (`exampleCode`, `example-code.ts`).
+// (`exampleCode`, `example-code.ts`); and the isolated view's Part panel opens a file in the
+// editor by its path from the repository's root (`openFromRepository`).
 
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { isRunnableDevEnvironment, type Plugin, type PluginOption, type UserConfig } from "vite";
 import { withExampleCode } from "./example-code.js";
@@ -36,9 +38,40 @@ export type WorkbenchConfig = {
 export function workbenchConfig({ root, compiler, port }: WorkbenchConfig): UserConfig {
   return {
     root,
-    plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts"))],
+    plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts")), openFromRepository()],
     oxc: { include: /\.[cm]?tsx?$/, jsx: { runtime: "automatic" } },
     server: { port },
+  };
+}
+
+/** The repository's root: this file is in `packages/ui/workbench/`. */
+const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
+
+/** Vite's own open-in-editor, which opens `?file=<path>:<line>`. */
+const OPEN_IN_EDITOR = "/__open-in-editor";
+
+/**
+ * Vite opens a file in the editor (`/__open-in-editor?file=…`) by a path from its working folder,
+ * the package's. The Part panel names files from the repository's root (`packages/ui/src/tokens.ts:12`),
+ * the same from either workbench: this makes such a path whole before Vite's own handler reads it.
+ */
+export function openFromRepository(): Plugin {
+  return {
+    name: "loupe:workbench-open-in-editor",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        const url = request.url ?? "";
+        if (!url.startsWith(`${OPEN_IN_EDITOR}?`)) return next();
+        const parsed = new URL(url, "http://workbench");
+        const file = parsed.searchParams.get("file");
+        if (file && !isAbsolute(file) && !file.startsWith("file://")) {
+          parsed.searchParams.set("file", resolve(REPOSITORY, file));
+          request.url = `${parsed.pathname}${parsed.search}`;
+        }
+        next();
+      });
+    },
   };
 }
 
