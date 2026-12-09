@@ -15,6 +15,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
+import { freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -86,6 +87,7 @@ const esc = () => {
 };
 
 beforeEach(() => {
+  freshView();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -113,9 +115,9 @@ HTMLDialogElement.prototype.showModal ??= () => {};
 HTMLDialogElement.prototype.close ??= () => {};
 
 describe("pointing at a part", () => {
-  it("draws nothing as the view opens", () => {
+  it("pins nothing as the view opens: the keyboard's cursor alone, on the light board (cursor.test.tsx)", () => {
     draw();
-    expect(dialog().querySelector(".wb-pick-layer")).toBeNull();
+    expect(dialog().querySelector('.wb-pick-outline[data-look="pinned"]')).toBeNull();
     expect(crumbs()).toBeNull();
   });
 
@@ -245,6 +247,7 @@ describe("pinning a part", () => {
       expect(pinnedAt()).toEqual(["100px", "100px"]);
       // Pinned on First, which then goes: unpinned, and said so.
       await toggle();
+      await act(async () => {});
       await userEvent.click(board("light").getByText("First"));
       act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
       expect(current()).toBe("Tag");
@@ -258,13 +261,13 @@ describe("pinning a part", () => {
     }
   });
 
-  it("keeps focus in the view as Esc unpins from a crumb", async () => {
+  it("keeps focus in the view as Esc unpins from a crumb: on the board the part was pinned on", async () => {
     draw();
-    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    await userEvent.click(board("dark").getByRole("button", { name: "Go" }));
     within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }).focus();
     esc();
     expect(crumbs()).toBeNull();
-    expect(document.activeElement).toBe(dialog());
+    expect(document.activeElement).toBe(halves()[1]);
   });
 
   it("takes a page's say over its parts: a part renamed", async () => {
