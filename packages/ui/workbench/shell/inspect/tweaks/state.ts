@@ -1,6 +1,7 @@
 // A frame's tweaks (the inspect plan's ticket 10, points 7 to 9): in memory, per frame, so they
 // last through closing and opening its isolated view again, never a reload, and never in the
-// address. One tweak per value: a token's step, or one number of a type role. Each keeps the part
+// address. One tweak per value: a token's step, one number of a type role, or a colour's or a
+// shadow's value in one theme. Each keeps the part
 // it was made on, so the list of tweaks names it and choosing a tweak picks it again; and its
 // record, as the copy engine reads it (`../copy`).
 //
@@ -14,9 +15,9 @@ import { type Change, editKey } from "./editable.js";
 
 /** One tweak of a frame: its record, and the part it was made on. */
 export type Tweak = {
-  /** Which value it changes: `space-lg`, `font-control.size`. */
+  /** Which value it changes: `space-lg`, `font-control.size`, `well:dark`. */
   key: string;
-  record: TokenValueTweak & { from: number; to: number };
+  record: TokenValueTweak;
   /** The part pinned as it was made: its name, its board and its path there. */
   part: { name: string; theme: Theme; path: PartPath };
 };
@@ -40,15 +41,27 @@ function put(frame: string, tweaks: readonly Tweak[]): void {
   tell();
 }
 
-/** What a tweak is made of: the value it changes, from what to what, and the part it is made on. */
-export type Made = { token: string; field?: TypeField; from: number; to: number; part: Tweak["part"]; alsoMoves?: number };
+/**
+ * What a tweak is made of: the value it changes (in its theme, for a colour or a shadow), from what to
+ * what, what its scale names the two where they have names, and the part it is made on.
+ */
+export type Made = {
+  token: string;
+  field?: TypeField;
+  theme?: Theme;
+  from: number | string;
+  to: number | string;
+  names?: { from: string; to: string };
+  part: Tweak["part"];
+  alsoMoves?: number;
+};
 
 /**
  * Changes a value in a frame: a new tweak, or the one already made of it changed again, keeping
  * where it was first made and what it was; changed back to what it was, it is no tweak.
  */
 export function setTweak(frame: string, made: Made): void {
-  const key = editKey(made.token, made.field);
+  const key = editKey(made.token, made.field, made.theme);
   const now = tweaksOf(frame);
   const was = now.find((tweak) => tweak.key === key);
   if ((was?.record.from ?? made.from) === made.to) {
@@ -58,10 +71,12 @@ export function setTweak(frame: string, made: Made): void {
   const record: Tweak["record"] = {
     kind: "token-value",
     target: made.token,
-    theme: null,
+    theme: made.theme ?? null,
     ...(made.field ? { field: made.field } : {}),
     from: was?.record.from ?? made.from,
     to: made.to,
+    // A named value keeps its first name, as it keeps its first value.
+    ...(made.names ? { names: { from: was?.record.names?.from ?? made.names.from, to: made.names.to } } : {}),
     ...(made.alsoMoves ?? was?.record.alsoMoves ? { alsoMoves: made.alsoMoves ?? was?.record.alsoMoves } : {}),
   };
   const tweak: Tweak = { key, record, part: was?.part ?? made.part };
@@ -102,4 +117,4 @@ export function useTweaks(frame: string): readonly Tweak[] {
 }
 
 /** The changes the tweaks make, as the host's values are written from them. */
-export const changesOf = (tweaks: readonly Tweak[]): Change[] => tweaks.map(({ record }) => ({ token: record.target, field: record.field, to: record.to }));
+export const changesOf = (tweaks: readonly Tweak[]): Change[] => tweaks.map(({ record }) => ({ token: record.target, field: record.field, theme: record.theme, to: record.to }));

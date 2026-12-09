@@ -33,9 +33,10 @@
 // values are read: how many the panel lists. While the page is at a text size of its own, the top
 // bar says so: "20px".
 //
-// The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on both
-// boards' hosts (`tweaks/apply.ts`), kept per frame through closing and opening the view again
-// (`tweaks/state.ts`), "Tweaked" on each board while any is, and the parts they were made on dotted
+// The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on the
+// boards' hosts (`tweaks/apply.ts`), a theme-free value on both and a colour or a shadow on its own
+// theme's, kept per frame through closing and opening the view again (`tweaks/state.ts`),
+// "Tweaked" on each board while any of them draws there, and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +64,7 @@ import type { Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { hostValues, isEditable } from "./tweaks/editable.js";
 import { changesOf, resetAll, resetTweak, setTweak, useTweaks } from "./tweaks/state.js";
+import { stepOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -693,8 +695,12 @@ export function FocusView({
   const tweaks = useTweaks(frameKey);
   const [tweakOn, setTweakOn] = useState(false);
   const hostTweaks = useMemo(() => {
-    const values = hostValues(changesOf(tweaks));
-    return { values, key: JSON.stringify(values) };
+    const changes = changesOf(tweaks);
+    const of = (theme: Theme) => {
+      const values = hostValues(changes, theme);
+      return { values, key: JSON.stringify(values) };
+    };
+    return { light: of("light"), dark: of("dark") };
   }, [tweaks]);
   // The other parts each of the pinned part's tokens changes, counted on the light board while
   // Tweak mode is on; the token whose field is pointed at or focused outlines them.
@@ -732,6 +738,13 @@ export function FocusView({
       const part = pinned?.along.at(-1);
       if (!pinned || !part) return;
       setTweak(frameKey, { token: edit.token, field: edit.field, from: edit.from, to, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
+    },
+    setStep: (edit, step) => {
+      const part = pinned?.along.at(-1);
+      if (!pinned || !part) return;
+      // A shadow is said by its lifts' names: its source text is no name to read.
+      const names = edit.kind === "shadow" ? { from: stepOf(edit, edit.from)?.name ?? edit.token, to: step.name } : undefined;
+      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
     },
     reset: (key) => resetTweak(frameKey, key),
     resetAll: () => resetAll(frameKey),
@@ -823,7 +836,7 @@ export function FocusView({
       reading={readingOf(theme)}
       onRead={onRead(theme)}
       onDots={setDots}
-      tweaks={hostTweaks}
+      tweaks={hostTweaks[theme]}
       also={also}
     />
   ));

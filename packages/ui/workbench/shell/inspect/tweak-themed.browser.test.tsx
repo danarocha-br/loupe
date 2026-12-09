@@ -1,0 +1,153 @@
+// Tweak mode's colours and shadows (tweak.tsx, tweaks/themed.ts) on a primitive, in Chromium: a
+// swatch chosen in a column of the Part panel is set on that theme's board alone, so its parts draw
+// the step there and the other board draws as it did; the trace reads the step back on its row;
+// arrows move the choice; Reset puts the board back. The swatches' names and the copies are
+// `tweak.test.tsx`'s.
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { Button } from "../../../src/index.js";
+import { RAMPS, SHADOW } from "../../../src/tokens.js";
+import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
+import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
+import { forgetTweaks } from "./tweaks/state.js";
+import { UI_SOURCES } from "./ui-sources.js";
+import { freshView, halfOf } from "./view.fixture.js";
+
+const PAGE: Page = {
+  id: "button",
+  name: "Button",
+  group: "Actions",
+  doc: "# Button\n\nPresses.\n",
+  examples: [
+    <Example key="looks" title="Looks">
+      <Button look="secondary">Lift</Button>
+      <Button>Soft</Button>
+    </Example>,
+  ],
+};
+
+const STORAGE = "loupe-test-tweak-themed";
+
+beforeAll(() => {
+  const style = document.createElement("style");
+  style.textContent = WORKBENCH_PAGE_CSS;
+  document.head.append(style);
+});
+
+let container: HTMLElement | undefined;
+let root: Root | undefined;
+
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  act(() => forgetTweaks());
+  history.replaceState(null, "", location.pathname);
+});
+
+const boards = () => [...document.querySelectorAll<HTMLElement>("dialog[open] [data-wb-isolated-board]")];
+const hostOn = (board: HTMLElement) => board.querySelector("[data-loupe-surface]") as HTMLElement;
+const liftOn = (board: HTMLElement) => hostOn(board).shadowRoot?.querySelector('button[data-look="secondary"]') as HTMLElement;
+const [light, dark] = [() => boards()[0] as HTMLElement, () => boards()[1] as HTMLElement];
+
+/** A colour or a shadow as Chromium computes it, from a probe in the page. */
+function computed(property: "backgroundColor" | "boxShadow" | "color", value: string): string {
+  const probe = document.createElement("div");
+  probe.style[property] = value;
+  document.body.append(probe);
+  const read = getComputedStyle(probe)[property];
+  probe.remove();
+  return read;
+}
+
+/** The view of the Looks frame, its secondary Button pinned by a click on the light board, Tweak mode on. */
+async function tweaking() {
+  freshView();
+  location.hash = "#button/looks/inspect";
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage={STORAGE} inspect={[UI_SOURCES]} />));
+  await vi.waitFor(() => expect(boards().length === 2 && liftOn(light()) && liftOn(dark())).toBeTruthy());
+  await userEvent.click(liftOn(light()));
+  const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
+  await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
+  /** A swatch of a group, by the group's name and the step's. */
+  const swatch = (group: string, step: string) => {
+    const named = [...panel().querySelectorAll<HTMLElement>('[role="radiogroup"]')].find((each) => document.getElementById(each.getAttribute("aria-labelledby") as string)?.textContent === group);
+    return named?.querySelector<HTMLInputElement>(`input[aria-label="${step}"]`) as HTMLInputElement;
+  };
+  await vi.waitFor(() => expect(swatch("raised, dark", "grey[29]")).toBeTruthy());
+  return { panel, swatch };
+}
+
+/** A row of the panel by its property: its value cells' words. */
+function values(panel: HTMLElement, property: string) {
+  const header = [...panel.querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent?.replace(", tweaked", "") === property) as HTMLElement;
+  return [...(header.parentElement as HTMLElement).querySelectorAll("td")].slice(0, -1).map((cell) => cell.textContent?.trim());
+}
+
+describe("Tweak mode's colours on a primitive", () => {
+  // The click that pins the light board's Button leaves it hovered, its fill `hover`: its ink, and
+  // the dark board's fill, are what these change.
+  const color = (board: HTMLElement) => [...(hostOn(board).shadowRoot?.querySelectorAll("button") ?? [])].map((button) => getComputedStyle(button).color);
+
+  it("draws a colour's step on its own theme's board alone, read back on its row; Reset puts it back", async () => {
+    const { panel, swatch } = await tweaking();
+    const before = { light: color(light()), dark: color(dark()) };
+    expect(before).toEqual({ light: [RAMPS.grey[14], RAMPS.grey[14]].map((hex) => computed("color", hex)), dark: [RAMPS.grey[96], RAMPS.grey[96]].map((hex) => computed("color", hex)) });
+
+    // Ink draws both Buttons' text: both move, on the light board alone.
+    await userEvent.click(swatch("ink, light, color", "grey[37]"));
+    await vi.waitFor(() => expect(color(light())).toEqual([computed("color", RAMPS.grey[37]), computed("color", RAMPS.grey[37])]));
+    expect(color(dark())).toEqual(before.dark);
+    expect(hostOn(light()).style.getPropertyValue("--ink")).toBe(RAMPS.grey[37]);
+    expect(hostOn(dark()).getAttribute("style") ?? "").toBe("");
+    await vi.waitFor(() => expect(values(panel(), "color")).toEqual([RAMPS.grey[37], RAMPS.grey[96]]));
+    // Only the light board says so.
+    expect(boards().map((board) => halfOf(board).querySelector(".wb-isolated-tweaked")?.textContent ?? null)).toEqual(["Tweaked", null]);
+
+    const fill = getComputedStyle(liftOn(light())).backgroundColor;
+    await userEvent.click(swatch("raised, dark", "grey[35]"));
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).backgroundColor).toBe(computed("backgroundColor", RAMPS.grey[35])));
+    expect(getComputedStyle(liftOn(light())).backgroundColor).toBe(fill);
+    expect(hostOn(light()).style.getPropertyValue("--raised")).toBe("");
+
+    await userEvent.click(panel().querySelector('[aria-label="Reset ink, light, color"]') as HTMLElement);
+    await vi.waitFor(() => expect(color(light())).toEqual(before.light));
+    expect(hostOn(light()).getAttribute("style") ?? "").toBe("");
+    expect(document.activeElement).toBe(swatch("ink, light, color", "grey[14]"));
+    expect(getComputedStyle(liftOn(dark())).backgroundColor).toBe(computed("backgroundColor", RAMPS.grey[35]));
+  });
+
+  it("moves the choice by arrow keys, each step drawn on its board as it is reached", async () => {
+    const { swatch } = await tweaking();
+    act(() => swatch("raised, dark", "grey[29]").focus());
+    await userEvent.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).backgroundColor).toBe(computed("backgroundColor", RAMPS.grey[27])));
+    expect(document.activeElement).toBe(swatch("raised, dark", "grey[27]"));
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).backgroundColor).toBe(computed("backgroundColor", RAMPS.grey[31])));
+    expect(swatch("raised, dark", "grey[31]").checked).toBe(true);
+  });
+});
+
+describe("Tweak mode's shadows on a primitive", () => {
+  it("draws a lift chosen for the light board there alone, and a faded colour inside the dark one's ring on its own", async () => {
+    const { swatch } = await tweaking();
+    expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-card"]));
+    const darkBefore = getComputedStyle(liftOn(dark())).boxShadow;
+
+    await userEvent.click(swatch("lift-card, light", "lift-popover"));
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-popover"])));
+    expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(darkBefore);
+
+    // Dark rings the Button by `edge`, at 7%: its step keeps the alpha.
+    await userEvent.click(swatch("edge, dark", "grey[84]"));
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(computed("boxShadow", `inset 0 0 0 1px ${RAMPS.grey[84]}12`)));
+    expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-popover"]));
+  });
+});

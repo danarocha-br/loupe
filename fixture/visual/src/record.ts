@@ -818,12 +818,32 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
 /**
  * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
  * part pinned in it, the first element on the light board that the selector finds; the part each
- * of Text and Radius is drawn on, one with text of its own and one rounded; and the token tweaked
- * on the pinned part in `…-tweak`, by its field's name, and the value typed there.
+ * of Text and Radius is drawn on, one with text of its own and one rounded; the token tweaked
+ * on the pinned part in `…-tweak`, by its field's name, and the value typed there; and the colour
+ * tweaked in `…-tweak-colour`, by its swatches' group (its token and theme) and the step chosen.
  */
-const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; text: string; radius: string; tweak: { field: string; value: string } }> = {
-  ui: { page: "button", frame: "Looks", part: "button", text: "button", radius: "button", tweak: { field: "height-lg", value: "44" } },
-  patterns: { page: "legend", frame: "Every state", part: "[data-legend]", text: "[data-legend]", radius: '[data-legend-mark="shown"]', tweak: { field: "space-lg", value: "16" } },
+const INSPECTED: Record<
+  Workbench,
+  { page: string; frame: string; part: string; text: string; radius: string; tweak: { field: string; value: string }; colour: { group: string; step: string } }
+> = {
+  ui: {
+    page: "button",
+    frame: "Looks",
+    part: "button",
+    text: "button",
+    radius: "button",
+    tweak: { field: "height-lg", value: "44" },
+    colour: { group: "primary, dark", step: "grey[84]" },
+  },
+  patterns: {
+    page: "legend",
+    frame: "Every state",
+    part: "[data-legend]",
+    text: "[data-legend]",
+    radius: '[data-legend-mark="shown"]',
+    tweak: { field: "space-lg", value: "16" },
+    colour: { group: "faint, light", step: "grey[37]" },
+  },
 };
 
 /**
@@ -868,12 +888,17 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; 
  * marks and the boards' "Tweaked" are the shell's markup, which its tests check. A base with no
  * Tweak switch can't drive it: it is new.
  *
+ * Then a colour tweaked (`…-tweak-colour`): the same, a swatch of one theme's column chosen instead,
+ * focus left on it. That theme's board alone draws the part, and any other part the colour draws,
+ * in the step chosen, and says "Tweaked"; the other draws as it did. A base whose Tweak mode has
+ * no swatches can't drive it: it is new.
+ *
  * Last, Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
  * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
  * pill with its token. A base with no Spacing to draw can't drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part, text, radius, tweak } = INSPECTED[name];
+  const { page: id, frame, part, text, radius, tweak, colour } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   const inspect = (page: Page) => page.getByRole("button", { name: `Inspect: ${frame}`, exact: true });
@@ -1069,6 +1094,42 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.locator(`dialog[open] .wb-part-panel input[aria-label="${tweak.field}"]`).fill(tweak.value, { timeout: 5000 });
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await page.locator('dialog[open] .wb-pick-outline[data-look="also"]').first().waitFor({ timeout: 5000 });
+      await r.capture(page, tweaked, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const tweaked = `inspect/${theme}/${name}-${id}-tweak-colour`;
+    if (!r.wanted(tweaked)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel, its Tweak switch or its swatches can't tweak a colour: the scene is new to it.
+      const swatches = page.locator("dialog[open] .wb-part-panel").getByRole("radiogroup", { name: colour.group, exact: true });
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+        await rest(page);
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await swatches.waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      // A swatch that never comes, or whose step never reaches its board, fails the run.
+      await swatches.getByRole("radio", { name: colour.step, exact: true }).click({ timeout: 5000 });
+      const board = colour.group.endsWith(", dark") ? "Dark" : "Light";
+      await page.locator(`dialog[open] [data-wb-isolated-board][aria-label="${board} board, tweaked"]`).waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
     } finally {
       await context.close();
