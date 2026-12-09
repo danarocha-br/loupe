@@ -202,7 +202,7 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
         const found = decide(step, property);
         if (found.kind === "none") continue;
         if (found.kind === "unclear") {
-          // The element's own `style`: what it writes there, as a property of its own, not a shorthand's piece.
+          // The element's own `style`: what it writes there for the property, the longhand's value where a shorthand set it.
           const text = found.reason === "inline" ? (step.element as HTMLElement).style.getPropertyValue(property) : "";
           return { source: null, unclear: found.reason, ...writtenAs(property, value, step.element, "style", text) };
         }

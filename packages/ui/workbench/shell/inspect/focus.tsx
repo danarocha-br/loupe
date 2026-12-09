@@ -417,17 +417,32 @@ function Board({
       return;
     }
     // A literal by design's home is read from its component's source after: the reading is said
-    // at once, and again with its homes, unless a newer reading or another pin came first.
+    // at once, with the homes the last one found for the literals it still has, so a re-read
+    // doesn't drop them while the file is read again; then with its own, unless a newer reading
+    // or another pin came first.
     let asked = 0;
     let current = true;
+    let homes: Reading["homes"];
     const readNow = () => {
       const read = readPart(markedElement, settings.inspect);
-      onRead({ pin, read });
       const ask = ++asked;
       const homed = typeof read === "object" ? withHomes(read, settings.inspect) : undefined;
-      homed?.then((found) => {
-        if (current && ask === asked && found !== read) onRead({ pin, read: found });
-      });
+      if (typeof read !== "object" || !homed) {
+        homes = undefined;
+        onRead({ pin, read });
+        return;
+      }
+      const kept = homes && Object.entries(homes).filter(([property]) => read.explained.some((each) => each.property === property && each.written));
+      const shown = kept && kept.length > 0 ? { ...read, homes: Object.fromEntries(kept) } : read;
+      onRead({ pin, read: shown });
+      homed.then(
+        (found) => {
+          if (!current || ask !== asked) return;
+          homes = found.homes;
+          if (found !== read || shown !== read) onRead({ pin, read: found });
+        },
+        () => {},
+      );
     };
     readNow();
     if (!inner || typeof MutationObserver !== "function") {

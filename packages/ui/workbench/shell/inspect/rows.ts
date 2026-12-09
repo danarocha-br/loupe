@@ -230,12 +230,14 @@ function blank(property: string, value: string): boolean {
 /** How one value reads in one theme. */
 function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Drawn {
   const { property } = value;
+  // A stroke's width where nothing is stroked: a filled glyph's.
+  const stroked = property !== "stroke-width" || reading.trace.values.find((each) => each.property === "stroke")?.value !== "none";
   const colour = COLOURS.has(property);
   // A border's colour where the side has no width, a fill or stroke off an SVG, an outline's colour
   // no token gives: nothing a reader sees.
   const side = /^border-(top|right|bottom|left)-color$/.exec(property);
   const unseen = (side !== null && widths.get(`border-${side[1]}-width`) === "0px") || ((property === "fill" || property === "stroke" || property === "stroke-width") && !svg) || (property === "outline-color" && value.literal);
-  const drawsNothing = unseen || (value.literal && blank(property, value.value));
+  const drawsNothing = unseen || !stroked || (value.literal && blank(property, value.value));
   if (colour && forced) return { cell: { text: "system colour" }, token: { kind: "system" }, same: "system", drawsNothing };
   const token: TokenCell = laidOut(value, reading) ? { kind: "laid-out" } : value.literal ? literalCell(property, reading) : tokensCell(value, reading);
   // A colour or shadow a token gives reads as `tokens.ts` writes it, a shadow it is a piece of as

@@ -32,6 +32,22 @@ describe("homeLine()", () => {
     expect(homeLine(code("<i style={{ maxWidth: 12 }} />"), { via: "style", name: "width", text: "12px" })).toBeUndefined();
   });
 
+  it("finds no home in a comment, nor in an object no `style` takes on that line", () => {
+    expect(homeLine(code("// strokeWidth={1.5} once", "<svg />"), stroke)).toBeUndefined();
+    expect(homeLine(code("/**", " * <svg strokeWidth={1.5} />", " */"), stroke)).toBeUndefined();
+    expect(homeLine(code("const sizes = { width: 12 };"), { via: "style", name: "width", text: "12px" })).toBeUndefined();
+  });
+
+  it("reads a bare number as px only for a length React writes in px, and a string as written", () => {
+    const lineHeight = { via: "style", name: "line-height", text: "12px" } as const;
+    // `lineHeight: 12` is 12 times the font's size, not 12px.
+    expect(homeLine(code("<p style={{ lineHeight: 12 }} />"), lineHeight)).toBeUndefined();
+    expect(homeLine(code('<p style={{ lineHeight: "12px" }} />'), lineHeight)).toBe(1);
+    // A string React leaves as it is: "12" is no length.
+    expect(homeLine(code('<i style={{ width: "12" }} />'), { via: "style", name: "width", text: "12px" })).toBeUndefined();
+    expect(homeLine(code("<i style={{ opacity: 0.45 }} />"), { via: "style", name: "opacity", text: "0.45" })).toBe(1);
+  });
+
   it("names no line where two write it: it can't say which one drew it", () => {
     expect(homeLine(code("<svg strokeWidth={1.5} />", "<svg strokeWidth={1.5} />"), stroke)).toBeUndefined();
   });

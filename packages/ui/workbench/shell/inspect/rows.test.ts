@@ -145,8 +145,9 @@ describe("rowsOf()", () => {
     expect(pillTokens(set, ["width"])).toEqual({ words: "bar.tsx", literal: true });
   });
 
-  it("leaves out a stroke's width off an SVG, where it draws nothing", () => {
+  it("leaves out a stroke's width off an SVG, or where nothing is stroked, where it draws nothing", () => {
     expect(lines(reading([value("stroke-width", "1px")]))).toEqual([]);
+    expect(lines(reading([value("stroke", "none"), value("stroke-width", "1px")]), undefined, { svg: true })).toEqual([]);
   });
 
   it("keeps a border colour to the sides it draws on, under forced colours too", () => {

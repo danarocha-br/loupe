@@ -94,7 +94,9 @@ describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize)
 /** The line of `icon.tsx` that writes the glyphs' stroke, from 1. */
 const strokeLine = () => {
   const text = Object.values(import.meta.glob<string>("../../ui/src/icon/icon.tsx", { query: "?raw", import: "default", eager: true }))[0] ?? "";
-  return text.split("\n").findIndex((line) => line.includes("strokeWidth={1.5}")) + 1;
+  const at = text.split("\n").findIndex((line) => line.includes("strokeWidth={1.5}"));
+  if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.5}.");
+  return at + 1;
 };
 
 describe("a literal by design", () => {
