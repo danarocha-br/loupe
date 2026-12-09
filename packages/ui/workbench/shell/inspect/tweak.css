@@ -213,7 +213,7 @@
 .wb-tweak-swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   padding: 4px;
   border-radius: 6px;
   background: var(--wb-tweak-ground);
@@ -271,7 +271,7 @@
 
 .wb-tweak-step:has(.wb-tweak-radio:focus-visible) {
   outline: 2px solid var(--focus);
-  outline-offset: 4px;
+  outline-offset: 3px;
   border-radius: 4px;
 }
 
