@@ -45,6 +45,9 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
     expect(read(result, "font-size")).toEqual([`${12 * scale}px`, ["font-control", "loupe-px"].sort(byHostOrder(screen.shadow)), "size(12)"]);
     expect(read(result, "font-weight")).toEqual(["500", ["font-control"], undefined]);
     expect(read(result, "color")).toEqual(["rgb(10, 10, 10)", ["ink"], undefined]);
+    // Its width hugs its words and padding: it moves with their tokens, and isn't written in them.
+    expect(read(result, "width")[1]).toEqual(expect.arrayContaining(["loupe-px", "space-lg", "font-control"]));
+    expect(read(result, "width")[2]).toBeUndefined();
     // The soft look eases its fill: read with transitions off, the fill is the token's, not a transition's start.
     expect(read(result, "background-color")).toEqual(["rgb(243, 243, 240)", ["sunk"], undefined]);
     expect(result.animating).toBe(false);
@@ -68,6 +71,10 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
     expect(read(traced, "padding-bottom")).toEqual(["13px", ["space-3xs", "space-2xl"], "space-2xl − space-3xs"]);
     expect(read(traced, "row-gap")).toEqual(["13px", ["space-3xs", "space-xl"], "space-xl + space-3xs"]);
     expect(read(traced, "padding-left")).toEqual(["14px", ["space-2xl"], "space-2xl"]);
+    // A line fills the row inside its padding: its width moves with the padding, and is the row's, not a formula.
+    const line = trace(screen.shadow.querySelector("[data-row-line]") as Element);
+    expect(read(line, "width")[1]).toEqual(["space-2xl"]);
+    expect(read(line, "width")[2]).toBeUndefined();
     const icon = screen.shadow.querySelector("[data-icon]") as Element;
     expect(read(trace(icon), "width")).toEqual([`${14 * scale}px`, ["loupe-px"], "size(14)"]);
   });

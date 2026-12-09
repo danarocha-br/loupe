@@ -11,7 +11,8 @@
 // `--row-gap` and `--hue`, inheritance and `currentColor`, `::before` and `::after`.
 //
 // - Transitions are off while it reads, by the host's own switch (`data-loupe-switching`): a
-//   transition that has just started reports the value it starts from.
+//   transition that has just started reports the value it starts from. The switch reaches the
+//   shadow root's elements, not their `::before` and `::after`, which transition nothing today.
 // - A group that moves a value is halved until each token in it is found alone, every value read
 //   on each pass, so one search serves them all.
 // - A length token's own pass gives its coefficient: the change over the token's. A length whose
@@ -143,17 +144,17 @@ export function tokensOf(root: ShadowRoot): string[] {
 }
 
 /** How a token is perturbed: by the type of its value, so its sentinel is never invalid where it is used. */
-type Kind = "length" | "number" | "time" | "color" | "font" | "shadow" | "easing";
+type TokenType = "length" | "number" | "time" | "color" | "font" | "shadow" | "easing";
 
 /** A token as the trace perturbs it. */
-type Probe = { name: string; kind: Kind; value: string; px?: number; sentinel: string };
+type Probe = { name: string; kind: TokenType; value: string; px?: number; sentinel: string };
 
 const PX = /^(-?\d*\.?\d+(?:e-?\d+)?)px$/;
 const NUMBER = /^-?\d*\.?\d+$/;
 const TIME = /^(-?\d*\.?\d+)(ms|s)$/;
 
 /** A token's kind, by what its value is. Undefined for one the trace can't give a sentinel to, which it leaves alone. */
-function kindOf(value: string): Kind | undefined {
+function kindOf(value: string): TokenType | undefined {
   if (value === "") return undefined;
   if (PX.test(value) || value === "0") return "length";
   if (NUMBER.test(value)) return "number";
@@ -166,16 +167,18 @@ function kindOf(value: string): Kind | undefined {
 }
 
 /**
- * A length's sentinel moves it by this much and a bit more per token, so no two tokens a group
- * moves at once move by the same amount, and `a − b` never cancels out. More than a pixel: a
+ * A length's sentinel moves it by this much and a fraction more per token: the fractional part of
+ * the token's index times the golden ratio, so no two tokens a group moves at once move by the
+ * same amount, and no small sum of them (`a − b`, `2a − b − c`) cancels out. More than a pixel: a
  * size is laid out in sixty-fourths of one, which a pixel's change would leave too coarse a
  * coefficient.
  */
 const STEP = 3;
-const stepOf = (index: number) => STEP + index / 64;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+const stepOf = (index: number) => STEP + ((index + 1) * GOLDEN) % 1;
 
 /** A sentinel of the token's own type, distinct from every other token's and from its own value. */
-function sentinelOf(kind: Kind, value: string, index: number): { sentinel: string; px?: number } {
+function sentinelOf(kind: TokenType, value: string, index: number): { sentinel: string; px?: number } {
   const n = index + 1;
   switch (kind) {
     case "length": {
@@ -283,24 +286,41 @@ export function trace(element: Element, { pseudo, properties = TRACED_PROPERTIES
       const found = [...(moved[at] as Map<Probe, number>)].sort(([a], [b]) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
       const value = base[at] as string;
       const tokens = found.map(([probe]) => probe.name);
-      return { property, value, tokens, formula: formulaOf(value, found), literal: tokens.length === 0 };
+      return { property, value, tokens, formula: formulaOf(property, value, found), literal: tokens.length === 0 };
     });
     const tokens = Object.fromEntries(probes.filter((probe) => moved.some((found) => found.has(probe))).map((probe) => [probe.name, probe.value]));
-    const animating = element.getAnimations().some((animation) => animation.playState === "running");
+    // A pseudo-element's animations are its element's subtree's, marked with it.
+    const animating = element
+      .getAnimations(pseudo ? { subtree: true } : undefined)
+      .some((animation) => animation.playState === "running" && (animation.effect as KeyframeEffect | null)?.pseudoElement === (pseudo ?? null));
     return { values, tokens, animating };
   } finally {
     restore();
-    if (!switching) host.removeAttribute(SWITCHING_ATTRIBUTE);
+    // A style recalculation with the host as it was, before transitions are back on: otherwise
+    // the next one would see the sentinels' values turn into the tokens', and ease between them.
+    try {
+      computed.getPropertyValue("color");
+    } finally {
+      if (!switching) host.removeAttribute(SWITCHING_ATTRIBUTE);
+    }
   }
 }
 
 /**
- * A length's formula, from its length tokens' coefficients: undefined unless the value is a
- * length, it moves with at least one of them, every coefficient is whole, and they add up to the
- * value but for a constant (a hug size, laid out round its text, doesn't). Tokens of other types
- * it moves with (a type step's `font-control`) stay out of it.
+ * The sizes layout gives: a width or height is the box's, not its rule's, so one that hugs its
+ * text or fills its container moves with tokens it isn't written in (the text's size, the
+ * container's padding). Only a size declared in tokens alone adds up to them exactly.
  */
-function formulaOf(value: string, found: readonly (readonly [Probe, number])[]): Formula | undefined {
+const LAID_OUT = new Set(["width", "height"]);
+
+/**
+ * A length's formula, from its length tokens' coefficients: undefined unless the value is a
+ * length, it moves with at least one of them, and every coefficient is whole. Whatever they don't
+ * add up to is a constant (`calc(var(--space-md) + 1px)`), but for a size layout gives, which they
+ * must add up to exactly: a hug or filled size has none. Tokens of other types it moves with (a
+ * type step's `font-control`) stay out of it.
+ */
+function formulaOf(property: string, value: string, found: readonly (readonly [Probe, number])[]): Formula | undefined {
   const px = pxOf(value);
   const lengths = found.filter(([probe]) => probe.kind === "length");
   if (px === undefined || lengths.length === 0) return undefined;
@@ -310,7 +330,9 @@ function formulaOf(value: string, found: readonly (readonly [Probe, number])[]):
     .map(([probe, times]) => ({ token: probe.name, times: Math.round(times), share: Math.round(times) * (probe.px as number) }))
     .sort((a, b) => b.share - a.share);
   const sum = shares.reduce((total, { share }) => total + share, 0);
-  return { terms: shares.map(({ token, times }) => ({ token, times })), constant: hundredths(px - sum) };
+  const constant = hundredths(px - sum);
+  if (constant !== 0 && LAID_OUT.has(property)) return undefined;
+  return { terms: shares.map(({ token, times }) => ({ token, times })), constant };
 }
 
 /** A term as a label writes it: `size(12)`, `space-lg`, `2 × space-lg`. Its sign is the formula's. */
