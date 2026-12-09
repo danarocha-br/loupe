@@ -406,7 +406,7 @@ function Board({
   const forced = useMedia(FORCED_COLORS);
   const markedFor = marked?.pin;
   // The pinned part's last reading with its literals' homes found, by the pin it was read for.
-  const homesFor = useRef<{ pin: number; reading: Reading }>(undefined);
+  const lastHomed = useRef<{ pin: number; reading: Reading }>(undefined);
   useLayoutEffect(() => {
     if (pin === undefined) {
       onRead(undefined);
@@ -429,15 +429,15 @@ function Board({
       const ask = ++asked;
       const homed = typeof read === "object" ? withHomes(read, settings.inspect) : undefined;
       if (typeof read !== "object" || !homed) {
-        homesFor.current = undefined;
+        lastHomed.current = undefined;
         onRead({ pin, read });
         return;
       }
-      const shown = carryHomes(read, homesFor.current?.pin === pin ? homesFor.current.reading : undefined);
+      const shown = carryHomes(read, lastHomed.current?.pin === pin ? lastHomed.current.reading : undefined);
       onRead({ pin, read: shown });
       const settle = (found: Reading) => {
         if (!current || ask !== asked) return;
-        homesFor.current = found.homes ? { pin, reading: found } : undefined;
+        lastHomed.current = found.homes ? { pin, reading: found } : undefined;
         if (found !== shown) onRead({ pin, read: found });
       };
       // A file that couldn't be read: the reading stands without homes, none carried over.

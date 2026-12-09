@@ -79,6 +79,10 @@ export type Explained = {
  */
 export type Written = { element: Element; via: "attribute" | "style"; name: string; text: string };
 
+/** Whether two literals are written in the same place, the same way, with the same text. */
+export const sameWritten = (a: Written | undefined, b: Written | undefined): boolean =>
+  a !== undefined && b !== undefined && a.element === b.element && a.via === b.via && a.name === b.name && a.text === b.text;
+
 /** Where a value is written, or why it isn't known. */
 type Outcome = { source: Source; unclear: null; written?: undefined } | { source: null; unclear: Unclear; written?: Written };
 

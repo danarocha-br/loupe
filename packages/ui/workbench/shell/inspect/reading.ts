@@ -4,7 +4,7 @@
 // milliseconds, on a pick or a change of the component only, never on a pointer's move.
 
 import { homeLine } from "./explain/home.js";
-import { explain } from "./explain/index.js";
+import { explain, sameWritten } from "./explain/index.js";
 import { writtenIn } from "./parts.js";
 import type { Reading } from "./rows.js";
 import type { Location, Sources } from "./sources.js";
@@ -69,11 +69,8 @@ export function withHomes(reading: Reading, sources: Sources | undefined): Promi
  * anew waits for its own. The reading itself where none carries over.
  */
 export function carryHomes(reading: Reading, earlier: Reading | undefined): Reading {
-  const same = (property: string) => {
-    const now = reading.explained.find((each) => each.property === property)?.written;
-    const then = earlier?.explained.find((each) => each.property === property)?.written;
-    return now !== undefined && then !== undefined && now.element === then.element && now.via === then.via && now.name === then.name && now.text === then.text;
-  };
+  const written = (from: Reading | undefined, property: string) => from?.explained.find((each) => each.property === property)?.written;
+  const same = (property: string) => sameWritten(written(reading, property), written(earlier, property));
   const kept = Object.entries(earlier?.homes ?? {}).filter(([property]) => same(property));
   return kept.length === 0 ? reading : { ...reading, homes: Object.fromEntries(kept) };
 }

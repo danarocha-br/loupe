@@ -46,22 +46,27 @@ function lineOf(file: string, needle: string): number {
   return text.split("\n").findIndex((line) => line.includes(needle)) + 1;
 }
 
-/** Opens the isolated view of Legend's states at `textSize`, and pins the light board's first "on some" mark by a click. */
-async function pin(textSize: number) {
-  localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
-  location.hash = "#legend/states-drawn/inspect";
+/** Opens the isolated view at `hash`, pins the part `target` finds in the light board's shadow root by a click, and gives the Part panel once its table is drawn. */
+async function open(hash: string, target: string) {
+  location.hash = hash;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   act(() =>
     root?.render(<Workbench title="@loupe/patterns" intro="Patterns." nav="Patterns" pages={PATTERNS} stylesheet={WORKBENCH_STYLESHEET} folder="packages/patterns/src/" storage={STORAGE} frameWidth={SHEET_WIDTH} inspect={INSPECT} />),
   );
-  const mark = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"] [data-loupe-surface]')?.shadowRoot?.querySelector('[data-legend-mark="some"]') as HTMLElement | null | undefined;
-  await vi.waitFor(() => expect(mark()).toBeTruthy());
-  await userEvent.click(mark() as HTMLElement);
+  const part = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"] [data-loupe-surface]')?.shadowRoot?.querySelector(target) as Element | null | undefined;
+  await vi.waitFor(() => expect(part()).toBeTruthy());
+  await userEvent.click(part() as Element);
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
-  await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy(), { timeout: 5000 });
   return panel() as HTMLElement;
+}
+
+/** Opens the isolated view of Legend's states at `textSize`, and pins the light board's first "on some" mark by a click. */
+function pin(textSize: number) {
+  localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
+  return open("#legend/states-drawn/inspect", '[data-legend-mark="some"]');
 }
 
 /** A row of the panel by its property: its value cells' words and its token cell's. */
@@ -92,33 +97,22 @@ describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize)
   });
 });
 
-/** The line of `icon.tsx` that writes the glyphs' stroke, from 1. */
-const strokeLine = () => {
-  const text = Object.values(import.meta.glob<string>("../../ui/src/icon/icon.tsx", { query: "?raw", import: "default", eager: true }))[0] ?? "";
-  const at = text.split("\n").findIndex((line) => line.includes("strokeWidth={1.5}"));
+/** The line of `icon.tsx` that writes the glyphs' stroke, from 1, read as the panel reads it: through `UI_SOURCES`. */
+async function strokeLine(): Promise<number> {
+  const read = Object.entries(UI_SOURCES.code ?? {}).find(([path]) => path.endsWith("/src/icon/icon.tsx"))?.[1];
+  const at = String((await read?.()) ?? "").split("\n").findIndex((line) => line.includes("strokeWidth={1.5}"));
   if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.5}.");
   return at + 1;
-};
+}
 
 describe("a literal by design", () => {
   it("names its home, the line of its component's source that writes it: a notice's glyph's stroke in icon.tsx", async () => {
-    location.hash = "#notice/states-drawn/inspect";
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
-    act(() =>
-      root?.render(<Workbench title="@loupe/patterns" intro="Patterns." nav="Patterns" pages={PATTERNS} stylesheet={WORKBENCH_STYLESHEET} folder="packages/patterns/src/" storage={STORAGE} frameWidth={SHEET_WIDTH} inspect={INSPECT} />),
-    );
-    const icon = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"] [data-loupe-surface]')?.shadowRoot?.querySelector("[data-icon]") as SVGElement | null | undefined;
-    await vi.waitFor(() => expect(icon()).toBeTruthy());
+    const line = await strokeLine();
     // A glyph in a card, not in a button: a click on a control can reach the component before the board takes it.
-    await userEvent.click(icon() as SVGElement);
-    const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement | null;
-    const line = strokeLine();
-    await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy(), { timeout: 5000 });
-    expect(panel()?.querySelector("h3")?.textContent).toMatch(/Icon$/);
+    const panel = await open("#notice/states-drawn/inspect", "[data-icon]");
+    expect(panel.querySelector("h3")?.textContent).toMatch(/Icon$/);
     // The reading is said at once, its home once `icon.tsx` is read, which may be the first time Vite serves it.
-    await vi.waitFor(() => expect(row(panel() as HTMLElement, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });
-    expect(within(panel() as HTMLElement).getByRole("button", { name: `Open icon.tsx:${line} in the editor` })).toBeTruthy();
+    await vi.waitFor(() => expect(row(panel, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });
+    expect(within(panel).getByRole("button", { name: `Open icon.tsx:${line} in the editor` })).toBeTruthy();
   });
 });
