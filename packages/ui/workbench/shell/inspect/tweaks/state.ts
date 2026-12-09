@@ -10,13 +10,13 @@ import { useSyncExternalStore } from "react";
 import type { Theme } from "../../../../src/surface/index.js";
 import type { TokenValueTweak, TypeField } from "../copy/record.js";
 import type { PartPath } from "../parts.js";
-import { type Change, editKey } from "./editable.js";
+import { type Change, editKey, type TweakValue } from "./editable.js";
 
 /** One tweak of a frame: its record, and the part it was made on. */
 export type Tweak = {
   /** Which value it changes: `space-lg`, `font-control.size`. */
   key: string;
-  record: TokenValueTweak & { from: number; to: number };
+  record: TokenValueTweak & { from: TweakValue; to: TweakValue };
   /** The part pinned as it was made: its name, its board and its path there. */
   part: { name: string; theme: Theme; path: PartPath };
 };
@@ -41,7 +41,7 @@ function put(frame: string, tweaks: readonly Tweak[]): void {
 }
 
 /** What a tweak is made of: the value it changes, from what to what, and the part it is made on. */
-export type Made = { token: string; field?: TypeField; from: number; to: number; part: Tweak["part"]; alsoMoves?: number };
+export type Made = { token: string; field?: TypeField; from: TweakValue; to: TweakValue; part: Tweak["part"]; alsoMoves?: number };
 
 /**
  * Changes a value in a frame: a new tweak, or the one already made of it changed again, keeping

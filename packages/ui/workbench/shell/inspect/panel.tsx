@@ -18,7 +18,8 @@
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 //
 // In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
-// (`tweak.tsx`): Tweak mode.
+// (`tweak.tsx`): Tweak mode. Then the State section comes first, over the table (`states/`): the
+// forced states, Replay and Slow ×4.
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -29,6 +30,7 @@ import type { Read } from "./reading.js";
 import type { Dot } from "./labels.js";
 import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
+import { type Staging, StateSection } from "./states/section.js";
 import { copyAndSay, RowEdits, rowTweaked, sharedEdits, TweakHead, type Tweaking } from "./tweak.js";
 
 /** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
@@ -258,7 +260,7 @@ export const valueCount = (groups: readonly Grouped[]): number => groups.reduce(
  * The Part panel of the pinned `part`, from its reading on each board. `sources` are the
  * workbench's files, for its lines; `say` speaks in the view's status region; `dots` are the
  * numbered dots on the board, each marking its row; `tweaking`, where given, makes it editable
- * behind its Tweak switch.
+ * behind its Tweak switch, and `staging` gives it the State section while the switch is on.
  */
 export function PartPanel({
   part,
@@ -268,6 +270,7 @@ export function PartPanel({
   say,
   dots = [],
   tweaking,
+  staging,
 }: {
   part: Part;
   light: Read | undefined;
@@ -276,6 +279,7 @@ export function PartPanel({
   say(words: string): void;
   dots?: readonly Dot[];
   tweaking?: Tweaking;
+  staging?: Staging;
 }) {
   const headingId = useId();
   const location = usePartLocation(part, sources);
@@ -316,6 +320,7 @@ export function PartPanel({
         </dl>
         {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
+      {tweaking?.on && staging && <StateSection staging={staging} />}
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
           {words}

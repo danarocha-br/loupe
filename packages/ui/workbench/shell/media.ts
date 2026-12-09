@@ -1,5 +1,5 @@
 // A media feature the shell follows as it turns on and off: the system's dark, a narrow window,
-// forced colours.
+// forced colours, reduced motion.
 
 import { useSyncExternalStore } from "react";
 
@@ -19,3 +19,6 @@ export function useMedia(query: string): boolean {
 
 /** Forced colours, on: the system draws every colour. */
 export const FORCED_COLORS = "(forced-colors: active)";
+
+/** Reduced motion, asked for by the reader's system. */
+export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

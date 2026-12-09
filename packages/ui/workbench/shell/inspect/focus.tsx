@@ -37,13 +37,18 @@
 // boards' hosts (`tweaks/apply.ts`), kept per frame through closing and opening the view again
 // (`tweaks/state.ts`), "Tweaked" on each board while any is, and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
+//
+// While Tweak mode is on, the panel's State section (`states/`) holds the pinned part in a forced
+// state on both boards, Hover, Focus ring or Active, until a new pick lets it go; Replay runs its
+// entrance again on both, and Slow ×4 plays every animation and transition in the view at a
+// quarter of its rate. View settings: the switch turned off, or the view closed, lets them go.
 
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
 import type { StageSettings } from "../page.js";
-import { FORCED_COLORS, useMedia } from "../media.js";
+import { FORCED_COLORS, REDUCED_MOTION, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
@@ -56,6 +61,9 @@ import { RadiusDrawing } from "./radius.js";
 import { type Read, readPart } from "./reading.js";
 import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
+import { replayEntrance, runningOn, useForcedStates, useSlow } from "./states/apply.js";
+import type { ForcedState } from "./states/rewrite.js";
+import type { Staging } from "./states/section.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
@@ -144,6 +152,9 @@ function ownsKeys(event: Event): boolean {
 
 /** No parts: what nothing outlines. */
 const NO_PATHS: readonly PartPath[] = [];
+
+/** No forced state: the part as it draws. */
+const NO_STATES: ReadonlySet<ForcedState> = new Set();
 
 /** A path as a key: `0.2.1`. */
 const pathKey = (path: PartPath | undefined) => path?.join(".") ?? "";
@@ -285,6 +296,8 @@ function Board({
   onDots,
   tweaks,
   also,
+  held,
+  slow,
 }: {
   theme: Theme;
   label: string;
@@ -318,6 +331,10 @@ function Board({
   tweaks: { values: Readonly<Record<string, string>>; key: string };
   /** The parts the token being tweaked also changes, outlined dashed. */
   also: readonly PartPath[];
+  /** The states the pinned part is held in (`states/`). */
+  held: ReadonlySet<ForcedState>;
+  /** Slow ×4: every animation and transition in the board at a quarter of its rate. */
+  slow: boolean;
 }) {
   const [half, setHalf] = useState<HTMLElement | null>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -397,6 +414,10 @@ function Board({
     if (now !== pinned) onMoved(now);
   });
   const markedElement = pinned && marked?.pin === pinned.pin ? marked.element : undefined;
+  // The pinned part held in its forced states, and the board slowed: the pinned part is read again
+  // as their attributes change, so the panel says what the state draws.
+  useForcedStates(markedElement?.isConnected ? markedElement : undefined, inner, held, settings.stylesheet);
+  useSlow(inner, slow);
   // The pinned part read on this board as it is pinned, and again as the component changes (a chip
   // selected with the tools off), at a new text size or stylesheet, and as forced colours turn on
   // or off. The trace's own probes change the part's style: their records are dropped. Tweak mode's
@@ -417,19 +438,37 @@ function Board({
       return;
     }
     const readNow = () => onRead({ pin, read: readPart(markedElement, settings.inspect) });
+    // A pin, a tweak or a new stylesheet is read at once: the panel never waits to name a part.
     readNow();
     if (!inner || typeof MutationObserver !== "function") return;
     let frame = 0;
+    let stopped = false;
+    // The board changed (a forced state, a component's own change): read once its transitions have
+    // run, since the trace turns transitions off as it reads, which would cut one short (a forced
+    // state's, slowed ×4 or not). Any on the board, the pinned part's or another's, holds the
+    // reading back until it ends. Asking for them starts them. Each reading's own changes are swept
+    // as it ends, deferred or not, so none reads again.
+    const settle = () => {
+      const moving = typeof CSSTransition === "undefined" ? [] : inner.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSTransition && animation.playState === "running");
+      if (moving.length === 0) {
+        readNow();
+        observer.takeRecords();
+        return;
+      }
+      void Promise.allSettled(moving.map((animation) => animation.finished)).then(() => {
+        if (!stopped) settle();
+      });
+    };
     const observer = new MutationObserver((records) => {
       if (records.every(restored(records))) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
-        readNow();
-        observer.takeRecords();
+        settle();
       });
     });
     observer.observe(inner, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });
     return () => {
+      stopped = true;
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
@@ -603,7 +642,10 @@ export function FocusView({
     const number = again ? pinned.pin : (pins.current += 1);
     setPinned({ ...next, pin: number });
     // Said once both boards have read it, with how many values the Part panel lists.
-    if (!again) setToSay({ pin: number, part });
+    if (!again) {
+      setToSay({ pin: number, part });
+      setForcedStates(NO_STATES);
+    }
   };
   const unpin = () => {
     const part = pinned?.along.at(-1);
@@ -612,6 +654,7 @@ export function FocusView({
     // Focus on a crumb or in the Part panel would go with them: it goes to the board the part was pinned on.
     if (inCrumbs(document.activeElement) || document.activeElement?.closest(PANEL)) boardOf(pinned.theme)?.focus({ preventScroll: true });
     setPinned(undefined);
+    setForcedStates(NO_STATES);
     say(unpinnedWords(part));
   };
 
@@ -649,6 +692,10 @@ export function FocusView({
     return typeof read === "object" ? read : undefined;
   };
   const pinnedPart = pinned?.along.at(-1);
+  // The State section's view settings: the states the pinned part is held in, which a new pick
+  // lets go, and Slow ×4.
+  const [forcedStates, setForcedStates] = useState<ReadonlySet<ForcedState>>(NO_STATES);
+  const [slow, setSlow] = useState(false);
   // The pin waiting to be said, until both boards have read the part: its words count the panel's values.
   const [toSay, setToSay] = useState<{ pin: number; part: Part }>();
   const forced = useMedia(FORCED_COLORS);
@@ -724,7 +771,11 @@ export function FocusView({
     on: tweakOn,
     onSwitch: (on) => {
       setTweakOn(on);
-      if (!on) setActive(undefined);
+      if (on) return;
+      // The State section goes with the switch, and what it set with it.
+      setActive(undefined);
+      setForcedStates(NO_STATES);
+      setSlow(false);
     },
     tweaks,
     users: counts,
@@ -747,6 +798,33 @@ export function FocusView({
     },
     onActive: setActive,
     context: { files, title: `${page.name}, ${title}` },
+  };
+  const reduced = useMedia(REDUCED_MOTION);
+  const staging: Staging = {
+    states: forcedStates,
+    onState: (state, on) =>
+      setForcedStates((now) => {
+        const next = new Set(now);
+        if (on) next.add(state);
+        else next.delete(state);
+        return next;
+      }),
+    slow,
+    onSlow: setSlow,
+    onReplay: () => {
+      const part = pinned?.along.at(-1);
+      if (!pinned || !part) return;
+      // On both boards: each the element at the pin's path on it, the board pinned on its own.
+      const elements = (["light", "dark"] as const).flatMap((theme) => (theme === pinned.theme ? part.element : partsAlong(boardParts[theme], pinned.path).at(-1)?.element) ?? []);
+      for (const element of elements) replayEntrance(element);
+      // What started is running by the next frame: none, and the part has no entrance to run.
+      requestAnimationFrame(() => {
+        // The view closed, or the part went, in between: nothing to say.
+        if (!part.element.isConnected) return;
+        const running = runningOn(part.element);
+        say(running > 0 ? `Replayed ${part.name}'s entrance${reduced ? ", with reduced motion" : ""}${slow ? ", slowed ×4" : ""}` : `${part.name} has no entrance to replay`);
+      });
+    },
   };
 
   useLayoutEffect(() => {
@@ -825,6 +903,8 @@ export function FocusView({
       onDots={setDots}
       tweaks={hostTweaks}
       also={also}
+      held={forcedStates}
+      slow={slow}
     />
   ));
 
@@ -890,7 +970,7 @@ export function FocusView({
           </div>
         )}
         {boards}
-        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} dots={dots} tweaking={tweaking} />}
+        {pinned && pinnedPart && <PartPanel key={pinned.pin} part={pinnedPart} light={readOf("light")} dark={readOf("dark")} sources={settings.inspect} say={say} dots={dots} tweaking={tweaking} staging={staging} />}
       </div>
       <ToolStrip tool={tool} onTool={choose} tree={tree} treeId={treeId} onTree={() => setTree((open) => !open)} onKeys={() => setKeys(true)} />
       <p id={hintId} hidden>

@@ -37,9 +37,10 @@ function lines(light: Reading, dark: Reading = light, options?: { forced?: boole
 }
 
 describe("rowsOf()", () => {
-  it("groups the values Size, Spacing, Type, Shape and Colour, in that order", () => {
+  it("groups the values Size, Spacing, Type, Shape, Colour and Motion, in that order", () => {
     const rows = rowsOf(
       reading([
+        value("transition-duration", "0.12s", ["duration-hover"]),
         value("color", "rgb(0, 0, 0)", ["ink"]),
         value("border-top-left-radius", "6px", ["radius-md"], one("radius-md")),
         value("font-weight", "500", ["font-control"]),
@@ -49,6 +50,31 @@ describe("rowsOf()", () => {
       reading([]),
     );
     expect(rows.map(({ group }) => group)).toEqual(GROUPS);
+  });
+
+  it("reads a transition's durations in ms and its curves, each once, with their tokens; no transition is no row", () => {
+    const motion = reading([
+      value("transition-duration", "0.12s, 0.12s, 0.12s", ["duration-hover"]),
+      value("transition-timing-function", "ease-out, ease-out, ease-out", ["ease-out"]),
+      value("animation-duration", "0s"),
+      value("animation-timing-function", "ease"),
+    ]);
+    expect(lines(motion)).toEqual(["Motion transition-duration: 120ms → duration-hover", "Motion transition-timing-function: ease-out → ease-out"]);
+    const rows = rowsOf(motion, motion)[0]?.rows ?? [];
+    expect(rows.map((row) => row.token.kind === "tokens" && row.token.css)).toEqual(["var(--duration-hover)", "var(--ease-out)"]);
+    // Two tokens in one list: each named, its value each once, and no one token's CSS to copy.
+    const two = reading([
+      value("transition-duration", "0.18s, 0.16s", ["duration-fold", "duration-toast"]),
+      value("transition-timing-function", "cubic-bezier(0.2, 0.8, 0.2, 1), ease-out", ["ease-out", "ease-thumb"]),
+    ]);
+    expect(lines(two)).toEqual([
+      "Motion transition-duration: 180ms, 160ms → duration-fold · duration-toast",
+      "Motion transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1), ease-out → ease-out · ease-thumb",
+    ]);
+    expect((rowsOf(two, two)[0]?.rows ?? []).map((row) => row.token.kind === "tokens" && row.token.css)).toEqual([undefined, undefined]);
+    // A transition written without a curve runs on the default `ease`: its row stays, a literal.
+    const plain = reading([value("transition-duration", "0.12s"), value("transition-timing-function", "ease")]);
+    expect(lines(plain)).toEqual(["Motion transition-duration: 120ms → literal source unclear", "Motion transition-timing-function: ease → literal source unclear"]);
   });
 
   it("writes a length in px with no unit, its token by its bare name and a type step by its role", () => {

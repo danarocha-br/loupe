@@ -18,7 +18,7 @@ import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
-import { type Editable, editableOf, editKey, shownNumber } from "./tweaks/editable.js";
+import { type Editable, editableOf, editKey, isCurve, type NumberEditable, shownNumber, shownValue, type TweakValue } from "./tweaks/editable.js";
 import type { Tweak } from "./tweaks/state.js";
 
 /** What the Part panel needs to be editable: the switch, the frame's tweaks, and what changes them. */
@@ -31,7 +31,7 @@ export type Tweaking = {
   /** How many other parts each token of the pinned part changes, by token; a token not counted yet is missing. */
   users: ReadonlyMap<string, number>;
   /** Changes a value to `to`. */
-  set(edit: Editable, to: number): void;
+  set(edit: Editable, to: TweakValue): void;
   /** Resets one value, by its key. */
   reset(key: string): void;
   resetAll(): void;
@@ -142,7 +142,7 @@ export function sharedEdits(rows: readonly Row[]): ReadonlySet<string> {
 }
 
 /** Whether `text` is a number a value's field applies: in its range. */
-const applies = (edit: Editable, text: string) => {
+const applies = (edit: NumberEditable, text: string) => {
   const next = Number(text);
   return text.trim() !== "" && Number.isFinite(next) && next >= edit.min && (edit.max === undefined || next <= edit.max);
 };
@@ -151,7 +151,7 @@ const applies = (edit: Editable, text: string) => {
  * A value's field: what is typed is applied as soon as it is a number in range, and marked
  * invalid while it isn't; leaving it, it reads the value again.
  */
-function NumberField({ edit, name, value, onValue }: { edit: Editable; name: string; value: number; onValue(to: number): void }) {
+function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; name: string; value: number; onValue(to: number): void }) {
   const [draft, setDraft] = useState<string>();
   return (
     <span className="wb-tweak-field">
@@ -175,6 +175,41 @@ function NumberField({ edit, name, value, onValue }: { edit: Editable; name: str
       {edit.unit && <span className="wb-tweak-unit">{edit.unit}</span>}
     </span>
   );
+}
+
+/**
+ * A curve's field (T5): what is typed is applied as soon as CSS takes it as a curve, `ease-in`,
+ * `cubic-bezier(0.3, 0, 0, 1)`, `steps(4)`, and marked invalid while it doesn't; leaving it, it
+ * reads the value again.
+ */
+function CurveField({ name, value, onValue }: { name: string; value: string; onValue(to: string): void }) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <span className="wb-tweak-field">
+      <input
+        type="text"
+        className="wb-tweak-input"
+        data-curve=""
+        aria-label={name}
+        aria-invalid={draft !== undefined && !isCurve(draft) ? true : undefined}
+        spellCheck={false}
+        autoComplete="off"
+        value={draft ?? value}
+        onChange={(event) => {
+          const text = event.target.value;
+          setDraft(text);
+          if (isCurve(text)) onValue(text.trim());
+        }}
+        onBlur={() => setDraft(undefined)}
+      />
+    </span>
+  );
+}
+
+/** A value's field, by its kind: a number's, or a curve's. */
+function ValueField({ edit, name, value, onValue }: { edit: Editable; name: string; value: TweakValue; onValue(to: TweakValue): void }) {
+  if (edit.kind === "curve") return <CurveField name={name} value={String(value)} onValue={onValue} />;
+  return <NumberField edit={edit} name={name} value={Number(value)} onValue={onValue} />;
 }
 
 /**
@@ -213,13 +248,13 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
           >
             <span className="wb-tweak-value">
               {on ? (
-                <NumberField edit={edit} name={name} value={value} onValue={(to) => tweaking.set(edit, to)} />
+                <ValueField edit={edit} name={name} value={value} onValue={(to) => tweaking.set(edit, to)} />
               ) : (
                 <>
-                  <span className="wb-tweak-name">{name}</span> <strong>{shownNumber(value)}</strong>
+                  <span className="wb-tweak-name">{name}</span> <strong>{shownValue(value)}</strong>
                 </>
               )}
-              {tweak && <span className="wb-tweak-was">was {shownNumber(tweak.record.from)}</span>}
+              {tweak && <span className="wb-tweak-was">was {shownValue(tweak.record.from)}</span>}
               {tweak && on && (
                 <button
                   type="button"
@@ -229,7 +264,7 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
                     // The button goes with the tweak: focus goes back to its field.
                     event.currentTarget.closest(".wb-tweak-edit")?.querySelector<HTMLElement>("input")?.focus();
                     tweaking.reset(tweak.key);
-                    say(`Reset ${name} to ${shownNumber(tweak.record.from)}`);
+                    say(`Reset ${name} to ${shownValue(tweak.record.from)}`);
                   }}
                 >
                   Reset

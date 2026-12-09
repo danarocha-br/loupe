@@ -4,29 +4,44 @@
 // token's value as it was is what `tokens.ts` writes, read from the module itself; what it is now
 // goes on the surface's host as its custom property, so every part drawing it moves (`apply.ts`).
 //
-// Colours and shadows are theme-bound (T2), durations and easings motion (T5): none of them here.
-// Never shipped, nothing from Loupe.
+// Motion's tokens too (T5): a duration's ms, a number like a scale's step, and a curve, `ease-out`,
+// as the text `tokens.ts` writes it, any curve CSS takes. Colours and shadows are theme-bound (T2):
+// not here. Never shipped, nothing from Loupe.
 
-import { font, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "../../../../src/tokens.js";
+import { DURATION, EASE, font, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "../../../../src/tokens.js";
 import { FIELD_WORDS } from "../copy/index.js";
 import type { TypeField } from "../copy/record.js";
 
-/** A token value the reader can change: a scale's step, or one number of a type role. */
-export type Editable = {
+/** A token's value as Tweak mode holds it: a number, or a curve's text. */
+export type TweakValue = number | string;
+
+/** What every token value the reader can change has. */
+type Common = {
   /** The token, without its `--`: `space-lg`, `font-control`. */
   token: string;
   /** For a type role: which of its numbers. */
   field?: TypeField;
-  /** Its value as `tokens.ts` writes it: px for a length, a size or a line height; a ratio for an opacity; a weight. */
-  from: number;
   /** What its control is named: `space-lg`, `control size`. */
   label: string;
+};
+
+/** A number the reader can change: a scale's step, a duration, or one number of a type role. */
+export type NumberEditable = Common & {
+  kind: "number";
+  /** Its value as `tokens.ts` writes it: px for a length, a size or a line height; ms for a duration; a ratio for an opacity; a weight. */
+  from: number;
   min: number;
   max?: number;
   step: number;
-  /** The unit its value is in, as its control says it: `px`, or none. */
-  unit: "px" | "";
+  /** The unit its value is in, as its control says it: `px`, `ms`, or none. */
+  unit: "px" | "ms" | "";
 };
+
+/** A curve the reader can change: an `ease-*` token, its text as `tokens.ts` writes it, `ease-out`, `cubic-bezier(0.2, 0.8, 0.2, 1)`. */
+export type CurveEditable = Common & { kind: "curve"; from: string };
+
+/** A token value the reader can change. */
+export type Editable = NumberEditable | CurveEditable;
 
 /** A role's key in `TYPE` from its custom property's: `body-strong` → `bodyStrong`. */
 const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
@@ -35,8 +50,9 @@ const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => le
 const FIELD_OF: Readonly<Record<string, TypeField>> = { "font-size": "size", "line-height": "lineHeight", "font-weight": "weight" };
 
 /** The scales whose steps are edited as numbers, by their tokens' prefix. */
-const SCALES: Readonly<Record<string, { values: Readonly<Record<string, number>>; unit: "px" | ""; max?: number; step: number }>> = {
+const SCALES: Readonly<Record<string, { values: Readonly<Record<string, number>>; unit: NumberEditable["unit"]; max?: number; step: number }>> = {
   space: { values: SPACE, unit: "px", step: 1 },
+  duration: { values: DURATION, unit: "ms", step: 10 },
   radius: { values: RADIUS, unit: "px", step: 1 },
   height: { values: HEIGHT, unit: "px", step: 1 },
   opacity: { values: OPACITY, unit: "", max: 1, step: 0.05 },
@@ -59,14 +75,18 @@ export function editableOf(token: string, property: string): Editable | undefine
     const field = FIELD_OF[property];
     if (!field) return undefined;
     const name = `${token.slice("font-".length)} ${FIELD_WORDS[field]}`;
-    if (field === "weight") return { token, field, from: role.weight, label: name, min: 100, max: 900, step: 100, unit: "" };
-    return { token, field, from: role[field], label: name, min: 1, step: 1, unit: "px" };
+    if (field === "weight") return { kind: "number", token, field, from: role.weight, label: name, min: 100, max: 900, step: 100, unit: "" };
+    return { kind: "number", token, field, from: role[field], label: name, min: 1, step: 1, unit: "px" };
   }
   const [prefix = "", ...rest] = token.split("-");
+  if (prefix === "ease") {
+    const curve = (EASE as Readonly<Record<string, string>>)[rest.join("-")];
+    return curve === undefined ? undefined : { kind: "curve", token, from: curve, label: token };
+  }
   const scale = SCALES[prefix];
   const from = scale?.values[rest.join("-")];
   if (!scale || from === undefined) return undefined;
-  return { token, from, label: token, min: 0, max: scale.max, step: scale.step, unit: scale.unit };
+  return { kind: "number", token, from, label: token, min: 0, max: scale.max, step: scale.step, unit: scale.unit };
 }
 
 /** Whether a token has a value Tweak mode edits, on some row. */
@@ -78,8 +98,11 @@ export const editKey = (token: string, field?: TypeField): string => (field ? `$
 /** A number as a control and the panel write it: no float noise, `0.45` not `0.45000000000000007`. */
 export const shownNumber = (value: number): string => String(Number(value.toFixed(4)));
 
-/** A changed value: the token, its type field, and the number it is now. */
-export type Change = { token: string; field?: TypeField; to: number };
+/** A value as the panel writes it: a number as `shownNumber` does, a curve as it is. */
+export const shownValue = (value: TweakValue): string => (typeof value === "number" ? shownNumber(value) : value);
+
+/** A changed value: the token, its type field, and what it is now. */
+export type Change = { token: string; field?: TypeField; to: TweakValue };
 
 /**
  * The custom properties the changes set on a surface's host, by name with its `--`: a scale's step
@@ -93,12 +116,19 @@ export function hostValues(changes: readonly Change[]): Record<string, string> {
   for (const { token, field, to } of changes) {
     const role = roleOf(token);
     if (role && field) {
-      roles.set(token, { ...(roles.get(token) ?? role), [field]: to });
+      if (typeof to === "number") roles.set(token, { ...(roles.get(token) ?? role), [field]: to });
       continue;
     }
     const known = editableOf(token, "");
-    if (known) values[`--${token}`] = `${shownNumber(to)}${known.unit}`;
+    if (known?.kind === "number" && typeof to === "number") values[`--${token}`] = `${shownNumber(to)}${known.unit}`;
+    else if (known?.kind === "curve" && typeof to === "string") values[`--${token}`] = to;
   }
   for (const [token, style] of roles) values[`--${token}`] = font(style);
   return values;
 }
+
+/** A curve as a token writes one: a keyword, or `cubic-bezier()`, `steps()` or `linear()` of no `var()`; never a wide keyword such as `inherit`. */
+const CURVE = /^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end|(?:cubic-bezier|steps|linear)\([^()]*\))$/;
+
+/** Whether `text` is a curve a token can hold, and CSS takes it; CSS unasked where it can't say (no `CSS.supports`). */
+export const isCurve = (text: string) => CURVE.test(text.trim()) && (typeof CSS === "undefined" || typeof CSS.supports !== "function" || CSS.supports("transition-timing-function", text.trim()));

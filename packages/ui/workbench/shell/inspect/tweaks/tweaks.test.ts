@@ -3,8 +3,8 @@
 // or reset is kept, per frame.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { font, HEIGHT, OPACITY, SPACE, TYPE } from "../../../../src/tokens.js";
-import { editableOf, hostValues, isEditable, shownNumber } from "./editable.js";
+import { DURATION, EASE, font, HEIGHT, OPACITY, SPACE, TYPE } from "../../../../src/tokens.js";
+import { editableOf, hostValues, isCurve, isEditable, shownNumber } from "./editable.js";
 import { changesOf, forgetTweaks, resetAll, resetTweak, setTweak, tweaksOf } from "./state.js";
 
 describe("the values Tweak mode edits", () => {
@@ -22,8 +22,27 @@ describe("the values Tweak mode edits", () => {
     expect(editableOf("font-control", "font-family")).toBeUndefined();
   });
 
-  it("leaves colours, shadows, motion, the text unit and a pattern's own tokens alone", () => {
-    for (const token of ["ink", "well", "lift-card", "duration-hover", "ease-out", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
+  it("takes a curve as a token writes one, never a wide keyword or a var()", () => {
+    for (const curve of ["ease-out", " linear ", "cubic-bezier(0.3, 0, 0, 1)", "steps(4, end)", "linear(0, 0.5 40%, 1)", "step-start"]) expect(isCurve(curve)).toBe(true);
+    for (const text of ["", "inherit", "initial", "unset", "revert", "var(--ease-in)", "cubic-bezier(var(--a), 0, 0, 1)", "ease-out, ease-in", "bounce"]) expect(isCurve(text)).toBe(false);
+  });
+
+  it("edits motion's tokens (T5): a duration's ms by its step, a curve as tokens.ts writes it", () => {
+    expect(editableOf("duration-hover", "transition-duration")).toMatchObject({ kind: "number", token: "duration-hover", from: DURATION.hover, label: "duration-hover", unit: "ms", min: 0, step: 10 });
+    expect(editableOf("ease-thumb", "transition-timing-function")).toEqual({ kind: "curve", token: "ease-thumb", from: EASE.thumb, label: "ease-thumb" });
+    expect(editableOf("ease-in-out", "transition-timing-function")).toMatchObject({ from: EASE["in-out"] });
+    expect(editableOf("ease-nope", "transition-timing-function")).toBeUndefined();
+    expect(hostValues([
+      { token: "duration-hover", to: 480 },
+      { token: "ease-out", to: "cubic-bezier(0.3, 0, 0, 1)" },
+      // A curve's text on a number's token, or a number on a curve's, sets nothing.
+      { token: "duration-fold", to: "ease-in" },
+      { token: "ease-in", to: 3 },
+    ])).toEqual({ "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
+  });
+
+  it("leaves colours, shadows, the text unit and a pattern's own tokens alone", () => {
+    for (const token of ["ink", "well", "lift-card", "duration-map", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
       expect(isEditable(token), token).toBe(false);
     }
     expect(isEditable("font-control")).toBe(true);

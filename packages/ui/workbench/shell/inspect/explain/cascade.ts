@@ -101,27 +101,7 @@ export function collect(sheets: Iterable<CSSStyleSheet>, view: Window): Collecte
 }
 
 /** A selector list's selectors, split at its top-level commas. */
-export function selectorsOf(text: string): string[] {
-  const list: string[] = [];
-  let depth = 0;
-  let quote = "";
-  let from = 0;
-  for (let at = 0; at < text.length; at++) {
-    const char = text[at] as string;
-    if (quote) {
-      if (char === "\\") at++;
-      else if (char === quote) quote = "";
-    } else if (char === '"' || char === "'") quote = char;
-    else if (char === "(" || char === "[") depth++;
-    else if (char === ")" || char === "]") depth--;
-    else if (char === "," && depth === 0) {
-      list.push(text.slice(from, at).trim());
-      from = at + 1;
-    }
-  }
-  list.push(text.slice(from).trim());
-  return list;
-}
+export { listOf as selectorsOf } from "../lists.js";
 
 /** The argument of a whole `:host(…)` selector, or null for anything else. */
 function hostArgument(selector: string): string | null {
