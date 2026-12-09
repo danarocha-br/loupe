@@ -235,15 +235,14 @@ function useRedrawn(element: Element): void {
   useLayoutEffect(() => {
     const again = () => setChanges((now) => now + 1);
     const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(again);
-    const observe = () => {
-      resized?.disconnect();
-      resized?.observe(element);
-      for (const child of element.children) resized?.observe(child);
-    };
-    observe();
-    // New children are watched too.
-    const changed = new MutationObserver(() => {
-      observe();
+    resized?.observe(element);
+    for (const child of element.children) resized?.observe(child);
+    // A child added is watched as well; one taken away is no longer drawn, and reports nothing.
+    const changed = new MutationObserver((records) => {
+      for (const { target, addedNodes } of records) {
+        if (target !== element) continue;
+        for (const node of addedNodes) if (node instanceof Element) resized?.observe(node);
+      }
       again();
     });
     changed.observe(element, { attributes: true, childList: true, subtree: true, characterData: true });

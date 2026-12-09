@@ -1004,8 +1004,15 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         continue;
       }
       await boards(page);
-      // Pinned as the panel's scenes are, which a base with no panel has already passed over.
-      await pinByClick(page);
+      // Pinned as the panel's scenes are: a base before the panel draws none, and the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(spacing, [spacing], error);
+        continue;
+      }
+      // A panel drawn whose values never come fails the run, on either side.
       await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
       try {
         await page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]').press("s");
