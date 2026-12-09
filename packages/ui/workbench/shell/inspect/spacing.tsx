@@ -241,14 +241,13 @@ function useRedrawn(element: Element): void {
       for (const child of element.children) resized?.observe(child);
     };
     observe();
-    const changed = new MutationObserver(() => {
-      observe();
-      again();
-    });
-    changed.observe(element, { attributes: true, childList: true, subtree: true, characterData: true });
+    // New children are watched too; watching them draws again, as a resize observer first hears
+    // what it observes.
+    const changed = typeof MutationObserver === "undefined" ? undefined : new MutationObserver((records) => (resized && records.some(({ type }) => type === "childList") ? observe() : again()));
+    changed?.observe(element, { attributes: true, childList: true, subtree: true, characterData: true });
     return () => {
       resized?.disconnect();
-      changed.disconnect();
+      changed?.disconnect();
     };
   }, [element]);
 }

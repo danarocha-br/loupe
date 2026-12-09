@@ -37,6 +37,15 @@ describe("placeLabels()", () => {
     expect(away?.away).toBe(true);
   });
 
+  it("keeps a label collapsed to a dot at a place away from its point away too, for its leader", () => {
+    const thin: Rect = { top: 100, left: 100, width: 120, height: 4 };
+    // A place with no slide: taken, the second label has nowhere else to go.
+    const place = { ...under(thin, size), away: true as const };
+    const fixed = { ...place, from: place.left, to: place.left };
+    const [, dot] = placeLabels([{ size, places: [fixed] }, { size, places: [fixed] }], room);
+    expect(dot).toMatchObject({ dot: 1, away: true });
+  });
+
   it("passes over a place with no room: over the box at the board's foot", () => {
     const low = { ...box, top: 270 };
     const [placed] = placeLabels([{ size, places: [under(low, size), over(low, size)] }], room);

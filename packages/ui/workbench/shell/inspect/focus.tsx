@@ -593,16 +593,16 @@ export function FocusView({
   // The pin waiting to be said, until both boards have read the part: its words count the panel's values.
   const [toSay, setToSay] = useState<{ pin: number; part: Part }>();
   const forced = useMedia(FORCED_COLORS);
-  const pinNow = pinned?.pin;
-  useEffect(() => {
-    if (!toSay || pinNow !== toSay.pin) return;
-    const light = reads.light?.pin === pinNow ? reads.light.read : undefined;
-    const dark = reads.dark?.pin === pinNow ? reads.dark.read : undefined;
+  const sayPin = useEffectEvent(() => {
+    if (!toSay || pinned?.pin !== toSay.pin) return;
+    const light = readOf("light");
+    const dark = readOf("dark");
     if (light === undefined || dark === undefined) return;
     setToSay(undefined);
     const rows = panelRows(toSay.part, light, dark, forced);
     say(pinnedWords(toSay.part, rows && valueCount(rows)));
-  }, [toSay, pinNow, reads, forced]);
+  });
+  useEffect(() => sayPin(), [toSay, pinned, reads, forced]);
   // The pinned part's numbered dots, as the board drawing it in full places them, for its panel's
   // rows: only the pinned part's drawing says them, and says none as it goes.
   const [dots, setDots] = useState<readonly Dot[]>([]);

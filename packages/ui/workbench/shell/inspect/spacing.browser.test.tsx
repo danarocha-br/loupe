@@ -121,10 +121,9 @@ describe("Spacing on a padded part with a gap", () => {
 });
 
 /** `button` given `css`, and Spacing drawn again for it. */
-async function restyle(half: HTMLElement, button: HTMLElement, css: Partial<CSSStyleDeclaration>, drawn: () => void) {
+async function restyle(button: HTMLElement, css: Partial<CSSStyleDeclaration>, drawn: () => void) {
   act(() => Object.assign(button.style, css));
   await vi.waitFor(drawn);
-  return half;
 }
 
 const band = (half: HTMLElement, name: string, side?: string) => half.querySelector(`.wb-spacing-band[data-band="${name}"]${side ? `[data-side="${side}"]` : ""}`);
@@ -132,7 +131,7 @@ const band = (half: HTMLElement, name: string, side?: string) => half.querySelec
 describe("Spacing on a part with a margin and a border", () => {
   it("draws them outside its padding, magnified with it", async () => {
     const { half, button } = await spacing();
-    await restyle(half, button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
+    await restyle(button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
     const drawn = rectOf(button);
     const border = rectOf(band(half, "border", "left"));
     const margin = rectOf(band(half, "margin", "left"));
@@ -145,15 +144,15 @@ describe("Spacing on a part with a margin and a border", () => {
 
   it("draws again as its padding changes, though its box stays the same", async () => {
     const { half, button } = await spacing();
-    await restyle(half, button, { boxSizing: "border-box", width: `${button.offsetWidth}px` }, () => expect(band(half, "padding", "left")).toBeTruthy());
+    await restyle(button, { boxSizing: "border-box", width: `${button.offsetWidth}px` }, () => expect(band(half, "padding", "left")).toBeTruthy());
     const box = rectOf(button);
-    await restyle(half, button, { paddingLeft: "16px" }, () => expect(rectOf(band(half, "padding", "left")).width).toBeCloseTo(32, 0));
+    await restyle(button, { paddingLeft: "16px" }, () => expect(rectOf(band(half, "padding", "left")).width).toBeCloseTo(32, 0));
     expect(rectOf(button)).toEqual(box);
   });
 
   it("tells each band apart by its pattern under forced colours: margin dotted, border solid, padding hatched, a gap cross-hatched", async () => {
     const { half, button } = await spacing();
-    await restyle(half, button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
+    await restyle(button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
     await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
     await vi.waitFor(() => expect(matchMedia("(forced-colors: active)").matches).toBe(true));
     const look = (element: Element | null) => getComputedStyle(element as Element);

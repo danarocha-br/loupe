@@ -159,7 +159,8 @@ function slides(start: number, from: number, to: number, least: number, most: nu
 /**
  * Where each label goes, in order: at its first place that fits in `room` and collides with no
  * label before it nor anything in `avoid` (a name chip), slid along that place's edge until it
- * does; else collapsed to a dot at its first place, numbered from 1 in order. A place whose
+ * does; else collapsed to a dot at its first place, numbered from 1 in order (away where that
+ * place is, for its leader). A place whose
  * other axis leaves the room (under a box at the board's foot) is passed over.
  */
 export function placeLabels(labels: readonly { size: Size; places: readonly Place[] }[], room: Size, avoid: readonly Rect[] = []): Placed[] {
@@ -181,7 +182,8 @@ export function placeLabels(labels: readonly { size: Size; places: readonly Plac
     const first = places[0];
     const centre = first ? { top: first.top + size.height / 2, left: first.left + size.width / 2 } : { top: 0, left: 0 };
     const clamp = (value: number, most: number) => Math.min(Math.max(value - DOT / 2, 0), Math.max(most - DOT, 0));
-    return { rect: { top: clamp(centre.top, room.height), left: clamp(centre.left, room.width), width: DOT, height: DOT }, dot: (dots += 1) };
+    const dot = { rect: { top: clamp(centre.top, room.height), left: clamp(centre.left, room.width), width: DOT, height: DOT }, dot: (dots += 1) };
+    return first?.away ? { ...dot, away: true } : dot;
   });
 }
 
