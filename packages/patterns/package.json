@@ -17,6 +17,7 @@
     "dev": "vite --configLoader runner --config workbench/vite.config.ts",
     "build": "pnpm --dir ../ui build && rm -rf dist && tsc6 -p tsconfig.build.json && vite build && vitest run src/build.test.ts",
     "test": "vitest run --exclude src/build.test.ts",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
     "typecheck": "tsc6 --noEmit"
   },
   "dependencies": {
@@ -30,8 +31,10 @@
     "@types/node": "^22.19.0",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@vitest/browser-playwright": "4.1.12",
     "babel-plugin-react-compiler": "1.0.0",
     "jsdom": "26.1.0",
+    "playwright": "1.65.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "typescript": "npm:@typescript/typescript6@6.0.2",

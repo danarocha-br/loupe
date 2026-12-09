@@ -94,6 +94,12 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+      # What jsdom can't run (`*.browser.test.tsx`, the workbench's trace among them), in the
+      # Chromium `pnpm visual` runs on: `pnpm test:browser` (AGENTS.md).
+      - name: Install Chromium
+        run: pnpm --filter @fixture/visual exec playwright install --with-deps --only-shell chromium
+      - name: Test in a browser
+        run: pnpm test:browser
       - name: Run the packed bin
         run: scripts/check-packed-bin.sh
       - name: Build the fixture app
