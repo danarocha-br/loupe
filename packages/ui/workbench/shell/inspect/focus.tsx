@@ -36,7 +36,8 @@
 // The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on the
 // boards' hosts (`tweaks/apply.ts`), a theme-free value on both and a colour or a shadow on its own
 // theme's, kept per frame through closing and opening the view again (`tweaks/state.ts`),
-// "Tweaked" on each board while any of them draws there, and the parts they were made on dotted
+// "Tweaked" on each board while any of them draws there; a token swapped for one part on that
+// part's own style, on both boards (`tweaks/swaps.ts`), and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +57,7 @@ import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
 import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
-import type { Reading } from "./rows.js";
+import { type Reading, rowCovers } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
@@ -65,7 +66,8 @@ import type { ActiveToken, Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
-import { changesOf, isPropTweak, resetAll, resetTweak, setPropTweak, setTweak, type Tweak, useTweaks } from "./tweaks/state.js";
+import { changesOf, isPropTweak, isSwapTweak, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
+import { type BoardSwap, swapFrom, swapOptions, tokenCss, useSwaps } from "./tweaks/swaps.js";
 import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
@@ -323,8 +325,11 @@ function Board({
   onRead(read: BoardRead | undefined): void;
   /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
   onDots(dots: readonly Dot[]): void;
-  /** The frame's tweaks as this board's host's custom properties, and their key, which changes as they do; and whether any tweak draws on this board, a prop's included. */
-  tweaks: { values: Readonly<Record<string, string>>; key: string; any: boolean };
+  /**
+   * The frame's tweaks as this board's host's custom properties, and the token swaps its parts draw;
+   * their key, which changes as they do; and whether any tweak draws on this board, a prop's included.
+   */
+  tweaks: { values: Readonly<Record<string, string>>; swaps: readonly BoardSwap[]; key: string; any: boolean };
   /** The parts the token being tweaked also changes, outlined dashed. */
   also: readonly PartPath[];
 }) {
@@ -339,6 +344,7 @@ function Board({
   const parts = useBoardParts(inner, spec.parts);
   // The tweaks on the host, before the pinned part is read again with them.
   useHostValues(inner, tweaks.values, tweaks.key);
+  useSwaps(parts, tweaks.swaps);
   useLayoutEffect(() => onParts(parts), [onParts, parts]);
   usePointing(
     half,
@@ -749,11 +755,13 @@ export function FocusView({
   const anyProp = tweaks.some(isPropTweak);
   const hostTweaks = useMemo(() => {
     const changes = changesOf(stored);
+    // A swap, on its part on both boards: its row's sides, each at the token it is swapped to.
+    const swaps = stored.filter(isSwapTweak).map(({ part, row, record }): BoardSwap => ({ path: part.path, name: part.name, properties: rowCovers(row), value: record.to }));
     // Each board's own: a theme-free value on both, a colour or a shadow on its theme's; "Tweaked"
-    // there while one of them is, or a prop, which both boards draw.
+    // there while one of them is, a swap or a prop, which both boards draw.
     const valuesOn = (theme: Theme) => {
       const values = hostValues(changes, theme);
-      return { values, key: JSON.stringify(values), any: anyProp || Object.keys(values).length > 0 };
+      return { values, swaps, key: JSON.stringify([values, swaps]), any: anyProp || swaps.length > 0 || Object.keys(values).length > 0 };
     };
     return { light: valuesOn("light"), dark: valuesOn("dark") };
   }, [stored, anyProp]);
@@ -825,6 +833,8 @@ export function FocusView({
     setPinned({ theme: pinned.theme, path, along, pin: number });
     setToSay({ pin: number, part });
   };
+  // The tokens each row of the pinned part can swap to, read once for its element and stylesheet: a colour's family reads every token's value.
+  const swapsFor = useMemo(() => ({ current: new Map<string, string[] | undefined>() }), [pinnedPart?.element, settings.stylesheet]);
   const files = useMemo(() => Object.fromEntries([...(settings.inspect?.tokens ?? []), ...(settings.inspect?.css ?? [])].map(({ file, text }) => [file, text])), [settings.inspect]);
   const tweaking: Tweaking = {
     on: tweakOn,
@@ -862,6 +872,31 @@ export function FocusView({
       pin({ theme: tweak.part.theme, path, along });
     },
     onActive: setActive,
+    ...(pinned && pinnedPart
+      ? {
+          swaps: {
+            of: (row) => tweaks.find((tweak) => tweak.key === swapKey(pinned.path, row.property) && isSwapTweak(tweak)) as SwapTweakEntry | undefined,
+            options: (row) => {
+              const key = `${row.property}\0${JSON.stringify(row.token)}`;
+              if (!swapsFor.current.has(key)) swapsFor.current.set(key, swapOptions(pinnedPart.element, row));
+              return swapsFor.current.get(key);
+            },
+            set: (row, token) => {
+              const key = swapKey(pinned.path, row.property);
+              const was = tweaks.find((tweak): tweak is SwapTweakEntry => tweak.key === key && isSwapTweak(tweak));
+              if (token === undefined) {
+                if (was) resetTweak(frameKey, key);
+                return;
+              }
+              const part = { name: pinnedPart.name, theme: pinned.theme, path: pinned.path };
+              // Where it lands is found once, as the row is first swapped: once swapped, the part's own style wins.
+              const from = was ? undefined : swapFrom(pinnedPart.element, row, readingOf(pinned.theme), settings.inspect);
+              const record = was ? was.record : from && { kind: "token-swap" as const, target: pinnedPart.name, theme: null, ...from };
+              if (record) setSwapTweak(frameKey, { row: row.property, part, record: { ...record, to: tokenCss(token) } });
+            },
+          },
+        }
+      : {}),
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
     ...(spec.playground && shared
       ? {

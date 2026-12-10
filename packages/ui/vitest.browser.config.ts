@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, mergeConfig } from "vitest/config";
 import viteConfig from "./vite.config.js";
@@ -6,6 +8,10 @@ import viteConfig from "./vite.config.js";
 // adopted sheets, a registered `--loupe-px` and layout, such as the inspect view's trace. The
 // headless shell `pnpm visual` installs, by the same Playwright: `pnpm test:browser` (AGENTS.md).
 // Through the build's own Vite config, as the jsdom tests are (`vitest.config.ts`).
+
+/** The checkout's root, where a copy's diff names its files from. */
+const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8" }).trim();
+
 export default mergeConfig(
   viteConfig,
   defineConfig({
@@ -30,6 +36,21 @@ export default mergeConfig(
         // A window wide enough for a frame, so nothing a test traces wraps by the window's width.
         viewport: { width: 1280, height: 900 },
         instances: [{ browser: "chromium" }],
+        commands: {
+          /**
+           * What `git apply --check` says of a patch against this checkout's files: empty where it takes
+           * it. A copy Tweak mode builds in the browser, from what it read there, held to the real file
+           * as the copy engine's own Node test holds its diffs (`inspect/copy/copy.test.ts`).
+           */
+          gitApplyCheck: (_context, patch: string) => {
+            try {
+              execFileSync("git", ["apply", "--check", "-"], { cwd: ROOT, input: patch, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+              return "";
+            } catch (error) {
+              return String((error as { stderr?: string }).stderr || error);
+            }
+          },
+        },
       },
     },
   }),

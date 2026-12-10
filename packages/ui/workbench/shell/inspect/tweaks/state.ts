@@ -10,7 +10,7 @@
 import { useSyncExternalStore } from "react";
 import type { Theme } from "../../../../src/surface/index.js";
 import type { Value } from "../../doc.js";
-import type { PropTweak, TokenValueTweak, TypeField } from "../copy/record.js";
+import type { PropTweak, TokenSwapTweak, TokenValueTweak, TypeField } from "../copy/record.js";
 import type { PartPath } from "../parts.js";
 import { type Change, editKey } from "./editable.js";
 
@@ -23,14 +23,20 @@ export type TokenTweak = { key: string; record: TokenValueTweak; part: TweakPart
 /** A prop's tweak (T4): its key, `prop:size`; its record; the frame's own component's part as it was made. */
 export type PropTweakEntry = { key: string; record: PropTweak; part: TweakPart };
 
+/** A token swap's tweak (T3): its key, `swap:0.1:border-radius`; its record; the part it swaps for; the row's property, whose sides the swap sets. */
+export type SwapTweakEntry = { key: string; record: TokenSwapTweak; part: TweakPart; row: string };
+
 /** One tweak of a frame: its record, and the part it was made on. */
-export type Tweak = TokenTweak | PropTweakEntry;
+export type Tweak = TokenTweak | PropTweakEntry | SwapTweakEntry;
 
 /** Whether a tweak is of a token's value. */
 export const isTokenTweak = (tweak: Tweak): tweak is TokenTweak => tweak.record.kind === "token-value";
 
 /** Whether a tweak is of a prop. */
 export const isPropTweak = (tweak: Tweak): tweak is PropTweakEntry => tweak.record.kind === "prop";
+
+/** Whether a tweak is a token swap. */
+export const isSwapTweak = (tweak: Tweak): tweak is SwapTweakEntry => tweak.record.kind === "token-swap";
 
 /** The tweaks of every frame, by the frame's address, `button/looks`. */
 const frames = new Map<string, readonly Tweak[]>();
@@ -117,6 +123,21 @@ export function setPropTweak(frame: string, made: { prop: string; from: Value; t
   const now = tweaksOf(frame);
   const was = propTweakOf(now, made.prop);
   settle(frame, now, was, made.from === made.to ? undefined : { key: propKey(made.prop), record: { kind: "prop", target: made.prop, theme: null, from: made.from, to: made.to }, part: was?.part ?? made.part });
+}
+
+/** Which row of which part a swap changes: `swap:0.1:border-radius`. */
+export const swapKey = (path: readonly number[], row: string): string => `swap:${path.join(".")}:${row}`;
+
+/**
+ * Swaps a row's token for its part alone (T3): a new tweak, or the one already made of the row changed
+ * again, keeping what it was and where that is written; swapped back to what it was, it is no tweak.
+ */
+export function setSwapTweak(frame: string, made: Omit<SwapTweakEntry, "key">): void {
+  const key = swapKey(made.part.path, made.row);
+  const now = tweaksOf(frame);
+  const was = now.find((tweak): tweak is SwapTweakEntry => tweak.key === key && isSwapTweak(tweak));
+  const record = was ? { ...was.record, to: made.record.to } : made.record;
+  settle(frame, now, was, record.from === record.to ? undefined : { key, record, part: was?.part ?? made.part, row: made.row });
 }
 
 /** Resets one value of a frame, by its key. */
