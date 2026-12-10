@@ -6,12 +6,15 @@
 //
 // Motion's tokens too (T5): a duration's ms, a number like a scale's step, and a curve, `ease-out`,
 // as the text `tokens.ts` writes it, any curve CSS takes. Colours and shadows are theme-bound,
-// chosen per theme among their steps (`themed.ts`, T2). Never shipped, nothing from Loupe.
+// chosen per theme among their steps (`themed.ts`, T2). The module's values are the shell store's
+// (`../store.ts`), as they are now: a Save's write to `tokens.ts` is read here without a reload.
+// Never shipped, nothing from Loupe.
 
-import { DURATION, EASE, font, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "../../../../src/tokens.js";
+import type { TypeStyle } from "../../../../src/tokens.js";
 import { FIELD_WORDS } from "../copy/index.js";
 import type { TypeField } from "../copy/record.js";
 import type { Theme } from "../../../../src/surface/index.js";
+import { tokenValues } from "../store.js";
 import { isThemedEditable, stepOf, themedOf } from "./themed.js";
 
 /** A token's value as Tweak mode holds it: a number, or a curve's text. */
@@ -51,19 +54,26 @@ const camel = (name: string) => name.replace(/-(\w)/g, (_, letter: string) => le
 /** The type field a row of the Part panel draws, by its property: a role's size is the row `font-size`. */
 const FIELD_OF: Readonly<Record<string, TypeField>> = { "font-size": "size", "line-height": "lineHeight", "font-weight": "weight" };
 
-/** The scales whose steps are edited as numbers, by their tokens' prefix. */
-const SCALES: Readonly<Record<string, { values: Readonly<Record<string, number>>; unit: NumberEditable["unit"]; max?: number; step: number }>> = {
-  space: { values: SPACE, unit: "px", step: 1 },
-  duration: { values: DURATION, unit: "ms", step: 10 },
-  radius: { values: RADIUS, unit: "px", step: 1 },
-  height: { values: HEIGHT, unit: "px", step: 1 },
-  opacity: { values: OPACITY, unit: "", max: 1, step: 0.05 },
-};
+/** A scale whose steps are edited as numbers. */
+type Scale = { values: Readonly<Record<string, number>>; unit: NumberEditable["unit"]; max?: number; step: number };
+
+/** The scales whose steps are edited as numbers, by their tokens' prefix, at their values now. */
+function scaleOf(prefix: string): Scale | undefined {
+  const { SPACE, DURATION, RADIUS, HEIGHT, OPACITY } = tokenValues();
+  const scales: Readonly<Record<string, Scale>> = {
+    space: { values: SPACE, unit: "px", step: 1 },
+    duration: { values: DURATION, unit: "ms", step: 10 },
+    radius: { values: RADIUS, unit: "px", step: 1 },
+    height: { values: HEIGHT, unit: "px", step: 1 },
+    opacity: { values: OPACITY, unit: "", max: 1, step: 0.05 },
+  };
+  return Object.hasOwn(scales, prefix) ? scales[prefix] : undefined;
+}
 
 /** A type role by its token, `font-control`, or undefined. */
 function roleOf(token: string): TypeStyle | undefined {
   if (!token.startsWith("font-")) return undefined;
-  return (TYPE as Readonly<Record<string, TypeStyle>>)[camel(token.slice("font-".length))];
+  return (tokenValues().TYPE as Readonly<Record<string, TypeStyle>>)[camel(token.slice("font-".length))];
 }
 
 /**
@@ -82,10 +92,10 @@ export function editableOf(token: string, property: string): Editable | undefine
   }
   const [prefix = "", ...rest] = token.split("-");
   if (prefix === "ease") {
-    const curve = (EASE as Readonly<Record<string, string>>)[rest.join("-")];
+    const curve = (tokenValues().EASE as Readonly<Record<string, string>>)[rest.join("-")];
     return curve === undefined ? undefined : { kind: "curve", token, from: curve, label: token };
   }
-  const scale = SCALES[prefix];
+  const scale = scaleOf(prefix);
   const from = scale?.values[rest.join("-")];
   if (!scale || from === undefined) return undefined;
   return { kind: "number", token, from, label: token, min: 0, max: scale.max, step: scale.step, unit: scale.unit };
@@ -142,6 +152,7 @@ export function hostValues(changes: readonly Change[], theme: Theme): Record<str
     if (known?.kind === "number" && typeof to === "number") values[`--${token}`] = `${shownNumber(to)}${known.unit}`;
     else if (known?.kind === "curve" && typeof to === "string") values[`--${token}`] = to;
   }
+  const { font } = tokenValues();
   for (const [token, style] of roles) values[`--${token}`] = font(style);
   return values;
 }
