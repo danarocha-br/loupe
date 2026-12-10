@@ -108,31 +108,70 @@ function written(slot: Slot, value: number | string): string {
   return typeof value === "number" || slot.source ? String(value) : JSON.stringify(value);
 }
 
+/** A type role's number of `field` on its line, as a whole number: `4e2` or `0x10` is not `4` or `0` with something after it. */
+const fieldNumber = (field: TypeField) => new RegExp(`(\\b${field}:\\s*)(-?\\d+(?:\\.\\d+)?)(?=\\s*(?:,|\\}|//|$))`, "g");
+/** An object's entry: its key, its value, the comma, and a comment after. */
+const ENTRY = /^(\s*(?:"[^"]+"|[\w-]+)\s*:\s*)(.*?)(,)(\s*\/\/.*)?$/;
+/** `export const NAME = value;`, with a type and a comment after. */
+const CONSTANT = /^(\s*(?:export )?const \w+(?:\s*:[^=]+)?\s*=\s*)(.*?)(;)(\s*\/\/.*)?$/;
+/** An array on its line: what comes before its `[`, its items, and its `]` on. */
+const ARRAY = /^(.*?\[)(.*)(\].*)$/;
+
 /** The line with the slot's value replaced, or null where it is not shaped as this reads. */
 function replaced(line: string, slot: Slot, value: number | string): string | null {
   const next = written(slot, value);
   // One line stays one line: an expression across lines is described, not patched.
   if (/[\r\n]/.test(next)) return null;
   if (slot.field) {
-    // The whole number: `4e2` or `0x10` is not `4` or `0` with something after it.
-    const number = new RegExp(`(\\b${slot.field}:\\s*)(-?\\d+(?:\\.\\d+)?)(?=\\s*(?:,|\\}|//|$))`, "g");
+    const number = fieldNumber(slot.field);
     const hits = line.match(number)?.length ?? 0;
     return hits === 1 && typeof value === "number" ? line.replace(number, (_, head: string) => `${head}${next}`) : null;
   }
   if (slot.shape === "entry") {
-    const entry = /^(\s*(?:"[^"]+"|[\w-]+)\s*:\s*)(.*?)(,)(\s*\/\/.*)?$/.exec(line);
+    const entry = ENTRY.exec(line);
     return entry ? `${entry[1]}${next}${entry[3]}${entry[4] ?? ""}` : null;
   }
   if (slot.shape === "const") {
-    const constant = /^(\s*(?:export )?const \w+(?:\s*:[^=]+)?\s*=\s*)(.*?)(;)(\s*\/\/.*)?$/.exec(line);
+    const constant = CONSTANT.exec(line);
     return constant ? `${constant[1]}${next}${constant[3]}${constant[4] ?? ""}` : null;
   }
-  const array = /^(.*?\[)(.*)(\].*)$/.exec(line);
+  const array = ARRAY.exec(line);
   if (!array || typeof slot.key !== "number") return null;
   const items = (array[2] as string).split(",").map((item) => item.trim());
   if (slot.key >= items.length) return null;
   items[slot.key] = next;
   return `${array[1]}${items.join(", ")}${array[3]}`;
+}
+
+/** A string literal's text, `"ease-out"` read as `ease-out`; anything else as it is written. */
+function unquoted(raw: string): string {
+  if (/^"(?:[^"\\\n]|\\.)*"$/.test(raw)) {
+    try {
+      return JSON.parse(raw) as string;
+    } catch {
+      // An escape JSON doesn't have (`\x41`): read as written, so a `from` checked against it never matches by accident.
+      return raw;
+    }
+  }
+  return /^'([^'\\\n]*)'$/.exec(raw)?.[1] ?? raw;
+}
+
+/**
+ * The slot's value as the line writes it, `replaced`'s inverse: a number's digits, a colour's or a shadow's
+ * source text (`grey[20]`), a string literal's text, an array's item. The text a record's `from` is: a Save
+ * checks one against the other. Null where the line is not shaped as this reads.
+ */
+function read(line: string, slot: Slot): string | null {
+  if (slot.field) {
+    const hits = [...line.matchAll(fieldNumber(slot.field))];
+    return hits.length === 1 ? ((hits[0] as RegExpExecArray)[2] as string) : null;
+  }
+  let raw: string | undefined;
+  if (slot.shape === "entry") raw = ENTRY.exec(line)?.[2];
+  else if (slot.shape === "const") raw = CONSTANT.exec(line)?.[2];
+  else if (typeof slot.key === "number") raw = ARRAY.exec(line)?.[2]?.split(",").map((item) => item.trim())[slot.key];
+  if (raw === undefined) return null;
+  return slot.source ? raw : unquoted(raw);
 }
 
 /** A token's line, found and edited. */
@@ -142,6 +181,8 @@ type TokenEdit = {
   line: number;
   /** The line as the file has it. */
   before: string;
+  /** The value the line holds now, as a record's `from` writes it (`10`, `grey[20]`, `ease-out`), or null where the line isn't shaped as this reads it. */
+  now: string | null;
   /** The line with this tweak's value written into `current`, the line as earlier tweaks left it (two numbers of a type role are one line); null where `current` is no longer shaped as this reads. */
   rewrite(current: string): string | null;
 };
@@ -159,7 +200,7 @@ export function editToken(files: Files, tweak: TokenValueTweak): TokenEdit | nul
     if (at === null) continue;
     const before = lines[at] as string;
     const rewrite = (current: string) => replaced(current, slot, tweak.to);
-    if (rewrite(before) !== null) return { file: slot.file, line: at + 1, before, rewrite };
+    if (rewrite(before) !== null) return { file: slot.file, line: at + 1, before, now: read(before, slot), rewrite };
   }
   return null;
 }
