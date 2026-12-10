@@ -94,14 +94,14 @@ export const propTweakOf = (tweaks: readonly Tweak[], prop: string): PropTweakEn
   tweaks.find((tweak): tweak is PropTweakEntry => isPropTweak(tweak) && tweak.record.target === prop);
 
 /**
- * Changes a prop in a frame (T4): a new tweak from what it was, or the one already made of it
- * changed again, keeping where it was first made and what it was; changed back, it is no tweak.
+ * Changes a prop in a frame (T4): a new tweak, or the one already made of it changed again, keeping
+ * where it was first made. `from` is what the prop is without it, with the other props as they are
+ * now (Button's size follows its look): set back to that, it is no tweak.
  */
 export function setPropTweak(frame: string, made: { prop: string; from: Value; to: Value; part: TweakPart }): void {
   const now = tweaksOf(frame);
   const was = propTweakOf(now, made.prop);
-  const from = was?.record.from ?? made.from;
-  settle(frame, now, was, from === made.to ? undefined : { key: propKey(made.prop), record: { kind: "prop", target: made.prop, theme: null, from, to: made.to }, part: was?.part ?? made.part });
+  settle(frame, now, was, made.from === made.to ? undefined : { key: propKey(made.prop), record: { kind: "prop", target: made.prop, theme: null, from: made.from, to: made.to }, part: was?.part ?? made.part });
 }
 
 /** Resets one value of a frame, by its key. */

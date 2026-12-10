@@ -14,7 +14,7 @@ import { Children, type ComponentType, isValidElement, type KeyboardEvent, type 
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
-import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants } from "./doc.js";
+import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants, valueWords } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import type { Sources } from "./inspect/sources.js";
@@ -234,9 +234,8 @@ function SectionHeading({ title, href }: { title: string; href: string }) {
  * One prop's row in the Playground: its name, then a chip for each value, the default marked
  * with a dot. Where `false` stands beside words (a prop left out, as Toggle's `tone`), it reads "none".
  */
-function ControlRow({ name, values, value, fallback, onPress }: { name: string; values: readonly Value[]; value: Value; fallback: Value | undefined; onPress(value: Value): void }) {
+function ControlRow({ name, values, value, fallback, tweaked, onPress }: { name: string; values: readonly Value[]; value: Value; fallback: Value | undefined; tweaked: boolean; onPress(value: Value): void }) {
   const id = useId();
-  const worded = values.some((option) => typeof option === "string");
   return (
     <div className="wb-control" role="radiogroup" aria-labelledby={`${id}-name`}>
       <span id={`${id}-name`} className="wb-control-name">
@@ -245,9 +244,9 @@ function ControlRow({ name, values, value, fallback, onPress }: { name: string; 
       <span className="wb-chips">
         {values.map((option) => (
           <label key={String(option)} className="wb-chip">
-            {/* A press on the default already checked still counts: it lets a prop pressed before, and since followed by its default, follow it again. */}
-            <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} onClick={() => value === option && option === fallback && onPress(option)} />
-            {option === false && worded ? "none" : String(option)}
+            {/* A press on the value already checked still counts on the default, which lets a prop pressed before follow its default again, and on a prop tweaked in the isolated view, which makes it the page's press. */}
+            <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} onClick={() => value === option && (option === fallback || tweaked) && onPress(option)} />
+            {valueWords(option, values)}
             {option === fallback && (
               <span className="wb-default" title="Default">
                 <span className="sr-only">, the default</span>
@@ -267,7 +266,7 @@ function ControlRow({ name, values, value, fallback, onPress }: { name: string; 
  * there in Tweak mode shows here.
  */
 function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: PlaygroundSpec<Props>; frame: string; label: string; bare?: boolean; settings: StageSettings; onInspect(): void }) {
-  const { props, fallbacks, press } = usePlayground(spec, frame);
+  const { props, fallbacks, tweaked, press } = usePlayground(spec, frame);
   const code = codeLine(spec, props);
   const foot = (
     <>
@@ -281,7 +280,7 @@ function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: P
     <FrameCard tools={<InspectButton title="Playground" onInspect={onInspect} />} foot={foot} onInspect={onInspect}>
       <div className="wb-playground">
         <Artboards label={label} bare={bare} settings={settings} width="fluid">
-          <PlaygroundStage spec={spec} frame={frame} />
+          <div className="wb-variants">{spec.render(props, press)}</div>
         </Artboards>
         <section className="wb-inspector" aria-label={`${spec.name}'s props`}>
           <p className="wb-inspector-name">
@@ -294,6 +293,7 @@ function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: P
               values={control.values as readonly Value[]}
               value={props[control.prop] as Value}
               fallback={fallbacks.get(control.prop)}
+              tweaked={tweaked.has(control.prop)}
               onPress={(value) => press(control.prop, value)}
             />
           ))}
@@ -303,7 +303,7 @@ function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: P
   );
 }
 
-/** What a Playground draws on its stage, at its props as they are now: on the page's artboards, and on its isolated view's boards. A press by the component itself is the reader's. */
+/** What a Playground draws on its isolated view's boards, at its props as they are now. A press by the component itself is the reader's. */
 function PlaygroundStage({ spec, frame }: { spec: PlaygroundSpec<Props>; frame: string }) {
   const { props, press } = usePlayground(spec, frame);
   return <div className="wb-variants">{spec.render(props, press)}</div>;

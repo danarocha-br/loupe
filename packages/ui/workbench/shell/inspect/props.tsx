@@ -18,11 +18,11 @@
 
 import { useId } from "react";
 import { CopyGlyph } from "../code.js";
-import type { PlaygroundSpec, Props, Value } from "../doc.js";
+import { type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
 import { copyOne } from "./copy/index.js";
-import { liveProps, type Part, type PartPath } from "./parts.js";
+import { liveProps, type Part } from "./parts.js";
 import { copyAndSay, type Tweaking } from "./tweak.js";
-import { propKey, propTweakOf } from "./tweaks/state.js";
+import { propTweakOf } from "./tweaks/state.js";
 
 /** What Tweak mode needs of the Playground its view was opened from. */
 export type PlaygroundTweaking = {
@@ -37,41 +37,18 @@ export type PlaygroundTweaking = {
   set(prop: string, to: Value): void;
 };
 
-/**
- * The frame's own component among `parts`: the outermost part named by the Playground's component,
- * or built from it (a Button a Tooltip wraps). Where none is (a component that draws no one box of
- * its own, an AlertDialog's trigger and popup), the outermost part: what the Playground draws.
- */
-export function ownPath(parts: readonly Part[], name: string): PartPath | undefined {
-  const down = (level: readonly Part[], path: PartPath): PartPath | undefined => {
-    for (const [index, part] of level.entries()) {
-      const here = [...path, index];
-      if (part.kind !== "UI SDK" && (part.name === name || part.builtFrom.some((maker) => maker.name === name))) return here;
-      const inside = down(part.children, here);
-      if (inside) return inside;
-    }
-    return undefined;
-  };
-  return down(parts, []) ?? (parts.length > 0 ? [0] : undefined);
-}
-
-/** A prop's value in words: `md`, `2`, `true`, or `none` for `false` among words (Toggle's `tone`). */
-function valueWords(value: Value, values: readonly Value[]): string {
-  return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);
-}
-
 /** Whether a prop is on or off: its values `false` and `true` alone. */
 const isSwitch = (values: readonly Value[]) => values.length === 2 && values.includes(false) && values.includes(true);
 
 /** A prop's field: a checkbox for one on or off, else a select of its values, the default marked. Named by the prop. */
 function PropField({ prop, values, value, fallback, onValue }: { prop: string; values: readonly Value[]; value: Value; fallback: Value | undefined; onValue(to: Value): void }) {
   if (isSwitch(values)) {
-    return <input type="checkbox" className="wb-props-check" aria-label={prop} checked={value === true} onChange={(event) => onValue(event.target.checked)} />;
+    return <input type="checkbox" className="wb-part-props-check" aria-label={prop} checked={value === true} onChange={(event) => onValue(event.target.checked)} />;
   }
   // A value outside the spec's (a prop the component pressed itself) shows as it is, chosen by nothing.
   const chosen = values.indexOf(value);
   return (
-    <select className="wb-props-select" aria-label={prop} value={String(chosen)} onChange={(event) => onValue(values[Number(event.target.value)] as Value)}>
+    <select className="wb-part-props-select" aria-label={prop} value={String(chosen)} onChange={(event) => onValue(values[Number(event.target.value)] as Value)}>
       {chosen < 0 && (
         <option value="-1" disabled>
           {valueWords(value, values)}
@@ -96,18 +73,18 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
   });
   if (rows.length === 0) return null;
   return (
-    <ul className="wb-props-list">
+    <ul className="wb-part-props-list">
       {rows.map(({ control, tweak }) => {
         const { prop } = control;
         const values = control.values as readonly Value[];
         const value = props[prop] as Value;
         return (
-          <li key={prop} className="wb-props-row" data-tweaked={tweak ? "" : undefined}>
-            <span className="wb-props-name">
+          <li key={prop} className="wb-part-props-row" data-tweaked={tweak ? "" : undefined}>
+            <span className="wb-part-props-name">
               {tweak && <span className="wb-tweak-dot" aria-hidden="true" />}
               {prop}
             </span>
-            <span className="wb-props-value">
+            <span className="wb-part-props-value">
               {tweaking.on ? (
                 <PropField prop={prop} values={values} value={value} fallback={fallbacks.get(prop)} onValue={(to) => playground.set(prop, to)} />
               ) : (
@@ -120,9 +97,9 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
                   className="wb-tweak-reset"
                   aria-label={`Reset ${prop}`}
                   onClick={(event) => {
-                    // The button goes with the tweak: focus goes back to its field.
-                    event.currentTarget.closest(".wb-props-row")?.querySelector<HTMLElement>("input, select")?.focus();
-                    tweaking.reset(propKey(prop));
+                    // The button goes with the tweak: focus goes back to its field, on the component drawn anew if putting it back does so.
+                    event.currentTarget.closest(".wb-part-props-row")?.querySelector<HTMLElement>("input, select")?.focus();
+                    playground.set(prop, tweak.record.from);
                     say(`Reset ${prop} to ${valueWords(tweak.record.from, values)}`);
                   }}
                 >
@@ -155,9 +132,9 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
 function ReadProps({ part, playground }: { part: Part; playground?: PlaygroundSpec<Props> }) {
   const pressed = new Set(playground?.controls.map((control) => control.prop));
   const props = Object.entries(liveProps(part.element, playground?.name) ?? {}).filter(([prop]) => !pressed.has(prop));
-  if (props.length === 0) return playground ? null : <p className="wb-props-none">No props it shows</p>;
+  if (props.length === 0) return playground ? null : <p className="wb-part-props-none">No props it shows</p>;
   return (
-    <dl className="wb-props-read">
+    <dl className="wb-part-props-read">
       {props.map(([prop, value]) => (
         <div key={prop}>
           <dt>{prop}</dt>
@@ -179,10 +156,10 @@ export function PropsSection({ part, tweaking, say }: { part: Part; tweaking: Tw
   const own = playground?.own ? playground : undefined;
   if (!tweaking.on && !(own && own.spec.controls.some((control) => propTweakOf(tweaking.tweaks, control.prop)))) return null;
   return (
-    <section className="wb-props" aria-labelledby={headingId}>
-      <h4 id={headingId} className="wb-props-title">
+    <section className="wb-part-props" aria-labelledby={headingId}>
+      <h4 id={headingId} className="wb-part-props-title">
         Props
-        {own ? <code className="wb-props-of">{`<${own.spec.name}>`}</code> : <span className="wb-props-of">read-only</span>}
+        {own ? <code className="wb-part-props-of">{`<${own.spec.name}>`}</code> : <span className="wb-part-props-of">read-only</span>}
       </h4>
       {own ? <OwnProps playground={own} tweaking={tweaking} say={say} /> : <ReadProps part={part} />}
       {own && tweaking.on && <ReadProps part={part} playground={own.spec} />}

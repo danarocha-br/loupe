@@ -16,8 +16,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Badge, Button, Tooltip } from "../../../src/index.js";
 import { Example, type Page, playground, Workbench } from "../index.js";
-import type { Part } from "./parts.js";
-import { ownPath } from "./props.js";
+import { ownPath, type Part } from "./parts.js";
 import { forgetPressed, pressedOf } from "./tweaks/playground.js";
 import { forgetTweaks, setTweak, tweaksOf } from "./tweaks/state.js";
 import { freshView } from "./view.fixture.js";
@@ -180,7 +179,7 @@ describe("the Playground's isolated view", () => {
     expect(props.getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled"]);
     expect(props.getAllByRole("option").map((option) => option.textContent)).toEqual(["md (default)", "lg", "none (default)", "tooltip"]);
     // What the Playground passes but doesn't press, read-only.
-    expect([...panel.getByRole("region", { name: /^Props/ }).querySelectorAll(".wb-props-read > div")].map((row) => row.textContent)).toEqual(["lookprimary"]);
+    expect([...panel.getByRole("region", { name: /^Props/ }).querySelectorAll(".wb-part-props-read > div")].map((row) => row.textContent)).toEqual(["lookprimary"]);
     const disabled = props.getByRole("checkbox", { name: "disabled" });
     act(() => disabled.focus());
     await userEvent.keyboard(" ");
@@ -201,7 +200,7 @@ describe("the Playground's isolated view", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe("tip");
     expect(tweaksOf(FRAME).map(({ record }) => record.target)).toEqual(["tip"]);
     // Read-only, the props the Button was rendered with (the Tooltip's trigger's among them), not the Tooltip's words.
-    const read = [...(dialog().querySelector(".wb-props") as HTMLElement).querySelectorAll(".wb-props-read dt")].map((term) => term.textContent);
+    const read = [...(dialog().querySelector(".wb-part-props") as HTMLElement).querySelectorAll(".wb-part-props-read dt")].map((term) => term.textContent);
     expect(read).toContain("look");
     expect(read).not.toContain("words");
     await userEvent.selectOptions(document.activeElement as HTMLSelectElement, "none (default)");
@@ -249,6 +248,38 @@ describe("the Playground's isolated view", () => {
     expect(props.queryByRole("button", { name: "Reset size" })).toBeNull();
   });
 
+  it("keeps its component pinned where Reset or Reset all draws it anew, focus on the field or the switch", async () => {
+    draw("#button");
+    const panel = await tweakPlayground();
+    const heading = () => within(dialog().querySelector(".wb-part-panel") as HTMLElement).getByRole("heading", { level: 3 }).textContent;
+    await userEvent.selectOptions(panel.getByRole("combobox", { name: "tip" }), "tooltip");
+    expect(heading()).toBe("Tooltip");
+    await userEvent.click(view().getByRole("button", { name: "Reset tip" }));
+    expect(heading()).toBe("Button");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("tip");
+    expect(tweaksOf(FRAME)).toEqual([]);
+
+    await userEvent.selectOptions(view().getByRole("combobox", { name: "tip" }), "tooltip");
+    expect(heading()).toBe("Tooltip");
+    await userEvent.click(view().getByRole("button", { name: "1 tweak" }));
+    await userEvent.click(view().getByRole("button", { name: "Reset all" }));
+    expect(heading()).toBe("Button");
+    expect(document.activeElement).toBe(view().getByRole("switch", { name: "Tweak" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+  });
+
+  it("marks and picks no other part drawn where a token's tweak was made", async () => {
+    draw("#button");
+    await tweakPlayground();
+    // A tweak made on a part a prop has since put another in place of.
+    act(() => setTweak(FRAME, { token: "height-lg", from: 36, to: 40, part: { name: "Toggle", theme: "light", path: [0] } }));
+    await userEvent.click(view().getByRole("button", { name: "1 tweak" }));
+    await userEvent.click(within(view().getByRole("list", { name: "Tweaks" })).getByRole("button", { name: /height-lg/ }));
+    expect(view().getByRole("status").textContent).toBe("Toggle isn't drawn now");
+    // The tree, open since the Button was pinned by it, marks no part.
+    expect(view().getAllByRole("treeitem").filter((item) => item.textContent?.includes(", tweaked"))).toEqual([]);
+  });
+
   it("takes a tweak away where the page presses its prop: a press is never a tweak", async () => {
     draw("#button");
     const panel = await tweakPlayground();
@@ -260,6 +291,13 @@ describe("the Playground's isolated view", () => {
     await userEvent.click(page().getByRole("radio", { name: "lg" }));
     expect(tweaksOf(FRAME)).toEqual([]);
     expect(pressedOf(FRAME)).toEqual({ size: "lg" });
+    // The value a tweak checked, pressed on the page: the page's press.
+    const again = await tweakPlayground();
+    await userEvent.selectOptions(again.getByRole("combobox", { name: "tip" }), "tooltip");
+    await closeView();
+    await userEvent.click(page().getByRole("radio", { name: "tooltip" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(pressedOf(FRAME)).toEqual({ size: "lg", tip: "tooltip" });
   });
 
   it("shows another part's props read-only, from React's tree", async () => {

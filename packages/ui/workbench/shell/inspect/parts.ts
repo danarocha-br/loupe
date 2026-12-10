@@ -24,6 +24,8 @@
 // React's internals, read in development alone: React is pinned, and `parts.test.tsx` pins this
 // on a primitive and a pattern, so an upgrade that moves a field fails there, not on the page.
 
+import type { Value } from "../doc.js";
+
 /** Where a part comes from. */
 export type Kind = "Pattern" | "Primitive" | "UI SDK";
 
@@ -50,7 +52,6 @@ export type Part = {
 };
 
 /** A prop's value as the Part panel shows it. */
-type PropValue = string | number | boolean;
 
 /** A page's say over its parts, at most: a part hidden (what is inside it stays, in its parent), or renamed. By name. */
 export type PartsCuration = {
@@ -200,9 +201,9 @@ function learnDefinitions(root: Fiber): void {
 const UNSHOWN = new Set(["children", "className"]);
 
 /** The props a component was rendered with that the Part panel shows: words, numbers, on and off. None where it has none. */
-function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, PropValue> | undefined {
+function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, Value> | undefined {
   if (!props) return undefined;
-  const shown = Object.entries(props).filter((entry): entry is [string, PropValue] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
+  const shown = Object.entries(props).filter((entry): entry is [string, Value] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
   return shown.length ? Object.fromEntries(shown) : undefined;
 }
 
@@ -275,7 +276,7 @@ export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
  * as `readParts` names it; with `name`, the outermost of those so named (a Button a Tooltip wraps),
  * else none. None for a box no Loupe component draws (a UI SDK part, an attribute's).
  */
-export function liveProps(element: Element, name?: string): Record<string, PropValue> | undefined {
+export function liveProps(element: Element, name?: string): Record<string, Value> | undefined {
   const kept = fiberOf(element);
   const host = kept && committed(kept);
   let named: Fiber | undefined;
@@ -288,6 +289,24 @@ export function liveProps(element: Element, name?: string): Record<string, PropV
 
 /** Where a part is in its tree: the index of it and of each part around it, outermost first. */
 export type PartPath = readonly number[];
+
+/**
+ * The frame's own component among `parts`: the outermost part named by the Playground's component,
+ * or built from it (a Button a Tooltip wraps). Where none is (a component that draws no one box of
+ * its own, an AlertDialog's trigger and popup), the outermost part: what the Playground draws.
+ */
+export function ownPath(parts: readonly Part[], name: string): PartPath | undefined {
+  const down = (level: readonly Part[], path: PartPath): PartPath | undefined => {
+    for (const [index, part] of level.entries()) {
+      const here = [...path, index];
+      if (part.kind !== "UI SDK" && (part.name === name || part.builtFrom.some((maker) => maker.name === name))) return here;
+      const inside = down(part.children, here);
+      if (inside) return inside;
+    }
+    return undefined;
+  };
+  return down(parts, []) ?? (parts.length > 0 ? [0] : undefined);
+}
 
 /** The part at `path`, and every part around it, outermost first; empty if the tree has no such part. */
 export function partsAlong(parts: readonly Part[], path: PartPath): Part[] {

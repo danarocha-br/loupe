@@ -1098,19 +1098,27 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         continue;
       }
       await boards(page);
-      // A base before the panel's Tweak switch, or before its Props, can't change a prop: the scene is new to it.
+      // A base before the panel can't pin: the scene is new to it.
       try {
         await pinByClick(page);
-        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
+        await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      // A panel drawn whose values never come fails the run, on either side.
+      await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+      await rest(page);
+      // A base before the panel's Tweak switch, or before its Props, can't change a prop: the scene is new to it.
+      try {
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
-        await page.locator(`dialog[open] .wb-props select[aria-label="${prop.field}"]`).waitFor({ timeout: 5000 });
+        await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).waitFor({ timeout: 5000 });
       } catch (error) {
         r.undriven(tweaked, [tweaked], error);
         continue;
       }
       // A field whose option never reaches the boards fails the run.
-      await page.locator(`dialog[open] .wb-props select[aria-label="${prop.field}"]`).selectOption({ label: prop.option }, { timeout: 5000 });
+      await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).selectOption({ label: prop.option }, { timeout: 5000 });
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
     } finally {
