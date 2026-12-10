@@ -38,15 +38,18 @@ describe("the values Tweak mode edits", () => {
       // A curve's text on a number's token, or a number on a curve's, sets nothing.
       { token: "duration-fold", to: "ease-in" },
       { token: "ease-in", to: 3 },
-    ])).toEqual({ "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
+    ], "light")).toEqual({ "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
   });
 
-  it("leaves colours, shadows, the text unit and a pattern's own tokens alone", () => {
-    for (const token of ["ink", "well", "lift-card", "duration-map", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
+  it("leaves the text unit and a pattern's own tokens alone; colours and shadows are themed.ts's", () => {
+    for (const token of ["duration-map", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
       expect(isEditable(token), token).toBe(false);
     }
     expect(isEditable("font-control")).toBe(true);
     expect(isEditable("space-lg")).toBe(true);
+    for (const token of ["duration-hover", "ease-out"]) expect(isEditable(token), token).toBe(true);
+    for (const token of ["ink", "well", "lift-card"]) expect(isEditable(token), token).toBe(true);
+    expect(editableOf("well", "background-color")).toBeUndefined();
   });
 
   it("sets each on the host as the surface declares it: a step in its unit, a type role as its font shorthand", () => {
@@ -57,7 +60,7 @@ describe("the values Tweak mode edits", () => {
         { token: "font-control", field: "size", to: 14 },
         { token: "font-control", field: "weight", to: 600 },
         { token: "ink", to: 3 },
-      ]),
+      ], "light"),
     ).toEqual({
       "--space-lg": "12px",
       "--opacity-hidden": "0.45",
@@ -93,8 +96,8 @@ describe("a frame's tweaks", () => {
     ]);
     expect(tweaksOf("button/looks")[0]?.record).toEqual({ kind: "token-value", target: "space-lg", theme: null, from: 10, to: 14, alsoMoves: 3 });
     expect(changesOf(tweaksOf("button/looks"))).toEqual([
-      { token: "space-lg", field: undefined, to: 14 },
-      { token: "font-control", field: "size", to: 13 },
+      { token: "space-lg", field: undefined, theme: null, to: 14 },
+      { token: "font-control", field: "size", theme: null, to: 13 },
     ]);
     setTweak("button/looks", { token: "space-lg", from: 14, to: 10, part });
     expect(tweaksOf("button/looks").map((tweak) => tweak.key)).toEqual(["font-control.size"]);

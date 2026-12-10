@@ -39,6 +39,12 @@ export type TokenValueTweak = Where & {
    */
   from: number | string;
   to: number | string;
+  /**
+   * The values as their scale names them, where their source text is no name to read: a shadow,
+   * chosen among its theme's lifts, as the lift it is drawn like (`lift-card` → `lift-popover`).
+   * The header says these; the diff writes `from` and `to`.
+   */
+  names?: { from: string; to: string };
   /** How many other parts the token moves, for the header's "also moves 4 parts". */
   alsoMoves?: number;
 };
@@ -82,7 +88,9 @@ export function settle(records: readonly TweakRecord[]): TweakRecord[] {
   for (const record of records) {
     const key = identity(record);
     const first = kept.get(key);
-    kept.set(key, first ? ({ ...record, from: first.from } as TweakRecord) : record);
+    // Named values keep the first name with the first value.
+    const names = first?.kind === "token-value" && record.kind === "token-value" && first.names && record.names ? { names: { from: first.names.from, to: record.names.to } } : {};
+    kept.set(key, first ? ({ ...record, from: first.from, ...names } as TweakRecord) : record);
   }
   return [...kept.values()].filter((record) => record.from !== record.to);
 }

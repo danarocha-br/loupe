@@ -66,9 +66,9 @@ function nameOf(record: TokenValueTweak): string {
   return record.field ? `${record.target} ${FIELD_WORDS[record.field]}` : record.target;
 }
 
-/** One tweak in plain words: "space-lg 10 → 12 (also moves 4 parts)", "well, dark: grey[20] → grey[24]". */
+/** One tweak in plain words: "space-lg 10 → 12 (also moves 4 parts)", "well, dark: grey[20] → grey[24]", a shadow by its lifts' names: "lift-card, light: lift-card → lift-popover". */
 export function headerLine(record: TweakRecord, context?: Pick<CopyContext, "playground">): string {
-  const change = `${record.from} → ${record.to}`;
+  const change = record.kind === "token-value" && record.names ? `${record.names.from} → ${record.names.to}` : `${record.from} → ${record.to}`;
   if (record.kind === "token-swap") return `${record.target}: ${record.property} ${change}`;
   if (record.kind === "prop") return `${context?.playground?.spec.name ?? ""} ${record.target} ${change}`.trim();
   const name = nameOf(record);
@@ -171,7 +171,7 @@ export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyCont
     // A token value lands where the engine places it (a record's own file and line can be stale, and the patch ignores them); a swap's come from its record.
     const where = record.kind === "token-value" ? placeToken(context.files, record) : null;
     const { file, line } = record.kind === "token-value" ? { file: where?.file, line: where?.line } : record;
-    const extra = record.kind === "token-value" ? { field: record.field, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property } : {};
+    const extra = record.kind === "token-value" ? { field: record.field, names: record.names, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property } : {};
     return { kind: record.kind, target: record.target, theme: record.theme, from: record.from, to: record.to, ...extra, file, line };
   });
   return JSON.stringify(listed, null, 2);

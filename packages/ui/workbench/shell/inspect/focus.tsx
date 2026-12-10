@@ -33,9 +33,10 @@
 // values are read: how many the panel lists. While the page is at a text size of its own, the top
 // bar says so: "20px".
 //
-// The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on both
-// boards' hosts (`tweaks/apply.ts`), kept per frame through closing and opening the view again
-// (`tweaks/state.ts`), "Tweaked" on each board while any is, and the parts they were made on dotted
+// The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on the
+// boards' hosts (`tweaks/apply.ts`), a theme-free value on both and a colour or a shadow on its own
+// theme's, kept per frame through closing and opening the view again (`tweaks/state.ts`),
+// "Tweaked" on each board while any of them draws there, and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 //
 // While Tweak mode is on, the panel's State section (`states/`) holds the pinned part in a forced
@@ -68,11 +69,12 @@ import type { Staging } from "./states/section.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
-import type { Tweaking } from "./tweak.js";
+import type { ActiveToken, Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
-import { hostValues, isEditable } from "./tweaks/editable.js";
+import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
 import { changesOf, isPropTweak, resetAll, resetTweak, setPropTweak, setTweak, type Tweak, useTweaks } from "./tweaks/state.js";
+import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -334,7 +336,7 @@ function Board({
   onRead(read: BoardRead | undefined): void;
   /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
   onDots(dots: readonly Dot[]): void;
-  /** The frame's tweaks as its host's custom properties, and their key, which changes as they do; and whether the frame has any tweak, a prop's included. */
+  /** The frame's tweaks as this board's host's custom properties, and their key, which changes as they do; and whether any tweak draws on this board, a prop's included. */
   tweaks: { values: Readonly<Record<string, string>>; key: string; any: boolean };
   /** The parts the token being tweaked also changes, outlined dashed. */
   also: readonly PartPath[];
@@ -794,12 +796,17 @@ export function FocusView({
   const shared = spec.playground && playgroundState(spec.playground, frameKey, pressed, stored);
   // The tweaks as they stand: a prop's runs from its base now, and one at its base is none.
   const tweaks = shared?.tweaks ?? stored;
+  const anyProp = tweaks.some(isPropTweak);
   const hostTweaks = useMemo(() => {
-    const values = hostValues(changesOf(stored));
-    return { values, key: JSON.stringify(values) };
-  }, [stored]);
-  const anyTweak = tweaks.length > 0;
-  const boardTweaks = useMemo(() => ({ ...hostTweaks, any: anyTweak }), [hostTweaks, anyTweak]);
+    const changes = changesOf(stored);
+    // Each board's own: a theme-free value on both, a colour or a shadow on its theme's; "Tweaked"
+    // there while one of them is, or a prop, which both boards draw.
+    const valuesOn = (theme: Theme) => {
+      const values = hostValues(changes, theme);
+      return { values, key: JSON.stringify(values), any: anyProp || Object.keys(values).length > 0 };
+    };
+    return { light: valuesOn("light"), dark: valuesOn("dark") };
+  }, [stored, anyProp]);
   const ownPathOn = (theme: Theme) => (spec.playground ? ownPath(boardParts[theme], spec.playground.name) : undefined);
   const ownPinned = pinned !== undefined && samePath(pinned.path, ownPathOn(pinned.theme));
   /**
@@ -812,23 +819,33 @@ export function FocusView({
     const there = partsAlong(boardParts[tweak.part.theme], tweak.part.path).at(-1);
     return there && (there.name === tweak.part.name || there.builtFrom.some((maker) => maker.name === tweak.part.name)) ? tweak.part.path : undefined;
   };
-  // The other parts each of the pinned part's tokens changes, counted on the light board while
-  // Tweak mode is on; the token whose field is pointed at or focused outlines them.
-  const [active, setActive] = useState<string>();
+  // The other parts each of the pinned part's tokens changes, counted while Tweak mode is on: a
+  // colour or a shadow on each board that draws it, by its token and theme (`well:dark`), since a
+  // rule one theme alone writes can draw it on other parts there; any other value once, on the light
+  // board, or on the dark one if it alone draws it. The token whose field is pointed at or focused
+  // outlines them, a colour's or a shadow's on its own theme's board alone, the one its tweak draws on.
+  const [active, setActive] = useState<ActiveToken>();
   const [movedBy, setMovedBy] = useState<{ pin: number; paths: ReadonlyMap<string, PartPath[]> }>();
-  const lightReading = readingOf("light") ?? readingOf("dark");
-  const tokensKey = Object.keys(lightReading?.trace.tokens ?? {})
-    .filter(isEditable)
-    .join(" ");
-  const lightPinned = pinned && (pinned.theme === "light" ? pinned.along.at(-1)?.element : partsAlong(boardParts.light, pinned.path).at(-1)?.element);
+  const editableIn = (theme: Theme) => Object.keys(readingOf(theme)?.trace.tokens ?? {}).filter(isEditable);
+  const lightTokens = editableIn("light");
+  const tokensKey = [
+    ...lightTokens.map((token) => `light:${token}`),
+    ...editableIn("dark").flatMap((token) => (isThemedEditable(token) || !lightTokens.includes(token) ? [`dark:${token}`] : [])),
+  ].join(" ");
+  const pinnedOn = (theme: Theme) => pinned && (pinned.theme === theme ? pinned.along.at(-1)?.element : partsAlong(boardParts[theme], pinned.path).at(-1)?.element);
   useEffect(() => {
     if (!tweakOn || pinNow === undefined || !tokensKey) return;
-    setMovedBy({ pin: pinNow, paths: new Map(tokensKey.split(" ").map((token) => [token, partsMovedBy(boardParts.light, token, lightPinned)])) });
+    const counted = tokensKey.split(" ").map((key) => {
+      const [theme, token] = key.split(/:(.*)/) as [Theme, string];
+      return [movedKey(token, theme), partsMovedBy(boardParts[theme], token, pinnedOn(theme))] as const;
+    });
+    setMovedBy({ pin: pinNow, paths: new Map(counted) });
     // Counted again for a new pin, new tokens or new parts: not as the tweaks change, which move no token to another part.
-  }, [tweakOn, pinNow, tokensKey, boardParts.light]);
+  }, [tweakOn, pinNow, tokensKey, boardParts.light, boardParts.dark]);
   const movedNow = movedBy && movedBy.pin === pinNow ? movedBy.paths : undefined;
   const counts = useMemo(() => new Map([...(movedNow ?? [])].map(([token, paths]) => [token, paths.length])), [movedNow]);
-  const also = (active && tweakOn && movedNow?.get(active)) || NO_PATHS;
+  const also = (active && tweakOn && movedNow?.get(movedKey(active.token, active.theme))) || NO_PATHS;
+  const alsoOn = (theme: Theme) => (active?.theme && active.theme !== theme ? NO_PATHS : also);
   const chosen = useRef(false);
   useEffect(() => {
     const back = refocus.current;
@@ -876,10 +893,15 @@ export function FocusView({
       if (!pinned || !part) return;
       setTweak(frameKey, { token: edit.token, field: edit.field, from: edit.from, to, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
     },
+    setStep: (edit, step) => {
+      const part = pinned?.along.at(-1);
+      if (!pinned || !part) return;
+      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(movedKey(edit.token, edit.theme)) });
+    },
     reset: (key) => resetTweak(frameKey, key),
     resetAll: () => {
       // A prop put back can draw the frame's own component anew: pinned, it is pinned again.
-      if (ownPinned && tweaks.some(isPropTweak)) keepOwn.current = "switch";
+      if (ownPinned && anyProp) keepOwn.current = "switch";
       resetAll(frameKey);
     },
     choose: (tweak) => {
@@ -1014,8 +1036,8 @@ export function FocusView({
       reading={readingOf(theme)}
       onRead={onRead(theme)}
       onDots={setDots}
-      tweaks={boardTweaks}
-      also={also}
+      tweaks={hostTweaks[theme]}
+      also={alsoOn(theme)}
       held={forcedStates}
       slow={slow}
     />

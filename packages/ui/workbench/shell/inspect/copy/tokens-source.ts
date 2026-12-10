@@ -165,6 +165,24 @@ export function editToken(files: Files, tweak: TokenValueTweak): TokenEdit | nul
 }
 
 /**
+ * A theme-bound token's value as its theme's block writes it, the source text a tweak of it is from:
+ * `grey[20]`, `alpha(grey[100], 0.07)`, a shadow's template literal, `"none"`. Null for a token
+ * that isn't theme-bound, or whose line isn't one entry of its block.
+ */
+export function valueSource(files: Files, target: string, theme: "light" | "dark"): string | null {
+  for (const slot of slotsOf(target, theme, undefined)) {
+    const text = files[slot.file];
+    if (!slot.source || text === undefined) continue;
+    const lines = text.split(/\r?\n/);
+    const at = find(lines, slot);
+    if (at === null) continue;
+    const entry = /^\s*(?:"[^"]+"|[\w-]+)\s*:\s*(.*?),(?:\s*\/\/.*)?$/.exec(lines[at] as string);
+    if (entry?.[1]) return entry[1];
+  }
+  return null;
+}
+
+/**
  * Where a token's line is, for a record's own file and line: the same search as `editToken`, with the
  * value as it stands.
  */

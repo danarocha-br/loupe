@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Tweak mode (tweak.tsx), as a reader uses it: the Part panel's Tweak switch, off as it opens; on,
 // a field for each theme-free token value of the pinned part, named for it, saying what else it
-// changes; a tweaked row's dot, "was 36", Reset and its own copy; "2 tweaks" listing each tweak as a
+// changes; a colour's and a shadow's swatches per theme, each a radio named for its step, the
+// chosen one checked, moved by arrows; a tweaked row's dot, "was 36", Reset and its own copy; "2 tweaks" listing each tweak as a
 // button that picks its part, with Copy changes, Copy as JSON and Reset all. Then, in the isolated
 // view: a frame's tweaks on both boards' hosts, "tweaked" in each board's name, and a dot in the
 // parts tree. jsdom has no cascade: the readings are made by hand, and what a tweak draws is
@@ -14,6 +15,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../../../src/index.js";
+import { SHADOW } from "../../../src/tokens.js";
 import { Example, type Page, Workbench } from "../index.js";
 import { PartPanel } from "./panel.js";
 import type { Part } from "./parts.js";
@@ -22,6 +24,7 @@ import { resolveSources } from "./sources.js";
 import type { Formula, TracedValue } from "./trace.js";
 import type { Tweaking } from "./tweak.js";
 import { forgetTweaks, resetAll, resetTweak, setTweak, tweaksOf, useTweaks } from "./tweaks/state.js";
+import { namesOf, themedOf } from "./tweaks/themed.js";
 import { freshView } from "./view.fixture.js";
 
 const TOKENS = Object.values(import.meta.glob<string>("../../../src/tokens.ts", { query: "?raw", import: "default", eager: true }))[0] as string;
@@ -72,10 +75,12 @@ function Harness({ read = READ }: { read?: Read }) {
       ["space-md", 0],
     ]),
     set: (edit, to) => setTweak(FRAME, { token: edit.token, field: edit.field, from: edit.from, to, part: PART }),
+    setStep: (edit, step) =>
+      setTweak(FRAME, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: PART }),
     reset: (key) => resetTweak(FRAME, key),
     resetAll: () => resetAll(FRAME),
     choose: (tweak) => chosen.push(tweak.key),
-    onActive: (token) => active.push(token),
+    onActive: (each) => active.push(each?.token),
     context: { files: { "packages/ui/src/tokens.ts": TOKENS }, title: "Button, Looks" },
   };
   return <PartPanel part={part} light={read} dark={read} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;
@@ -134,7 +139,7 @@ describe("Tweak mode in the Part panel", () => {
       ["space-md", "8"],
       ["control size", "12"],
     ]);
-    // A colour is T2's: no field.
+    // A colour has no field: its swatches.
     expect(panel.queryByRole("spinbutton", { name: /on-primary/ })).toBeNull();
     expect(panel.getAllByText(/^also changes/).map((each) => each.textContent)).toEqual(["also changes 2 parts"]);
   });
@@ -260,6 +265,105 @@ describe("Tweak mode in the Part panel", () => {
   });
 });
 
+describe("Tweak mode's colours and shadows", () => {
+  /** A Button's reading: its fill a colour role, its lift a shadow. */
+  const THEMED: Read = {
+    trace: {
+      values: [value("background-color", "rgb(22, 22, 22)", ["well"]), value("box-shadow", SHADOW.light["lift-card"], ["lift-card"])],
+      tokens: { well: "#161616", "lift-card": SHADOW.light["lift-card"] },
+      animating: false,
+    },
+    explained: [],
+  };
+  const group = (panel: ReturnType<typeof within>, name: string) => within(panel.getByRole("radiogroup", { name }));
+  const checked = (panel: ReturnType<typeof within>, name: string) => group(panel, name).getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked).map((radio) => radio.getAttribute("aria-label"));
+
+  it("gives a colour and a shadow a group of swatches per column, Light and Dark, each a radio named for its step, the one it is checked", async () => {
+    const panel = await drawPanel(THEMED);
+    expect(panel.queryAllByRole("radiogroup")).toEqual([]);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    // Shape's row before Colour's, each light then dark.
+    const named = (each: HTMLElement) => document.getElementById(each.getAttribute("aria-labelledby") as string)?.textContent;
+    expect(panel.getAllByRole("radiogroup").map(named)).toEqual(["lift-card, light", "lift-card, dark", "well, light", "well, dark"]);
+    const well = themedOf("well", "dark");
+    expect(group(panel, "well, dark").getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(well?.steps.map((step) => step.name));
+    expect(checked(panel, "well, light")).toEqual(["stone[98]"]);
+    expect(checked(panel, "well, dark")).toEqual(["grey[20]"]);
+    expect(group(panel, "lift-card, light").getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual([...Object.keys(SHADOW.light), "none"]);
+    expect(checked(panel, "lift-card, light")).toEqual(["lift-card"]);
+    expect(checked(panel, "lift-card, dark")).toEqual(["none"]);
+  });
+
+  it("tweaks a colour in its column as a swatch is chosen: checked, the row dotted, was grey[20], Reset back to it and its own copy", async () => {
+    const panel = await drawPanel(THEMED);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.click(group(panel, "well, dark").getByRole("radio", { name: "grey[24]" }));
+    expect(tweaksOf(FRAME).map(({ key, record }) => [key, record.theme, record.from, record.to])).toEqual([["well:dark", "dark", "grey[20]", "grey[24]"]]);
+    expect(checked(panel, "well, dark")).toEqual(["grey[24]"]);
+    // The other column is its own.
+    expect(checked(panel, "well, light")).toEqual(["stone[98]"]);
+    expect(within(panel.getByRole("table", { name: "Values" })).getByRole("rowheader", { name: /^background-color ?, tweaked$/ })).toBeTruthy();
+    expect(panel.getByText("was grey[20]")).toBeTruthy();
+
+    await userEvent.click(panel.getByRole("button", { name: "Copy the change to well, dark" }));
+    await vi.waitFor(() => expect(said).toEqual(["Copied the change to well, dark"]));
+    const copied = writeText.mock.calls[0]?.[0] as string;
+    expect(copied.startsWith("- well, dark: grey[20] → grey[24]\n")).toBe(true);
+    expect(copied).toContain("\n-    well: grey[20],\n+    well: grey[24],\n");
+
+    await userEvent.click(panel.getByRole("button", { name: "Reset well, dark" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(said.at(-1)).toBe("Reset well, dark to grey[20]");
+    expect(document.activeElement).toBe(group(panel, "well, dark").getByRole("radio", { name: "grey[20]" }));
+    expect(checked(panel, "well, dark")).toEqual(["grey[20]"]);
+  });
+
+  it("moves the choice by arrow keys, each step drawn as it is reached", async () => {
+    // user-event finds a radio's group by its name, with CSS.escape, which jsdom lacks.
+    vi.stubGlobal("CSS", { escape: (text: string) => text.replace(/[^\w-]/g, (character) => `\\${character}`) });
+    const panel = await drawPanel(THEMED);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    // Tab reaches a group's checked radio: the light well's.
+    act(() => group(panel, "well, light").getByRole("radio", { name: "stone[98]" }).focus());
+    await userEvent.keyboard("{ArrowRight}");
+    expect(checked(panel, "well, light")).toEqual(["stone[96]"]);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("stone[96]");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(tweaksOf(FRAME).map(({ record }) => [record.target, record.theme, record.to])).toEqual([["well", "light", "stone[94]"]]);
+    await userEvent.keyboard("{ArrowLeft}{ArrowUp}");
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(active.at(-1)).toBe("well");
+  });
+
+  it("says a shadow by its lifts' names: was lift-card, and the list's line", async () => {
+    const panel = await drawPanel(THEMED);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.click(group(panel, "lift-card, light").getByRole("radio", { name: "lift-popover" }));
+    expect(tweaksOf(FRAME)[0]?.record).toMatchObject({ target: "lift-card", theme: "light", names: { from: "lift-card", to: "lift-popover" } });
+    expect(panel.getByText("was lift-card")).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
+    expect(within(panel.getByRole("list", { name: "Tweaks" })).getByRole("button").textContent).toBe("lift-card, light: lift-card → lift-popoverButton");
+  });
+
+  it("shows a colour's tweak with the switch off: its step in bold, was, its copy, no swatches", async () => {
+    setTweak(FRAME, { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part: PART });
+    const panel = await drawPanel(THEMED);
+    expect(panel.queryAllByRole("radiogroup")).toEqual([]);
+    expect(panel.getByText("grey[24]").tagName).toBe("STRONG");
+    expect(panel.getByText("was grey[20]")).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Copy the change to well, dark" })).toBeTruthy();
+  });
+
+  it("has nothing axe objects to, with the swatches drawn and a colour tweaked", async () => {
+    setTweak(FRAME, { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part: PART });
+    const panel = await drawPanel(THEMED);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
+    const results = await axe.run(container as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+});
+
 describe("Tweak mode in the isolated view", () => {
   const PAGE: Page = {
     id: "button",
@@ -319,6 +423,16 @@ describe("Tweak mode in the isolated view", () => {
     act(() => resetAll(FRAME));
     expect(hosts().map((host) => host.style.getPropertyValue("--height-lg"))).toEqual(["", ""]);
     expect(view().getByRole("group", { name: "Light board" })).toBeTruthy();
+  });
+
+  it("draws a colour's tweak on its own theme's board alone, and says so on that board", () => {
+    drawView();
+    act(() => setTweak(FRAME, { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part: { name: "Button", theme: "dark", path: [0] } }));
+    expect(hosts().map((host) => host.style.getPropertyValue("--well"))).toEqual(["", "#202020"]);
+    expect(view().getByRole("group", { name: "Light board" })).toBeTruthy();
+    expect(view().getByRole("group", { name: "Dark board, tweaked" })).toBeTruthy();
+    act(() => resetAll(FRAME));
+    expect(hosts().map((host) => host.style.getPropertyValue("--well"))).toEqual(["", ""]);
   });
 
   it("keeps a frame's tweaks through closing and opening its view again", async () => {
