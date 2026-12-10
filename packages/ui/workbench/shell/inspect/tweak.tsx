@@ -22,7 +22,8 @@ import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
 import { type Editable, editableOf, editKey, shownNumber } from "./tweaks/editable.js";
-import type { Tweak } from "./tweaks/state.js";
+import type { PlaygroundTweaking } from "./props.js";
+import { isTokenTweak, type TokenTweak, type Tweak } from "./tweaks/state.js";
 import { type Step, stepWords, type ThemedEditable, themedOf } from "./tweaks/themed.js";
 
 /** What the Part panel needs to be editable: the switch, the frame's tweaks, and what changes them. */
@@ -45,8 +46,10 @@ export type Tweaking = {
   choose(tweak: Tweak): void;
   /** The token whose field is pointed at or focused, whose parts the boards outline; none. */
   onActive(token: string | undefined): void;
-  /** What the copies read: the files, and the frame's title. */
+  /** What the copies read: the files, the frame's title, and its Playground where it has one. */
   context: CopyContext;
+  /** The Playground the view was opened from, if it was (T4): the Props section changes its props. */
+  playground?: PlaygroundTweaking;
 };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -65,7 +68,8 @@ export function copyAndSay(text: string, words: string, say: (words: string) => 
 }
 
 /** The records as copied: each with how many parts it also moves, where counted. */
-const recordsOf = (tweaking: Tweaking): TweakRecord[] => tweaking.tweaks.map(({ record }) => ({ ...record, alsoMoves: tweaking.users.get(record.target) ?? record.alsoMoves }));
+const recordsOf = (tweaking: Tweaking): TweakRecord[] =>
+  tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(record.target) ?? record.alsoMoves } : record));
 
 /**
  * The Tweak switch, and once anything is tweaked, "3 tweaks": pressed, the list of every tweak
@@ -96,7 +100,7 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
             {tweaks.map((tweak) => (
               <li key={tweak.key}>
                 <button type="button" className="wb-tweak-pick" onClick={() => tweaking.choose(tweak)}>
-                  <span className="wb-tweak-line">{headerLine({ ...tweak.record, alsoMoves: undefined })}</span>
+                  <span className="wb-tweak-line">{headerLine(tweak.record.kind === "token-value" ? { ...tweak.record, alsoMoves: undefined } : tweak.record, tweaking.context)}</span>
                   <span className="wb-tweak-part">{tweak.part.name}</span>
                 </button>
               </li>
@@ -151,7 +155,7 @@ function editsOf(row: Row): Edit[] {
 const keyOf = ({ kind, edit }: Edit): string => (kind === "number" ? editKey(edit.token, edit.field) : editKey(edit.token, undefined, edit.theme));
 
 /** Whether any of a row's values is tweaked. */
-export const rowTweaked = (row: Row, tweaks: readonly Tweak[]): boolean => editsOf(row).some((edit) => tweaks.some((tweak) => tweak.key === keyOf(edit)));
+export const rowTweaked = (row: Row, tweaks: readonly Tweak[]): boolean => editsOf(row).some((edit) => tweaks.some((tweak) => isTokenTweak(tweak) && tweak.key === keyOf(edit)));
 
 /**
  * The values tweaked from more than one row of `rows` (a token two sides' padding draw), by their
@@ -232,7 +236,7 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
   const edits = editsOf(row);
   const { on, tweaks, users } = tweaking;
   const shown = edits.flatMap((each) => {
-    const tweak = tweaks.find((one) => one.key === keyOf(each));
+    const tweak = tweaks.find((one): one is TokenTweak => isTokenTweak(one) && one.key === keyOf(each));
     return on || tweak ? [{ each, tweak }] : [];
   });
   if (shown.length === 0) return null;

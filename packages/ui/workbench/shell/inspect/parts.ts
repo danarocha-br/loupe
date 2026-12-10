@@ -24,6 +24,8 @@
 // React's internals, read in development alone: React is pinned, and `parts.test.tsx` pins this
 // on a primitive and a pattern, so an upgrade that moves a field fails there, not on the page.
 
+import type { Value } from "../doc.js";
+
 /** Where a part comes from. */
 export type Kind = "Pattern" | "Primitive" | "UI SDK";
 
@@ -66,6 +68,7 @@ type Fiber = {
   alternate: Fiber | null;
   _debugOwner?: Fiber | null;
   _debugStack?: { stack?: string } | null;
+  memoizedProps?: Readonly<Record<string, unknown>> | null;
 };
 
 // Fiber tags (react-reconciler's ReactWorkTags).
@@ -192,6 +195,27 @@ function learnDefinitions(root: Fiber): void {
   down(root.child);
 }
 
+/** Props never shown: what the component draws inside it, and the class the page gives it. */
+const UNSHOWN = new Set(["children", "className"]);
+
+/** The props a component was rendered with that the Part panel shows: words, numbers, on and off. None where it has none. */
+function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, Value> | undefined {
+  if (!props) return undefined;
+  const shown = Object.entries(props).filter((entry): entry is [string, Value] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
+  return shown.length ? Object.fromEntries(shown) : undefined;
+}
+
+/**
+ * The Loupe file an element was written in, from the repository's root: its JSX's own call site,
+ * else the file of the component whose render made it. None for the workbench's, UI SDK's, or an
+ * element React didn't make. The explain layer's literals by design are looked for there.
+ */
+export function writtenIn(element: Element): string | undefined {
+  const fiber = fiberOf(element);
+  if (!fiber) return undefined;
+  return loupeFile(callSite(fiber))?.file ?? (fiber._debugOwner ? loupeComponent(fiber._debugOwner)?.file : undefined);
+}
+
 /**
  * The part an element is, if any: by the Loupe components drawing it alone, outermost first, its
  * `data-slot`, or a part attribute of the Loupe component that made it. `above` is the components
@@ -253,8 +277,45 @@ export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
   return top;
 }
 
+/**
+ * The props the component a part is named by was last rendered with, as the Part panel shows them
+ * read-only (the inspect plan's ticket 10, point 4): by `element`, the part's box, read from React's
+ * committed tree as it is now, so a prop changed since the parts were read shows. The component
+ * named is the outermost Loupe component drawing the box alone, between it and the element above,
+ * as `readParts` names it; with `name`, the outermost of those so named (a Button a Tooltip wraps),
+ * else none. None for a box no Loupe component draws (a UI SDK part, an attribute's).
+ */
+export function liveProps(element: Element, name?: string): Record<string, Value> | undefined {
+  const kept = fiberOf(element);
+  const host = kept && committed(kept);
+  let named: Fiber | undefined;
+  const up = (fiber: Fiber) => (fiber.return ? committed(fiber.return) : undefined);
+  for (let f = host && up(host); f && !HOSTS.has(f.tag) && f.tag !== HOST_ROOT && f.tag !== HOST_PORTAL; f = up(f)) {
+    if (COMPONENTS.has(f.tag) && boxesOf(f).length === 1 && loupeComponent(f) && (name === undefined || nameOf(f.type) === name)) named = f;
+  }
+  return named && shownProps(named.memoizedProps);
+}
+
 /** Where a part is in its tree: the index of it and of each part around it, outermost first. */
 export type PartPath = readonly number[];
+
+/**
+ * The frame's own component among `parts`: the outermost part named by the Playground's component,
+ * or built from it (a Button a Tooltip wraps). Where none is (a component that draws no one box of
+ * its own, an AlertDialog's trigger and popup), the outermost part: what the Playground draws.
+ */
+export function ownPath(parts: readonly Part[], name: string): PartPath | undefined {
+  const down = (level: readonly Part[], path: PartPath): PartPath | undefined => {
+    for (const [index, part] of level.entries()) {
+      const here = [...path, index];
+      if (part.kind !== "UI SDK" && (part.name === name || part.builtFrom.some((maker) => maker.name === name))) return here;
+      const inside = down(part.children, here);
+      if (inside) return inside;
+    }
+    return undefined;
+  };
+  return down(parts, []) ?? (parts.length > 0 ? [0] : undefined);
+}
 
 /** The part at `path`, and every part around it, outermost first; empty if the tree has no such part. */
 export function partsAlong(parts: readonly Part[], path: PartPath): Part[] {

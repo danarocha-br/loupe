@@ -9,8 +9,9 @@
 // differs), then Token. A token opens `tokens.ts` at the line it is written on, and a row's copy
 // button copies the CSS that writes it, `var(--space-lg)`, said in the view's status region. A
 // literal says the tokens it equals, "= radius-2xs, not the token", and the rule it is written in,
-// `chip-group.css:53`, which opens there too; "inline style" for its element's own `style`; else
-// "source unclear". Where the two themes' tokens differ (`lift-card`, `edge`), it gives each.
+// `chip-group.css:53`, which opens there too; a literal by design its home, the line of its
+// component's `.tsx` that writes it, `icon.tsx:35`; "inline style" for its element's own `style`;
+// else "source unclear". Where the two themes' tokens differ (`lift-card`, `edge`), it gives each.
 // A board the part isn't read on (its component drew no such part, or its values couldn't be
 // read) is a dash in its column, and a note says which and why.
 //
@@ -18,7 +19,7 @@
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 //
 // In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
-// (`tweak.tsx`): Tweak mode.
+// (`tweak.tsx`): Tweak mode. Then, above the table, the part's props (`props.tsx`).
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -29,6 +30,7 @@ import type { Read } from "./reading.js";
 import type { Dot } from "./labels.js";
 import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
+import { PropsSection } from "./props.js";
 import { copyAndSay, RowEdits, rowTweaked, sharedEdits, TweakHead, type Tweaking } from "./tweak.js";
 
 /** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
@@ -83,8 +85,9 @@ function TokenWords({ token, sources, onOpen }: { token: TokenCell; sources: Sou
   if (token.kind === "laid-out") return <span className="wb-part-muted">laid out</span>;
   if (token.kind === "system") return <span className="wb-part-muted">system colour</span>;
   if (token.kind === "literal") {
-    const { source, equals, inline } = token;
-    const where = source?.file ? { file: source.file, line: source.line ?? 1 } : undefined;
+    const { source, equals, inline, home } = token;
+    // A literal by design's home, its component's `.tsx`; else its rule's `.css`.
+    const where = home ?? (source?.file ? { file: source.file, line: source.line ?? 1 } : undefined);
     return (
       <span className="wb-part-literal">
         <span className="wb-part-muted">literal</span>
@@ -316,6 +319,7 @@ export function PartPanel({
         </dl>
         {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
+      {tweaking && <PropsSection part={part} tweaking={tweaking} say={say} />}
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
           {words}

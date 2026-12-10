@@ -13,6 +13,8 @@
 // - A width or height that hugs its content or fills its container has no formula: it is laid
 //   out. A value no token moves is a literal, with what the explain layer could verify: the tokens
 //   it equals ("= radius-2xs, not the token") and its rule's file and line, else "source unclear".
+//   A literal by design, written in its component's own source (the icon's `strokeWidth={1.5}`),
+//   names its home instead, `icon.tsx`, at the line.
 // - A literal that draws nothing (a zero margin, `none`, a transparent colour, a border colour with
 //   no border) is no row: every part has dozens.
 // - Under forced colours a colour row reads "system colour", untraced: the system draws it.
@@ -20,6 +22,7 @@
 import type { Explained } from "./explain/index.js";
 import { BOX } from "./explain/values.js";
 import { px } from "./labels.js";
+import { fileName, type Location } from "./sources.js";
 import { type Formula, formulaText, LAID_OUT, orderedTerms, pxOf, type Term, type Trace, type TracedValue } from "./trace.js";
 
 /** A group of the panel's rows. */
@@ -28,8 +31,12 @@ export type Group = "Size" | "Spacing" | "Type" | "Shape" | "Colour";
 /** The groups, in the panel's order. */
 export const GROUPS: readonly Group[] = ["Size", "Spacing", "Type", "Shape", "Colour"];
 
-/** One board's reading of the pinned part: its trace and its literals explained. */
-export type Reading = { trace: Trace; explained: readonly Explained[] };
+/**
+ * One board's reading of the pinned part: its trace and its literals explained, and the homes of
+ * its literals by design, where they were found: the line of the component's `.tsx` that writes
+ * each, by property (`reading.ts`'s `withHomes`).
+ */
+export type Reading = { trace: Trace; explained: readonly Explained[]; homes?: Readonly<Record<string, Location>> };
 
 /** A value in one theme, as its cell says it, and the colour its swatch draws, for a colour. */
 export type Cell = { text: string; swatch?: string };
@@ -47,8 +54,11 @@ export type TokenCell =
   | { kind: "tokens"; segments: readonly Segment[]; css: string | undefined }
   /** A size layout gives, hugging its content or filling its container: no formula. */
   | { kind: "laid-out" }
-  /** No token: the tokens it equals and its rule, where verified, or its element's own `style`. */
-  | { kind: "literal"; equals: readonly string[]; source: { selector: string; file: string | null; line: number | null } | null; inline: boolean }
+  /**
+   * No token: the tokens it equals and its rule, where verified, or its element's own `style`; or,
+   * a literal by design, its home: the line of the component's `.tsx` that writes it.
+   */
+  | { kind: "literal"; equals: readonly string[]; source: { selector: string; file: string | null; line: number | null } | null; inline: boolean; home: Location | null }
   /** A colour under forced colours: the system's. */
   | { kind: "system" };
 
@@ -76,7 +86,7 @@ export function groupOf(property: string): Group | undefined {
   if (/^(?:min-|max-)?(?:width|height)$/.test(property)) return "Size";
   if (/^(?:padding|margin)-|^(?:row|column)-gap$/.test(property)) return "Spacing";
   if (/^font-|^line-height$|^letter-spacing$/.test(property)) return "Type";
-  if (/-radius$|^border-(?:top|right|bottom|left)-width$|^box-shadow$/.test(property)) return "Shape";
+  if (/-radius$|^border-(?:top|right|bottom|left)-width$|^box-shadow$|^stroke-width$/.test(property)) return "Shape";
   if (COLOURS.has(property) || property === "opacity") return "Colour";
   return undefined;
 }
@@ -173,13 +183,15 @@ function tokensCell(value: TracedValue, reading: Reading): TokenCell {
 function laidOut(value: TracedValue, reading: Reading): boolean {
   if (!LAID_OUT.has(value.property) || !value.literal) return false;
   const explained = reading.explained.find((each) => each.property === value.property);
-  // Written in its element's own `style` (a sheet's width from its sample), it is no layout's.
-  return !explained?.source && explained?.unclear !== "inline";
+  // Written in its element's own `style` (a sheet's width from its sample), or in its component's source, it is no layout's.
+  return !explained?.source && explained?.unclear !== "inline" && !reading.homes?.[value.property];
 }
 
-/** The words a pinned pill adds for one value: its formula, its tokens, `laid out` or `literal`. */
+/** The words a pinned pill adds for one value: its formula, its tokens, `laid out`, `literal`, or a literal by design's home, `icon.tsx`. */
 function pillWord(value: TracedValue, reading: Reading): string {
   if (laidOut(value, reading)) return "laid out";
+  const home = value.literal ? reading.homes?.[value.property] : undefined;
+  if (home) return fileName(home.file);
   if (value.literal) return "literal";
   const cell = tokensCell(value, reading);
   return cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : "laid out";
@@ -218,12 +230,14 @@ function blank(property: string, value: string): boolean {
 /** How one value reads in one theme. */
 function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Drawn {
   const { property } = value;
+  // A stroke's width where nothing is stroked: a filled glyph's.
+  const stroked = property !== "stroke-width" || reading.trace.values.find((each) => each.property === "stroke")?.value !== "none";
   const colour = COLOURS.has(property);
   // A border's colour where the side has no width, a fill or stroke off an SVG, an outline's colour
   // no token gives: nothing a reader sees.
   const side = /^border-(top|right|bottom|left)-color$/.exec(property);
-  const unseen = (side !== null && widths.get(`border-${side[1]}-width`) === "0px") || ((property === "fill" || property === "stroke") && !svg) || (property === "outline-color" && value.literal);
-  const drawsNothing = unseen || (value.literal && blank(property, value.value));
+  const unseen = (side !== null && widths.get(`border-${side[1]}-width`) === "0px") || ((property === "fill" || property === "stroke" || property === "stroke-width") && !svg) || (property === "outline-color" && value.literal);
+  const drawsNothing = unseen || !stroked || (value.literal && blank(property, value.value));
   if (colour && forced) return { cell: { text: "system colour" }, token: { kind: "system" }, same: "system", drawsNothing };
   const token: TokenCell = laidOut(value, reading) ? { kind: "laid-out" } : value.literal ? literalCell(property, reading) : tokensCell(value, reading);
   // A colour or shadow a token gives reads as `tokens.ts` writes it, a shadow it is a piece of as
@@ -241,7 +255,7 @@ const firstFamily = (property: string, value: string) => (property === "font-fam
 function literalCell(property: string, reading: Reading): TokenCell {
   const explained = reading.explained.find((each) => each.property === property);
   const source = explained?.source ? { selector: explained.source.selector, file: explained.source.file, line: explained.source.line } : null;
-  return { kind: "literal", equals: explained?.equals ?? [], source, inline: explained?.unclear === "inline" };
+  return { kind: "literal", equals: explained?.equals ?? [], source, inline: explained?.unclear === "inline", home: reading.homes?.[property] ?? null };
 }
 
 /** What a board the part isn't read on shows: a dash, and nothing it draws. */

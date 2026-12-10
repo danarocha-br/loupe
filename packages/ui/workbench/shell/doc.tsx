@@ -111,6 +111,11 @@ export function resolve<P extends Props>(spec: PlaygroundSpec<P>, pressed: Parti
   return props as P;
 }
 
+/** A prop's value in words, as its Playground and the Part panel say it: `md`, `2`, `true`, or `none` for `false` among words (Toggle's `tone`). */
+export function valueWords(value: Value, values: readonly Value[]): string {
+  return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);
+}
+
 /** A prop as the Playground's code line writes it: `size="sm"`, `round`, `n={2}`. */
 export function attribute(prop: string, value: unknown): string {
   if (value === true) return prop;
