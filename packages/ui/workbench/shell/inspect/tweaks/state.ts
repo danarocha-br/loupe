@@ -1,9 +1,9 @@
 // A frame's tweaks (the inspect plan's ticket 10, points 7 to 9): in memory, per frame, so they
 // last through closing and opening its isolated view again, never a reload, and never in the
-// address. One tweak per value: a token's step, one number of a type role, a colour's or a
-// shadow's value in one theme, or a prop of a Playground's component (T4). Each keeps the part it
-// was made on, so the list of tweaks names it and choosing a tweak picks it again; and its record,
-// as the copy engine reads it (`../copy`).
+// address. One tweak per value: a token's step, one number of a type role, a duration or a curve
+// (T5), a colour's or a shadow's value in one theme (T2), or a prop of a Playground's component
+// (T4). Each keeps the part it was made on, so the list of tweaks names it and choosing a tweak
+// picks it again; and its record, as the copy engine reads it (`../copy`).
 //
 // Never shipped, nothing from Loupe.
 
@@ -12,7 +12,7 @@ import type { Theme } from "../../../../src/surface/index.js";
 import type { Value } from "../../doc.js";
 import type { PropTweak, TokenValueTweak, TypeField } from "../copy/record.js";
 import type { PartPath } from "../parts.js";
-import { type Change, editKey } from "./editable.js";
+import { type Change, editKey, sameValue, type TweakValue } from "./editable.js";
 
 /** The part a tweak was made on: its name, its board and its path there. */
 export type TweakPart = { name: string; theme: Theme; path: PartPath };
@@ -59,8 +59,8 @@ export type Made = {
   token: string;
   field?: TypeField;
   theme?: Theme;
-  from: number | string;
-  to: number | string;
+  from: TweakValue;
+  to: TweakValue;
   names?: { from: string; to: string };
   part: Tweak["part"];
   alsoMoves?: number;
@@ -74,7 +74,7 @@ export function setTweak(frame: string, made: Made): void {
   const key = editKey(made.token, made.field, made.theme);
   const now = tweaksOf(frame);
   const was = now.find((tweak): tweak is TokenTweak => tweak.key === key && isTokenTweak(tweak));
-  if ((was?.record.from ?? made.from) === made.to) {
+  if (sameValue(was?.record.from ?? made.from, made.to)) {
     settle(frame, now, was, undefined);
     return;
   }

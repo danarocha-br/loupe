@@ -18,18 +18,23 @@
 // - A literal that draws nothing (a zero margin, `none`, a transparent colour, a border colour with
 //   no border) is no row: every part has dozens.
 // - Under forced colours a colour row reads "system colour", untraced: the system draws it.
+// - Motion (Tweak mode's T5): a transition's or an animation's durations and curves, each list read
+//   once where its items agree, a duration in ms (`120ms`), with the `duration-*` and `ease-*` tokens
+//   it moves with. No transition or animation, every duration `0s`, is no row, nor its curves: a
+//   curve draws where its duration isn't `0s`, the default `ease` included.
 
 import type { Explained } from "./explain/index.js";
 import { BOX } from "./explain/values.js";
 import { px } from "./labels.js";
+import { listOf } from "./lists.js";
 import { fileName, type Location } from "./sources.js";
 import { type Formula, formulaText, LAID_OUT, orderedTerms, pxOf, type Term, type Trace, type TracedValue } from "./trace.js";
 
 /** A group of the panel's rows. */
-export type Group = "Size" | "Spacing" | "Type" | "Shape" | "Colour";
+export type Group = "Size" | "Spacing" | "Type" | "Shape" | "Colour" | "Motion";
 
 /** The groups, in the panel's order. */
-export const GROUPS: readonly Group[] = ["Size", "Spacing", "Type", "Shape", "Colour"];
+export const GROUPS: readonly Group[] = ["Size", "Spacing", "Type", "Shape", "Colour", "Motion"];
 
 /**
  * One board's reading of the pinned part: its trace and its literals explained, and the homes of
@@ -79,6 +84,9 @@ export type Row = {
 /** The rows of one group, in the panel's order. */
 export type Grouped = { group: Group; rows: readonly Row[] };
 
+/** A transition's or an animation's duration or curve. */
+const MOTION = /^(?:transition|animation)-(?:duration|timing-function)$/;
+
 const COLOURS = new Set(["color", "background-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "outline-color", "fill", "stroke"]);
 
 /** A property's group; undefined for one the panel doesn't list. */
@@ -88,6 +96,7 @@ export function groupOf(property: string): Group | undefined {
   if (/^font-|^line-height$|^letter-spacing$/.test(property)) return "Type";
   if (/-radius$|^border-(?:top|right|bottom|left)-width$|^box-shadow$|^stroke-width$/.test(property)) return "Shape";
   if (COLOURS.has(property) || property === "opacity") return "Colour";
+  if (MOTION.test(property)) return "Motion";
   return undefined;
 }
 
@@ -173,7 +182,9 @@ function tokensCell(value: TracedValue, reading: Reading): TokenCell {
     if (index > 0) segments.push({ text: " · " });
     segments.push({ token, text: tokenName(token) });
   });
-  return { kind: "tokens", segments, css: piece(value, reading) ? undefined : `var(--${shown[0]})` };
+  // A list of durations or curves that names several tokens is no one token's value.
+  const several = MOTION.test(value.property) && shown.length > 1;
+  return { kind: "tokens", segments, css: piece(value, reading) || several ? undefined : `var(--${shown[0]})` };
 }
 
 /**
@@ -223,20 +234,27 @@ const CLEAR = new Set(["rgba(0, 0, 0, 0)", "transparent"]);
 /** A value that draws nothing where no token gives it: none, normal, auto, zero. */
 function blank(property: string, value: string): boolean {
   if (value === "none" || value === "normal" || value === "auto" || CLEAR.has(value)) return true;
+  // No transition or animation: every duration `0s`. A curve is never blank of itself: its duration says (`drawnIn`).
+  if (MOTION.test(property)) return property.endsWith("-duration") && stillIn(value);
   if (property === "opacity") return value === "1";
   return pxOf(value) === 0 && property !== "width" && property !== "height";
 }
 
 /** How one value reads in one theme. */
-function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, widths: ReadonlyMap<string, string>): Drawn {
+function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boolean, beside: ReadonlyMap<string, string>): Drawn {
   const { property } = value;
   // A stroke's width where nothing is stroked: a filled glyph's.
   const stroked = property !== "stroke-width" || reading.trace.values.find((each) => each.property === "stroke")?.value !== "none";
   const colour = COLOURS.has(property);
   // A border's colour where the side has no width, a fill or stroke off an SVG, an outline's colour
-  // no token gives: nothing a reader sees.
+  // no token gives, a curve whose durations are all `0s`: nothing a reader sees.
   const side = /^border-(top|right|bottom|left)-color$/.exec(property);
-  const unseen = (side !== null && widths.get(`border-${side[1]}-width`) === "0px") || ((property === "fill" || property === "stroke" || property === "stroke-width") && !svg) || (property === "outline-color" && value.literal);
+  const curve = /^(transition|animation)-timing-function$/.exec(property);
+  const unseen =
+    (side !== null && beside.get(`border-${side[1]}-width`) === "0px") ||
+    (curve !== null && stillIn(beside.get(`${curve[1]}-duration`) ?? "0s")) ||
+    ((property === "fill" || property === "stroke" || property === "stroke-width") && !svg) ||
+    (property === "outline-color" && value.literal);
   const drawsNothing = unseen || !stroked || (value.literal && blank(property, value.value));
   if (colour && forced) return { cell: { text: "system colour" }, token: { kind: "system" }, same: "system", drawsNothing };
   const token: TokenCell = laidOut(value, reading) ? { kind: "laid-out" } : value.literal ? literalCell(property, reading) : tokensCell(value, reading);
@@ -244,9 +262,23 @@ function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boo
   // drawn; a length in px without its unit.
   const written = !value.literal && value.tokens.length === 1 && (colour || (property === "box-shadow" && !piece(value, reading))) ? reading.trace.tokens[value.tokens[0] as string] : undefined;
   const length = pxOf(value.value);
-  const text = written ?? (length === undefined ? firstFamily(property, value.value) : px(length));
+  const text = written ?? (MOTION.test(property) ? motionText(value.value) : length === undefined ? firstFamily(property, value.value) : px(length));
   return { cell: colour ? { text, swatch: value.value } : { text }, token, same: `${text}\n${JSON.stringify(token)}`, drawsNothing };
 }
+
+/** Whether a list of durations is all `0s`: nothing moves. */
+const stillIn = (durations: string): boolean => listOf(durations).every((item) => item === "0s");
+
+/** A time as `tokens.ts` writes a duration: `0.12s` is `120ms`. Anything else as it is. */
+function msOf(time: string): string {
+  const match = /^(-?\d*\.?\d+)(ms|s)$/.exec(time);
+  if (!match) return time;
+  const ms = Number(match[1]) * (match[2] === "s" ? 1000 : 1);
+  return `${Number(ms.toFixed(2))}ms`;
+}
+
+/** A list of durations or curves as its cell says it: each one once, in order, a duration in ms: `120ms`, `180ms, 160ms`. */
+const motionText = (value: string) => [...new Set(listOf(value).map(msOf))].join(", ");
 
 /** A font stack read as its first family, as a reader names it: `system-ui`, `__loupe-Geist Mono`. */
 const firstFamily = (property: string, value: string) => (property === "font-family" ? (value.split(",")[0] as string).trim().replace(/^["']|["']$/g, "") : value);
@@ -267,10 +299,11 @@ const MISSING: Drawn = { cell: { text: "—" }, token: { kind: "laid-out" }, sam
  * `svg`: the part is drawn in SVG, so its fill and stroke draw; `forced`: forced colours are on.
  */
 export function rowsOf(light: Reading | undefined, dark: Reading | undefined, { forced = false, svg = false }: { forced?: boolean; svg?: boolean } = {}): Grouped[] {
-  const widthsOf = (reading: Reading) => new Map(reading.trace.values.filter((value) => /^border-\w+-width$/.test(value.property)).map((value) => [value.property, value.value]));
+  // The values that say whether another draws: a side's border width, a transition's or animation's durations.
+  const besideOf = (reading: Reading) => new Map(reading.trace.values.filter((value) => /^border-\w+-width$|-duration$/.test(value.property)).map((value) => [value.property, value.value]));
   const drawn = (reading: Reading | undefined, property: string): Drawn => {
     const value = reading?.trace.values.find((each) => each.property === property);
-    return reading && value ? drawnIn(value, reading, forced, svg, widthsOf(reading)) : MISSING;
+    return reading && value ? drawnIn(value, reading, forced, svg, besideOf(reading)) : MISSING;
   };
   const reads = new Map<string, Themed>();
   for (const value of (light ?? dark)?.trace.values ?? []) {

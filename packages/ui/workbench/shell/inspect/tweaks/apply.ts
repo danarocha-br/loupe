@@ -8,14 +8,16 @@
 // And which other parts a token moves, for "also changes 4 parts": the token set to a sentinel on
 // the host once (the trace's own sentinel), every part's values read before and after, the host put
 // back exactly. A width or height moves with whatever is inside it, so it counts only where the
-// part's own rule declares it moved (the trace's declared size, read with the part not drawn).
+// part's own rule declares it moved (the trace's declared size, read with the part not drawn). A
+// duration or a curve moves a part's motion alone, read with transitions on, as the trace of motion
+// reads it: the switch would turn every duration to `0s`.
 //
 // Never shipped, nothing from Loupe.
 
 import { useLayoutEffect } from "react";
 import { SWITCHING_ATTRIBUTE } from "../../../../src/surface/index.js";
 import type { Part, PartPath } from "../parts.js";
-import { declaredSizes, keepStyle, LAID_OUT, sentinelFor, TRACED_PROPERTIES } from "../trace.js";
+import { declaredSizes, isMotionValue, keepStyle, LAID_OUT, MOTION_PROPERTIES, sentinelFor, TRACED_PROPERTIES } from "../trace.js";
 
 /** The surface host `element` draws in, if it is in one. */
 function hostOf(element: Element | null | undefined): HTMLElement | undefined {
@@ -62,8 +64,10 @@ export function partsMovedBy(parts: readonly Part[], token: string, except?: Ele
   const all = flat(parts).filter(({ part }) => part.element !== except);
   const host = hostOf(all[0]?.part.element);
   if (!host) return [];
-  const sentinel = sentinelFor(getComputedStyle(host).getPropertyValue(`--${token}`).trim());
+  const value = getComputedStyle(host).getPropertyValue(`--${token}`).trim();
+  const sentinel = sentinelFor(value);
   if (!sentinel) return [];
+  if (isMotionValue(value)) return motionMovedBy(all, host, token, sentinel);
   const restore = keepStyle(host);
   const switching = host.hasAttribute(SWITCHING_ATTRIBUTE);
   const styles = all.map(({ part }) => getComputedStyle(part.element));
@@ -91,5 +95,20 @@ export function partsMovedBy(parts: readonly Part[], token: string, except?: Ele
     } finally {
       if (!switching) host.removeAttribute(SWITCHING_ATTRIBUTE);
     }
+  }
+}
+
+/** The paths among `all` whose motion moves with `token`, set to `sentinel` on `host` with transitions on, the host put back exactly. */
+function motionMovedBy(all: readonly { part: Part; path: PartPath }[], host: HTMLElement, token: string, sentinel: string): PartPath[] {
+  const restore = keepStyle(host);
+  const styles = all.map(({ part }) => getComputedStyle(part.element));
+  const read = () => styles.map((style) => MOTION_PROPERTIES.map((property) => style.getPropertyValue(property)).join("\n"));
+  try {
+    const before = read();
+    host.style.setProperty(`--${token}`, sentinel);
+    const after = read();
+    return all.flatMap(({ path }, at) => (after[at] !== before[at] ? [path] : []));
+  } finally {
+    restore();
   }
 }

@@ -19,6 +19,7 @@
 // Plain data, no UI: the Part panel (slice 5b) draws it. It runs on a pick, as the trace does, in a
 // real browser: jsdom has no cascade layers to walk. Never shipped, nothing from Loupe.
 
+import { unforced } from "../states/rewrite.js";
 import { tokensOf, type Trace } from "../trace.js";
 import { beats, collect, type Entry, type Key, matchesSelector, moreSpecific, type Specificity, selectorsOf, specificityOf } from "./cascade.js";
 import { type CssSource, indexSources, type Index } from "./source.js";
@@ -246,7 +247,7 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       const where = index?.locate(match.entry, [property, ...shorthandsOf(property)]) ?? null;
       const layer = match.entry.layer.filter((name) => !name.startsWith("\0")).join(".");
       return {
-        source: { selector: match.selector, written: text, layer: layer === "" ? null : layer, important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
+        source: { selector: unforced(match.selector), written: text, layer: layer === "" ? null : layer, important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
         unclear: null,
       };
     };

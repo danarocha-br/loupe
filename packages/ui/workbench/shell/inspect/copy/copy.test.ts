@@ -122,6 +122,14 @@ describe("the diffs, against the real files", () => {
     expect(copy.trimEnd().endsWith('<Button size="sm">Save</Button>')).toBe(true);
   });
 
+  it("copies motion's tweaks (T5): a duration's ms, a curve as a string, each in its line", () => {
+    const motion = copyChanges([value("duration-hover", 120, 480), value("ease-out", "ease-out", "cubic-bezier(0.3, 0, 0, 1)")], { files: FILES });
+    check(motion);
+    const ui = (applied(motion, { [UI_TOKENS]: FILES[UI_TOKENS] as string })[UI_TOKENS] as string).split("\n");
+    expect(ui).toContain("  hover: 480,");
+    expect(ui).toContain('  out: "cubic-bezier(0.3, 0, 0, 1)",');
+  });
+
   it("writes each value in the line it is in: a space, a colour in each theme, a type role's numbers on its one line", () => {
     const out = applied(copy, Object.fromEntries([UI_TOKENS, PATTERNS_TOKENS, FOOTER].map((file) => [file, FILES[file] as string])));
     const ui = (out[UI_TOKENS] as string).split("\n");
