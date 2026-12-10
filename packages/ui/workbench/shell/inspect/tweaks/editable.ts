@@ -132,3 +132,13 @@ const CURVE = /^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end|
 
 /** Whether `text` is a curve a token can hold, and CSS takes it; CSS unasked where it can't say (no `CSS.supports`). */
 export const isCurve = (text: string) => CURVE.test(text.trim()) && (typeof CSS === "undefined" || typeof CSS.supports !== "function" || CSS.supports("transition-timing-function", text.trim()));
+
+/**
+ * Whether two values of a token are the same: alike but for the spaces beside a bracket or a comma
+ * (`cubic-bezier(0.2,0.8,0.2,1)` is `cubic-bezier(0.2, 0.8, 0.2, 1)`), so a curve typed again in
+ * other spacing is no tweak. The spaces between a shadow's values count: they part one value from
+ * the next.
+ */
+export const sameValue = (a: TweakValue, b: TweakValue) => (typeof a === "string" && typeof b === "string" ? spaced(a) === spaced(b) : a === b);
+
+const spaced = (text: string) => text.trim().replace(/\s*([(),])\s*/g, "$1");

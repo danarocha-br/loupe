@@ -209,6 +209,23 @@ describe("the Playground's isolated view", () => {
     expect(tweaksOf(FRAME)).toEqual([]);
   });
 
+  it("holds a forced state across a prop that draws its component anew, and lets it go on a new pick", async () => {
+    draw("#button");
+    await tweakPlayground();
+    const state = () => within(dialog().querySelector(".wb-state") as HTMLElement);
+    const held = () => [...dialog().querySelectorAll<HTMLElement>("[data-wb-isolated-board] [data-loupe-surface]")].map((host) => host.shadowRoot?.querySelectorAll("[data-wb-hover]").length ?? 0);
+    await userEvent.click(state().getByRole("button", { name: "Hover" }));
+    expect(boardButtons().map((button) => button.hasAttribute("data-wb-hover"))).toEqual([true, true]);
+    // The Tooltip draws the Button anew and is pinned again: the state stays held, on both boards.
+    await userEvent.selectOptions(within(dialog().querySelector(".wb-part-panel") as HTMLElement).getByRole("combobox", { name: "tip" }), "tooltip");
+    expect(state().getByRole("button", { name: "Hover" }).getAttribute("aria-pressed")).toBe("true");
+    expect(boardButtons().map((button) => button.hasAttribute("data-wb-hover"))).toEqual([true, true]);
+    // A new pick lets it go.
+    await pinByTree(/^Badge/);
+    expect(state().getByRole("button", { name: "Hover" }).getAttribute("aria-pressed")).toBe("false");
+    expect(held()).toEqual([0, 0]);
+  });
+
   it("marks a changed prop as a token's, counts it among the tweaks, and copies it as the Playground's code line", async () => {
     draw("#button");
     await userEvent.click(page().getByRole("radio", { name: "true" }));

@@ -821,8 +821,9 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  * of Text and Radius is drawn on, one with text of its own and one rounded; the token tweaked
  * on the pinned part in `…-tweak`, by its field's name, and the value typed there; where the page
  * has a Playground, the prop changed in `…-playground-tweak`, by its field's name, and the option
- * chosen there; and the state the pinned part is held in in `…-state`, by its toggle's name and the
- * attribute it sets: the Button's own hover, the ring every part draws as it has the keyboard's focus.
+ * chosen there; and, for `…-state`, the state the pinned part is held in, by its toggle's name and
+ * the attribute it sets: the Button's own hover, the ring every part draws as it has the keyboard's
+ * focus.
  */
 type Inspected = {
   page: string;
@@ -1223,8 +1224,9 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         r.undriven(held, [held], error);
         continue;
       }
-      // A toggle pressed whose state never reaches both boards fails the run.
-      await page.locator(`dialog[open] [data-loupe-surface] [${state.attribute}]`).nth(1).waitFor({ timeout: 5000 });
+      // A toggle pressed whose state never reaches the dark board, the second, fails the run: an
+      // ancestor's attribute on the light board alone doesn't count.
+      await page.locator("dialog[open] [data-loupe-surface]").nth(1).locator(`[${state.attribute}]`).first().waitFor({ timeout: 5000 });
       await rest(page);
       await r.capture(page, held, true, "dialog[open]");
     } finally {

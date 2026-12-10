@@ -1,5 +1,6 @@
 // A pinned part read on its board (the inspect plan's slice 5b): its values traced to their tokens
-// (`trace.ts`) and its literals explained (`explain/`), as it is pinned and again as it changes.
+// (`trace.ts`), its motion with them (`traceMotion`, T5), and its literals explained (`explain/`),
+// as it is pinned and again as it changes.
 // It costs a style recalculation, and a layout for a size, per token on each board: tens of
 // milliseconds, on a pick or a change of the component only, never on a pointer's move.
 

@@ -479,27 +479,32 @@ function Board({
       };
     }
     let frame = 0;
+    let waiting = false;
     // The board changed (a forced state, a component's own change): read once its transitions have
     // run, since the trace turns transitions off as it reads, which would cut one short (a forced
     // state's, slowed ×4 or not). Any on the board, the pinned part's or another's, holds the
-    // reading back until it ends. Asking for them starts them. Each reading's own changes are swept
-    // as it ends, deferred or not, so none reads again.
-    const settle = () => {
+    // reading back until it ends. Asking for them starts them. One wait at a time: a change made
+    // while it waits is read as it ends. Each reading's own changes are swept as it ends, deferred
+    // or not, so none reads again.
+    const readWhenStill = () => {
+      if (waiting) return;
       const moving = typeof CSSTransition === "undefined" ? [] : inner.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSTransition && animation.playState === "running");
       if (moving.length === 0) {
         readNow();
         observer.takeRecords();
         return;
       }
+      waiting = true;
       void Promise.allSettled(moving.map((animation) => animation.finished)).then(() => {
-        if (current) settle();
+        waiting = false;
+        if (current) readWhenStill();
       });
     };
     const observer = new MutationObserver((records) => {
       if (records.every(restored(records))) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
-        settle();
+        readWhenStill();
       });
     });
     observer.observe(inner, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });

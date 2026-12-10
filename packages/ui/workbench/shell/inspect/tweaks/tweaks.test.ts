@@ -71,6 +71,18 @@ describe("a frame's tweaks", () => {
   afterEach(forgetTweaks);
   const part = { name: "Button", theme: "light" as const, path: [0] };
 
+  it("counts a curve typed again in other spacing as no tweak, and keeps one that differs", () => {
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.2,0.8,0.2,1)", part });
+    expect(tweaksOf("button/looks")).toEqual([]);
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.3, 0, 0, 1)", part });
+    expect(tweaksOf("button/looks").map(({ record }) => record.to)).toEqual(["cubic-bezier(0.3, 0, 0, 1)"]);
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.3, 0, 0, 1)", to: " cubic-bezier( 0.2,0.8, 0.2,1 )", part });
+    expect(tweaksOf("button/looks")).toEqual([]);
+    // A shadow's spaces part its values: two shadows alike but for them are two values.
+    setTweak("button/looks", { token: "shadow-sm", from: "0 1px 2px black", to: "01px 2px black", part });
+    expect(tweaksOf("button/looks")).toHaveLength(1);
+  });
+
   it("keeps one tweak per value, changed again from where it began, and none once changed back", () => {
     setTweak("button/looks", { token: "space-lg", from: 10, to: 12, part, alsoMoves: 3 });
     setTweak("button/looks", { token: "font-control", field: "size", from: 12, to: 13, part });

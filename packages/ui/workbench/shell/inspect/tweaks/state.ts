@@ -11,13 +11,13 @@ import type { Theme } from "../../../../src/surface/index.js";
 import type { Value } from "../../doc.js";
 import type { PropTweak, TokenValueTweak, TypeField } from "../copy/record.js";
 import type { PartPath } from "../parts.js";
-import { type Change, editKey, type TweakValue } from "./editable.js";
+import { type Change, editKey, sameValue, type TweakValue } from "./editable.js";
 
 /** The part a tweak was made on: its name, its board and its path there. */
 export type TweakPart = { name: string; theme: Theme; path: PartPath };
 
 /** A token value's tweak: its key, `space-lg`, `font-control.size`; its record; the part pinned as it was made. */
-export type TokenTweak = { key: string; record: TokenValueTweak & { from: TweakValue; to: TweakValue }; part: TweakPart };
+export type TokenTweak = { key: string; record: TokenValueTweak; part: TweakPart };
 
 /** A prop's tweak (T4): its key, `prop:size`; its record; the frame's own component's part as it was made. */
 export type PropTweakEntry = { key: string; record: PropTweak; part: TweakPart };
@@ -61,7 +61,7 @@ export function setTweak(frame: string, made: Made): void {
   const key = editKey(made.token, made.field);
   const now = tweaksOf(frame);
   const was = now.find((tweak): tweak is TokenTweak => tweak.key === key && isTokenTweak(tweak));
-  if ((was?.record.from ?? made.from) === made.to) {
+  if (sameValue(was?.record.from ?? made.from, made.to)) {
     settle(frame, now, was, undefined);
     return;
   }
