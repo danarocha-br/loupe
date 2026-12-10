@@ -1,6 +1,5 @@
 // The copy engine of Tweak mode (the inspect plan's ticket 11): from a frame's tweak records, the text a
-// reader copies out. A tweak is never written to a file, so each kind leaves in the form it lands in the
-// code:
+// reader copies out. A copy writes no file, so each kind leaves in the form it lands in the code:
 // - a token's value, a unified diff of the `tokens.ts` that defines it, built from the file's current
 //   text, so `git apply` takes it: one hunk where the tokens sit apart, in the theme's block where the
 //   token is theme-bound, a type role's size, line height and weight each on their own value;
@@ -250,17 +249,13 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
       tweaks.push({ record, savable: false, reason });
       continue;
     }
-    // `copyOnly` keeps only token values.
-    const value = record as TokenValueTweak;
-    const edit = editToken(files, value);
-    if (edit && !isSavable(edit.file)) {
-      tweaks.push({ record, savable: false, reason: `${base(edit.file)} isn't saved` });
-      continue;
-    }
+    if (record.kind !== "token-value") continue;
+    // A token is placed in one of the two `tokens.ts`, both on the allow-list (`save.test.ts` holds them so).
+    const edit = editToken(files, record);
     tweaks.push({ record, savable: true });
     if (!edit || edit.now === null) refusals.push({ kind: "unplaced", record, words: described(record) });
-    else if (edit.now !== String(value.from)) refusals.push({ kind: "moved", record: value, file: edit.file, line: edit.line, token: nameOf(value), now: edit.now });
-    else saving.push(value);
+    else if (edit.now !== String(record.from)) refusals.push({ kind: "moved", record, file: edit.file, line: edit.line, token: nameOf(record), now: edit.now });
+    else saving.push(record);
   }
 
   const made = plan(saving, { files });

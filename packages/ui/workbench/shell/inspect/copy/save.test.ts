@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { EASE, SPACE, TYPE } from "../../../../src/tokens.js";
 import { applyEdits, lineDiff } from "./diff.js";
-import { copyChanges, type Files, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
+import { copyChanges, copyJSON, type Files, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
 import type { TokenSwapTweak, TokenValueTweak } from "./record.js";
 import { isSavable, SAVABLE } from "./savable.js";
 import { PATTERNS_TOKENS, UI_TOKENS, valueSource } from "./tokens-source.js";
@@ -240,5 +240,92 @@ describe("the allow-list", () => {
     ])
       expect(isSavable(file), file).toBe(false);
     expect(isSavable("packages/ui/src/button/button.css")).toBe(true);
+  });
+});
+
+describe("the copy, built on `applyEdits`", () => {
+  // Pinned when `lineDiff` was rebuilt on `applyEdits` (the save plan's S1), from the engine before it: the copy reads byte for byte as it did.
+  const SPACE_LF = ["// The spaces.", "export const SPACE = {", "  xs: 2,", "  sm: 4,", "  md: 8,", "  lg: 10,", "  xl: 12,", "  xxl: 16,", "};", "", "export const RADIUS = {", "  sm: 4,", "  md: 8,", "};"].join("\n");
+  const records = [value("space-xs", 2, 3), value("space-xl", 12, 14), value("radius-md", 8, 9), PROP];
+
+  it("copies a file with no final newline as it did", () => {
+    expect(copyChanges(records, { files: { [UI_TOKENS]: SPACE_LF }, title: "Button, Looks" })).toMatchInlineSnapshot(`
+      "4 tweaks in Button, Looks
+
+      - space-xs 2 → 3
+      - space-xl 12 → 14
+      - radius-md 8 → 9
+      - size md → sm
+
+      diff --git a/packages/ui/src/tokens.ts b/packages/ui/src/tokens.ts
+      --- a/packages/ui/src/tokens.ts
+      +++ b/packages/ui/src/tokens.ts
+      @@ -1,14 +1,14 @@
+       // The spaces.
+       export const SPACE = {
+      -  xs: 2,
+      +  xs: 3,
+         sm: 4,
+         md: 8,
+         lg: 10,
+      -  xl: 12,
+      +  xl: 14,
+         xxl: 16,
+       };
+       
+       export const RADIUS = {
+         sm: 4,
+      -  md: 8,
+      +  md: 9,
+       };
+      \\ No newline at end of file
+
+      size="sm"
+      "
+    `);
+  });
+
+  it("copies a CRLF file as it did, and its JSON", () => {
+    const files = { [UI_TOKENS]: `${SPACE_LF.replace(/\n/g, "\r\n")}\r\n` };
+    // As a JSON string, so each `\r` shows: a snapshot reads `\r\n` as `\n`.
+    expect(JSON.stringify(copyChanges(records, { files }))).toMatchInlineSnapshot(`""4 tweaks\\n\\n- space-xs 2 → 3\\n- space-xl 12 → 14\\n- radius-md 8 → 9\\n- size md → sm\\n\\ndiff --git a/packages/ui/src/tokens.ts b/packages/ui/src/tokens.ts\\n--- a/packages/ui/src/tokens.ts\\n+++ b/packages/ui/src/tokens.ts\\n@@ -1,14 +1,14 @@\\n // The spaces.\\r\\n export const SPACE = {\\r\\n-  xs: 2,\\r\\n+  xs: 3,\\r\\n   sm: 4,\\r\\n   md: 8,\\r\\n   lg: 10,\\r\\n-  xl: 12,\\r\\n+  xl: 14,\\r\\n   xxl: 16,\\r\\n };\\r\\n \\r\\n export const RADIUS = {\\r\\n   sm: 4,\\r\\n-  md: 8,\\r\\n+  md: 9,\\r\\n };\\r\\n\\nsize=\\"sm\\"\\n""`);
+    expect(copyJSON(records, { files })).toMatchInlineSnapshot(`
+      "[
+        {
+          "kind": "token-value",
+          "target": "space-xs",
+          "theme": null,
+          "from": 2,
+          "to": 3,
+          "file": "packages/ui/src/tokens.ts",
+          "line": 3
+        },
+        {
+          "kind": "token-value",
+          "target": "space-xl",
+          "theme": null,
+          "from": 12,
+          "to": 14,
+          "file": "packages/ui/src/tokens.ts",
+          "line": 7
+        },
+        {
+          "kind": "token-value",
+          "target": "radius-md",
+          "theme": null,
+          "from": 8,
+          "to": 9,
+          "file": "packages/ui/src/tokens.ts",
+          "line": 13
+        },
+        {
+          "kind": "prop",
+          "target": "size",
+          "theme": null,
+          "from": "md",
+          "to": "sm"
+        }
+      ]"
+    `);
   });
 });

@@ -5,7 +5,7 @@
 // page can't disagree; it imports nothing.
 //
 // `packages/patterns/src` below is a path the server reads at runtime, not an import: the workbench
-// imports nothing outside its package (`../copy.test.ts`).
+// imports nothing outside its package (`copy.test.ts`).
 //
 // Never shipped, nothing from Loupe.
 
