@@ -51,13 +51,19 @@ describe("a Playground's prop tweaks", () => {
 });
 
 describe("a press on the page", () => {
-  it("takes a tweak of its prop away, and keeps the press against the defaults of the props pressed alone", () => {
+  it("takes a tweak of its prop away, and lets it follow its default only where it is one both as drawn and as pressed", () => {
     tweak("look", "primary");
     tweak("size", "md");
     // Under the soft look pressed, lg is no default: kept, though the tweaked look's default is lg.
     now().press("size", "lg");
     expect(records().map(({ target }) => target)).toEqual(["look"]);
     expect(pressedOf(FRAME)).toEqual({ size: "lg" });
+    // Under the primary look drawn, md is no default: kept, and drawn.
+    now().press("size", "md");
+    expect(pressedOf(FRAME)).toEqual({ size: "md" });
+    expect(now().props.size).toBe("md");
+    // With the look put back, md is the default either way: it follows it again.
+    tweak("look", "soft");
     now().press("size", "md");
     expect(pressedOf(FRAME)).toEqual({});
   });

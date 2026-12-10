@@ -9,8 +9,10 @@
 // value the prop resolves to without it, the other props as they are now, so a default one prop
 // takes from another (Button's size from its look) is followed; a tweak at its base is none, and
 // shows nowhere. A press on the page, or by the component itself (a Switch turned on the stage), is
-// never a tweak: pressing a prop that has one takes the tweak away and keeps the press, judged
-// against the defaults of the props pressed alone. The copy's code line starts from the pressed props.
+// never a tweak: pressing a prop that has one takes the tweak away and keeps the press. A press lets
+// its prop follow its default only where it is the default both as drawn and with the props pressed
+// alone, so what it shows stays as a tweak elsewhere comes and goes. The copy's code line starts from
+// the pressed props.
 //
 // Never shipped, nothing from Loupe.
 
@@ -72,7 +74,7 @@ export type PlaygroundState = {
   tweaked: ReadonlySet<string>;
   /** What a prop resolves to without its tweak, the other props as drawn. */
   baseOf(prop: string): Value;
-  /** A press on the page or by the component: kept, pressing the default letting it follow its default again, and any tweak of the prop taken away. */
+  /** A press on the page or by the component: kept, pressing the default (as drawn and with the props pressed alone) letting it follow its default again, and any tweak of the prop taken away. */
   press(prop: string, value: Value): void;
 };
 
@@ -99,7 +101,7 @@ export function playgroundState(spec: PlaygroundSpec<Props>, frame: string, pres
   const press = (prop: string, value: Value) => {
     if (propTweakOf(tweaks, prop)) resetTweak(frame, propKey(prop));
     const plain = fallbacksOf(spec, resolve(spec, pressedOf(frame)));
-    setPressed(frame, { ...pressedOf(frame), [prop]: value === plain.get(prop) ? undefined : value });
+    setPressed(frame, { ...pressedOf(frame), [prop]: value === plain.get(prop) && value === fallbacks.get(prop) ? undefined : value });
   };
   return { props, fallbacks, tweaks: now, tweaked, baseOf, press };
 }
