@@ -16,9 +16,14 @@
 // caller gives, as Vite serves them, and only where exactly one rule in them is it. A rule written
 // in TypeScript (the ground's, UI SDK's) has a selector and a layer, and no file.
 //
+// Beside it, `declarationOf` (Tweak mode's token swaps, 12's T3) names the winning declaration
+// of one property on a part, token or literal, with its file and line, and checks nothing against
+// what was drawn: its caller holds it to the trace.
+//
 // Plain data, no UI: the Part panel (slice 5b) draws it. It runs on a pick, as the trace does, in a
 // real browser: jsdom has no cascade layers to walk. Never shipped, nothing from Loupe.
 
+import { unforced } from "../states/rewrite.js";
 import { tokensOf, type Trace } from "../trace.js";
 import { beats, collect, type Entry, type Key, matchesSelector, moreSpecific, type Specificity, selectorsOf, specificityOf } from "./cascade.js";
 import { type CssSource, indexSources, type Index } from "./source.js";
@@ -234,7 +239,8 @@ export function declarationOf(element: Element, property: string, { pseudo, sour
   const { entry, selector } = found.match;
   const where = walk.index?.locate(entry, [property, ...shorthandsOf(property)]) ?? null;
   return {
-    selector,
+    // A rule of a surface held in a forced state (`../states/rewrite.ts`) is named as it was written.
+    selector: unforced(selector),
     written: found.text.trim(),
     opaque: found.opaque,
     layer: layerName(entry),
@@ -311,7 +317,7 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       if (written === undefined || written !== compute(property, value)) return { source: null, unclear: "value" };
       const where = index?.locate(match.entry, [property, ...shorthandsOf(property)]) ?? null;
       return {
-        source: { selector: match.selector, written: text, layer: layerName(match.entry), important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
+        source: { selector: unforced(match.selector), written: text, layer: layerName(match.entry), important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
         unclear: null,
       };
     };

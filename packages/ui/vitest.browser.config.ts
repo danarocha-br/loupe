@@ -9,8 +9,8 @@ import viteConfig from "./vite.config.js";
 // headless shell `pnpm visual` installs, by the same Playwright: `pnpm test:browser` (AGENTS.md).
 // Through the build's own Vite config, as the jsdom tests are (`vitest.config.ts`).
 
-/** The checkout's root, where a copy's diff names its files from. */
-const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8" }).trim();
+/** The checkout's root, where a copy's diff names its files from: asked of git only by a test that checks a copy. */
+const root = () => execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8" }).trim();
 
 export default mergeConfig(
   viteConfig,
@@ -44,7 +44,7 @@ export default mergeConfig(
            */
           gitApplyCheck: (_context, patch: string) => {
             try {
-              execFileSync("git", ["apply", "--check", "-"], { cwd: ROOT, input: patch, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+              execFileSync("git", ["apply", "--check", "-"], { cwd: root(), input: patch, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
               return "";
             } catch (error) {
               return String((error as { stderr?: string }).stderr || error);

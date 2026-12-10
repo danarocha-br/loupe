@@ -1,0 +1,68 @@
+/* The State section (states/section.tsx): page CSS, outside every shadow root, in the page's own
+   colours. First in the Part panel while Tweak mode is on: its heading, then two rows of toggles,
+   the forced states and motion's, each drawn in ink while it is on, as the tool strip's are. Nothing here
+   moves: no transition, so reduced motion has nothing to stop. */
+.wb-state {
+  display: grid;
+  gap: 6px;
+  padding: 0 2px 10px;
+  border-block-end: 1px solid var(--rule);
+}
+
+.wb-state-title {
+  margin: 0;
+  color: var(--muted);
+  font: 500 11px/16px var(--sans);
+}
+
+.wb-state-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wb-state-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sunk);
+  color: var(--ink);
+  font: 500 12px/16px var(--sans);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .wb-state-toggle:not([aria-pressed="true"]):hover {
+    background: var(--hover);
+  }
+}
+
+.wb-state-toggle[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.wb-state-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.wb-state-note {
+  margin: 0;
+  color: var(--muted);
+  font: 11px/16px var(--sans);
+}
+
+@media (forced-colors: active) {
+  .wb-state-toggle {
+    border: 1px solid ButtonText;
+  }
+
+  .wb-state-toggle[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

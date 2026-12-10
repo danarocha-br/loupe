@@ -11,6 +11,7 @@
 // rule in two files, a file that didn't line up, a rule written in TypeScript (the ground's, UI
 // SDK's): no file, and the caller says "source unclear". Never a guess.
 
+import { unforced } from "../states/rewrite.js";
 import { collect, type Entry } from "./cascade.js";
 
 /** A source file as Vite serves it, a `.css` or a `tokens.ts`: its path, and its text. */
@@ -103,7 +104,8 @@ export function scan(text: string): Scanned[] {
 }
 
 /** What a live rule and a source's rule have in common when they are the same: their conditions and their text. */
-const fingerprint = ({ chain, rule }: Entry) => `${chain.join(" ")} ${rule.cssText}`;
+// A rule of a surface held in a forced state (`../states/rewrite.ts`) is found as the rule it was written as.
+const fingerprint = ({ chain, rule }: Entry) => `${chain.join(" ")} ${unforced(rule.cssText)}`;
 
 /** Where a rule is: the file, and the line of the declaration. */
 export type Location = { file: string; line: number };

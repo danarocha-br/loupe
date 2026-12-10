@@ -3,8 +3,8 @@
 // or reset is kept, per frame.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { font, HEIGHT, OPACITY, SPACE, TYPE } from "../../../../src/tokens.js";
-import { editableOf, hostValues, isEditable, shownNumber } from "./editable.js";
+import { DURATION, EASE, font, HEIGHT, OPACITY, SPACE, TYPE } from "../../../../src/tokens.js";
+import { editableOf, hostValues, isCurve, isEditable, shownNumber } from "./editable.js";
 import { changesOf, forgetTweaks, resetAll, resetTweak, setSwapTweak, setTweak, swapKey, tweaksOf } from "./state.js";
 
 describe("the values Tweak mode edits", () => {
@@ -22,12 +22,32 @@ describe("the values Tweak mode edits", () => {
     expect(editableOf("font-control", "font-family")).toBeUndefined();
   });
 
-  it("leaves motion, the text unit and a pattern's own tokens alone; colours and shadows are themed.ts's", () => {
-    for (const token of ["duration-hover", "ease-out", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
+  it("takes a curve as a token writes one, never a wide keyword or a var()", () => {
+    for (const curve of ["ease-out", " linear ", "cubic-bezier(0.3, 0, 0, 1)", "steps(4, end)", "linear(0, 0.5 40%, 1)", "step-start"]) expect(isCurve(curve)).toBe(true);
+    for (const text of ["", "inherit", "initial", "unset", "revert", "var(--ease-in)", "cubic-bezier(var(--a), 0, 0, 1)", "ease-out, ease-in", "bounce"]) expect(isCurve(text)).toBe(false);
+  });
+
+  it("edits motion's tokens (T5): a duration's ms by its step, a curve as tokens.ts writes it", () => {
+    expect(editableOf("duration-hover", "transition-duration")).toMatchObject({ kind: "number", token: "duration-hover", from: DURATION.hover, label: "duration-hover", unit: "ms", min: 0, step: 10 });
+    expect(editableOf("ease-thumb", "transition-timing-function")).toEqual({ kind: "curve", token: "ease-thumb", from: EASE.thumb, label: "ease-thumb" });
+    expect(editableOf("ease-in-out", "transition-timing-function")).toMatchObject({ from: EASE["in-out"] });
+    expect(editableOf("ease-nope", "transition-timing-function")).toBeUndefined();
+    expect(hostValues([
+      { token: "duration-hover", to: 480 },
+      { token: "ease-out", to: "cubic-bezier(0.3, 0, 0, 1)" },
+      // A curve's text on a number's token, or a number on a curve's, sets nothing.
+      { token: "duration-fold", to: "ease-in" },
+      { token: "ease-in", to: 3 },
+    ], "light")).toEqual({ "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
+  });
+
+  it("leaves the text unit and a pattern's own tokens alone; colours and shadows are themed.ts's", () => {
+    for (const token of ["duration-map", "loupe-px", "map-hue-2", "page-ink", "space-nope", "font-nope"]) {
       expect(isEditable(token), token).toBe(false);
     }
     expect(isEditable("font-control")).toBe(true);
     expect(isEditable("space-lg")).toBe(true);
+    for (const token of ["duration-hover", "ease-out"]) expect(isEditable(token), token).toBe(true);
     for (const token of ["ink", "well", "lift-card"]) expect(isEditable(token), token).toBe(true);
     expect(editableOf("well", "background-color")).toBeUndefined();
   });
@@ -53,6 +73,18 @@ describe("the values Tweak mode edits", () => {
 describe("a frame's tweaks", () => {
   afterEach(forgetTweaks);
   const part = { name: "Button", theme: "light" as const, path: [0] };
+
+  it("counts a curve typed again in other spacing as no tweak, and keeps one that differs", () => {
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.2,0.8,0.2,1)", part });
+    expect(tweaksOf("button/looks")).toEqual([]);
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.3, 0, 0, 1)", part });
+    expect(tweaksOf("button/looks").map(({ record }) => record.to)).toEqual(["cubic-bezier(0.3, 0, 0, 1)"]);
+    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.3, 0, 0, 1)", to: " cubic-bezier( 0.2,0.8, 0.2,1 )", part });
+    expect(tweaksOf("button/looks")).toEqual([]);
+    // A shadow's spaces part its values: two shadows alike but for them are two values.
+    setTweak("button/looks", { token: "shadow-sm", from: "0 1px 2px black", to: "01px 2px black", part });
+    expect(tweaksOf("button/looks")).toHaveLength(1);
+  });
 
   it("keeps one tweak per value, changed again from where it began, and none once changed back", () => {
     setTweak("button/looks", { token: "space-lg", from: 10, to: 12, part, alsoMoves: 3 });

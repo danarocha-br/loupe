@@ -110,6 +110,13 @@ export type TraceOptions = {
   properties?: readonly string[];
 };
 
+/**
+ * What a trace of motion reads (`traceMotion`): the durations and curves of a part's transitions
+ * and animations, the Part panel's Motion. Apart from `TRACED_PROPERTIES`: the host's switch, which
+ * every other value is read under, turns transitions off, durations and all.
+ */
+export const MOTION_PROPERTIES: readonly string[] = ["transition-duration", "transition-timing-function", "animation-duration", "animation-timing-function"];
+
 /** The custom property that turns a type step's size into the reader's: `size(N)` is N of it. */
 const TEXT_UNIT = "loupe-px";
 
@@ -215,6 +222,12 @@ export function sentinelFor(value: string): string | undefined {
   const type = typeOf(value);
   return type && sentinelOf(type, value, 0).sentinel;
 }
+
+/** Whether a token whose value is `value` is motion's, a duration or a curve: it moves no drawn value, only how one changes. */
+export const isMotionValue = (value: string): boolean => isMotionType(typeOf(value));
+
+/** Whether a token's type is motion's: a duration or a curve. */
+const isMotionType = (type: TokenType | undefined): boolean => type === "time" || type === "easing";
 
 /** The tokens of `root`'s surface, each with its value at `element` and a sentinel. */
 function probesOf(root: ShadowRoot, element: Element): Probe[] {
@@ -327,6 +340,48 @@ export function trace(element: Element, { pseudo, properties = TRACED_PROPERTIES
     } finally {
       if (!switching) host.removeAttribute(SWITCHING_ATTRIBUTE);
     }
+  }
+}
+
+/**
+ * A part's motion (the inspect plan's ticket 10, point 6): for each of `MOTION_PROPERTIES`, every
+ * duration and curve token it moves with. Perturbs only motion's tokens, on the part's surface
+ * host, with transitions on: a duration or a curve changed starts no transition and moves no drawn
+ * value, so nothing moves while it reads, and the switch that would turn every duration to `0s` is
+ * left off. Puts the host's inline style back exactly, a throw included. No formula: a list of
+ * durations is no length.
+ */
+export function traceMotion(element: Element): Trace {
+  const host = hostOf(element);
+  const root = host.shadowRoot as ShadowRoot;
+  const restore = keepStyle(host);
+  const computed = getComputedStyle(element);
+  const read = () => MOTION_PROPERTIES.map((property) => computed.getPropertyValue(property));
+  try {
+    const probes = probesOf(root, element).filter((probe) => isMotionType(probe.type));
+    const base = read();
+    const moved = MOTION_PROPERTIES.map((): Probe[] => []);
+    for (const probe of probes) {
+      let now: string[];
+      try {
+        host.style.setProperty(`--${probe.name}`, probe.sentinel);
+        now = read();
+      } finally {
+        restore();
+      }
+      now.forEach((value, at) => {
+        if (value !== base[at]) moved[at]?.push(probe);
+      });
+    }
+    const values = MOTION_PROPERTIES.map((property, at): TracedValue => {
+      const tokens = (moved[at] as Probe[]).map((probe) => probe.name);
+      return { property, value: base[at] as string, tokens, literal: tokens.length === 0 };
+    });
+    const tokens = Object.fromEntries(probes.filter((probe) => moved.some((found) => found.includes(probe))).map((probe) => [probe.name, probe.value]));
+    return { values, tokens, animating: false };
+  } finally {
+    restore();
+    computed.getPropertyValue("color");
   }
 }
 

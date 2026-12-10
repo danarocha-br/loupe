@@ -31,7 +31,7 @@ export function currentOf(row: Row): Current | undefined {
   if (cell.kind !== "tokens") return undefined;
   const named = cell.segments.flatMap((segment) => segment.token ?? []);
   const [token] = named;
-  return named.length === 1 && token !== undefined && cell.css === `var(--${token})` ? { kind: "token", token } : undefined;
+  return named.length === 1 && token !== undefined && cell.css === tokenCss(token) ? { kind: "token", token } : undefined;
 }
 
 /** The tokens a row may swap among: by their prefix (`space-`, `radius-`, `lift-`), or any colour. */
@@ -70,9 +70,12 @@ export function swapOptions(element: Element, row: Row): string[] | undefined {
 /** A token as CSS writes it: `var(--space-xl)`. */
 export const tokenCss = (token: string): string => `var(--${token})`;
 
+/** The token a value is, written alone as CSS writes it: `space-xl` for `var(--space-xl)`; undefined for anything else. */
+export const tokenOfCss = (css: string): string | undefined => /^var\(--([\w-]+)\)$/.exec(css)?.[1];
+
 /** A swap's value in words: `var(--space-xl)` is `space-xl`; a literal as written, `34px`. */
 export const swapWords = (css: string): string => {
-  const token = /^var\(--([\w-]+)\)$/.exec(css)?.[1];
+  const token = tokenOfCss(css);
   return token ? tokenName(token) : css;
 };
 
@@ -93,7 +96,9 @@ export function swapFrom(element: Element, row: Row, reading: Reading | undefine
   const current = currentOf(row);
   if (!current) return undefined;
   const sides = rowCovers(row.property);
-  const drawn = reading?.trace.values.find((value) => value.property === sides[0])?.value;
+  // A literal as its rule writes it, where the explain layer verified the same text on every side (`1rem`, not `16px`); else as drawn.
+  const written = sides.map((side) => reading?.explained.find((one) => one.property === side)?.source?.written);
+  const drawn = written.every((each) => each !== undefined && each === written[0]) ? written[0] : reading?.trace.values.find((value) => value.property === sides[0])?.value;
   const from = current.kind === "token" ? tokenCss(current.token) : drawn;
   if (from === undefined) return undefined;
   let found: ReturnType<typeof declarationOf>[] = [];
@@ -103,7 +108,11 @@ export function swapFrom(element: Element, row: Row, reading: Reading | undefine
     // No walk: no file, and the line says the row's own property and value.
   }
   const [first] = found;
-  /** Whether a side's declaration says what the trace found: its token, or for a literal, the rule the explain layer verified. */
+  /**
+   * Whether a side's declaration says what the trace found: its token, or for a literal, the rule the
+   * explain layer verified. A token row's `from` is a bare `var(--x)` (`currentOf`), so finding it in
+   * the declaration's text is finding the token there.
+   */
   const agrees = (each: (typeof found)[number], side: string) =>
     each !== null && (current.kind === "token" ? each.written.includes(from) : sameSource(reading?.explained.find((one) => one.property === side)?.source, each));
   // Every side in one file, as found: the line names it, though the declaration can't be edited as it is.
@@ -116,9 +125,9 @@ export function swapFrom(element: Element, row: Row, reading: Reading | undefine
   if (!same || covers.length !== sides.length || !sides.every((side) => covers.includes(side))) return described;
   if (current.kind === "token") return { property: first.name, from, file, line: first.line };
   // A literal, written alike on every side.
-  const written = first.written;
-  if (first.opaque || written.includes("var(") || !found.every((each) => each?.written === written)) return described;
-  return { property: first.name, from: written, file, line: first.line };
+  const text = first.written;
+  if (first.opaque || text.includes("var(") || !found.every((each) => each?.written === text)) return described;
+  return { property: first.name, from: text, file, line: first.line };
 }
 
 /** A swap as a board draws it: the part, by its path and name, the properties its row stands for, and the value they take. */

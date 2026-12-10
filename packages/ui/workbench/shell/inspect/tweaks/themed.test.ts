@@ -97,6 +97,14 @@ describe("a theme-bound tweak", () => {
     expect(hostValues(changes, "light")).toEqual({ "--lift-card": SHADOW.light["lift-popover"], "--space-lg": "12px" });
     // A step the token doesn't offer draws nothing.
     expect(hostValues([{ token: "well", theme: "dark", to: "red[64]" }], "dark")).toEqual({});
+    // Motion (T5) is theme-free: a duration and a curve go on both boards, a colour on its own board alone.
+    const moving = [
+      { token: "well", theme: "dark" as const, to: "grey[24]" },
+      { token: "duration-hover", to: 480 },
+      { token: "ease-out", to: "cubic-bezier(0.3, 0, 0, 1)" },
+    ];
+    expect(hostValues(moving, "dark")).toEqual({ "--well": RAMPS.grey[24], "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
+    expect(hostValues(moving, "light")).toEqual({ "--duration-hover": "480ms", "--ease-out": "cubic-bezier(0.3, 0, 0, 1)" });
   });
 
   it("is a tweak per theme, keyed by it, its record in that theme", () => {

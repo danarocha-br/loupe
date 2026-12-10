@@ -821,8 +821,11 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  * of Text and Radius is drawn on, one with text of its own and one rounded; the token tweaked
  * on the pinned part in `…-tweak`, by its field's name, and the value typed there; the colour
  * tweaked in `…-tweak-colour`, by its swatches' group (its token and theme) and the step chosen;
- * the row swapped in `…-tweak-swap`, by its property, and the token chosen for it; and, where the page has a Playground, the prop changed in `…-playground-tweak`, by its field's
- * name, and the option chosen there.
+ * the row swapped in `…-tweak-swap`, by its property, and the token chosen for it; where the page
+ * has a Playground, the prop changed in `…-playground-tweak`, by its field's name, and the option
+ * chosen there; and, for `…-state`, the state the pinned part is held in, by its toggle's name and
+ * the attribute it sets: the Button's own hover, the ring every part draws as it has the keyboard's
+ * focus.
  */
 type Inspected = {
   page: string;
@@ -834,6 +837,7 @@ type Inspected = {
   colour: { group: string; step: string };
   swap: { property: string; token: string };
   prop?: { field: string; option: string };
+  state: { toggle: string; attribute: string };
 };
 const INSPECTED: Record<Workbench, Inspected> = {
   ui: {
@@ -846,6 +850,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     colour: { group: "primary, dark", step: "grey[84]" },
     swap: { property: "border-radius", token: "radius-full" },
     prop: { field: "size", option: "lg" },
+    state: { toggle: "Hover", attribute: "data-wb-hover" },
   },
   patterns: {
     page: "legend",
@@ -856,6 +861,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     tweak: { field: "space-lg", value: "16" },
     colour: { group: "faint, light, color", step: "grey[37]" },
     swap: { property: "min-height", token: "height-lg" },
+    state: { toggle: "Focus ring", attribute: "data-wb-focus-visible" },
   },
 };
 
@@ -917,12 +923,18 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * boards draw the component with the prop changed. A base with no Inspect button on the Playground
  * frame, or no Props to change, can't drive it: it is new.
  *
- * Last, Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
+ * Then Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
  * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
  * pill with its token. A base with no Spacing to draw can't drive it: it is new.
+ *
+ * Last, a forced state (`…-state`): the part pinned by a click and Tweak switched on as for
+ * `…-tweak`, and one of the State section's toggles pressed: the Button held in its hover, the
+ * Legend in its focus ring, on both boards, drawn from the forced copy of the surface's sheets.
+ * The section is the shell's markup, which its tests check. A base with no State section can't
+ * drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part, text, radius, tweak, colour, swap, prop } = INSPECTED[name];
+  const { page: id, frame, part, text, radius, tweak, colour, swap, prop, state } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   const inspect = (page: Page, title = frame) => page.getByRole("button", { name: `Inspect: ${title}`, exact: true });
@@ -1272,6 +1284,41 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       }
       await rest(page);
       await r.capture(page, spacing, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const held = `inspect/${theme}/${name}-${id}-state`;
+    if (!r.wanted(held)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(held, [held], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel, its Tweak switch or its State section can't hold a state: the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+        await rest(page);
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await page.locator("dialog[open] .wb-state").getByRole("button", { name: state.toggle, exact: true }).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(held, [held], error);
+        continue;
+      }
+      // A toggle pressed whose state never reaches the dark board, the second, fails the run: an
+      // ancestor's attribute on the light board alone doesn't count.
+      await page.locator("dialog[open] [data-loupe-surface]").nth(1).locator(`[${state.attribute}]`).first().waitFor({ timeout: 5000 });
+      await rest(page);
+      await r.capture(page, held, true, "dialog[open]");
     } finally {
       await context.close();
     }
