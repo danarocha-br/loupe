@@ -80,7 +80,7 @@ function Harness({ read = READ }: { read?: Read }) {
     reset: (key) => resetTweak(FRAME, key),
     resetAll: () => resetAll(FRAME),
     choose: (tweak) => chosen.push(tweak.key),
-    onActive: (token) => active.push(token),
+    onActive: (each) => active.push(each?.token),
     context: { files: { "packages/ui/src/tokens.ts": TOKENS }, title: "Button, Looks" },
   };
   return <PartPanel part={part} light={read} dark={read} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;

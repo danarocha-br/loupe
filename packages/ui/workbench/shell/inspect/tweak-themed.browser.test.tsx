@@ -64,13 +64,13 @@ function computed(property: "backgroundColor" | "boxShadow" | "color", value: st
 }
 
 /** The view of the Looks frame, its secondary Button pinned by a click on the light board, Tweak mode on. */
-async function tweaking() {
+async function tweaking(stylesheet = WORKBENCH_STYLESHEET, page = PAGE) {
   freshView();
   location.hash = "#button/looks/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage={STORAGE} inspect={[UI_SOURCES]} />));
+  act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[page]} stylesheet={stylesheet} folder="src/" storage={STORAGE} inspect={[UI_SOURCES]} />));
   await vi.waitFor(() => expect(boards().length === 2 && liftOn(light()) && liftOn(dark())).toBeTruthy());
   await userEvent.click(liftOn(light()));
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
@@ -144,6 +144,31 @@ describe("Tweak mode's colours on a primitive", () => {
     expect(outlines(light())).toHaveLength(0);
     act(() => swatch("raised, dark", "grey[29]").blur());
     await vi.waitFor(() => expect(outlines(dark())).toHaveLength(0));
+  });
+
+  it("counts a colour on each board that draws it: a rule dark alone writes draws it on one more part there", async () => {
+    // A primary Button, whose text is `on-primary`: dark alone outlines it in `ink`. Light's ink
+    // changes the other two Buttons; dark's those and the primary one.
+    const page: Page = {
+      ...PAGE,
+      examples: [
+        <Example key="looks" title="Looks">
+          <Button look="secondary">Lift</Button>
+          <Button>Soft</Button>
+          <Button look="secondary">Lift too</Button>
+          <Button look="primary">Go</Button>
+        </Example>,
+      ],
+    };
+    const ring = ':host([data-loupe-theme="dark"]) [data-button][data-look="primary"] { outline: 1px solid var(--ink); }';
+    const { swatch } = await tweaking(`${WORKBENCH_STYLESHEET}\n${ring}`, page);
+    const said = (group: string) => swatch(group, "grey[37]").closest(".wb-tweak-edit")?.textContent;
+    await vi.waitFor(() => expect(said("ink, dark, color")).toContain("also changes 3 parts"));
+    expect(said("ink, light, color")).toContain("also changes 2 parts");
+    const outlines = (board: HTMLElement) => halfOf(board).querySelectorAll('.wb-pick-outline[data-look="also"]');
+    act(() => swatch("ink, dark, color", "grey[37]").focus());
+    await vi.waitFor(() => expect(outlines(dark())).toHaveLength(3));
+    expect(outlines(light())).toHaveLength(0);
   });
 });
 

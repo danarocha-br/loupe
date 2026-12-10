@@ -79,6 +79,12 @@ export const isEditable = (token: string): boolean =>
 /** Which value an edit is of: its token, its type field where it has one, and its theme where it is bound to one: `well:dark`. */
 export const editKey = (token: string, field?: TypeField, theme?: Theme | null): string => (field ? `${token}.${field}` : theme ? `${token}:${theme}` : token);
 
+/**
+ * What the other parts a token changes are counted by: a colour or a shadow by its token and theme,
+ * as each board draws it (`well:dark`); any other value by its token alone, `space-lg`.
+ */
+export const movedKey = (token: string, theme?: Theme | null): string => (isThemedEditable(token) ? editKey(token, undefined, theme) : token);
+
 /** A number as a control and the panel write it: no float noise, `0.45` not `0.45000000000000007`. */
 export const shownNumber = (value: number): string => String(Number(value.toFixed(4)));
 

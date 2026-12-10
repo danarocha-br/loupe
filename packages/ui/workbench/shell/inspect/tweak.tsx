@@ -22,10 +22,13 @@ import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
-import { type Editable, editableOf, editKey, shownNumber } from "./tweaks/editable.js";
+import { type Editable, editableOf, editKey, movedKey, shownNumber } from "./tweaks/editable.js";
 import type { PlaygroundTweaking } from "./props.js";
 import { isTokenTweak, type TokenTweak, type Tweak } from "./tweaks/state.js";
 import { type Step, stepWords, type ThemedEditable, themedOf } from "./tweaks/themed.js";
+
+/** A token whose field is pointed at or focused, and, for a colour or a shadow, its theme. */
+export type ActiveToken = { token: string; theme?: Theme };
 
 /** What the Part panel needs to be editable: the switch, the frame's tweaks, and what changes them. */
 export type Tweaking = {
@@ -34,7 +37,7 @@ export type Tweaking = {
   onSwitch(on: boolean): void;
   /** The frame's tweaks, in the order made. */
   tweaks: readonly Tweak[];
-  /** How many other parts each token of the pinned part changes, by token; a token not counted yet is missing. */
+  /** How many other parts each token of the pinned part changes, by `movedKey`; a token not counted yet is missing. */
   users: ReadonlyMap<string, number>;
   /** Changes a value to `to`. */
   set(edit: Editable, to: number): void;
@@ -49,7 +52,7 @@ export type Tweaking = {
    * The token whose field is pointed at or focused, whose parts the boards outline; for a colour or
    * a shadow, its theme too, whose board alone outlines them; none.
    */
-  onActive(token: string | undefined, theme?: Theme): void;
+  onActive(active: ActiveToken | undefined): void;
   /** What the copies read: the files, the frame's title, and its Playground where it has one. */
   context: CopyContext;
   /** The Playground the view was opened from, if it was (T4): the Props section changes its props. */
@@ -73,7 +76,7 @@ export function copyAndSay(text: string, words: string, say: (words: string) => 
 
 /** The records as copied: each with how many parts it also moves, where counted. */
 const recordsOf = (tweaking: Tweaking): TweakRecord[] =>
-  tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(record.target) ?? record.alsoMoves } : record));
+  tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(movedKey(record.target, record.theme)) ?? record.alsoMoves } : record));
 
 /**
  * The Tweak switch, and once anything is tweaked, "3 tweaks": pressed, the list of every tweak
@@ -248,26 +251,27 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
     <div className="wb-tweak-edits">
       {shown.map(({ each, tweak }) => {
         const { edit } = each;
-        const also = users.get(edit.token);
         const key = keyOf(each);
         const theme = each.kind === "step" ? each.edit.theme : undefined;
+        const also = users.get(movedKey(edit.token, theme));
         const name = shared.has(key) ? `${edit.label}, ${row.property}` : edit.label;
         const was = tweak && (each.kind === "number" ? shownNumber(Number(tweak.record.from)) : (tweak.record.names?.from ?? stepWords(each.edit, String(tweak.record.from))));
         return (
-          // Pointed at or focused, the boards outline the other parts its token changes.
+          // Pointed at or focused, the boards outline the other parts its token changes: a colour's
+        // or a shadow's, its own theme's board alone.
           <div
             key={key}
             className="wb-tweak-edit"
             data-tweaked={tweak ? "" : undefined}
             data-token={edit.token}
-            data-theme={theme}
-            onPointerEnter={() => tweaking.onActive(edit.token, theme)}
+            data-edit-theme={theme}
+            onPointerEnter={() => tweaking.onActive({ token: edit.token, theme })}
             // Left, the token whose field is focused, if one is, is outlined again.
             onPointerLeave={() => {
               const focused = document.activeElement?.closest<HTMLElement>(".wb-tweak-edit")?.dataset;
-              tweaking.onActive(focused?.token, focused?.theme as Theme | undefined);
+              tweaking.onActive(focused?.token ? { token: focused.token, theme: focused.editTheme as Theme | undefined } : undefined);
             }}
-            onFocus={() => tweaking.onActive(edit.token, theme)}
+            onFocus={() => tweaking.onActive({ token: edit.token, theme })}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) tweaking.onActive(undefined);
             }}

@@ -61,12 +61,12 @@ import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
-import type { Tweaking } from "./tweak.js";
+import type { ActiveToken, Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
-import { hostValues, isEditable } from "./tweaks/editable.js";
+import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
 import { changesOf, isPropTweak, resetAll, resetTweak, setPropTweak, setTweak, type Tweak, useTweaks } from "./tweaks/state.js";
-import { namesOf } from "./tweaks/themed.js";
+import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -769,28 +769,32 @@ export function FocusView({
     const there = partsAlong(boardParts[tweak.part.theme], tweak.part.path).at(-1);
     return there && (there.name === tweak.part.name || there.builtFrom.some((maker) => maker.name === tweak.part.name)) ? tweak.part.path : undefined;
   };
-  // The other parts each of the pinned part's tokens changes, counted on the light board while
-  // Tweak mode is on, and a token only the dark board draws (a ring a dark rule alone writes) on the
-  // dark one; the token whose field is pointed at or focused outlines them, a colour's or a shadow's
-  // on its own theme's board alone, the one its tweak draws on.
-  const [active, setActive] = useState<{ token: string; theme?: Theme }>();
+  // The other parts each of the pinned part's tokens changes, counted while Tweak mode is on: a
+  // colour or a shadow on each board that draws it, by its token and theme (`well:dark`), since a
+  // rule one theme alone writes can draw it on other parts there; any other value once, on the light
+  // board, or on the dark one if it alone draws it. The token whose field is pointed at or focused
+  // outlines them, a colour's or a shadow's on its own theme's board alone, the one its tweak draws on.
+  const [active, setActive] = useState<ActiveToken>();
   const [movedBy, setMovedBy] = useState<{ pin: number; paths: ReadonlyMap<string, PartPath[]> }>();
   const editableIn = (theme: Theme) => Object.keys(readingOf(theme)?.trace.tokens ?? {}).filter(isEditable);
   const lightTokens = editableIn("light");
-  const tokensKey = [...lightTokens.map((token) => `light:${token}`), ...editableIn("dark").flatMap((token) => (lightTokens.includes(token) ? [] : [`dark:${token}`]))].join(" ");
+  const tokensKey = [
+    ...lightTokens.map((token) => `light:${token}`),
+    ...editableIn("dark").flatMap((token) => (isThemedEditable(token) || !lightTokens.includes(token) ? [`dark:${token}`] : [])),
+  ].join(" ");
   const pinnedOn = (theme: Theme) => pinned && (pinned.theme === theme ? pinned.along.at(-1)?.element : partsAlong(boardParts[theme], pinned.path).at(-1)?.element);
   useEffect(() => {
     if (!tweakOn || pinNow === undefined || !tokensKey) return;
     const counted = tokensKey.split(" ").map((key) => {
       const [theme, token] = key.split(/:(.*)/) as [Theme, string];
-      return [token, partsMovedBy(boardParts[theme], token, pinnedOn(theme))] as const;
+      return [movedKey(token, theme), partsMovedBy(boardParts[theme], token, pinnedOn(theme))] as const;
     });
     setMovedBy({ pin: pinNow, paths: new Map(counted) });
     // Counted again for a new pin, new tokens or new parts: not as the tweaks change, which move no token to another part.
   }, [tweakOn, pinNow, tokensKey, boardParts.light, boardParts.dark]);
   const movedNow = movedBy && movedBy.pin === pinNow ? movedBy.paths : undefined;
   const counts = useMemo(() => new Map([...(movedNow ?? [])].map(([token, paths]) => [token, paths.length])), [movedNow]);
-  const also = (active && tweakOn && movedNow?.get(active.token)) || NO_PATHS;
+  const also = (active && tweakOn && movedNow?.get(movedKey(active.token, active.theme))) || NO_PATHS;
   const alsoOn = (theme: Theme) => (active?.theme && active.theme !== theme ? NO_PATHS : also);
   const chosen = useRef(false);
   useEffect(() => {
@@ -838,7 +842,7 @@ export function FocusView({
     setStep: (edit, step) => {
       const part = pinned?.along.at(-1);
       if (!pinned || !part) return;
-      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
+      setTweak(frameKey, { token: edit.token, theme: edit.theme, from: edit.from, to: step.source, names: namesOf(edit, step), part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(movedKey(edit.token, edit.theme)) });
     },
     reset: (key) => resetTweak(frameKey, key),
     resetAll: () => {
@@ -857,7 +861,7 @@ export function FocusView({
       chosen.current = !pinned || !samePath(pinned.path, path);
       pin({ theme: tweak.part.theme, path, along });
     },
-    onActive: (token, theme) => setActive(token ? { token, theme } : undefined),
+    onActive: setActive,
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
     ...(spec.playground && shared
       ? {
