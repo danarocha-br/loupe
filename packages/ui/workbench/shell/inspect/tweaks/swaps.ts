@@ -116,7 +116,7 @@ export function swapFrom(element: Element, row: Row, reading: Reading | undefine
   const agrees = (each: (typeof found)[number], side: string) =>
     each !== null && (current.kind === "token" ? each.written.includes(from) : sameSource(reading?.explained.find((one) => one.property === side)?.source, each));
   // Every side in one file, as found: the line names it, though the declaration can't be edited as it is.
-  const file = first?.file && found.length === sides.length && found.every((each, at) => each?.file === first.file && agrees(each, sides[at] as string)) ? first.file : undefined;
+  const file = first?.file && found.every((each, at) => each?.file === first.file && agrees(each, sides[at] as string)) ? first.file : undefined;
   const described = { property: row.property, from, ...(file ? { file } : {}) };
   if (!first || !file || first.line === null || !first.name) return described;
   // One declaration for every side, by the row's own name: `padding` for a `padding` row, never for a `padding-top` one.
@@ -136,14 +136,18 @@ export type BoardSwap = { path: PartPath; name: string; properties: readonly str
 /** An element whose own `style` a swap can set. */
 type Styled = Element & ElementCSSInlineStyle;
 
-/** What a swap set on a property, and what the property held before it. */
-type Applied = { value: string; before: string; priority: string };
+/** What a swap set on a property, what the property held before it, and whether the element had a `style` attribute then. */
+type Applied = { value: string; before: string; priority: string; styled: boolean };
 
-/** Puts back what a property held before a swap, where the swap's own value is still what it holds. */
+/**
+ * Puts back what a property held before a swap, where the swap's own value is still what it holds;
+ * an element that had no `style` attribute, and whose style holds nothing now, is left without one.
+ */
 function putBack(element: Styled, property: string, set: Applied): void {
   if (element.style.getPropertyValue(property) !== set.value) return;
   if (set.before) element.style.setProperty(property, set.before, set.priority);
   else element.style.removeProperty(property);
+  if (!set.styled && element.style.length === 0) element.removeAttribute("style");
 }
 
 /**
@@ -178,7 +182,9 @@ export function useSwaps(parts: readonly Part[], swaps: readonly BoardSwap[]): v
       for (const [property, value] of values) {
         const sets = applied.current.get(element) ?? new Map<string, Applied>();
         if (sets.has(property)) continue;
-        sets.set(property, { value, before: element.style.getPropertyValue(property), priority: element.style.getPropertyPriority(property) });
+        // Whether it had a `style` attribute before any swap of its own: the first swap set on it says.
+        const styled = sets.values().next().value?.styled ?? element.hasAttribute("style");
+        sets.set(property, { value, before: element.style.getPropertyValue(property), priority: element.style.getPropertyPriority(property), styled });
         applied.current.set(element, sets);
         element.style.setProperty(property, value, "important");
       }

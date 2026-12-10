@@ -299,8 +299,11 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
     const tweak = tweaks.find((one): one is TokenTweak => isTokenTweak(one) && one.key === keyOf(each));
     return on || tweak ? [{ each, tweak }] : [];
   });
-  const swap = tweaking.swaps && <SwapEdit row={row} tweaking={tweaking} say={say} />;
-  if (shown.length === 0) return swap ?? null;
+  // The row's swap, where it has one, or where the switch is on and it can swap: its options read only then.
+  const swapped = tweaking.swaps?.of(row);
+  const options = on ? tweaking.swaps?.options(row) : undefined;
+  const swap = tweaking.swaps && (swapped || options) ? <SwapEdit row={row} swaps={tweaking.swaps} tweak={swapped} options={options} tweaking={tweaking} say={say} /> : null;
+  if (shown.length === 0 && !swap) return null;
   return (
     <div className="wb-tweak-edits">
       {shown.map(({ each, tweak }) => {
@@ -391,13 +394,24 @@ const UNSWAPPED = "";
  * property, "was space-lg" and Reset once swapped; off, a swap's words alone. A swapped row copies its
  * swap: a diff of its part's `.css` where the explain layer found the declaration, else a line.
  */
-function SwapEdit({ row, tweaking, say }: { row: Row; tweaking: Tweaking; say(words: string): void }) {
-  const { swaps } = tweaking;
-  if (!swaps) return null;
-  const tweak = swaps.of(row);
-  const options = swaps.options(row);
+function SwapEdit({
+  row,
+  swaps,
+  tweak,
+  options,
+  tweaking,
+  say,
+}: {
+  row: Row;
+  swaps: SwapTweaking;
+  /** The row's swap, if it has one. */
+  tweak: SwapTweakEntry | undefined;
+  /** The tokens it can swap to, with the switch on; undefined with it off, or where it can't swap now. */
+  options: readonly string[] | undefined;
+  tweaking: Tweaking;
+  say(words: string): void;
+}) {
   const { on } = tweaking;
-  if (!tweak && !(on && options)) return null;
   const name = `${row.property} token`;
   const was = tweak && swapWords(tweak.record.from);
   // What the row drew before any swap: a literal's value, which no token option is, heads the list as "literal".

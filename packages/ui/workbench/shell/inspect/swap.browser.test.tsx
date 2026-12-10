@@ -129,10 +129,10 @@ describe("a token swap", () => {
     expect(patch).toContain("+[data-button][data-size=\"md\"] { gap: var(--space-xs); height: var(--height-md); padding: 0 var(--space-lg); border-radius: var(--radius-full);");
     expect(await commands.gitApplyCheck(patch)).toBe("");
 
-    // Reset: the part as it was, its own style with nothing left in it, focus back on the select.
+    // Reset: the part as it was, with no `style` of its own again, focus back on the select.
     await userEvent.click(panel().querySelector('[aria-label="Reset border-radius token"]') as HTMLElement);
     for (const board of [light(), dark()]) await vi.waitFor(() => expect(radius(buttonsOn(board)[0] as HTMLElement)).toBe(`${RADIUS.md}px`));
-    expect(buttonsOn(light())[0]?.getAttribute("style") ?? "").toBe("");
+    expect(buttonsOn(light())[0]?.hasAttribute("style")).toBe(false);
     expect(document.activeElement).toBe(select("border-radius token"));
     expect(tweaksOf("button/looks")).toEqual([]);
   });
@@ -173,5 +173,14 @@ describe("a token swap", () => {
     await userEvent.selectOptions(select("opacity token"), "");
     for (const board of [light(), dark()]) await vi.waitFor(() => expect(opacity(board)).toBe("0.45"));
     expect(tweaksOf("button/looks")).toEqual([]);
+  });
+
+  it("offers no swap while a state is held: the copy would edit the state's rule alone", async () => {
+    await tweaking((board) => buttonsOn(board)[0] as HTMLElement, "border-radius token");
+    const hover = [...panel().querySelectorAll<HTMLElement>(".wb-state button")].find((button) => button.textContent === "Hover") as HTMLElement;
+    await userEvent.click(hover);
+    await vi.waitFor(() => expect(select("border-radius token")).toBeNull());
+    await userEvent.click(hover);
+    await vi.waitFor(() => expect(select("border-radius token")).toBeTruthy());
   });
 });

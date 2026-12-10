@@ -935,6 +935,9 @@ export function FocusView({
           swaps: {
             of: swapOf,
             options: (row) => {
+              // A swap draws in every state, by the part's own style, and copies as the rule it reads now: while a
+              // state is held, that is the state's rule alone, so no row swaps until it is let go.
+              if (forcedStates.size > 0) return undefined;
               if (swapsFor.current?.element !== pinnedPart.element || swapsFor.current.stylesheet !== settings.stylesheet) {
                 swapsFor.current = { element: pinnedPart.element, stylesheet: settings.stylesheet, options: new Map() };
               }
