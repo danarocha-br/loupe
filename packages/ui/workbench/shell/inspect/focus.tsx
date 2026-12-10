@@ -72,6 +72,7 @@ import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolO
 import { PartsTree } from "./tree.js";
 import type { ActiveToken, Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
+import { useRevision } from "./store.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
 import { changesOf, isPropTweak, isSwapTweak, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
@@ -803,6 +804,8 @@ export function FocusView({
   // The tweaks as they stand: a prop's runs from its base now, and one at its base is none.
   const tweaks = shared?.tweaks ?? stored;
   const anyProp = tweaks.some(isPropTweak);
+  // A type role's numbers no tweak changes, and a colour's or a shadow's steps, are `tokens.ts`'s now: read again as the shell's store takes a new one.
+  const tokensRevision = useRevision();
   const hostTweaks = useMemo(() => {
     const changes = changesOf(stored);
     // A swap, on its part on both boards: its row's sides, each at the token it is swapped to.
@@ -814,7 +817,7 @@ export function FocusView({
       return { values, swaps, key: JSON.stringify([values, swaps]), any: anyProp || swaps.length > 0 || Object.keys(values).length > 0 };
     };
     return { light: valuesOn("light"), dark: valuesOn("dark") };
-  }, [stored, anyProp]);
+  }, [stored, anyProp, tokensRevision]);
   const ownPathOn = (theme: Theme) => (spec.playground ? ownPath(boardParts[theme], spec.playground.name) : undefined);
   const ownPinned = pinned !== undefined && samePath(pinned.path, ownPathOn(pinned.theme));
   /**

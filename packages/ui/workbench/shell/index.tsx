@@ -14,7 +14,6 @@
 import { type ReactNode, StrictMode, useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { registerFonts } from "../../src/surface/fonts/index.js";
-import { FONT } from "../../src/tokens.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { Switch } from "../../src/switch/switch.js";
 import FRAMES_CSS from "./frames.css?inline";
@@ -30,10 +29,12 @@ import RADIUS_CSS from "./inspect/radius.css?inline";
 import SPACING_CSS from "./inspect/spacing.css?inline";
 import TOOLS_CSS from "./inspect/tools.css?inline";
 import { type InspectSources, resolveSources } from "./inspect/sources.js";
+import { liveSources, refresh, subscribe, tokenValues, useRevision } from "./inspect/store.js";
 import TEXT_CSS from "./inspect/text.css?inline";
 import TREE_CSS from "./inspect/tree.css?inline";
 import TWEAK_CSS from "./inspect/tweak.css?inline";
 import STATES_CSS from "./inspect/states/states.css?inline";
+import type { Files } from "./inspect/copy/index.js";
 import { useMedia } from "./media.js";
 import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
@@ -336,7 +337,9 @@ export function Workbench(options: WorkbenchOptions) {
       else if (one) go(`#${one.id}/${frame}`, "replace");
     },
   };
-  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth, inspect: options.inspect && resolveSources(options.inspect) };
+  // The files' text as the shell's store holds it now: drawn again at each refresh, the view reads its part again against it.
+  useRevision();
+  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth, inspect: options.inspect && liveSources(resolveSources(options.inspect)) };
   // On a narrow window the side folds to its head, the mark and a button naming the page, so
   // the page starts at the top of the screen; the button opens the nav and the settings over it.
   const narrow = useMedia(NARROW);
@@ -397,12 +400,25 @@ export function Workbench(options: WorkbenchOptions) {
   );
 }
 
+/** The page's own CSS, in the font stacks `tokens.ts` has now (the shell's store). */
+const pageCss = () => {
+  const { FONT } = tokenValues();
+  return `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${SPACING_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${TEXT_CSS}\n${RADIUS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}\n${TWEAK_CSS}\n${PROPS_CSS}\n${STATES_CSS}`;
+};
+
 /**
  * The page's own CSS, around the surfaces: the shell's and its isolated view's, in the tokens' own
- * font stacks, as the surfaces draw. `mountWorkbench` installs it; a test that draws `Workbench`
- * itself installs it the same way.
+ * font stacks, as the surfaces draw. `mountWorkbench` installs it, and writes it again as a refresh
+ * changes `tokens.ts`; a test that draws `Workbench` itself installs it the same way.
  */
-export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.mono}; }\n${PAGE_CSS}\n${FOCUS_CSS}\n${PICK_CSS}\n${LABELS_CSS}\n${SPACING_CSS}\n${TREE_CSS}\n${TOOLS_CSS}\n${TEXT_CSS}\n${RADIUS_CSS}\n${KEYS_CSS}\n${PANEL_CSS}\n${TWEAK_CSS}\n${PROPS_CSS}\n${STATES_CSS}`;
+export const WORKBENCH_PAGE_CSS = pageCss();
+
+/**
+ * What a workbench is drawn again with: new options, or `files`, files' new text by repository
+ * path (a Save's, an edit's), which the shell's store takes (`inspect/store.ts`) and every reader
+ * of `tokens.ts` and the `.css` reads from then on.
+ */
+export type Redraw = Partial<WorkbenchOptions> & { files?: Files };
 
 /**
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
@@ -411,7 +427,7 @@ export const WORKBENCH_PAGE_CSS = `:root { --sans: ${FONT.sans}; --mono: ${FONT.
  * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
  */
 
-export function mountWorkbench(options: WorkbenchOptions): (next: Partial<WorkbenchOptions>) => void {
+export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => void {
   // The mono's face, as the Toolbar's panel registers it: every surface on the page draws in it.
   registerFonts();
   const style = document.createElement("style");
@@ -419,7 +435,13 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Partial<Workbe
   document.head.append(style);
   const root = createRoot(document.getElementById("root") as HTMLElement);
   let current = options;
-  const draw = (next: Partial<WorkbenchOptions>) => {
+  // A refresh of the store draws again what reads it, the page's font stacks among them.
+  subscribe(() => {
+    style.textContent = pageCss();
+  });
+  const draw = ({ files, ...next }: Redraw) => {
+    // The store's refresh draws the workbench again itself, once the files are in; one that fails leaves the page as it was, for a reload.
+    if (files) refresh(files).catch((error: unknown) => console.error("The workbench couldn't take the files' new text:", error));
     current = { ...current, ...next };
     root.render(
       <StrictMode>

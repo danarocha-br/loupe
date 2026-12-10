@@ -21,13 +21,13 @@
 
 import { type CSSProperties, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
-import { COLOR } from "../../../src/tokens.js";
 import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
 import { type Editable, editableOf, editKey, isCurve, movedKey, type NumberEditable, shownNumber, shownValue, type TweakValue } from "./tweaks/editable.js";
 import type { PlaygroundTweaking } from "./props.js";
+import { tokenValues } from "./store.js";
 import { isTokenTweak, type SwapTweakEntry, type TokenTweak, type Tweak } from "./tweaks/state.js";
 import { swapWords, tokenCss, tokenOfCss } from "./tweaks/swaps.js";
 import { type Step, stepWords, type ThemedEditable, themedOf } from "./tweaks/themed.js";
@@ -264,6 +264,7 @@ function CurveField({ name, value, onValue }: { name: string; value: string; onV
 function StepsField({ edit, name, value, onStep }: { edit: ThemedEditable; name: string; value: string; onStep(step: Step): void }) {
   const group = useId();
   const nameId = useId();
+  const { COLOR } = tokenValues();
   const ground = { "--wb-tweak-ground": COLOR[edit.theme].well, "--wb-tweak-tile": COLOR[edit.theme].card } as CSSProperties;
   return (
     <span className="wb-tweak-steps" role="radiogroup" aria-labelledby={nameId} data-kind={edit.kind}>
