@@ -154,7 +154,8 @@ describe("where it says source unclear", () => {
     const screen = renderInSurface(<Button>Widen</Button>);
     const button = screen.getByRole("button");
     button.style.paddingTop = "9px";
-    expect(of(explained(button), "padding-top")).toMatchObject({ value: "9px", source: null, unclear: "inline" });
+    // What its style writes, for the reading to look for in its component's source (`home.ts`).
+    expect(of(explained(button), "padding-top")).toMatchObject({ value: "9px", source: null, unclear: "inline", written: { element: button, via: "style", name: "padding-top", text: "9px" } });
   });
 
   it("lets an important style attribute win over an important layered rule, and says it is the attribute's", () => {
@@ -221,7 +222,13 @@ describe("where it says source unclear", () => {
       </Row>,
     );
     const shape = screen.shadow.querySelector("[data-icon] > *") as Element;
-    expect(explain(shape, trace(shape, { properties: ["stroke-width"] }), { sources: SOURCES })).toMatchObject([{ property: "stroke-width", value: "1.5px", source: null, unclear: "attribute" }]);
+    // The `<svg>` it inherits from carries it: the reading looks for it in `icon.tsx` (`home.ts`).
+    const svg = screen.shadow.querySelector("[data-icon]");
+    expect(explain(shape, trace(shape, { properties: ["stroke-width"] }), { sources: SOURCES })).toMatchObject([
+      { property: "stroke-width", value: "1.5px", source: null, unclear: "attribute", written: { element: svg, via: "attribute", name: "stroke-width", text: "1.5" } },
+    ]);
+    // On the `<svg>` itself, the part the parts tree names, alike; and now in a whole trace.
+    expect(of(explained(svg as Element), "stroke-width")).toMatchObject({ value: "1.5px", unclear: "attribute", written: { element: svg, text: "1.5" } });
     const row = screen.shadow.querySelector("[data-row]") as Element;
     expect(of(explained(row), "opacity")).toMatchObject({ value: "1", source: null, unclear: "none" });
   });

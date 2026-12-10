@@ -98,6 +98,7 @@ export const TRACED_PROPERTIES: readonly string[] = [
   "outline-color",
   "fill",
   "stroke",
+  "stroke-width",
   "box-shadow",
   "opacity",
 ];

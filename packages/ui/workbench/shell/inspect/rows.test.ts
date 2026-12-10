@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Explained } from "./explain/index.js";
-import { formulaCss, GROUPS, pillTokens, type Reading, rowCovers, rowsOf } from "./rows.js";
+import { formulaCss, GROUPS, pillTokens, type Reading, rowCovers, rowsOf, type TokenCell } from "./rows.js";
 import type { Formula, TracedValue } from "./trace.js";
 
 /** A traced value: tokens make it a token's, none a literal. */
@@ -28,9 +28,9 @@ function lines(light: Reading, dark: Reading = light, options?: { forced?: boole
   return rowsOf(light, dark, options).flatMap(({ group, rows }) =>
     rows.map((row) => {
       const { token: cell } = row;
-      const literal = (source: { file: string | null; line: number | null } | null, equals: readonly string[], inline: boolean) =>
-        ["literal", ...(equals.length > 0 ? [`= ${equals.join(", ")}`] : []), source ? `${source.file}:${source.line}` : inline ? "inline style" : "source unclear"].join(" ");
-      const token = cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : cell.kind === "literal" ? literal(cell.source, cell.equals, cell.inline) : cell.kind;
+      const literal = ({ source, equals, inline, home }: Extract<TokenCell, { kind: "literal" }>) =>
+        ["literal", ...(equals.length > 0 ? [`= ${equals.join(", ")}`] : []), home ? `${home.file}:${home.line}` : source ? `${source.file}:${source.line}` : inline ? "inline style" : "source unclear"].join(" ");
+      const token = cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : cell.kind === "literal" ? literal(cell) : cell.kind;
       return `${group} ${row.property}: ${row.light.text}${row.differs ? ` | ${row.dark.text}` : ""} → ${token}`;
     }),
   );
@@ -150,6 +150,30 @@ describe("rowsOf()", () => {
     const sheet = reading([value("width", "420px")], [inline]);
     expect(lines(sheet)).toEqual(["Size width: 420 → literal inline style"]);
     expect(pillTokens(sheet, ["width"])).toEqual({ words: "literal", literal: true });
+  });
+
+  it("names a literal by design's home, its component's source at the line, in the row and on the pill", () => {
+    const stroke: Explained = { property: "stroke-width", value: "1.5px", equals: [], source: null, unclear: "attribute" };
+    const icon: Reading = { ...reading([value("stroke-width", "1.5px")], [stroke]), homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
+    expect(lines(icon, icon, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal packages/ui/src/icon/icon.tsx:35"]);
+    // Still a literal, dashed and muted: its words are its home's file instead of `literal`.
+    expect(pillTokens(icon, ["stroke-width"])).toEqual({ words: "icon.tsx", literal: true });
+    // Not found in its source: a literal of unclear source, as before.
+    const unfound = reading([value("stroke-width", "1.5px")], [stroke]);
+    expect(lines(unfound, unfound, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal source unclear"]);
+    expect(pillTokens(unfound, ["stroke-width"])).toEqual({ words: "literal", literal: true });
+  });
+
+  it("says a width a component's own style writes is a literal by design, not laid out", () => {
+    const inline: Explained = { property: "width", value: "12px", equals: [], source: null, unclear: "inline" };
+    const set: Reading = { ...reading([value("width", "12px")], [inline]), homes: { width: { file: "packages/patterns/src/bar/bar.tsx", line: 9 } } };
+    expect(lines(set)).toEqual(["Size width: 12 → literal packages/patterns/src/bar/bar.tsx:9"]);
+    expect(pillTokens(set, ["width"])).toEqual({ words: "bar.tsx", literal: true });
+  });
+
+  it("leaves out a stroke's width off an SVG, or where nothing is stroked, where it draws nothing", () => {
+    expect(lines(reading([value("stroke-width", "1px")]))).toEqual([]);
+    expect(lines(reading([value("stroke", "none"), value("stroke-width", "1px")]), undefined, { svg: true })).toEqual([]);
   });
 
   it("keeps a border colour to the sides it draws on, under forced colours too", () => {
