@@ -36,7 +36,8 @@
 // The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on the
 // boards' hosts (`tweaks/apply.ts`), a theme-free value on both and a colour or a shadow on its own
 // theme's, kept per frame through closing and opening the view again (`tweaks/state.ts`),
-// "Tweaked" on each board while any of them draws there, and the parts they were made on dotted
+// "Tweaked" on each board while any of them draws there; a token swapped for one part on that
+// part's own style, on both boards (`tweaks/swaps.ts`), and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 //
 // While Tweak mode is on, the panel's State section (`states/`) holds the pinned part in a forced
@@ -61,7 +62,7 @@ import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
 import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
-import type { Reading } from "./rows.js";
+import { type Reading, type Row, rowCovers } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { replayEntrance, runningOn, useForcedStates, useSlow } from "./states/apply.js";
 import type { ForcedState } from "./states/rewrite.js";
@@ -74,7 +75,8 @@ import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { useRevision } from "./store.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
-import { changesOf, isPropTweak, resetAll, resetTweak, setPropTweak, setTweak, type Tweak, useTweaks } from "./tweaks/state.js";
+import { changesOf, isPropTweak, isSwapTweak, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
+import { type BoardSwap, swapFrom, swapOptions, tokenCss, useSwaps } from "./tweaks/swaps.js";
 import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
@@ -337,8 +339,11 @@ function Board({
   onRead(read: BoardRead | undefined): void;
   /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
   onDots(dots: readonly Dot[]): void;
-  /** The frame's tweaks as this board's host's custom properties, and their key, which changes as they do; and whether any tweak draws on this board, a prop's included. */
-  tweaks: { values: Readonly<Record<string, string>>; key: string; any: boolean };
+  /**
+   * The frame's tweaks as this board's host's custom properties, and the token swaps its parts draw;
+   * their key, which changes as they do; and whether any tweak draws on this board, a prop's included.
+   */
+  tweaks: { values: Readonly<Record<string, string>>; swaps: readonly BoardSwap[]; key: string; any: boolean };
   /** The parts the token being tweaked also changes, outlined dashed. */
   also: readonly PartPath[];
   /** The states the pinned part is held in (`states/`). */
@@ -357,6 +362,7 @@ function Board({
   const parts = useBoardParts(inner, spec.parts);
   // The tweaks on the host, before the pinned part is read again with them.
   useHostValues(inner, tweaks.values, tweaks.key);
+  useSwaps(parts, tweaks.swaps);
   useLayoutEffect(() => onParts(parts), [onParts, parts]);
   usePointing(
     half,
@@ -802,11 +808,13 @@ export function FocusView({
   const tokensRevision = useRevision();
   const hostTweaks = useMemo(() => {
     const changes = changesOf(stored);
+    // A swap, on its part on both boards: its row's sides, each at the token it is swapped to.
+    const swaps = stored.filter(isSwapTweak).map(({ part, row, record }): BoardSwap => ({ path: part.path, name: part.name, properties: rowCovers(row), value: record.to }));
     // Each board's own: a theme-free value on both, a colour or a shadow on its theme's; "Tweaked"
-    // there while one of them is, or a prop, which both boards draw.
+    // there while one of them is, a swap or a prop, which both boards draw.
     const valuesOn = (theme: Theme) => {
       const values = hostValues(changes, theme);
-      return { values, key: JSON.stringify(values), any: anyProp || Object.keys(values).length > 0 };
+      return { values, swaps, key: JSON.stringify([values, swaps]), any: anyProp || swaps.length > 0 || Object.keys(values).length > 0 };
     };
     return { light: valuesOn("light"), dark: valuesOn("dark") };
   }, [stored, anyProp, tokensRevision]);
@@ -878,6 +886,12 @@ export function FocusView({
     setPinned({ theme: pinned.theme, path, along, pin: number });
     setToSay({ pin: number, part });
   };
+  // The tokens each row of the pinned part can swap to, read once for its element and stylesheet: a
+  // colour's family reads every token's value. A new part or stylesheet starts it again.
+  const swapsFor = useRef<{ element: Element; stylesheet: unknown; options: Map<string, string[] | undefined> }>(undefined);
+  /** The swap a row of the pinned part has, if any. */
+  const swapOf = (row: Row): SwapTweakEntry | undefined =>
+    pinned ? tweaks.find((tweak): tweak is SwapTweakEntry => tweak.key === swapKey(pinned.path, row.property) && isSwapTweak(tweak)) : undefined;
   const files = useMemo(() => Object.fromEntries([...(settings.inspect?.tokens ?? []), ...(settings.inspect?.css ?? [])].map(({ file, text }) => [file, text])), [settings.inspect]);
   const tweaking: Tweaking = {
     on: tweakOn,
@@ -919,6 +933,44 @@ export function FocusView({
       pin({ theme: tweak.part.theme, path, along });
     },
     onActive: setActive,
+    ...(pinned && pinnedPart
+      ? {
+          swaps: {
+            of: swapOf,
+            options: (row) => {
+              // A swap draws in every state, by the part's own style, and copies as the rule it reads now: while a
+              // state is held, that is the state's rule alone, so no row swaps until it is let go.
+              if (forcedStates.size > 0) return undefined;
+              if (swapsFor.current?.element !== pinnedPart.element || swapsFor.current.stylesheet !== settings.stylesheet) {
+                swapsFor.current = { element: pinnedPart.element, stylesheet: settings.stylesheet, options: new Map() };
+              }
+              const { options } = swapsFor.current;
+              const key = `${row.property}\0${JSON.stringify(row.token)}`;
+              if (!options.has(key)) options.set(key, swapOptions(pinnedPart.element, row));
+              return options.get(key);
+            },
+            set: (row, token) => {
+              const was = swapOf(row);
+              if (token === undefined) {
+                if (was) resetTweak(frameKey, was.key);
+                return;
+              }
+              const part = { name: pinnedPart.name, theme: pinned.theme, path: pinned.path };
+              if (was) {
+                setSwapTweak(frameKey, { row: row.property, part, record: { ...was.record, to: tokenCss(token) } });
+                return;
+              }
+              // Where it lands is found once, as the row is first swapped: once swapped, the part's own style wins.
+              const from = swapFrom(pinnedPart.element, row, readingOf(pinned.theme), settings.inspect);
+              if (!from) {
+                say(`${pinnedPart.name}'s ${row.property} isn't read yet: nothing swapped`);
+                return;
+              }
+              setSwapTweak(frameKey, { row: row.property, part, record: { kind: "token-swap", target: pinnedPart.name, theme: null, ...from, to: tokenCss(token) } });
+            },
+          },
+        }
+      : {}),
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
     ...(spec.playground && shared
       ? {

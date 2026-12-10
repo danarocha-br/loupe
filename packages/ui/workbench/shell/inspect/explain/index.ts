@@ -16,6 +16,10 @@
 // caller gives, as Vite serves them, and only where exactly one rule in them is it. A rule written
 // in TypeScript (the ground's, UI SDK's) has a selector and a layer, and no file.
 //
+// Beside it, `declarationOf` (Tweak mode's token swaps, 12's T3) names the winning declaration
+// of one property on a part, token or literal, with its file and line, and checks nothing against
+// what was drawn: its caller holds it to the trace.
+//
 // Plain data, no UI: the Part panel (slice 5b) draws it. It runs on a pick, as the trace does, in a
 // real browser: jsdom has no cascade layers to walk. Never shipped, nothing from Loupe.
 
@@ -122,59 +126,55 @@ function declaredIn(style: CSSStyleDeclaration, property: string): Declared | un
   return undefined;
 }
 
-/**
- * Explains the literals of a trace: for each value no token moves, the rule that wrote it and
- * where, where that agrees with the browser and the probe, and the tokens it equals.
- */
-export function explain(element: Element, traced: Trace, { pseudo, sources = [] }: ExplainOptions = {}): Explained[] {
-  const literals = traced.values.filter((value) => value.literal);
-  const root = element.getRootNode();
-  if (literals.length === 0) return [];
-  if (!(root instanceof ShadowRoot)) throw new Error("Explaining a value needs a part inside a surface's shadow root.");
-  const document = element.ownerDocument;
-  const view = document.defaultView as Window & typeof globalThis;
-  const tokens = tokensOf(root);
+/** The cascade of a surface's sheets, as a walk asks it: what the rules that match a step make of a property, and where a rule is written. */
+type Walk = {
+  collected: ReturnType<typeof collect>;
+  index: Index | undefined;
+  decide(step: Step, property: string): Decision;
+};
+
+/** The walk of the sheets of `root`, its rules collected once and each step matched once, however many properties are asked of it. */
+function walkOf(root: ShadowRoot, view: Window & typeof globalThis, sources: readonly CssSource[]): Walk {
   const collected = collect([...root.styleSheets, ...root.adoptedStyleSheets], view);
   let index: Index | undefined;
   if (sources.length > 0) {
     index = indexes.get(sources) ?? indexSources(sources, view);
     indexes.set(sources, index);
   }
-
-  return withComputing(document, (compute) => {
-    /** The rules of the surface that match a step, each once. */
-    const matchRules = (step: Step): Match[] => {
-      const found: Match[] = [];
-      for (const entry of collected.entries) {
-        if (entry.applies === "no") continue;
-        let best: { selector: string; specificity: Specificity } | null = null;
-        let unsure = entry.applies === "unknown" || entry.nested;
-        for (const selector of selectorsOf(entry.rule.selectorText)) {
-          const hit = matchesSelector(step.element, selector, step.pseudo);
-          if (hit === false) continue;
-          if (hit === undefined) unsure = true;
-          const specificity = specificityOf(selector);
-          if (moreSpecific(specificity, best?.specificity ?? null)) best = { selector, specificity };
-        }
-        if (best) found.push({ entry, unsure, ...best });
+  /** The rules of the surface that match a step, each once. */
+  const matchRules = (step: Step): Match[] => {
+    const found: Match[] = [];
+    for (const entry of collected.entries) {
+      if (entry.applies === "no") continue;
+      let best: { selector: string; specificity: Specificity } | null = null;
+      let unsure = entry.applies === "unknown" || entry.nested;
+      for (const selector of selectorsOf(entry.rule.selectorText)) {
+        const hit = matchesSelector(step.element, selector, step.pseudo);
+        if (hit === false) continue;
+        if (hit === undefined) unsure = true;
+        const specificity = specificityOf(selector);
+        if (moreSpecific(specificity, best?.specificity ?? null)) best = { selector, specificity };
       }
-      return found;
-    };
-    // Each step is matched once, however many properties are asked of it.
-    const plain = new Map<Element, Match[]>();
-    let pseudoMatches: Match[] | undefined;
-    const matchesFor = (step: Step): Match[] => {
-      if (step.pseudo) return (pseudoMatches ??= matchRules(step));
-      let found = plain.get(step.element);
-      if (!found) {
-        found = matchRules(step);
-        plain.set(step.element, found);
-      }
-      return found;
-    };
-
+      if (best) found.push({ entry, unsure, ...best });
+    }
+    return found;
+  };
+  const plain = new Map<Element, Match[]>();
+  const pseudos = new Map<Element, Match[]>();
+  const matchesFor = (step: Step): Match[] => {
+    const cache = step.pseudo ? pseudos : plain;
+    let found = cache.get(step.element);
+    if (!found) {
+      found = matchRules(step);
+      cache.set(step.element, found);
+    }
+    return found;
+  };
+  return {
+    collected,
+    index,
     /** What the declarations on a step make of a property. */
-    const decide = (step: Step, property: string): Decision => {
+    decide(step, property) {
       const certain: { key: Key; text: string; opaque: boolean; match: Match | null }[] = [];
       const unsure: Key[] = [];
       for (const match of matchesFor(step)) {
@@ -192,8 +192,79 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       if (!best) return { kind: "none" };
       if (best.match === null) return { kind: "unclear", reason: "inline" };
       return { kind: "winner", ...best };
-    };
+    },
+  };
+}
 
+/** The surface `element` draws in, or a throw: the walk needs its shadow root. */
+function rootOf(element: Element): ShadowRoot {
+  const root = element.getRootNode();
+  if (!(root instanceof ShadowRoot)) throw new Error("Explaining a value needs a part inside a surface's shadow root.");
+  return root;
+}
+
+/** The layer a rule sits in, as a reader names it: `primitives`, or null for none. */
+const layerName = (entry: Entry) => entry.layer.filter((name) => !name.startsWith("\0")).join(".") || null;
+
+/**
+ * A declaration a part's own rule writes for a property, and where it is written: the rule that
+ * wins on the element itself, among the surface's sheets, and the name of the declaration as
+ * the file writes it (`padding` for `padding-top`, where the shorthand is what set it).
+ */
+export type Declaration = {
+  selector: string;
+  /** The declared value of the property, as written; a whole shorthand where the browser keeps it whole (`gap: var(--a) var(--b)`). */
+  written: string;
+  /** Whether `written` is a whole shorthand, not this property's own value. */
+  opaque: boolean;
+  layer: string | null;
+  important: boolean;
+  /** The `.css` file, as the caller named it, the line of the declaration and the property it names there; null where the sources don't say. */
+  file: string | null;
+  line: number | null;
+  name: string | null;
+};
+
+/**
+ * Where `element`'s own rules write `property` (Tweak mode's token swaps, 12's T3): the winning
+ * declaration on the element itself, for a token's value as well as a literal's, and its file and
+ * line. Null where none of the surface's rules is plainly it: nothing sets it there (it is
+ * inherited, or initial), the element's own `style` does, or a rule the walk can't evaluate could win.
+ * It checks nothing against the drawn value: the caller holds it to what the trace found.
+ */
+export function declarationOf(element: Element, property: string, { pseudo, sources = [] }: ExplainOptions = {}): Declaration | null {
+  const walk = walkOf(rootOf(element), element.ownerDocument.defaultView as Window & typeof globalThis, sources);
+  const found = walk.decide({ element, pseudo }, property);
+  if (found.kind !== "winner" || !found.match) return null;
+  const { entry, selector } = found.match;
+  const where = walk.index?.locate(entry, [property, ...shorthandsOf(property)]) ?? null;
+  return {
+    // A rule of a surface held in a forced state (`../states/rewrite.ts`) is named as it was written.
+    selector: unforced(selector),
+    written: found.text.trim(),
+    opaque: found.opaque,
+    layer: layerName(entry),
+    important: found.key.important,
+    file: where?.file ?? null,
+    line: where?.line ?? null,
+    name: where?.name ?? null,
+  };
+}
+
+/**
+ * Explains the literals of a trace: for each value no token moves, the rule that wrote it and
+ * where, where that agrees with the browser and the probe, and the tokens it equals.
+ */
+export function explain(element: Element, traced: Trace, { pseudo, sources = [] }: ExplainOptions = {}): Explained[] {
+  const literals = traced.values.filter((value) => value.literal);
+  if (literals.length === 0) return [];
+  const root = rootOf(element);
+  const document = element.ownerDocument;
+  const view = document.defaultView as Window & typeof globalThis;
+  const tokens = tokensOf(root);
+  const { decide, index } = walkOf(root, view, sources);
+
+  return withComputing(document, (compute) => {
     /** The element a part's inherited value comes from next: its parent, and at the top of the surface, its host, where the surface's own rules end. */
     const parentOf = (of: Element): Element | null => (of === root.host ? null : (of.parentElement ?? root.host));
 
@@ -245,9 +316,8 @@ export function explain(element: Element, traced: Trace, { pseudo, sources = [] 
       const written = compute(property, resolved);
       if (written === undefined || written !== compute(property, value)) return { source: null, unclear: "value" };
       const where = index?.locate(match.entry, [property, ...shorthandsOf(property)]) ?? null;
-      const layer = match.entry.layer.filter((name) => !name.startsWith("\0")).join(".");
       return {
-        source: { selector: unforced(match.selector), written: text, layer: layer === "" ? null : layer, important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
+        source: { selector: unforced(match.selector), written: text, layer: layerName(match.entry), important: won.key.important, inherited, file: where?.file ?? null, line: where?.line ?? null },
         unclear: null,
       };
     };

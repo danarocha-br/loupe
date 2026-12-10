@@ -112,8 +112,11 @@ export type Location = { file: string; line: number };
 
 /** The rules of a set of files, found by what they are. */
 export type Index = {
-  /** The file and line of the declaration that set `names` last in the rule that is `entry`, or null where it is none, or many, or unlined. */
-  locate(entry: Entry, names: readonly string[]): Location | null;
+  /**
+   * The file and line of the declaration that set `names` last in the rule that is `entry`, and the
+   * name it is written by there; or null where it is none, or many, or unlined.
+   */
+  locate(entry: Entry, names: readonly string[]): (Location & { name: string }) | null;
 };
 
 type Written = { file: string; scanned: Scanned };
@@ -138,8 +141,12 @@ export function indexSources(sources: readonly CssSource[], view: Window & typeo
       if (same?.length !== 1) return null;
       const { file, scanned } = same[0] as Written;
       // The last declaration of the property, or of a shorthand that sets it, is the one that won.
-      const lines = names.flatMap((name) => scanned.declarations.get(name) ?? []);
-      return lines.length === 0 ? null : { file, line: Math.max(...lines) };
+      const lines = names.flatMap((name) => {
+        const line = scanned.declarations.get(name);
+        return line === undefined ? [] : [{ name, line }];
+      });
+      const last = lines.reduce<{ name: string; line: number } | undefined>((won, next) => (won === undefined || next.line > won.line ? next : won), undefined);
+      return last ? { file, ...last } : null;
     },
   };
 }

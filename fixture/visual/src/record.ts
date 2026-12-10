@@ -821,10 +821,11 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  * of Text and Radius is drawn on, one with text of its own and one rounded; the token tweaked
  * on the pinned part in `…-tweak`, by its field's name, and the value typed there; the colour
  * tweaked in `…-tweak-colour`, by its swatches' group (its token and theme) and the step chosen;
- * where the page has a Playground, the prop changed in `…-playground-tweak`, by its field's name,
- * and the option chosen there; and, for `…-state`, the state the pinned part is held in, by its
- * toggle's name and the attribute it sets: the Button's own hover, the ring every part draws as it
- * has the keyboard's focus.
+ * the row swapped in `…-tweak-swap`, by its property, and the token chosen for it; where the page
+ * has a Playground, the prop changed in `…-playground-tweak`, by its field's name, and the option
+ * chosen there; and, for `…-state`, the state the pinned part is held in, by its toggle's name and
+ * the attribute it sets: the Button's own hover, the ring every part draws as it has the keyboard's
+ * focus.
  */
 type Inspected = {
   page: string;
@@ -834,6 +835,7 @@ type Inspected = {
   radius: string;
   tweak: { field: string; value: string };
   colour: { group: string; step: string };
+  swap: { property: string; token: string };
   prop?: { field: string; option: string };
   state: { toggle: string; attribute: string };
 };
@@ -846,6 +848,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     radius: "button",
     tweak: { field: "height-lg", value: "44" },
     colour: { group: "primary, dark", step: "grey[84]" },
+    swap: { property: "border-radius", token: "radius-full" },
     prop: { field: "size", option: "lg" },
     state: { toggle: "Hover", attribute: "data-wb-hover" },
   },
@@ -857,6 +860,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     radius: '[data-legend-mark="shown"]',
     tweak: { field: "space-lg", value: "16" },
     colour: { group: "faint, light, color", step: "grey[37]" },
+    swap: { property: "min-height", token: "height-lg" },
     state: { toggle: "Focus ring", attribute: "data-wb-focus-visible" },
   },
 };
@@ -908,6 +912,11 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * in the step chosen, and says "Tweaked"; the other draws as it did. A base whose Tweak mode has
  * no swatches can't drive it: it is new.
  *
+ * Then a token swapped (`…-tweak-swap`): the same, another token of its family chosen in one row's
+ * Swap select, focus left there. Both boards draw the pinned part alone with it, by its own style:
+ * the Button's corners at `radius-full`, the Legend's least height at `height-lg`. A base whose Tweak
+ * mode has no Swap select can't drive it: it is new.
+ *
  * Then a prop (`…-playground-tweak`, `@loupe/ui`'s alone: the patterns have no Playground): the
  * view opened by the Playground frame's Inspect button, its component pinned by a click on the
  * light board, Tweak switched on, and an option chosen in one prop's field, focus left there. Both
@@ -925,7 +934,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part, text, radius, tweak, colour, prop, state } = INSPECTED[name];
+  const { page: id, frame, part, text, radius, tweak, colour, swap, prop, state } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   const inspect = (page: Page, title = frame) => page.getByRole("button", { name: `Inspect: ${title}`, exact: true });
@@ -1158,6 +1167,42 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       const board = colour.group.endsWith(", dark") ? "Dark" : "Light";
       await page.locator(`dialog[open] [data-wb-isolated-board][aria-label="${board} board, tweaked"]`).waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const swapped = `inspect/${theme}/${name}-${id}-tweak-swap`;
+    if (!r.wanted(swapped)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(swapped, [swapped], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel, its Tweak switch or its Swap selects can't swap a token: the scene is new to it.
+      const select = page.locator(`dialog[open] .wb-part-panel select[aria-label="Swap ${swap.property} token"]`);
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+        await rest(page);
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await select.waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(swapped, [swapped], error);
+        continue;
+      }
+      // A token that never comes, or never reaches the boards, fails the run.
+      await select.selectOption({ label: swap.token }, { timeout: 5000 });
+      await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
+      await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Dark board, tweaked"]').waitFor({ timeout: 5000 });
+      await r.capture(page, swapped, true, "dialog[open]");
     } finally {
       await context.close();
     }
