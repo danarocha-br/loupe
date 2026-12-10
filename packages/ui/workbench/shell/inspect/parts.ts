@@ -51,7 +51,6 @@ export type Part = {
   children: Part[];
 };
 
-/** A prop's value as the Part panel shows it. */
 
 /** A page's say over its parts, at most: a part hidden (what is inside it stays, in its parent), or renamed. By name. */
 export type PartsCuration = {
