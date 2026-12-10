@@ -799,7 +799,7 @@ export function FocusView({
   const tweaks = shared?.tweaks ?? stored;
   const anyProp = tweaks.some(isPropTweak);
   // A type role's numbers no tweak changes, and a colour's or a shadow's steps, are `tokens.ts`'s now: read again as the shell's store takes a new one.
-  const tokensNow = useRevision();
+  const tokensRevision = useRevision();
   const hostTweaks = useMemo(() => {
     const changes = changesOf(stored);
     // Each board's own: a theme-free value on both, a colour or a shadow on its theme's; "Tweaked"
@@ -809,7 +809,7 @@ export function FocusView({
       return { values, key: JSON.stringify(values), any: anyProp || Object.keys(values).length > 0 };
     };
     return { light: valuesOn("light"), dark: valuesOn("dark") };
-  }, [stored, anyProp, tokensNow]);
+  }, [stored, anyProp, tokensRevision]);
   const ownPathOn = (theme: Theme) => (spec.playground ? ownPath(boardParts[theme], spec.playground.name) : undefined);
   const ownPinned = pinned !== undefined && samePath(pinned.path, ownPathOn(pinned.theme));
   /**

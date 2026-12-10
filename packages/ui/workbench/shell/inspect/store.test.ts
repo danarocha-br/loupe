@@ -9,14 +9,15 @@
 // The module is loaded by a stand-in here, the real one's values with the test's change in; that a
 // fresh `?t=` evaluates the real file again is `store.browser.test.ts`'s.
 
-import { act } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as TOKENS from "../../../src/tokens.js";
 import { copyChanges } from "./copy/index.js";
 import type { TokenValueTweak } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import { resolveSources, tokenLocation } from "./sources.js";
-import { fileText, liveSources, refresh, revision, subscribe, type TokenValues, tokenValues } from "./store.js";
+import { fileText, liveSources, refresh, revision, subscribe, type TokenValues, tokenValues, useRevision } from "./store.js";
 import { editableOf, hostValues, isEditable } from "./tweaks/editable.js";
 import { isThemedEditable, themedOf } from "./tweaks/themed.js";
 import { UI_SOURCES } from "./ui-sources.js";
@@ -133,6 +134,16 @@ describe("the shell's store, refreshed", () => {
     expect(await refresh({ [UI_TOKENS]: SPACE_LG_12.text }, loading(SPACE_LG_12.values))).toBe(true);
   });
 
+  it("loads again while Vite still serves the old file, until the new values come", async () => {
+    // A Save's answer before Vite's watcher has seen the write: the first loads give the values the store has.
+    const load = vi.fn<() => Promise<TokenValues>>().mockResolvedValueOnce(TOKENS).mockResolvedValueOnce(TOKENS).mockResolvedValue(SPACE_LG_12.values);
+    expect(await refresh({ [UI_TOKENS]: SPACE_LG_12.text }, load)).toBe(true);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(editableOf("space-lg", "")).toMatchObject({ from: 12 });
+    // The event with the same text after it changes nothing: the store is already right.
+    expect(await refresh({ [UI_TOKENS]: SPACE_LG_12.text }, load)).toBe(false);
+  });
+
   it("takes refreshes in the order they were asked for", async () => {
     let first: (values: TokenValues) => void = () => undefined;
     const one = refresh({ [UI_TOKENS]: SPACE_LG_12.text }, () => new Promise<TokenValues>((resolve) => (first = resolve)));
@@ -180,6 +191,27 @@ describe("the view's sources, read through the store", () => {
     const text = within(SERVED, "export const SPACE", "  lg: 10,", "  // A line more.\n  lg: 10,");
     await refresh({ [UI_TOKENS]: text }, loading(TOKENS));
     expect(tokenLocation("space-lg", liveSources(sources).tokens)).toEqual({ file: UI_TOKENS, line: line + 1 });
+  });
+});
+
+describe("a component that reads the store", () => {
+  it("is drawn again by a refresh, with the new values", async () => {
+    const Reads = () => {
+      useRevision();
+      const edit = editableOf("space-lg", "");
+      return createElement("output", null, edit?.kind === "number" ? `from ${edit.from}` : "");
+    };
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(createElement(Reads)));
+    expect(host.textContent).toBe("from 10");
+    await act(async () => {
+      await refresh({ [UI_TOKENS]: SPACE_LG_12.text }, loading(SPACE_LG_12.values));
+    });
+    expect(host.textContent).toBe("from 12");
+    act(() => root.unmount());
+    host.remove();
   });
 });
 

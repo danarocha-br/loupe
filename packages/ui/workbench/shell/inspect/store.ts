@@ -33,7 +33,7 @@ export type TokenValues = typeof TOKENS;
 /** Loads `@loupe/ui`'s token module anew, its text as it is on disk now. */
 export type TokenLoader = () => Promise<TokenValues>;
 
-/** What the store holds, replaced whole at each refresh. */
+/** What the store holds, `held`, replaced whole at each refresh. */
 type Held = {
   /** Counts the refreshes that changed something: 0 as the page loads. */
   revision: number;
@@ -75,7 +75,8 @@ let stamp = 0;
 
 /**
  * `@loupe/ui`'s token module, evaluated again by a dynamic import with a fresh `?t=`. Vite's server
- * serves the file as it last read it: it reads it again once its watcher has seen the change.
+ * takes the `t` off before it looks in its cache, so it serves the file as it last read it: as it is
+ * now once its watcher has seen the change (`loadNew` waits for that).
  */
 export function importTokens(): Promise<TokenValues> {
   stamp = Math.max(Date.now(), stamp + 1);
@@ -97,17 +98,37 @@ export function refresh(files: Files, load: TokenLoader = importTokens): Promise
   return run;
 }
 
+/** How many times a load is made, `RETRY_MS` apart, while it gives back the values the store has. */
+const TRIES = 10;
+const RETRY_MS = 50;
+
+/**
+ * The token module for a new `tokens.ts` text. A Save's answer can come before Vite's watcher has
+ * seen its write, and a load then gives the old file's values: one that gives back the values the
+ * store already has is made again, half a second at most. A text whose values are those (a comment
+ * changed) is taken with them once the tries are spent.
+ */
+async function loadNew(load: TokenLoader): Promise<TokenValues> {
+  const before = JSON.stringify(held.values);
+  let values = await load();
+  for (let tried = 1; tried < TRIES && JSON.stringify(values) === before; tried++) {
+    await new Promise((wait) => setTimeout(wait, RETRY_MS));
+    values = await load();
+  }
+  return values;
+}
+
 async function apply(files: Files, load: TokenLoader): Promise<boolean> {
   const changed = Object.entries(files).filter(([file, text]) => fileText(file) !== text);
   if (changed.length === 0) return false;
-  const values = changed.some(([file]) => file === UI_TOKENS) ? await load() : held.values;
-  const now = new Map(held.files);
+  const values = changed.some(([file]) => file === UI_TOKENS) ? await loadNew(load) : held.values;
+  const given = new Map(held.files);
   // A file given back the text Vite served (`git checkout`) is read as served again.
   for (const [file, text] of changed) {
-    if (served.get(file) === text) now.delete(file);
-    else now.set(file, text);
+    if (served.get(file) === text) given.delete(file);
+    else given.set(file, text);
   }
-  held = { revision: held.revision + 1, values, files: now };
+  held = { revision: held.revision + 1, values, files: given };
   for (const listener of listeners) listener();
   return true;
 }
@@ -129,8 +150,8 @@ export function liveSources(sources: Sources): Sources {
   if (held.files.size === 0) return sources;
   const known = overlaid.get(sources);
   if (known?.revision === held.revision) return known.sources;
-  const now = (list: readonly CssSource[]) => list.map((each) => ({ file: each.file, text: held.files.get(each.file) ?? each.text }));
-  const live: Sources = { css: now(sources.css), tokens: now(sources.tokens), code: sources.code };
+  const current = (list: readonly CssSource[]) => list.map((each) => ({ file: each.file, text: held.files.get(each.file) ?? each.text }));
+  const live: Sources = { css: current(sources.css), tokens: current(sources.tokens), code: sources.code };
   overlaid.set(sources, { revision: held.revision, sources: live });
   return live;
 }
