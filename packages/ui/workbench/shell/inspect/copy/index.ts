@@ -1,6 +1,5 @@
 // The copy engine of Tweak mode (the inspect plan's ticket 11): from a frame's tweak records, the text a
-// reader copies out. A tweak is never written to a file, so each kind leaves in the form it lands in the
-// code:
+// reader copies out. A copy writes no file, so each kind leaves in the form it lands in the code:
 // - a token's value, a unified diff of the `tokens.ts` that defines it, built from the file's current
 //   text, so `git apply` takes it: one hunk where the tokens sit apart, in the theme's block where the
 //   token is theme-bound, a type role's size, line height and weight each on their own value;
@@ -11,13 +10,19 @@
 // `diff`, so the whole copy is one block. One tweak copies alone the same way, and "Copy as JSON" gives
 // the records for an agent.
 //
-// Pure: it reads text it is handed (`Files`, the `.css` and `.ts` a Vite `?raw` glob serves, by repo-relative
-// path) and writes text. No UI, never shipped, nothing from Loupe. Tweak mode's panel wires it up.
+// A Save (`planSave`) reads the same plan: each file's line edits and its text after them, for the tweaks a
+// Save writes, checked against the files first, so the page's preview and the dev server's write are one
+// function's answer.
+//
+// Pure: it reads text it is handed (`Files`, the `.css` and `.ts` a Vite `?raw` glob serves, or the server
+// reads off the disk, by repo-relative path) and writes text. No UI, never shipped, nothing from Loupe.
+// Tweak mode's panel wires it up.
 
 import { attribute, codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
 import { editSwap } from "./css-source.js";
-import { lineDiff } from "./diff.js";
+import { applyEdits, lineDiff } from "./diff.js";
 import { type Files, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
+import { isSavable } from "./savable.js";
 import { editToken, isThemed, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
 
 export { type Files, type TweakRecord } from "./record.js";
@@ -83,8 +88,16 @@ function described(record: TweakRecord): string {
   return `${headerLine({ ...record, alsoMoves: undefined })} (not found in the tokens files)`;
 }
 
-/** What the records come to: the files' diffs, the tweaks the diffs can't carry, and the props line. */
-type Plan = { diffs: string[]; described: string[]; props: string | null };
+/** What the records come to: the files' line edits and diffs, the tweaks the diffs can't carry, and the props line. */
+type Plan = {
+  /** Each file a tweak lands in, the tokens' first, with the lines it changes (1-based line → its new text). */
+  edits: [file: string, lines: ReadonlyMap<number, string>][];
+  diffs: string[];
+  described: string[];
+  /** The records `described` holds a line for, in its order. */
+  unplaced: TweakRecord[];
+  props: string | null;
+};
 
 function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
   const { files } = context;
@@ -96,6 +109,11 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
     return found;
   };
   const words: string[] = [];
+  const unplaced: TweakRecord[] = [];
+  const describe = (record: TweakRecord) => {
+    words.push(described(record));
+    unplaced.push(record);
+  };
   const props: Extract<TweakRecord, { kind: "prop" }>[] = [];
 
   for (const record of records) {
@@ -106,7 +124,7 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
       const mine = edit && editsOf(edit.file);
       const after = edit && mine ? edit.rewrite(mine.get(edit.line) ?? edit.before) : null;
       if (edit && mine && after !== null) mine.set(edit.line, after);
-      else words.push(described(record));
+      else describe(record);
     } else {
       const text = record.file === undefined ? undefined : files[record.file];
       let placed: ReadonlyMap<number, string> | null = null;
@@ -116,23 +134,24 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
         placed = editSwap(record, lines);
         if (placed) for (const [line, next] of placed) mine.set(line, next);
       }
-      if (!placed) words.push(described(record));
+      if (!placed) describe(record);
     }
   }
 
   // The tokens' files first, the system's before the Toolbar's; then the parts' in the order they were first changed.
   const order = [UI_TOKENS, PATTERNS_TOKENS];
   const names = [...edits.keys()].sort((a, b) => (order.includes(a) ? order.indexOf(a) : order.length) - (order.includes(b) ? order.indexOf(b) : order.length));
-  const diffs = names.flatMap((file) => lineDiff(file, files[file] as string, edits.get(file) as Map<number, string>) || []);
+  const ordered = names.map((file): [string, ReadonlyMap<number, string>] => [file, edits.get(file) as Map<number, string>]);
+  const diffs = ordered.flatMap(([file, lines]) => lineDiff(file, files[file] as string, lines) || []);
 
   let line: string | null = null;
   const playground = context.playground;
   if (props.length > 0) {
     const known = playground ? props.filter((record) => playground.spec.controls.some((control) => control.prop === record.target)) : [];
     if (playground && known.length > 0) line = codeLine(playground.spec, resolve(playground.spec, { ...playground.base, ...Object.fromEntries(known.map((record) => [record.target, record.to])) }));
-    for (const record of props) if (!known.includes(record)) words.push(described(record));
+    for (const record of props) if (!known.includes(record)) describe(record);
   }
-  return { diffs, described: words, props: line };
+  return { edits: ordered, diffs, described: words, unplaced, props: line };
 }
 
 /** The records as copied: a theme only where the token has one (a space tweaked "in dark" is one value, in no theme), and each tweak once. */
@@ -175,4 +194,73 @@ export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyCont
     return { kind: record.kind, target: record.target, theme: record.theme, from: record.from, to: record.to, ...extra, file, line };
   });
   return JSON.stringify(listed, null, 2);
+}
+
+/** Why a tweak stays to copy, as its "copy only" tag says it: a prop, a swap with no rule found, one whose file Save doesn't write (`frame.css isn't saved`). A swap the explain layer placed waits for swaps' own Save (the save plan's S5). */
+export type CopyOnly = "a prop" | "no rule found" | "a swap" | `${string} isn't saved`;
+
+/** A tweak of the frame, settled, and whether a Save writes it. */
+export type SaveTweak = { record: TweakRecord; savable: true } | { record: TweakRecord; savable: false; reason: CopyOnly };
+
+/** A file a Save writes: repo-relative, its lines changed (1-based line → its new text), and its whole text after them. */
+export type SaveWrite = { file: string; edits: ReadonlyMap<number, string>; text: string };
+
+/**
+ * Why nothing is saved: a token whose value in the file isn't the one the tweak is from (the file moved
+ * since the view read it: `space-lg` is `14` there now, not `10`), or a tweak a Save would write that the
+ * files' layout doesn't hold, which a copy would carry as a described line.
+ */
+export type SaveRefusal =
+  | { kind: "moved"; record: TokenValueTweak; file: string; line: number; token: string; now: string }
+  | { kind: "unplaced"; record: TweakRecord; words: string };
+
+/** What a Save of a frame's tweaks comes to. `writes` is empty wherever `refusals` isn't: all or nothing. */
+export type SavePlan = { tweaks: SaveTweak[]; writes: SaveWrite[]; refusals: SaveRefusal[] };
+
+/** The last part of a path: `frame.css`. */
+const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
+
+/** Why a tweak stays to copy, or null where it is a token value, which a Save writes once it is placed. */
+function copyOnly(record: TweakRecord): CopyOnly | null {
+  if (record.kind === "prop") return "a prop";
+  if (record.kind === "token-value") return null;
+  if (record.file === undefined || record.line === undefined) return "no rule found";
+  if (!isSavable(record.file)) return `${base(record.file)} isn't saved`;
+  return "a swap";
+}
+
+/**
+ * What a Save writes from a frame's tweaks, read from the files' text (`files`, by repo-relative path), from
+ * the same plan a copy is: settled first, each tweak savable or copy only with its reason, then each file's
+ * line edits and its text after them. A token value is checked against the file first: the value its line
+ * holds must be the record's `from`, else the file moved and nothing is saved. A savable tweak the files'
+ * layout doesn't hold refuses the whole Save too, never a part of it. The page draws its preview and its
+ * tags from this; the dev server writes `writes`.
+ */
+export function planSave(records: readonly TweakRecord[], context: Pick<CopyContext, "files">): SavePlan {
+  const { files } = context;
+  const tweaks: SaveTweak[] = [];
+  const refusals: SaveRefusal[] = [];
+  const saving: TokenValueTweak[] = [];
+
+  for (const record of settledOf(records)) {
+    const reason = copyOnly(record);
+    if (reason !== null) {
+      tweaks.push({ record, savable: false, reason });
+      continue;
+    }
+    if (record.kind !== "token-value") continue;
+    // A token is placed in one of the two `tokens.ts`, both on the allow-list (`save.test.ts` holds them so).
+    const edit = editToken(files, record);
+    tweaks.push({ record, savable: true });
+    if (!edit || edit.now === null) refusals.push({ kind: "unplaced", record, words: described(record) });
+    else if (edit.now !== String(record.from)) refusals.push({ kind: "moved", record, file: edit.file, line: edit.line, token: nameOf(record), now: edit.now });
+    else saving.push(record);
+  }
+
+  const made = plan(saving, { files });
+  for (const record of made.unplaced) refusals.push({ kind: "unplaced", record, words: described(record) });
+  if (refusals.length > 0) return { tweaks, writes: [], refusals };
+  const writes = made.edits.map(([file, edits]) => ({ file, edits, text: applyEdits(files[file] as string, edits) }));
+  return { tweaks, writes, refusals };
 }
