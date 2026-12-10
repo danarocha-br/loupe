@@ -258,7 +258,7 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
         const was = tweak && (each.kind === "number" ? shownNumber(Number(tweak.record.from)) : (tweak.record.names?.from ?? stepWords(each.edit, String(tweak.record.from))));
         return (
           // Pointed at or focused, the boards outline the other parts its token changes: a colour's
-        // or a shadow's, its own theme's board alone.
+          // or a shadow's, its own theme's board alone.
           <div
             key={key}
             className="wb-tweak-edit"

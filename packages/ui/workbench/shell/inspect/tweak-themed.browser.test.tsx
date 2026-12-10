@@ -12,7 +12,7 @@ import { Button } from "../../../src/index.js";
 import { RAMPS, SHADOW } from "../../../src/tokens.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
-import { forgetTweaks } from "./tweaks/state.js";
+import { forgetTweaks, tweaksOf } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
 import { freshView, halfOf } from "./view.fixture.js";
 
@@ -169,6 +169,9 @@ describe("Tweak mode's colours on a primitive", () => {
     act(() => swatch("ink, dark, color", "grey[37]").focus());
     await vi.waitFor(() => expect(outlines(dark())).toHaveLength(3));
     expect(outlines(light())).toHaveLength(0);
+    // Its tweak, as the copies read it, carries the dark board's count.
+    await userEvent.click(swatch("ink, dark, color", "grey[37]"));
+    await vi.waitFor(() => expect(tweaksOf("button/looks").map(({ record }) => [record.target, record.theme, record.kind === "token-value" && record.alsoMoves])).toEqual([["ink", "dark", 3]]));
   });
 });
 
