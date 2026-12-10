@@ -18,7 +18,7 @@
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 //
 // In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
-// (`tweak.tsx`): Tweak mode.
+// (`tweak.tsx`): Tweak mode. Then, above the table, the part's props (`props.tsx`).
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -29,6 +29,7 @@ import type { Read } from "./reading.js";
 import type { Dot } from "./labels.js";
 import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
+import { PropsSection } from "./props.js";
 import { copyAndSay, RowEdits, rowTweaked, sharedEdits, TweakHead, type Tweaking } from "./tweak.js";
 
 /** Where the part's component is written, once its file has been read: its line, where found; the file alone (line 0) where not. */
@@ -316,6 +317,7 @@ export function PartPanel({
         </dl>
         {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
+      {tweaking && <PropsSection part={part} tweaking={tweaking} say={say} />}
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
           {words}

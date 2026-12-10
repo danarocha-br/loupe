@@ -1,0 +1,123 @@
+/* The Part panel's Props section in Tweak mode (props.tsx): page CSS, outside every shadow root, in
+   the page's own colours. Above the table, a group's heading as the table's groups have theirs,
+   with whose props they are; then one row a prop, its name in mono and its field, a checkbox or a
+   select, or read-only, its value. A tweaked prop has its dot, its value bold and "was md". */
+.wb-part-props {
+  display: grid;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.wb-part-props-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font: 600 11px/16px var(--sans);
+}
+
+.wb-part-props-of {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+code.wb-part-props-of {
+  font: 400 11px/16px var(--mono);
+}
+
+.wb-part-props-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wb-part-props-row,
+.wb-part-props-read>div {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.8fr) minmax(0, 1.2fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  border-top: 1px solid var(--rule);
+  font: 400 11px/16px var(--mono);
+}
+
+.wb-part-props-row:first-child,
+.wb-part-props-read>div:first-child {
+  border-top: 0;
+}
+
+.wb-part-props-name,
+.wb-part-props-read dt {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.wb-part-props-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.wb-part-props-row[data-tweaked] .wb-part-props-select {
+  box-shadow: inset 0 0 0 1px var(--tweak);
+  font-weight: 700;
+}
+
+.wb-part-props-select {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font: inherit;
+}
+
+.wb-part-props-check {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--focus);
+}
+
+.wb-part-props-row[data-tweaked] .wb-part-props-check {
+  accent-color: var(--tweak);
+}
+
+.wb-part-props-read {
+  display: grid;
+  margin: 0;
+}
+
+.wb-part-props-read dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-part-props-none {
+  margin: 0;
+  color: var(--muted);
+  font: 12px/16px var(--sans);
+}
+
+.wb-part-props-select:focus-visible,
+.wb-part-props-check:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .wb-part-props-select {
+    border: 1px solid ButtonText;
+  }
+}

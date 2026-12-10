@@ -42,12 +42,13 @@ import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEf
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
+import type { PlaygroundSpec, Props } from "../doc.js";
 import type { StageSettings } from "../page.js";
 import { FORCED_COLORS, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
-import { type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
+import { ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { BoundsDrawing } from "./bounds.js";
 import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
@@ -62,7 +63,8 @@ import { PartsTree } from "./tree.js";
 import type { Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { hostValues, isEditable } from "./tweaks/editable.js";
-import { changesOf, resetAll, resetTweak, setTweak, useTweaks } from "./tweaks/state.js";
+import { playgroundState, usePressed } from "./tweaks/playground.js";
+import { changesOf, isPropTweak, resetAll, resetTweak, setPropTweak, setTweak, type Tweak, useTweaks } from "./tweaks/state.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
@@ -88,6 +90,8 @@ export type FocusSpec = {
   fill?: boolean;
   /** The page's say over its parts: a part hidden or renamed. */
   parts?: PartsCuration;
+  /** The Playground the frame is, if it is one: its view shares its props, and the Props section changes them (T4). */
+  playground?: PlaygroundSpec<Props>;
 };
 
 
@@ -117,6 +121,9 @@ const boardSelector = (theme: Theme) => `${BOARD}[data-theme="${theme}"]`;
 
 /** The Part panel, beside the boards while a part is pinned. */
 const PANEL = ".wb-part-panel";
+
+/** Where focus goes once the frame's own component is pinned again: a prop's field, or the Tweak switch. */
+type Refocus = { prop: string } | "switch";
 
 /** What keeps its keys from the view: the component on a board, the parts tree, the list of keys, or a field. */
 const OWNS_KEYS = `${BOARD}, [role="tree"], .wb-keys, input, textarea, select, [contenteditable]:not([contenteditable="false"])`;
@@ -306,16 +313,16 @@ function Board({
   onCursor(target: Target, words: string): void;
   /** A click on a part: its path and the parts along it. */
   onPin(pinned: Omit<Pinned, "pin">): void;
-  /** The part pinned on this board, at its new place as the component changed, or none once it is gone. */
-  onMoved(pinned: Pinned | undefined): void;
+  /** The part pinned on this board, at its new place as the component changed, or none once it is gone; with the board's parts as they are now. */
+  onMoved(pinned: Pinned | undefined, parts: readonly Part[]): void;
   /** The pinned part's reading on this board, as the view keeps it: its pills add their tokens. */
   reading: Reading | undefined;
   /** The pinned part as this board reads it, as it is pinned and again as it changes; none while nothing is. */
   onRead(read: BoardRead | undefined): void;
   /** The pinned part's numbered dots, as its drawing on this board places its labels; none as it goes. */
   onDots(dots: readonly Dot[]): void;
-  /** The frame's tweaks as its host's custom properties, and their key, which changes as they do. */
-  tweaks: { values: Readonly<Record<string, string>>; key: string };
+  /** The frame's tweaks as its host's custom properties, and their key, which changes as they do; and whether the frame has any tweak, a prop's included. */
+  tweaks: { values: Readonly<Record<string, string>>; key: string; any: boolean };
   /** The parts the token being tweaked also changes, outlined dashed. */
   also: readonly PartPath[];
 }) {
@@ -394,7 +401,7 @@ function Board({
   useLayoutEffect(() => {
     if (!pinned || pinned.theme !== theme || !inner) return;
     const now = followed(parts, pinned);
-    if (now !== pinned) onMoved(now);
+    if (now !== pinned) onMoved(now, parts);
   });
   const markedElement = pinned && marked?.pin === pinned.pin ? marked.element : undefined;
   // The pinned part read on this board as it is pinned, and again as the component changes (a chip
@@ -441,7 +448,7 @@ function Board({
   const pinnedChip = pinned?.theme === theme || (onPinned && pointed?.theme === theme);
   const pointedChip = pointed?.theme === theme;
   const alsoParts = also.flatMap((path) => partAt(path) ?? []).filter((part) => part !== pinnedPart && part !== pointedPart);
-  const tweaked = Object.keys(tweaks.values).length > 0;
+  const tweaked = tweaks.any;
   // The tool's full drawing, on one board alone: the pinned part's, on the board it is pointed at
   // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
   // outline and chip alone.
@@ -596,9 +603,15 @@ export function FocusView({
   const point = (next: Target | undefined) => setPointed((now) => (now?.theme === next?.theme && (now === next || samePath(now?.path, next?.path)) ? now : next));
   // Pinning the part pinned already only moves its chip to the board clicked: nothing new to say.
   const pins = useRef(0);
+  // Where focus goes once the frame's own component, pinned, is pinned again: a change to its props
+  // that draws it anew (a Button a Tooltip comes to wrap, or stops wrapping) pins it again, and focus
+  // goes back to the prop's field, or to the Tweak switch after Reset all.
+  const keepOwn = useRef<Refocus>(undefined);
+  const refocus = useRef<Refocus>(undefined);
   const pin = (next: Omit<Pinned, "pin">) => {
     const part = next.along.at(-1);
     if (!part) return;
+    keepOwn.current = undefined;
     const again = pinned && samePath(pinned.path, next.path);
     const number = again ? pinned.pin : (pins.current += 1);
     setPinned({ ...next, pin: number });
@@ -607,6 +620,7 @@ export function FocusView({
   };
   const unpin = () => {
     const part = pinned?.along.at(-1);
+    keepOwn.current = undefined;
     if (!pinned || !part) return;
     setToSay(undefined);
     // Focus on a crumb or in the Part panel would go with them: it goes to the board the part was pinned on.
@@ -690,12 +704,33 @@ export function FocusView({
 
   // Tweak mode: the switch, off as the view opens; the frame's tweaks, kept as long as the page is.
   const frameKey = `${page.id}/${frame}`;
-  const tweaks = useTweaks(frameKey);
+  const stored = useTweaks(frameKey);
   const [tweakOn, setTweakOn] = useState(false);
+  // The Playground the view was opened from, if it was: its props as the page's frame draws them,
+  // what was pressed there, and the frame's own component on each board, whose props the Props
+  // section changes.
+  const pressed = usePressed(frameKey);
+  const shared = spec.playground && playgroundState(spec.playground, frameKey, pressed, stored);
+  // The tweaks as they stand: a prop's runs from its base now, and one at its base is none.
+  const tweaks = shared?.tweaks ?? stored;
   const hostTweaks = useMemo(() => {
-    const values = hostValues(changesOf(tweaks));
+    const values = hostValues(changesOf(stored));
     return { values, key: JSON.stringify(values) };
-  }, [tweaks]);
+  }, [stored]);
+  const anyTweak = tweaks.length > 0;
+  const boardTweaks = useMemo(() => ({ ...hostTweaks, any: anyTweak }), [hostTweaks, anyTweak]);
+  const ownPathOn = (theme: Theme) => (spec.playground ? ownPath(boardParts[theme], spec.playground.name) : undefined);
+  const ownPinned = pinned !== undefined && samePath(pinned.path, ownPathOn(pinned.theme));
+  /**
+   * The part a tweak is drawn on now: a prop's, the frame's own component; a token's, the part it
+   * was made on, while a part of its name, or built from it, is drawn there (a prop can draw
+   * another in its place).
+   */
+  const tweakPath = (tweak: Tweak): PartPath | undefined => {
+    if (isPropTweak(tweak)) return ownPathOn(tweak.part.theme) ?? tweak.part.path;
+    const there = partsAlong(boardParts[tweak.part.theme], tweak.part.path).at(-1);
+    return there && (there.name === tweak.part.name || there.builtFrom.some((maker) => maker.name === tweak.part.name)) ? tweak.part.path : undefined;
+  };
   // The other parts each of the pinned part's tokens changes, counted on the light board while
   // Tweak mode is on; the token whose field is pointed at or focused outlines them.
   const [active, setActive] = useState<string>();
@@ -715,10 +750,33 @@ export function FocusView({
   const also = (active && tweakOn && movedNow?.get(active)) || NO_PATHS;
   const chosen = useRef(false);
   useEffect(() => {
+    const back = refocus.current;
+    refocus.current = undefined;
+    if (back === "switch") dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-switch`)?.focus();
+    else if (back) [...(dialog.current?.querySelectorAll<HTMLElement>(`${PANEL} .wb-part-props [aria-label]`) ?? [])].find((field) => field.getAttribute("aria-label") === back.prop)?.focus();
     if (!chosen.current) return;
     chosen.current = false;
     dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-count`)?.focus();
   }, [pinNow]);
+  /** The pinned part gone from its board: the frame's own component pinned again where a prop of it just changed, else unpinned. */
+  const lostPin = (parts: readonly Part[]) => {
+    const back = keepOwn.current;
+    const path = back && pinned && spec.playground ? ownPath(parts, spec.playground.name) : undefined;
+    const along = path ? partsAlong(parts, path) : [];
+    const part = along.at(-1);
+    // Gone before the board read its parts again: the parts it has name the element just removed. It says so again once they are read.
+    if (part && !part.element.isConnected) return;
+    if (!pinned || !path || !part) {
+      unpin();
+      return;
+    }
+    // A new pin, so each board marks the element drawn now; said as any pin is.
+    const number = (pins.current += 1);
+    keepOwn.current = undefined;
+    refocus.current = back;
+    setPinned({ theme: pinned.theme, path, along, pin: number });
+    setToSay({ pin: number, part });
+  };
   const files = useMemo(() => Object.fromEntries([...(settings.inspect?.tokens ?? []), ...(settings.inspect?.css ?? [])].map(({ file, text }) => [file, text])), [settings.inspect]);
   const tweaking: Tweaking = {
     on: tweakOn,
@@ -734,19 +792,40 @@ export function FocusView({
       setTweak(frameKey, { token: edit.token, field: edit.field, from: edit.from, to, part: { name: part.name, theme: pinned.theme, path: pinned.path }, alsoMoves: counts.get(edit.token) });
     },
     reset: (key) => resetTweak(frameKey, key),
-    resetAll: () => resetAll(frameKey),
+    resetAll: () => {
+      // A prop put back can draw the frame's own component anew: pinned, it is pinned again.
+      if (ownPinned && tweaks.some(isPropTweak)) keepOwn.current = "switch";
+      resetAll(frameKey);
+    },
     choose: (tweak) => {
-      const along = partsAlong(boardParts[tweak.part.theme], tweak.part.path);
-      if (!along.at(-1)) {
+      const path = tweakPath(tweak);
+      const along = path ? partsAlong(boardParts[tweak.part.theme], path) : [];
+      if (!path || !along.at(-1)) {
         say(`${tweak.part.name} isn't drawn now`);
         return;
       }
       // Another part's panel takes this one's place, the list with it: focus goes to its tweaks.
-      chosen.current = !pinned || !samePath(pinned.path, tweak.part.path);
-      pin({ theme: tweak.part.theme, path: tweak.part.path, along });
+      chosen.current = !pinned || !samePath(pinned.path, path);
+      pin({ theme: tweak.part.theme, path, along });
     },
     onActive: setActive,
-    context: { files, title: `${page.name}, ${title}` },
+    context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
+    ...(spec.playground && shared
+      ? {
+          playground: {
+            spec: spec.playground,
+            props: shared.props,
+            fallbacks: shared.fallbacks,
+            own: ownPinned,
+            set: (prop, to) => {
+              const part = pinned?.along.at(-1);
+              if (!pinned || !part) return;
+              keepOwn.current = { prop };
+              setPropTweak(frameKey, { prop, from: shared.baseOf(prop), to, part: { name: part.name, theme: pinned.theme, path: pinned.path } });
+            },
+          },
+        }
+      : {}),
   };
 
   useLayoutEffect(() => {
@@ -819,11 +898,11 @@ export function FocusView({
       }}
       onCursor={cursorTo}
       onPin={pin}
-      onMoved={(next) => (next ? setPinned(next) : unpin())}
+      onMoved={(next, parts) => (next ? setPinned(next) : lostPin(parts))}
       reading={readingOf(theme)}
       onRead={onRead(theme)}
       onDots={setDots}
-      tweaks={hostTweaks}
+      tweaks={boardTweaks}
       also={also}
     />
   ));
@@ -885,7 +964,10 @@ export function FocusView({
                 point({ theme: "light", path });
               }}
               onPin={(path) => pin(pinOf("light", boardParts.light, path))}
-              tweaked={tweaks.map((tweak) => tweak.part.path)}
+              tweaked={tweaks.flatMap((tweak) => {
+                const path = tweakPath(tweak);
+                return path ? [path] : [];
+              })}
             />
           </div>
         )}

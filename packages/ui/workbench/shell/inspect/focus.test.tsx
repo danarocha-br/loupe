@@ -93,19 +93,19 @@ HTMLDialogElement.prototype.showModal ??= () => {};
 HTMLDialogElement.prototype.close ??= () => {};
 
 describe("a frame's Inspect button", () => {
-  it("stands among each example's tools, before View code, and on a page drawn in one frame; never on the Playground", async () => {
+  it("stands among each example's tools, before View code, on a page drawn in one frame, and on the Playground", async () => {
     location.hash = "#one";
     draw();
     const looks = document.getElementById("one--looks") as HTMLElement;
     expect(within(looks).getAllByRole("button").map((button) => button.textContent)).toEqual(["Inspect", "View code", "Copy code"]);
     expect(inspect("Narrow")).toBeTruthy();
-    expect(within(document.getElementById("one--playground") as HTMLElement).queryByRole("button", { name: /^Inspect/ })).toBeNull();
+    expect(within(document.getElementById("one--playground") as HTMLElement).getAllByRole("button", { name: /^Inspect/ }).map((button) => button.getAttribute("aria-label"))).toEqual(["Inspect: Playground"]);
     await go("#two");
     expect(inspect("Every state")).toBeTruthy();
   });
 
   it("gives every frame a stable id, its address on the page and its view's", () => {
-    expect(framesOf(ONE)).toEqual(["looks", "narrow", "wide"]);
+    expect(framesOf(ONE)).toEqual(["looks", "narrow", "wide", "playground"]);
     expect(framesOf(TWO)).toEqual(["states-drawn"]);
   });
 
@@ -234,9 +234,16 @@ describe("the isolated view", () => {
     location.hash = "#one/nothing/inspect";
     draw();
     expect(dialog()).toBeNull();
-    location.hash = "#one/playground/inspect";
+    location.hash = "#one/aria-and-keys/inspect";
     act(() => dispatchEvent(new HashChangeEvent("hashchange")));
     expect(dialog()).toBeNull();
+  });
+
+  it("opens on the Playground, drawing its component", () => {
+    location.hash = "#one/playground/inspect";
+    draw();
+    expect(page().getByRole("dialog", { name: "Inspect: Playground" })).toBeTruthy();
+    for (const board of boards()) expect(within(board.shadowRoot as unknown as HTMLElement).getByText("Live")).toBeTruthy();
   });
 
   it("has nothing axe objects to", async () => {

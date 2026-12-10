@@ -819,10 +819,13 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
  * part pinned in it, the first element on the light board that the selector finds; the part each
  * of Text and Radius is drawn on, one with text of its own and one rounded; and the token tweaked
- * on the pinned part in `…-tweak`, by its field's name, and the value typed there.
+ * on the pinned part in `…-tweak`, by its field's name, and the value typed there; where the page
+ * has a Playground, the prop changed in `…-playground-tweak`, by its field's name, and the option
+ * chosen there.
  */
-const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; text: string; radius: string; tweak: { field: string; value: string } }> = {
-  ui: { page: "button", frame: "Looks", part: "button", text: "button", radius: "button", tweak: { field: "height-lg", value: "44" } },
+type Inspected = { page: string; frame: string; part: string; text: string; radius: string; tweak: { field: string; value: string }; prop?: { field: string; option: string } };
+const INSPECTED: Record<Workbench, Inspected> = {
+  ui: { page: "button", frame: "Looks", part: "button", text: "button", radius: "button", tweak: { field: "height-lg", value: "44" }, prop: { field: "size", option: "lg" } },
   patterns: { page: "legend", frame: "Every state", part: "[data-legend]", text: "[data-legend]", radius: '[data-legend-mark="shown"]', tweak: { field: "space-lg", value: "16" } },
 };
 
@@ -868,15 +871,21 @@ const INSPECTED: Record<Workbench, { page: string; frame: string; part: string; 
  * marks and the boards' "Tweaked" are the shell's markup, which its tests check. A base with no
  * Tweak switch can't drive it: it is new.
  *
+ * Then a prop (`…-playground-tweak`, `@loupe/ui`'s alone: the patterns have no Playground): the
+ * view opened by the Playground frame's Inspect button, its component pinned by a click on the
+ * light board, Tweak switched on, and an option chosen in one prop's field, focus left there. Both
+ * boards draw the component with the prop changed. A base with no Inspect button on the Playground
+ * frame, or no Props to change, can't drive it: it is new.
+ *
  * Last, Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
  * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
  * pill with its token. A base with no Spacing to draw can't drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part, text, radius, tweak } = INSPECTED[name];
+  const { page: id, frame, part, text, radius, tweak, prop } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
-  const inspect = (page: Page) => page.getByRole("button", { name: `Inspect: ${frame}`, exact: true });
+  const inspect = (page: Page, title = frame) => page.getByRole("button", { name: `Inspect: ${title}`, exact: true });
   const boards = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
   const pinByClick = (page: Page, selector = part) => page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().click({ timeout: 5000 });
   for (const theme of ["light", "dark"] as const) {
@@ -1069,6 +1078,48 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.locator(`dialog[open] .wb-part-panel input[aria-label="${tweak.field}"]`).fill(tweak.value, { timeout: 5000 });
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await page.locator('dialog[open] .wb-pick-outline[data-look="also"]').first().waitFor({ timeout: 5000 });
+      await r.capture(page, tweaked, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const tweaked = `inspect/${theme}/${name}-${id}-playground-tweak`;
+    if (!prop || !r.wanted(tweaked)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${url}#${id}`);
+      await page.locator("[data-loupe-surface]").first().waitFor();
+      try {
+        await inspect(page, "Playground").click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel can't pin: the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      // A panel drawn whose values never come fails the run, on either side.
+      await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+      await rest(page);
+      // A base before the panel's Tweak switch, or before its Props, can't change a prop: the scene is new to it.
+      try {
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(tweaked, [tweaked], error);
+        continue;
+      }
+      // A field whose option never reaches the boards fails the run.
+      await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).selectOption({ label: prop.option }, { timeout: 5000 });
+      await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
     } finally {
       await context.close();
