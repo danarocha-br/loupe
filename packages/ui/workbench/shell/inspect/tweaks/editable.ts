@@ -4,12 +4,15 @@
 // token's value as it was is what `tokens.ts` writes, read from the module itself; what it is now
 // goes on the surface's host as its custom property, so every part drawing it moves (`apply.ts`).
 //
-// Colours and shadows are theme-bound (T2), durations and easings motion (T5): none of them here.
+// Colours and shadows are theme-bound, chosen per theme among their steps (`themed.ts`);
+// durations and easings are motion (T5): none of them here.
 // Never shipped, nothing from Loupe.
 
 import { font, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "../../../../src/tokens.js";
 import { FIELD_WORDS } from "../copy/index.js";
 import type { TypeField } from "../copy/record.js";
+import type { Theme } from "../../../../src/surface/index.js";
+import { isThemedEditable, stepOf, themedOf } from "./themed.js";
 
 /** A token value the reader can change: a scale's step, or one number of a type role. */
 export type Editable = {
@@ -69,28 +72,42 @@ export function editableOf(token: string, property: string): Editable | undefine
   return { token, from, label: token, min: 0, max: scale.max, step: scale.step, unit: scale.unit };
 }
 
-/** Whether a token has a value Tweak mode edits, on some row. */
-export const isEditable = (token: string): boolean => ["font-size", "line-height", "font-weight", ""].some((property) => editableOf(token, property) !== undefined);
+/** Whether a token has a value Tweak mode edits, on some row: a theme-free one, or a colour's or a shadow's in some theme. */
+export const isEditable = (token: string): boolean =>
+  ["font-size", "line-height", "font-weight", ""].some((property) => editableOf(token, property) !== undefined) || isThemedEditable(token);
 
-/** Which value an edit is of: its token, and its type field where it has one. */
-export const editKey = (token: string, field?: TypeField): string => (field ? `${token}.${field}` : token);
+/** Which value an edit is of: its token, its type field where it has one, and its theme where it is bound to one: `well:dark`. */
+export const editKey = (token: string, field?: TypeField, theme?: Theme | null): string => (field ? `${token}.${field}` : theme ? `${token}:${theme}` : token);
+
+/**
+ * What the other parts a token changes are counted by: a colour or a shadow by its token and theme,
+ * as each board draws it (`well:dark`); any other value by its token alone, `space-lg`.
+ */
+export const movedKey = (token: string, theme?: Theme | null): string => (isThemedEditable(token) ? editKey(token, undefined, theme) : token);
 
 /** A number as a control and the panel write it: no float noise, `0.45` not `0.45000000000000007`. */
 export const shownNumber = (value: number): string => String(Number(value.toFixed(4)));
 
-/** A changed value: the token, its type field, and the number it is now. */
-export type Change = { token: string; field?: TypeField; to: number };
+/** A changed value: the token, its type field, its theme where it is bound to one, and what it is now: a number, or a theme-bound value's source text. */
+export type Change = { token: string; field?: TypeField; theme?: Theme | null; to: number | string };
 
 /**
  * The custom properties the changes set on a surface's host, by name with its `--`: a scale's step
  * in its unit, `--space-lg: 12px`; a type role as the `font` shorthand the surface declares, its
- * changed numbers in it and the rest as `tokens.ts` has them. A change to a token Tweak mode doesn't
- * know sets nothing.
+ * changed numbers in it and the rest as `tokens.ts` has them; a colour or a shadow, on the board of
+ * its own theme alone, as its step draws it. A change to a token Tweak mode doesn't know sets nothing.
  */
-export function hostValues(changes: readonly Change[]): Record<string, string> {
+export function hostValues(changes: readonly Change[], theme: Theme): Record<string, string> {
   const values: Record<string, string> = {};
   const roles = new Map<string, TypeStyle>();
-  for (const { token, field, to } of changes) {
+  for (const { token, field, theme: bound, to } of changes) {
+    if (bound) {
+      const edit = bound === theme ? themedOf(token, theme) : undefined;
+      const step = edit && typeof to === "string" ? stepOf(edit, to) : undefined;
+      if (step) values[`--${token}`] = step.value;
+      continue;
+    }
+    if (typeof to !== "number") continue;
     const role = roleOf(token);
     if (role && field) {
       roles.set(token, { ...(roles.get(token) ?? role), [field]: to });

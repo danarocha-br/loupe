@@ -239,6 +239,8 @@ describe("the Playground's isolated view", () => {
     draw("#button");
     const panel = await tweakPlayground();
     await userEvent.selectOptions(panel.getByRole("combobox", { name: "size" }), "lg");
+    // A prop alone, which both boards draw: each says it.
+    expect(["Light", "Dark"].map((board) => view().queryByRole("group", { name: `${board} board, tweaked` }) !== null)).toEqual([true, true]);
     await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
     const props = within(panel.getByRole("region", { name: /^Props/ }));
     expect(props.queryAllByRole("combobox")).toEqual([]);

@@ -200,6 +200,81 @@
   color: var(--tweak);
 }
 
+/* A colour's or a shadow's steps: its name, then its swatches on its theme's ground (the board's
+   `well`), wrapping. The radio sits under its swatch, unseen: the swatch is its box, ringed in the
+   tweak's amber where it is checked; the step, ringed further out in the focus blue where focused
+   by keys, so a checked swatch focused shows both. The step a token was has a dot. A shadow's swatch is a tile of its theme's `card` lifted by it. */
+.wb-tweak-steps {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wb-tweak-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--wb-tweak-ground);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.wb-tweak-steps[data-kind="shadow"] .wb-tweak-swatches {
+  gap: 8px;
+  padding: 8px;
+}
+
+.wb-tweak-step {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+
+.wb-tweak-radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wb-tweak-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.wb-tweak-steps[data-kind="shadow"] .wb-tweak-swatch {
+  width: 20px;
+  height: 20px;
+  background: var(--wb-tweak-tile);
+}
+
+.wb-tweak-step[data-from]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline-start: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  pointer-events: none;
+}
+
+.wb-tweak-radio:checked + .wb-tweak-swatch {
+  outline: 2px solid var(--tweak);
+  outline-offset: 1px;
+}
+
+.wb-tweak-step:has(.wb-tweak-radio:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .wb-tweak-reset {
   height: 22px;
   padding: 0 6px;
@@ -261,5 +336,22 @@
   .wb-tweak-action,
   .wb-tweak-reset {
     border: 1px solid ButtonText;
+  }
+
+  /* The swatches keep their colours; the checked one's ring is the system's highlight. */
+  .wb-tweak-swatch {
+    forced-color-adjust: none;
+  }
+
+  .wb-tweak-radio:checked + .wb-tweak-swatch {
+    outline-color: Highlight;
+  }
+
+  .wb-tweak-step[data-from]::after {
+    background: CanvasText;
+  }
+
+  .wb-tweak-step:has(.wb-tweak-radio:focus-visible) {
+    outline-color: CanvasText;
   }
 }

@@ -1,8 +1,10 @@
-// Tweak mode in the Part panel (the inspect plan's tickets 10, 11 and 13; 12's T1): the panel made
+// Tweak mode in the Part panel (the inspect plan's tickets 10, 11 and 13; 12's T1 and T2): the panel made
 // editable behind a Tweak switch in its head, off as the view opens, so nothing changes by accident
 // while measuring. On, a row whose token has a theme-free value (space, radius, height, opacity, a
 // type role's size, line height and weight) gets a field for it, and says which other parts the
-// token also changes; pointed at or focused, the field outlines them on the boards.
+// token also changes; pointed at or focused, the field outlines them on the boards. A colour or a
+// shadow is edited per column, Light or Dark, each board drawing its own (12's T2): as swatches,
+// its ramp's steps or its theme's lifts, each a radio named for its step, the chosen one checked.
 //
 // A tweaked value shows wherever it is drawn: its row's dot and bold value, "was 10" and Reset by
 // its field, "Tweaked" on each board, a dot in the parts tree. The panel's head reads "3 tweaks",
@@ -13,14 +15,20 @@
 //
 // Page DOM, in the page's own colours: every control a real button or field with its name.
 
-import { useId, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
+import type { Theme } from "../../../src/surface/index.js";
+import { COLOR } from "../../../src/tokens.js";
 import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
-import { type Editable, editableOf, editKey, shownNumber } from "./tweaks/editable.js";
+import { type Editable, editableOf, editKey, movedKey, shownNumber } from "./tweaks/editable.js";
 import type { PlaygroundTweaking } from "./props.js";
 import { isTokenTweak, type TokenTweak, type Tweak } from "./tweaks/state.js";
+import { type Step, stepWords, type ThemedEditable, themedOf } from "./tweaks/themed.js";
+
+/** A token whose field is pointed at or focused, and, for a colour or a shadow, its theme. */
+export type ActiveToken = { token: string; theme?: Theme };
 
 /** What the Part panel needs to be editable: the switch, the frame's tweaks, and what changes them. */
 export type Tweaking = {
@@ -29,17 +37,22 @@ export type Tweaking = {
   onSwitch(on: boolean): void;
   /** The frame's tweaks, in the order made. */
   tweaks: readonly Tweak[];
-  /** How many other parts each token of the pinned part changes, by token; a token not counted yet is missing. */
+  /** How many other parts each token of the pinned part changes, by `movedKey`; a token not counted yet is missing. */
   users: ReadonlyMap<string, number>;
   /** Changes a value to `to`. */
   set(edit: Editable, to: number): void;
+  /** Changes a colour's or a shadow's value, in its theme, to `step`. */
+  setStep(edit: ThemedEditable, step: Step): void;
   /** Resets one value, by its key. */
   reset(key: string): void;
   resetAll(): void;
   /** Picks the part a tweak was made on. */
   choose(tweak: Tweak): void;
-  /** The token whose field is pointed at or focused, whose parts the boards outline; none. */
-  onActive(token: string | undefined): void;
+  /**
+   * The token whose field is pointed at or focused, whose parts the boards outline; for a colour or
+   * a shadow, its theme too, whose board alone outlines them; none.
+   */
+  onActive(active: ActiveToken | undefined): void;
   /** What the copies read: the files, the frame's title, and its Playground where it has one. */
   context: CopyContext;
   /** The Playground the view was opened from, if it was (T4): the Props section changes its props. */
@@ -63,7 +76,7 @@ export function copyAndSay(text: string, words: string, say: (words: string) => 
 
 /** The records as copied: each with how many parts it also moves, where counted. */
 const recordsOf = (tweaking: Tweaking): TweakRecord[] =>
-  tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(record.target) ?? record.alsoMoves } : record));
+  tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(movedKey(record.target, record.theme)) ?? record.alsoMoves } : record));
 
 /**
  * The Tweak switch, and once anything is tweaked, "3 tweaks": pressed, the list of every tweak
@@ -126,22 +139,37 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
   );
 }
 
-/** The values a row's tokens can be tweaked by: one for each token, a type role's by the row's number of it. */
-function editsOf(row: Row): Editable[] {
-  const tokens = [row.token, row.darkToken].flatMap((cell) => (cell?.kind === "tokens" ? cell.segments.flatMap((segment) => segment.token ?? []) : []));
-  const edits = [...new Set(tokens)].flatMap((token) => editableOf(token, row.property) ?? []);
-  return edits;
+/** A value a row can be tweaked by: a number, or a colour's or a shadow's step in one theme. */
+type Edit = { kind: "number"; edit: Editable } | { kind: "step"; edit: ThemedEditable };
+
+/** The tokens a token cell names. */
+const tokensIn = (cell: Row["token"] | undefined): string[] => (cell?.kind === "tokens" ? cell.segments.flatMap((segment) => segment.token ?? []) : []);
+
+/**
+ * The values a row's tokens can be tweaked by: one for each token, a type role's by the row's number
+ * of it; then each colour or shadow in the light column, then in the dark one, as each board draws it.
+ */
+function editsOf(row: Row): Edit[] {
+  const tokens = [...new Set([...tokensIn(row.token), ...tokensIn(row.darkToken)])];
+  const numbers = tokens.flatMap((token) => editableOf(token, row.property) ?? []).map((edit): Edit => ({ kind: "number", edit }));
+  const themed = (["light", "dark"] as const).flatMap((theme) =>
+    [...new Set(tokensIn(theme === "dark" ? (row.darkToken ?? row.token) : row.token))].flatMap((token) => themedOf(token, theme) ?? []).map((edit): Edit => ({ kind: "step", edit })),
+  );
+  return [...numbers, ...themed];
 }
 
+/** An edit's tweak key: its token, and its type field or its theme. */
+const keyOf = ({ kind, edit }: Edit): string => (kind === "number" ? editKey(edit.token, edit.field) : editKey(edit.token, undefined, edit.theme));
+
 /** Whether any of a row's values is tweaked. */
-export const rowTweaked = (row: Row, tweaks: readonly Tweak[]): boolean => editsOf(row).some((edit) => tweaks.some((tweak) => isTokenTweak(tweak) && tweak.key === editKey(edit.token, edit.field)));
+export const rowTweaked = (row: Row, tweaks: readonly Tweak[]): boolean => editsOf(row).some((edit) => tweaks.some((tweak) => isTokenTweak(tweak) && tweak.key === keyOf(edit)));
 
 /**
  * The values tweaked from more than one row of `rows` (a token two sides' padding draw), by their
  * key: their controls add the row's property to their names, so no two are named alike.
  */
 export function sharedEdits(rows: readonly Row[]): ReadonlySet<string> {
-  const keys = rows.flatMap((row) => editsOf(row).map((edit) => editKey(edit.token, edit.field)));
+  const keys = rows.flatMap((row) => editsOf(row).map(keyOf));
   return new Set(keys.filter((key, at) => keys.indexOf(key) !== at));
 }
 
@@ -182,58 +210,99 @@ function NumberField({ edit, name, value, onValue }: { edit: Editable; name: str
 }
 
 /**
+ * A colour's or a shadow's steps, as a radio group named for its token and theme: each step a radio
+ * named for it, drawn as its swatch on its theme's ground, the step it was marked, the chosen one
+ * checked. Arrows move the choice, and each step chosen is drawn at once.
+ */
+function StepsField({ edit, name, value, onStep }: { edit: ThemedEditable; name: string; value: string; onStep(step: Step): void }) {
+  const group = useId();
+  const nameId = useId();
+  const ground = { "--wb-tweak-ground": COLOR[edit.theme].well, "--wb-tweak-tile": COLOR[edit.theme].card } as CSSProperties;
+  return (
+    <span className="wb-tweak-steps" role="radiogroup" aria-labelledby={nameId} data-kind={edit.kind}>
+      <span id={nameId} className="wb-tweak-name">
+        {name}
+      </span>
+      <span className="wb-tweak-swatches" style={ground}>
+        {edit.steps.map((step) => (
+          <label key={step.source} className="wb-tweak-step" title={step.name} data-from={step.source === edit.from ? "" : undefined}>
+            <input type="radio" className="wb-tweak-radio" name={group} aria-label={step.name} checked={step.source === value} onChange={() => onStep(step)} />
+            <span className="wb-tweak-swatch" aria-hidden="true" style={edit.kind === "colour" ? { background: step.value } : { boxShadow: step.value }} />
+          </label>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/**
  * A row's values to tweak: with the switch on, a field each, "was 10" and Reset once tweaked, its
  * copy, and the other parts its token changes; off, a tweaked value's words and its copy alone.
  */
 export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: ReadonlySet<string>; tweaking: Tweaking; say(words: string): void }) {
   const edits = editsOf(row);
   const { on, tweaks, users } = tweaking;
-  const shown = edits.flatMap((edit) => {
-    const tweak = tweaks.find((each): each is TokenTweak => isTokenTweak(each) && each.key === editKey(edit.token, edit.field));
-    return on || tweak ? [{ edit, tweak }] : [];
+  const shown = edits.flatMap((each) => {
+    const tweak = tweaks.find((one): one is TokenTweak => isTokenTweak(one) && one.key === keyOf(each));
+    return on || tweak ? [{ each, tweak }] : [];
   });
   if (shown.length === 0) return null;
   return (
     <div className="wb-tweak-edits">
-      {shown.map(({ edit, tweak }) => {
-        const also = users.get(edit.token);
-        const value = tweak?.record.to ?? edit.from;
-        const key = editKey(edit.token, edit.field);
+      {shown.map(({ each, tweak }) => {
+        const { edit } = each;
+        const key = keyOf(each);
+        const theme = each.kind === "step" ? each.edit.theme : undefined;
+        const also = users.get(movedKey(edit.token, theme));
         const name = shared.has(key) ? `${edit.label}, ${row.property}` : edit.label;
+        const was = tweak && (each.kind === "number" ? shownNumber(Number(tweak.record.from)) : (tweak.record.names?.from ?? stepWords(each.edit, String(tweak.record.from))));
         return (
-          // Pointed at or focused, the boards outline the other parts its token changes.
+          // Pointed at or focused, the boards outline the other parts its token changes: a colour's
+          // or a shadow's, its own theme's board alone.
           <div
             key={key}
             className="wb-tweak-edit"
             data-tweaked={tweak ? "" : undefined}
             data-token={edit.token}
-            onPointerEnter={() => tweaking.onActive(edit.token)}
+            data-edit-theme={theme}
+            onPointerEnter={() => tweaking.onActive({ token: edit.token, theme })}
             // Left, the token whose field is focused, if one is, is outlined again.
-            onPointerLeave={() => tweaking.onActive(document.activeElement?.closest<HTMLElement>(".wb-tweak-edit")?.dataset.token)}
-            onFocus={() => tweaking.onActive(edit.token)}
+            onPointerLeave={() => {
+              const focused = document.activeElement?.closest<HTMLElement>(".wb-tweak-edit")?.dataset;
+              tweaking.onActive(focused?.token ? { token: focused.token, theme: focused.editTheme as Theme | undefined } : undefined);
+            }}
+            onFocus={() => tweaking.onActive({ token: edit.token, theme })}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) tweaking.onActive(undefined);
             }}
           >
             <span className="wb-tweak-value">
-              {on ? (
-                <NumberField edit={edit} name={name} value={value} onValue={(to) => tweaking.set(edit, to)} />
+              {each.kind === "number" ? (
+                on ? (
+                  <NumberField edit={each.edit} name={name} value={Number(tweak?.record.to ?? each.edit.from)} onValue={(to) => tweaking.set(each.edit, to)} />
+                ) : (
+                  <>
+                    <span className="wb-tweak-name">{name}</span> <strong>{shownNumber(Number(tweak?.record.to ?? each.edit.from))}</strong>
+                  </>
+                )
+              ) : on ? (
+                <StepsField edit={each.edit} name={name} value={String(tweak?.record.to ?? each.edit.from)} onStep={(step) => tweaking.setStep(each.edit, step)} />
               ) : (
                 <>
-                  <span className="wb-tweak-name">{name}</span> <strong>{shownNumber(value)}</strong>
+                  <span className="wb-tweak-name">{name}</span> <strong>{stepWords(each.edit, String(tweak?.record.to ?? each.edit.from))}</strong>
                 </>
               )}
-              {tweak && <span className="wb-tweak-was">was {shownNumber(tweak.record.from)}</span>}
+              {tweak && <span className="wb-tweak-was">was {was}</span>}
               {tweak && on && (
                 <button
                   type="button"
                   className="wb-tweak-reset"
                   aria-label={`Reset ${name}`}
                   onClick={(event) => {
-                    // The button goes with the tweak: focus goes back to its field.
-                    event.currentTarget.closest(".wb-tweak-edit")?.querySelector<HTMLElement>("input")?.focus();
+                    // The button goes with the tweak: focus goes back to its field, or to the step it was.
+                    event.currentTarget.closest(".wb-tweak-edit")?.querySelector<HTMLElement>(".wb-tweak-input, .wb-tweak-step[data-from] input")?.focus();
                     tweaking.reset(tweak.key);
-                    say(`Reset ${name} to ${shownNumber(tweak.record.from)}`);
+                    say(`Reset ${name} to ${was}`);
                   }}
                 >
                   Reset
