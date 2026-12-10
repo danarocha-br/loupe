@@ -67,9 +67,9 @@ function roleOf(token: string): TypeStyle | undefined {
 }
 
 /**
- * The token value a row's token edits, or undefined where Tweak mode doesn't edit it: a colour,
- * a shadow, motion, the text unit, a pattern's own token, or a type role on a row that draws
- * none of its three numbers (its family).
+ * The theme-free value a row's token edits, or undefined where Tweak mode doesn't edit it here:
+ * a colour or a shadow (`themed.ts`'s), the text unit, a pattern's own token, or a type role on a
+ * row that draws none of its three numbers (its family).
  */
 export function editableOf(token: string, property: string): Editable | undefined {
   const role = roleOf(token);
@@ -160,4 +160,5 @@ export const isCurve = (text: string) => CURVE.test(text.trim()) && (typeof CSS 
  */
 export const sameValue = (a: TweakValue, b: TweakValue) => (typeof a === "string" && typeof b === "string" ? spaced(a) === spaced(b) : a === b);
 
+/** Text without its outer spaces and the spaces beside a bracket or a comma. */
 const spaced = (text: string) => text.trim().replace(/\s*([(),])\s*/g, "$1");

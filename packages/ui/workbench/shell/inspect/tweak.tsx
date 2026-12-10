@@ -2,10 +2,10 @@
 // panel made editable behind a Tweak switch in its head, off as the view opens, so nothing changes
 // by accident while measuring. On, a row whose token has a theme-free value (space, radius, height,
 // opacity, a type role's size, line height and weight, a duration's ms; a curve, typed as CSS writes
-// it, T5) gets a field for it, and says which other parts the
-// token also changes; pointed at or focused, the field outlines them on the boards. A colour or a
-// shadow is edited per column, Light or Dark, each board drawing its own (12's T2): as swatches,
-// its ramp's steps or its theme's lifts, each a radio named for its step, the chosen one checked.
+// it, T5) gets a field for it, and says which other parts the token also changes; pointed at or
+// focused, the field outlines them on the boards. A colour or a shadow is edited per column, Light
+// or Dark, each board drawing its own (12's T2): as swatches, its ramp's steps or its theme's
+// lifts, each a radio named for its step, the chosen one checked.
 //
 // A tweaked value shows wherever it is drawn: its row's dot and bold value, "was 10" and Reset by
 // its field, "Tweaked" on each board, a dot in the parts tree. The panel's head reads "3 tweaks",
@@ -140,7 +140,7 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
   );
 }
 
-/** A value a row can be tweaked by: a number, or a colour's or a shadow's step in one theme. */
+/** A value a row can be tweaked by: a theme-free one (a number or a curve), or a colour's or a shadow's step in one theme. */
 type Edit = { kind: "value"; edit: Editable } | { kind: "step"; edit: ThemedEditable };
 
 /** The tokens a token cell names. */
@@ -181,7 +181,7 @@ const applies = (edit: NumberEditable, text: string) => {
 };
 
 /**
- * A value's field: what is typed is applied as soon as it is a number in range, and marked
+ * A number's field: what is typed is applied as soon as it is a number in range, and marked
  * invalid while it isn't; leaving it, it reads the value again.
  */
 function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; name: string; value: number; onValue(to: number): void }) {
