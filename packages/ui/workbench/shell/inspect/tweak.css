@@ -185,6 +185,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A token swap (T3): a select of the row's family, as the Props section's. */
+.wb-tweak-select {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font: inherit;
+}
+
+.wb-tweak-edit[data-tweaked] .wb-tweak-select,
 .wb-tweak-edit[data-tweaked] .wb-tweak-input {
   box-shadow: inset 0 0 0 1px var(--tweak);
   font-weight: 700;
@@ -290,6 +305,7 @@
 .wb-tweak-action:focus-visible,
 .wb-tweak-reset:focus-visible,
 .wb-tweak-pick:focus-visible,
+.wb-tweak-select:focus-visible,
 .wb-tweak-input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -334,7 +350,8 @@
   .wb-tweak-switch,
   .wb-tweak-count,
   .wb-tweak-action,
-  .wb-tweak-reset {
+  .wb-tweak-reset,
+  .wb-tweak-select {
     border: 1px solid ButtonText;
   }
 

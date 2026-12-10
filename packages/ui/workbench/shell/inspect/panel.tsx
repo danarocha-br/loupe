@@ -194,7 +194,7 @@ function Values({
             </th>
           </tr>
           {rows.map((row) => {
-            const tweaked = tweaking !== undefined && rowTweaked(row, tweaking.tweaks);
+            const tweaked = tweaking !== undefined && rowTweaked(row, tweaking.tweaks, tweaking.swaps);
             return (
               <tr key={row.property}>
                 <th scope="row">

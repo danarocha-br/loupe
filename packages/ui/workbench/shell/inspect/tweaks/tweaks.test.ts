@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DURATION, EASE, font, HEIGHT, OPACITY, SPACE, TYPE } from "../../../../src/tokens.js";
 import { editableOf, hostValues, isCurve, isEditable, shownNumber } from "./editable.js";
-import { changesOf, forgetTweaks, resetAll, resetTweak, setTweak, tweaksOf } from "./state.js";
+import { changesOf, forgetTweaks, resetAll, resetTweak, setSwapTweak, setTweak, swapKey, tweaksOf } from "./state.js";
 
 describe("the values Tweak mode edits", () => {
   it("edits the theme-free scales by their step in tokens.ts", () => {
@@ -112,5 +112,28 @@ describe("a frame's tweaks", () => {
     resetAll("button/looks");
     expect(tweaksOf("button/looks")).toEqual([]);
     expect(tweaksOf("chip/states")).toHaveLength(1);
+  });
+
+  it("keeps one swap per part's row, changed again from where it began and where that is written, and none once swapped back", () => {
+    const part = { name: "Button", theme: "light" as const, path: [0, 2] };
+    const swap = (to: string, from = "var(--radius-md)") =>
+      setSwapTweak("button/looks", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from, to, file: "packages/ui/src/button/button.css", line: 16 }, part, row: "border-radius" });
+    swap("var(--radius-lg)");
+    // Read again after the first swap, the row draws radius-lg: what it began as, and where, are kept.
+    swap("var(--radius-full)", "var(--radius-lg)");
+    expect(tweaksOf("button/looks")).toEqual([
+      {
+        key: swapKey([0, 2], "border-radius"),
+        record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-full)", file: "packages/ui/src/button/button.css", line: 16 },
+        part,
+        row: "border-radius",
+      },
+    ]);
+    expect(swapKey([0, 2], "border-radius")).toBe("swap:0.2:border-radius");
+    // Another part's same row is a swap of its own.
+    setSwapTweak("button/looks", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-sm)" }, part: { ...part, path: [0, 3] }, row: "border-radius" });
+    expect(tweaksOf("button/looks")).toHaveLength(2);
+    swap("var(--radius-md)");
+    expect(tweaksOf("button/looks").map(({ key }) => key)).toEqual(["swap:0.3:border-radius"]);
   });
 });

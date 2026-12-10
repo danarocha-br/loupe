@@ -22,8 +22,9 @@ import type { Part } from "./parts.js";
 import type { Read } from "./reading.js";
 import { resolveSources } from "./sources.js";
 import type { Formula, TracedValue } from "./trace.js";
-import type { Tweaking } from "./tweak.js";
-import { forgetTweaks, resetAll, resetTweak, setTweak, tweaksOf, useTweaks } from "./tweaks/state.js";
+import type { SwapTweaking, Tweaking } from "./tweak.js";
+import { forgetTweaks, isSwapTweak, resetAll, resetTweak, type SwapTweakEntry, setSwapTweak, setTweak, swapKey, tweaksOf, useTweaks } from "./tweaks/state.js";
+import { tokenCss } from "./tweaks/swaps.js";
 import { namesOf, themedOf } from "./tweaks/themed.js";
 import { freshView } from "./view.fixture.js";
 
@@ -61,7 +62,7 @@ let writeText = vi.fn(async (_text: string) => {});
 const PART = { name: "Button", theme: "light" as const, path: [0] };
 
 /** The panel of a Button, editable by the frame's tweaks as the view makes it, its switch kept here. */
-function Harness({ read = READ }: { read?: Read }) {
+function Harness({ read = READ, swappable = false }: { read?: Read; swappable?: boolean }) {
   const tweaks = useTweaks(FRAME);
   const [on, setOn] = useState(false);
   const element = document.createElement("button");
@@ -82,15 +83,33 @@ function Harness({ read = READ }: { read?: Read }) {
     choose: (tweak) => chosen.push(tweak.key),
     onActive: (each) => active.push(each?.token),
     context: { files: { "packages/ui/src/tokens.ts": TOKENS }, title: "Button, Looks" },
+    swaps: swappable ? SWAPS(tweaks) : undefined,
   };
   return <PartPanel part={part} light={read} dark={read} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;
 }
 
-async function drawPanel(read?: Read) {
+/**
+ * Swaps as the view makes them, by hand: a padding swaps among three space steps, an opacity (a
+ * literal) among the opacities; the rest don't swap. Where the declarations are is `swap.browser.test.tsx`'s.
+ */
+const SWAPS = (tweaks: ReturnType<typeof useTweaks>): SwapTweaking => ({
+  of: (row) => tweaks.find((tweak): tweak is SwapTweakEntry => isSwapTweak(tweak) && tweak.row === row.property),
+  options: (row) => (row.property === "padding-top" ? ["space-sm", "space-md", "space-lg"] : row.property === "opacity" ? ["opacity-hidden", "opacity-inert"] : undefined),
+  set: (row, token) =>
+    token === undefined
+      ? resetTweak(FRAME, swapKey(PART.path, row.property))
+      : setSwapTweak(FRAME, {
+          record: { kind: "token-swap", target: "Button", theme: null, property: row.property, from: row.property === "opacity" ? "0.45" : "var(--space-md)", to: tokenCss(token) },
+          part: PART,
+          row: row.property,
+        }),
+});
+
+async function drawPanel(read?: Read, swappable = false) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root?.render(<Harness read={read} />));
+  await act(async () => root?.render(<Harness read={read} swappable={swappable} />));
   return within(container);
 }
 
@@ -359,6 +378,76 @@ describe("Tweak mode's colours and shadows", () => {
     const panel = await drawPanel(THEMED);
     await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
     await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
+    const results = await axe.run(container as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+});
+
+describe("Tweak mode's token swaps", () => {
+  /** A Button's reading: a padding one token, an opacity a literal, a height no swap is offered for. */
+  const SWAPPABLE: Read = {
+    trace: { values: [value("height", "36px", ["height-lg"], one("height-lg")), value("padding-top", "8px", ["space-md"], one("space-md")), value("opacity", "0.45")], tokens: {}, animating: false },
+    explained: [],
+  };
+  const swapSelect = (panel: ReturnType<typeof within>, property: string) => panel.getByRole("combobox", { name: `Swap ${property} token` }) as HTMLSelectElement;
+  const optionNames = (select: HTMLSelectElement) => [...select.options].map((option) => option.textContent);
+
+  it("gives a swappable row a select of its family's tokens with the switch on, named for its property, the one it draws chosen", async () => {
+    const panel = await drawPanel(SWAPPABLE, true);
+    expect(panel.queryAllByRole("combobox")).toEqual([]);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    expect(panel.getAllByRole("combobox").map((select) => select.getAttribute("aria-label"))).toEqual(["Swap padding-top token", "Swap opacity token"]);
+    expect(optionNames(swapSelect(panel, "padding-top"))).toEqual(["space-sm", "space-md", "space-lg"]);
+    expect(swapSelect(panel, "padding-top").value).toBe("var(--space-md)");
+    // A literal heads its list as one, chosen.
+    expect(optionNames(swapSelect(panel, "opacity"))).toEqual(["literal", "opacity-hidden", "opacity-inert"]);
+    expect(swapSelect(panel, "opacity").value).toBe("");
+  });
+
+  it("swaps a row's token as one is chosen: was space-md, Reset back to it, its own copy a line where no declaration was found", async () => {
+    const panel = await drawPanel(SWAPPABLE, true);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.selectOptions(swapSelect(panel, "padding-top"), "var(--space-lg)");
+    expect(tweaksOf(FRAME).map(({ key, record }) => [key, record])).toEqual([
+      ["swap:0:padding-top", { kind: "token-swap", target: "Button", theme: null, property: "padding-top", from: "var(--space-md)", to: "var(--space-lg)" }],
+    ]);
+    expect(swapSelect(panel, "padding-top").value).toBe("var(--space-lg)");
+    expect(panel.getByText("was space-md")).toBeTruthy();
+
+    await userEvent.click(panel.getByRole("button", { name: "Copy the change to padding-top token" }));
+    expect(writeText.mock.calls.at(-1)?.[0]).toContain("Button: padding-top var(--space-md) → var(--space-lg)");
+    expect(writeText.mock.calls.at(-1)?.[0]).not.toContain("diff --git");
+
+    await userEvent.click(panel.getByRole("button", { name: "Reset padding-top token" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(document.activeElement).toBe(swapSelect(panel, "padding-top"));
+    expect(said.at(-1)).toBe("Reset padding-top token to space-md");
+  });
+
+  it("swaps a literal back by its first option, which then says what it was", async () => {
+    const panel = await drawPanel(SWAPPABLE, true);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.selectOptions(swapSelect(panel, "opacity"), "var(--opacity-inert)");
+    expect(optionNames(swapSelect(panel, "opacity"))[0]).toBe("literal, 0.45");
+    expect(panel.getByText("was 0.45")).toBeTruthy();
+    await userEvent.selectOptions(swapSelect(panel, "opacity"), "");
+    expect(tweaksOf(FRAME)).toEqual([]);
+  });
+
+  it("shows a swap with the switch off, read-only: its token, was, and its copy, no select or Reset", async () => {
+    setSwapTweak(FRAME, { record: { kind: "token-swap", target: "Button", theme: null, property: "padding-top", from: "var(--space-md)", to: "var(--space-lg)" }, part: PART, row: "padding-top" });
+    const panel = await drawPanel(SWAPPABLE, true);
+    expect(panel.queryAllByRole("combobox")).toEqual([]);
+    expect(panel.getByText("space-lg", { selector: "strong" })).toBeTruthy();
+    expect(panel.getByText("was space-md")).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Copy the change to padding-top token" })).toBeTruthy();
+    expect(panel.queryByRole("button", { name: "Reset padding-top token" })).toBeNull();
+  });
+
+  it("has nothing axe objects to, with the selects drawn and a row swapped", async () => {
+    const panel = await drawPanel(SWAPPABLE, true);
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await userEvent.selectOptions(swapSelect(panel, "padding-top"), "var(--space-sm)");
     const results = await axe.run(container as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);
   });
