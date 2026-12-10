@@ -771,8 +771,9 @@ export function FocusView({
   };
   // The other parts each of the pinned part's tokens changes, counted on the light board while
   // Tweak mode is on, and a token only the dark board draws (a ring a dark rule alone writes) on the
-  // dark one; the token whose field is pointed at or focused outlines them.
-  const [active, setActive] = useState<string>();
+  // dark one; the token whose field is pointed at or focused outlines them, a colour's or a shadow's
+  // on its own theme's board alone, the one its tweak draws on.
+  const [active, setActive] = useState<{ token: string; theme?: Theme }>();
   const [movedBy, setMovedBy] = useState<{ pin: number; paths: ReadonlyMap<string, PartPath[]> }>();
   const editableIn = (theme: Theme) => Object.keys(readingOf(theme)?.trace.tokens ?? {}).filter(isEditable);
   const lightTokens = editableIn("light");
@@ -789,7 +790,8 @@ export function FocusView({
   }, [tweakOn, pinNow, tokensKey, boardParts.light, boardParts.dark]);
   const movedNow = movedBy && movedBy.pin === pinNow ? movedBy.paths : undefined;
   const counts = useMemo(() => new Map([...(movedNow ?? [])].map(([token, paths]) => [token, paths.length])), [movedNow]);
-  const also = (active && tweakOn && movedNow?.get(active)) || NO_PATHS;
+  const also = (active && tweakOn && movedNow?.get(active.token)) || NO_PATHS;
+  const alsoOn = (theme: Theme) => (active?.theme && active.theme !== theme ? NO_PATHS : also);
   const chosen = useRef(false);
   useEffect(() => {
     const back = refocus.current;
@@ -841,7 +843,7 @@ export function FocusView({
     reset: (key) => resetTweak(frameKey, key),
     resetAll: () => {
       // A prop put back can draw the frame's own component anew: pinned, it is pinned again.
-      if (ownPinned && tweaks.some(isPropTweak)) keepOwn.current = "switch";
+      if (ownPinned && anyProp) keepOwn.current = "switch";
       resetAll(frameKey);
     },
     choose: (tweak) => {
@@ -855,7 +857,7 @@ export function FocusView({
       chosen.current = !pinned || !samePath(pinned.path, path);
       pin({ theme: tweak.part.theme, path, along });
     },
-    onActive: setActive,
+    onActive: (token, theme) => setActive(token ? { token, theme } : undefined),
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
     ...(spec.playground && shared
       ? {
@@ -950,7 +952,7 @@ export function FocusView({
       onRead={onRead(theme)}
       onDots={setDots}
       tweaks={hostTweaks[theme]}
-      also={also}
+      also={alsoOn(theme)}
     />
   ));
 

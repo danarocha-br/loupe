@@ -16,6 +16,7 @@
 // Page DOM, in the page's own colours: every control a real button or field with its name.
 
 import { type CSSProperties, useId, useState } from "react";
+import type { Theme } from "../../../src/surface/index.js";
 import { COLOR } from "../../../src/tokens.js";
 import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
@@ -44,8 +45,11 @@ export type Tweaking = {
   resetAll(): void;
   /** Picks the part a tweak was made on. */
   choose(tweak: Tweak): void;
-  /** The token whose field is pointed at or focused, whose parts the boards outline; none. */
-  onActive(token: string | undefined): void;
+  /**
+   * The token whose field is pointed at or focused, whose parts the boards outline; for a colour or
+   * a shadow, its theme too, whose board alone outlines them; none.
+   */
+  onActive(token: string | undefined, theme?: Theme): void;
   /** What the copies read: the files, the frame's title, and its Playground where it has one. */
   context: CopyContext;
   /** The Playground the view was opened from, if it was (T4): the Props section changes its props. */
@@ -246,6 +250,7 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
         const { edit } = each;
         const also = users.get(edit.token);
         const key = keyOf(each);
+        const theme = each.kind === "step" ? each.edit.theme : undefined;
         const name = shared.has(key) ? `${edit.label}, ${row.property}` : edit.label;
         const was = tweak && (each.kind === "number" ? shownNumber(Number(tweak.record.from)) : (tweak.record.names?.from ?? stepWords(each.edit, String(tweak.record.from))));
         return (
@@ -255,10 +260,14 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
             className="wb-tweak-edit"
             data-tweaked={tweak ? "" : undefined}
             data-token={edit.token}
-            onPointerEnter={() => tweaking.onActive(edit.token)}
+            data-theme={theme}
+            onPointerEnter={() => tweaking.onActive(edit.token, theme)}
             // Left, the token whose field is focused, if one is, is outlined again.
-            onPointerLeave={() => tweaking.onActive(document.activeElement?.closest<HTMLElement>(".wb-tweak-edit")?.dataset.token)}
-            onFocus={() => tweaking.onActive(edit.token)}
+            onPointerLeave={() => {
+              const focused = document.activeElement?.closest<HTMLElement>(".wb-tweak-edit")?.dataset;
+              tweaking.onActive(focused?.token, focused?.theme as Theme | undefined);
+            }}
+            onFocus={() => tweaking.onActive(edit.token, theme)}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) tweaking.onActive(undefined);
             }}

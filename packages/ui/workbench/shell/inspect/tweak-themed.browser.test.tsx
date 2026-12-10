@@ -135,6 +135,16 @@ describe("Tweak mode's colours on a primitive", () => {
     await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).backgroundColor).toBe(computed("backgroundColor", RAMPS.grey[31])));
     expect(swatch("raised, dark", "grey[31]").checked).toBe(true);
   });
+
+  it("outlines the other part a dark colour changes on the dark board alone, the one its tweak draws on", async () => {
+    const { swatch } = await tweaking();
+    const outlines = (board: HTMLElement) => halfOf(board).querySelectorAll('.wb-pick-outline[data-look="also"]');
+    act(() => swatch("raised, dark", "grey[29]").focus());
+    await vi.waitFor(() => expect(outlines(dark())).toHaveLength(1));
+    expect(outlines(light())).toHaveLength(0);
+    act(() => swatch("raised, dark", "grey[29]").blur());
+    await vi.waitFor(() => expect(outlines(dark())).toHaveLength(0));
+  });
 });
 
 describe("Tweak mode's shadows on a primitive", () => {
