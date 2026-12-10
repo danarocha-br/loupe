@@ -1,25 +1,35 @@
 // A frame's tweaks (the inspect plan's ticket 10, points 7 to 9): in memory, per frame, so they
 // last through closing and opening its isolated view again, never a reload, and never in the
-// address. One tweak per value: a token's step, or one number of a type role. Each keeps the part
-// it was made on, so the list of tweaks names it and choosing a tweak picks it again; and its
-// record, as the copy engine reads it (`../copy`).
+// address. One tweak per value: a token's step, one number of a type role, or a prop of a
+// Playground's component (T4). Each keeps the part it was made on, so the list of tweaks names it
+// and choosing a tweak picks it again; and its record, as the copy engine reads it (`../copy`).
 //
 // Never shipped, nothing from Loupe.
 
 import { useSyncExternalStore } from "react";
 import type { Theme } from "../../../../src/surface/index.js";
-import type { TokenValueTweak, TypeField } from "../copy/record.js";
+import type { Value } from "../../doc.js";
+import type { PropTweak, TokenValueTweak, TypeField } from "../copy/record.js";
 import type { PartPath } from "../parts.js";
 import { type Change, editKey, type TweakValue } from "./editable.js";
 
+/** The part a tweak was made on: its name, its board and its path there. */
+export type TweakPart = { name: string; theme: Theme; path: PartPath };
+
+/** A token value's tweak: its key, `space-lg`, `font-control.size`; its record; the part pinned as it was made. */
+export type TokenTweak = { key: string; record: TokenValueTweak & { from: TweakValue; to: TweakValue }; part: TweakPart };
+
+/** A prop's tweak (T4): its key, `prop:size`; its record; the frame's own component's part as it was made. */
+export type PropTweakEntry = { key: string; record: PropTweak; part: TweakPart };
+
 /** One tweak of a frame: its record, and the part it was made on. */
-export type Tweak = {
-  /** Which value it changes: `space-lg`, `font-control.size`. */
-  key: string;
-  record: TokenValueTweak & { from: TweakValue; to: TweakValue };
-  /** The part pinned as it was made: its name, its board and its path there. */
-  part: { name: string; theme: Theme; path: PartPath };
-};
+export type Tweak = TokenTweak | PropTweakEntry;
+
+/** Whether a tweak is of a token's value. */
+export const isTokenTweak = (tweak: Tweak): tweak is TokenTweak => tweak.record.kind === "token-value";
+
+/** Whether a tweak is of a prop. */
+export const isPropTweak = (tweak: Tweak): tweak is PropTweakEntry => tweak.record.kind === "prop";
 
 /** The tweaks of every frame, by the frame's address, `button/looks`. */
 const frames = new Map<string, readonly Tweak[]>();
@@ -50,12 +60,12 @@ export type Made = { token: string; field?: TypeField; from: TweakValue; to: Twe
 export function setTweak(frame: string, made: Made): void {
   const key = editKey(made.token, made.field);
   const now = tweaksOf(frame);
-  const was = now.find((tweak) => tweak.key === key);
+  const was = now.find((tweak): tweak is TokenTweak => tweak.key === key && isTokenTweak(tweak));
   if ((was?.record.from ?? made.from) === made.to) {
-    if (was) put(frame, now.filter((tweak) => tweak !== was));
+    settle(frame, now, was, undefined);
     return;
   }
-  const record: Tweak["record"] = {
+  const record: TokenTweak["record"] = {
     kind: "token-value",
     target: made.token,
     theme: null,
@@ -64,8 +74,34 @@ export function setTweak(frame: string, made: Made): void {
     to: made.to,
     ...(made.alsoMoves ?? was?.record.alsoMoves ? { alsoMoves: made.alsoMoves ?? was?.record.alsoMoves } : {}),
   };
-  const tweak: Tweak = { key, record, part: was?.part ?? made.part };
+  settle(frame, now, was, { key, record, part: was?.part ?? made.part });
+}
+
+/** Puts a frame's tweak where the one it changes was, or last; none takes that one away. */
+function settle(frame: string, now: readonly Tweak[], was: Tweak | undefined, tweak: Tweak | undefined): void {
+  if (!tweak) {
+    if (was) put(frame, now.filter((each) => each !== was));
+    return;
+  }
   put(frame, was ? now.map((each) => (each === was ? tweak : each)) : [...now, tweak]);
+}
+
+/** Which value a prop's tweak changes: `prop:size`. */
+export const propKey = (prop: string): string => `prop:${prop}`;
+
+/** The prop tweak of a frame, by the prop, if it has one. */
+export const propTweakOf = (tweaks: readonly Tweak[], prop: string): PropTweakEntry | undefined =>
+  tweaks.find((tweak): tweak is PropTweakEntry => isPropTweak(tweak) && tweak.record.target === prop);
+
+/**
+ * Changes a prop in a frame (T4): a new tweak, or the one already made of it changed again, keeping
+ * where it was first made. `from` is what the prop is without it, with the other props as they are
+ * now (Button's size follows its look): set back to that, it is no tweak.
+ */
+export function setPropTweak(frame: string, made: { prop: string; from: Value; to: Value; part: TweakPart }): void {
+  const now = tweaksOf(frame);
+  const was = propTweakOf(now, made.prop);
+  settle(frame, now, was, made.from === made.to ? undefined : { key: propKey(made.prop), record: { kind: "prop", target: made.prop, theme: null, from: made.from, to: made.to }, part: was?.part ?? made.part });
 }
 
 /** Resets one value of a frame, by its key. */
@@ -102,4 +138,8 @@ export function useTweaks(frame: string): readonly Tweak[] {
 }
 
 /** The changes the tweaks make, as the host's values are written from them. */
-export const changesOf = (tweaks: readonly Tweak[]): Change[] => tweaks.map(({ record }) => ({ token: record.target, field: record.field, to: record.to }));
+export const changesOf = (tweaks: readonly Tweak[]): Change[] => tweaks.filter(isTokenTweak).map(({ record }) => ({ token: record.target, field: record.field, to: record.to }));
+
+/** The props the frame's prop tweaks set, by name: what they are now. */
+export const propsOf = (tweaks: readonly Tweak[]): Record<string, Value> =>
+  Object.fromEntries(tweaks.filter(isPropTweak).map(({ record }) => [record.target, record.to]));

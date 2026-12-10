@@ -18,8 +18,8 @@
 // component draws. Tab reaches its buttons in order; the view's letter keys don't act in it.
 //
 // In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
-// (`tweak.tsx`): Tweak mode. Then the State section comes first, over the table (`states/`): the
-// forced states, Replay and Slow ×4.
+// (`tweak.tsx`): Tweak mode. Then, above the table, the State section first (`states/`): the
+// forced states, Replay and Slow ×4; then the part's props (`props.tsx`).
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -30,6 +30,7 @@ import type { Read } from "./reading.js";
 import type { Dot } from "./labels.js";
 import { type Cell, type Grouped, rowCovers, rowsOf, type Segment, type TokenCell, tokenName } from "./rows.js";
 import { fileName, type Location, openInEditor, partLine, type Sources, tokenLocation } from "./sources.js";
+import { PropsSection } from "./props.js";
 import { type Staging, StateSection } from "./states/section.js";
 import { copyAndSay, RowEdits, rowTweaked, sharedEdits, TweakHead, type Tweaking } from "./tweak.js";
 
@@ -321,6 +322,7 @@ export function PartPanel({
         {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
       {tweaking?.on && staging && <StateSection staging={staging} />}
+      {tweaking && <PropsSection part={part} tweaking={tweaking} say={say} />}
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
           {words}
