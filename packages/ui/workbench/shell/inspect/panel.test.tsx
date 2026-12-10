@@ -225,6 +225,23 @@ describe("the Part panel", () => {
     await vi.waitFor(() => expect(said).toEqual(["Copied var(--height-lg)", "Couldn't copy var(--space-md)"]));
   });
 
+  it("names a literal by design's home, its component's source at the line, which opens there, and has nothing axe objects to", async () => {
+    container = document.createElement("div");
+    document.body.append(container);
+    const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const part: Part = { name: "PointerIcon", kind: "Primitive", source: { file: "packages/ui/src/icon/icon.tsx", name: "PointerIcon" }, builtFrom: [], element, children: [] };
+    const stroke: Explained = { property: "stroke-width", value: "1.5px", equals: [], source: null, unclear: "attribute" };
+    const read: Read = { trace: { values: [value("stroke-width", "1.5px")], tokens: {}, animating: false }, explained: [stroke], homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
+    root = createRoot(container);
+    await act(async () => root?.render(<PartPanel part={part} light={read} dark={read} sources={SOURCES} say={() => {}} />));
+    const table = within(container).getByRole("table", { name: "Values" });
+    expect(cells(table)).toEqual(["Property | Value | Token", "Shape", "stroke-width | 1.5 | literalicon.tsx:35"]);
+    await userEvent.click(within(table).getByRole("button", { name: "Open icon.tsx:35 in the editor" }));
+    expect(fetched.map((url) => decodeURIComponent(url.slice(url.indexOf("=") + 1)))).toEqual(["packages/ui/src/icon/icon.tsx:35"]);
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
+  });
+
   it("has nothing axe objects to", async () => {
     await drawPanel();
     const results = await axe.run(container as HTMLElement, { rules: { "color-contrast": { enabled: false } } });

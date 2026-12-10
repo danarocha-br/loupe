@@ -54,7 +54,7 @@ import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
 import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
-import { type Read, readPart } from "./reading.js";
+import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
 import type { Reading } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { TextDrawing } from "./text.js";
@@ -412,6 +412,8 @@ function Board({
   const pin = pinned?.pin;
   const forced = useMedia(FORCED_COLORS);
   const markedFor = marked?.pin;
+  // The pinned part's last reading with its literals' homes found, by the pin it was read for.
+  const lastHomed = useRef<{ pin: number; reading: Reading }>(undefined);
   useLayoutEffect(() => {
     if (pin === undefined) {
       onRead(undefined);
@@ -423,9 +425,37 @@ function Board({
       onRead({ pin, read: "absent" });
       return;
     }
-    const readNow = () => onRead({ pin, read: readPart(markedElement, settings.inspect) });
+    // A literal by design's home is read from its component's source after: the reading is said
+    // at once, with the homes found last for this pin carried over (`carryHomes`), so neither a
+    // re-read nor the effect run again drops them while the file is read; then with its own,
+    // unless a newer reading or another pin came first.
+    let asked = 0;
+    let current = true;
+    const readNow = () => {
+      const read = readPart(markedElement, settings.inspect);
+      const ask = ++asked;
+      const homed = typeof read === "object" ? withHomes(read, settings.inspect) : undefined;
+      if (typeof read !== "object" || !homed) {
+        lastHomed.current = undefined;
+        onRead({ pin, read });
+        return;
+      }
+      const shown = carryHomes(read, lastHomed.current?.pin === pin ? lastHomed.current.reading : undefined);
+      onRead({ pin, read: shown });
+      const settle = (found: Reading) => {
+        if (!current || ask !== asked) return;
+        lastHomed.current = found.homes ? { pin, reading: found } : undefined;
+        if (found !== shown) onRead({ pin, read: found });
+      };
+      // A file that couldn't be read: the reading stands without homes, none carried over.
+      homed.then(settle, () => settle(read));
+    };
     readNow();
-    if (!inner || typeof MutationObserver !== "function") return;
+    if (!inner || typeof MutationObserver !== "function") {
+      return () => {
+        current = false;
+      };
+    }
     let frame = 0;
     const observer = new MutationObserver((records) => {
       if (records.every(restored(records))) return;
@@ -437,6 +467,7 @@ function Board({
     });
     observer.observe(inner, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });
     return () => {
+      current = false;
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
