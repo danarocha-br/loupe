@@ -464,10 +464,10 @@ describe("Save in a real Vite server", () => {
   }
 
   /**
-   * The stylesheet's first build, as the server started: what it sends against. Its graph entries come
-   * before its files are read, so an edit made once they're there can still reach that build.
+   * Waits for the stylesheet's first build, as the server started: what it sends against. Not for its files
+   * in the module graph: they're there before they're read, so an edit then can still reach that build.
    */
-  async function built() {
+  async function firstBuilt() {
     const first = swap.api?.firstBuild();
     expect(first).toBeInstanceOf(Promise);
     await first;
@@ -503,7 +503,7 @@ describe("Save in a real Vite server", () => {
   });
 
   it("takes a tokens.ts in place while its text is one Save wrote, and lets any other reload", async () => {
-    await built();
+    await firstBuilt();
     const file = path.join(repo, UI_TOKENS);
     const saved = read(repo, UI_TOKENS).replace(/^( {2}lg: )10,$/m, "$112,");
     writeFileSync(file, saved);
@@ -522,7 +522,7 @@ describe("Save in a real Vite server", () => {
   });
 
   it("sends a .css edit's text with the stylesheet, a hand edit's too", async () => {
-    await built();
+    await firstBuilt();
     const text = `${read(repo, BUTTON_CSS)}\n/* by hand */\n`;
     writeFileSync(path.join(repo, BUTTON_CSS), text);
     expect(await hotUpdate(BUTTON_CSS)).toEqual([]);

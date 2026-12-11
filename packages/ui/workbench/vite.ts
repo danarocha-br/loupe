@@ -102,11 +102,12 @@ export function exampleCode(): Plugin {
 /** What every workbench's `stylesheet.ts` exports. */
 type StylesheetModule = { WORKBENCH_STYLESHEET: string };
 
-/** What the stylesheet's plugin gives other plugins, and the tests. */
+/** What the stylesheet's plugin gives its tests to wait on. */
 export type StylesheetApi = {
   /**
-   * The first build, started as the server starts (`configureServer`): settled once the stylesheet every
-   * update is weighed against is set, built or not (it warns). Null before the server has started.
+   * The first build, started as the server starts (`configureServer`): settled once it has finished, and
+   * what every update is weighed against is set, or once it has failed (it warns, and leaves nothing to weigh
+   * against). Null before the server has started, and for good where its SSR environment can't run modules.
    */
   firstBuild(): Promise<void> | null;
 };
@@ -129,7 +130,7 @@ export type StylesheetApi = {
  */
 export function swapStylesheet(file: string, shared: WorkbenchServer, repository: string = REPOSITORY): Plugin<StylesheetApi> {
   let build: (() => Promise<string>) | null = null;
-  let first: Promise<void> | null = null;
+  let firstBuild: Promise<void> | null = null;
   let sent: string | null = null;
   let latest = 0;
   /** Each changed `.css`'s text by repository path, until a stylesheet event carries it. */
@@ -144,7 +145,7 @@ export function swapStylesheet(file: string, shared: WorkbenchServer, repository
   return {
     name: "loupe:workbench-stylesheet",
     apply: "serve",
-    api: { firstBuild: () => first },
+    api: { firstBuild: () => firstBuild },
     configureServer(server) {
       const runner = server.environments.ssr;
       if (!isRunnableDevEnvironment(runner)) return;
@@ -155,7 +156,7 @@ export function swapStylesheet(file: string, shared: WorkbenchServer, repository
           return ((await runner.runner.import(file)) as StylesheetModule).WORKBENCH_STYLESHEET;
         });
       // Built once as the server starts: what the page draws, and the graph of the `.css` files it is made of.
-      first = build().then(
+      firstBuild = build().then(
         (css) => {
           sent = css;
         },
