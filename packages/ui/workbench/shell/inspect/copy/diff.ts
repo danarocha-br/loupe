@@ -25,13 +25,15 @@ function linesOf(text: string): { lines: string[]; ends: boolean } {
 /**
  * `text` with `edits` made (1-based line → its new text): each edit replaces its line and takes that line's
  * ending, its `\r` in a CRLF file, and the text keeps its final newline, or its lack of one. An edit to a line
- * the text doesn't have changes nothing. An edit is one line: one with a newline in it is an error, never a
- * file that shifts under the lines after it.
+ * the text doesn't have changes nothing. An edit is one line: a newline, U+2028 or U+2029 in it is an
+ * error, never a file that shifts under the lines after it. Those last two are line terminators in
+ * JavaScript but not `\n`, so `split` would keep them in the line and the dev server would read a
+ * second statement when it imports `tokens.ts`.
  */
 export function applyEdits(text: string, edits: ReadonlyMap<number, string>): string {
   const { lines, ends } = linesOf(text);
   for (const [line, next] of edits) {
-    if (next.replace(/\r$/, "").includes("\n")) throw new RangeError(`applyEdits: the edit of line ${line} is more than one line`);
+    if (/[\n\u2028\u2029]/.test(next.replace(/\r$/, ""))) throw new RangeError(`applyEdits: the edit of line ${line} is more than one line`);
     const old = lines[line - 1];
     if (old !== undefined && Number.isInteger(line)) lines[line - 1] = `${next.replace(/\r$/, "")}${old.endsWith("\r") ? "\r" : ""}`;
   }

@@ -108,6 +108,44 @@ function written(slot: Slot, value: number | string): string {
   return typeof value === "number" || slot.source ? String(value) : JSON.stringify(value);
 }
 
+/** A ramp step as the file writes it: `grey[20]`. */
+const RAMP_STEP = /^[A-Za-z_][A-Za-z0-9_]*\[\d+\]$/;
+/** `alpha(grey[100], 0.07)`: a step at an opacity, one space after the comma, as the file writes it. */
+const RAMP_ALPHA = /^alpha\([A-Za-z_][A-Za-z0-9_]*\[\d+\], \d+(?:\.\d+)?\)$/;
+/** That call as the only interpolation a lift's template may contain. */
+const TEMPLATE_ALPHA = /^\$\{alpha\([A-Za-z_][A-Za-z0-9_]*\[\d+\], \d+(?:\.\d+)?\)\}/;
+
+/**
+ * A colour or a shadow as `tokens.ts` writes it. A source slot is pasted into that file as an
+ * expression, and the dev server imports the file, so a `to` of any other shape is left unplaced:
+ * `"none"` or `"transparent"`, `grey[20]`, `alpha(grey[100], 0.07)`, or a template literal whose
+ * only interpolations are `${alpha(name[step], number)}`.
+ */
+function sourceForm(value: string): boolean {
+  if (value === '"none"' || value === '"transparent"') return true;
+  if (RAMP_STEP.test(value) || RAMP_ALPHA.test(value)) return true;
+  return shadowTemplate(value);
+}
+
+/** A template literal, backticks included, whose `${...}` are only `alpha(name[step], number)`. */
+function shadowTemplate(value: string): boolean {
+  if (value.length < 2 || value[0] !== "`" || value[value.length - 1] !== "`") return false;
+  let at = 1;
+  const end = value.length - 1;
+  while (at < end) {
+    // A raw backtick ends the literal; a backslash could hide one, or a `${`. The file's lifts have neither.
+    if (value[at] === "`" || value[at] === "\\") return false;
+    if (value.startsWith("${", at)) {
+      const call = TEMPLATE_ALPHA.exec(value.slice(at));
+      if (!call) return false;
+      at += call[0].length;
+      continue;
+    }
+    at += 1;
+  }
+  return true;
+}
+
 /** A type role's number of `field` on its line, as a whole number: `4e2` or `0x10` is not `4` or `0` with something after it. */
 const fieldNumber = (field: TypeField) => new RegExp(`(\\b${field}:\\s*)(-?\\d+(?:\\.\\d+)?)(?=\\s*(?:,|\\}|//|$))`, "g");
 /** An object's entry: its key, its value, the comma, and a comment after. */
@@ -122,6 +160,8 @@ function replaced(line: string, slot: Slot, value: number | string): string | nu
   const next = written(slot, value);
   // One line stays one line: an expression across lines is described, not patched.
   if (/[\r\n]/.test(next)) return null;
+  // Anything but a form `tokens.ts` already writes would run when the dev server imports the file.
+  if (slot.source && !sourceForm(next)) return null;
   if (slot.field) {
     const number = fieldNumber(slot.field);
     const hits = line.match(number)?.length ?? 0;

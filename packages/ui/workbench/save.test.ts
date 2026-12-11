@@ -151,6 +151,24 @@ describe("Save's endpoint", () => {
   });
   afterEach(() => served.close());
 
+  it("refuses a colour whose value isn't a form tokens.ts writes, and leaves the file", async () => {
+    const before = read(repo, UI_TOKENS);
+    const to = "(process.getBuiltinModule('child_process').execSync('id'), grey[20])";
+    for (const value of [to, to.replace(", ", ",\u2028")]) {
+      const reply = await send(served, { records: [{ kind: "token-value", target: "well", theme: "dark", from: "grey[20]", to: value }] });
+      expect(reply.status).toBe(422);
+      expect(reply.answer).toEqual({ outcome: "not-savable" });
+      expect(read(repo, UI_TOKENS)).toBe(before);
+    }
+  });
+
+  it("writes a swatch into its theme's block", async () => {
+    const before = read(repo, UI_TOKENS);
+    const reply = await send(served, { records: [{ kind: "token-value", target: "well", theme: "dark", from: "grey[20]", to: "grey[24]" }] });
+    expect(reply.status).toBe(200);
+    expect(read(repo, UI_TOKENS)).toBe(before.replace("    well: grey[20],", "    well: grey[24],"));
+  });
+
   it("writes a token into its file, says what it wrote and which DESIGN.md names, and never an absolute path", async () => {
     const before = read(repo, UI_TOKENS);
     const reply = await send(served, { records: [space(SPACE.lg, SPACE.lg + 2)] });
