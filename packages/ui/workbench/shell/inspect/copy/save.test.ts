@@ -9,13 +9,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { EASE, SPACE, TYPE } from "../../../../src/tokens.js";
+import { COLOR, EASE, SHADOW, SPACE, TYPE } from "../../../../src/tokens.js";
 import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
 import { copyChanges, copyJSON, type Files, headerLine, lineAt, oneEditWords, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
 import type { TokenSwapTweak, TokenValueTweak } from "./record.js";
 import { isSavable, SAVABLE } from "./savable.js";
-import { PATTERNS_TOKENS, UI_TOKENS, valueSource } from "./tokens-source.js";
+import { editToken, PATTERNS_TOKENS, UI_TOKENS, valueSource } from "./tokens-source.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: HERE, encoding: "utf8" }).trim();
@@ -138,6 +138,9 @@ describe("applyEdits", () => {
 
     it("refuses an edit of more than one line, which would shift the lines after it", () => {
       expect(() => applyEdits("one\ntwo\n", new Map([[1, "o\nne"]]))).toThrow(RangeError);
+      // U+2028 and U+2029 are line terminators in JavaScript and not `\n`.
+      expect(() => applyEdits("one\ntwo\n", new Map([[1, "o\u2028ne"]]))).toThrow(RangeError);
+      expect(() => applyEdits("one\ntwo\n", new Map([[1, "o\u2029ne"]]))).toThrow(RangeError);
     });
   });
 });
@@ -221,6 +224,50 @@ describe("planSave", () => {
   it("has nothing to write for no tweaks, or only tweaks to copy", () => {
     expect(planSave([], { files: FILES })).toEqual({ tweaks: [], writes: [], refusals: [] });
     expect(planSave([PROP], { files: FILES }).writes).toEqual([]);
+  });
+
+  it("leaves a colour or shadow whose `to` isn't a form `tokens.ts` writes unplaced, and writes nothing", () => {
+    // Pasted into the file as an expression, then imported by the dev server. A line separator is the same shape.
+    const payload = "(process.getBuiltinModule('child_process').execSync('id'), grey[20])";
+    for (const to of [payload, payload.replace(", ", ",\u2028")]) {
+      const record = value("well", "grey[20]", to, { theme: "dark" });
+      const save = planSave([record], { files: FILES });
+      expect(save.writes).toEqual([]);
+      expect(save.refusals).toEqual([{ kind: "unplaced", record, words: `well, dark: grey[20] → ${to} (not found in the tokens files)` }]);
+    }
+  });
+
+  it("writes a swatch change and a lift swap", () => {
+    const card = valueSource(FILES, "lift-card", "light") as string;
+    const popover = valueSource(FILES, "lift-popover", "light") as string;
+    const darkPopover = valueSource(FILES, "lift-popover", "dark") as string;
+    const save = planSave(
+      [
+        value("well", "grey[20]", "grey[24]", { theme: "dark" }),
+        value("edge", valueSource(FILES, "edge", "dark") as string, "alpha(grey[84], 0.07)", { theme: "dark" }),
+        value("lift-card", card, popover, { theme: "light" }),
+        value("lift-popover", darkPopover, '"none"', { theme: "dark" }),
+      ],
+      { files: FILES },
+    );
+    expect(save.refusals).toEqual([]);
+    const text = save.writes.find((write) => write.file === UI_TOKENS)?.text ?? "";
+    expect(text).toContain("    well: grey[24],");
+    expect(text).toContain("    edge: alpha(grey[84], 0.07),");
+    expect(text).toContain(`  "lift-card": ${popover},`);
+    expect(text).toContain(`    "lift-popover": "none",`);
+  });
+
+  it("places every colour and shadow the file writes now", () => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const token of [...Object.keys(COLOR[theme]), ...Object.keys(SHADOW[theme])]) {
+        const source = valueSource(FILES, token, theme);
+        const edit = editToken(FILES, value(token, source ?? "", source ?? "", { theme }));
+        expect(edit, `${token}, ${theme}: ${source}`).not.toBeNull();
+        if (!edit) continue;
+        expect(edit.rewrite(edit.before)).toBe(edit.before);
+      }
+    }
   });
 
   it("checks a CRLF `tokens.ts` and keeps its endings", () => {
