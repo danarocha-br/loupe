@@ -21,22 +21,30 @@
 //   tweaks of the same tokens are rebased, the list stays open with "Saved 3 tweaks to tokens.ts and
 //   button.css", each file a button that opens it, said politely, and focus goes back to "Save…".
 //
+// A swap (the Save map's S5) saves as its part's rule rewritten, so its line says what else moves ("also
+// moves 4 parts"). Once saved it leaves the tweaks, but its boards keep drawing it until the stylesheet
+// carrying its rule is drawn (`tweaks/held.ts`); every other frame's swaps are rebased on what Save wrote
+// (`tweaks/rebase.ts`).
+//
 // The page sends the frame's savable records alone, as `planSave` tags them; the server plans again from
 // the files on disk. Page DOM, in the page's own colours. Never shipped, nothing from Loupe.
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileText, SAVE_HEADER, SAVE_PATH, SAVE_TOKEN_META, type SaveAnswer } from "../hot.js";
-import { base, type CopyContext, type CopyOnly, copyOnly, headerLine, nameOf, planSave, plural, type SavePlan, type SaveRefusal, shown } from "./copy/index.js";
+import { base, type CopyContext, type CopyOnly, copyOnlyIn, headerLine, nameOf, planSave, plural, RULE_CHANGED, type SavePlan, type SaveRefusal, SWAPPED_TWICE, shown, swapName, THEMES_DIFFER } from "./copy/index.js";
 import type { Files, TweakRecord } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import type { Location } from "./sources.js";
 import { fileText } from "./store.js";
-import { rebaseTweaks, tokensFiles } from "./tweaks/rebase.js";
+import { startSaving } from "./tweaks/held.js";
+import { rebaseSavedSwaps, rebaseTweaks, tokensFiles } from "./tweaks/rebase.js";
 
 /** What Tweak mode saves through: the dev server's token, the workbench it serves, and what a Save's answer refreshes. */
 export type SaveTweaking = {
   /** The server's token, from the page's `<meta name="loupe-save-token">`. */
   token: string;
+  /** The frame's address, `button/looks`: its saved swaps are held on its boards until their stylesheet is drawn. */
+  frame: string;
   /** The workbench's package, `@loupe/ui`: the words for starting its server again, and the one the other workbench is. */
   workbench: string;
   /** Takes files' new text into the shell's store (`store.ts`'s `refresh`). */
@@ -67,9 +75,12 @@ export type KeptReason = CopyOnly | typeof UNPLACED;
 
 /** A reason a tweak stays to copy, as the disabled Save's reason says it. */
 const phrase = (reason: KeptReason): string => {
-  if (reason === "a prop" || reason === "a swap") return reason;
+  if (reason === "a prop") return reason;
   if (reason === "no rule found") return "a swap with no rule found";
   if (reason === UNPLACED) return "a token not in the tokens files";
+  if (reason === THEMES_DIFFER) return "a swap whose themes' rules differ";
+  if (reason === SWAPPED_TWICE) return "a swap whose rule is swapped twice";
+  if (reason === RULE_CHANGED) return "a swap whose rule changed";
   return `a swap in ${reason.replace(/ isn't saved$/, "")}`;
 };
 
@@ -95,10 +106,15 @@ const reasonWords = (reason: string) => REASONS[reason] ?? reason;
 /** What the popover says of a Save that wrote nothing, or not all: its words, whether Save again can help, and whether to offer Copy changes. */
 export type Refusal = { words: string; live: boolean; copy?: boolean };
 
-/** "space-lg is 14 there now, not 10", for each token of a file that moved; a file that changed as Save wrote it, by itself. */
+/**
+ * "space-lg is 14 there now, not 10", for each token of a file that moved; "Button's border-radius rule
+ * changed there", for a swap whose declaration's line isn't as it was placed, which its frame then places
+ * again; a file that changed as Save wrote it, by itself.
+ */
 function movedWords(moved: readonly { file: string; token?: string; now?: string }[], sent: readonly TweakRecord[]): string {
   const files = [...new Set(moved.map((each) => each.file))];
   const tokens = moved.flatMap(({ token, now }) => {
+    if (token !== undefined && sent.some((each) => each.kind === "token-swap" && swapName(each) === token)) return [`${token} rule changed there, and the swap is placed again`];
     if (token === undefined || now === undefined) return [];
     const record = sent.find((each) => each.kind === "token-value" && nameOf(each) === token);
     return [`${token} is ${now} there now${record ? `, not ${record.from}` : ""}`];
@@ -247,6 +263,7 @@ export function useSave({
 
   // Planned from the files as the store has them, as a press plans: Save writes what the popover shows.
   const { plan, kept: copied, unplaced } = planOf(records, filesNow(context.files));
+  const reasonOf = copyOnlyIn(records);
   const savable = plan.tweaks.filter((tweak) => tweak.savable).map((tweak) => tweak.record);
   const now = signature(records);
 
@@ -287,9 +304,14 @@ export function useSave({
 
   if (!save) return null;
 
-  /** Takes files' text from an answer: every frame's tweaks rebased on it at once, the store refreshed with it. */
-  const take = (files: readonly FileText[]) => {
+  /**
+   * Takes files' text from an answer: every frame's tweaks rebased on it at once, the store refreshed with
+   * it. A Save's own (`saved`, the records it wrote from `before`) rebases every frame's swaps by the text
+   * too, and holds its own frame's on their boards until their stylesheet is drawn.
+   */
+  const take = (files: readonly FileText[], saved?: { records: readonly TweakRecord[]; before: Files }) => {
     const texts = Object.fromEntries(files.map(({ file, text }) => [file, text]));
+    if (saved) rebaseSavedSwaps(save.frame, saved.records, saved.before, texts);
     rebaseTweaks({ ...tokensFiles(), ...texts });
     refreshing.current = save.refresh(texts).catch((error: unknown) => console.error("The workbench couldn't take the saved files' text:", error));
   };
@@ -313,7 +335,8 @@ export function useSave({
   const send = async () => {
     await refreshing.current;
     const { records: current, context: { files } } = latest.current;
-    const { plan: planned } = planOf(current, filesNow(files));
+    const before = filesNow(files);
+    const { plan: planned } = planOf(current, before);
     const sent = planned.tweaks.filter((tweak) => tweak.savable).map((tweak) => tweak.record);
     if (sent.length === 0) return;
     if (planned.refusals.length > 0) {
@@ -328,12 +351,24 @@ export function useSave({
     setSaving(true);
     setRefusal(undefined);
     const slow = setTimeout(() => say("Saving…"), SAY_SAVING_MS);
-    const answer = await post(sent, save.token);
-    clearTimeout(slow);
-    setSaving(false);
-    if (answer?.outcome === "saved") take(answer.files);
+    // While it runs, and until the store holds what it wrote, the frame's swaps aren't placed again from
+    // text its own Save may have written: its answer rebases them by the text, and the view would place
+    // them again from the old text the store still holds.
+    const ended = startSaving(save.frame);
+    let answer: SaveAnswer | null;
+    try {
+      answer = await post(sent, save.token);
+    } catch (error) {
+      ended();
+      throw error;
+    } finally {
+      clearTimeout(slow);
+      setSaving(false);
+    }
+    if (answer?.outcome === "saved") take(answer.files, { records: sent, before });
     else if (answer?.outcome === "moved") take(answer.files);
     else if (answer?.outcome === "partial") take(answer.written);
+    void Promise.resolve(refreshing.current).finally(ended);
     const refused = refusalOf(answer, sent, save.workbench);
     if (answer?.outcome === "not-savable") console.warn("Save: the workbench's server won't write a tweak the page tags savable", answer.file ?? "");
     if (refused === null && answer?.outcome === "saved") {
@@ -412,8 +447,9 @@ export function useSave({
         Save {plural(savable.length, "tweak")}
       </p>
       <ul className="wb-save-lines">
-        {savable.map((record) => (
-          <li key={`${record.kind}:${record.target}:${record.theme}:${record.kind === "token-value" ? (record.field ?? "") : ""}`}>{headerLine(record, context)}</li>
+        {savable.map((record, at) => (
+          // Two tweaks may read alike (two parts of one name swapped to one token): the place keeps them apart.
+          <li key={at}>{headerLine(record, context)}</li>
         ))}
       </ul>
       {writes.length > 0 && (
@@ -475,7 +511,7 @@ export function useSave({
     status: statusLine,
     // The list stays open while the popover stands, or says what a Save did, though no tweak is left.
     holdsList: said !== undefined || open,
-    keptReason: (record) => copyOnly(record) ?? (record.kind === "token-value" && unplaced.has(nameOf(record)) ? UNPLACED : null),
+    keptReason: (record) => reasonOf(record) ?? (record.kind === "token-value" && unplaced.has(nameOf(record)) ? UNPLACED : null),
     // The list closing: the popover goes, focus left where the list put it, and the status line with it.
     close: () => {
       listed.current = false;

@@ -59,6 +59,19 @@ export type TokenSwapTweak = Where & {
   /** The value as the rule writes it, and what it becomes: `var(--space-lg)` → `var(--space-xl)`; a literal's swap to a token is `2px` → `var(--radius-2xs)`. */
   from: string;
   to: string;
+  /**
+   * The declaration's line in `file`, as it read when the swap was placed (its `\r` off): a Save's check
+   * that the file still holds the rule it was placed on, compared whole before any edit. Only a swap both
+   * boards place alike has it (the Save map's S5). Copy as JSON doesn't carry it.
+   */
+  written?: string;
+  /** How many other parts on the pinned board that rule draws, which a saved swap moves with it: "also moves 4 parts". */
+  alsoMoves?: number;
+  /**
+   * Why a placed swap stays to copy, where the page found it: its themes' boards win by different rules
+   * (`themes`), or the rule it was placed on has changed and it couldn't be placed again (`changed`).
+   */
+  stays?: "themes" | "changed";
 };
 
 /** A prop of the frame's own component, as its Playground declares it: `size`, `md` → `sm`. */

@@ -63,6 +63,13 @@ const read = (repo: string, file: string) => readFileSync(path.join(repo, file),
 const temps = (dir: string) => readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".tmp"));
 
 const space = (from: number, to: number): TweakRecord => ({ kind: "token-value", target: "space-lg", theme: null, from, to });
+
+/** Button's corners swapped to `radius-full` on `button.css`'s md rule, placed alike on both boards, its line as `repo` holds it. */
+function corners(repo: string, more: Partial<TweakRecord> = {}): TweakRecord {
+  const lines = read(repo, BUTTON_CSS).split("\n");
+  const at = lines.findIndex((line) => line.startsWith('[data-button][data-size="md"]'));
+  return { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-full)", file: BUTTON_CSS, line: at + 1, written: lines[at], alsoMoves: 4, ...more } as TweakRecord;
+}
 /** The Toolbar's page ink, as its `tokens.ts` writes it. */
 const pageInk = (repo: string) => /^ {2}ink: "([^"]+)",$/m.exec(read(repo, PATTERNS_TOKENS))?.[1] as string;
 const ink = (repo: string, to: string): TweakRecord => ({ kind: "token-value", target: "page-ink", theme: null, from: pageInk(repo), to });
@@ -285,6 +292,44 @@ describe("Save's endpoint", () => {
     expect(pageInk(repo)).not.toBe("#000000");
   });
 
+  it("writes a placed swap into its part's `.css`, beside a token value, all at once", async () => {
+    const record = corners(repo);
+    const before = read(repo, BUTTON_CSS);
+    const reply = await send(served, { records: [space(SPACE.lg, 12), record] });
+    expect(reply.status).toBe(200);
+    const text = read(repo, BUTTON_CSS);
+    expect(text).toBe(before.replace(record.kind === "token-swap" ? (record.written as string) : "", (line) => line.replace("border-radius: var(--radius-md)", "border-radius: var(--radius-full)")));
+    expect(reply.answer.outcome === "saved" && reply.answer.files.map(({ file, lines }) => [file, lines])).toEqual([
+      [UI_TOKENS, 1],
+      [BUTTON_CSS, 1],
+    ]);
+    // DESIGN.md names tokens, never a swap.
+    expect(reply.answer.outcome === "saved" && reply.answer.designMd).toEqual([{ token: "space-lg", entry: "spacing.lg" }]);
+  });
+
+  it("answers a swap whose line isn't as it was placed 409, naming its part's property, with the file's text, writing nothing", async () => {
+    const record = corners(repo);
+    // A line above it: the record's line now holds another rule.
+    writeFileSync(path.join(repo, BUTTON_CSS), `/* moved */\n${read(repo, BUTTON_CSS)}`);
+    const before = read(repo, BUTTON_CSS);
+    const tokens = read(repo, UI_TOKENS);
+    const reply = await send(served, { records: [space(SPACE.lg, 12), record] });
+    expect(reply.status).toBe(409);
+    expect(reply.answer).toEqual({ outcome: "moved", moved: [{ file: BUTTON_CSS, token: "Button's border-radius" }], files: [{ file: BUTTON_CSS, text: before }] });
+    expect(read(repo, BUTTON_CSS)).toBe(before);
+    expect(read(repo, UI_TOKENS)).toBe(tokens);
+  });
+
+  it("refuses a swap the page tags copy only: no line as placed, its themes' rules apart, or its rule changed", async () => {
+    const before = read(repo, BUTTON_CSS);
+    for (const more of [{ written: undefined }, { stays: "themes" }, { stays: "changed" }] as Partial<TweakRecord>[]) {
+      const reply = await send(served, { records: [corners(repo, more)] });
+      expect(reply.status).toBe(422);
+      expect(reply.answer).toEqual({ outcome: "not-savable", file: BUTTON_CSS });
+    }
+    expect(read(repo, BUTTON_CSS)).toBe(before);
+  });
+
   it("answers a moved token 409, with its value now and the file's text on disk, writing nothing", async () => {
     const before = read(repo, UI_TOKENS);
     const reply = await send(served, { records: [space(SPACE.lg - 1, 12)] });
@@ -431,6 +476,7 @@ describe("the request's records", () => {
       { kind: "token-value", target: "font-body", theme: null, field: "size", from: 13, to: 14, alsoMoves: 4 },
       { kind: "token-value", target: "well", theme: "dark", from: "grey[20]", to: "grey[24]", names: { from: "a", to: "b" }, file: UI_TOKENS, line: 12 },
       { kind: "token-swap", target: "Footer", theme: null, property: "border-radius", from: "var(--radius-2xl)", to: "var(--radius-xl)", file: "packages/patterns/src/footer/footer.css", line: 3 },
+      { kind: "token-swap", target: "Footer", theme: null, property: "gap", from: "8px", to: "var(--space-md)", file: "packages/patterns/src/footer/footer.css", line: 4, written: "  gap: 8px;", alsoMoves: 2, stays: "themes" },
       { kind: "prop", target: "disabled", theme: null, from: false, to: true },
     ];
     expect(recordsOf({ records })).toEqual(records);
@@ -444,6 +490,9 @@ describe("the request's records", () => {
       { records: [{ ...space(1, 2), line: 0 }] },
       { records: [{ ...space(1, 2), from: Number.NaN }] },
       { records: [{ ...space(1, 2), target: "x".repeat(1001) }] },
+      { records: [{ kind: "token-swap", target: "a", theme: null, property: "gap", from: "1px", to: "2px", written: 3 }] },
+      { records: [{ kind: "token-swap", target: "a", theme: null, property: "gap", from: "1px", to: "2px", stays: "maybe" }] },
+      { records: [{ kind: "token-swap", target: "a", theme: null, property: "gap", from: "1px", to: "2px", alsoMoves: -1 }] },
       { records: Array.from({ length: 501 }, () => space(1, 2)) },
       JSON.parse('{"records":[{"kind":"prop","target":"a","theme":null,"from":1,"to":2,"__proto__":{}}]}'),
     ]) {

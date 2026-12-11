@@ -233,7 +233,19 @@ export type Declaration = {
  * It checks nothing against the drawn value: the caller holds it to what the trace found.
  */
 export function declarationOf(element: Element, property: string, { pseudo, sources = [] }: ExplainOptions = {}): Declaration | null {
+  return declarationsIn(element, sources)(element, property, pseudo);
+}
+
+/**
+ * `declarationOf` for many parts of one surface, on one walk of its rules: `element`'s surface, read as its
+ * rules stand now. A swap counts the parts its rule draws with it (`tweaks/swaps.ts`).
+ */
+export function declarationsIn(element: Element, sources: readonly CssSource[] = []): (element: Element, property: string, pseudo?: ExplainOptions["pseudo"]) => Declaration | null {
   const walk = walkOf(rootOf(element), element.ownerDocument.defaultView as Window & typeof globalThis, sources);
+  return (part, property, pseudo) => declared(walk, part, property, pseudo);
+}
+
+function declared(walk: Walk, element: Element, property: string, pseudo: ExplainOptions["pseudo"]): Declaration | null {
   const found = walk.decide({ element, pseudo }, property);
   if (found.kind !== "winner" || !found.match) return null;
   const { entry, selector } = found.match;

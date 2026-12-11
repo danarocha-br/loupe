@@ -143,7 +143,7 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
               {tweaks.map((tweak) => (
                 <li key={tweak.key}>
                   <button type="button" className="wb-tweak-pick" onClick={() => tweaking.choose(tweak)}>
-                    <span className="wb-tweak-line">{headerLine(tweak.record.kind === "token-value" ? { ...tweak.record, alsoMoves: undefined } : tweak.record, tweaking.context)}</span>
+                    <span className="wb-tweak-line">{headerLine(tweak.record.kind === "prop" ? tweak.record : { ...tweak.record, alsoMoves: undefined }, tweaking.context)}</span>
                     <span className="wb-tweak-part">
                       {tweak.part.name}
                       {save && <CopyOnlyTag reason={save.keptReason(tweak.record)} />}

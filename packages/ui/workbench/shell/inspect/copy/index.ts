@@ -21,7 +21,7 @@
 import { attribute, codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
 import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
-import { type Files, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
+import { type Files, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
 import { isSavable } from "./savable.js";
 import { editToken, isThemed, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
 
@@ -72,13 +72,21 @@ export function nameOf(record: TokenValueTweak): string {
   return record.field ? `${record.target} ${FIELD_WORDS[record.field]}` : record.target;
 }
 
-/** One tweak in plain words: "space-lg 10 → 12 (also moves 4 parts)", "well, dark: grey[20] → grey[24]", a shadow by its lifts' names: "lift-card, light: lift-card → lift-popover". */
+/** A swap's part and property, as a 409 names a swap whose rule moved: `Button's border-radius`. */
+export const swapName = (record: TokenSwapTweak): string => `${record.target}'s ${record.property}`;
+
+/**
+ * One tweak in plain words: "space-lg 10 → 12 (also moves 4 parts)", "well, dark: grey[20] → grey[24]", a
+ * shadow by its lifts' names: "lift-card, light: lift-card → lift-popover", a swap by its part and the rule
+ * it writes, which a saved swap moves every part of: "Button: border-radius var(--radius-md) →
+ * var(--radius-full) (also moves 4 parts)".
+ */
 export function headerLine(record: TweakRecord, context?: Pick<CopyContext, "playground">): string {
   const change = record.kind === "token-value" && record.names ? `${record.names.from} → ${record.names.to}` : `${record.from} → ${record.to}`;
-  if (record.kind === "token-swap") return `${record.target}: ${record.property} ${change}`;
+  const also = record.kind !== "prop" && record.alsoMoves ? ` (also moves ${plural(record.alsoMoves, "part")})` : "";
+  if (record.kind === "token-swap") return `${record.target}: ${record.property} ${change}${also}`;
   if (record.kind === "prop") return `${context?.playground?.spec.name ?? ""} ${record.target} ${change}`.trim();
   const name = nameOf(record);
-  const also = record.alsoMoves ? ` (also moves ${plural(record.alsoMoves, "part")})` : "";
   return `${record.theme ? `${name}, ${record.theme}: ` : `${name} `}${change}${also}`;
 }
 
@@ -191,14 +199,26 @@ export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyCont
     // A token value lands where the engine places it (a record's own file and line can be stale, and the patch ignores them); a swap's come from its record.
     const where = record.kind === "token-value" ? placeToken(context.files, record) : null;
     const { file, line } = record.kind === "token-value" ? { file: where?.file, line: where?.line } : record;
-    const extra = record.kind === "token-value" ? { field: record.field, names: record.names, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property } : {};
+    // A swap's `written` is the Save's check, not the agent's: left out.
+    const extra = record.kind === "token-value" ? { field: record.field, names: record.names, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property, alsoMoves: record.alsoMoves } : {};
     return { kind: record.kind, target: record.target, theme: record.theme, from: record.from, to: record.to, ...extra, file, line };
   });
   return JSON.stringify(listed, null, 2);
 }
 
-/** Why a tweak stays to copy, as its "copy only" tag says it: a prop, a swap with no rule found, one whose file Save doesn't write (`frame.css isn't saved`). A swap the explain layer placed waits for swaps' own Save (the save plan's S5). */
-export type CopyOnly = "a prop" | "no rule found" | "a swap" | `${string} isn't saved`;
+/**
+ * Why a tweak stays to copy, as its "copy only" tag says it: a prop; a swap with no rule found, one whose
+ * file Save doesn't write (`frame.css isn't saved`), one whose themes' boards win by different rules, one
+ * whose rule another swap of the frame swaps to another token, or one whose rule changed under it.
+ */
+export type CopyOnly = "a prop" | "no rule found" | `${string} isn't saved` | typeof THEMES_DIFFER | typeof SWAPPED_TWICE | typeof RULE_CHANGED;
+
+/** A swap whose two boards' winning declarations are different files or lines: `button.css:34` writes the dark board's alone. */
+export const THEMES_DIFFER = "the themes' rules differ";
+/** Two swaps of the frame on one declaration, to different tokens: one rule can't be written two ways. */
+export const SWAPPED_TWICE = "its rule is swapped twice";
+/** A swap whose declaration changed under it and couldn't be placed again: no longer one token or one literal, or not found. */
+export const RULE_CHANGED = "its rule changed: swap it again";
 
 /** A tweak of the frame, settled, and whether a Save writes it. */
 export type SaveTweak = { record: TweakRecord; savable: true } | { record: TweakRecord; savable: false; reason: CopyOnly };
@@ -212,7 +232,8 @@ export type SaveWrite = { file: string; edits: ReadonlyMap<number, string>; text
  * files' layout doesn't hold, which a copy would carry as a described line.
  */
 export type SaveRefusal =
-  | { kind: "moved"; record: TokenValueTweak; file: string; line: number; token: string; now: string }
+  /** A swap's names its part and property (`swapName`) and has no `now`: its declaration's line isn't the one it was placed on. */
+  | { kind: "moved"; record: TokenValueTweak | TokenSwapTweak; file: string; line: number; token: string; now?: string }
   | { kind: "unplaced"; record: TweakRecord; words: string };
 
 /** What a Save of a frame's tweaks comes to. `writes` is empty wherever `refusals` isn't: all or nothing. */
@@ -221,33 +242,84 @@ export type SavePlan = { tweaks: SaveTweak[]; writes: SaveWrite[]; refusals: Sav
 /** The last part of a path: `frame.css`. */
 export const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
 
-/** Why a tweak stays to copy, or null where it is a token value, which a Save writes once it is placed: the list's "copy only" tags. */
+/**
+ * Why a tweak stays to copy, by itself, or null where a Save writes it once it is placed and checked: a
+ * token value, or a swap both boards place alike (a file and a line, its file on the allow-list, and its
+ * line as placed, `written`). The list's "copy only" tags; `copyOnlyIn` adds what only the frame's other
+ * tweaks say.
+ */
 export function copyOnly(record: TweakRecord): CopyOnly | null {
   if (record.kind === "prop") return "a prop";
   if (record.kind === "token-value") return null;
+  if (record.stays === "changed") return RULE_CHANGED;
   if (record.file === undefined || record.line === undefined) return "no rule found";
   if (!isSavable(record.file)) return `${base(record.file)} isn't saved`;
-  return "a swap";
+  if (record.stays === "themes") return THEMES_DIFFER;
+  // A placed swap with no line as placed has nothing to check the file against.
+  if (record.written === undefined) return RULE_CHANGED;
+  return null;
+}
+
+/** A swap's declaration: its file, line and property. Two swaps of it, on two parts the rule draws, write one rule. */
+export const declarationKey = (record: TokenSwapTweak): string => [record.file ?? "", record.line ?? "", record.property].join("\0");
+
+/**
+ * Why each of a frame's tweaks stays to copy, among `records` (the frame's, one per tweak): `copyOnly`'s
+ * reason, or, for a swap whose declaration another swap of the frame swaps to another token, "its rule is
+ * swapped twice". Two swaps of one declaration to the same token are one edit, and both save.
+ */
+export function copyOnlyIn(records: readonly TweakRecord[]): (record: TweakRecord) => CopyOnly | null {
+  const tos = new Map<string, Set<string>>();
+  for (const record of records) {
+    if (record.kind !== "token-swap" || record.line === undefined || record.from === record.to) continue;
+    const key = declarationKey(record);
+    tos.set(key, (tos.get(key) ?? new Set()).add(record.to));
+  }
+  return (record) => copyOnly(record) ?? (record.kind === "token-swap" && (tos.get(declarationKey(record))?.size ?? 0) > 1 ? SWAPPED_TWICE : null);
+}
+
+/** A file's 1-based line, its `\r` off, as a swap's `written` holds it; undefined past its end. */
+export function lineAt(text: string, line: number): string | undefined {
+  return text.split("\n")[line - 1]?.replace(/\r$/, "");
 }
 
 /**
  * What a Save writes from a frame's tweaks, read from the files' text (`files`, by repo-relative path), from
  * the same plan a copy is: settled first, each tweak savable or copy only with its reason, then each file's
- * line edits and its text after them. A token value is checked against the file first: the value its line
- * holds must be the record's `from`, else the file moved and nothing is saved. A savable tweak the files'
- * layout doesn't hold refuses the whole Save too, never a part of it. The page draws its preview and its
- * tags from this; the dev server writes `writes`.
+ * line edits and its text after them. Each is checked against the file first, else the file moved and
+ * nothing is saved: a token value's line must hold the record's `from`; a swap's declaration's line must
+ * read whole as it was placed (`written`), before the swap's own edit looks for its value, which a shifted
+ * line landing on a look-alike declaration would pass. A savable tweak the files' layout doesn't hold
+ * refuses the whole Save too, never a part of it. Two swaps of one declaration to one token are one edit.
+ * The page draws its preview and its tags from this; the dev server writes `writes`.
  */
 export function planSave(records: readonly TweakRecord[], context: Pick<CopyContext, "files">): SavePlan {
   const { files } = context;
   const tweaks: SaveTweak[] = [];
   const refusals: SaveRefusal[] = [];
-  const saving: TokenValueTweak[] = [];
+  const saving: TweakRecord[] = [];
+  const reasonOf = copyOnlyIn(records);
+  // The declarations a swap already given to the plan writes: a second swap of one to the same token is that same edit.
+  const declared = new Set<string>();
 
   for (const record of settledOf(records)) {
-    const reason = copyOnly(record);
+    const reason = reasonOf(record);
     if (reason !== null) {
       tweaks.push({ record, savable: false, reason });
+      continue;
+    }
+    if (record.kind === "token-swap") {
+      tweaks.push({ record, savable: true });
+      // Placed, on the allow-list and with its line as placed: `copyOnly` holds a savable swap so.
+      const { file, line, written } = record as Required<Pick<TokenSwapTweak, "file" | "line" | "written">>;
+      const text = files[file];
+      // A file read nowhere can't be checked; one that ends above the line has moved under it, as one whose line changed has.
+      if (text === undefined) refusals.push({ kind: "unplaced", record, words: described(record) });
+      else if (lineAt(text, line) !== written) refusals.push({ kind: "moved", record, file, line, token: swapName(record) });
+      else if (!declared.has(declarationKey(record))) {
+        declared.add(declarationKey(record));
+        saving.push(record);
+      }
       continue;
     }
     if (record.kind !== "token-value") continue;

@@ -4,8 +4,10 @@
 // reason where nothing can be saved, a copy-only row tagged; its confirm popover, focus on its Save,
 // Esc, Cancel and a press outside; "Saving…"; every refusal in its words under `role="alert"`, a moved
 // file's text rebasing the tweaks; and once saved, the tweaks cleared, other frames rebased, the list's
-// status line and focus back on "Save…". The server is a stubbed `fetch`, answering as `../../save.ts`
-// does; what it writes is `save.test.ts`'s, beside it.
+// status line and focus back on "Save…". A swap (S5): each one it leaves to copy tagged with why, the
+// popover saying what else a saved one moves, a saved one held on its boards and every other frame's
+// rebased on what Save wrote. The server is a stubbed `fetch`, answering as `../../save.ts` does; what it
+// writes is `save.test.ts`'s, beside it.
 
 import { within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
@@ -17,7 +19,8 @@ import { Button } from "../../../src/index.js";
 import * as TOKENS from "../../../src/tokens.js";
 import { SAVE_HEADER, SAVE_PATH, SAVE_TOKEN_META, type SaveAnswer } from "../hot.js";
 import { Example, type Page, Workbench } from "../index.js";
-import type { TweakRecord } from "./copy/record.js";
+import { lineAt } from "./copy/index.js";
+import type { TokenSwapTweak, TweakRecord } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import { PartPanel } from "./panel.js";
 import type { Part } from "./parts.js";
@@ -27,7 +30,8 @@ import { resolveSources } from "./sources.js";
 import { fileText, refresh, type TokenValues } from "./store.js";
 import type { Formula, TracedValue } from "./trace.js";
 import type { Tweaking } from "./tweak.js";
-import { forgetTweaks, resetAll, resetTweak, setPropTweak, setTweak, tweaksOf, useTweaks } from "./tweaks/state.js";
+import { forgetHeld, heldSwaps, HOLD_MS, holdSwap, noteStylesheet, stylesheetDrawn } from "./tweaks/held.js";
+import { forgetTweaks, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, tweaksOf, useTweaks } from "./tweaks/state.js";
 import { freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,6 +43,10 @@ const FRAME = "button/looks";
 const OTHER = "button/sizes";
 const PART = { name: "Button", theme: "light" as const, path: [0] };
 const TOKEN = "f".repeat(64);
+const BUTTON_CSS = "packages/ui/src/button/button.css";
+const BUTTON_TEXT = Object.values(import.meta.glob<string>("../../../src/button/button.css", { query: "?raw", import: "default", eager: true }))[0] as string;
+/** `button.css`'s md rule, whose corners the swaps below write. */
+const MD_LINE = BUTTON_TEXT.split("\n").findIndex((line) => line.startsWith('[data-button][data-size="md"]')) + 1;
 
 /** `tokens.ts` with `HEIGHT`'s `lg` at `now`, and the module's values with it. */
 function heightAt(now: number): { text: string; values: TokenValues } {
@@ -70,6 +78,7 @@ let loaded: TokenValues = TOKENS as unknown as TokenValues;
 
 const SAVE: SaveTweaking = {
   token: TOKEN,
+  frame: "button/looks",
   workbench: "@loupe/ui",
   refresh: (files) => refresh(files, async () => loaded),
   open: (where) => opened.push(where),
@@ -94,7 +103,7 @@ function Harness({ save }: { save?: SaveTweaking }) {
     resetAll: () => resetAll(FRAME),
     choose: () => {},
     onActive: () => {},
-    context: { files: { [UI_TOKENS]: fileText(UI_TOKENS) as string }, title: "Button, Looks" },
+    context: { files: { [UI_TOKENS]: fileText(UI_TOKENS) as string, [BUTTON_CSS]: BUTTON_TEXT }, title: "Button, Looks" },
     ...(save ? { save } : {}),
   };
   return <PartPanel part={part} light={READ} dark={READ} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;
@@ -151,10 +160,11 @@ afterEach(async () => {
   act(() => root?.unmount());
   container?.remove();
   act(() => forgetTweaks());
+  act(() => forgetHeld());
   vi.unstubAllGlobals();
   vi.useRealTimers();
   // The store as the page loaded it, for the next test.
-  await refresh({ [UI_TOKENS]: SERVED }, async () => TOKENS as unknown as TokenValues);
+  await refresh({ [UI_TOKENS]: SERVED, [BUTTON_CSS]: BUTTON_TEXT }, async () => TOKENS as unknown as TokenValues);
 });
 
 describe("Save's button", () => {
@@ -224,6 +234,9 @@ describe("Save's button", () => {
   it("says every reason a frame's tweaks stay to copy", () => {
     expect(nothingWords(["a prop", "no rule found"])).toBe("Nothing here can be saved: a prop, and a swap with no rule found, are copied.");
     expect(nothingWords(["a prop", "frame.css isn't saved", "a prop"])).toBe("Nothing here can be saved: a prop, and a swap in frame.css, are copied.");
+    expect(nothingWords(["the themes' rules differ", "its rule is swapped twice", "its rule changed: swap it again"])).toBe(
+      "Nothing here can be saved: a swap whose themes' rules differ, a swap whose rule is swapped twice, and a swap whose rule changed, are copied.",
+    );
   });
 });
 
@@ -505,6 +518,126 @@ describe("A Save refused", () => {
     expect(alert.textContent).toBe("Saved tokens.ts but not button.css. Undo with git checkout, or Save again.");
     expect(tweaksOf(FRAME)).toEqual([]);
     await noAxe();
+  });
+});
+
+describe("A swap's Save", () => {
+  /** A swap of the Button at `path`'s corners, on `button.css`'s md rule, placed alike on both boards. */
+  const corners = (frame: string, to: string, more: Partial<TokenSwapTweak> = {}, path = [0]) =>
+    setSwapTweak(frame, {
+      row: "border-radius",
+      part: { ...PART, path },
+      record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to, file: BUTTON_CSS, line: MD_LINE, written: lineAt(BUTTON_TEXT, MD_LINE), alsoMoves: 4, ...more },
+    });
+  /** `button.css` with the md rule's corners at `to`, as Save writes it. */
+  const cornersAt = (to: string) => BUTTON_TEXT.replace(lineAt(BUTTON_TEXT, MD_LINE) as string, (line) => line.replace("border-radius: var(--radius-md)", `border-radius: ${to}`));
+
+  it("tags each swap it leaves to copy with why, and says in the popover what else a saved one moves", async () => {
+    corners(FRAME, "var(--radius-full)");
+    corners(FRAME, "var(--radius-full)", { target: "Toggle", from: "var(--radius-lg)", line: MD_LINE + 1, written: lineAt(BUTTON_TEXT, MD_LINE + 1), stays: "themes" }, [1]);
+    // Two parts the gap's rule draws, swapped to two tokens: one rule can't be written two ways.
+    for (const [path, to] of [
+      [[2], "var(--space-sm)"],
+      [[3], "var(--space-md)"],
+    ] as const) {
+      setSwapTweak(FRAME, { row: "gap", part: { ...PART, path: [...path] }, record: { kind: "token-swap", target: `Icon${path[0]}`, theme: null, property: "gap", from: "var(--space-xs)", to, file: BUTTON_CSS, line: MD_LINE, written: lineAt(BUTTON_TEXT, MD_LINE) } });
+    }
+    const panel = await drawList();
+    const list = panel.getByRole("list", { name: "Tweaks" });
+    expect(within(list).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Button: border-radius var(--radius-md) → var(--radius-full)Button",
+      "Toggle: border-radius var(--radius-lg) → var(--radius-full)Buttoncopy only: the themes' rules differ",
+      "Icon2: gap var(--space-xs) → var(--space-sm)Buttoncopy only: its rule is swapped twice",
+      "Icon3: gap var(--space-xs) → var(--space-md)Buttoncopy only: its rule is swapped twice",
+    ]);
+    await userEvent.click(panel.getByRole("button", { name: "Save 1 of 4 tweaks…" }));
+    const dialog = popover(panel);
+    expect(within(dialog).getByRole("listitem").textContent).toBe("Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
+    expect(dialog.textContent).toContain("To ui/src/button/button.css");
+    expect(dialog.textContent).not.toContain("Also reloads");
+    expect(dialog.textContent).toContain("Stays to copy: Toggle: border-radius var(--radius-lg) → var(--radius-full) (also moves 4 parts) (the themes' rules differ)");
+    await noAxe();
+  });
+
+  it("sends a swap with its line as placed; once saved, holds it on its boards and rebases every other frame's swap of that rule", async () => {
+    const THIRD = "button/third";
+    corners(FRAME, "var(--radius-full)");
+    corners(OTHER, "var(--radius-lg)");
+    corners(THIRD, "var(--radius-full)");
+    // Another declaration on the same line keeps its value, and takes the line as written.
+    setSwapTweak(OTHER, { row: "gap", part: PART, record: { kind: "token-swap", target: "Button", theme: null, property: "gap", from: "var(--space-xs)", to: "var(--space-md)", file: BUTTON_CSS, line: MD_LINE, written: lineAt(BUTTON_TEXT, MD_LINE) } });
+    const text = cornersAt("var(--radius-full)");
+    const fetch = answering(200, { outcome: "saved", files: [{ file: BUTTON_CSS, text, lines: 1 }], designMd: [] });
+    const panel = await drawList();
+    await userEvent.click(saveButton(panel));
+    await userEvent.click(within(popover(panel)).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(panel.getByRole("status").textContent).toBe("Saved 1 tweak to button.css."));
+
+    expect(sentIn(fetch)).toEqual([expect.objectContaining({ kind: "token-swap", target: "Button", line: MD_LINE, written: lineAt(BUTTON_TEXT, MD_LINE), alsoMoves: 4 })]);
+    expect(tweaksOf(FRAME)).toEqual([]);
+    // Its boards keep drawing it until the stylesheet carrying its rule is drawn.
+    expect(heldSwaps(FRAME)).toEqual([{ path: [0], name: "Button", properties: ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"], value: "var(--radius-full)" }]);
+    const now = lineAt(text, MD_LINE);
+    expect(tweaksOf(OTHER).map(({ record }) => record.kind === "token-swap" && [record.property, record.from, record.to, record.written])).toEqual([
+      ["border-radius", "var(--radius-full)", "var(--radius-lg)", now],
+      ["gap", "var(--space-xs)", "var(--space-md)", now],
+    ]);
+    // The file holds the third frame's: no tweak.
+    expect(tweaksOf(THIRD)).toEqual([]);
+
+    noteStylesheet("the new sheet", { [BUTTON_CSS]: text });
+    act(() => stylesheetDrawn("the old sheet"));
+    expect(heldSwaps(FRAME)).toHaveLength(1);
+    act(() => stylesheetDrawn("the new sheet"));
+    expect(heldSwaps(FRAME)).toEqual([]);
+  });
+
+  it("names a swap whose rule moved, and takes the file's text", async () => {
+    corners(FRAME, "var(--radius-full)");
+    const moved = `/* moved */\n${BUTTON_TEXT}`;
+    answering(409, { outcome: "moved", moved: [{ file: BUTTON_CSS, token: "Button's border-radius" }], files: [{ file: BUTTON_CSS, text: moved }] });
+    const panel = await drawList();
+    await userEvent.click(saveButton(panel));
+    await userEvent.click(within(popover(panel)).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(within(popover(panel)).getByRole("alert").textContent).toBe("Nothing saved: button.css changed since this view read it. Button's border-radius rule changed there, and the swap is placed again."),
+    );
+    await vi.waitFor(() => expect(fileText(BUTTON_CSS)).toBe(moved));
+    // Placed again by its frame's view, from its boards: the panel alone has none.
+    expect(tweaksOf(FRAME)).toHaveLength(1);
+  });
+});
+
+describe("A held swap", () => {
+  const SWAP = { path: [0], name: "Button", properties: ["gap"], value: "var(--space-md)" };
+
+  it("is let go a second after the answer, failing its stylesheet", () => {
+    vi.useFakeTimers();
+    holdSwap(FRAME, SWAP, BUTTON_CSS, "new");
+    expect(heldSwaps(FRAME)).toEqual([SWAP]);
+    expect(heldSwaps(OTHER)).toEqual([]);
+    vi.advanceTimersByTime(HOLD_MS - 1);
+    expect(heldSwaps(FRAME)).toEqual([SWAP]);
+    vi.advanceTimersByTime(1);
+    expect(heldSwaps(FRAME)).toEqual([]);
+  });
+
+  it("is held where its stylesheet came before the answer but isn't drawn yet, and let go as it is", () => {
+    noteStylesheet("sheet", { [BUTTON_CSS]: "new" });
+    holdSwap(FRAME, SWAP, BUTTON_CSS, "new");
+    expect(heldSwaps(FRAME)).toEqual([SWAP]);
+    stylesheetDrawn("sheet");
+    expect(heldSwaps(FRAME)).toEqual([]);
+  });
+
+  it("isn't held where its stylesheet was drawn before the answer, nor let go by another file's", () => {
+    noteStylesheet("sheet", { [BUTTON_CSS]: "new" });
+    stylesheetDrawn("sheet");
+    holdSwap(FRAME, SWAP, BUTTON_CSS, "new");
+    expect(heldSwaps(FRAME)).toEqual([]);
+    holdSwap(FRAME, SWAP, BUTTON_CSS, "newer");
+    stylesheetDrawn("sheet");
+    expect(heldSwaps(FRAME)).toEqual([SWAP]);
   });
 });
 
