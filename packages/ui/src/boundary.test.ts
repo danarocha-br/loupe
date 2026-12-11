@@ -125,6 +125,8 @@ describe("the package boundary", () => {
       if (entry === "./workbench") expect(target).toBe("./workbench/shell/index.tsx");
       // And its dev server's config, which `@loupe/patterns`' workbench takes too.
       else if (entry === "./workbench/vite") expect(target).toBe("./workbench/vite.ts");
+      // And the check that a workbench's `props.json` matches its `src`, which `@loupe/patterns`' test takes too.
+      else if (entry === "./workbench/props") expect(target).toBe("./workbench/props.ts");
       else expect(target, entry).toMatch(/^\.\/src\//);
     }
   });
