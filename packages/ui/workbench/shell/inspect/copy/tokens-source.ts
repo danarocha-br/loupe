@@ -133,8 +133,9 @@ function shadowTemplate(value: string): boolean {
   let at = 1;
   const end = value.length - 1;
   while (at < end) {
-    // A raw backtick ends the literal; a backslash could hide one, or a `${`. The file's lifts have neither.
-    if (value[at] === "`" || value[at] === "\\") return false;
+    // A raw backtick ends the literal; a backslash could hide one, or a `${`. A line separator
+    // splits the line. The file's lifts have none of these.
+    if (value[at] === "`" || value[at] === "\\" || value[at] === "\u2028" || value[at] === "\u2029") return false;
     if (value.startsWith("${", at)) {
       const call = TEMPLATE_ALPHA.exec(value.slice(at));
       if (!call) return false;

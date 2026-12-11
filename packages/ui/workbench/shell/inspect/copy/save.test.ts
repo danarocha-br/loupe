@@ -209,6 +209,52 @@ describe("planSave", () => {
     expect(save.refusals).toEqual([{ kind: "unplaced", record: value("space-nowhere", 1, 2), words: "space-nowhere 1 → 2 (not found in the tokens files)" }]);
   });
 
+  it("refuses a colour or shadow source that isn't a form the file writes, and still saves a swatch", () => {
+    const payload = "(process.getBuiltinModule('child_process').execSync('id'), grey[20])";
+    const attack = value("well", "grey[20]", payload, { theme: "dark" });
+    const refused = planSave([value("space-lg", SPACE.lg, SPACE.lg + 2), attack], { files: FILES });
+    expect(refused.writes).toEqual([]);
+    expect(refused.refusals).toEqual([{ kind: "unplaced", record: attack, words: `well, dark: grey[20] → ${payload} (not found in the tokens files)` }]);
+    for (const to of ["`ok ${alpha(grey[20], 0.07)}${process.exit(0)}`", "grey[24]\u2028", "grey[24]\u2029"]) {
+      const save = planSave([value("well", "grey[20]", to, { theme: "dark" })], { files: FILES });
+      expect(save.writes, JSON.stringify(to)).toEqual([]);
+      expect(save.refusals.map((refusal) => refusal.kind)).toEqual(["unplaced"]);
+    }
+
+    // Every source the file writes now, `"transparent"` and `"none"` and a lift's template included.
+    // A Save drops a tweak whose `to` is its `from`, so this asks the edit directly.
+    for (const theme of ["light", "dark"] as const) {
+      for (const token of [...Object.keys(COLOR.light), ...Object.keys(SHADOW.light)]) {
+        const from = valueSource(FILES, token, theme);
+        expect(from, `${token}, ${theme}`).toEqual(expect.any(String));
+        const edit = editToken(FILES, value(token, "x", from as string, { theme }));
+        expect(edit, `${token}, ${theme}`).not.toBeNull();
+        if (!edit) continue;
+        expect(edit.rewrite(edit.before), `${token}, ${theme}`).toBe(edit.before);
+      }
+    }
+
+    const popover = valueSource(FILES, "lift-popover", "dark") as string;
+    const swatch = planSave(
+      [
+        value("well", "grey[20]", "grey[24]", { theme: "dark" }),
+        value("edge", "alpha(grey[100], 0.07)", "alpha(grey[84], 0.07)", { theme: "dark" }),
+        value("lift-thumb", valueSource(FILES, "lift-thumb", "light") as string, "`0 1px 2px ${alpha(pine[24], 0.4)}`", { theme: "light" }),
+        value("lift-card", '"none"', popover, { theme: "dark" }),
+        value("lift-bar", valueSource(FILES, "lift-bar", "light") as string, '"none"', { theme: "light" }),
+      ],
+      { files: FILES },
+    );
+    expect(swatch.refusals).toEqual([]);
+    const text = swatch.writes[0]?.text ?? "";
+    expect(text).toContain("    well: grey[24],");
+    expect(text).toContain("    edge: alpha(grey[84], 0.07),");
+    expect(text).toContain('  "lift-thumb": `0 1px 2px ${alpha(pine[24], 0.4)}`,');
+    expect(text).toContain(`    "lift-card": ${popover},`);
+    expect(text).toContain('  "lift-bar": "none",');
+    expect(text).not.toContain("execSync");
+  });
+
   it("refuses a token in a `tokens.ts` the files don't hold, as the other workbench's page lacks it", () => {
     const { [PATTERNS_TOKENS]: _, ...ui } = FILES;
     const save = planSave([value("page-ink", patternsValue("ink"), "#000000")], { files: ui });
