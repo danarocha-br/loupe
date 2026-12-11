@@ -88,17 +88,54 @@ function bareLine(name: string, children: unknown): string {
   return typeof children === "string" || typeof children === "number" ? `<${name}>${children}</${name}>` : `<${name}>`;
 }
 
+/** The room a variant's tag keeps from the edge of what clips it. */
+const TAG_EDGE = 8;
+
+/** What clips `element`: its nearest ancestor, through shadow roots, that doesn't let it overflow. */
+function clipOf(element: Element): Element | undefined {
+  const up = (at: Element) => at.parentElement ?? ((root) => (root instanceof ShadowRoot ? root.host : null))(at.getRootNode());
+  for (let at = up(element); at; at = up(at)) if (getComputedStyle(at).overflowX !== "visible") return at;
+  return undefined;
+}
+
+/**
+ * Keeps a variant's tag inside what clips it (its frame, an isolated board): moved inward from
+ * the edge it would pass, and, wider than the frame, wrapped to its width. In CSS px, whatever an
+ * isolated view magnifies it by.
+ */
+function placeTag(tag: HTMLElement): void {
+  tag.style.removeProperty("--wb-inspect-shift");
+  tag.style.removeProperty("--wb-inspect-max");
+  delete tag.dataset.wrap;
+  const clip = clipOf(tag);
+  if (!clip) return;
+  const room = clip.getBoundingClientRect();
+  // Nothing laid out (jsdom, a frame not drawn yet): nothing to keep it inside.
+  if (room.width === 0) return;
+  const scale = tag.offsetWidth ? tag.getBoundingClientRect().width / tag.offsetWidth : 1;
+  const widest = room.width - 2 * TAG_EDGE;
+  if (tag.getBoundingClientRect().width > widest) {
+    tag.dataset.wrap = "";
+    tag.style.setProperty("--wb-inspect-max", `${widest / scale}px`);
+  }
+  const at = tag.getBoundingClientRect();
+  const past = Math.max(0, at.right - (room.right - TAG_EDGE)) - Math.max(0, room.left + TAG_EDGE - at.left);
+  if (past !== 0) tag.style.setProperty("--wb-inspect-shift", `${-past / scale}px`);
+}
+
 /**
  * One variant, as Loupe inspects a component on a page: pointed at or focused, it is outlined
  * in the selection's colour, with a tag of the props it was given (`look="select"`), read from
  * React, never a default, and its measured box. Its component is the page's (`VariantsOf`), the
  * first so named in its JSX, else in what React drew of it (inside a render function), else the
  * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`.
- * At rest the tag is hidden, so a row reads by the variants' own words.
+ * At rest the tag is hidden, so a row reads by the variants' own words. Near a frame's edge, the
+ * tag moves inward to stay whole (`placeTag`).
  */
 export function Variant({ children }: { children: ReactNode }) {
   const name = useContext(PageComponent);
   const item = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLElement>(null);
   const [label, setLabel] = useState<string>();
   const [box, setBox] = useState<string>();
   const read = () => {
@@ -115,13 +152,19 @@ export function Variant({ children }: { children: ReactNode }) {
     // In CSS px whatever an isolated view magnifies it by: the item's own box says by how much.
     const scale = at.offsetWidth ? at.getBoundingClientRect().width / at.offsetWidth : 1;
     setBox(`${Math.round(drawn.width / scale)} × ${Math.round(drawn.height / scale)}`);
+    // The frame may have changed width since: place it again, as drawn now.
+    if (tag.current) placeTag(tag.current);
   };
+  // Placed as its words change: once read, and once its box joins them.
+  useLayoutEffect(() => {
+    if (tag.current) placeTag(tag.current);
+  }, [label, box]);
   return (
     <figure className="wb-variant" onPointerEnter={measure} onFocus={measure}>
       <div ref={item} className="wb-variant-item">
         {children}
       </div>
-      <figcaption className="wb-inspect">
+      <figcaption ref={tag} className="wb-inspect">
         {label}
         {box && <span className="wb-inspect-box">{label ? " · " : ""}{box}</span>}
       </figcaption>

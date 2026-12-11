@@ -53,10 +53,12 @@ code.wb-part-props-of {
   border-top: 0;
 }
 
+/* A name wraps where a word of it begins (props.tsx's PropName), never inside one: past the
+   column's width, a word alone, it may break, but it never sizes the column down to a letter. */
 .wb-part-props-name,
 .wb-part-props-read dt {
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .wb-part-props-value {

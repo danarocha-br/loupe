@@ -383,6 +383,9 @@ describe("the Props section, from the package's props file", () => {
       // Not given: the generator's default.
       ["type", "button (default)button · submit"],
     ]);
+    // A name breaks only where a word of it begins.
+    const name = [...region.querySelectorAll("dt")].find((each) => each.textContent === "focusableWhenDisabled") as HTMLElement;
+    expect(name.querySelectorAll("wbr")).toHaveLength(2);
     // Given a value whose default isn't known: not marked.
     expect(within(region).queryByText("primary", { selector: "strong" })).toBeNull();
     const more = within(region).getByText("2 more");

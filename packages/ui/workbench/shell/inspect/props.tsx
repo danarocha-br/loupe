@@ -21,7 +21,7 @@
 //
 // Page DOM, in the page's own colours.
 
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import type { ComponentMeta } from "../../props-file.js";
 import { CopyGlyph } from "../code.js";
 import { type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
@@ -90,7 +90,7 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
           <li key={prop} className="wb-part-props-row" data-tweaked={tweak ? "" : undefined}>
             <span className="wb-part-props-name">
               {tweak && <span className="wb-tweak-dot" aria-hidden="true" />}
-              {prop}
+              <PropName name={prop} />
             </span>
             <span className="wb-part-props-value">
               {tweaking.on ? (
@@ -133,6 +133,24 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
   );
 }
 
+/**
+ * A prop's name, breakable only where a word of it begins (`focusable·When·Disabled`), so a narrow
+ * column wraps it between words, never inside one.
+ */
+export function PropName({ name }: { name: string }) {
+  const words = name.split(/(?=[A-Z])/);
+  return (
+    <>
+      {words.map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && <wbr />}
+          {word}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 /** A read-only row's value: bold where it was given one that isn't its default, "(default)" where it is the component's own, "default" where that isn't known. */
 function RowValue({ row }: { row: PropRow }) {
   if (row.value === undefined) return row.origin === "unknown" && !row.reason ? <span className="wb-part-props-default">default</span> : null;
@@ -148,7 +166,9 @@ function RowValue({ row }: { row: PropRow }) {
 function ReadRow({ row }: { row: PropRow }) {
   return (
     <div>
-      <dt>{row.name}</dt>
+      <dt>
+        <PropName name={row.name} />
+      </dt>
       <dd>
         <span className="wb-part-props-value">
           <RowValue row={row} />
