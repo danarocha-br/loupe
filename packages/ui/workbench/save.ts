@@ -51,6 +51,12 @@ const LOCK_RETRY_MS = 50;
 /** The largest body a Save reads. A frame's records are a few hundred bytes. */
 const MAX_BODY = 1024 * 1024;
 
+/**
+ * The most a Save reads and drops of a body over `MAX_BODY`, so the client finishes writing and gets
+ * its 413; past it, the socket is cut, with no answer. No page sends a body this long.
+ */
+const MAX_DRAIN = 16 * MAX_BODY;
+
 /** The copy engine, loaded by the SSR module runner: its `./x.js` imports and `doc.tsx`'s JSX need Vite. */
 const ENGINE = fileURLToPath(new URL("./shell/inspect/copy/index.ts", import.meta.url));
 
@@ -228,26 +234,35 @@ const isJson = (type: string | undefined) => (type ?? "").split(";")[0]?.trim().
 
 const TOO_LARGE = Symbol("too large");
 
-/** The body, or `TOO_LARGE` past `limit` bytes: the rest is read and dropped, so the answer still reaches the page. */
-function readBody(request: IncomingMessage, limit: number): Promise<Buffer | typeof TOO_LARGE> {
-  if (Number(request.headers["content-length"] ?? 0) > limit) {
-    request.resume();
+/**
+ * The body, or `TOO_LARGE` past `MAX_BODY` bytes, counted as it comes. Past `MAX_BODY` the rest is
+ * read and dropped, up to `MAX_DRAIN`, and only its end answers: a 413 sent while the client still
+ * writes would close the socket under it, and its next write would get a reset in place of the answer.
+ * Past `MAX_DRAIN` the socket is cut, and the 413 goes nowhere.
+ */
+function readBody(request: IncomingMessage): Promise<Buffer | typeof TOO_LARGE> {
+  const declared = Number(request.headers["content-length"] ?? 0);
+  if (declared > MAX_DRAIN) {
+    request.destroy();
     return Promise.resolve(TOO_LARGE);
   }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    const data = (chunk: Buffer) => {
+    let over = declared > MAX_BODY;
+    request.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      if (size > limit) {
-        request.off("data", data);
-        request.resume();
-        resolve(TOO_LARGE);
+      if (over || size > MAX_BODY) {
+        over = true;
+        chunks.length = 0;
+        if (size > MAX_DRAIN) request.destroy();
       } else chunks.push(chunk);
-    };
-    request.on("data", data);
-    request.once("end", () => resolve(Buffer.concat(chunks)));
-    request.once("error", reject);
+    });
+    request.once("end", () => resolve(over ? TOO_LARGE : Buffer.concat(chunks)));
+    // A client that leaves while its body is drained was still sent a body too large.
+    request.once("error", (error) => (over ? resolve(TOO_LARGE) : reject(error)));
+    // After an end or an error this settles nothing; it settles a cut, or a close with neither.
+    request.once("close", () => (over ? resolve(TOO_LARGE) : reject(new Error("the request closed before its body ended"))));
   });
 }
 
@@ -502,7 +517,7 @@ async function answer(request: IncomingMessage, options: SaveOptions): Promise<A
   if (request.method !== "POST") return { status: 405, body: { outcome: "method-not-allowed" }, headers: { Allow: "POST" } };
   if (!sameOrigin(request) || !tokenMatches(request.headers[SAVE_HEADER], options.token)) return { status: 403, body: { outcome: "forbidden" } };
   if (!isJson(request.headers["content-type"])) return { status: 415, body: { outcome: "unsupported-media-type" } };
-  const body = await readBody(request, MAX_BODY);
+  const body = await readBody(request);
   if (body === TOO_LARGE) return { status: 413, body: { outcome: "too-large" }, headers: { Connection: "close" } };
   let parsed: unknown;
   try {
