@@ -22,7 +22,8 @@
 //   button.css", each file a button that opens it, said politely, and focus goes back to "Save…".
 //
 // A swap (the Save map's S5) saves as its part's rule rewritten, so its line says what else moves ("also
-// moves 4 parts"). Once saved it leaves the tweaks, but its boards keep drawing it until the stylesheet
+// moves 4 parts"). Two parts that rule draws, swapped to one token, are two tweaks, as the list's rows and
+// the counts say, and one edit, as the popover says. Once saved it leaves the tweaks, but its boards keep drawing it until the stylesheet
 // carrying its rule is drawn (`tweaks/held.ts`); every other frame's swaps are rebased on what Save wrote
 // (`tweaks/rebase.ts`).
 //
@@ -31,8 +32,8 @@
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileText, SAVE_HEADER, SAVE_PATH, SAVE_TOKEN_META, type SaveAnswer } from "../hot.js";
-import { base, type CopyContext, type CopyOnly, copyOnlyIn, headerLine, nameOf, planSave, plural, RULE_CHANGED, type SavePlan, type SaveRefusal, SWAPPED_TWICE, shown, swapName, THEMES_DIFFER } from "./copy/index.js";
-import type { Files, TweakRecord } from "./copy/record.js";
+import { base, type CopyContext, type CopyOnly, copyOnlyIn, declarationKey, headerLine, nameOf, planSave, plural, RULE_CHANGED, type SavePlan, type SaveRefusal, SWAPPED_TWICE, shown, swapName, THEMES_DIFFER } from "./copy/index.js";
+import type { Files, TokenSwapTweak, TweakRecord } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import type { Location } from "./sources.js";
 import { fileText } from "./store.js";
@@ -192,6 +193,16 @@ function planOf(records: readonly TweakRecord[], files: Files): { plan: SavePlan
 
 /** A saved file in the status line: its name, and where it opens, the first line Save changed. */
 type SavedFile = { name: string; at: Location };
+
+/**
+ * Where savable swaps write one declaration, to one token (two parts its rule draws, each a tweak of the list),
+ * a line for each such rule: "2 of these swap one rule, border-radius at button.css:34: one edit."
+ */
+export function oneEditWords(savable: readonly TweakRecord[]): string[] {
+  const rules = new Map<string, TokenSwapTweak[]>();
+  for (const record of savable) if (record.kind === "token-swap") rules.set(declarationKey(record), [...(rules.get(declarationKey(record)) ?? []), record]);
+  return [...rules.values()].flatMap(([first, ...more]) => (first && more.length > 0 ? [`${more.length + 1} of these swap one rule, ${first.property} at ${base(first.file ?? "")}:${first.line}: one edit.`] : []));
+}
 
 /** What the list's status line says: a Save made, or an outcome said there because the popover had closed. */
 type Status = { saved: { count: number; files: SavedFile[]; design: string[] } } | { words: string };
@@ -418,6 +429,7 @@ export function useSave({
 
   const confirmDisabled = saving || refusal?.live === false || nothing;
   const others = save.workbench === "@loupe/ui" ? "@loupe/patterns" : "@loupe/ui";
+  const oneEdit = oneEditWords(savable);
   const writes = plan.writes.length > 0 ? plan.writes.map(({ file }) => file) : [...new Set(savable.flatMap((record) => (record.file ? [record.file] : [])))];
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape") return;
@@ -463,6 +475,11 @@ export function useSave({
           ))}
         </p>
       )}
+      {oneEdit.map((words) => (
+        <p key={words} className="wb-save-note">
+          {words}
+        </p>
+      ))}
       {writes.includes(UI_TOKENS) && <p className="wb-save-note">Also reloads the {others} workbench if it's open; its unsaved tweaks there are lost.</p>}
       {copied.length > 0 && <p className="wb-save-note">Stays to copy: {copied.map(({ record, reason }) => `${headerLine(record, context)} (${reason})`).join("; ")}</p>}
       <div className="wb-save-buttons">

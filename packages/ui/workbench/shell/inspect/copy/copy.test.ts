@@ -377,6 +377,8 @@ describe("one tweak, however often it was changed", () => {
     // A part's property written by two rules is two swaps.
     const rule = (line: number): TweakRecord => ({ kind: "token-swap", target: "Part", theme: null, property: "gap", from: "var(--a)", to: "var(--b)", file: "x.css", line });
     expect(settle([rule(3), rule(9)])).toHaveLength(2);
+    // Two parts of one name swapped on one rule are two tweaks: the frame keeps one swap per part's row, by a path the record doesn't carry.
+    expect(settle([rule(3), rule(3)])).toEqual([rule(3), rule(3)]);
   });
 
   it("has no theme on a token that has none, in the header or the JSON", () => {

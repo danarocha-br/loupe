@@ -592,6 +592,42 @@ describe("A swap's Save", () => {
     expect(heldSwaps(FRAME)).toEqual([]);
   });
 
+  it("counts two parts of one name swapped on one rule to one token as two tweaks, and says they are one edit", async () => {
+    // Two Buttons the md rule draws, each a row of the list: one rule, written once.
+    corners(FRAME, "var(--radius-full)", {}, [0]);
+    corners(FRAME, "var(--radius-full)", {}, [1]);
+    const text = cornersAt("var(--radius-full)");
+    const fetch = answering(200, { outcome: "saved", files: [{ file: BUTTON_CSS, text, lines: 1 }], designMd: [] });
+    const panel = await drawList();
+    const list = panel.getByRole("list", { name: "Tweaks" });
+    expect(within(list).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Button: border-radius var(--radius-md) → var(--radius-full)Button",
+      "Button: border-radius var(--radius-md) → var(--radius-full)Button",
+    ]);
+    expect(panel.getByRole("button", { name: "2 tweaks" })).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: "Save 2 tweaks…" }));
+    const dialog = popover(panel);
+    expect(dialog.getAttribute("aria-labelledby") && document.getElementById(dialog.getAttribute("aria-labelledby") as string)?.textContent).toBe("Save 2 tweaks");
+    expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)",
+      "Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)",
+    ]);
+    expect(dialog.textContent).toContain(`2 of these swap one rule, border-radius at button.css:${MD_LINE}: one edit.`);
+    expect(dialog.textContent).toContain("To ui/src/button/button.css");
+    await noAxe();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(panel.getByRole("status").textContent).toBe("Saved 2 tweaks to button.css."));
+    expect(sentIn(fetch).map((record) => record.kind === "token-swap" && [record.target, record.to])).toEqual([
+      ["Button", "var(--radius-full)"],
+      ["Button", "var(--radius-full)"],
+    ]);
+    expect(tweaksOf(FRAME)).toEqual([]);
+    // Both parts keep drawing it until the stylesheet carrying the rule is drawn.
+    expect(heldSwaps(FRAME).map(({ path }) => path)).toEqual([[0], [1]]);
+    await noAxe();
+  });
+
   it("names a swap whose rule moved, and takes the file's text", async () => {
     corners(FRAME, "var(--radius-full)");
     const moved = `/* moved */\n${BUTTON_TEXT}`;

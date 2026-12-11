@@ -297,6 +297,17 @@ describe("a swap's Save", () => {
     expect(save.writes.map((write) => write.text)).toEqual(planSave([swap()], { files: FILES }).writes.map((write) => write.text));
   });
 
+  it("keeps two parts of one name swapped on one declaration to one token as two tweaks, one edit, in the Save and the copy", () => {
+    const save = planSave([swap(), swap()], { files: FILES });
+    expect(save.tweaks.map((tweak) => tweak.savable)).toEqual([true, true]);
+    expect(save.refusals).toEqual([]);
+    expect(save.writes.map((write) => write.text)).toEqual(planSave([swap()], { files: FILES }).writes.map((write) => write.text));
+    // The copy: two lines in its header, one diff, and no described line for the second.
+    const copied = copyChanges([swap(), swap()], { files: FILES });
+    expect(copied.split("\n")[0]).toBe("2 tweaks");
+    expect(copied).toBe(copyChanges([swap()], { files: FILES }).replace("1 tweak\n", "2 tweaks\n").replace(/^(- .*\n)/m, "$1$1"));
+  });
+
   it("leaves two swaps of one declaration to different tokens to copy, and saves the rest", () => {
     const save = planSave([swap(), swap({ target: "FooterAgain", to: "var(--radius-lg)" }), value("space-lg", SPACE.lg, SPACE.lg + 2)], { files: FILES });
     expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual(["its rule is swapped twice", "its rule is swapped twice", "saved"]);

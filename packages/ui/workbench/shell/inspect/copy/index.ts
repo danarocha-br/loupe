@@ -124,8 +124,11 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
     unplaced.push(record);
   };
   const props: Extract<TweakRecord, { kind: "prop" }>[] = [];
+  // The token each declaration a swap has placed is swapped to: a second swap of it to the same token is that same edit.
+  const swapped = new Map<string, string>();
 
   for (const record of records) {
+    if (record.kind === "token-swap" && record.line !== undefined && swapped.get(declarationKey(record)) === record.to) continue;
     if (record.kind === "prop") {
       props.push(record);
     } else if (record.kind === "token-value") {
@@ -141,7 +144,10 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
         const mine = editsOf(record.file);
         const lines = text.split("\n").map((line, at) => mine.get(at + 1) ?? line);
         placed = editSwap(record, lines);
-        if (placed) for (const [line, next] of placed) mine.set(line, next);
+        if (placed) {
+          for (const [line, next] of placed) mine.set(line, next);
+          swapped.set(declarationKey(record), record.to);
+        }
       }
       if (!placed) describe(record);
     }
@@ -299,8 +305,6 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
   const refusals: SaveRefusal[] = [];
   const saving: TweakRecord[] = [];
   const reasonOf = copyOnlyIn(records);
-  // The declarations a swap already given to the plan writes: a second swap of one to the same token is that same edit.
-  const declared = new Set<string>();
 
   for (const record of settledOf(records)) {
     const reason = reasonOf(record);
@@ -316,10 +320,8 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
       // A file read nowhere can't be checked; one that ends above the line has moved under it, as one whose line changed has.
       if (text === undefined) refusals.push({ kind: "unplaced", record, words: described(record) });
       else if (lineAt(text, line) !== written) refusals.push({ kind: "moved", record, file, line, token: swapName(record) });
-      else if (!declared.has(declarationKey(record))) {
-        declared.add(declarationKey(record));
-        saving.push(record);
-      }
+      // A second swap of one declaration to the same token: the plan writes it as the first's edit.
+      else saving.push(record);
       continue;
     }
     if (record.kind !== "token-value") continue;
