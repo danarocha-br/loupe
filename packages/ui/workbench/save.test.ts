@@ -10,7 +10,7 @@
 
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
-import { request as httpRequest, createServer as httpServer, type Server as HttpServer } from "node:http";
+import { type ClientRequest, request as httpRequest, createServer as httpServer, type IncomingMessage, type Server as HttpServer } from "node:http";
 import { createServer as netServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -110,6 +110,12 @@ async function serve(repo: string, options: Partial<SaveOptions> = {}): Promise<
 
 type Reply = { status: number; headers: Record<string, string | string[] | undefined>; answer: SaveAnswer; raw: string };
 
+/** A POST as the page sends it, to write by hand: its own origin, the token, JSON, and `headers` besides. */
+function post(served: Pick<Served, "port" | "url">, headers: Record<string, string>, answered: (incoming: IncomingMessage) => void): ClientRequest {
+  const all = { origin: served.url, "content-type": "application/json", [SAVE_HEADER]: TOKEN, ...headers };
+  return httpRequest({ host: "127.0.0.1", port: served.port, path: SAVE_PATH, method: "POST", headers: all }, answered);
+}
+
 /** A request as a browser would send it, by default: its own origin, the token, JSON. */
 function send(served: Pick<Served, "port" | "url">, body: unknown, more: { method?: string; headers?: Record<string, string | undefined>; raw?: string | Buffer } = {}): Promise<Reply> {
   const headers: Record<string, string> = {};
@@ -197,8 +203,7 @@ describe("Save's endpoint", () => {
     expect(big.status).toBe(413);
     // Sent in chunks, with no Content-Length: counted as it comes.
     const chunked = await new Promise<number>((resolve, reject) => {
-      const headers = { origin: served.url, "content-type": "application/json", [SAVE_HEADER]: TOKEN };
-      const outgoing = httpRequest({ host: "127.0.0.1", port: served.port, path: SAVE_PATH, method: "POST", headers }, (incoming) => {
+      const outgoing = post(served, {}, (incoming) => {
         incoming.resume();
         resolve(incoming.statusCode ?? 0);
       });
@@ -211,6 +216,34 @@ describe("Save's endpoint", () => {
       expect((await send(served, body)).status).toBe(400);
     }
     expect((await send(served, undefined, { raw: "{ not json" })).status).toBe(400);
+  });
+
+  it("reads a body over 1 MiB to its end before it answers, and cuts one past 16 MiB unanswered", async () => {
+    // The whole body, Content-Length said and written slowly: the 413 waits for its last byte.
+    const slow = await new Promise<{ status: number; written: boolean }>((resolve, reject) => {
+      let written = false;
+      const outgoing = post(served, { "content-length": String(2 * 1024 * 1024) }, (incoming) => {
+        incoming.resume();
+        resolve({ status: incoming.statusCode ?? 0, written });
+      });
+      outgoing.on("error", reject);
+      outgoing.write(Buffer.alloc(1024 * 1024 + 1, 32));
+      setTimeout(() => {
+        written = true;
+        outgoing.end(Buffer.alloc(1024 * 1024 - 1, 32));
+      }, 100);
+    });
+    expect(slow).toEqual({ status: 413, written: true });
+    // Past the drain, said or counted, the socket is cut and nothing answers.
+    const cut = (headers: Record<string, string>, chunks: number) =>
+      new Promise<string>((resolve) => {
+        const outgoing = post(served, headers, (incoming) => resolve(`answered ${incoming.statusCode}`));
+        outgoing.on("error", () => resolve("cut"));
+        for (let chunk = 0; chunk < chunks; chunk++) outgoing.write(Buffer.alloc(1024 * 1024, 32));
+        outgoing.end();
+      });
+    expect(await cut({ "content-length": String(16 * 1024 * 1024 + 1) }, 1)).toBe("cut");
+    expect(await cut({}, 17)).toBe("cut");
   });
 
   it("refuses a file off the allow-list, a `..` in a file, and says back only a plain repo-relative name", async () => {
