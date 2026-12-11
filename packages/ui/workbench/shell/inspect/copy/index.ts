@@ -124,11 +124,8 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
     unplaced.push(record);
   };
   const props: Extract<TweakRecord, { kind: "prop" }>[] = [];
-  // The token each declaration a swap has placed is swapped to: a second swap of it to the same token is that same edit.
-  const swapped = new Map<string, string>();
 
   for (const record of records) {
-    if (record.kind === "token-swap" && record.line !== undefined && swapped.get(declarationKey(record)) === record.to) continue;
     if (record.kind === "prop") {
       props.push(record);
     } else if (record.kind === "token-value") {
@@ -144,10 +141,7 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
         const mine = editsOf(record.file);
         const lines = text.split("\n").map((line, at) => mine.get(at + 1) ?? line);
         placed = editSwap(record, lines);
-        if (placed) {
-          for (const [line, next] of placed) mine.set(line, next);
-          swapped.set(declarationKey(record), record.to);
-        }
+        if (placed) for (const [line, next] of placed) mine.set(line, next);
       }
       if (!placed) describe(record);
     }
@@ -269,19 +263,37 @@ export function copyOnly(record: TweakRecord): CopyOnly | null {
 /** A swap's declaration: its file, line and property. Two swaps of it, on two parts the rule draws, write one rule. */
 export const declarationKey = (record: TokenSwapTweak): string => [record.file ?? "", record.line ?? "", record.property].join("\0");
 
+/** The placed swaps among `records`, by their declaration (`declarationKey`), in the order each was first swapped. */
+function swapsByDeclaration(records: readonly TweakRecord[]): Map<string, TokenSwapTweak[]> {
+  const rules = new Map<string, TokenSwapTweak[]>();
+  for (const record of records) {
+    if (record.kind !== "token-swap" || record.line === undefined || record.from === record.to) continue;
+    const key = declarationKey(record);
+    rules.set(key, [...(rules.get(key) ?? []), record]);
+  }
+  return rules;
+}
+
 /**
  * Why each of a frame's tweaks stays to copy, among `records` (the frame's, one per tweak): `copyOnly`'s
  * reason, or, for a swap whose declaration another swap of the frame swaps to another token, "its rule is
  * swapped twice". Two swaps of one declaration to the same token are one edit, and both save.
  */
 export function copyOnlyIn(records: readonly TweakRecord[]): (record: TweakRecord) => CopyOnly | null {
-  const tos = new Map<string, Set<string>>();
-  for (const record of records) {
-    if (record.kind !== "token-swap" || record.line === undefined || record.from === record.to) continue;
-    const key = declarationKey(record);
-    tos.set(key, (tos.get(key) ?? new Set()).add(record.to));
-  }
-  return (record) => copyOnly(record) ?? (record.kind === "token-swap" && (tos.get(declarationKey(record))?.size ?? 0) > 1 ? SWAPPED_TWICE : null);
+  const tos = new Map([...swapsByDeclaration(records)].map(([key, swaps]) => [key, new Set(swaps.map((swap) => swap.to)).size]));
+  return (record) => copyOnly(record) ?? (record.kind === "token-swap" && (tos.get(declarationKey(record)) ?? 0) > 1 ? SWAPPED_TWICE : null);
+}
+
+/**
+ * Where savable swaps, two tweaks or more, write one declaration (two parts its rule draws, each a row of the
+ * list), the words for each such rule, as Save's popover says them: "2 of these swap one rule, border-radius at
+ * button.css:34: one edit." `savable` are the tweaks a Save writes, so their swaps of one declaration share a
+ * token: two to different tokens stay to copy ("its rule is swapped twice").
+ */
+export function oneEditWords(savable: readonly TweakRecord[]): string[] {
+  return [...swapsByDeclaration(savable).values()].flatMap(([first, ...more]) =>
+    first && more.length > 0 ? [`${more.length + 1} of these swap one rule, ${first.property} at ${base(first.file ?? "")}:${first.line}: one edit.`] : [],
+  );
 }
 
 /** A file's 1-based line, its `\r` off, as a swap's `written` holds it; undefined past its end. */
@@ -305,6 +317,8 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
   const refusals: SaveRefusal[] = [];
   const saving: TweakRecord[] = [];
   const reasonOf = copyOnlyIn(records);
+  // The declarations a swap already given to the plan writes: a second swap of one to the same token is that same edit.
+  const declared = new Set<string>();
 
   for (const record of settledOf(records)) {
     const reason = reasonOf(record);
@@ -320,8 +334,10 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
       // A file read nowhere can't be checked; one that ends above the line has moved under it, as one whose line changed has.
       if (text === undefined) refusals.push({ kind: "unplaced", record, words: described(record) });
       else if (lineAt(text, line) !== written) refusals.push({ kind: "moved", record, file, line, token: swapName(record) });
-      // A second swap of one declaration to the same token: the plan writes it as the first's edit.
-      else saving.push(record);
+      else if (!declared.has(declarationKey(record))) {
+        declared.add(declarationKey(record));
+        saving.push(record);
+      }
       continue;
     }
     if (record.kind !== "token-value") continue;

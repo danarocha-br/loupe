@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { EASE, SPACE, TYPE } from "../../../../src/tokens.js";
 import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
-import { copyChanges, copyJSON, type Files, headerLine, lineAt, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
+import { copyChanges, copyJSON, type Files, headerLine, lineAt, oneEditWords, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
 import type { TokenSwapTweak, TokenValueTweak } from "./record.js";
 import { isSavable, SAVABLE } from "./savable.js";
 import { PATTERNS_TOKENS, UI_TOKENS, valueSource } from "./tokens-source.js";
@@ -297,15 +297,23 @@ describe("a swap's Save", () => {
     expect(save.writes.map((write) => write.text)).toEqual(planSave([swap()], { files: FILES }).writes.map((write) => write.text));
   });
 
-  it("keeps two parts of one name swapped on one declaration to one token as two tweaks, one edit, in the Save and the copy", () => {
+  it("keeps two parts of one name swapped on one declaration to one token as two tweaks, one edit; the copy as it is for two names", () => {
     const save = planSave([swap(), swap()], { files: FILES });
     expect(save.tweaks.map((tweak) => tweak.savable)).toEqual([true, true]);
     expect(save.refusals).toEqual([]);
     expect(save.writes.map((write) => write.text)).toEqual(planSave([swap()], { files: FILES }).writes.map((write) => write.text));
-    // The copy: two lines in its header, one diff, and no described line for the second.
+    // Two lines in the header, as two names have, then the first one's diff and the second's described line.
     const copied = copyChanges([swap(), swap()], { files: FILES });
     expect(copied.split("\n")[0]).toBe("2 tweaks");
-    expect(copied).toBe(copyChanges([swap()], { files: FILES }).replace("1 tweak\n", "2 tweaks\n").replace(/^(- .*\n)/m, "$1$1"));
+    expect(copied).toBe(copyChanges([swap(), swap({ target: "FooterAgain" })], { files: FILES }).replaceAll("FooterAgain", "Footer"));
+    expect(JSON.parse(copyJSON([swap(), swap()], { files: FILES }))).toHaveLength(2);
+  });
+
+  it("says where savable swaps write one rule, whatever their parts' names, and nothing for one swap a rule", () => {
+    const words = `2 of these swap one rule, border-radius at footer.css:${swap().line}: one edit.`;
+    expect(oneEditWords([swap(), swap({ target: "FooterAgain" })])).toEqual([words]);
+    expect(oneEditWords([swap(), swap()])).toEqual([words]);
+    expect(oneEditWords([swap(), value("space-lg", SPACE.lg, SPACE.lg + 2)])).toEqual([]);
   });
 
   it("leaves two swaps of one declaration to different tokens to copy, and saves the rest", () => {
