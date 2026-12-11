@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Badge, Button, Tooltip } from "../../../src/index.js";
 import { Example, type Page, playground, Workbench } from "../index.js";
 import { ownPath, type Part } from "./parts.js";
+import { untilTraversed } from "./traversal.fixture.js";
 import { forgetPressed, pressedOf } from "./tweaks/playground.js";
 import { forgetTweaks, setTweak, tweaksOf } from "./tweaks/state.js";
 import { freshView } from "./view.fixture.js";
@@ -84,10 +85,11 @@ const page = () => within(document.getElementById("button--playground") as HTMLE
 const boardButtons = () =>
   [...dialog().querySelectorAll<HTMLElement>("[data-wb-isolated-board] [data-loupe-surface]")].map((host) => host.shadowRoot?.querySelector("button") as HTMLButtonElement);
 
-/** Closes the view, and lets the address's step back land: jsdom fires `popstate` and `hashchange` in a task. */
+/** Closes the view, and waits for the address's step back to land. */
 async function closeView() {
+  const back = untilTraversed();
   await userEvent.click(view().getByRole("button", { name: "Close" }));
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+  await back();
 }
 
 /** Pins the part whose tree row is named `name`, by the parts tree. */

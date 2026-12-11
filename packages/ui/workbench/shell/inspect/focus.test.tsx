@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Example, type Page, playground, Workbench } from "../index.js";
 import { framesOf } from "../page.js";
 import { fitScale } from "./focus.js";
+import { untilTraversed } from "./traversal.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,8 +62,6 @@ const go = async (hash: string) =>
     location.hash = hash;
     dispatchEvent(new HashChangeEvent("hashchange"));
   });
-/** Lets a traversal of the history (Back) land: jsdom fires `popstate` and `hashchange` in a task. */
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
@@ -283,9 +282,10 @@ describe("opening and closing the isolated view", () => {
     const view = dialog() as HTMLDialogElement;
     // Esc on a modal dialog: the browser's `cancel`, which the view holds and answers itself.
     const cancel = new Event("cancel", { cancelable: true });
+    const back = untilTraversed();
     act(() => view.dispatchEvent(cancel));
     expect(cancel.defaultPrevented).toBe(true);
-    await settle();
+    await back();
     expect(dialog()).toBeNull();
     expect(location.hash).toBe("#one");
     expect(document.activeElement).toBe(inspect("Looks"));
@@ -295,13 +295,15 @@ describe("opening and closing the isolated view", () => {
     location.hash = "#one";
     draw();
     await userEvent.click(inspect("Narrow"));
+    const back = untilTraversed();
     act(() => history.back());
-    await settle();
+    await back();
     expect(dialog()).toBeNull();
     expect(location.hash).toBe("#one");
     expect(document.activeElement).toBe(inspect("Narrow"));
+    const forward = untilTraversed();
     act(() => history.forward());
-    await settle();
+    await forward();
     expect(page().getByRole("dialog", { name: "Inspect: Narrow" })).toBeTruthy();
   });
 
@@ -309,17 +311,18 @@ describe("opening and closing the isolated view", () => {
     location.hash = "#one";
     draw();
     await userEvent.click(inspect("Looks"));
+    // Watched, and let through: the view closes once its one Back lands.
     const back = vi.spyOn(history, "back");
+    const landed = untilTraversed();
     const close = within(dialog() as HTMLElement).getByRole("button", { name: "Close" });
     act(() => {
       close.click();
       close.click();
     });
     expect(back).toHaveBeenCalledOnce();
-    back.mockRestore();
-    act(() => history.back());
-    await settle();
+    await landed();
     expect(dialog()).toBeNull();
+    expect(location.hash).toBe("#one");
   });
 
   it("opened by a link or a reload, closes to its frame's address in place of its own, with focus on its Inspect button", async () => {
@@ -349,8 +352,9 @@ describe("opening and closing the isolated view", () => {
     location.hash = "#one";
     draw();
     await userEvent.click(inspect("Looks"));
+    const back = untilTraversed();
     act(() => (dialog() as HTMLDialogElement).close());
-    await settle();
+    await back();
     expect(dialog()).toBeNull();
     expect(location.hash).toBe("#one");
   });
