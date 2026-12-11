@@ -154,6 +154,23 @@ export function resetAll(frame: string): void {
   put(frame, NONE);
 }
 
+/**
+ * Goes over every frame's tweaks, each given back by `change` as it is, changed, or undefined to take it
+ * away: for a Save's files' new text, which every frame's tweaks of a token are rebased on (`rebase.ts`).
+ * Tells only where something changed.
+ */
+export function mapTweaks(change: (tweak: Tweak) => Tweak | undefined): void {
+  let changed = false;
+  for (const [frame, tweaks] of [...frames]) {
+    const next = tweaks.flatMap((tweak) => change(tweak) ?? []);
+    if (next.length === tweaks.length && next.every((tweak, at) => tweak === tweaks[at])) continue;
+    changed = true;
+    if (next.length === 0) frames.delete(frame);
+    else frames.set(frame, next);
+  }
+  if (changed) tell();
+}
+
 /** Forgets every frame's tweaks: for a test, as a reload does. */
 export function forgetTweaks(): void {
   frames.clear();

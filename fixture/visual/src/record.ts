@@ -22,6 +22,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type ElementHandle, type Locator, type Page } from "playwright";
 import { type Audit, audit } from "./audit.ts";
 import { manifestFile, mayselect, sceneFile, selects, shotFile, skippedFile } from "./files.ts";
+import { cannedSave, SAVE_PATH } from "./save.ts";
 import { hasWorkbench, type Server, startFixture, startWorkbench, type Workbench } from "./servers.ts";
 import { freeze, type Snapshot, snapshot, type Within, withinScope } from "./snapshot.ts";
 
@@ -148,11 +149,14 @@ export class Recorder {
   scenes: string[] = [];
   /** The scenes a lenient recording couldn't drive, and why. */
   skipped: Record<string, string> = {};
-  constructor(browser: Browser, out: string, only: string | undefined, lenient: boolean) {
+  /** The checkout recorded, whose `tokens.ts` a Save's canned answer is built from (`save.ts`). */
+  root: string;
+  constructor(browser: Browser, out: string, only: string | undefined, lenient: boolean, root = "") {
     this.browser = browser;
     this.out = out;
     this.only = only;
     this.lenient = lenient;
+    this.root = root;
   }
 
   /** Whether the scene is wanted: `only` lists prefixes of scene names. */
@@ -168,6 +172,12 @@ export class Recorder {
   async context(options: BrowserContextOptions = {}, storage: Record<string, string> = {}): Promise<BrowserContext> {
     const context = await this.browser.newContext({ ...CONTEXT, ...options });
     await context.clock.install({ time: CLOCK_TIME });
+    // A workbench's Save is answered here, never by its server, so no run writes the checkout (`save.ts`).
+    await context.route(`**${SAVE_PATH}`, (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const { status, body } = cannedSave(this.root, route.request().postData());
+      return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    });
     if (Object.keys(storage).length) {
       await context.addInitScript((entries) => {
         for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
@@ -907,6 +917,13 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * marks and the boards' "Tweaked" are the shell's markup, which its tests check. A base with no
  * Tweak switch can't drive it: it is new.
  *
+ * Then Save (`…-save`, `…-save-moved`): `…-tweak`'s steps, then "1 tweak" opened and Save…
+ * pressed, its confirm popover standing; and, for `…-save-moved`, the popover's Save pressed too,
+ * against the canned 409 every context routes a Save to (`save.ts`, so no run writes the checkout):
+ * its alert line, and its header rebased on the file's text. The popover is the shell's markup, which
+ * its tests check: these pictures hold the boards beside it, still drawing the tweak. A base with no
+ * Save can't drive them: they are new.
+ *
  * Then a colour tweaked (`…-tweak-colour`): the same, a swatch of one theme's column chosen instead,
  * focus left on it. That theme's board alone draws the part, and any other part the colour draws,
  * in the step chosen, and says "Tweaked"; the other draws as it did. A base whose Tweak mode has
@@ -1136,6 +1153,56 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     }
   }
   for (const theme of ["light", "dark"] as const) {
+    for (const [suffix, pressed] of [
+      ["save", false],
+      ["save-moved", true],
+    ] as const) {
+      const saved = `inspect/${theme}/${name}-${id}-${suffix}`;
+      if (!r.wanted(saved)) continue;
+      const context = await r.context({ colorScheme: theme });
+      try {
+        const page = await context.newPage();
+        await page.goto(`${url}#${id}`);
+        await page.locator("[data-loupe-surface]").first().waitFor();
+        try {
+          await inspect(page).click({ timeout: 5000 });
+        } catch (error) {
+          r.undriven(saved, [saved], error);
+          continue;
+        }
+        await boards(page);
+        // `…-tweak`'s steps: a base before the panel, its Tweak switch or its Save can't drive it, and the scene is new to it.
+        const save = page.locator("dialog[open] .wb-part-panel .wb-tweak-actions").getByRole("button", { name: "Save 1 tweak…", exact: true });
+        try {
+          await pinByClick(page);
+          await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+          await rest(page);
+          await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+          await page.locator(`dialog[open] .wb-part-panel input[aria-label="${tweak.field}"]`).fill(tweak.value, { timeout: 5000 });
+          await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
+          await page.locator("dialog[open] .wb-part-panel").getByRole("button", { name: "1 tweak", exact: true }).click({ timeout: 5000 });
+          await save.waitFor({ timeout: 5000 });
+        } catch (error) {
+          r.undriven(saved, [saved], error);
+          continue;
+        }
+        // Save… pressed, its popover standing; then, for `…-save-moved`, its Save against the canned 409
+        // (`save.ts`): the alert line, and the header rebased on the file's text. One that never comes fails the run.
+        await save.click({ timeout: 5000 });
+        const popover = page.locator('dialog[open] .wb-part-panel [role="dialog"]');
+        await popover.waitFor({ timeout: 5000 });
+        if (pressed) {
+          await popover.getByRole("button", { name: "Save", exact: true }).click({ timeout: 5000 });
+          await popover.locator('[role="alert"]', { hasText: "Nothing saved:" }).waitFor({ timeout: 5000 });
+        }
+        await rest(page);
+        await r.capture(page, saved, true, "dialog[open]");
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
     const tweaked = `inspect/${theme}/${name}-${id}-tweak-colour`;
     if (!r.wanted(tweaked)) continue;
     const context = await r.context({ colorScheme: theme });
@@ -1338,7 +1405,7 @@ export async function record(root: string, out: string, only?: string, lenient =
   const servers: Server[] = [];
   const browser = await chromium.launch({ args: BROWSER_ARGS });
   try {
-    const recorder = new Recorder(browser, out, only, lenient);
+    const recorder = new Recorder(browser, out, only, lenient, root);
     for (const name of ["ui", "patterns"] as const) {
       if (!hasWorkbench(root, name) || !(recorder.wants(`${name}/`) || recorder.wants(`inspect/`))) continue;
       const server = await startWorkbench(root, name);

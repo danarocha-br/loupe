@@ -27,6 +27,7 @@ import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
 import { type Editable, editableOf, editKey, isCurve, movedKey, type NumberEditable, shownNumber, shownValue, type TweakValue } from "./tweaks/editable.js";
 import type { PlaygroundTweaking } from "./props.js";
+import { CopyOnlyTag, type SaveTweaking, useSave } from "./save.js";
 import { tokenValues } from "./store.js";
 import { isTokenTweak, type SwapTweakEntry, type TokenTweak, type Tweak } from "./tweaks/state.js";
 import { swapWords, tokenCss, tokenOfCss } from "./tweaks/swaps.js";
@@ -64,6 +65,8 @@ export type Tweaking = {
   playground?: PlaygroundTweaking;
   /** The pinned part's token swaps (T3), where its rows can swap. */
   swaps?: SwapTweaking;
+  /** What a Save writes through (the Save map's S4): none where the page has no server to save through. */
+  save?: SaveTweaking;
 };
 
 /** What swaps a pinned part's rows' tokens (T3). */
@@ -97,13 +100,19 @@ const recordsOf = (tweaking: Tweaking): TweakRecord[] =>
 
 /**
  * The Tweak switch, and once anything is tweaked, "3 tweaks": pressed, the list of every tweak
- * with its part, each a button that picks it, then "Copy changes", "Copy as JSON" and Reset all.
+ * with its part, each a button that picks it, a copy-only one tagged with why, then "Save…" (where
+ * the page can save), "Copy changes", "Copy as JSON" and Reset all. After a Save the list stays open
+ * with its status line, "No tweaks" where nothing is left; it goes as the list closes.
  */
 export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: string): void }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const { tweaks, on } = tweaking;
   const count = plural(tweaks.length, "tweak");
+  const copyAll = () => copyAndSay(copyChanges(recordsOf(tweaking), tweaking.context), count, say);
+  const save = useSave({ save: tweaking.save, records: recordsOf(tweaking), context: tweaking.context, say, copyAll });
+  // A Save that cleared every tweak leaves the list open, with what it said and Save.
+  const shown = open && (tweaks.length > 0 || save?.said === true);
   return (
     <div className="wb-tweak">
       <div className="wb-tweak-bar">
@@ -111,45 +120,68 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
           <span className="wb-tweak-track" aria-hidden="true" />
           Tweak
         </button>
-        {tweaks.length > 0 && (
-          <button type="button" className="wb-tweak-count" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
-            <span className="wb-tweak-dot" aria-hidden="true" />
-            {count}
+        {(tweaks.length > 0 || shown) && (
+          <button
+            type="button"
+            className="wb-tweak-count"
+            aria-expanded={shown}
+            aria-controls={listId}
+            onClick={() => {
+              if (shown) save?.close();
+              setOpen(!shown);
+            }}
+          >
+            {tweaks.length > 0 && <span className="wb-tweak-dot" aria-hidden="true" />}
+            {tweaks.length > 0 ? count : "No tweaks"}
           </button>
         )}
       </div>
-      {open && tweaks.length > 0 && (
+      {shown && (
         <div id={listId} className="wb-tweak-list">
-          <ul aria-label="Tweaks">
-            {tweaks.map((tweak) => (
-              <li key={tweak.key}>
-                <button type="button" className="wb-tweak-pick" onClick={() => tweaking.choose(tweak)}>
-                  <span className="wb-tweak-line">{headerLine(tweak.record.kind === "token-value" ? { ...tweak.record, alsoMoves: undefined } : tweak.record, tweaking.context)}</span>
-                  <span className="wb-tweak-part">{tweak.part.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {tweaks.length > 0 && (
+            <ul aria-label="Tweaks">
+              {tweaks.map((tweak) => (
+                <li key={tweak.key}>
+                  <button type="button" className="wb-tweak-pick" onClick={() => tweaking.choose(tweak)}>
+                    <span className="wb-tweak-line">{headerLine(tweak.record.kind === "token-value" ? { ...tweak.record, alsoMoves: undefined } : tweak.record, tweaking.context)}</span>
+                    <span className="wb-tweak-part">
+                      {tweak.part.name}
+                      {tweaking.save && <CopyOnlyTag record={tweak.record} />}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="wb-tweak-actions">
-            <button type="button" className="wb-tweak-action" onClick={() => copyAndSay(copyChanges(recordsOf(tweaking), tweaking.context), count, say)}>
-              Copy changes
-            </button>
-            <button type="button" className="wb-tweak-action" onClick={() => copyAndSay(copyJSON(recordsOf(tweaking), tweaking.context), `${count} as JSON`, say)}>
-              Copy as JSON
-            </button>
-            <button
-              type="button"
-              className="wb-tweak-action"
-              onClick={(event) => {
-                // The list goes with the tweaks: focus goes to the switch.
-                event.currentTarget.closest(".wb-tweak")?.querySelector<HTMLElement>(".wb-tweak-switch")?.focus();
-                tweaking.resetAll();
-                say(`Reset ${count}`);
-              }}
-            >
-              Reset all
-            </button>
+            {save?.button}
+            {tweaks.length > 0 && (
+              <>
+                <button type="button" className="wb-tweak-action" onClick={copyAll}>
+                  Copy changes
+                </button>
+                <button type="button" className="wb-tweak-action" onClick={() => copyAndSay(copyJSON(recordsOf(tweaking), tweaking.context), `${count} as JSON`, say)}>
+                  Copy as JSON
+                </button>
+                <button
+                  type="button"
+                  className="wb-tweak-action"
+                  onClick={(event) => {
+                    // The list goes with the tweaks: focus goes to the switch.
+                    event.currentTarget.closest(".wb-tweak")?.querySelector<HTMLElement>(".wb-tweak-switch")?.focus();
+                    save?.close();
+                    setOpen(false);
+                    tweaking.resetAll();
+                    say(`Reset ${count}`);
+                  }}
+                >
+                  Reset all
+                </button>
+              </>
+            )}
           </div>
+          {save?.popover}
+          {save?.status}
         </div>
       )}
     </div>

@@ -56,6 +56,8 @@ export type StageSettings = {
   frameWidth: number | undefined;
   /** The package's files, for the isolated view's Part panel to point into; none in a test that gives none. */
   inspect?: Sources;
+  /** The workbench's package, `@loupe/ui`, as a Save names its server: none in a test that gives none. */
+  workbench?: string;
 };
 
 /** The themes a stage draws, in order. */

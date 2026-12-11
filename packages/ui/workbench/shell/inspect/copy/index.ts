@@ -66,8 +66,8 @@ const shown = (file: string) => file.replace(/^packages\//, "");
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** A token tweak's name, with its type field: `space-lg`, `font-body line height`. */
-function nameOf(record: TokenValueTweak): string {
+/** A token tweak's name, with its type field: `space-lg`, `font-body line height`; a 409's `token` names it so. */
+export function nameOf(record: TokenValueTweak): string {
   return record.field ? `${record.target} ${FIELD_WORDS[record.field]}` : record.target;
 }
 
@@ -220,8 +220,8 @@ export type SavePlan = { tweaks: SaveTweak[]; writes: SaveWrite[]; refusals: Sav
 /** The last part of a path: `frame.css`. */
 const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
 
-/** Why a tweak stays to copy, or null where it is a token value, which a Save writes once it is placed. */
-function copyOnly(record: TweakRecord): CopyOnly | null {
+/** Why a tweak stays to copy, or null where it is a token value, which a Save writes once it is placed: the list's "copy only" tags. */
+export function copyOnly(record: TweakRecord): CopyOnly | null {
   if (record.kind === "prop") return "a prop";
   if (record.kind === "token-value") return null;
   if (record.file === undefined || record.line === undefined) return "no rule found";
