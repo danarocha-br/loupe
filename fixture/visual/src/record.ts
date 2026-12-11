@@ -937,8 +937,23 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
   const { page: id, frame, part, text, radius, tweak, colour, swap, prop, state } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
+  //
+  // Transitions are off (`freeze`) before the view opens, as `load` has them, and again once its
+  // boards are there, in their new shadow roots. A click while the view still settles from its
+  // 1.01 scale finds its part "not stable", and Playwright tries again after a default first try,
+  // scrolling the part into view at its end, its centre, then its start, in turn: the Legend, wider
+  // than its board, was left scrolled 0, 46 or 88px by how many tries the transition took. Cut
+  // short instead, the scale could leave the view's layer rastered at the scale it had then.
+  const loaded = async (page: Page) => {
+    await page.goto(`${url}#${id}`);
+    await page.locator("[data-loupe-surface]").first().waitFor();
+    await page.evaluate(freeze);
+  };
   const inspect = (page: Page, title = frame) => page.getByRole("button", { name: `Inspect: ${title}`, exact: true });
-  const boards = (page: Page) => page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+  const boards = async (page: Page) => {
+    await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
+    await page.evaluate(freeze);
+  };
   const pinByClick = (page: Page, selector = part) => page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().click({ timeout: 5000 });
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
@@ -951,8 +966,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
@@ -993,8 +1007,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       await rest(page);
       const board = page.locator('dialog[open] [data-wb-isolated-board][data-theme="light"]');
       try {
@@ -1035,8 +1048,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       const context = await r.context({ colorScheme: theme });
       try {
         const page = await context.newPage();
-        await page.goto(`${url}#${id}`);
-        await page.locator("[data-loupe-surface]").first().waitFor();
+        await loaded(page);
         try {
           await inspect(page).click({ timeout: 5000 });
         } catch (error) {
@@ -1075,8 +1087,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       const context = await r.context({ colorScheme: theme }, { [`${storage}:text-size`]: size });
       try {
         const page = await context.newPage();
-        await page.goto(`${url}#${id}`);
-        await page.locator("[data-loupe-surface]").first().waitFor();
+        await loaded(page);
         try {
           await inspect(page).click({ timeout: 5000 });
         } catch (error) {
@@ -1107,8 +1118,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
@@ -1141,8 +1151,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
@@ -1177,8 +1186,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
@@ -1213,8 +1221,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page, "Playground").click({ timeout: 5000 });
       } catch (error) {
@@ -1255,8 +1262,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
@@ -1294,8 +1300,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     const context = await r.context({ colorScheme: theme });
     try {
       const page = await context.newPage();
-      await page.goto(`${url}#${id}`);
-      await page.locator("[data-loupe-surface]").first().waitFor();
+      await loaded(page);
       try {
         await inspect(page).click({ timeout: 5000 });
       } catch (error) {
