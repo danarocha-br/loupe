@@ -188,6 +188,10 @@ describe("motion on a primitive", () => {
 
   it("plays every transition at a quarter of its rate with Slow ×4, and at its own once it is off", async () => {
     await staging("looks", 1);
+    // The hover's transition a second long, 4s slowed: it still runs once Slow ×4 is off, however
+    // long the clicks take. At its own 120ms, 480ms slowed, a click on a busy machine outlasted it.
+    await userEvent.fill(panel().querySelector('input[aria-label="duration-hover"]') as HTMLInputElement, "1000");
+    await vi.waitFor(() => expect(row("transition-duration")?.values).toEqual(["1000ms"]));
     const slow = toggle("Slow ×4");
     await userEvent.click(slow);
     expect(slow.getAttribute("aria-pressed")).toBe("true");
@@ -198,12 +202,15 @@ describe("motion on a primitive", () => {
     await vi.waitFor(() => expect(shadowOn(light).getAnimations().length).toBeGreaterThan(0));
     await vi.waitFor(() => expect(shadowOn(light).getAnimations().map((animation) => animation.playbackRate)).toEqual(shadowOn(light).getAnimations().map(() => 0.25)));
     const running = shadowOn(light).getAnimations();
-    expect(running.some((animation) => animation.playState === "running")).toBe(true);
+    expect(running.map((animation) => animation.playState)).toEqual(running.map(() => "running"));
+    // Each run's own promise, taken while it runs: one dropped once it has ended gets a new one,
+    // which never settles.
+    const ends = running.map((animation) => animation.finished);
     await userEvent.click(slow);
     expect(slow.getAttribute("aria-pressed")).toBe("false");
-    expect(running.filter((animation) => animation.playState === "running").map((animation) => animation.playbackRate)).toEqual(running.filter((animation) => animation.playState === "running").map(() => 1));
+    expect(running.map((animation) => [animation.playState, animation.playbackRate])).toEqual(running.map(() => ["running", 1]));
     // Each runs to its end, never cut short by the panel reading the part again.
-    expect((await Promise.allSettled(running.map((animation) => animation.finished))).map(({ status }) => status)).toEqual(running.map(() => "fulfilled"));
+    expect((await Promise.allSettled(ends)).map(({ status }) => status)).toEqual(running.map(() => "fulfilled"));
   });
 
   it("runs a part's entrance again with Replay, and says when it has none", async () => {

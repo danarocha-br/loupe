@@ -26,6 +26,8 @@ export default mergeConfig(
     test: {
       include: ["**/*.browser.test.{ts,tsx}"],
       exclude: ["**/node_modules/**", "dist/**"],
+      // The real pointer put back in the page's corner before each test: one page runs a worker's files in turn.
+      setupFiles: ["./workbench/pointer.fixture.ts"],
       testTimeout: 60_000,
       browser: {
         enabled: true,
