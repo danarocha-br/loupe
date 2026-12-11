@@ -15,7 +15,7 @@ import { createServer as netServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createServer, type ViteDevServer } from "vite";
 import { SPACE } from "../src/tokens.js";
 import { allowList, type Engine, ownWrites, recordsOf, saveMiddleware, type SaveOptions, saveTweaks, workbenchServer, type Written } from "./save.js";
@@ -463,8 +463,15 @@ describe("Save in a real Vite server", () => {
     return hook.call({ environment }, { type: "update", file: absolute, timestamp: ++changes, modules: [], server, read: () => readFileSync(absolute, "utf8") });
   }
 
-  /** The stylesheet's first build, as the server started: what it sends against. */
-  const built = () => server.environments.ssr.moduleGraph.getModulesByFile(path.join(repo, BUTTON_CSS))?.size;
+  /**
+   * Waits for the stylesheet's first build, as the server started: what it sends against. Not for its files
+   * in the module graph: they're there before they're read, so an edit then can still reach that build.
+   */
+  async function firstBuilt() {
+    const first = swap.api?.firstBuild();
+    expect(first).toBeInstanceOf(Promise);
+    await first;
+  }
 
   it("gives the page its token, and loads the engine in the SSR runner to write", async () => {
     const html = await server.transformIndexHtml("/", readFileSync(path.join(root, "index.html"), "utf8"));
@@ -496,7 +503,7 @@ describe("Save in a real Vite server", () => {
   });
 
   it("takes a tokens.ts in place while its text is one Save wrote, and lets any other reload", async () => {
-    await vi.waitUntil(built);
+    await firstBuilt();
     const file = path.join(repo, UI_TOKENS);
     const saved = read(repo, UI_TOKENS).replace(/^( {2}lg: )10,$/m, "$112,");
     writeFileSync(file, saved);
@@ -515,7 +522,7 @@ describe("Save in a real Vite server", () => {
   });
 
   it("sends a .css edit's text with the stylesheet, a hand edit's too", async () => {
-    await vi.waitUntil(built);
+    await firstBuilt();
     const text = `${read(repo, BUTTON_CSS)}\n/* by hand */\n`;
     writeFileSync(path.join(repo, BUTTON_CSS), text);
     expect(await hotUpdate(BUTTON_CSS)).toEqual([]);
