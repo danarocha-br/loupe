@@ -91,10 +91,21 @@ function bareLine(name: string, children: unknown): string {
 /** The room a variant's tag keeps from the edge of what clips it. */
 const TAG_EDGE = 8;
 
+/** By how much an element is drawn larger than its CSS px: what an isolated view magnifies it by. */
+const drawnScale = (element: HTMLElement) => (element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth : 1);
+
+/** An element's parent, or, at the top of a shadow root, its host. */
+function parentAcrossShadow(element: Element): Element | null {
+  if (element.parentElement) return element.parentElement;
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot ? root.host : null;
+}
+
 /** What clips `element`: its nearest ancestor, through shadow roots, that doesn't let it overflow. */
-function clipOf(element: Element): Element | undefined {
-  const up = (at: Element) => at.parentElement ?? ((root) => (root instanceof ShadowRoot ? root.host : null))(at.getRootNode());
-  for (let at = up(element); at; at = up(at)) if (getComputedStyle(at).overflowX !== "visible") return at;
+function clipOf(element: Element): HTMLElement | undefined {
+  for (let at = parentAcrossShadow(element); at; at = parentAcrossShadow(at)) {
+    if (at instanceof HTMLElement && getComputedStyle(at).overflowX !== "visible") return at;
+  }
   return undefined;
 }
 
@@ -109,12 +120,15 @@ function placeTag(tag: HTMLElement): void {
   delete tag.dataset.wrap;
   const clip = clipOf(tag);
   if (!clip) return;
-  const room = clip.getBoundingClientRect();
+  // Its client box, as drawn: what it shows, a scrollbar's room left out.
+  const box = clip.getBoundingClientRect();
+  const clipScale = drawnScale(clip);
+  const room = { left: box.left + clip.clientLeft * clipScale, right: box.left + (clip.clientLeft + clip.clientWidth) * clipScale };
   // Nothing laid out (jsdom, a frame not drawn yet): nothing to keep it inside.
-  if (room.width === 0) return;
-  const scale = tag.offsetWidth ? tag.getBoundingClientRect().width / tag.offsetWidth : 1;
-  const widest = room.width - 2 * TAG_EDGE;
-  if (tag.getBoundingClientRect().width > widest) {
+  if (room.right <= room.left) return;
+  const scale = drawnScale(tag);
+  const widest = room.right - room.left - 2 * TAG_EDGE;
+  if (widest > 0 && tag.getBoundingClientRect().width > widest) {
     tag.dataset.wrap = "";
     tag.style.setProperty("--wb-inspect-max", `${widest / scale}px`);
   }
@@ -150,7 +164,7 @@ export function Variant({ children }: { children: ReactNode }) {
     const drawn = at?.firstElementChild?.getBoundingClientRect();
     if (!at || !drawn) return;
     // In CSS px whatever an isolated view magnifies it by: the item's own box says by how much.
-    const scale = at.offsetWidth ? at.getBoundingClientRect().width / at.offsetWidth : 1;
+    const scale = drawnScale(at);
     setBox(`${Math.round(drawn.width / scale)} × ${Math.round(drawn.height / scale)}`);
     // The frame may have changed width since: place it again, as drawn now.
     if (tag.current) placeTag(tag.current);

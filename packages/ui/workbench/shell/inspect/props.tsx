@@ -135,10 +135,11 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
 
 /**
  * A prop's name, breakable only where a word of it begins (`focusable·When·Disabled`), so a narrow
- * column wraps it between words, never inside one.
+ * column wraps it between words, never inside one: a capital after a small letter or a digit, so
+ * an acronym stays whole (`inner·HTML`).
  */
 export function PropName({ name }: { name: string }) {
-  const words = name.split(/(?=[A-Z])/);
+  const words = name.split(/(?<=[a-z0-9])(?=[A-Z])/);
   return (
     <>
       {words.map((word, index) => (

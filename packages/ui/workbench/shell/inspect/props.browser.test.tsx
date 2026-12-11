@@ -132,6 +132,12 @@ describe("the Props section's names", () => {
     const words = [...name.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
     expect(words.map((word) => word.textContent)).toEqual(["focusable", "When", "Disabled"]);
     expect(words.map(lines)).toEqual([1, 1, 1]);
+    const tops = words.map((word) => {
+      const range = document.createRange();
+      range.selectNodeContents(word);
+      return Math.round(range.getBoundingClientRect().top);
+    });
+    expect(new Set(tops).size).toBeGreaterThan(1);
     act(() => rows.unmount());
   });
 });

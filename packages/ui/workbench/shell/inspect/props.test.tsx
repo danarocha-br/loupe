@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Badge, Button, Tooltip } from "../../../src/index.js";
 import { Example, type Page, playground, Workbench } from "../index.js";
 import { ownPath, type Part } from "./parts.js";
+import { PropName } from "./props.js";
 import type { InspectSources } from "./sources.js";
 import { UI_SOURCES } from "./ui-sources.js";
 import { untilTraversed } from "./traversal.fixture.js";
@@ -440,5 +441,21 @@ describe("ownPath", () => {
     expect(ownPath([part("Tooltip", [], [{ name: "Button", kind: "Primitive" }])], "Button")).toEqual([0]);
     expect(ownPath([part("Card"), part("Row")], "AlertDialog")).toEqual([0]);
     expect(ownPath([], "Button")).toBeUndefined();
+  });
+});
+
+describe("PropName", () => {
+  it("breaks only before a capital after a small letter or a digit: an acronym stays whole", () => {
+    const words = (name: string) => {
+      const host = document.createElement("span");
+      const at = createRoot(host);
+      act(() => at.render(<PropName name={name} />));
+      const split = [...host.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent);
+      act(() => at.unmount());
+      return split;
+    };
+    expect(words("focusableWhenDisabled")).toEqual(["focusable", "When", "Disabled"]);
+    expect(words("innerHTML")).toEqual(["inner", "HTML"]);
+    expect(words("size")).toEqual(["size"]);
   });
 });
