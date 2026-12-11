@@ -981,7 +981,7 @@ export function FocusView({
         }
       : {}),
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
-    ...(token ? { save: { token, workbench: settings.workbench ?? "@loupe/ui", refresh: (texts) => refresh(texts), open: (where) => void openInEditor(where).catch(() => say(`Couldn't open ${fileName(where.file)}: the dev server didn't answer`)), holdEscape } } : {}),
+    ...(token ? { save: { token, workbench: settings.workbench ?? "@loupe/ui", refresh, open: (where) => void openInEditor(where).catch(() => say(`Couldn't open ${fileName(where.file)}: the dev server didn't answer`)), holdEscape } } : {}),
     ...(spec.playground && shared
       ? {
           playground: {

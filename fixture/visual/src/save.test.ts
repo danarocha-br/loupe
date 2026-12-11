@@ -5,11 +5,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cannedSave, moveStep } from "./save.ts";
+import { cannedSave, moveStep, SAVE_PATH } from "./save.ts";
 
 /** This checkout, two folders up from `fixture/visual`. */
 const ROOT = join(import.meta.dirname, "../../..");
 const TOKENS = readFileSync(join(ROOT, "packages/ui/src/tokens.ts"), "utf8");
+
+test("routes the path the shell sends a Save to, so no run's Save reaches the server", () => {
+  const hot = readFileSync(join(ROOT, "packages/ui/workbench/shell/hot.ts"), "utf8");
+  assert.match(hot, new RegExp(`export const SAVE_PATH = "${SAVE_PATH}";`));
+});
 
 test("moves a scale's step in its own block, and only there", () => {
   const moved = moveStep(TOKENS, "space-lg", 10, 14);

@@ -61,10 +61,11 @@ export function repoFiles(modules: Readonly<Record<string, string>>, from: strin
 /** A type field in words, as a tweak's name and its control say it. */
 export const FIELD_WORDS: Record<TypeField, string> = { size: "size", lineHeight: "line height", weight: "weight" };
 
-/** A path as the described line writes it: `patterns/src/scope-section/scope-section.css`. */
-const shown = (file: string) => file.replace(/^packages\//, "");
+/** A path as the described line and Save's popover write it: `patterns/src/scope-section/scope-section.css`. */
+export const shown = (file: string) => file.replace(/^packages\//, "");
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+/** A count and its word: `1 tweak`, `2 tweaks`. */
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** A token tweak's name, with its type field: `space-lg`, `font-body line height`; a 409's `token` names it so. */
 export function nameOf(record: TokenValueTweak): string {
@@ -218,7 +219,7 @@ export type SaveRefusal =
 export type SavePlan = { tweaks: SaveTweak[]; writes: SaveWrite[]; refusals: SaveRefusal[] };
 
 /** The last part of a path: `frame.css`. */
-const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
+export const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
 
 /** Why a tweak stays to copy, or null where it is a token value, which a Save writes once it is placed: the list's "copy only" tags. */
 export function copyOnly(record: TweakRecord): CopyOnly | null {

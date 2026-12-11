@@ -26,7 +26,7 @@
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileText, SAVE_HEADER, SAVE_PATH, SAVE_TOKEN_META, type SaveAnswer } from "../hot.js";
-import { type CopyContext, type CopyOnly, copyOnly, headerLine, nameOf, planSave, type SaveRefusal } from "./copy/index.js";
+import { base, type CopyContext, type CopyOnly, copyOnly, headerLine, nameOf, planSave, plural, type SavePlan, type SaveRefusal, shown } from "./copy/index.js";
 import type { Files, TweakRecord } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import type { Location } from "./sources.js";
@@ -50,26 +50,31 @@ export type SaveTweaking = {
 /** The dev server's token, from the page's meta; none where there is no server to save through. */
 export const saveToken = (): string | undefined => document.querySelector<HTMLMetaElement>(`meta[name="${SAVE_TOKEN_META}"]`)?.content || undefined;
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+/** The separator before a list's item at `index` of `length`: none, ", ", then " and " before the last. */
+const separator = (index: number, length: number) => (index === 0 ? "" : index === length - 1 ? " and " : ", ");
 
 /** Words in a list: `a`, `a and b`, `a, b and c`. */
-const and = (words: readonly string[]) => (words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
-
-/** The last part of a path: `tokens.ts`. */
-const base = (file: string) => file.slice(file.lastIndexOf("/") + 1);
-
-/** A path as the popover lists it: `ui/src/tokens.ts`. */
-const shown = (file: string) => file.replace(/^packages\//, "");
+const and = (words: readonly string[]) => words.map((word, index) => separator(index, words.length) + word).join("");
 
 /** Files by their own names, `tokens.ts`, or, where two share one, by their paths. */
 const named = (files: readonly string[]): string[] => files.map((file) => (files.some((other) => other !== file && base(other) === base(file)) ? shown(file) : base(file)));
 
-/** A copy-only reason as the disabled Save's reason says it. */
-const phrase = (reason: CopyOnly): string =>
-  reason === "a prop" || reason === "a swap" ? reason : reason === "no rule found" ? "a swap with no rule found" : `a swap in ${reason.replace(/ isn't saved$/, "")}`;
+/** A token value the tokens files don't place: it stays to copy, its own line in the copy, and the rest still save. */
+const UNPLACED = "not in the tokens files";
+
+/** Why a tweak stays to copy: a copy-only one's reason, or a token value the tokens files don't place. */
+export type KeptReason = CopyOnly | typeof UNPLACED;
+
+/** A reason a tweak stays to copy, as the disabled Save's reason says it. */
+const phrase = (reason: KeptReason): string => {
+  if (reason === "a prop" || reason === "a swap") return reason;
+  if (reason === "no rule found") return "a swap with no rule found";
+  if (reason === UNPLACED) return "a token not in the tokens files";
+  return `a swap in ${reason.replace(/ isn't saved$/, "")}`;
+};
 
 /** Why nothing here can be saved: "Nothing here can be saved: a prop, and a swap with no rule found, are copied." */
-export function nothingWords(reasons: readonly CopyOnly[]): string {
+export function nothingWords(reasons: readonly KeptReason[]): string {
   const phrases = [...new Set(reasons.map(phrase))];
   if (phrases.length === 1) return `Nothing here can be saved: ${phrases[0]} is copied.`;
   return `Nothing here can be saved: ${phrases.slice(0, -1).join(", ")}, and ${phrases.at(-1)}, are copied.`;
@@ -145,11 +150,42 @@ async function post(records: readonly TweakRecord[], token: string): Promise<Sav
   }
 }
 
+/** The files as the store has them now, over the text the view was drawn from. */
+const filesNow = (files: Files): Files => Object.fromEntries(Object.entries(files).map(([file, text]) => [file, fileText(file) ?? text]));
+
+/** A tweak that stays to copy, and why. */
+type Kept = { record: TweakRecord; reason: KeptReason };
+
+/**
+ * A Save of the records: `planSave`'s, of every token value the tokens files place, and what stays
+ * to copy, a token value they don't place among them, so the rest still save.
+ */
+function planOf(records: readonly TweakRecord[], files: Files): { plan: SavePlan; kept: Kept[]; unplaced: ReadonlySet<string> } {
+  const keptOf = (plan: SavePlan): Kept[] => plan.tweaks.flatMap((tweak) => (tweak.savable ? [] : [{ record: tweak.record, reason: tweak.reason }]));
+  const first = planSave(records, { files });
+  const unplaced = new Set(first.refusals.flatMap((refusal) => (refusal.kind === "unplaced" && refusal.record.kind === "token-value" ? [nameOf(refusal.record)] : [])));
+  if (unplaced.size === 0) return { plan: first, kept: keptOf(first), unplaced };
+  const isUnplaced = (record: TweakRecord) => record.kind === "token-value" && unplaced.has(nameOf(record));
+  const plan = planSave(
+    records.filter((record) => !isUnplaced(record)),
+    { files },
+  );
+  const left = first.tweaks.flatMap((tweak) => (isUnplaced(tweak.record) ? [{ record: tweak.record, reason: UNPLACED } satisfies Kept] : []));
+  return { plan, kept: [...keptOf(plan), ...left], unplaced };
+}
+
 /** A saved file in the status line: its name, and where it opens, the first line Save changed. */
 type SavedFile = { name: string; at: Location };
 
 /** What the list's status line says: a Save made, or an outcome said there because the popover had closed. */
 type Status = { saved: { count: number; files: SavedFile[]; design: string[] } } | { words: string };
+
+/** A saved Save's DESIGN.md sentence: " DESIGN.md names height-lg: update it to match.", or none. */
+const designWords = (design: readonly string[]) => (design.length > 0 ? ` DESIGN.md names ${and(design)}: update ${design.length === 1 ? "it" : "them"} to match.` : "");
+
+/** The status line's words alone, as the view says them where the list has gone. */
+const statusWords = (status: Status) =>
+  "words" in status ? status.words : `Saved ${plural(status.saved.count, "tweak")} to ${and(status.saved.files.map(({ name }) => name))}.${designWords(status.saved.design)}`;
 
 /** A frame's tweaks in one string, to tell a new tweak from the ones the status line was said over. */
 const signature = (records: readonly TweakRecord[]) => JSON.stringify(records.map((record) => [record.kind, record.target, record.theme, record.to]));
@@ -174,7 +210,7 @@ export function useSave({
   context: CopyContext;
   say(words: string): void;
   copyAll(): void;
-}): { button: ReactNode; popover: ReactNode; status: ReactNode; said: boolean; close(): void } | null {
+}): { button: ReactNode; popover: ReactNode; status: ReactNode; holdsList: boolean; keptReason(record: TweakRecord): KeptReason | null; close(): void } | null {
   const popoverId = useId();
   const titleId = useId();
   const reasonId = useId();
@@ -193,14 +229,25 @@ export function useSave({
   const refreshing = useRef<Promise<unknown>>(Promise.resolve());
   // Focus back on "Save…" once the popover has gone.
   const refocus = useRef(false);
+  // A press already under way: set before its first wait, so a second press can't send the records again.
+  const pressing = useRef(false);
+  // Whether the list is there to say an outcome in its status line: not once it has closed, nor once the
+  // head has gone with the part unpinned. An outcome then is said by the view instead.
+  const listed = useRef(true);
+  useEffect(() => {
+    listed.current = true;
+    return () => {
+      listed.current = false;
+    };
+  }, []);
 
   // What a press reads once the store has the text an answer brought: the latest records, and the files as the store has them now.
   const latest = useRef({ records, context });
   latest.current = { records, context };
 
-  const plan = planSave(records, context);
+  // Planned from the files as the store has them, as a press plans: Save writes what the popover shows.
+  const { plan, kept: copied, unplaced } = planOf(records, filesNow(context.files));
   const savable = plan.tweaks.filter((tweak) => tweak.savable).map((tweak) => tweak.record);
-  const copied = plan.tweaks.flatMap((tweak) => (tweak.savable ? [] : [{ record: tweak.record, reason: tweak.reason }]));
   const now = signature(records);
 
   // The status line was said over the tweaks as they were once the Save cleared its own: a new tweak, or a Save, takes it away.
@@ -216,7 +263,7 @@ export function useSave({
     }
   }, [open]);
 
-  const close = (focusBack: boolean) => {
+  const dismiss = (focusBack: boolean) => {
     refocus.current = focusBack;
     setOpen(false);
     setRefusal(undefined);
@@ -225,14 +272,14 @@ export function useSave({
   const hold = save?.holdEscape;
   useLayoutEffect(() => {
     if (!open || !hold) return;
-    hold(() => close(true));
+    hold(() => dismiss(true));
     return () => hold(undefined);
   }, [open, hold]);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      if (target && !popover.current?.contains(target) && !trigger.current?.contains(target)) close(false);
+      if (target && !popover.current?.contains(target) && !trigger.current?.contains(target)) dismiss(false);
     };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
@@ -248,10 +295,25 @@ export function useSave({
   };
 
   const press = async () => {
-    if (saving || refusal?.live === false) return;
+    if (pressing.current || refusal?.live === false) return;
+    pressing.current = true;
+    try {
+      await send();
+    } finally {
+      pressing.current = false;
+    }
+  };
+
+  // An outcome in the list's status line, or said by the view where the list has gone.
+  const tell = (said: Status) => {
+    if (listed.current) setStatus({ status: said });
+    else say(statusWords(said));
+  };
+
+  const send = async () => {
     await refreshing.current;
     const { records: current, context: { files } } = latest.current;
-    const planned = planSave(current, { files: Object.fromEntries(Object.entries(files).map(([file, text]) => [file, fileText(file) ?? text])) });
+    const { plan: planned } = planOf(current, filesNow(files));
     const sent = planned.tweaks.filter((tweak) => tweak.savable).map((tweak) => tweak.record);
     if (sent.length === 0) return;
     if (planned.refusals.length > 0) {
@@ -278,18 +340,18 @@ export function useSave({
       const files = answer.files.map(({ file }) => file);
       const names = named(files);
       const design = [...new Set(answer.designMd.map(({ token }) => token))];
-      setStatus({ status: { saved: { count: sent.length, files: files.map((file, at) => ({ name: names[at] as string, at: { file, line: lines.get(file) ?? 1 } })), design } } });
-      if (standing.current) close(true);
+      tell({ saved: { count: sent.length, files: files.map((file, at) => ({ name: names[at] as string, at: { file, line: lines.get(file) ?? 1 } })), design } });
+      if (standing.current) dismiss(true);
       return;
     }
     if (refused === null) return;
     if (standing.current) setRefusal(refused);
     // Closed while it saved: the outcome is said in the status line.
-    else setStatus({ status: { words: refused.words } });
+    else tell({ words: refused.words });
   };
 
   const nothing = savable.length === 0;
-  const count = plan.tweaks.length;
+  const count = savable.length + copied.length;
   const name = savable.length === count ? `Save ${plural(count, "tweak")}…` : `Save ${savable.length} of ${plural(count, "tweak")}…`;
   const reason = nothing && copied.length > 0 ? nothingWords(copied.map(({ reason }) => reason)) : undefined;
   const describedBy = reason ? reasonId : nothing && status ? statusId : undefined;
@@ -307,8 +369,9 @@ export function useSave({
       aria-describedby={describedBy}
       onClick={() => {
         if (nothing) return;
-        if (open) close(true);
+        if (open) dismiss(true);
         else {
+          listed.current = true;
           setStatus(undefined);
           setOpen(true);
         }
@@ -325,7 +388,7 @@ export function useSave({
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    close(true);
+    dismiss(true);
   };
 
   const shownPopover = open && (
@@ -358,7 +421,7 @@ export function useSave({
           To{" "}
           {writes.map((file, at) => (
             <span key={file}>
-              {at > 0 && (at === writes.length - 1 ? " and " : ", ")}
+              {separator(at, writes.length)}
               <span className="wb-save-file">{shown(file)}</span>
             </span>
           ))}
@@ -370,7 +433,7 @@ export function useSave({
         <button ref={confirm} type="button" className="wb-tweak-action wb-save-confirm" aria-disabled={confirmDisabled ? true : undefined} onClick={() => void press()}>
           {saving ? "Saving…" : "Save"}
         </button>
-        <button type="button" className="wb-tweak-action" onClick={() => close(true)}>
+        <button type="button" className="wb-tweak-action" onClick={() => dismiss(true)}>
           Cancel
         </button>
       </div>
@@ -392,32 +455,38 @@ export function useSave({
             Saved {plural(said.saved.count, "tweak")} to{" "}
             {said.saved.files.map(({ name: file, at }, index) => (
               <span key={at.file}>
-                {index > 0 && (index === said.saved.files.length - 1 ? " and " : ", ")}
+                {separator(index, said.saved.files.length)}
                 <button type="button" className="wb-save-open" onClick={() => save.open(at)} aria-label={`Open ${file}`}>
                   {file}
                 </button>
               </span>
             ))}
             .
-            {said.saved.design.length > 0 && ` DESIGN.md names ${and(said.saved.design)}: update ${said.saved.design.length === 1 ? "it" : "them"} to match.`}
+            {designWords(said.saved.design)}
           </>
         )}
       </p>
     </>
   );
 
-  return { button, popover: shownPopover, status: statusLine, // The list stays open while the popover stands, or says what a Save did, though no tweak is left.
-    said: said !== undefined || open,
+  return {
+    button,
+    popover: shownPopover,
+    status: statusLine,
+    // The list stays open while the popover stands, or says what a Save did, though no tweak is left.
+    holdsList: said !== undefined || open,
+    keptReason: (record) => copyOnly(record) ?? (record.kind === "token-value" && unplaced.has(nameOf(record)) ? UNPLACED : null),
+    // The list closing: the popover goes, focus left where the list put it, and the status line with it.
     close: () => {
-      close(false);
+      listed.current = false;
+      dismiss(false);
       setStatus(undefined);
     },
   };
 }
 
-/** A tweak's "copy only" tag, read in its row's name: why it stays to copy. */
-export function CopyOnlyTag({ record }: { record: TweakRecord }) {
-  const reason = copyOnly(record);
+/** A tweak's "copy only" tag, read in its row's name: why it stays to copy; none for a tweak a Save writes. */
+export function CopyOnlyTag({ reason }: { reason: KeptReason | null }) {
   if (reason === null) return null;
   return (
     <span className="wb-tweak-only">

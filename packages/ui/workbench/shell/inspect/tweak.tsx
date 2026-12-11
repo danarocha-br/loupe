@@ -112,7 +112,7 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
   const copyAll = () => copyAndSay(copyChanges(recordsOf(tweaking), tweaking.context), count, say);
   const save = useSave({ save: tweaking.save, records: recordsOf(tweaking), context: tweaking.context, say, copyAll });
   // A Save that cleared every tweak leaves the list open, with what it said and Save.
-  const shown = open && (tweaks.length > 0 || save?.said === true);
+  const shown = open && (tweaks.length > 0 || save?.holdsList === true);
   return (
     <div className="wb-tweak">
       <div className="wb-tweak-bar">
@@ -146,7 +146,7 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
                     <span className="wb-tweak-line">{headerLine(tweak.record.kind === "token-value" ? { ...tweak.record, alsoMoves: undefined } : tweak.record, tweaking.context)}</span>
                     <span className="wb-tweak-part">
                       {tweak.part.name}
-                      {tweaking.save && <CopyOnlyTag record={tweak.record} />}
+                      {save && <CopyOnlyTag reason={save.keptReason(tweak.record)} />}
                     </span>
                   </button>
                 </li>

@@ -87,7 +87,7 @@
 @media (hover: hover) {
   .wb-tweak-switch:hover,
   .wb-tweak-count:hover,
-  .wb-tweak-action:hover,
+  .wb-tweak-action:not([aria-disabled="true"]):hover,
   .wb-tweak-reset:hover,
   .wb-tweak-pick:hover {
     background: var(--hover);
@@ -401,7 +401,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .wb-save {
-    transition: opacity 120ms ease-out;
+    transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
 
     @starting-style {
       opacity: 0;

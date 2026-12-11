@@ -151,7 +151,7 @@ export class Recorder {
   skipped: Record<string, string> = {};
   /** The checkout recorded, whose `tokens.ts` a Save's canned answer is built from (`save.ts`). */
   root: string;
-  constructor(browser: Browser, out: string, only: string | undefined, lenient: boolean, root = "") {
+  constructor(browser: Browser, out: string, only: string | undefined, lenient: boolean, root: string) {
     this.browser = browser;
     this.out = out;
     this.only = only;

@@ -193,6 +193,22 @@ describe("Save's button", () => {
     expect(within(list).getAllByRole("button").map((button) => button.textContent)).toEqual(["height-lg 36 → 40Button", "size md → smButtoncopy only: a prop"]);
   });
 
+  it("keeps a token the tokens files don't place to copy, tagged, and saves the rest", async () => {
+    tweakHeight();
+    setTweak(FRAME, { token: "height-nowhere", from: 36, to: 44, part: PART });
+    const fetch = answering(200, { outcome: "saved", files: [{ file: UI_TOKENS, text: heightAt(40).text, lines: [1] }], designMd: [] });
+    loaded = heightAt(40).values;
+    const panel = await drawList();
+    const list = panel.getByRole("list", { name: "Tweaks" });
+    expect(within(list).getAllByRole("button").map((button) => button.textContent)).toEqual(["height-lg 36 → 40Button", "height-nowhere 36 → 44Buttoncopy only: not in the tokens files"]);
+    await userEvent.click(panel.getByRole("button", { name: "Save 1 of 2 tweaks…" }));
+    expect(popover(panel).textContent).toContain("Stays to copy: height-nowhere 36 → 44 (not in the tokens files)");
+    await userEvent.click(within(popover(panel)).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sentIn(fetch).map((record) => record.kind === "token-value" && [record.target, record.to])).toEqual([["height-lg", 40]]);
+    await vi.waitFor(() => expect(tweaksOf(FRAME).map((tweak) => tweak.record.kind === "token-value" && tweak.record.target)).toEqual(["height-nowhere"]));
+  });
+
   it("is aria-disabled with its reason where nothing can be saved, and opens nothing", async () => {
     tweakSize();
     const panel = await drawList();
@@ -350,6 +366,37 @@ describe("A Save", () => {
   });
 });
 
+describe("A Save under way", () => {
+  it("sends once however many times its Save is pressed", async () => {
+    tweakHeight();
+    let answer: (response: Response) => void = () => {};
+    const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    vi.stubGlobal("fetch", fetch);
+    const panel = await drawList();
+    await userEvent.click(saveButton(panel));
+    const confirm = within(popover(panel)).getByRole("button", { name: "Save" });
+    await userEvent.click(confirm);
+    await userEvent.click(confirm);
+    await act(async () => answer(Response.json({ outcome: "busy" } satisfies SaveAnswer, { status: 423 })));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("says its outcome by the view once the list has closed, and the list opens again without it", async () => {
+    tweakHeight();
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+    const panel = await drawList();
+    await userEvent.click(saveButton(panel));
+    await userEvent.click(within(popover(panel)).getByRole("button", { name: "Save" }));
+    await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
+    expect(panel.queryByRole("list", { name: "Tweaks" })).toBeNull();
+    await act(async () => answer(Response.json({ outcome: "busy" } satisfies SaveAnswer, { status: 423 })));
+    await vi.waitFor(() => expect(said.at(-1)).toBe("Nothing saved: the other workbench is saving. Save again in a moment."));
+    await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
+    expect(panel.getByRole("status").textContent).toBe("");
+  });
+});
+
 describe("A Save refused", () => {
   /** The panel, its popover open and its Save pressed: the popover, standing with the refusal. */
   async function refused() {
@@ -427,6 +474,7 @@ describe("A Save refused", () => {
     const { alert, confirm } = await refused();
     expect(alert.textContent).toBe("Nothing saved: the other workbench is saving. Save again in a moment.");
     expect(confirm.hasAttribute("aria-disabled")).toBe(false);
+    await noAxe();
   });
 
   it("names a file the server won't write, Save aria-disabled", async () => {
@@ -436,6 +484,7 @@ describe("A Save refused", () => {
     const { alert, confirm } = await refused();
     expect(alert.textContent).toBe("Nothing saved: packages/ui/workbench/frame.css isn't a file Save writes.");
     expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    await noAxe();
   });
 
   it("says a write that failed and rolled back, in words for the OS's reason", async () => {
@@ -444,6 +493,7 @@ describe("A Save refused", () => {
     const { alert } = await refused();
     expect(alert.textContent).toBe("Nothing saved: tokens.ts couldn't be written (permission denied). The files are as they were.");
     expect(tweaksOf(FRAME)).toHaveLength(1);
+    await noAxe();
   });
 
   it("says a rollback that failed, clearing what it saved", async () => {
@@ -454,6 +504,7 @@ describe("A Save refused", () => {
     const { alert } = await refused();
     expect(alert.textContent).toBe("Saved tokens.ts but not button.css. Undo with git checkout, or Save again.");
     expect(tweaksOf(FRAME)).toEqual([]);
+    await noAxe();
   });
 });
 

@@ -10,7 +10,7 @@ import type { Browser } from "playwright";
 import { Recorder, Unsettled } from "./record.ts";
 
 const SCENES = ["toolbar/dark/09-details", "toolbar/dark/10-marks-hidden"];
-const recorder = (lenient: boolean) => new Recorder({} as Browser, "/nowhere", undefined, lenient);
+const recorder = (lenient: boolean) => new Recorder({} as Browser, "/nowhere", undefined, lenient, "/nowhere");
 
 test("leniently, a control the base predates skips the flow's later scenes", () => {
   const r = recorder(true);
