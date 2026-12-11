@@ -22,16 +22,17 @@
 //   button.css", each file a button that opens it, said politely, and focus goes back to "Save…".
 //
 // A swap (the Save map's S5) saves as its part's rule rewritten, so its line says what else moves ("also
-// moves 4 parts"). Once saved it leaves the tweaks, but its boards keep drawing it until the stylesheet
-// carrying its rule is drawn (`tweaks/held.ts`); every other frame's swaps are rebased on what Save wrote
-// (`tweaks/rebase.ts`).
+// moves 4 parts"). Two parts that rule draws, swapped to one token, are two tweaks, as the list's rows and
+// the counts say, and one edit, as the popover says. Once saved it leaves the tweaks, but its boards keep
+// drawing it until the stylesheet carrying its rule is drawn (`tweaks/held.ts`); every other frame's swaps
+// are rebased on what Save wrote (`tweaks/rebase.ts`).
 //
 // The page sends the frame's savable records alone, as `planSave` tags them; the server plans again from
 // the files on disk. Page DOM, in the page's own colours. Never shipped, nothing from Loupe.
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type FileText, SAVE_HEADER, SAVE_PATH, SAVE_TOKEN_META, type SaveAnswer } from "../hot.js";
-import { base, type CopyContext, type CopyOnly, copyOnlyIn, headerLine, nameOf, planSave, plural, RULE_CHANGED, type SavePlan, type SaveRefusal, SWAPPED_TWICE, shown, swapName, THEMES_DIFFER } from "./copy/index.js";
+import { base, type CopyContext, type CopyOnly, copyOnlyIn, headerLine, nameOf, oneEditWords, planSave, plural, RULE_CHANGED, type SavePlan, type SaveRefusal, SWAPPED_TWICE, shown, swapName, THEMES_DIFFER } from "./copy/index.js";
 import type { Files, TweakRecord } from "./copy/record.js";
 import { UI_TOKENS } from "./copy/tokens-source.js";
 import type { Location } from "./sources.js";
@@ -418,6 +419,7 @@ export function useSave({
 
   const confirmDisabled = saving || refusal?.live === false || nothing;
   const others = save.workbench === "@loupe/ui" ? "@loupe/patterns" : "@loupe/ui";
+  const oneEdit = oneEditWords(savable);
   const writes = plan.writes.length > 0 ? plan.writes.map(({ file }) => file) : [...new Set(savable.flatMap((record) => (record.file ? [record.file] : [])))];
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape") return;
@@ -463,6 +465,12 @@ export function useSave({
           ))}
         </p>
       )}
+      {oneEdit.map((words, at) => (
+        // Two rules may read alike (two files of one name): the place keeps them apart.
+        <p key={at} className="wb-save-note">
+          {words}
+        </p>
+      ))}
       {writes.includes(UI_TOKENS) && <p className="wb-save-note">Also reloads the {others} workbench if it's open; its unsaved tweaks there are lost.</p>}
       {copied.length > 0 && <p className="wb-save-note">Stays to copy: {copied.map(({ record, reason }) => `${headerLine(record, context)} (${reason})`).join("; ")}</p>}
       <div className="wb-save-buttons">

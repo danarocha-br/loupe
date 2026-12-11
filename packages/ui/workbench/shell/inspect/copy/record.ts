@@ -86,20 +86,27 @@ export type PropTweak = Where & {
 /** What the reader changed in a frame: one of the three kinds. */
 export type TweakRecord = TokenValueTweak | TokenSwapTweak | PropTweak;
 
-/** Which tweak a record is, for the same row changed twice: kind, target and, where they apply, the type field, theme, and a swap's property and rule (two rules may write one property of a part). */
-function identity(record: TweakRecord): string {
-  const extra = record.kind === "token-value" ? [record.field ?? ""] : record.kind === "token-swap" ? [record.property, record.file ?? "", record.line ?? ""] : [];
+/**
+ * Which tweak a record is, for the same row changed twice: kind, target and, where they apply, the type field
+ * and theme. A swap, at `at` among the records, is always a tweak of its own: the frame's tweaks hold one per
+ * part's row (`tweaks/state.ts`'s `swapKey`, by the part's path, which its record doesn't carry), so two swaps
+ * alike are two parts of one name, each a row of the list, though a Save writes their rule once.
+ */
+function identity(record: TweakRecord, at: number): string {
+  if (record.kind === "token-swap") return `swap\0${at}`;
+  const extra = record.kind === "token-value" ? [record.field ?? ""] : [];
   return [record.kind, record.target, record.theme ?? "", ...extra].join("\0");
 }
 
 /**
  * The records as the engine copies them: the same row changed twice is one tweak, from its first `from` to its
- * last `to`, and one changed back to where it started is none. Order is the order each tweak first appears in.
+ * last `to`, and one changed back to where it started is none; a swap is never one with another (`identity`).
+ * Order is the order each tweak first appears in.
  */
 export function settle(records: readonly TweakRecord[]): TweakRecord[] {
   const kept = new Map<string, TweakRecord>();
-  for (const record of records) {
-    const key = identity(record);
+  for (const [at, record] of records.entries()) {
+    const key = identity(record, at);
     const first = kept.get(key);
     // Named values keep the first name with the first value.
     const names = first?.kind === "token-value" && record.kind === "token-value" && first.names && record.names ? { names: { from: first.names.from, to: record.names.to } } : {};
