@@ -70,9 +70,11 @@ import type { Staging } from "./states/section.js";
 import { TextDrawing } from "./text.js";
 import { FIRST_TOOL, STRIP_ATTRIBUTE, type Tool, toolKeysWords, ToolStrip, toolOfKey, toolWords } from "./tools.js";
 import { PartsTree } from "./tree.js";
+import { saveToken } from "./save.js";
+import { fileName, openInEditor } from "./sources.js";
 import type { ActiveToken, Tweaking } from "./tweak.js";
 import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
-import { useRevision } from "./store.js";
+import { refresh, useRevision } from "./store.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
 import { changesOf, isPropTweak, isSwapTweak, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
@@ -892,6 +894,13 @@ export function FocusView({
   /** The swap a row of the pinned part has, if any. */
   const swapOf = (row: Row): SwapTweakEntry | undefined =>
     pinned ? tweaks.find((tweak): tweak is SwapTweakEntry => tweak.key === swapKey(pinned.path, row.property) && isSwapTweak(tweak)) : undefined;
+  // Save (the Save map's S4): only where the dev server put its token in the page. While its popover
+  // stands, the view's Esc closes it alone, as Esc unpins before it closes the view.
+  const [token] = useState(saveToken);
+  const escapeHeld = useRef<() => void>(undefined);
+  const holdEscape = useCallback((close: (() => void) | undefined) => {
+    escapeHeld.current = close;
+  }, []);
   const files = useMemo(() => Object.fromEntries([...(settings.inspect?.tokens ?? []), ...(settings.inspect?.css ?? [])].map(({ file, text }) => [file, text])), [settings.inspect]);
   const tweaking: Tweaking = {
     on: tweakOn,
@@ -972,6 +981,7 @@ export function FocusView({
         }
       : {}),
     context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
+    ...(token ? { save: { token, workbench: settings.workbench ?? "@loupe/ui", refresh, open: (where) => void openInEditor(where).catch(() => say(`Couldn't open ${fileName(where.file)}: the dev server didn't answer`)), holdEscape } } : {}),
     ...(spec.playground && shared
       ? {
           playground: {
@@ -1105,8 +1115,9 @@ export function FocusView({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        // Esc unpins first; with nothing pinned, it closes.
-        if (pinned) unpin();
+        // Esc closes Save's popover alone, where it stands; then unpins; with nothing pinned, it closes.
+        if (escapeHeld.current) escapeHeld.current();
+        else if (pinned) unpin();
         else close();
       }}
       onKeyDown={onKeyDown}

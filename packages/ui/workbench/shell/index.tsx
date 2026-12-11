@@ -20,6 +20,7 @@ import FRAMES_CSS from "./frames.css?inline";
 import { SAVED_EVENT, type SavedUpdate, STYLESHEET_EVENT, type StylesheetUpdate } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
+import { rebaseTweaks } from "./inspect/tweaks/rebase.js";
 import KEYS_CSS from "./inspect/keys.css?inline";
 import LABELS_CSS from "./inspect/labels.css?inline";
 import PANEL_CSS from "./inspect/panel.css?inline";
@@ -339,7 +340,7 @@ export function Workbench(options: WorkbenchOptions) {
   };
   // The files' text as the shell's store holds it now: drawn again at each refresh, the view reads its part again against it.
   useRevision();
-  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth, inspect: options.inspect && liveSources(resolveSources(options.inspect)) };
+  const settings = { stylesheet: options.stylesheet, textSize, themes: stage, frameWidth: options.frameWidth, inspect: options.inspect && liveSources(resolveSources(options.inspect)), workbench: options.title };
   // On a narrow window the side folds to its head, the mark and a button naming the page, so
   // the page starts at the top of the screen; the button opens the nav and the settings over it.
   const narrow = useMedia(NARROW);
@@ -438,6 +439,8 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => voi
   // A refresh of the store draws again what reads it, the page's font stacks among them.
   subscribe(() => {
     style.textContent = pageCss();
+    // Every frame's tweaks of a token are rebased on its file's text now: a Save's, this tab's or another's.
+    rebaseTweaks();
   });
   const draw = ({ files, ...next }: Redraw) => {
     // The store's refresh draws the workbench again itself, once the files are in; one that fails leaves the page as it was, for a reload.
