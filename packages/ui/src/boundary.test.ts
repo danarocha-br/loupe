@@ -127,6 +127,8 @@ describe("the package boundary", () => {
       else if (entry === "./workbench/vite") expect(target).toBe("./workbench/vite.ts");
       // And the check that a workbench's `props.json` matches its `src`, which `@loupe/patterns`' test takes too.
       else if (entry === "./workbench/props") expect(target).toBe("./workbench/props.ts");
+      // And the hook Tweak mode changes an instance's props through, which `@loupe/patterns`' workbench imports before React DOM loads.
+      else if (entry === "./workbench/renderer") expect(target).toBe("./workbench/shell/inspect/tweaks/renderer.ts");
       else expect(target, entry).toMatch(/^\.\/src\//);
     }
   });

@@ -19,6 +19,7 @@
     "./workbench": "./workbench/shell/index.tsx",
     "./workbench/vite": "./workbench/vite.ts",
     "./workbench/props": "./workbench/props.ts",
+    "./workbench/renderer": "./workbench/shell/inspect/tweaks/renderer.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

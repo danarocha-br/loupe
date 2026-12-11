@@ -40,6 +40,11 @@
 // part's own style, on both boards (`tweaks/swaps.ts`), and the parts they were made on dotted
 // in the parts tree. A token's field pointed at or focused outlines the other parts it changes.
 //
+// Under Tweak, the Props section changes the pinned part's component's props on both boards, that
+// instance alone, through React (`tweaks/overrides.ts`; the workbench-props spec's decision 6): kept
+// while it, or a part inside it, stays pinned, let go as it is unpinned, Reset, or the view closes.
+// Where its box is drawn anew, its new box is pinned.
+//
 // While Tweak mode is on, the panel's State section (`states/`) holds the pinned part in a forced
 // state on both boards, Hover, Focus ring or Active, until a new pick lets it go; Replay runs its
 // entrance again on both, and Slow ×4 plays every animation and transition in the view at a
@@ -49,13 +54,13 @@ import { type FocusEvent, type KeyboardEvent, type ReactNode, useCallback, useEf
 import { CloseIcon } from "../../../src/index.js";
 import { Surface, type Theme } from "../../../src/surface/index.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "../frame.js";
-import type { PlaygroundSpec, Props } from "../doc.js";
+import type { PlaygroundSpec, Props, Value } from "../doc.js";
 import type { StageSettings } from "../page.js";
 import { FORCED_COLORS, REDUCED_MOTION, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
-import { ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
+import { boxOfInstance, type Instance, instanceOf, NOT_SHOWN, ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { BoundsDrawing } from "./bounds.js";
 import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
@@ -78,10 +83,41 @@ import { refresh, useRevision } from "./store.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
 import { stylesheetDrawn, useHeldSwaps, useSaving } from "./tweaks/held.js";
-import { changesOf, isPropTweak, isSwapTweak, mapTweaks, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
+import { keepProps, letGo } from "./tweaks/overrides.js";
+import { rendererProblem } from "./tweaks/renderer.js";
+import {
+  changesOf,
+  instancePropKey,
+  instanceTweaksOf,
+  isInstanceProp,
+  isPropTweak,
+  isSwapTweak,
+  letGoInstances,
+  mapTweaks,
+  resetAll,
+  resetTweak,
+  setInstancePropTweak,
+  setPropTweak,
+  setSwapTweak,
+  setTweak,
+  swapKey,
+  type SwapTweakEntry,
+  type Tweak,
+  useTweaks,
+} from "./tweaks/state.js";
 import { alsoMovesOf, type BoardSwap, boardSwapOf, placeAgain, placedAlike, swapFrom, swapOptions, tokenCss, useSwaps, writtenAt } from "./tweaks/swaps.js";
 import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
+
+/** The props an instance was written with that its JSX line writes: words, numbers, on and off, its words between its tags; never a handler, an object or its class. */
+function writtenProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
+  return Object.fromEntries(
+    Object.entries(props).filter((entry): entry is [string, Value] => (entry[0] === "children" || !NOT_SHOWN.has(entry[0])) && ["string", "number", "boolean"].includes(typeof entry[1])),
+  );
+}
+
+/** Whether what an instance draws between its tags is more than words: elements, which its JSX line leaves out. */
+const hasElements = (children: unknown): boolean => children !== undefined && children !== null && typeof children !== "string" && typeof children !== "number" && typeof children !== "boolean";
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
@@ -833,6 +869,7 @@ export function FocusView({
    * another in its place).
    */
   const tweakPath = (tweak: Tweak): PartPath | undefined => {
+    if (isInstanceProp(tweak)) return partsAlong(boardParts[tweak.part.theme], tweak.part.path).at(-1) ? tweak.part.path : undefined;
     if (isPropTweak(tweak)) return ownPathOn(tweak.part.theme) ?? tweak.part.path;
     const there = partsAlong(boardParts[tweak.part.theme], tweak.part.path).at(-1);
     return there && (there.name === tweak.part.name || there.builtFrom.some((maker) => maker.name === tweak.part.name)) ? tweak.part.path : undefined;
@@ -874,11 +911,68 @@ export function FocusView({
     chosen.current = false;
     dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-count`)?.focus();
   }, [pinNow]);
+  // The props tweaked on instances (P3), set on each board's instance through React: each instance
+  // by the path of the part it is the component of, the same on both boards. One no longer tweaked,
+  // or no longer drawn there, is let go.
+  const kept = useRef(new Map<string, Instance>());
+  useLayoutEffect(() => {
+    const wanted = new Map<string, { instance: Instance; props: Map<string, Value> }>();
+    for (const tweak of stored.filter(isInstanceProp)) {
+      const { component, instance: at } = tweak.record;
+      if (!component || at === undefined) continue;
+      for (const theme of ["light", "dark"] as const) {
+        const key = `${theme}:${at}`;
+        const element = partsAlong(boardParts[theme], tweak.part.path).at(-1)?.element;
+        const instance = wanted.get(key)?.instance ?? kept.current.get(key) ?? (element && instanceOf(element, component));
+        if (!instance) continue;
+        const props = wanted.get(key)?.props ?? new Map<string, Value>();
+        props.set(tweak.record.target, tweak.record.to);
+        wanted.set(key, { instance, props });
+      }
+    }
+    for (const [key, instance] of kept.current) {
+      if (wanted.get(key)?.instance === instance) continue;
+      letGo(instance);
+      kept.current.delete(key);
+    }
+    for (const [key, { instance, props }] of wanted) {
+      kept.current.set(key, instance);
+      keepProps(instance, props);
+    }
+  }, [stored, boardParts]);
+  // Unpinned, or pinned outside it, an instance's props go back as written; and as the view closes.
+  const pinnedPath = pinned?.path;
+  useLayoutEffect(() => {
+    letGoInstances(frameKey, (path) => pinnedPath !== undefined && path.every((index, at) => pinnedPath[at] === index));
+  }, [frameKey, pinnedPath]);
+  useLayoutEffect(
+    () => () => {
+      letGoInstances(frameKey, () => false);
+      for (const instance of kept.current.values()) letGo(instance);
+      kept.current.clear();
+    },
+    [frameKey],
+  );
+  /** The part an instance tweaked on the pinned board draws now, where its box was drawn anew; none where it is gone or isn't tweaked. */
+  const instancePartOn = (parts: readonly Part[]): { path: PartPath; along: Part[] } | undefined => {
+    if (!pinned) return undefined;
+    for (const tweak of stored.filter(isInstanceProp)) {
+      const path = tweak.part.path;
+      if (!path.every((index, at) => pinned.path[at] === index)) continue;
+      const instance = kept.current.get(`${pinned.theme}:${tweak.record.instance}`);
+      const box = instance && boxOfInstance(instance);
+      const found = box && partOf(parts, box);
+      if (found) return found;
+    }
+    return undefined;
+  };
   /** The pinned part gone from its board: the frame's own component pinned again where a prop of it just changed, else unpinned. */
   const lostPin = (parts: readonly Part[]) => {
     const back = keepOwn.current;
-    const path = back && pinned && spec.playground ? ownPath(parts, spec.playground.name) : undefined;
-    const along = path ? partsAlong(parts, path) : [];
+    // An instance whose props are tweaked, drawn anew: its new box is pinned, its tweaks kept.
+    const redrawn = instancePartOn(parts);
+    const path = redrawn?.path ?? (back && pinned && spec.playground ? ownPath(parts, spec.playground.name) : undefined);
+    const along = redrawn?.along ?? (path ? partsAlong(parts, path) : []);
     const part = along.at(-1);
     // Gone before the board read its parts again: the parts it has name the element just removed. It says so again once they are read.
     if (part && !part.element.isConnected) return;
@@ -1044,7 +1138,31 @@ export function FocusView({
           },
         }
       : {}),
-    context: { files, title: `${page.name}, ${title}`, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
+    context: { files, title: `${page.name}, ${title}`, address: frameKey, ...(spec.playground ? { playground: { spec: spec.playground, base: pressed } } : {}) },
+    ...(pinned && pinnedPart
+      ? {
+          instance: {
+            problem: rendererProblem(),
+            tweaks: instanceTweaksOf(tweaks, pinned.path),
+            set: (rendered, prop, from, to) => {
+              // What the instance was written with is read once, as its first prop changes: after that, React draws it with its tweaks.
+              const first = instanceTweaksOf(stored, pinned.path)[0]?.record;
+              keepOwn.current = { prop };
+              setInstancePropTweak(frameKey, {
+                path: pinned.path,
+                prop,
+                from,
+                to,
+                component: rendered.name,
+                written: first?.written ?? writtenProps(rendered.props),
+                ...((first ? first.elements : hasElements(rendered.props.children)) ? { elements: true as const } : {}),
+                part: { name: pinnedPart.name, theme: pinned.theme, path: pinned.path },
+              });
+            },
+            reset: (prop) => resetTweak(frameKey, instancePropKey(pinned.path, prop)),
+          },
+        }
+      : {}),
     ...(token ? { save: { token, frame: frameKey, workbench: settings.workbench ?? "@loupe/ui", refresh, open: (where) => void openInEditor(where).catch(() => say(`Couldn't open ${fileName(where.file)}: the dev server didn't answer`)), holdEscape } } : {}),
     ...(spec.playground && shared
       ? {
@@ -1057,7 +1175,7 @@ export function FocusView({
               const part = pinned?.along.at(-1);
               if (!pinned || !part) return;
               keepOwn.current = { prop };
-              setPropTweak(frameKey, { prop, from: shared.baseOf(prop), to, part: { name: part.name, theme: pinned.theme, path: pinned.path } });
+              setPropTweak(frameKey, { prop, from: shared.baseOf(prop), to, part: { name: part.name, theme: pinned.theme, path: pinned.path }, component: spec.playground?.name });
             },
           },
         }

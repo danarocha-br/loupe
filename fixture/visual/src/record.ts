@@ -833,7 +833,8 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  * tweaked in `…-tweak-colour`, by its swatches' group (its token and theme) and the step chosen;
  * the row swapped in `…-tweak-swap`, by its property, and the token chosen for it; where the page
  * has a Playground, the prop changed in `…-playground-tweak`, by its field's name, and the option
- * chosen there; and, for `…-state`, the state the pinned part is held in, by its toggle's name and
+ * chosen there; the prop of the pinned part's component changed on the frame in `…-prop-tweak`,
+ * the same way; and, for `…-state`, the state the pinned part is held in, by its toggle's name and
  * the attribute it sets: the Button's own hover, the ring every part draws as it has the keyboard's
  * focus.
  */
@@ -848,6 +849,8 @@ type Inspected = {
   /** A token swapped in one row's Swap select, and the `.css` its Save writes. */
   swap: { property: string; token: string; file: string };
   prop?: { field: string; option: string };
+  /** A prop of the pinned part's own component changed on the example frame (`…-prop-tweak`), by its field's name, and the option chosen. */
+  instance?: { field: string; option: string };
   state: { toggle: string; attribute: string };
 };
 const INSPECTED: Record<Workbench, Inspected> = {
@@ -861,6 +864,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     colour: { group: "primary, dark", step: "grey[84]" },
     swap: { property: "border-radius", token: "radius-full", file: "button.css" },
     prop: { field: "size", option: "lg" },
+    instance: { field: "size", option: "md" },
     state: { toggle: "Hover", attribute: "data-wb-hover" },
   },
   patterns: {
@@ -946,6 +950,13 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * boards draw the component with the prop changed. A base with no Inspect button on the Playground
  * frame, or no Props to change, can't drive it: it is new.
  *
+ * Then a prop on the example's frame (`…-prop-tweak`, `@loupe/ui`'s alone): the view opened by the
+ * frame's Inspect button, its part pinned by a click on the light board (the Button, whose
+ * component the props file knows), Tweak switched on, and an option chosen in one of its props'
+ * fields, focus left there: React's renderer draws that Button alone with it, on both boards, the
+ * Primary Button at `md`. A base whose example frames have no Props to change can't drive it: it
+ * is new.
+ *
  * Then Spacing (`…-spacing`): the part pinned by a click as above, and S pressed on the light
  * board, once its bands are drawn: the Button's padding, the Legend's padding and its gaps, each
  * pill with its token. A base with no Spacing to draw can't drive it: it is new.
@@ -957,7 +968,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * drive it: it is new.
  */
 async function inspected(r: Recorder, url: string, name: Workbench): Promise<void> {
-  const { page: id, frame, part, text, radius, tweak, colour, swap, prop, state } = INSPECTED[name];
+  const { page: id, frame, part, text, radius, tweak, colour, swap, prop, instance, state } = INSPECTED[name];
   // What the flows below do alike: open the frame's view by its Inspect button, wait for its two
   // boards (one missing fails the run), and pin the part by a click on the light board.
   //
@@ -1364,6 +1375,47 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).selectOption({ label: prop.option }, { timeout: 5000 });
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const changed = `inspect/${theme}/${name}-${id}-prop-tweak`;
+    if (!instance || !r.wanted(changed)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await loaded(page);
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(changed, [changed], error);
+        continue;
+      }
+      await boards(page);
+      // A base before the panel can't pin: the scene is new to it.
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel").waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(changed, [changed], error);
+        continue;
+      }
+      // A panel drawn whose values never come fails the run, on either side.
+      await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+      await rest(page);
+      // A base whose example frames show their props read-only under Tweak can't change one: the scene is new to it.
+      try {
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await page.locator(`dialog[open] .wb-part-props select[aria-label="${instance.field}"]`).waitFor({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(changed, [changed], error);
+        continue;
+      }
+      // A field whose option never reaches the boards fails the run.
+      await page.locator(`dialog[open] .wb-part-props select[aria-label="${instance.field}"]`).selectOption({ label: instance.option }, { timeout: 5000 });
+      await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
+      await r.capture(page, changed, true, "dialog[open]");
     } finally {
       await context.close();
     }

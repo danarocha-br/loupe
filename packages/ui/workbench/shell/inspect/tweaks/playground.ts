@@ -18,7 +18,7 @@
 
 import { useSyncExternalStore } from "react";
 import { defaultOf, type PlaygroundSpec, type Props, resolve, type Value } from "../../doc.js";
-import { isPropTweak, propKey, propsOf, propTweakOf, resetTweak, type Tweak, useTweaks } from "./state.js";
+import { isPlaygroundProp, propKey, propsOf, propTweakOf, resetTweak, type Tweak, useTweaks } from "./state.js";
 
 /** What the reader pressed on each Playground, by its frame's address, `button/playground`. */
 const frames = new Map<string, Partial<Props>>();
@@ -91,13 +91,13 @@ export function usePressed(frame: string): Partial<Props> {
 export function playgroundState(spec: PlaygroundSpec<Props>, frame: string, pressed: Partial<Props>, tweaks: readonly Tweak[]): PlaygroundState {
   const props = resolve(spec, { ...pressed, ...propsOf(tweaks) });
   const fallbacks = fallbacksOf(spec, props);
-  const baseOf = (prop: string) => resolve(spec, { ...pressed, ...propsOf(tweaks.filter((tweak) => !(isPropTweak(tweak) && tweak.record.target === prop))) })[prop] as Value;
+  const baseOf = (prop: string) => resolve(spec, { ...pressed, ...propsOf(tweaks.filter((tweak) => !(isPlaygroundProp(tweak) && tweak.record.target === prop))) })[prop] as Value;
   const now = tweaks.flatMap((tweak): Tweak[] => {
-    if (!isPropTweak(tweak)) return [tweak];
+    if (!isPlaygroundProp(tweak)) return [tweak];
     const from = baseOf(tweak.record.target);
     return from === tweak.record.to ? [] : [{ ...tweak, record: { ...tweak.record, from } }];
   });
-  const tweaked = new Set(now.filter(isPropTweak).map(({ record }) => record.target));
+  const tweaked = new Set(now.filter(isPlaygroundProp).map(({ record }) => record.target));
   const press = (prop: string, value: Value) => {
     if (propTweakOf(tweaks, prop)) resetTweak(frame, propKey(prop));
     const plain = fallbacksOf(spec, resolve(spec, pressedOf(frame)));

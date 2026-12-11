@@ -395,3 +395,57 @@ export function nameUnder(part: Part, parent: Part | undefined): string {
 export function builtFromLine(part: Part): string {
   return part.builtFrom.map(({ name, kind }) => `${name} (${kind === "UI SDK" ? kind : kind.toLowerCase()})`).join(" · ");
 }
+
+/**
+ * A component's instance on a board, as Tweak mode changes its props (`tweaks/overrides.ts`): the
+ * same token for as long as React keeps the instance, whichever of its fiber's pair is current.
+ */
+export type Instance = { readonly component: string };
+
+/** Each instance's fiber, either of its pair; and each fiber's instance, both of its pair once seen. */
+const instanceFibers = new WeakMap<Instance, Fiber>();
+const fiberInstances = new WeakMap<Fiber, Instance>();
+
+/**
+ * The instance of the component named `name` that draws `element` alone, as `liveComponent` finds
+ * it: the outermost so named between the element and the element above. None where no such
+ * component draws it.
+ */
+export function instanceOf(element: Element, name: string): Instance | undefined {
+  const kept = fiberOf(element);
+  const host = kept && committed(kept);
+  let found: Fiber | undefined;
+  const up = (fiber: Fiber) => (fiber.return ? committed(fiber.return) : undefined);
+  for (let f = host && up(host); f && !HOSTS.has(f.tag) && f.tag !== HOST_ROOT && f.tag !== HOST_PORTAL; f = up(f)) {
+    if (COMPONENTS.has(f.tag) && boxesOf(f).length === 1 && nameOf(f.type) === name) found = f;
+  }
+  if (!found) return undefined;
+  const known = fiberInstances.get(found) ?? (found.alternate ? fiberInstances.get(found.alternate) : undefined);
+  const instance = known ?? { component: name };
+  fiberInstances.set(found, instance);
+  if (found.alternate) fiberInstances.set(found.alternate, instance);
+  instanceFibers.set(instance, found);
+  return instance;
+}
+
+/** An instance's fiber as React has committed it, or none once it is gone. */
+function committedFiber(instance: Instance): Fiber | undefined {
+  const fiber = instanceFibers.get(instance);
+  return fiber && committed(fiber);
+}
+
+/** The fiber an instance's props are changed on, for React's `overrideProps`; none once it is gone. */
+export const fiberOfInstance = (instance: Instance): unknown => committedFiber(instance);
+
+/** An instance's props as React drew it last, every one, as passed (or as Tweak mode set them); none once it is gone. */
+export const instanceProps = (instance: Instance): Readonly<Record<string, unknown>> | undefined => {
+  const fiber = committedFiber(instance);
+  return fiber ? (fiber.memoizedProps ?? {}) : undefined;
+};
+
+/** The box an instance draws now, where it draws one alone; none once it is gone. */
+export function boxOfInstance(instance: Instance): Element | undefined {
+  const fiber = committedFiber(instance);
+  const boxes = fiber ? boxesOf(fiber) : [];
+  return boxes.length === 1 ? boxes[0] : undefined;
+}

@@ -40,6 +40,12 @@ export type PropRow = {
   options?: readonly Value[];
   /** Why it is inspect only: the generator's reason (`FUNCTION`), or `PASSED ON` for one its type doesn't declare. */
   reason?: string;
+  /** Its value itself, where it is one JSX writes plainly (a word, a number, on or off) or the default known: what Tweak mode changes it from. */
+  raw?: Value;
+  /** How the generator says it can change: one of its options, or any words. Only on a prop that can change. */
+  edit?: "options" | "text";
+  /** Given what JSX can't write as one value (an element, a handler, an object): its words alone. */
+  opaque?: true;
 };
 
 /** What a part's component's props are: the ones that can change, and the rest, inspect only. */
@@ -80,6 +86,9 @@ function knownDefault(given: PropDefault | undefined): { value: Value | null } |
   return { value: given.value };
 }
 
+/** A value JSX writes plainly: a word, a number, on or off. */
+const isPlain = (value: unknown): value is Value => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+
 const optionsOf = (meta: PropMeta): readonly Value[] | undefined => (meta.editable && meta.kind === "options" ? meta.options : undefined);
 const isSwitch = (options: readonly Value[] | undefined) => options !== undefined && options.length > 0 && options.every((option) => typeof option === "boolean");
 
@@ -105,7 +114,7 @@ export function propRows(meta: ComponentMeta | undefined, rendered: Rendered | u
   if (!meta) {
     const editable = Object.entries(given)
       .filter((entry): entry is [string, Value] => !REACTS.has(entry[0]) && !NOT_SHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]))
-      .map(([name, value]) => ({ name, value: String(value), origin: "passed" as const, changed: false }));
+      .map(([name, value]) => ({ name, value: String(value), origin: "passed" as const, changed: false, raw: value }));
     return { editable, inspectOnly: [] };
   }
   const component = rendered?.name ?? "";
@@ -117,17 +126,18 @@ export function propRows(meta: ComponentMeta | undefined, rendered: Rendered | u
     let row: PropRow;
     if (isGiven(name)) {
       const value = given[name];
-      row = { name, value: words(value, options ?? []), origin: "passed", changed: fallback !== undefined && fallback.value !== value, options };
+      row = { name, value: words(value, options ?? []), origin: "passed", changed: fallback !== undefined && fallback.value !== value, options, ...(isPlain(value) ? { raw: value } : { opaque: true as const }) };
     } else if (!prop.editable) {
       row = { name, origin: fallback ? "default" : "unknown", value: fallback ? words(fallback.value, []) : undefined, changed: false };
     } else if (fallback) {
-      row = { name, value: words(fallback.value, options ?? []), origin: "default", changed: false, options };
+      row = { name, value: words(fallback.value, options ?? []), origin: "default", changed: false, options, ...(isPlain(fallback.value) ? { raw: fallback.value } : {}) };
     } else {
       const { attribute, inverted = false } = attributeOf(component, name);
       const raw = element.getAttribute(attribute);
-      row = raw === null ? { name, origin: "unknown", changed: false, options } : { name, value: words(fromAttribute(raw, options, inverted), options ?? []), origin: "default", changed: false, options };
+      const drawn = raw === null ? undefined : fromAttribute(raw, options, inverted);
+      row = drawn === undefined ? { name, origin: "unknown", changed: false, options } : { name, value: words(drawn, options ?? []), origin: "default", changed: false, options, raw: drawn };
     }
-    if (prop.editable) editable.push(row);
+    if (prop.editable) editable.push({ ...row, edit: prop.kind });
     else inspectOnly.push({ ...row, reason: prop.reason });
   }
   for (const [name, value] of Object.entries(given)) {

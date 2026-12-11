@@ -1,6 +1,6 @@
 // The Part panel's Props section (the inspect plan's tickets 10, points 1 and 4, 11, point 1, and
-// 13, point 4; 12's T4; the workbench-props spec's decisions 2 and 5), above the token groups,
-// whenever a part is pinned.
+// 13, point 4; 12's T4; the workbench-props spec's decisions 2, 5, 6, 7 and 8), above the token
+// groups, whenever a part is pinned.
 //
 // Every part's component shows its props read-only (`prop-rows.ts`): from its package's props file,
 // each prop's name, its value, bold where it was given one that isn't its default, "(default)"
@@ -9,28 +9,33 @@
 // reason, and what each reason means said once below them. Without a props file, the props it was
 // given alone. A child slot, an attribute's part or a UI SDK part has none of its own.
 //
-// In the view opened from the page's Playground frame, with Tweak on, the frame's own component
-// (the part its Playground's component draws) has its props from the Playground's spec, editable:
-// each a real field named by its prop, a checkbox for one that is on or off, a select for the rest.
+// With Tweak on, a prop that can change has a real field named by it: a checkbox for one on or off,
+// a select of its options, the default marked, a text field for words (a word prop, or its words
+// between the tags, `children`, where they are words: elements between them stay read-only). On any
+// frame, the pinned part's component changes there, that instance alone, through React
+// (`tweaks/overrides.ts`): kept while it, or a part inside it, stays pinned, let go as it is unpinned
+// or Reset. In the view opened from the page's Playground frame, the frame's own component's props
+// are its Playground's instead (`tweaks/playground.ts`), shared with the page's Playground, so a
+// prop changed here shows there once the view closes; its other props change through React as any
+// instance's do.
+//
 // A changed prop is a tweak, marked as a token's is: its dot, its value bold, "was md", Reset and
-// its copy, which is the Playground's code line. Its other props, those its Playground passes but
-// doesn't press, show read-only below. The view and the page's Playground share their props
-// (`tweaks/playground.ts`), so a prop changed here shows there once the view closes. Open, checked
-// and disabled are props like any other. With the switch off, the props tweaked show above the
-// rest: their value, "was", their copy.
+// its copy, the instance's JSX with it changed under the frame it came from. A prop is never saved:
+// the list tags it "copy only". With the switch off, the props tweaked show above the rest: their
+// value, "was", their copy.
 //
 // Page DOM, in the page's own colours.
 
-import { Fragment, useId } from "react";
+import { Fragment, useId, useState } from "react";
 import type { ComponentMeta } from "../../props-file.js";
 import { CopyGlyph } from "../code.js";
 import { type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
 import { copyOne } from "./copy/index.js";
 import { liveComponent, ownComponentName, type Part, type Rendered } from "./parts.js";
-import { type PropRow, propRows, REASON_WORDS } from "./prop-rows.js";
+import { type PropRow, type PropRows, propRows, REASON_WORDS } from "./prop-rows.js";
 import type { Sources } from "./sources.js";
 import { copyAndSay, type Tweaking } from "./tweak.js";
-import { propTweakOf } from "./tweaks/state.js";
+import { type PropTweakEntry, propTweakOf } from "./tweaks/state.js";
 
 /** What Tweak mode needs of the Playground its view was opened from. */
 export type PlaygroundTweaking = {
@@ -45,21 +50,77 @@ export type PlaygroundTweaking = {
   set(prop: string, to: Value): void;
 };
 
+/** What changes the props of the pinned part's component on the boards, that instance alone (the workbench-props spec's P3). */
+export type InstanceTweaking = {
+  /** Why its props can't change here, in words: React's renderer out of reach. None where they can. */
+  problem?: string;
+  /** The tweaks of the pinned part's component, by prop. */
+  tweaks: readonly PropTweakEntry[];
+  /**
+   * Changes a prop of the pinned part's component (`rendered`, as React drew it) to `to`, a tweak
+   * from `from`, what it is now as its row says it (`null`: its default, not known).
+   */
+  set(rendered: Rendered, prop: string, from: Value | null, to: Value): void;
+  /** Takes a prop's tweak away: the instance draws it as it was written. */
+  reset(prop: string): void;
+};
+
 /** Whether a prop is on or off: its values `false` and `true` alone. */
 const isSwitch = (values: readonly Value[]) => values.length === 2 && values.includes(false) && values.includes(true);
 
+/** A prop's field: a switch, one of its values, or words. */
+type Field = { kind: "choice"; values: readonly Value[] } | { kind: "text" };
+
+/** One prop with a field under Tweak: what it is now, its default, its tweak, and what changes it. */
+type EditRow = {
+  prop: string;
+  field: Field;
+  /** Its value as drawn now; none where it is its default, not known. */
+  value: Value | undefined;
+  fallback: Value | undefined;
+  tweak: PropTweakEntry | undefined;
+  set(to: Value): void;
+  reset(): void;
+};
+
+/** A value in words, among a choice's values or as words. */
+const wordsOf = (value: Value | null | undefined, field: Field) => (value === null || value === undefined ? "default" : field.kind === "choice" ? valueWords(value, field.values) : String(value));
+
+/**
+ * A text field: what is typed is applied at once, its tweak made or changed as it goes. Leaving it,
+ * it reads the value again.
+ */
+function TextField({ prop, value, onValue }: { prop: string; value: Value | undefined; onValue(to: string): void }) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <input
+      type="text"
+      className="wb-part-props-text"
+      aria-label={prop}
+      spellCheck={false}
+      autoComplete="off"
+      value={draft ?? (value === undefined ? "" : String(value))}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        onValue(event.target.value);
+      }}
+      onBlur={() => setDraft(undefined)}
+    />
+  );
+}
+
 /** A prop's field: a checkbox for one on or off, else a select of its values, the default marked. Named by the prop. */
-function PropField({ prop, values, value, fallback, onValue }: { prop: string; values: readonly Value[]; value: Value; fallback: Value | undefined; onValue(to: Value): void }) {
+function PropField({ prop, values, value, fallback, onValue }: { prop: string; values: readonly Value[]; value: Value | undefined; fallback: Value | undefined; onValue(to: Value): void }) {
   if (isSwitch(values)) {
     return <input type="checkbox" className="wb-part-props-check" aria-label={prop} checked={value === true} onChange={(event) => onValue(event.target.checked)} />;
   }
-  // A value outside the spec's (a prop the component pressed itself) shows as it is, chosen by nothing.
-  const chosen = values.indexOf(value);
+  // A value outside the spec's (a prop the component pressed itself), or a default not known, shows as it is, chosen by nothing.
+  const chosen = value === undefined ? -1 : values.indexOf(value);
   return (
     <select className="wb-part-props-select" aria-label={prop} value={String(chosen)} onChange={(event) => onValue(values[Number(event.target.value)] as Value)}>
       {chosen < 0 && (
         <option value="-1" disabled>
-          {valueWords(value, values)}
+          {value === undefined ? "default" : valueWords(value, values)}
         </option>
       )}
       {values.map((option, at) => (
@@ -72,20 +133,14 @@ function PropField({ prop, values, value, fallback, onValue }: { prop: string; v
   );
 }
 
-/** The Playground's props for the frame's own component: fields with the switch on, the tweaked ones' words with it off. */
-function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweaking; tweaking: Tweaking; say(words: string): void }) {
-  const { spec, props, fallbacks } = playground;
-  const rows = spec.controls.flatMap((control) => {
-    const tweak = propTweakOf(tweaking.tweaks, control.prop);
-    return tweaking.on || tweak ? [{ control, tweak }] : [];
-  });
-  if (rows.length === 0) return null;
+/** Props with fields: with the switch on, a field each, "was md", Reset and their copy once tweaked; off, the tweaked ones' words and copy alone. */
+function EditList({ rows, tweaking, say }: { rows: readonly EditRow[]; tweaking: Tweaking; say(words: string): void }) {
+  const shown = rows.filter((row) => tweaking.on || row.tweak);
+  if (shown.length === 0) return null;
   return (
     <ul className="wb-part-props-list">
-      {rows.map(({ control, tweak }) => {
-        const { prop } = control;
-        const values = control.values as readonly Value[];
-        const value = props[prop] as Value;
+      {shown.map((row) => {
+        const { prop, field, value, tweak } = row;
         return (
           <li key={prop} className="wb-part-props-row" data-tweaked={tweak ? "" : undefined}>
             <span className="wb-part-props-name">
@@ -93,12 +148,14 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
               <PropName name={prop} />
             </span>
             <span className="wb-part-props-value">
-              {tweaking.on ? (
-                <PropField prop={prop} values={values} value={value} fallback={fallbacks.get(prop)} onValue={(to) => playground.set(prop, to)} />
+              {!tweaking.on ? (
+                <strong>{wordsOf(value, field)}</strong>
+              ) : field.kind === "text" ? (
+                <TextField prop={prop} value={value} onValue={row.set} />
               ) : (
-                <strong>{valueWords(value, values)}</strong>
+                <PropField prop={prop} values={field.values} value={value} fallback={row.fallback} onValue={row.set} />
               )}
-              {tweak && <span className="wb-tweak-was">was {valueWords(tweak.record.from, values)}</span>}
+              {tweak && <span className="wb-tweak-was">was {wordsOf(tweak.record.from, field)}</span>}
               {tweak && tweaking.on && (
                 <button
                   type="button"
@@ -107,8 +164,8 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
                   onClick={(event) => {
                     // The button goes with the tweak: focus goes back to its field, on the component drawn anew if putting it back does so.
                     event.currentTarget.closest(".wb-part-props-row")?.querySelector<HTMLElement>("input, select")?.focus();
-                    playground.set(prop, tweak.record.from);
-                    say(`Reset ${prop} to ${valueWords(tweak.record.from, values)}`);
+                    row.reset();
+                    say(`Reset ${prop} to ${wordsOf(tweak.record.from, field)}`);
                   }}
                 >
                   Reset
@@ -131,6 +188,53 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
       })}
     </ul>
   );
+}
+
+/** The Playground's props for the frame's own component, as fields: its spec's controls. */
+function playgroundRows(playground: PlaygroundTweaking, tweaking: Tweaking): EditRow[] {
+  return playground.spec.controls.map((control) => {
+    const { prop } = control;
+    const tweak = propTweakOf(tweaking.tweaks, prop);
+    return {
+      prop,
+      field: { kind: "choice", values: control.values as readonly Value[] },
+      value: playground.props[prop] as Value,
+      fallback: playground.fallbacks.get(prop),
+      tweak,
+      set: (to) => playground.set(prop, to),
+      reset: () => {
+        if (tweak) playground.set(prop, tweak.record.from as Value);
+      },
+    };
+  });
+}
+
+/** Whether a row can have a field: one of its options, or words where its value is words or none (never elements). */
+function fieldOf(row: PropRow): Field | undefined {
+  if (row.edit === "options" && row.options && row.options.length > 0) return { kind: "choice", values: row.options };
+  if (row.edit === "text" && !row.opaque && (row.raw === undefined || typeof row.raw === "string")) return { kind: "text" };
+  return undefined;
+}
+
+/** An instance's props that can change, as fields, from its rows; its tweaks' values over what React drew. */
+function instanceRows(rows: readonly PropRow[], rendered: Rendered, instance: InstanceTweaking): EditRow[] {
+  return rows.flatMap((row) => {
+    const field = fieldOf(row);
+    if (!field) return [];
+    const tweak = instance.tweaks.find((one) => one.record.target === row.name);
+    const value = tweak ? tweak.record.to : row.raw;
+    return [
+      {
+        prop: row.name,
+        field,
+        value,
+        fallback: row.origin === "default" ? row.raw : undefined,
+        tweak,
+        set: (to: Value) => instance.set(rendered, row.name, tweak ? tweak.record.from : (row.raw ?? null), to),
+        reset: () => instance.reset(row.name),
+      },
+    ];
+  });
 }
 
 /**
@@ -193,11 +297,9 @@ function componentOf(part: Part, sources: Sources | undefined, name?: string): W
 
 /**
  * A part's props, read-only: those it can change, then the rest folded under "N more", with what
- * each of their reasons means. With `skip`, all but those (the props a Playground presses, which
- * its fields show).
+ * each of their reasons means. With `skip`, all but those (the props with fields above them).
  */
-function ReadProps({ part, whose, skip }: { part: Part; whose: Whose | undefined; skip?: ReadonlySet<string> }) {
-  const all = propRows(whose?.meta, whose?.rendered, part.element);
+function ReadProps({ rows: all, skip }: { rows: PropRows; skip?: ReadonlySet<string> }) {
   const shown = (rows: readonly PropRow[]) => rows.filter((row) => !skip?.has(row.name));
   const editable = shown(all.editable);
   const inspectOnly = shown(all.inspectOnly);
@@ -234,20 +336,27 @@ function ReadProps({ part, whose, skip }: { part: Part; whose: Whose | undefined
 }
 
 /**
- * The pinned part's Props section, whenever a part is pinned: its component's props, read-only;
- * in a view opened from the Playground, with Tweak on, the Playground's, editable, for the frame's
- * own component, and with it off, the props tweaked above the rest.
+ * The pinned part's Props section, whenever a part is pinned: its component's props, read-only; with
+ * Tweak on, a field for each that can change, the Playground's for a Playground's own component; with
+ * it off, the props tweaked above the rest.
  */
 export function PropsSection({ part, tweaking, sources, say }: { part: Part; tweaking: Tweaking; sources?: Sources; say(words: string): void }) {
   const headingId = useId();
   const playground = tweaking.playground;
   const own = playground?.own ? playground : undefined;
-  const pressed = own && new Set(own.spec.controls.map((control) => control.prop));
-  const editing = own && tweaking.on;
-  const tweaked = own?.spec.controls.filter((control) => propTweakOf(tweaking.tweaks, control.prop)).map((control) => control.prop);
   // A Playground's own component is the spec's (a Button a Tooltip wraps); any other part, its own.
   const whose = componentOf(part, sources, own?.spec.name);
   const named = own ? own.spec.name : whose?.rendered.name;
+  const all = propRows(whose?.meta, whose?.rendered, part.element);
+  const instance = whose && tweaking.instance;
+  const usable = instance && !instance.problem ? instance : undefined;
+  const fromPlayground = own ? playgroundRows(own, tweaking) : [];
+  const pressed = new Set(fromPlayground.map((row) => row.prop));
+  const fromInstance = usable && whose ? instanceRows(all.editable, whose.rendered, usable).filter((row) => !pressed.has(row.prop)) : [];
+  const edits = [...fromPlayground, ...fromInstance];
+  // With the switch on, a prop with a field shows there alone; off, a tweaked one does.
+  const fielded = new Set(edits.filter((row) => tweaking.on || row.tweak).map((row) => row.prop));
+  const editing = tweaking.on && edits.length > 0;
   return (
     <section className="wb-part-props" aria-labelledby={headingId}>
       <h4 id={headingId} className="wb-part-props-title">
@@ -255,8 +364,9 @@ export function PropsSection({ part, tweaking, sources, say }: { part: Part; twe
         {named && <code className="wb-part-props-of">{`<${named}>`}</code>}
         {!editing && <span className="wb-part-props-of">read-only</span>}
       </h4>
-      {own && <OwnProps playground={own} tweaking={tweaking} say={say} />}
-      <ReadProps part={part} whose={whose} skip={editing ? pressed : tweaked?.length ? new Set(tweaked) : undefined} />
+      {tweaking.on && instance?.problem && <p className="wb-part-props-none">{`Props can't change here: ${instance.problem}.`}</p>}
+      <EditList rows={edits} tweaking={tweaking} say={say} />
+      <ReadProps rows={all} skip={fielded.size > 0 ? fielded : undefined} />
     </section>
   );
 }

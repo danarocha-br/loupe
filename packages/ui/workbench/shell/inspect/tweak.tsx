@@ -26,7 +26,7 @@ import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./
 import type { TweakRecord } from "./copy/record.js";
 import type { Row } from "./rows.js";
 import { type Editable, editableOf, editKey, isCurve, movedKey, type NumberEditable, shownNumber, shownValue, type TweakValue } from "./tweaks/editable.js";
-import type { PlaygroundTweaking } from "./props.js";
+import type { InstanceTweaking, PlaygroundTweaking } from "./props.js";
 import { CopyOnlyTag, type SaveTweaking, useSave } from "./save.js";
 import { tokenValues } from "./store.js";
 import { isTokenTweak, type SwapTweakEntry, type TokenTweak, type Tweak } from "./tweaks/state.js";
@@ -63,6 +63,8 @@ export type Tweaking = {
   context: CopyContext;
   /** The Playground the view was opened from, if it was (T4): the Props section changes its props. */
   playground?: PlaygroundTweaking;
+  /** What changes the pinned part's component's props, that instance alone, where a part is pinned (P3). */
+  instance?: InstanceTweaking;
   /** The pinned part's token swaps (T3), where its rows can swap. */
   swaps?: SwapTweaking;
   /** What a Save writes through (the Save map's S4): none where the page has no server to save through. */
