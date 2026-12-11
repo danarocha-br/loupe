@@ -196,7 +196,7 @@ describe("Save's button", () => {
   it("keeps a token the tokens files don't place to copy, tagged, and saves the rest", async () => {
     tweakHeight();
     setTweak(FRAME, { token: "height-nowhere", from: 36, to: 44, part: PART });
-    const fetch = answering(200, { outcome: "saved", files: [{ file: UI_TOKENS, text: heightAt(40).text, lines: [1] }], designMd: [] });
+    const fetch = answering(200, { outcome: "saved", files: [{ file: UI_TOKENS, text: heightAt(40).text, lines: 1 }], designMd: [] });
     loaded = heightAt(40).values;
     const panel = await drawList();
     const list = panel.getByRole("list", { name: "Tweaks" });
