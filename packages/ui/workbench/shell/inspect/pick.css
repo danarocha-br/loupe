@@ -2,7 +2,8 @@
    so nothing the component draws changes. A part pointed at is outlined in a hairline, a pinned
    one in a heavier line, in Bounds' blue, which holds 3:1 on its board (the light board's card or
    ground, the dark one's); its chip, its name and its kind, white on a blue that holds 4.5:1
-   under them on both. The board sets both (`hueProperties`, labels.tsx; labels.test.ts). The
+   under them on both; for a component's own part, the props it was given, cut off with "…"
+   past the room. The board sets both (`hueProperties`, labels.tsx; labels.test.ts). The
    breadcrumb, in the top bar, names the pinned part and every part around it, as buttons. */
 .wb-pick-layer {
   position: absolute;
@@ -48,10 +49,20 @@
   text-overflow: ellipsis;
 }
 
-.wb-pick-kind {
+.wb-pick-kind,
+.wb-pick-dot {
   flex: none;
   font: 10px/20px var(--sans);
   opacity: 0.85;
+}
+
+/* The props a component's own part was given, after its kind: cut off with "…" first, long
+   before its name is, where the room over the board runs out. */
+.wb-pick-props {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The breadcrumb: one line, as tall as the zoom steps, so pinning never moves the boards. */

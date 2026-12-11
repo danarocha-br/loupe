@@ -14,8 +14,11 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
+import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { Example, type Page, Workbench } from "../index.js";
-import { freshView } from "./view.fixture.js";
+import type { Part } from "./parts.js";
+import { chipProps } from "./pick.js";
+import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -76,7 +79,7 @@ const board = (theme: "light" | "dark") => {
 const drawn = () =>
   halves().map((half) => ({
     outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
-    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
+    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chipName(chip)),
   }));
 const crumbs = () => view().queryByRole("navigation", { name: "Pinned part" });
 const status = () => view().getByRole("status");
@@ -189,6 +192,20 @@ describe("pinning a part", () => {
     expect(drawn().map(({ chips }) => chips)).toEqual([[], ["FoldPrimitive"]]);
   });
 
+  it("adds the props a component's own part was given to its chip, as written: none for one given none", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    const chip = () => halves()[0]?.querySelector(".wb-pick-chip") as HTMLElement;
+    // Given a handler alone: no props to say.
+    expect(chipName(chip())).toBe("ButtonPrimitive");
+    expect(chip().querySelector(".wb-pick-props")).toBeNull();
+    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }));
+    expect(chip().textContent).toBe("FoldPrimitive·defaultOpen");
+    expect(chip().querySelector(".wb-pick-props")?.textContent).toBe("defaultOpen");
+    // As far as the board's edge: past it, cut off.
+    expect(chip().style.maxWidth).not.toBe("");
+  });
+
   it("says each pin in one polite status region, empty as the view opens by a click", async () => {
     // Opened by the keyboard, the view says where its cursor is (cursor.test.tsx).
     document.dispatchEvent(new Event("pointerdown"));
@@ -296,5 +313,18 @@ describe("Esc", () => {
     expect(status().textContent).toBe("Unpinned Button");
     esc();
     expect(document.querySelector("dialog")).toBeNull();
+  });
+});
+
+describe("chipProps", () => {
+  afterEach(cleanup);
+
+  it("gives a component's own part the props it was given, and a child slot or a UI SDK part on the same box none", () => {
+    const screen = renderInSurface(<Button look="primary">Go</Button>);
+    const element = screen.shadow.querySelector("button") as Element;
+    const part = (kind: Part["kind"], name?: string): Part => ({ name: name ?? "button", kind, source: name === undefined ? undefined : { file: "packages/ui/src/button/button.tsx", name }, builtFrom: [], element, children: [] });
+    expect(chipProps(part("Primitive", "Button"))).toBe('look="primary"');
+    expect(chipProps(part("Primitive", "Button › label"))).toBe("");
+    expect(chipProps(part("UI SDK"))).toBe("");
   });
 });

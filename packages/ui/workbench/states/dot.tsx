@@ -23,27 +23,27 @@ export const DOT_PLAYGROUND = playground<{ tone: Exclude<DotTone, "idle">; small
 export const DOT_EXAMPLES = [
   <Example key="tones" title="Tones" note="No default: `tone` is required. `error` for a failure, `changed` for a change or a warning about one, `off` for off, `dashed` for there but out of reach, `idle` for held aside, a 10px ring. The words beside it say it; the dot repeats it in colour.">
     <Variants>
-      <Variant label={'tone="error"'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="error" /> Product layer missing
         </span>
       </Variant>
-      <Variant label={'tone="changed"'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="changed" /> Not generated yet
         </span>
       </Variant>
-      <Variant label={'tone="off"'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="off" /> App decides
         </span>
       </Variant>
-      <Variant label={'tone="dashed"'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="dashed" /> On the server
         </span>
       </Variant>
-      <Variant label={'tone="idle"'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="idle" /> Held for review
         </span>
@@ -52,22 +52,22 @@ export const DOT_EXAMPLES = [
   </Example>,
   <Example key="small" title="Small" note="Not by default: a dot is 8px. `small` draws it at 6px, as a flag's row and the scope's meter do. An `idle` ring is always 10px and takes no `small`.">
     <Variants>
-      <Variant label={'tone="changed" small'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="changed" small /> Previewing on
         </span>
       </Variant>
-      <Variant label={'tone="off" small'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="off" small /> App decides
         </span>
       </Variant>
-      <Variant label={'tone="dashed" small'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="dashed" small /> On the server
         </span>
       </Variant>
-      <Variant label={'tone="error" small'}>
+      <Variant>
         <span className="wb-mark">
           <Dot tone="error" small /> 6px
         </span>
@@ -76,22 +76,22 @@ export const DOT_EXAMPLES = [
   </Example>,
   <Example key="current-colour" title="Current colour" note="`current` fills the dot and `current-ring` rings it in the colour the caller sets on it or its parent: a component's hue in a call site's card and the scope's meter. Here in two hues.">
     <Variants>
-      <Variant label={'tone="current"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Dot tone="current" /> Reached
         </span>
       </Variant>
-      <Variant label={'tone="current-ring"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Dot tone="current-ring" /> An Instance
         </span>
       </Variant>
-      <Variant label={'tone="current" small'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Dot tone="current" small /> Reached
         </span>
       </Variant>
-      <Variant label={'tone="current-ring" small'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Dot tone="current-ring" small /> Left out
         </span>

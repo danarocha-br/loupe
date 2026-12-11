@@ -33,13 +33,13 @@ export const ANNOUNCER_EXAMPLES = [
     note="The default is `polite`: it waits until the screen reader has finished, for a result or a change of state. `assertive` interrupts, only when what the person asked for failed and they have to do something else. Pressed twice, the same words are read twice."
   >
     <Variants>
-      <Variant label="announce(copied)">
+      <Variant>
         <WithAnnounce>{(announce) => <Button onClick={() => announce("Copied “Calmer rows”. Paste it into your coding agent.")}>Announce a copy</Button>}</WithAnnounce>
       </Variant>
-      <Variant label="announce(reset)">
+      <Variant>
         <WithAnnounce>{(announce) => <Button onClick={() => announce("Reset 2 Overrides")}>Announce a reset</Button>}</WithAnnounce>
       </Variant>
-      <Variant label={'announce(refused, { politeness: "assertive" })'}>
+      <Variant>
         <WithAnnounce>
           {(announce) => (
             <Button onClick={() => announce("Couldn’t reach the clipboard. Select the command and copy it.", { politeness: "assertive" })}>Announce a refusal</Button>

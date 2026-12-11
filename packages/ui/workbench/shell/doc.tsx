@@ -1,15 +1,16 @@
 // What a page's states file writes for the page's numbered sections: its Playground, a live
 // copy of the thing whose props the reader presses, and its Examples, one section each, every
-// variant labelled with the prop that draws it. A page that has them draws them in place of
-// one frame of every state (`States`).
+// variant labelled with the props it was given, read from React as it draws. A page that has
+// them draws them in place of one frame of every state (`States`).
 //
 // An Example is data the page reads, never drawn where it is written: its title and note go
 // on the page, its children on a stage in each theme, and its code behind View code. That
 // code is the children's own JSX, as the states file writes it, with each `Variant` taken off
 // (`exampleCode`, in the workbench's dev server): nothing is written twice.
 
-import { type ReactNode, useRef, useState } from "react";
+import { createContext, isValidElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { FrameWidthValue } from "./frame.js";
+import { NOT_SHOWN, nameOf, passedProps, type Rendered } from "./inspect/parts.js";
 
 export type ExampleProps = {
   /** Its heading, and its address: `Looks` is `#button/looks`. */
@@ -35,30 +36,151 @@ export function Variants({ children }: { children: ReactNode }) {
   return <div className="wb-variants">{children}</div>;
 }
 
+/** The component a page is about, by name (`Button`): its examples' variants are labelled by the props it was given. */
+const PageComponent = createContext<string | undefined>(undefined);
+
+/** Labels the variants inside it by the props the component named `name` was given in each. */
+export function VariantsOf({ name, children }: { name: string; children: ReactNode }) {
+  return <PageComponent.Provider value={name}>{children}</PageComponent.Provider>;
+}
+
+/** A prop's value as JSX writes it in a label: `{null}`, `{<CheckIcon />}`, `{…}` for an object or a list. */
+function written(prop: string, value: unknown): string {
+  if (value === null) return `${prop}={null}`;
+  if (isValidElement(value)) {
+    return `${prop}={<${typeof value.type === "string" ? value.type : (nameOf(value.type) ?? "…")} />}`;
+  }
+  return typeof value === "object" ? `${prop}={…}` : attribute(prop, value);
+}
+
+/**
+ * The props a component was given, as its JSX writes them, in the order they were written:
+ * `iconOnly round size="lg"`. A handler, and what it draws inside it, are left out. Empty where it
+ * was given none of the rest.
+ */
+export function propsLine(props: Readonly<Record<string, unknown>>): string {
+  return Object.entries(props)
+    .filter(([prop, value]) => !NOT_SHOWN.has(prop) && value !== undefined && typeof value !== "function")
+    .map(([prop, value]) => written(prop, value))
+    .join(" ");
+}
+
+/**
+ * The first element of a component named `name` in `node`, as the JSX writes it, with its props:
+ * what was written, before a wrapper clones it with props of its own (a Tooltip's trigger). None
+ * inside a render function, which only React's tree has drawn.
+ */
+function writtenElement(node: ReactNode, name: string): Pick<Rendered, "name" | "props"> | undefined {
+  if (Array.isArray(node)) {
+    for (const each of node) {
+      const found = writtenElement(each, name);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (!isValidElement<Record<string, unknown>>(node)) return undefined;
+  if (nameOf(node.type) === name) return { name, props: node.props };
+  return writtenElement(node.props.children as ReactNode, name);
+}
+
+/** A component given no props but what it draws, as its JSX writes it: `<Kbd>Esc</Kbd>` for words alone, else `<Kbd>`. */
+function bareLine(name: string, children: unknown): string {
+  return typeof children === "string" || typeof children === "number" ? `<${name}>${children}</${name}>` : `<${name}>`;
+}
+
+/** The room a variant's tag keeps from the edge of what clips it. */
+const TAG_EDGE = 8;
+
+/** By how much an element is drawn larger than its CSS px: what an isolated view magnifies it by. */
+const drawnScale = (element: HTMLElement) => (element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth : 1);
+
+/** An element's parent, or, at the top of a shadow root, its host. */
+function parentAcrossShadow(element: Element): Element | null {
+  if (element.parentElement) return element.parentElement;
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot ? root.host : null;
+}
+
+/** What clips `element`: its nearest ancestor, through shadow roots, that doesn't let it overflow. */
+function clipOf(element: Element): HTMLElement | undefined {
+  for (let at = parentAcrossShadow(element); at; at = parentAcrossShadow(at)) {
+    if (at instanceof HTMLElement && getComputedStyle(at).overflowX !== "visible") return at;
+  }
+  return undefined;
+}
+
+/**
+ * Keeps a variant's tag inside what clips it (its frame, an isolated board): moved inward from
+ * the edge it would pass, and, wider than the frame, wrapped to its width. In CSS px, whatever an
+ * isolated view magnifies it by.
+ */
+function placeTag(tag: HTMLElement): void {
+  tag.style.removeProperty("--wb-inspect-shift");
+  tag.style.removeProperty("--wb-inspect-max");
+  delete tag.dataset.wrap;
+  const clip = clipOf(tag);
+  if (!clip) return;
+  // Its client box, as drawn: what it shows, a scrollbar's room left out.
+  const box = clip.getBoundingClientRect();
+  const clipScale = drawnScale(clip);
+  const room = { left: box.left + clip.clientLeft * clipScale, right: box.left + (clip.clientLeft + clip.clientWidth) * clipScale };
+  // Nothing laid out (jsdom, a frame not drawn yet): nothing to keep it inside.
+  if (room.right <= room.left) return;
+  const scale = drawnScale(tag);
+  const widest = room.right - room.left - 2 * TAG_EDGE;
+  if (widest > 0 && tag.getBoundingClientRect().width > widest) {
+    tag.dataset.wrap = "";
+    tag.style.setProperty("--wb-inspect-max", `${widest / scale}px`);
+  }
+  const at = tag.getBoundingClientRect();
+  const past = Math.max(0, at.right - (room.right - TAG_EDGE)) - Math.max(0, room.left + TAG_EDGE - at.left);
+  if (past !== 0) tag.style.setProperty("--wb-inspect-shift", `${-past / scale}px`);
+}
+
 /**
  * One variant, as Loupe inspects a component on a page: pointed at or focused, it is outlined
- * in the selection's colour, with a tag of the prop that draws it (`look="select"`) and its
- * measured box. At rest the tag is hidden, so a row reads by the variants' own words.
+ * in the selection's colour, with a tag of the props it was given (`look="select"`), read from
+ * React, never a default, and its measured box. Its component is the page's (`VariantsOf`), the
+ * first so named in its JSX, else in what React drew of it (inside a render function), else the
+ * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`.
+ * At rest the tag is hidden, so a row reads by the variants' own words. Near a frame's edge, the
+ * tag moves inward to stay whole (`placeTag`).
  */
-export function Variant({ label, children }: { label: string; children: ReactNode }) {
+export function Variant({ children }: { children: ReactNode }) {
+  const name = useContext(PageComponent);
   const item = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLElement>(null);
+  const [label, setLabel] = useState<string>();
   const [box, setBox] = useState<string>();
+  const read = () => {
+    const passed = (name !== undefined ? writtenElement(children, name) : undefined) ?? (item.current ? passedProps(item.current, name) : undefined);
+    setLabel(passed && (propsLine(passed.props) || bareLine(passed.name, passed.props.children)));
+  };
+  // Read once drawn, and again on each look: a variant's own state may change what it was given.
+  useLayoutEffect(read, []);
   const measure = () => {
+    read();
     const at = item.current;
     const drawn = at?.firstElementChild?.getBoundingClientRect();
     if (!at || !drawn) return;
     // In CSS px whatever an isolated view magnifies it by: the item's own box says by how much.
-    const scale = at.offsetWidth ? at.getBoundingClientRect().width / at.offsetWidth : 1;
+    const scale = drawnScale(at);
     setBox(`${Math.round(drawn.width / scale)} × ${Math.round(drawn.height / scale)}`);
+    // The frame may have changed width since: place it again, as drawn now.
+    if (tag.current) placeTag(tag.current);
   };
+  // Placed as its words change: once read, and once its box joins them.
+  useLayoutEffect(() => {
+    if (tag.current) placeTag(tag.current);
+  }, [label, box]);
   return (
     <figure className="wb-variant" onPointerEnter={measure} onFocus={measure}>
       <div ref={item} className="wb-variant-item">
         {children}
       </div>
-      <figcaption className="wb-inspect">
+      <figcaption ref={tag} className="wb-inspect">
         {label}
-        {box && <span className="wb-inspect-box"> · {box}</span>}
+        {box && <span className="wb-inspect-box">{label ? " · " : ""}{box}</span>}
       </figcaption>
     </figure>
   );

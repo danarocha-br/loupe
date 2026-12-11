@@ -1,7 +1,9 @@
-/* The Part panel's Props section in Tweak mode (props.tsx): page CSS, outside every shadow root, in
-   the page's own colours. Above the table, a group's heading as the table's groups have theirs,
-   with whose props they are; then one row a prop, its name in mono and its field, a checkbox or a
-   select, or read-only, its value. A tweaked prop has its dot, its value bold and "was md". */
+/* The Part panel's Props section (props.tsx): page CSS, outside every shadow root, in the page's
+   own colours. Above the table, a group's heading as the table's groups have theirs, with whose
+   props they are; then one row a prop, its name in mono and its field, a checkbox or a select, or
+   read-only, its value, bold where given one that isn't its default, and under it every value it
+   can take, or why it can't change. A tweaked prop has its dot, its value bold and "was md". The
+   inspect-only props fold under "N more", with what each of their reasons means below them. */
 .wb-part-props {
   display: grid;
   gap: 4px;
@@ -51,10 +53,12 @@ code.wb-part-props-of {
   border-top: 0;
 }
 
+/* A name wraps where a word of it begins (props.tsx's PropName), never inside one: past the
+   column's width, a word alone, it may break, but it never sizes the column down to a letter. */
 .wb-part-props-name,
 .wb-part-props-read dt {
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .wb-part-props-value {
@@ -99,9 +103,62 @@ code.wb-part-props-of {
 }
 
 .wb-part-props-read dd {
+  display: grid;
+  gap: 2px;
   min-width: 0;
   margin: 0;
+  padding: 6px 0;
   overflow-wrap: anywhere;
+}
+
+.wb-part-props-read dd .wb-part-props-value {
+  display: block;
+}
+
+.wb-part-props-read strong {
+  font-weight: 700;
+}
+
+.wb-part-props-default,
+.wb-part-props-options,
+.wb-part-props-reason {
+  color: var(--muted);
+}
+
+.wb-part-props-options,
+.wb-part-props-reason {
+  font: 10px/14px var(--mono);
+}
+
+.wb-part-props-more>summary {
+  min-height: 28px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font: 12px/28px var(--sans);
+  cursor: pointer;
+}
+
+.wb-part-props-more>summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.wb-part-props-reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font: 11px/15px var(--sans);
+}
+
+.wb-part-props-reasons dt {
+  font: 10px/15px var(--mono);
+}
+
+.wb-part-props-reasons dd {
+  margin: 0;
 }
 
 .wb-part-props-none {

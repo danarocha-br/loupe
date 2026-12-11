@@ -6,35 +6,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import type { PropsFile } from "./props-file.js";
 
-/** What the generator says of one prop: `loupe meta`'s `PropMeta`, as written. */
-export type PropMeta =
-  | { editable: true; kind: "options"; options: (string | number | boolean)[]; status: string; from: string; default?: PropDefault; state?: true }
-  | { editable: true; kind: "text"; from: string; default?: PropDefault; state?: true }
-  | { editable: false; reason: string; detail?: string; from: string; default?: PropDefault; state?: true };
-
-/** The default the generator read, from a destructure in the component's own body. */
-export type PropDefault =
-  | { source: "destructure" | "defaultVariants"; value: string | number | boolean | null; expression?: string }
-  | { source: "conflict"; value: string | number | boolean | null; defaultVariants: string | number | boolean | null }
-  | { source: "unknown" };
-
-/** One package's `workbench/props.json`. */
-export type PropsFile = {
-  generator: string;
-  formatVersion: number;
-  /** Every module of `src` the generator read, as the walk below finds them. */
-  sources: string[];
-  /** Keyed by the module's path in the package, `src/button/button.tsx`. */
-  modules: Record<
-    string,
-    {
-      /** `sha256:<hex>` of the module and of every file of `src` it takes types from. */
-      files: Record<string, string>;
-      components: Record<string, { shape: string; generic?: true; alsoType?: true; props: Record<string, PropMeta> }>;
-    }
-  >;
-};
+export type { ComponentMeta, PropDefault, PropMeta, PropsFile } from "./props-file.js";
 
 const PROPS_COMMAND = "pnpm props";
 

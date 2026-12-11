@@ -50,7 +50,7 @@ export const TOGGLE_PLAYGROUND = playground<PlaygroundProps>({
 export const TOGGLE_EXAMPLES = [
   <Example key="pressed" title="Pressed" note="The caller keeps `pressed`: nothing changes until it passes the new value. Pressed draws `chosen` over any look, with no ring, and the pointer over it changes nothing (Hide marks).">
     <Variants>
-      <Variant label={'look="tool" iconOnly pressed'}>
+      <Variant>
         <Tooltip words="Pressed">
           <Toggle look="tool" iconOnly pressed onPressedChange={() => {}}>
             <Glyph />
@@ -58,7 +58,7 @@ export const TOGGLE_EXAMPLES = [
           </Toggle>
         </Tooltip>
       </Variant>
-      <Variant label={'look="tool" iconOnly pressed={false}'}>
+      <Variant>
         <Tooltip words="Not pressed">
           <Toggle look="tool" iconOnly pressed={false} onPressedChange={() => {}}>
             <Glyph />
@@ -66,12 +66,12 @@ export const TOGGLE_EXAMPLES = [
           </Toggle>
         </Tooltip>
       </Variant>
-      <Variant label="pressed">
+      <Variant>
         <Toggle pressed onPressedChange={() => {}}>
           Pressed
         </Toggle>
       </Variant>
-      <Variant label="pressed={false}">
+      <Variant>
         <Toggle pressed={false} onPressedChange={() => {}}>
           Not pressed
         </Toggle>
@@ -80,12 +80,12 @@ export const TOGGLE_EXAMPLES = [
   </Example>,
   <Example key="tone" title="Tone" note={'No tone by default: pressed draws `chosen`. `tone="changed"` is for a toggle that holds a change (Hold open): nothing at rest, and pressed, the changed wash with a lock before its words.'}>
     <Variants>
-      <Variant label={'tone="changed" pressed={false}'}>
+      <Variant>
         <Toggle tone="changed" pressed={false} onPressedChange={() => {}}>
           Hold open
         </Toggle>
       </Variant>
-      <Variant label={'tone="changed" pressed'}>
+      <Variant>
         <Toggle tone="changed" pressed onPressedChange={() => {}}>
           Hold open
         </Toggle>
@@ -94,7 +94,7 @@ export const TOGGLE_EXAMPLES = [
   </Example>,
   <Example key="marks-pressed" title="Marks pressed" note="Marked by default. `marksPressed={false}` draws nothing on the button when pressed, in either tone, for a press that shows elsewhere: the theme toggle, whose whole panel turning dark says it.">
     <Variants>
-      <Variant label="marksPressed={false} pressed">
+      <Variant>
         <Tooltip words="Dark theme">
           <Toggle look="tool" size="lg" iconOnly marksPressed={false} pressed onPressedChange={() => {}}>
             <Glyph />
@@ -102,7 +102,7 @@ export const TOGGLE_EXAMPLES = [
           </Toggle>
         </Tooltip>
       </Variant>
-      <Variant label="marksPressed={false} pressed={false}">
+      <Variant>
         <Tooltip words="Dark theme">
           <Toggle look="tool" size="lg" iconOnly marksPressed={false} pressed={false} onPressedChange={() => {}}>
             <Glyph />
@@ -110,7 +110,7 @@ export const TOGGLE_EXAMPLES = [
           </Toggle>
         </Tooltip>
       </Variant>
-      <Variant label={'tone="changed" marksPressed={false} pressed'}>
+      <Variant>
         <Toggle tone="changed" marksPressed={false} pressed onPressedChange={() => {}}>
           Hold open
         </Toggle>

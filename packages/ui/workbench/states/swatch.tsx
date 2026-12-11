@@ -19,22 +19,22 @@ export const SWATCH_PLAYGROUND = playground<{ look: SwatchLook }>({
 export const SWATCH_EXAMPLES = [
   <Example key="looks" title="Looks" note="The default look is `fill`. Which legend entry takes which look is the legend's: each keeps its own shape under forced colours, so the marks stay apart where colour can't tell them apart.">
     <Variants>
-      <Variant label={'look="fill"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Swatch /> Fill
         </span>
       </Variant>
-      <Variant label={'look="dashed"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Swatch look="dashed" /> Dashed
         </span>
       </Variant>
-      <Variant label={'look="outline"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Swatch look="outline" /> Outline
         </span>
       </Variant>
-      <Variant label={'look="half"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="0">
           <Swatch look="half" /> Half
         </span>
@@ -43,22 +43,22 @@ export const SWATCH_EXAMPLES = [
   </Example>,
   <Example key="hues" title="Hues" note="No colour of its own: it draws in `currentColor`, which the caller sets on it or a parent. A component's hue in a list row or the header's capsule; here the second hue.">
     <Variants>
-      <Variant label={'look="fill"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Swatch /> Fill
         </span>
       </Variant>
-      <Variant label={'look="dashed"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Swatch look="dashed" /> Dashed
         </span>
       </Variant>
-      <Variant label={'look="outline"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Swatch look="outline" /> Outline
         </span>
       </Variant>
-      <Variant label={'look="half"'}>
+      <Variant>
         <span className="wb-mark wb-line" data-hue="1">
           <Swatch look="half" /> Half
         </span>

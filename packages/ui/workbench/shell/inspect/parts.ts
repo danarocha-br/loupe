@@ -24,8 +24,6 @@
 // React's internals, read in development alone: React is pinned, and `parts.test.tsx` pins this
 // on a primitive and a pattern, so an upgrade that moves a field fails there, not on the page.
 
-import type { Value } from "../doc.js";
-
 /** Where a part comes from. */
 export type Kind = "Pattern" | "Primitive" | "UI SDK";
 
@@ -106,7 +104,7 @@ function committed(fiber: Fiber): Fiber | undefined {
 }
 
 /** A component's name: its `displayName`, else its function's, through `memo` and `forwardRef`. */
-function nameOf(type: unknown): string | undefined {
+export function nameOf(type: unknown): string | undefined {
   if (!type || (typeof type !== "function" && typeof type !== "object")) return undefined;
   const t = type as { displayName?: string; name?: string; type?: unknown; render?: unknown };
   return t.displayName || (typeof type === "function" ? t.name : undefined) || nameOf(t.type) || nameOf(t.render) || undefined;
@@ -195,15 +193,8 @@ function learnDefinitions(root: Fiber): void {
   down(root.child);
 }
 
-/** Props never shown: what the component draws inside it, and the class the page gives it. */
-const UNSHOWN = new Set(["children", "className"]);
-
-/** The props a component was rendered with that the Part panel shows: words, numbers, on and off. None where it has none. */
-function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, Value> | undefined {
-  if (!props) return undefined;
-  const shown = Object.entries(props).filter((entry): entry is [string, Value] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
-  return shown.length ? Object.fromEntries(shown) : undefined;
-}
+/** Props never shown as a prop: what the component draws inside it, and the class the page gives it. */
+export const NOT_SHOWN = new Set(["children", "className"]);
 
 /**
  * The Loupe file an element was written in, from the repository's root: its JSX's own call site,
@@ -277,23 +268,59 @@ export function readParts(root: Element, curation: PartsCuration = {}): Part[] {
   return top;
 }
 
+/** A Loupe component as it was last rendered: its name, the file it is written in, from the repository's root, and the props it was given, every one, as passed. */
+export type Rendered = { name: string; file: string; props: Readonly<Record<string, unknown>> };
+
 /**
- * The props the component a part is named by was last rendered with, as the Part panel shows them
- * read-only (the inspect plan's ticket 10, point 4): by `element`, the part's box, read from React's
- * committed tree as it is now, so a prop changed since the parts were read shows. The component
- * named is the outermost Loupe component drawing the box alone, between it and the element above,
- * as `readParts` names it; with `name`, the outermost of those so named (a Button a Tooltip wraps),
- * else none. None for a box no Loupe component draws (a UI SDK part, an attribute's).
+ * The component a part is named by, as it was last rendered (the inspect plan's ticket 10, point
+ * 4): by `element`, the part's box, read from React's committed tree as it is now, so a prop
+ * changed since the parts were read shows. The component named is the outermost Loupe component
+ * drawing the box alone, between it and the element above, as `readParts` names it; with `name`,
+ * the outermost of those so named (a Button a Tooltip wraps), else none. None for a box no Loupe
+ * component draws (a UI SDK part, an attribute's).
  */
-export function liveProps(element: Element, name?: string): Record<string, Value> | undefined {
+export function liveComponent(element: Element, name?: string): Rendered | undefined {
   const kept = fiberOf(element);
   const host = kept && committed(kept);
-  let named: Fiber | undefined;
+  let named: { fiber: Fiber; name: string; file: string } | undefined;
   const up = (fiber: Fiber) => (fiber.return ? committed(fiber.return) : undefined);
   for (let f = host && up(host); f && !HOSTS.has(f.tag) && f.tag !== HOST_ROOT && f.tag !== HOST_PORTAL; f = up(f)) {
-    if (COMPONENTS.has(f.tag) && boxesOf(f).length === 1 && loupeComponent(f) && (name === undefined || nameOf(f.type) === name)) named = f;
+    if (!COMPONENTS.has(f.tag) || boxesOf(f).length !== 1) continue;
+    const loupe = loupeComponent(f);
+    if (loupe && (name === undefined || loupe.name === name)) named = { fiber: f, name: loupe.name, file: loupe.file };
   }
-  return named && shownProps(named.memoizedProps);
+  return named && { name: named.name, file: named.file, props: named.fiber.memoizedProps ?? {} };
+}
+
+/** The component a part is its own part of, by name: none for a child slot (`Fold › trigger`), an attribute's part or a UI SDK part. */
+export function ownComponentName(part: Part): string | undefined {
+  return part.kind === "UI SDK" || !part.source || part.source.name.includes(" › ") ? undefined : part.source.name;
+}
+
+/**
+ * The first component named `name` under `root`, and the props it was given, as written where it
+ * is drawn, read from React's committed tree: never a default, which a component gives itself in
+ * its body. Without `name`, or where none is so named, the outermost Loupe component. None where
+ * React keeps no fibers, or no such component renders.
+ */
+export function passedProps(root: Element, name?: string): Pick<Rendered, "name" | "props"> | undefined {
+  const kept = fiberOf(root);
+  const walkRoot = kept && committed(kept);
+  if (!walkRoot) return undefined;
+  learnDefinitions(walkRoot);
+  const first = (match: (fiber: Fiber) => boolean): Fiber | undefined => {
+    const down = (at: Fiber | null): Fiber | undefined => {
+      for (let f = at; f; f = f.sibling) {
+        if (COMPONENTS.has(f.tag) && match(f)) return f;
+        const inside = down(f.child);
+        if (inside) return inside;
+      }
+      return undefined;
+    };
+    return down(walkRoot.child);
+  };
+  const found = (name !== undefined ? first((f) => nameOf(f.type) === name) : undefined) ?? first((f) => loupeComponent(f) !== undefined);
+  return found ? { name: nameOf(found.type) ?? "", props: found.memoizedProps ?? {} } : undefined;
 }
 
 /** Where a part is in its tree: the index of it and of each part around it, outermost first. */

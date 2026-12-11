@@ -20,7 +20,8 @@
 //
 // In the isolated view, its head has the Tweak switch, and the rows their fields once it is on
 // (`tweak.tsx`): Tweak mode. Then, above the table, the State section first (`states/`): the
-// forced states, Replay and Slow ×4; then the part's props (`props.tsx`).
+// forced states, Replay and Slow ×4; then the part's props (`props.tsx`), shown whenever it is
+// pinned.
 
 import { useEffect, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
@@ -324,7 +325,7 @@ export function PartPanel({
         {tweaking && <TweakHead tweaking={tweaking} say={say} />}
       </header>
       {tweaking?.on && staging && <StateSection staging={staging} />}
-      {tweaking && <PropsSection part={part} tweaking={tweaking} say={say} />}
+      {tweaking && <PropsSection part={part} tweaking={tweaking} sources={sources} say={say} />}
       {groups && missing.map((words) => (
         <p key={words} className="wb-part-note">
           {words}

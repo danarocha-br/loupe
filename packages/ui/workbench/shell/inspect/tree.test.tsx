@@ -12,7 +12,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
-import { freshView } from "./view.fixture.js";
+import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,7 +59,7 @@ const row = (name: string) => within(tree()).getByRole("treeitem", { name });
 const rows = () => within(tree()).getAllByRole("treeitem").map((item) => `${"  ".repeat(Number(item.getAttribute("aria-level")) - 1)}${item.querySelector(".wb-tree-name")?.textContent}${{ true: " +", false: " -" }[item.getAttribute("aria-expanded") ?? ""] ?? ""}`);
 const focused = () => (document.activeElement as HTMLElement).querySelector(".wb-tree-name")?.textContent;
 /** The chip on each board: the cursor's and the pin's. */
-const chips = () => [...dialog().querySelectorAll(".wb-isolated-half")].map((half) => [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent));
+const chips = () => [...dialog().querySelectorAll(".wb-isolated-half")].map((half) => [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chipName(chip)));
 const status = () => view().getByRole("status");
 const current = () => within(view().getByRole("navigation", { name: "Pinned part" })).getByRole("button", { current: true }).textContent;
 const lightBoard = () => view().getByRole("group", { name: "Light board" });

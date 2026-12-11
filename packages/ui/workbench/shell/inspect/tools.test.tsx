@@ -17,7 +17,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
-import { freshView, halfOf } from "./view.fixture.js";
+import { chipName, freshView, halfOf } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -68,7 +68,7 @@ const component = (board: HTMLElement) => within(board.querySelector("[data-loup
 const drawn = () =>
   [lightBoard(), darkBoard()].map(halfOf).map((half) => ({
     outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
-    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
+    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chipName(chip)),
     labels: [...half.querySelectorAll(".wb-label")].map((label) => label.textContent),
     guides: half.querySelectorAll(".wb-bounds-guide").length,
   }));

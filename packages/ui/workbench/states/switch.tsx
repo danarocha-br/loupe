@@ -17,20 +17,20 @@ export const SWITCH_PLAYGROUND = playground<{ checked: boolean; disabled: boolea
 export const SWITCH_EXAMPLES = [
   <Example key="checked" title="Checked" note="The caller keeps `checked`: nothing turns until it passes the new value, so the switch shows what the app shows. On, the track turns `chosen` and the thumb slides to the end.">
     <Variants>
-      <Variant label="checked={false}">
+      <Variant>
         <Switch label="off" checked={false} onCheckedChange={() => {}} />
       </Variant>
-      <Variant label="checked">
+      <Variant>
         <Switch label="on" checked onCheckedChange={() => {}} />
       </Variant>
     </Variants>
   </Example>,
   <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws it at 45%, off or on.">
     <Variants>
-      <Variant label="disabled checked={false}">
+      <Variant>
         <Switch label="disabled, off" checked={false} disabled onCheckedChange={() => {}} />
       </Variant>
-      <Variant label="disabled checked">
+      <Variant>
         <Switch label="disabled, on" checked disabled onCheckedChange={() => {}} />
       </Variant>
     </Variants>
