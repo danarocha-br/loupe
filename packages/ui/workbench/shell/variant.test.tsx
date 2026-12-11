@@ -2,12 +2,14 @@
 // A variant's hover label (doc.tsx's `Variant`): the props the page's component was given in it,
 // read from React as it draws, never a default, in the order its JSX writes them; a component given
 // none reads as its JSX, with its words where it has words alone. Inside a Tooltip or a component
-// that keeps its own state, the page's component is still the one labelled.
+// that keeps its own state, the page's component is still the one labelled. Labelled, a board
+// has nothing axe objects to.
 
 import { act, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Chip, ChipGroup, Tag, Tooltip } from "../../src/index.js";
+import { axeViolations } from "../../src/surface/render.fixture.js";
 import { Example, type Page, propsLine, Variant, Variants, Workbench } from "./index.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -92,10 +94,12 @@ function draw(hash: string) {
   act(() => root.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={PAGES} stylesheet="" folder="src/" storage="loupe-test-variant" />));
 }
 
+/** The light board's surface. */
+const lightBoard = () => container.querySelector('.wb-stage-half[data-theme="light"] [data-loupe-surface]') as HTMLElement;
+
 /** The labels of the variants on the light board, in order: each caption's words before its box. */
 const labels = () => {
-  const host = container.querySelector('.wb-stage-half[data-theme="light"] [data-loupe-surface]') as HTMLElement;
-  return [...(host.shadowRoot?.querySelectorAll(".wb-variant figcaption") ?? [])].map((caption) => caption.firstChild?.nodeType === Node.TEXT_NODE ? caption.firstChild.textContent : "");
+  return [...(lightBoard().shadowRoot?.querySelectorAll(".wb-variant figcaption") ?? [])].map((caption) => caption.firstChild?.nodeType === Node.TEXT_NODE ? caption.firstChild.textContent : "");
 };
 
 beforeEach(() => {
@@ -113,6 +117,11 @@ describe("a variant's label", () => {
   it("says the props the page's component was given, never a default, and reads one given none as its JSX", () => {
     draw("#button");
     expect(labels()).toEqual(['look="primary"', "<Button>Soft</Button>", 'iconOnly round size="lg"', 'round={false} size="lg"']);
+  });
+
+  it("leaves a labelled board nothing axe objects to", async () => {
+    draw("#button");
+    expect(await axeViolations(lightBoard())).toEqual([]);
   });
 
   it("finds the page's component inside one that keeps its own state, and writes null and an element as JSX does", () => {

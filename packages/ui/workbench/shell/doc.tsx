@@ -1,7 +1,7 @@
 // What a page's states file writes for the page's numbered sections: its Playground, a live
 // copy of the thing whose props the reader presses, and its Examples, one section each, every
-// variant labelled with the props it was given, read from React as it draws. A page that has them draws them in place of
-// one frame of every state (`States`).
+// variant labelled with the props it was given, read from React as it draws. A page that has
+// them draws them in place of one frame of every state (`States`).
 //
 // An Example is data the page reads, never drawn where it is written: its title and note go
 // on the page, its children on a stage in each theme, and its code behind View code. That
@@ -10,7 +10,7 @@
 
 import { createContext, isValidElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { FrameWidthValue } from "./frame.js";
-import { passedProps } from "./inspect/parts.js";
+import { NOT_SHOWN, nameOf, passedProps, type Rendered } from "./inspect/parts.js";
 
 export type ExampleProps = {
   /** Its heading, and its address: `Looks` is `#button/looks`. */
@@ -44,15 +44,11 @@ export function VariantsOf({ name, children }: { name: string; children: ReactNo
   return <PageComponent.Provider value={name}>{children}</PageComponent.Provider>;
 }
 
-/** Props never in a label: what the component draws inside it, and the class the page gives it. */
-const UNLABELLED = new Set(["children", "className"]);
-
 /** A prop's value as JSX writes it in a label: `{null}`, `{<CheckIcon />}`, `{…}` for an object or a list. */
 function written(prop: string, value: unknown): string {
   if (value === null) return `${prop}={null}`;
   if (isValidElement(value)) {
-    const type = value.type as string | { displayName?: string; name?: string };
-    return `${prop}={<${typeof type === "string" ? type : type.displayName || type.name || "…"} />}`;
+    return `${prop}={<${typeof value.type === "string" ? value.type : (nameOf(value.type) ?? "…")} />}`;
   }
   return typeof value === "object" ? `${prop}={…}` : attribute(prop, value);
 }
@@ -64,20 +60,17 @@ function written(prop: string, value: unknown): string {
  */
 export function propsLine(props: Readonly<Record<string, unknown>>): string {
   return Object.entries(props)
-    .filter(([prop, value]) => !UNLABELLED.has(prop) && value !== undefined && typeof value !== "function")
+    .filter(([prop, value]) => !NOT_SHOWN.has(prop) && value !== undefined && typeof value !== "function")
     .map(([prop, value]) => written(prop, value))
     .join(" ");
 }
-
-/** A component's name: its `displayName`, else its function's. */
-const typeName = (type: unknown): string | undefined => (typeof type === "function" || (typeof type === "object" && type) ? (type as { displayName?: string }).displayName || (type as { name?: string }).name : undefined);
 
 /**
  * The first element of a component named `name` in `node`, as the JSX writes it, with its props:
  * what was written, before a wrapper clones it with props of its own (a Tooltip's trigger). None
  * inside a render function, which only React's tree has drawn.
  */
-function writtenElement(node: ReactNode, name: string): { name: string; props: Readonly<Record<string, unknown>> } | undefined {
+function writtenElement(node: ReactNode, name: string): Pick<Rendered, "name" | "props"> | undefined {
   if (Array.isArray(node)) {
     for (const each of node) {
       const found = writtenElement(each, name);
@@ -86,7 +79,7 @@ function writtenElement(node: ReactNode, name: string): { name: string; props: R
     return undefined;
   }
   if (!isValidElement<Record<string, unknown>>(node)) return undefined;
-  if (typeName(node.type) === name) return { name, props: node.props };
+  if (nameOf(node.type) === name) return { name, props: node.props };
   return writtenElement(node.props.children as ReactNode, name);
 }
 
@@ -100,7 +93,8 @@ function bareLine(name: string, children: unknown): string {
  * in the selection's colour, with a tag of the props it was given (`look="select"`), read from
  * React, never a default, and its measured box. Its component is the page's (`VariantsOf`), the
  * first so named in its JSX, else in what React drew of it (inside a render function), else the
- * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`. At rest the tag is hidden, so a row reads by the variants' own words.
+ * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`.
+ * At rest the tag is hidden, so a row reads by the variants' own words.
  */
 export function Variant({ children }: { children: ReactNode }) {
   const name = useContext(PageComponent);

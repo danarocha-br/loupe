@@ -372,25 +372,32 @@ describe("the Props section, from the package's props file", () => {
     expect(region.querySelector("h4")?.textContent).toBe("Props<Button>read-only");
     expect(rows(region)).toEqual([
       ["children", "Go"],
-      ["disabled", "false (default)false · true"],
-      ["focusableWhenDisabled", "false (default)false · true"],
-      ["iconOnly", "false (default)false · true"],
+      // Not given, and Button writes no attribute for it: its default isn't known.
+      ["disabled", "defaultfalse · true"],
+      ["focusableWhenDisabled", "defaultfalse · true"],
+      ["iconOnly", "defaultfalse · true"],
       ["look", "primaryprimary · secondary · select · soft · tool"],
-      ["round", "false (default)false · true"],
+      ["round", "defaultfalse · true"],
       // Not given: the size its look drew, from its state attribute.
       ["size", "lg (default)lg · md"],
       // Not given: the generator's default.
       ["type", "button (default)button · submit"],
     ]);
-    // Given a value that isn't its default: bold.
-    expect(within(region).getByText("primary", { selector: "strong" })).toBeTruthy();
+    // Given a value whose default isn't known: not marked.
+    expect(within(region).queryByText("primary", { selector: "strong" })).toBeNull();
     const more = within(region).getByText("2 more");
     expect(more.closest("details")?.open).toBe(false);
     await userEvent.click(more);
-    const folded = [...region.querySelectorAll("details .wb-part-props-read > div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector(".wb-part-props-reason")?.textContent, row.querySelector(".wb-part-props-reason")?.getAttribute("title")]);
+    const folded = [...region.querySelectorAll("details .wb-part-props-read > div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector(".wb-part-props-reason")?.textContent]);
     expect(folded).toEqual([
-      ["className", "open text", "Any text fits here, so there is no set of options to choose from."],
-      ["onClick", "function", "A function, such as an event handler: there is no value to try."],
+      ["className", "open text"],
+      ["onClick", "function"],
+    ]);
+    // What each reason means, once, below them.
+    const reasons = [...region.querySelectorAll(".wb-part-props-reasons > div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent]);
+    expect(reasons).toEqual([
+      ["open text", "Any text fits here, so there is no set of options to choose from."],
+      ["function", "A function, such as an event handler: there is no value to try."],
     ]);
   });
 

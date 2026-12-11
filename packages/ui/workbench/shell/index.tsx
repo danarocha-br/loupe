@@ -48,7 +48,7 @@ export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
 export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, partFolder, readParts, type Rendered } from "./inspect/parts.js";
 /** The Props section's rows, for a package's own test of them on its components (the patterns'): each prop's value, its default and its options, from the package's props file. */
-export { type PropRow, type PropRows, propRows, STATE_ATTRIBUTES } from "./inspect/prop-rows.js";
+export { type PropRow, type PropRows, propRows } from "./inspect/prop-rows.js";
 /** The trace, for a package's own test of it on its components (the patterns'): which tokens a part's values are drawn from. */
 export { type Formula, formulaText, type Term, type Trace, type TracedValue, type TraceOptions, TRACED_PROPERTIES, tokensOf, trace } from "./inspect/trace.js";
 /** The explain layer, for a package's own test of it: which rule wrote a part's literal values, and where. */

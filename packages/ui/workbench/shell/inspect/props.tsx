@@ -6,8 +6,8 @@
 // each prop's name, its value, bold where it was given one that isn't its default, "(default)"
 // where it is the component's own, "default" where that isn't known, and every value it can take,
 // `md · lg`. The props it can change come first; the rest fold under "N more", each with its
-// reason. Without a props file, the props it was given alone. A child slot, an attribute's part or
-// a UI SDK part has none of its own.
+// reason, and what each reason means said once below them. Without a props file, the props it was
+// given alone. A child slot, an attribute's part or a UI SDK part has none of its own.
 //
 // In the view opened from the page's Playground frame, with Tweak on, the frame's own component
 // (the part its Playground's component draws) has its props from the Playground's spec, editable:
@@ -22,10 +22,11 @@
 // Page DOM, in the page's own colours.
 
 import { useId } from "react";
+import type { ComponentMeta } from "../../props-file.js";
 import { CopyGlyph } from "../code.js";
 import { type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
 import { copyOne } from "./copy/index.js";
-import { liveComponent, type Part } from "./parts.js";
+import { liveComponent, ownComponentName, type Part, type Rendered } from "./parts.js";
 import { type PropRow, propRows, REASON_WORDS } from "./prop-rows.js";
 import type { Sources } from "./sources.js";
 import { copyAndSay, type Tweaking } from "./tweak.js";
@@ -134,11 +135,11 @@ function OwnProps({ playground, tweaking, say }: { playground: PlaygroundTweakin
 
 /** A read-only row's value: bold where it was given one that isn't its default, "(default)" where it is the component's own, "default" where that isn't known. */
 function RowValue({ row }: { row: PropRow }) {
-  if (row.value === undefined) return row.how === "unknown" && !row.reason ? <span className="wb-part-props-default">default</span> : null;
+  if (row.value === undefined) return row.origin === "unknown" && !row.reason ? <span className="wb-part-props-default">default</span> : null;
   return (
     <>
       {row.changed ? <strong className="wb-part-props-given">{row.value}</strong> : <span className="wb-part-props-given">{row.value}</span>}
-      {row.how === "default" && <span className="wb-part-props-default"> (default)</span>}
+      {row.origin === "default" && <span className="wb-part-props-default"> (default)</span>}
     </>
   );
 }
@@ -153,31 +154,29 @@ function ReadRow({ row }: { row: PropRow }) {
           <RowValue row={row} />
         </span>
         {row.options && row.options.length > 0 && <span className="wb-part-props-options">{row.options.map((option) => valueWords(option, row.options ?? [])).join(" · ")}</span>}
-        {row.reason && (
-          <span className="wb-part-props-reason" title={REASON_WORDS[row.reason]}>
-            {row.reason.toLowerCase()}
-          </span>
-        )}
+        {row.reason && <span className="wb-part-props-reason">{row.reason.toLowerCase()}</span>}
       </dd>
     </div>
   );
 }
 
-/** Whose props a part shows: the component it is named by, or the Playground's, as React drew it, with its props file's entry. None for a child slot, an attribute's part, a UI SDK part. */
-function componentOf(part: Part, sources: Sources | undefined, name?: string) {
-  if (name === undefined && (part.kind === "UI SDK" || !part.source || part.source.name.includes(" › "))) return undefined;
-  const rendered = liveComponent(part.element, name ?? part.source?.name);
-  if (!rendered) return undefined;
-  return { rendered, meta: sources?.props?.(rendered.file, rendered.name) };
+/** A part's component, as React drew it, with its props file's entry. */
+type Whose = { rendered: Rendered; meta: ComponentMeta | undefined };
+
+/** Whose props a part shows: the component named `name` (the Playground's), else the one the part is its own part of. None for a child slot, an attribute's part, a UI SDK part. */
+function componentOf(part: Part, sources: Sources | undefined, name?: string): Whose | undefined {
+  const named = name ?? ownComponentName(part);
+  const rendered = named !== undefined ? liveComponent(part.element, named) : undefined;
+  return rendered && { rendered, meta: sources?.props?.(rendered.file, rendered.name) };
 }
 
 /**
- * A part's props, read-only: those it can change, then the rest folded under "N more". With
- * `skip`, all but those (the props a Playground presses, which its fields show).
+ * A part's props, read-only: those it can change, then the rest folded under "N more", with what
+ * each of their reasons means. With `skip`, all but those (the props a Playground presses, which
+ * its fields show).
  */
-function ReadProps({ part, sources, name, skip }: { part: Part; sources: Sources | undefined; name?: string; skip?: ReadonlySet<string> }) {
-  const found = componentOf(part, sources, name);
-  const all = propRows(found?.meta, found?.rendered, part.element);
+function ReadProps({ part, whose, skip }: { part: Part; whose: Whose | undefined; skip?: ReadonlySet<string> }) {
+  const all = propRows(whose?.meta, whose?.rendered, part.element);
   const shown = (rows: readonly PropRow[]) => rows.filter((row) => !skip?.has(row.name));
   const editable = shown(all.editable);
   const inspectOnly = shown(all.inspectOnly);
@@ -199,6 +198,14 @@ function ReadProps({ part, sources, name, skip }: { part: Part; sources: Sources
               <ReadRow key={row.name} row={row} />
             ))}
           </dl>
+          <dl className="wb-part-props-reasons">
+            {[...new Set(inspectOnly.flatMap((row) => (row.reason ? [row.reason] : [])))].map((reason) => (
+              <div key={reason}>
+                <dt>{reason.toLowerCase()}</dt>
+                <dd>{REASON_WORDS[reason] ?? reason}</dd>
+              </div>
+            ))}
+          </dl>
         </details>
       )}
     </>
@@ -218,16 +225,17 @@ export function PropsSection({ part, tweaking, sources, say }: { part: Part; twe
   const editing = own && tweaking.on;
   const tweaked = own?.spec.controls.filter((control) => propTweakOf(tweaking.tweaks, control.prop)).map((control) => control.prop);
   // A Playground's own component is the spec's (a Button a Tooltip wraps); any other part, its own.
-  const whose = own ? own.spec.name : componentOf(part, sources)?.rendered.name;
+  const whose = componentOf(part, sources, own?.spec.name);
+  const named = own ? own.spec.name : whose?.rendered.name;
   return (
     <section className="wb-part-props" aria-labelledby={headingId}>
       <h4 id={headingId} className="wb-part-props-title">
         Props
-        {whose && <code className="wb-part-props-of">{`<${whose}>`}</code>}
+        {named && <code className="wb-part-props-of">{`<${named}>`}</code>}
         {!editing && <span className="wb-part-props-of">read-only</span>}
       </h4>
       {own && <OwnProps playground={own} tweaking={tweaking} say={say} />}
-      <ReadProps part={part} sources={sources} name={own?.spec.name} skip={editing ? pressed : tweaked?.length ? new Set(tweaked) : undefined} />
+      <ReadProps part={part} whose={whose} skip={editing ? pressed : tweaked?.length ? new Set(tweaked) : undefined} />
     </section>
   );
 }

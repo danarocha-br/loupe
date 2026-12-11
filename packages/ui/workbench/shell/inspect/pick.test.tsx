@@ -14,7 +14,10 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
+import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { Example, type Page, Workbench } from "../index.js";
+import type { Part } from "./parts.js";
+import { chipProps } from "./pick.js";
 import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -310,5 +313,18 @@ describe("Esc", () => {
     expect(status().textContent).toBe("Unpinned Button");
     esc();
     expect(document.querySelector("dialog")).toBeNull();
+  });
+});
+
+describe("chipProps", () => {
+  afterEach(cleanup);
+
+  it("gives a component's own part the props it was given, and a child slot or a UI SDK part on the same box none", () => {
+    const screen = renderInSurface(<Button look="primary">Go</Button>);
+    const element = screen.shadow.querySelector("button") as Element;
+    const part = (kind: Part["kind"], name?: string): Part => ({ name: name ?? "button", kind, source: name === undefined ? undefined : { file: "packages/ui/src/button/button.tsx", name }, builtFrom: [], element, children: [] });
+    expect(chipProps(part("Primitive", "Button"))).toBe('look="primary"');
+    expect(chipProps(part("Primitive", "Button › label"))).toBe("");
+    expect(chipProps(part("UI SDK"))).toBe("");
   });
 });

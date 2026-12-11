@@ -24,8 +24,6 @@
 // React's internals, read in development alone: React is pinned, and `parts.test.tsx` pins this
 // on a primitive and a pattern, so an upgrade that moves a field fails there, not on the page.
 
-import type { Value } from "../doc.js";
-
 /** Where a part comes from. */
 export type Kind = "Pattern" | "Primitive" | "UI SDK";
 
@@ -106,7 +104,7 @@ function committed(fiber: Fiber): Fiber | undefined {
 }
 
 /** A component's name: its `displayName`, else its function's, through `memo` and `forwardRef`. */
-function nameOf(type: unknown): string | undefined {
+export function nameOf(type: unknown): string | undefined {
   if (!type || (typeof type !== "function" && typeof type !== "object")) return undefined;
   const t = type as { displayName?: string; name?: string; type?: unknown; render?: unknown };
   return t.displayName || (typeof type === "function" ? t.name : undefined) || nameOf(t.type) || nameOf(t.render) || undefined;
@@ -195,15 +193,8 @@ function learnDefinitions(root: Fiber): void {
   down(root.child);
 }
 
-/** Props never shown: what the component draws inside it, and the class the page gives it. */
-const UNSHOWN = new Set(["children", "className"]);
-
-/** The props a component was rendered with that the Part panel shows: words, numbers, on and off. None where it has none. */
-function shownProps(props: Readonly<Record<string, unknown>> | null | undefined): Record<string, Value> | undefined {
-  if (!props) return undefined;
-  const shown = Object.entries(props).filter((entry): entry is [string, Value] => !UNSHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]));
-  return shown.length ? Object.fromEntries(shown) : undefined;
-}
+/** Props never shown as a prop: what the component draws inside it, and the class the page gives it. */
+export const NOT_SHOWN = new Set(["children", "className"]);
 
 /**
  * The Loupe file an element was written in, from the repository's root: its JSX's own call site,
@@ -301,10 +292,9 @@ export function liveComponent(element: Element, name?: string): Rendered | undef
   return named && { name: named.name, file: named.file, props: named.fiber.memoizedProps ?? {} };
 }
 
-/** The props the component a part is named by was last rendered with, as `liveComponent` finds it, that the Part panel shows: words, numbers, on and off. */
-export function liveProps(element: Element, name?: string): Record<string, Value> | undefined {
-  const rendered = liveComponent(element, name);
-  return rendered && shownProps(rendered.props);
+/** The component a part is its own part of, by name: none for a child slot (`Fold › trigger`), an attribute's part or a UI SDK part. */
+export function ownComponentName(part: Part): string | undefined {
+  return part.kind === "UI SDK" || !part.source || part.source.name.includes(" › ") ? undefined : part.source.name;
 }
 
 /**
@@ -313,7 +303,7 @@ export function liveProps(element: Element, name?: string): Record<string, Value
  * its body. Without `name`, or where none is so named, the outermost Loupe component. None where
  * React keeps no fibers, or no such component renders.
  */
-export function passedProps(root: Element, name?: string): { name: string; props: Readonly<Record<string, unknown>> } | undefined {
+export function passedProps(root: Element, name?: string): Pick<Rendered, "name" | "props"> | undefined {
   const kept = fiberOf(root);
   const walkRoot = kept && committed(kept);
   if (!walkRoot) return undefined;

@@ -3,7 +3,7 @@
    props they are; then one row a prop, its name in mono and its field, a checkbox or a select, or
    read-only, its value, bold where given one that isn't its default, and under it every value it
    can take, or why it can't change. A tweaked prop has its dot, its value bold and "was md". The
-   inspect-only props fold under "N more". */
+   inspect-only props fold under "N more", with what each of their reasons means below them. */
 .wb-part-props {
   display: grid;
   gap: 4px;
@@ -139,6 +139,24 @@ code.wb-part-props-of {
 .wb-part-props-more>summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+.wb-part-props-reasons {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font: 11px/15px var(--sans);
+}
+
+.wb-part-props-reasons dt {
+  font: 10px/15px var(--mono);
+}
+
+.wb-part-props-reasons dd {
+  margin: 0;
 }
 
 .wb-part-props-none {

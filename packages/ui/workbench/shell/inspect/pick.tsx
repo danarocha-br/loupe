@@ -16,7 +16,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import type { Theme } from "../../../src/surface/index.js";
 import { propsLine } from "../doc.js";
 import { estimate, type Rect, type Size } from "./labels.js";
-import { liveComponent, nameUnder, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
+import { liveComponent, nameUnder, ownComponentName, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
 /** A part on a board: which board, and where in its parts. */
 export type Target = { theme: Theme; path: PartPath };
@@ -201,16 +201,16 @@ export type Drawing = (at: { element: Element; box: Rect; room: Size; avoid: rea
  * component given none.
  */
 export function chipProps(part: Part): string {
-  if (part.kind === "UI SDK" || !part.source || part.source.name.includes(" › ")) return "";
-  const rendered = liveComponent(part.element, part.source.name);
+  const name = ownComponentName(part);
+  const rendered = name !== undefined ? liveComponent(part.element, name) : undefined;
   return rendered ? propsLine(rendered.props) : "";
 }
 
 /**
  * A part's outline over its board, and, where `chip`, its name and kind on a chip above it (under
  * it where there is no room above), with the props a component's own part was given, cut off past
- * the room the board has, and what the tool on draws of it (`drawing`), clear of the chip. Hidden from assistive technology: the breadcrumb and the status region say what is
- * pinned.
+ * the room the board has, and what the tool on draws of it (`drawing`), clear of the chip.
+ * Hidden from assistive technology: the breadcrumb and the status region say what is pinned.
  */
 export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, scale }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; half: HTMLElement | null; scroller: HTMLElement | null; sizer: HTMLElement | null; scale: number }) {
   const over = useBoxOver(part.element, half, scroller, sizer, scale);

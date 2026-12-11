@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// The Props section's rows (prop-rows.ts): a prop given a value says it, marked where it isn't
-// the default; one not given says its default, the generator's first, else the one its state
-// attribute says, else "default"; the props that can change come first, the rest inspect only
-// with their reason, and what the component was given that its type doesn't declare after them.
+// The Props section's rows (prop-rows.ts): a prop given a value says it, marked where its default
+// is known and isn't it; one not given says its default, the generator's first, else the one its
+// state attribute says, else "default"; the props that can change come first, the rest inspect
+// only with their reason, and what the component was given that its type doesn't declare after them.
 
 import { describe, expect, it } from "vitest";
 import type { ComponentMeta, PropMeta } from "../../props-file.js";
@@ -26,13 +26,13 @@ function drawn(attributes: Record<string, string>): Element {
   return element;
 }
 
-/** A row's name, value and how, in one line: `size lg (default)`. */
-const line = (row: PropRow) => [row.name, row.value ?? "—", row.how === "passed" ? (row.changed ? "given" : "given, the default") : row.how].join(" ");
+/** A row's name, value and where it comes from, in one line: `size lg given, marked`. */
+const line = (row: PropRow) => [row.name, row.value ?? "—", row.origin === "passed" ? (row.changed ? "given, marked" : "given") : row.origin].join(" ");
 
 describe("a prop's value", () => {
-  it("is the one it was given, marked unless it is the generator's default", () => {
+  it("is the one it was given, marked where the generator's default is known and isn't it", () => {
     const rows = propRows(meta({ look: options(["primary", "soft"]), type: options(["button", "submit"], "button"), size: options(["md", "lg"], "md") }), { name: "Button", file: "f", props: { look: "primary", type: "button", size: "lg" } }, drawn({}));
-    expect(rows.editable.map(line)).toEqual(["look primary given", "type button given, the default", "size lg given"]);
+    expect(rows.editable.map(line)).toEqual(["look primary given", "type button given", "size lg given, marked"]);
   });
 
   it("not given, is the generator's default, else its state attribute's, in kebab-case, else not known", () => {
@@ -41,12 +41,12 @@ describe("a prop's value", () => {
       { name: "Button", file: "f", props: {} },
       drawn({ "data-size": "lg", "data-icon-only": "" }),
     );
-    expect(rows.editable.map(line)).toEqual(["type button default", "size lg default", "iconOnly true default", "round false default", "tone — unknown"]);
+    expect(rows.editable.map(line)).toEqual(["type button default", "size lg default", "iconOnly true default", "round — unknown", "tone — unknown"]);
   });
 
-  it("leaves a switch's value unknown where the element carries none of its props' attributes: it may write none", () => {
-    const rows = propRows(meta({ disabled: options([false, true]), label: inspectOnly("OPEN TEXT") }), { name: "Badge", file: "f", props: { label: "Two" } }, drawn({}));
-    expect(rows.editable.map(line)).toEqual(["disabled — unknown"]);
+  it("leaves a switch's value unknown where its attribute isn't drawn, though its others are: it may write none", () => {
+    const rows = propRows(meta({ disabled: options([false, true]), look: options(["soft", "tool"]), label: inspectOnly("OPEN TEXT") }), { name: "Badge", file: "f", props: { label: "Two" } }, drawn({ "data-look": "soft" }));
+    expect(rows.editable.map(line)).toEqual(["disabled — unknown", "look soft default"]);
   });
 
   it("takes the exceptions the workbench declares: Chip's isDefault is data-default, Toggle's marksPressed data-unmarked turned over", () => {
@@ -54,8 +54,8 @@ describe("a prop's value", () => {
     expect(chip.editable.map(line)).toEqual(["isDefault true default"]);
     const toggle = (attributes: Record<string, string>) => propRows(meta({ marksPressed: options([false, true]), look: options(["soft", "tool"]) }), { name: "Toggle", file: "f", props: { look: "tool" } }, drawn(attributes)).editable.map(line);
     expect(toggle({ "data-unmarked": "", "data-look": "tool" })).toEqual(["marksPressed false default", "look tool given"]);
-    // Its look's attribute there, it writes them: the one turned over left out is on.
-    expect(toggle({ "data-look": "tool" })).toEqual(["marksPressed true default", "look tool given"]);
+    // The one turned over left out: not known, as any other's.
+    expect(toggle({ "data-look": "tool" })).toEqual(["marksPressed — unknown", "look tool given"]);
   });
 
   it("reads a default the generator wrote as an expression as none, and a number among numbers as a number", () => {
