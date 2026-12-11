@@ -845,7 +845,8 @@ type Inspected = {
   radius: string;
   tweak: { field: string; value: string };
   colour: { group: string; step: string };
-  swap: { property: string; token: string };
+  /** A token swapped in one row's Swap select, and the `.css` its Save writes. */
+  swap: { property: string; token: string; file: string };
   prop?: { field: string; option: string };
   state: { toggle: string; attribute: string };
 };
@@ -858,7 +859,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     radius: "button",
     tweak: { field: "height-lg", value: "44" },
     colour: { group: "primary, dark", step: "grey[84]" },
-    swap: { property: "border-radius", token: "radius-full" },
+    swap: { property: "border-radius", token: "radius-full", file: "button.css" },
     prop: { field: "size", option: "lg" },
     state: { toggle: "Hover", attribute: "data-wb-hover" },
   },
@@ -870,7 +871,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
     radius: '[data-legend-mark="shown"]',
     tweak: { field: "space-lg", value: "16" },
     colour: { group: "faint, light, color", step: "grey[37]" },
-    swap: { property: "min-height", token: "height-lg" },
+    swap: { property: "min-height", token: "height-lg", file: "legend.css" },
     state: { toggle: "Focus ring", attribute: "data-wb-focus-visible" },
   },
 };
@@ -933,6 +934,11 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * Swap select, focus left there. Both boards draw the pinned part alone with it, by its own style:
  * the Button's corners at `radius-full`, the Legend's least height at `height-lg`. A base whose Tweak
  * mode has no Swap select can't drive it: it is new.
+ *
+ * Then that swap saved (`…-tweak-swap-save`): `…-tweak-swap`'s steps, then "1 tweak" opened and
+ * Save… pressed, its confirm popover standing, with the `.css` it writes and the parts its rule moves
+ * too. Nothing is pressed in it, so no Save reaches the canned answer. A base whose Save leaves a
+ * swap to copy can't drive it: it is new.
  *
  * Then a prop (`…-playground-tweak`, `@loupe/ui`'s alone: the patterns have no Playground): the
  * view opened by the Playground frame's Inspect button, its component pinned by a click on the
@@ -1277,6 +1283,46 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Dark board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, swapped, true, "dialog[open]");
+    } finally {
+      await context.close();
+    }
+  }
+  for (const theme of ["light", "dark"] as const) {
+    const saved = `inspect/${theme}/${name}-${id}-tweak-swap-save`;
+    if (!r.wanted(saved)) continue;
+    const context = await r.context({ colorScheme: theme });
+    try {
+      const page = await context.newPage();
+      await loaded(page);
+      try {
+        await inspect(page).click({ timeout: 5000 });
+      } catch (error) {
+        r.undriven(saved, [saved], error);
+        continue;
+      }
+      await boards(page);
+      // `…-tweak-swap`'s steps, then "1 tweak" opened: a base before Swap selects, or whose Save leaves a swap to copy, can't drive it, and the scene is new to it.
+      const select = page.locator(`dialog[open] .wb-part-panel select[aria-label="Swap ${swap.property} token"]`);
+      const save = page.locator("dialog[open] .wb-part-panel .wb-tweak-actions").getByRole("button", { name: "Save 1 tweak…", exact: true });
+      try {
+        await pinByClick(page);
+        await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
+        await rest(page);
+        await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await select.selectOption({ label: swap.token }, { timeout: 5000 });
+        await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Dark board, tweaked"]').waitFor({ timeout: 5000 });
+        await page.locator("dialog[open] .wb-part-panel").getByRole("button", { name: "1 tweak", exact: true }).click({ timeout: 5000 });
+        await save.waitFor({ timeout: 2000 });
+      } catch (error) {
+        r.undriven(saved, [saved], error);
+        continue;
+      }
+      // Save… pressed, its popover standing with the `.css` it writes; one that never comes fails the run.
+      await save.click({ timeout: 5000 });
+      const popover = page.locator('dialog[open] .wb-part-panel [role="dialog"]');
+      await popover.locator(".wb-save-file", { hasText: swap.file }).waitFor({ timeout: 5000 });
+      await rest(page);
+      await r.capture(page, saved, true, "dialog[open]");
     } finally {
       await context.close();
     }

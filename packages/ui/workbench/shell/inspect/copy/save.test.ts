@@ -1,7 +1,7 @@
 // A Save's plan (`planSave`) and the text it writes (`applyEdits`), against the real `tokens.ts` and `.css`
 // files: the text equals what `git apply` makes of the copy's own patch, a token whose value moved in the
-// file refuses the whole Save, and each tweak a Save leaves to copy says why. The allow-list (`savable.ts`)
-// is held to the files the engine reads.
+// file refuses the whole Save, as does a swap whose declaration's line isn't as it was placed, and each
+// tweak a Save leaves to copy says why. The allow-list (`savable.ts`) is held to the files the engine reads.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,8 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { EASE, SPACE, TYPE } from "../../../../src/tokens.js";
+import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
-import { copyChanges, copyJSON, type Files, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
+import { copyChanges, copyJSON, type Files, headerLine, lineAt, planSave, type SaveRefusal, type TweakRecord } from "./index.js";
 import type { TokenSwapTweak, TokenValueTweak } from "./record.js";
 import { isSavable, SAVABLE } from "./savable.js";
 import { PATTERNS_TOKENS, UI_TOKENS, valueSource } from "./tokens-source.js";
@@ -53,9 +54,11 @@ const value = (target: string, from: number | string, to: number | string, more:
 const lineOf = (file: string, text: string) => (FILES[file] as string).split("\n").findIndex((line) => line.includes(text)) + 1;
 /** A Toolbar token's string as its file writes it: `page-ink`'s `#1C1C1C`. */
 const patternsValue = (key: string) => new RegExp(`^ {2}${key}: "([^"]+)",$`, "m").exec(FILES[PATTERNS_TOKENS] as string)?.[1] as string;
+const FOOTER_CSS = "packages/patterns/src/footer/footer.css";
+/** A swap both boards place alike, its line as the file holds it now (`written`). */
 const swap = (more: Partial<TokenSwapTweak> = {}): TokenSwapTweak => {
-  const file = "packages/patterns/src/footer/footer.css";
-  return { kind: "token-swap", target: "Footer", theme: null, property: "border-radius", from: "var(--radius-2xl)", to: "var(--radius-xl)", file, line: lineOf(file, "border-radius: var(--radius-2xl)"), ...more };
+  const line = lineOf(FOOTER_CSS, "border-radius: var(--radius-2xl)");
+  return { kind: "token-swap", target: "Footer", theme: null, property: "border-radius", from: "var(--radius-2xl)", to: "var(--radius-xl)", file: FOOTER_CSS, line, written: lineAt(FILES[FOOTER_CSS] as string, line), ...more };
 };
 const PROP: TweakRecord = { kind: "prop", target: "size", theme: null, from: "md", to: "sm" };
 
@@ -169,18 +172,32 @@ describe("planSave", () => {
     ]);
   });
 
-  it("leaves a prop and a swap to copy, each with its reason, and saves the rest", () => {
+  it("leaves a prop and the swaps it can't write to copy, each with its reason, and saves the rest", () => {
     const records: TweakRecord[] = [
       PROP,
-      swap({ file: undefined, line: undefined }),
-      swap({ file: "packages/ui/workbench/frame.css", line: 1 }),
+      swap({ target: "Unfound", file: undefined, line: undefined, written: undefined }),
+      swap({ target: "Framed", file: "packages/ui/workbench/frame.css", line: 1 }),
+      swap({ target: "Shell", file: "packages/ui/workbench/shell/frames.css", line: 1 }),
+      swap({ target: "Themed", stays: "themes" }),
+      swap({ target: "Changed", line: undefined, written: undefined, stays: "changed" }),
+      swap({ target: "Unchecked", written: undefined }),
       swap(),
       value("space-lg", SPACE.lg, SPACE.lg + 2),
     ];
     const save = planSave(records, { files: FILES });
-    expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual(["a prop", "no rule found", "frame.css isn't saved", "a swap", "saved"]);
+    expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual([
+      "a prop",
+      "no rule found",
+      "frame.css isn't saved",
+      "frames.css isn't saved",
+      "the themes' rules differ",
+      "its rule changed: swap it again",
+      "its rule changed: swap it again",
+      "saved",
+      "saved",
+    ]);
     expect(save.refusals).toEqual([]);
-    expect(save.writes.map((write) => write.file)).toEqual([UI_TOKENS]);
+    expect(save.writes.map((write) => write.file)).toEqual([UI_TOKENS, FOOTER_CSS]);
   });
 
   it("refuses the whole Save where a savable tweak isn't in the files' layout, never a part of it", () => {
@@ -211,6 +228,88 @@ describe("planSave", () => {
     const save = planSave([value("space-lg", 10, 12)], { files: { [UI_TOKENS]: text } });
     expect(save.writes.map((write) => write.text)).toEqual(["export const SPACE = {\r\n  lg: 12,\r\n  xl: 12,\r\n};\r\n"]);
     expect(moved(planSave([value("space-lg", 11, 12)], { files: { [UI_TOKENS]: text } })).map((refusal) => refusal.now)).toEqual(["10"]);
+  });
+});
+
+describe("a swap's Save", () => {
+  const BUTTON_CSS = "packages/ui/src/button/button.css";
+  const LEGEND_CSS = "packages/patterns/src/legend/legend.css";
+  const placed = (file: string, text: string, more: Partial<TokenSwapTweak>): TokenSwapTweak => {
+    const line = lineOf(file, text);
+    return { kind: "token-swap", target: "Part", theme: null, property: "", from: "", to: "", file, line, written: lineAt(FILES[file] as string, line), ...more };
+  };
+  /** The spec's two: Button's corners at `radius-full` (`button.css:16`), and the Legend's least height, a literal, at `height-lg` (`legend.css:8`). */
+  const BUTTON = placed(BUTTON_CSS, '[data-button][data-size="md"]', { target: "Button", property: "border-radius", from: "var(--radius-md)", to: "var(--radius-full)", alsoMoves: 4 });
+  const LEGEND = placed(LEGEND_CSS, "min-height: 34px", { target: "Legend", property: "min-height", from: "34px", to: "var(--height-lg)" });
+
+  it("writes what `git apply` makes of the copy's diff, in the real files", () => {
+    for (const record of [BUTTON, LEGEND, swap()]) {
+      const save = planSave([record], { files: FILES });
+      expect(save.refusals).toEqual([]);
+      expect(save.tweaks).toEqual([{ record, savable: true }]);
+      const file = record.file as string;
+      expect(save.writes.map((write) => write.file)).toEqual([file]);
+      const write = save.writes[0] as (typeof save.writes)[number];
+      expect([...write.edits.keys()]).toEqual([record.line]);
+      expect(write.text).toBe(applied(copyChanges([record], { files: FILES }), { [file]: FILES[file] as string })[file]);
+      expect(lineAt(write.text, record.line as number)).toContain(record.to);
+    }
+  });
+
+  it("saves beside token values, all or nothing across `tokens.ts` and the `.css`", () => {
+    const save = planSave([value("space-lg", SPACE.lg, SPACE.lg + 2), BUTTON], { files: FILES });
+    expect(save.writes.map((write) => write.file)).toEqual([UI_TOKENS, BUTTON_CSS]);
+    const moved = planSave([value("space-lg", SPACE.lg + 1, SPACE.lg + 2), BUTTON], { files: FILES });
+    expect(moved.writes).toEqual([]);
+    expect(moved.refusals.map((refusal) => refusal.kind)).toEqual(["moved"]);
+  });
+
+  it("refuses a shifted line, even onto a look-alike declaration the edit alone would take, and a changed one, as moved", () => {
+    const record = swap();
+    const lines = (FILES[FOOTER_CSS] as string).split("\n");
+    const at = (record.line as number) - 1;
+    // A look-alike line inserted above: the record's line now holds it, and its edit alone would write it.
+    const shifted = [...lines.slice(0, at), ".elsewhere { border-radius: var(--radius-2xl); }", ...lines.slice(at)];
+    expect(editSwap(record, shifted)).not.toBeNull();
+    const changed = lines.map((line, index) => (index === at ? `${line} /* edited */` : line));
+    for (const text of [shifted, changed]) {
+      const save = planSave([record], { files: { ...FILES, [FOOTER_CSS]: text.join("\n") } });
+      expect(save.writes).toEqual([]);
+      expect(save.refusals).toEqual([{ kind: "moved", record, file: FOOTER_CSS, line: record.line as number, token: "Footer's border-radius" } satisfies SaveRefusal]);
+    }
+  });
+
+  it("checks a CRLF `.css` and keeps its endings", () => {
+    const crlf = (FILES[FOOTER_CSS] as string).replace(/\n/g, "\r\n");
+    const save = planSave([swap()], { files: { ...FILES, [FOOTER_CSS]: crlf } });
+    expect(save.refusals).toEqual([]);
+    const text = save.writes[0]?.text as string;
+    expect(text.split("\r\n").length).toBe(crlf.split("\r\n").length);
+    expect(text).toContain("border-radius: var(--radius-xl); background: var(--tile);");
+  });
+
+  it("writes two swaps of one declaration to one token as one edit, and saves both", () => {
+    const save = planSave([swap(), swap({ target: "FooterAgain" })], { files: FILES });
+    expect(save.tweaks.map((tweak) => tweak.savable)).toEqual([true, true]);
+    expect(save.refusals).toEqual([]);
+    expect(save.writes.map((write) => write.text)).toEqual(planSave([swap()], { files: FILES }).writes.map((write) => write.text));
+  });
+
+  it("leaves two swaps of one declaration to different tokens to copy, and saves the rest", () => {
+    const save = planSave([swap(), swap({ target: "FooterAgain", to: "var(--radius-lg)" }), value("space-lg", SPACE.lg, SPACE.lg + 2)], { files: FILES });
+    expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual(["its rule is swapped twice", "its rule is swapped twice", "saved"]);
+    expect(save.refusals).toEqual([]);
+    expect(save.writes.map((write) => write.file)).toEqual([UI_TOKENS]);
+    // The copy is as it was: the first one's diff, then the second's described line.
+    expect(copyChanges([swap(), swap({ target: "FooterAgain", to: "var(--radius-lg)" })], { files: FILES })).toContain("FooterAgain (patterns/src/footer/footer.css): border-radius var(--radius-2xl) → var(--radius-lg)");
+  });
+
+  it("says what else it moves, in the header and in Copy as JSON, which never carries `written`", () => {
+    expect(headerLine(BUTTON)).toBe("Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
+    expect(copyChanges([BUTTON], { files: FILES }).split("\n")[2]).toBe("- Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
+    const [listed] = JSON.parse(copyJSON([BUTTON, LEGEND], { files: FILES })) as Record<string, unknown>[];
+    expect(listed).toEqual({ kind: "token-swap", target: "Button", theme: null, from: "var(--radius-md)", to: "var(--radius-full)", property: "border-radius", alsoMoves: 4, file: BUTTON_CSS, line: BUTTON.line });
+    expect(copyJSON([BUTTON], { files: FILES })).not.toContain("written");
   });
 });
 

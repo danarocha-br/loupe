@@ -13,12 +13,15 @@
 // Never shipped, nothing from Loupe.
 
 import { useLayoutEffect, useRef } from "react";
-import { declarationOf } from "../explain/index.js";
+import { lineAt } from "../copy/index.js";
+import type { TokenSwapTweak } from "../copy/record.js";
+import { type CssSource, declarationOf, declarationsIn } from "../explain/index.js";
 import { familyOf } from "../explain/values.js";
 import { type Part, type PartPath, partsAlong } from "../parts.js";
 import { type Reading, type Row, rowCovers, tokenName } from "../rows.js";
 import type { Sources } from "../sources.js";
 import { tokensOf } from "../trace.js";
+import type { SwapTweakEntry } from "./state.js";
 
 /** What a row draws now, as a swap reads it: one token, or a literal. */
 export type Current = { kind: "token"; token: string } | { kind: "literal" };
@@ -132,6 +135,99 @@ export function swapFrom(element: Element, row: Row, reading: Reading | undefine
 
 /** A swap as a board draws it: the part, by its path and name, the properties its row stands for, and the value they take. */
 export type BoardSwap = { path: PartPath; name: string; properties: readonly string[]; value: string };
+
+/** A swap's tweak as its boards draw it. */
+export const boardSwapOf = ({ part, row, record }: SwapTweakEntry): BoardSwap => ({ path: part.path, name: part.name, properties: rowCovers(row), value: record.to });
+
+// Saving a swap (the Save map's S5). A saved swap writes its part's rule, so it is savable only where
+// both boards draw the part by that same rule, and every part on the pinned board the rule draws moves
+// with it. Once its file's text moves under it, by anything but its own tab's Save, it is placed again.
+
+/** The winning declarations of `sides` on `element`, read with its own `style` for them lifted: a swap's `!important` style would win, and name no rule. Put back as it was, attribute and all. */
+function declarationsLifted(element: Element, sides: readonly string[], sources: readonly CssSource[]): ReturnType<typeof declarationOf>[] {
+  const styled = "style" in element ? (element as Element & ElementCSSInlineStyle) : undefined;
+  const attribute = element.getAttribute("style");
+  if (styled) for (const side of sides) styled.style.removeProperty(side);
+  try {
+    const read = declarationsIn(element, sources);
+    return sides.map((side) => read(element, side));
+  } finally {
+    if (styled && element.getAttribute("style") !== attribute) {
+      if (attribute === null) element.removeAttribute("style");
+      else element.setAttribute("style", attribute);
+    }
+  }
+}
+
+/** A swap's file and line. */
+type Placed = { file: string; line: number };
+
+/**
+ * Whether the part on the other board is drawn by the declaration the swap was placed on, for every side
+ * its row stands for: the dark board's `box-shadow` of Button's secondary look is another rule (`button.css`'s
+ * dark-only one), and saving the light board's would leave it as it was.
+ */
+export function placedAlike(other: Element | undefined, row: string, placed: Placed, sources: readonly CssSource[]): boolean {
+  if (!other) return false;
+  try {
+    return declarationsLifted(other, rowCovers(row), sources).every((found) => found?.file === placed.file && found.line === placed.line);
+  } catch {
+    return false;
+  }
+}
+
+/** The other parts on a board whose every side of `row` the declaration at `placed` draws: what a saved swap of it moves too. */
+export function alsoMovesOf(parts: readonly Part[], pinned: Element, row: string, placed: Placed, sources: readonly CssSource[]): number {
+  const sides = rowCovers(row);
+  const others = [...new Set(parts.map((part) => part.element))].filter((element) => element !== pinned && element.isConnected);
+  if (others.length === 0) return 0;
+  try {
+    const read = declarationsIn(pinned, sources);
+    return others.filter((element) => sides.every((side) => {
+      const found = read(element, side);
+      return found?.file === placed.file && found.line === placed.line;
+    })).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** The line a declaration is on, as the files' text has it now, its `\r` off: a swap's `written`. */
+export function writtenAt(sources: readonly CssSource[], placed: Placed): string | undefined {
+  const text = sources.find((source) => source.file === placed.file)?.text;
+  return text === undefined ? undefined : lineAt(text, placed.line);
+}
+
+/** Where a swap is placed again: the declaration its part is drawn by on every board now, and its value there. */
+export type PlacedAgain = Required<Pick<TokenSwapTweak, "property" | "from" | "file" | "line" | "written">>;
+
+/**
+ * Places a swap of `row` again on its part on each board, `elements`, after its file's text moved: its
+ * own style lifted for one read, the winning declaration of every side on every board, by the row's own
+ * name, one file and line, writing one token or one literal, which is the swap's new `from`. Null where
+ * it isn't that any more: the swap stays to copy, "its rule changed: swap it again". Never a text search
+ * for a look-alike line.
+ */
+export function placeAgain(elements: readonly Element[], row: string, sources: readonly CssSource[]): PlacedAgain | null {
+  const sides = rowCovers(row);
+  let found: ReturnType<typeof declarationOf>[][];
+  try {
+    found = elements.map((element) => declarationsLifted(element, sides, sources));
+  } catch {
+    return null;
+  }
+  const first = found[0]?.[0];
+  if (elements.length === 0 || !first || first.file === null || first.line === null || !first.name) return null;
+  const same = found.every((board) => board.every((each) => each?.file === first.file && each.line === first.line && each.name === first.name && each.written === first.written));
+  const covers = rowCovers(first.name);
+  if (!same || covers.length !== sides.length || !sides.every((side) => covers.includes(side))) return null;
+  const value = first.written;
+  // One token, written alone, or one literal: anything else a swap can't name as its `from`.
+  if (tokenOfCss(value) === undefined && (first.opaque || value.includes("var(") || value === "")) return null;
+  const written = writtenAt(sources, { file: first.file, line: first.line });
+  if (written === undefined) return null;
+  return { property: first.name, from: value, file: first.file, line: first.line, written };
+}
 
 /** An element whose own `style` a swap can set. */
 type Styled = Element & ElementCSSInlineStyle;

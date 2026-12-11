@@ -20,6 +20,7 @@ import FRAMES_CSS from "./frames.css?inline";
 import { SAVED_EVENT, type SavedUpdate, STYLESHEET_EVENT, type StylesheetUpdate } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
+import { noteStylesheet } from "./inspect/tweaks/held.js";
 import { rebaseTweaks } from "./inspect/tweaks/rebase.js";
 import KEYS_CSS from "./inspect/keys.css?inline";
 import LABELS_CSS from "./inspect/labels.css?inline";
@@ -454,7 +455,11 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => voi
   };
   draw({});
   // A `.css` edit, or a `tokens.ts` Save wrote: every surface swaps its sheet in place (`adoptStylesheet`), and the store takes each changed `.css`'s text.
-  import.meta.hot?.on(STYLESHEET_EVENT, ({ stylesheet, files }: StylesheetUpdate) => draw(Object.keys(files).length > 0 ? { stylesheet, files } : { stylesheet }));
+  // A swap a Save wrote stays held on its boards until the sheet carrying its file's text is drawn (`tweaks/held.ts`).
+  import.meta.hot?.on(STYLESHEET_EVENT, ({ stylesheet, files }: StylesheetUpdate) => {
+    noteStylesheet(stylesheet, files);
+    draw(Object.keys(files).length > 0 ? { stylesheet, files } : { stylesheet });
+  });
   // A Save, from this tab or another: the store takes the written files' text, a `tokens.ts`'s values with it.
   import.meta.hot?.on(SAVED_EVENT, ({ files }: SavedUpdate) => draw({ files }));
   return draw;

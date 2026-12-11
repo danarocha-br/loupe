@@ -17,7 +17,8 @@
 //   A record's `file` is only ever looked up in this map, never resolved;
 // - plans with the copy engine (`planSave`), loaded through the server's SSR module runner on the same
 //   turn as the stylesheet's builds (`vite.ts`), so one `clearCache()` runs at a time. The page draws its
-//   preview with the same function;
+//   preview with the same function. A token value is checked against its line's value, a swap against its
+//   declaration's whole line as it was placed (`written`): either moved is a 409;
 // - writes each file's text to a temp file beside it (`*.tmp`, its mode kept, `fsync`ed), reads each
 //   target again and compares it byte for byte before renaming the temp onto it, rolls back the files
 //   already renamed if one fails, and deletes what temp files are left, whatever happens;
@@ -157,6 +158,8 @@ export async function allowList(repository: string): Promise<Map<string, string>
 
 const TEXT_MAX = 1000;
 const RECORDS_MAX = 500;
+/** The longest declaration line a swap's `written` may hold: the body's own 1 MiB still bounds it all. */
+const LINE_MAX = 20_000;
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.length <= TEXT_MAX;
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -179,8 +182,13 @@ function isRecord(value: unknown): value is TweakRecord {
       const also = value.alsoMoves === undefined || (Number.isInteger(value.alsoMoves) && (value.alsoMoves as number) >= 0);
       return keysOnly(value, [...PLACE_KEYS, "field", "from", "to", "names", "alsoMoves"]) && scalar(value.from) && scalar(value.to) && names && field && also;
     }
-    case "token-swap":
-      return keysOnly(value, [...PLACE_KEYS, "property", "from", "to"]) && isText(value.property) && isText(value.from) && isText(value.to);
+    case "token-swap": {
+      // `written` is the declaration's line as placed, the swap's check against the file (the Save map's S5).
+      const written = value.written === undefined || (typeof value.written === "string" && value.written.length <= LINE_MAX);
+      const also = value.alsoMoves === undefined || (Number.isInteger(value.alsoMoves) && (value.alsoMoves as number) >= 0);
+      const stays = value.stays === undefined || value.stays === "themes" || value.stays === "changed";
+      return keysOnly(value, [...PLACE_KEYS, "property", "from", "to", "written", "alsoMoves", "stays"]) && isText(value.property) && isText(value.from) && isText(value.to) && written && also && stays;
+    }
     case "prop": {
       const scalar = (side: unknown) => isNumber(side) || isText(side) || typeof side === "boolean";
       return keysOnly(value, [...PLACE_KEYS, "from", "to"]) && scalar(value.from) && scalar(value.to);
