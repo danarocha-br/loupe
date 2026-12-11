@@ -27,17 +27,17 @@ export const CHECKBOX_PLAYGROUND = playground<PlaygroundProps>({
 export const CHECKBOX_EXAMPLES = [
   <Example key="checked" title="Checked" note="The caller keeps `checked`: nothing ticks until it passes the new value. A click on the row or Space asks for `true` from unticked or mixed, `false` from ticked; only the caller sets `mixed`, some in and some out.">
     <Variants>
-      <Variant label="checked={false}">
+      <Variant>
         <Checkbox checked={false} onCheckedChange={() => {}}>
           Unchecked
         </Checkbox>
       </Variant>
-      <Variant label="checked">
+      <Variant>
         <Checkbox checked onCheckedChange={() => {}}>
           Checked
         </Checkbox>
       </Variant>
-      <Variant label={'checked="mixed"'}>
+      <Variant>
         <Checkbox checked="mixed" onCheckedChange={() => {}}>
           Mixed
         </Checkbox>
@@ -46,12 +46,12 @@ export const CHECKBOX_EXAMPLES = [
   </Example>,
   <Example key="disabled" title="Disabled" note="Not by default. `disabled` fades the box alone, out of the tab order; the words stay as they are.">
     <Variants>
-      <Variant label="disabled checked={false}">
+      <Variant>
         <Checkbox checked={false} disabled onCheckedChange={() => {}}>
           Disabled, unchecked
         </Checkbox>
       </Variant>
-      <Variant label="disabled checked">
+      <Variant>
         <Checkbox checked disabled onCheckedChange={() => {}}>
           Disabled, checked
         </Checkbox>

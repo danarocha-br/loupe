@@ -151,7 +151,7 @@ export function liveSources(sources: Sources): Sources {
   const known = overlaid.get(sources);
   if (known?.revision === held.revision) return known.sources;
   const current = (list: readonly CssSource[]) => list.map((each) => ({ file: each.file, text: held.files.get(each.file) ?? each.text }));
-  const live: Sources = { css: current(sources.css), tokens: current(sources.tokens), code: sources.code };
+  const live: Sources = { css: current(sources.css), tokens: current(sources.tokens), code: sources.code, props: sources.props };
   overlaid.set(sources, { revision: held.revision, sources: live });
   return live;
 }

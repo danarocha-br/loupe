@@ -52,32 +52,32 @@ export const ICON_EXAMPLES = [
   </Example>,
   <Example key="sizes" title="Sizes" note="The default size is 16. Four steps, written in `size()`, so at a 20px text size they draw 15, 17.5, 20 and 22.5, the stroke still 1.5.">
     <Variants>
-      <Variant label="size={12}">
+      <Variant>
         <ResetIcon size={12} />
       </Variant>
-      <Variant label="size={14}">
+      <Variant>
         <ResetIcon size={14} />
       </Variant>
-      <Variant label="size={16}">
+      <Variant>
         <ResetIcon />
       </Variant>
-      <Variant label="size={18}">
+      <Variant>
         <ResetIcon size={18} />
       </Variant>
     </Variants>
   </Example>,
   <Example key="directions" title="Directions" note="The default direction is `right`. ChevronIcon alone turns: its `svg` carries `data-chevron`, so a Fold can turn it as it opens.">
     <Variants>
-      <Variant label={'direction="right"'}>
+      <Variant>
         <ChevronIcon size={14} />
       </Variant>
-      <Variant label={'direction="down"'}>
+      <Variant>
         <ChevronIcon size={14} direction="down" />
       </Variant>
-      <Variant label={'direction="left"'}>
+      <Variant>
         <ChevronIcon size={14} direction="left" />
       </Variant>
-      <Variant label={'direction="up"'}>
+      <Variant>
         <ChevronIcon size={14} direction="up" />
       </Variant>
     </Variants>

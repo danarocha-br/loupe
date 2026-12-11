@@ -1,6 +1,6 @@
 // What a page's states file writes for the page's numbered sections: its Playground, a live
 // copy of the thing whose props the reader presses, and its Examples, one section each, every
-// variant labelled with the prop that draws it. A page that has them draws them in place of
+// variant labelled with the props it was given, read from React as it draws. A page that has them draws them in place of
 // one frame of every state (`States`).
 //
 // An Example is data the page reads, never drawn where it is written: its title and note go
@@ -8,8 +8,9 @@
 // code is the children's own JSX, as the states file writes it, with each `Variant` taken off
 // (`exampleCode`, in the workbench's dev server): nothing is written twice.
 
-import { type ReactNode, useRef, useState } from "react";
+import { createContext, isValidElement, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { FrameWidthValue } from "./frame.js";
+import { passedProps } from "./inspect/parts.js";
 
 export type ExampleProps = {
   /** Its heading, and its address: `Looks` is `#button/looks`. */
@@ -35,15 +36,85 @@ export function Variants({ children }: { children: ReactNode }) {
   return <div className="wb-variants">{children}</div>;
 }
 
+/** The component a page is about, by name (`Button`): its examples' variants are labelled by the props it was given. */
+const PageComponent = createContext<string | undefined>(undefined);
+
+/** Labels the variants inside it by the props the component named `name` was given in each. */
+export function VariantsOf({ name, children }: { name: string; children: ReactNode }) {
+  return <PageComponent.Provider value={name}>{children}</PageComponent.Provider>;
+}
+
+/** Props never in a label: what the component draws inside it, and the class the page gives it. */
+const UNLABELLED = new Set(["children", "className"]);
+
+/** A prop's value as JSX writes it in a label: `{null}`, `{<CheckIcon />}`, `{…}` for an object or a list. */
+function written(prop: string, value: unknown): string {
+  if (value === null) return `${prop}={null}`;
+  if (isValidElement(value)) {
+    const type = value.type as string | { displayName?: string; name?: string };
+    return `${prop}={<${typeof type === "string" ? type : type.displayName || type.name || "…"} />}`;
+  }
+  return typeof value === "object" ? `${prop}={…}` : attribute(prop, value);
+}
+
+/**
+ * The props a component was given, as its JSX writes them, in the order they were written:
+ * `iconOnly round size="lg"`. A handler, and what it draws inside it, are left out. Empty where it
+ * was given none of the rest.
+ */
+export function propsLine(props: Readonly<Record<string, unknown>>): string {
+  return Object.entries(props)
+    .filter(([prop, value]) => !UNLABELLED.has(prop) && value !== undefined && typeof value !== "function")
+    .map(([prop, value]) => written(prop, value))
+    .join(" ");
+}
+
+/** A component's name: its `displayName`, else its function's. */
+const typeName = (type: unknown): string | undefined => (typeof type === "function" || (typeof type === "object" && type) ? (type as { displayName?: string }).displayName || (type as { name?: string }).name : undefined);
+
+/**
+ * The first element of a component named `name` in `node`, as the JSX writes it, with its props:
+ * what was written, before a wrapper clones it with props of its own (a Tooltip's trigger). None
+ * inside a render function, which only React's tree has drawn.
+ */
+function writtenElement(node: ReactNode, name: string): { name: string; props: Readonly<Record<string, unknown>> } | undefined {
+  if (Array.isArray(node)) {
+    for (const each of node) {
+      const found = writtenElement(each, name);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (!isValidElement<Record<string, unknown>>(node)) return undefined;
+  if (typeName(node.type) === name) return { name, props: node.props };
+  return writtenElement(node.props.children as ReactNode, name);
+}
+
+/** A component given no props but what it draws, as its JSX writes it: `<Kbd>Esc</Kbd>` for words alone, else `<Kbd>`. */
+function bareLine(name: string, children: unknown): string {
+  return typeof children === "string" || typeof children === "number" ? `<${name}>${children}</${name}>` : `<${name}>`;
+}
+
 /**
  * One variant, as Loupe inspects a component on a page: pointed at or focused, it is outlined
- * in the selection's colour, with a tag of the prop that draws it (`look="select"`) and its
- * measured box. At rest the tag is hidden, so a row reads by the variants' own words.
+ * in the selection's colour, with a tag of the props it was given (`look="select"`), read from
+ * React, never a default, and its measured box. Its component is the page's (`VariantsOf`), the
+ * first so named in its JSX, else in what React drew of it (inside a render function), else the
+ * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`. At rest the tag is hidden, so a row reads by the variants' own words.
  */
-export function Variant({ label, children }: { label: string; children: ReactNode }) {
+export function Variant({ children }: { children: ReactNode }) {
+  const name = useContext(PageComponent);
   const item = useRef<HTMLDivElement>(null);
+  const [label, setLabel] = useState<string>();
   const [box, setBox] = useState<string>();
+  const read = () => {
+    const passed = (name !== undefined ? writtenElement(children, name) : undefined) ?? (item.current ? passedProps(item.current, name) : undefined);
+    setLabel(passed && (propsLine(passed.props) || bareLine(passed.name, passed.props.children)));
+  };
+  // Read once drawn, and again on each look: a variant's own state may change what it was given.
+  useLayoutEffect(read, []);
   const measure = () => {
+    read();
     const at = item.current;
     const drawn = at?.firstElementChild?.getBoundingClientRect();
     if (!at || !drawn) return;
@@ -58,7 +129,7 @@ export function Variant({ label, children }: { label: string; children: ReactNod
       </div>
       <figcaption className="wb-inspect">
         {label}
-        {box && <span className="wb-inspect-box"> · {box}</span>}
+        {box && <span className="wb-inspect-box">{label ? " · " : ""}{box}</span>}
       </figcaption>
     </figure>
   );

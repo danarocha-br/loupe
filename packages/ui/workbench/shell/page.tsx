@@ -14,7 +14,7 @@ import { Children, type ComponentType, isValidElement, type KeyboardEvent, type 
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
-import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants, valueWords } from "./doc.js";
+import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants, VariantsOf, valueWords } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import type { Sources } from "./inspect/sources.js";
@@ -355,7 +355,9 @@ type Stage = { id: string; title: string; node: ReactNode; draw(settings: StageS
 function stagesOf(page: Page): Stage[] {
   const stages: Stage[] = [];
   for (const example of page.examples ?? []) {
-    const { title, note, code, width, bare, children } = example.props;
+    const { title, note, code, width, bare } = example.props;
+    // Its variants labelled by the props the page's component was given in each.
+    const children = <VariantsOf name={page.name}>{example.props.children}</VariantsOf>;
     const id = slug(title);
     stages.push({
       id,
@@ -363,7 +365,7 @@ function stagesOf(page: Page): Stage[] {
       node: children,
       focus: { content: children, bare: bare ?? page.bare, width, parts: page.parts },
       draw: (settings, onInspect) => (
-        <ExampleFrame title={title} note={note} name={frameName(page.name, title, children)} code={code} onInspect={() => onInspect(id)}>
+        <ExampleFrame title={title} note={note} name={frameName(page.name, title, example.props.children)} code={code} onInspect={() => onInspect(id)}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
             {children}
           </Artboards>

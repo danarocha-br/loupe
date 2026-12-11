@@ -15,7 +15,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
-import { freshView } from "./view.fixture.js";
+import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -76,7 +76,7 @@ const board = (theme: "light" | "dark") => {
 const drawn = () =>
   halves().map((half) => ({
     outlines: [...half.querySelectorAll(".wb-pick-outline")].map((outline) => outline.getAttribute("data-look")),
-    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chip.textContent),
+    chips: [...half.querySelectorAll(".wb-pick-chip")].map((chip) => chipName(chip)),
   }));
 const crumbs = () => view().queryByRole("navigation", { name: "Pinned part" });
 const status = () => view().getByRole("status");
@@ -187,6 +187,20 @@ describe("pinning a part", () => {
     expect(status().textContent).toBe("Pinned Fold, Primitive");
     // Still the board it was pinned on.
     expect(drawn().map(({ chips }) => chips)).toEqual([[], ["FoldPrimitive"]]);
+  });
+
+  it("adds the props a component's own part was given to its chip, as written: none for one given none", async () => {
+    draw();
+    await userEvent.click(board("light").getByRole("button", { name: "Go" }));
+    const chip = () => halves()[0]?.querySelector(".wb-pick-chip") as HTMLElement;
+    // Given a handler alone: no props to say.
+    expect(chipName(chip())).toBe("ButtonPrimitive");
+    expect(chip().querySelector(".wb-pick-props")).toBeNull();
+    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }));
+    expect(chip().textContent).toBe("FoldPrimitive·defaultOpen");
+    expect(chip().querySelector(".wb-pick-props")?.textContent).toBe("defaultOpen");
+    // As far as the board's edge: past it, cut off.
+    expect(chip().style.maxWidth).not.toBe("");
   });
 
   it("says each pin in one polite status region, empty as the view opens by a click", async () => {

@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+// The Props section's rows (prop-rows.ts): a prop given a value says it, marked where it isn't
+// the default; one not given says its default, the generator's first, else the one its state
+// attribute says, else "default"; the props that can change come first, the rest inspect only
+// with their reason, and what the component was given that its type doesn't declare after them.
+
+import { describe, expect, it } from "vitest";
+import type { ComponentMeta, PropMeta } from "../../props-file.js";
+import { type PropRow, propRows } from "./prop-rows.js";
+
+const options = (values: (string | number | boolean)[], value?: string | number | boolean | null, expression?: string): PropMeta => ({
+  editable: true,
+  kind: "options",
+  options: values,
+  status: "type-only",
+  from: "repo",
+  ...(value !== undefined ? { default: { source: "destructure", value, ...(expression ? { expression } : {}) } } : {}),
+});
+const inspectOnly = (reason: string): PropMeta => ({ editable: false, reason, from: "repo" });
+const meta = (props: Record<string, PropMeta>): ComponentMeta => ({ shape: "function", props });
+
+/** An element with these attributes, as a component draws it. */
+function drawn(attributes: Record<string, string>): Element {
+  const element = document.createElement("button");
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  return element;
+}
+
+/** A row's name, value and how, in one line: `size lg (default)`. */
+const line = (row: PropRow) => [row.name, row.value ?? "—", row.how === "passed" ? (row.changed ? "given" : "given, the default") : row.how].join(" ");
+
+describe("a prop's value", () => {
+  it("is the one it was given, marked unless it is the generator's default", () => {
+    const rows = propRows(meta({ look: options(["primary", "soft"]), type: options(["button", "submit"], "button"), size: options(["md", "lg"], "md") }), { name: "Button", file: "f", props: { look: "primary", type: "button", size: "lg" } }, drawn({}));
+    expect(rows.editable.map(line)).toEqual(["look primary given", "type button given, the default", "size lg given"]);
+  });
+
+  it("not given, is the generator's default, else its state attribute's, in kebab-case, else not known", () => {
+    const rows = propRows(
+      meta({ type: options(["button", "submit"], "button"), size: options(["md", "lg"]), iconOnly: options([false, true]), round: options([false, true]), tone: options(["a", "b"]) }),
+      { name: "Button", file: "f", props: {} },
+      drawn({ "data-size": "lg", "data-icon-only": "" }),
+    );
+    expect(rows.editable.map(line)).toEqual(["type button default", "size lg default", "iconOnly true default", "round false default", "tone — unknown"]);
+  });
+
+  it("leaves a switch's value unknown where the element carries none of its props' attributes: it may write none", () => {
+    const rows = propRows(meta({ disabled: options([false, true]), label: inspectOnly("OPEN TEXT") }), { name: "Badge", file: "f", props: { label: "Two" } }, drawn({}));
+    expect(rows.editable.map(line)).toEqual(["disabled — unknown"]);
+  });
+
+  it("takes the exceptions the workbench declares: Chip's isDefault is data-default, Toggle's marksPressed data-unmarked turned over", () => {
+    const chip = propRows(meta({ isDefault: options([false, true]) }), { name: "Chip", file: "f", props: {} }, drawn({ "data-default": "" }));
+    expect(chip.editable.map(line)).toEqual(["isDefault true default"]);
+    const toggle = (attributes: Record<string, string>) => propRows(meta({ marksPressed: options([false, true]), look: options(["soft", "tool"]) }), { name: "Toggle", file: "f", props: { look: "tool" } }, drawn(attributes)).editable.map(line);
+    expect(toggle({ "data-unmarked": "", "data-look": "tool" })).toEqual(["marksPressed false default", "look tool given"]);
+    // Its look's attribute there, it writes them: the one turned over left out is on.
+    expect(toggle({ "data-look": "tool" })).toEqual(["marksPressed true default", "look tool given"]);
+  });
+
+  it("reads a default the generator wrote as an expression as none, and a number among numbers as a number", () => {
+    const rows = propRows(meta({ mode: options(["text", "code"], null, "text"), size: options([12, 14]) }), { name: "Icon", file: "f", props: {} }, drawn({ "data-size": "14" }));
+    expect(rows.editable.map(line)).toEqual(["mode — unknown", "size 14 default"]);
+    expect(rows.editable[1]?.options).toEqual([12, 14]);
+  });
+});
+
+describe("the rows' order", () => {
+  it("puts the props that can change first, then the rest with their reason, then what its type doesn't declare", () => {
+    const rows = propRows(meta({ onClick: inspectOnly("FUNCTION"), look: options(["primary", "soft"]) }), { name: "Button", file: "f", props: { onClick: () => {}, look: "soft", title: "Tool", key: "k" } }, drawn({ "data-look": "soft" }));
+    expect(rows.editable.map((row) => row.name)).toEqual(["look"]);
+    expect(rows.inspectOnly.map((row) => [row.name, row.value, row.reason])).toEqual([
+      ["onClick", "function", "FUNCTION"],
+      ["title", "Tool", "PASSED ON"],
+    ]);
+  });
+
+  it("without a props file, gives the props it was given alone: words, numbers, on and off", () => {
+    const rows = propRows(undefined, { name: "Badge", file: "f", props: { n: 2, label: "Two", children: "x", onClick: () => {} } }, drawn({}));
+    expect(rows.editable.map(line)).toEqual(["n 2 given", "label Two given"]);
+    expect(rows.inspectOnly).toEqual([]);
+  });
+});

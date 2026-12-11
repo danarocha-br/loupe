@@ -22,17 +22,17 @@ export const BADGE_PLAYGROUND = playground<{ n: number; label: string; disabled:
 export const BADGE_EXAMPLES = [
   <Example key="numbered" title="Numbered" note="No default: `n` and `label` are required together, the number and the name a screen reader reads, an image named “Change 1”. Two digits fit on the slab; `title` says more on hover.">
     <Variants>
-      <Variant label={'n={1} label="Change 1"'}>
+      <Variant>
         <span className="wb-mark">
           <Badge n={1} label="Change 1" title="Change 1 in the Proposal" /> Button variant
         </span>
       </Variant>
-      <Variant label={'n={2} label="Change 2"'}>
+      <Variant>
         <span className="wb-mark">
           <Badge n={2} label="Change 2" title="Change 2 in the Proposal" /> Button variant
         </span>
       </Variant>
-      <Variant label={'n={12} label="Change 12"'}>
+      <Variant>
         <span className="wb-mark">
           <Badge n={12} label="Change 12" title="Change 12 in the Proposal" /> Button variant
         </span>
@@ -41,7 +41,7 @@ export const BADGE_EXAMPLES = [
   </Example>,
   <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws it hollow, for a number whose thing isn't on the page now: a look, not a state, so the words beside it say why.">
     <Variants>
-      <Variant label="disabled">
+      <Variant>
         <span className="wb-mark">
           <Badge n={3} label="Change 3" disabled /> Not mounted
         </span>

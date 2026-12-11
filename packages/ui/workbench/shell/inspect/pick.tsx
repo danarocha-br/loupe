@@ -14,8 +14,9 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
+import { propsLine } from "../doc.js";
 import { estimate, type Rect, type Size } from "./labels.js";
-import { nameUnder, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
+import { liveComponent, nameUnder, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
 /** A part on a board: which board, and where in its parts. */
 export type Target = { theme: Theme; path: PartPath };
@@ -195,9 +196,20 @@ export type OutlineLook = "pointed" | "pinned" | "also";
 export type Drawing = (at: { element: Element; box: Rect; room: Size; avoid: readonly Rect[] }) => ReactNode;
 
 /**
+ * The props a component's own part was given, as its JSX writes them (`look="primary" size="lg"`),
+ * read from React as it is drawn now: empty for a child slot (`Row › meta`), a UI SDK part, and a
+ * component given none.
+ */
+export function chipProps(part: Part): string {
+  if (part.kind === "UI SDK" || !part.source || part.source.name.includes(" › ")) return "";
+  const rendered = liveComponent(part.element, part.source.name);
+  return rendered ? propsLine(rendered.props) : "";
+}
+
+/**
  * A part's outline over its board, and, where `chip`, its name and kind on a chip above it (under
- * it where there is no room above), and what the tool on draws of it (`drawing`), clear of the
- * chip. Hidden from assistive technology: the breadcrumb and the status region say what is
+ * it where there is no room above), with the props a component's own part was given, cut off past
+ * the room the board has, and what the tool on draws of it (`drawing`), clear of the chip. Hidden from assistive technology: the breadcrumb and the status region say what is
  * pinned.
  */
 export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, scale }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; half: HTMLElement | null; scroller: HTMLElement | null; sizer: HTMLElement | null; scale: number }) {
@@ -213,16 +225,26 @@ export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, 
   const { box, room } = over;
   const below = box.top < CHIP_ROOM;
   const chipAt = { top: below ? box.top + box.height + 4 : box.top - CHIP_ROOM, left: Math.max(0, box.left) };
-  const chipRect = chip ? { ...chipAt, width: chipWidth ?? estimate(`${part.name} ${part.kind}`).width, height: CHIP_HEIGHT } : undefined;
+  const props = chip ? chipProps(part) : "";
+  // As far as the board's right edge, less a gap, and never too narrow to name the part: past
+  // it, the props are cut off first.
+  const maxWidth = Math.max(CHIP_MIN_WIDTH, room.width - chipAt.left - 4);
+  const chipRect = chip ? { ...chipAt, width: chipWidth ?? Math.min(maxWidth, estimate(`${part.name} ${part.kind}${props ? ` · ${props}` : ""}`).width), height: CHIP_HEIGHT } : undefined;
   // The tool's drawing first, so its guides pass under the outline and the chip.
   return (
     <>
       {drawing?.({ element: part.element, box, room, avoid: chipRect ? [chipRect] : [] })}
       <div className="wb-pick-outline" data-look={look} style={{ top: box.top, left: box.left, width: box.width, height: box.height }} />
       {chip && (
-        <div ref={setChipElement} className="wb-pick-chip" data-look={look} style={chipAt}>
+        <div ref={setChipElement} className="wb-pick-chip" data-look={look} style={{ ...chipAt, maxWidth }}>
           <span className="wb-pick-name">{part.name}</span>
           <span className="wb-pick-kind">{part.kind}</span>
+          {props && (
+            <>
+              <span className="wb-pick-dot">·</span>
+              <span className="wb-pick-props">{props}</span>
+            </>
+          )}
         </div>
       )}
     </>
@@ -232,6 +254,8 @@ export function PartOutline({ part, look, chip, drawing, half, scroller, sizer, 
 /** A chip's height, and the room it takes above a part: its height and a gap. */
 const CHIP_HEIGHT = 20;
 const CHIP_ROOM = CHIP_HEIGHT + 4;
+/** The least a chip is given where the board leaves it little room: enough to start its name. */
+const CHIP_MIN_WIDTH = 64;
 
 /** The drawing layer over a board, page DOM over its surface. */
 export function OutlineLayer({ children }: { children: ReactNode }) {

@@ -45,19 +45,19 @@ export const BUTTON_PLAYGROUND = playground<PlaygroundProps>({
 export const BUTTON_EXAMPLES = [
   <Example key="looks" title="Looks" note="The default look is `soft`. One per job: `primary` for the main action, `secondary` for a way out, `soft` for a quiet one, `select` for a change to the selection, `tool` for a bare glyph.">
     <Variants>
-      <Variant label={'look="primary"'}>
+      <Variant>
         <Button look="primary">Primary</Button>
       </Variant>
-      <Variant label={'look="secondary"'}>
+      <Variant>
         <Button look="secondary">Secondary</Button>
       </Variant>
-      <Variant label={'look="soft"'}>
+      <Variant>
         <Button>Soft</Button>
       </Variant>
-      <Variant label={'look="select"'}>
+      <Variant>
         <Button look="select">Select</Button>
       </Variant>
-      <Variant label={'look="tool"'}>
+      <Variant>
         <Button look="tool" iconOnly title="Tool">
           <Glyph />
           <span className="sr-only">Tool</span>
@@ -67,20 +67,20 @@ export const BUTTON_EXAMPLES = [
   </Example>,
   <Example key="sizes" title="Sizes" note="The default size is `md`, and `lg` for primary and secondary. `md` is 28px, with `md` corners and Control words; `lg` is 36px, with `lg` corners and Body Strong words.">
     <Variants>
-      <Variant label={'size="md"'}>
+      <Variant>
         <Button size="md">Medium</Button>
       </Variant>
-      <Variant label={'size="lg"'}>
+      <Variant>
         <Button size="lg">Large</Button>
       </Variant>
     </Variants>
   </Example>,
   <Example key="round" title="Round" note="Not round by default: the corners follow the size. `round` gives full corners at any width: Undo, the round copy button, a switch row's Reset.">
     <Variants>
-      <Variant label="round={false}">
+      <Variant>
         <Button size="lg">Corners</Button>
       </Variant>
-      <Variant label="round">
+      <Variant>
         <Button round size="lg">
           Round
         </Button>
@@ -89,7 +89,7 @@ export const BUTTON_EXAMPLES = [
   </Example>,
   <Example key="icon-only" title="Icon only" note="Not by default. `iconOnly` makes it square at its height; it doesn't imply round, so pass `round` too for a circle. Name it with an `sr-only` span, and wrap it in a `Tooltip` with the same words, so they show on hover and on keyboard focus.">
     <Variants>
-      <Variant label={'iconOnly size="md"'}>
+      <Variant>
         <Tooltip words="Medium">
           <Button iconOnly>
             <Glyph />
@@ -97,7 +97,7 @@ export const BUTTON_EXAMPLES = [
           </Button>
         </Tooltip>
       </Variant>
-      <Variant label={'iconOnly size="lg"'}>
+      <Variant>
         <Tooltip words="Large">
           <Button iconOnly size="lg">
             <Glyph />
@@ -105,7 +105,7 @@ export const BUTTON_EXAMPLES = [
           </Button>
         </Tooltip>
       </Variant>
-      <Variant label={'iconOnly round size="lg"'}>
+      <Variant>
         <Tooltip words="Round">
           <Button iconOnly round size="lg">
             <Glyph />
@@ -117,25 +117,25 @@ export const BUTTON_EXAMPLES = [
   </Example>,
   <Example key="with-an-icon" title="With an icon" note="An icon goes before the words, as a child: the button spaces them, in every look.">
     <Variants>
-      <Variant label={'look="primary"'}>
+      <Variant>
         <Button look="primary">
           <Glyph />
           Primary
         </Button>
       </Variant>
-      <Variant label={'look="secondary"'}>
+      <Variant>
         <Button look="secondary">
           <Glyph />
           Secondary
         </Button>
       </Variant>
-      <Variant label={'look="soft"'}>
+      <Variant>
         <Button>
           <Glyph />
           Soft
         </Button>
       </Variant>
-      <Variant label={'look="select"'}>
+      <Variant>
         <Button look="select">
           <Glyph />
           Select
@@ -145,37 +145,37 @@ export const BUTTON_EXAMPLES = [
   </Example>,
   <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws every look at 45%, natively disabled and out of the tab order. With `focusableWhenDisabled` it keeps the same look but stays a tab stop, marked `aria-disabled`, so focus stays on a button that disables itself while its work runs.">
     <Variants>
-      <Variant label={'look="primary" disabled'}>
+      <Variant>
         <Button look="primary" disabled>
           Primary
         </Button>
       </Variant>
-      <Variant label={'look="secondary" disabled'}>
+      <Variant>
         <Button look="secondary" disabled>
           Secondary
         </Button>
       </Variant>
-      <Variant label={'look="soft" disabled'}>
+      <Variant>
         <Button disabled>Soft</Button>
       </Variant>
-      <Variant label={'look="select" disabled'}>
+      <Variant>
         <Button look="select" disabled>
           Select
         </Button>
       </Variant>
-      <Variant label={'look="tool" disabled'}>
+      <Variant>
         <Button look="tool" iconOnly disabled title="Tool">
           <Glyph />
           <span className="sr-only">Tool</span>
         </Button>
       </Variant>
-      <Variant label={'look="tool" disabled focusableWhenDisabled'}>
+      <Variant>
         <Button look="tool" disabled focusableWhenDisabled>
           <Glyph />
           Clear
         </Button>
       </Variant>
-      <Variant label={'look="secondary" disabled focusableWhenDisabled'}>
+      <Variant>
         <Button look="secondary" disabled focusableWhenDisabled>
           Try again
         </Button>

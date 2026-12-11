@@ -28,7 +28,7 @@ export const TOOLTIP_PLAYGROUND = playground<PlaygroundProps>({
 export const TOOLTIP_EXAMPLES = [
   <Example key="on-glyph-tools" title="On glyph tools" note="Hover a tool, or Tab to it: its words show over it, one tooltip at a time. A Button, a Toggle, a Chip or a plain button takes one, as the one child. Give the control no `title`.">
     <Variants>
-      <Variant label="<Chip> in a bare ChipGroup">
+      <Variant>
         <ChipGroup look="bare" label="Tool" value="one" onChoose={() => {}}>
           <Tooltip words="Pick one item">
             <Chip value="one">
@@ -44,7 +44,7 @@ export const TOOLTIP_EXAMPLES = [
           </Tooltip>
         </ChipGroup>
       </Variant>
-      <Variant label={'<Button look="tool" iconOnly>'}>
+      <Variant>
         <Tooltip words="Hide the panel">
           <Button look="tool" iconOnly>
             <CloseIcon size={18} />
@@ -76,7 +76,7 @@ export const TOOLTIP_EXAMPLES = [
   </Example>,
   <Example key="names" title="Words that name" note="Not by default: the words describe a control that keeps its own name. With `names`, a control with no name of its own, only a glyph, takes the words as its name.">
     <Variants>
-      <Variant label="names={false}">
+      <Variant>
         <Tooltip words="Hide the panel">
           <Button look="tool" iconOnly>
             <CloseIcon size={14} />
@@ -84,7 +84,7 @@ export const TOOLTIP_EXAMPLES = [
           </Button>
         </Tooltip>
       </Variant>
-      <Variant label="names">
+      <Variant>
         <Tooltip words="Close" names>
           <Button look="tool" iconOnly>
             <CloseIcon size={14} />

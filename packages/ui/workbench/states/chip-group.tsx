@@ -46,7 +46,7 @@ export const CHIP_GROUP_PLAYGROUND = playground<ChipMarks>({
 export const CHIP_GROUP_EXAMPLES = [
   <Example key="value" title="Value" note="The group is controlled: a chip is checked once the caller passes its `value`, and `null` checks none, for a value decided elsewhere (a flag while the app decides). Arrows move focus and choose nothing; Space or Enter chooses.">
     <Variants>
-      <Variant label={'value="md"'}>
+      <Variant>
         <KeptValue initial="md">
           {(value, setValue) => (
             <ChipGroup label="size" value={value} onChoose={setValue}>
@@ -57,7 +57,7 @@ export const CHIP_GROUP_EXAMPLES = [
           )}
         </KeptValue>
       </Variant>
-      <Variant label="value={null}">
+      <Variant>
         <KeptValue initial={null}>
           {(value, setValue) => (
             <ChipGroup label="plan" value={value} onChoose={setValue}>
@@ -72,13 +72,13 @@ export const CHIP_GROUP_EXAMPLES = [
   </Example>,
   <Example key="looks" title="Looks" note="The default look is `chips`, a prop's options. `bare` leaves the look to the caller, who draws each chip: the select tools here, in Button's `tool` look.">
     <Variants>
-      <Variant label={'look="chips"'}>
+      <Variant>
         <ChipGroup label="tone" value="neutral" onChoose={noop}>
           <Chip value="neutral">neutral</Chip>
           <Chip value="danger">danger</Chip>
         </ChipGroup>
       </Variant>
-      <Variant label={'look="bare"'}>
+      <Variant>
         <ChipGroup look="bare" label="mode" value="one" onChoose={noop}>
           <Chip value="one" {...lookAttributes({ look: "tool", round: true, iconOnly: true })} title="Select one">
             <Glyph />
@@ -94,7 +94,7 @@ export const CHIP_GROUP_EXAMPLES = [
   </Example>,
   <Example key="app-value" title="App value" note="Not by default. `appValue` rings the app's own value dashed under an Override, beside the one that shows now; chosen wins. The chip draws no word of its own, so its `description` says it.">
     <Variants>
-      <Variant label="appValue">
+      <Variant>
         <ChipGroup label="variant" value="ghost" onChoose={noop}>
           <Chip value="solid" appValue description="the app’s value">
             solid
@@ -107,7 +107,7 @@ export const CHIP_GROUP_EXAMPLES = [
   </Example>,
   <Example key="default" title="Default" note="Not by default. `isDefault` puts a dot after the design system's default, plain or chosen.">
     <Variants>
-      <Variant label="isDefault">
+      <Variant>
         <ChipGroup label="variant" value="ghost" onChoose={noop}>
           <Chip value="solid">solid</Chip>
           <Chip value="ghost">ghost</Chip>
@@ -116,7 +116,7 @@ export const CHIP_GROUP_EXAMPLES = [
           </Chip>
         </ChipGroup>
       </Variant>
-      <Variant label={'isDefault, value="link"'}>
+      <Variant>
         <ChipGroup label="variant" value="link" onChoose={noop}>
           <Chip value="solid">solid</Chip>
           <Chip value="ghost">ghost</Chip>
@@ -129,7 +129,7 @@ export const CHIP_GROUP_EXAMPLES = [
   </Example>,
   <Example key="mixed" title="Mixed" note="Not by default. `mixed` is a value some Instances hold and others don't, on some: the `mixed` fill in its ring, alone or with a count.">
     <Variants>
-      <Variant label="mixed">
+      <Variant>
         <ChipGroup label="tone" value="neutral" onChoose={noop}>
           <Chip value="neutral">neutral</Chip>
           <Chip value="danger" mixed description="on some">
@@ -144,7 +144,7 @@ export const CHIP_GROUP_EXAMPLES = [
   </Example>,
   <Example key="count" title="Count" note="None by default. `count` comes after everything else, in Mono Small: the Instances showing this value at a scope, plain or chosen.">
     <Variants>
-      <Variant label="count={n}">
+      <Variant>
         <ChipGroup label="size" value="md" onChoose={noop}>
           <Chip value="sm" count={1}>
             sm

@@ -24,34 +24,34 @@ export const TAG_PLAYGROUND = playground<{ look: TagLook }>({
 export const TAG_EXAMPLES = [
   <Example key="looks" title="Looks" note="The default look is `plain`. One per thing a tag says: `plain` qualifies, `ok` went right, `idle` is set aside, `dashed` isn't there now, `empty` has nothing written. The words always say it too.">
     <Variants>
-      <Variant label={'look="plain"'}>
+      <Variant>
         <Tag>State prop</Tag>
       </Variant>
-      <Variant label={'look="ok"'}>
+      <Variant>
         <Tag look="ok">Supported</Tag>
       </Variant>
-      <Variant label={'look="idle"'}>
+      <Variant>
         <Tag look="idle">Held for review</Tag>
       </Variant>
-      <Variant label={'look="dashed"'}>
+      <Variant>
         <Tag look="dashed">Not visible now</Tag>
       </Variant>
-      <Variant label={'look="empty"'}>
+      <Variant>
         <Tag look="empty">empty</Tag>
       </Variant>
     </Variants>
   </Example>,
   <Example key="with-a-mark" title="With a mark" note="No mark by default. `icon` sets a glyph at 12 or a Dot before the words, never read: the tag is then a status chip, its words in `label` and `ink-soft`. Supported with its tick, Not generated yet with its warning.">
     <Variants>
-      <Variant label={'look="ok" icon={<CheckIcon />}'}>
+      <Variant>
         <Tag look="ok" icon={<CheckIcon size={12} />}>
           Supported
         </Tag>
       </Variant>
-      <Variant label="icon={<WarningIcon />}">
+      <Variant>
         <Tag icon={<WarningIcon size={12} />}>Not generated yet</Tag>
       </Variant>
-      <Variant label="icon={<EyeIcon />}">
+      <Variant>
         <Tag icon={<EyeIcon size={12} />}>Inspect only</Tag>
       </Variant>
     </Variants>

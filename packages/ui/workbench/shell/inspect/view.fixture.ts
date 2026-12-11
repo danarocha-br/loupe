@@ -1,6 +1,6 @@
 // For the isolated view's tests: `freshView()`, before each, starts it as a reader new to the
 // page would find it; `halfOf()` finds a board's half, where its outlines are drawn and the
-// pointer is heard.
+// pointer is heard; `chipName()` reads a pick chip's name and kind.
 //
 // - React, in development, gives a real creation stack to the first 10,000 elements it makes,
 //   then a stand-in, until a render starts a second after it last counted. The parts read each
@@ -25,3 +25,6 @@ export function freshView(): void {
 
 /** The half round `board`, a board's tab stop: what holds its outlines, its theme's tag and the pointer's listeners. */
 export const halfOf = (board: HTMLElement): HTMLElement => board.closest(".wb-isolated-half") as HTMLElement;
+
+/** A pick chip's name and kind, `FoldPrimitive`, without the props a component's own part shows after them. */
+export const chipName = (chip: Element): string => `${chip.querySelector(".wb-pick-name")?.textContent ?? ""}${chip.querySelector(".wb-pick-kind")?.textContent ?? ""}`;

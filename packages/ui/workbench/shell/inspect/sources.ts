@@ -10,6 +10,7 @@
 // Every path here is the repository's: `packages/ui/src/tokens.ts`. Never shipped, nothing from
 // Loupe: the shell's alone.
 
+import type { ComponentMeta, PropsFile } from "../../props-file.js";
 import type { CssSource } from "./explain/index.js";
 import type { Location } from "./explain/source.js";
 import { kebab, type Part } from "./parts.js";
@@ -28,6 +29,8 @@ export type InspectSources = {
   tokens?: Readonly<Record<string, string>>;
   /** The components' `.tsx`, read raw once a part of theirs is pinned: the same glob, not eager. */
   code?: Readonly<Record<string, () => Promise<unknown>>>;
+  /** The package's `workbench/props.json`, which `pnpm props` writes, read at once: `import.meta.glob("./props.json", { import: "default", eager: true })`. */
+  props?: Readonly<Record<string, unknown>>;
 };
 
 /** The sources as the view reads them: every path the repository's. */
@@ -36,6 +39,8 @@ export type Sources = {
   tokens: readonly CssSource[];
   /** Reads a component's file, by its path: undefined for a file the workbench didn't give. */
   code(file: string): Promise<string> | undefined;
+  /** What the props files say of a component, by the file it is written in and its name: undefined for one no props file has. */
+  props?(file: string, name: string): ComponentMeta | undefined;
 };
 
 /** A path from `from`, a folder of the repository, made the repository's own: `packages/ui/workbench/` and `../src/a.css` are `packages/ui/src/a.css`. */
@@ -59,10 +64,21 @@ export function resolveSources(given: readonly InspectSources[]): Sources {
   const files = (pick: (each: InspectSources) => Readonly<Record<string, string>> | undefined) =>
     given.flatMap((each) => Object.entries(pick(each) ?? {}).map(([path, text]) => ({ file: repoPath(each.from, path), text })));
   const code = new Map(given.flatMap((each) => Object.entries(each.code ?? {}).map(([path, read]) => [repoPath(each.from, path), read] as const)));
+  const components = new Map<string, ComponentMeta>();
+  for (const each of given) {
+    for (const [path, file] of Object.entries(each.props ?? {})) {
+      // `packages/ui/workbench/props.json` keys its modules from its package: `src/button/button.tsx`.
+      const pkg = repoPath(each.from, path).replace(/workbench\/props\.json$/, "");
+      for (const [module, { components: named }] of Object.entries((file as PropsFile).modules)) {
+        for (const [name, meta] of Object.entries(named)) components.set(`${pkg}${module}#${name}`, meta);
+      }
+    }
+  }
   const sources: Sources = {
     css: files((each) => each.css),
     tokens: files((each) => each.tokens),
     code: (file) => code.get(file)?.().then((text) => String(text)),
+    props: (file, name) => components.get(`${file}#${name}`),
   };
   resolved.set(given, sources);
   return sources;

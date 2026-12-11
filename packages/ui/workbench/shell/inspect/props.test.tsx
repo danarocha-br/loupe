@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Badge, Button, Tooltip } from "../../../src/index.js";
 import { Example, type Page, playground, Workbench } from "../index.js";
 import { ownPath, type Part } from "./parts.js";
+import type { InspectSources } from "./sources.js";
+import { UI_SOURCES } from "./ui-sources.js";
 import { untilTraversed } from "./traversal.fixture.js";
 import { forgetPressed, pressedOf } from "./tweaks/playground.js";
 import { forgetTweaks, setTweak, tweaksOf } from "./tweaks/state.js";
@@ -66,13 +68,16 @@ let container: HTMLElement | undefined;
 let root: Root | undefined;
 let writeText = vi.fn(async (_text: string) => {});
 
-function draw(hash: string) {
+/** The tokens alone, as a workbench without a props file gives them. */
+const NO_PROPS: readonly InspectSources[] = [{ from: "packages/ui/workbench/", tokens: { "../src/tokens.ts": TOKENS } }];
+
+function draw(hash: string, given: readonly InspectSources[] = NO_PROPS) {
   location.hash = hash;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   function Host() {
-    const [inspect] = useState(() => [{ from: "packages/ui/workbench/", tokens: { "../src/tokens.ts": TOKENS } }]);
+    const [inspect] = useState(() => given);
     return <Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet="" folder="src/" storage="loupe-test-props" inspect={inspect} />;
   }
   act(() => root?.render(<Host />));
@@ -352,6 +357,68 @@ describe("an example's isolated view", () => {
     expect(props.queryAllByRole("combobox")).toEqual([]);
     expect(props.queryAllByRole("checkbox")).toEqual([]);
     expect([...(panel.getByRole("region", { name: /^Props/ }).querySelectorAll("dt"))].map((term) => term.textContent)).toContain("look");
+  });
+});
+
+describe("the Props section, from the package's props file", () => {
+  /** The section's rows, those that can change: each prop's name, then what its row says. */
+  const rows = (region: HTMLElement) => [...region.querySelectorAll(":scope > .wb-part-props-read > div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent]);
+
+  it("shows whenever a part is pinned, Tweak off: every prop, its value, its default and its options, the rest folded", async () => {
+    draw("#button/looks/inspect", [UI_SOURCES]);
+    const panel = await pinByTree(/^Button/);
+    expect(panel.getByRole("switch", { name: "Tweak" }).getAttribute("aria-checked")).toBe("false");
+    const region = panel.getByRole("region", { name: /^Props/ });
+    expect(region.querySelector("h4")?.textContent).toBe("Props<Button>read-only");
+    expect(rows(region)).toEqual([
+      ["children", "Go"],
+      ["disabled", "false (default)false · true"],
+      ["focusableWhenDisabled", "false (default)false · true"],
+      ["iconOnly", "false (default)false · true"],
+      ["look", "primaryprimary · secondary · select · soft · tool"],
+      ["round", "false (default)false · true"],
+      // Not given: the size its look drew, from its state attribute.
+      ["size", "lg (default)lg · md"],
+      // Not given: the generator's default.
+      ["type", "button (default)button · submit"],
+    ]);
+    // Given a value that isn't its default: bold.
+    expect(within(region).getByText("primary", { selector: "strong" })).toBeTruthy();
+    const more = within(region).getByText("2 more");
+    expect(more.closest("details")?.open).toBe(false);
+    await userEvent.click(more);
+    const folded = [...region.querySelectorAll("details .wb-part-props-read > div")].map((row) => [row.querySelector("dt")?.textContent, row.querySelector(".wb-part-props-reason")?.textContent, row.querySelector(".wb-part-props-reason")?.getAttribute("title")]);
+    expect(folded).toEqual([
+      ["className", "open text", "Any text fits here, so there is no set of options to choose from."],
+      ["onClick", "function", "A function, such as an event handler: there is no value to try."],
+    ]);
+  });
+
+  it("gives a part with no props of its own none, and names the component whose props it shows", async () => {
+    draw("#button/playground/inspect", [UI_SOURCES]);
+    const panel = await pinByTree(/^Badge/);
+    const region = panel.getByRole("region", { name: /^Props/ });
+    expect(region.querySelector("code")?.textContent).toBe("<Badge>");
+    // Badge writes no attribute for its props: its default is the generator's.
+    expect(rows(region)).toEqual([["disabled", "false (default)false · true"]]);
+    expect(within(region).getByText("4 more")).toBeTruthy();
+  });
+
+  it("keeps the Playground's fields under Tweak, the rest of its props read from the file below them", async () => {
+    draw("#button", [UI_SOURCES]);
+    const panel = await tweakPlayground();
+    const region = panel.getByRole("region", { name: /^Props/ });
+    expect(within(region).getAllByRole("combobox").map((field) => field.getAttribute("aria-label"))).toEqual(["size", "tip"]);
+    // The props it presses aren't said twice.
+    expect(rows(region).map(([name]) => name)).toEqual(["children", "focusableWhenDisabled", "iconOnly", "look", "round", "type"]);
+  });
+
+  it("has nothing axe objects to, Tweak off and the inspect-only props open", async () => {
+    draw("#button/looks/inspect", [UI_SOURCES]);
+    const panel = await pinByTree(/^Button/);
+    await userEvent.click(within(panel.getByRole("region", { name: /^Props/ })).getByText("2 more"));
+    const results = await axe.run(dialog().querySelector(".wb-part-panel") as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
   });
 });
 
