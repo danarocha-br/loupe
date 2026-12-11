@@ -1,0 +1,1639 @@
+{
+  "formatVersion": 1,
+  "generator": "loupe meta",
+  "modules": {
+    "src/change-list/change-list.tsx": {
+      "components": {
+        "ChangeList": {
+          "props": {
+            "changes": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onHover": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSelect": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/change-list/change-list.tsx": "sha256:5855f0441dc6237c1f9cb1736d111173cc0c084f8d59a2c605736eb5623c611d",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/command/command.tsx": {
+      "components": {
+        "CommandLine": {
+          "props": {
+            "copy": {
+              "default": {
+                "expression": "text",
+                "source": "destructure",
+                "value": null
+              },
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onCopy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "prompt": {
+              "default": {
+                "source": "destructure",
+                "value": true
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "text": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/command/command.tsx": "sha256:7d85b3290d1b8ab298a198aa2eaf7bfcdb3f6caee05ea7c5cbd05a2c41c94864",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/copy-flow/copy-flow.tsx": {
+      "components": {
+        "CopySplit": {
+          "props": {
+            "busy": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "chevronRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "mainRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "nothingToCopy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onCopy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "open": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "state": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "copied",
+                "failed",
+                "idle"
+              ],
+              "status": "type-only"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "CopyToast": {
+          "props": {
+            "leaving": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "title": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "DetailsForm": {
+          "props": {
+            "busy": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "designer": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "missing": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "onDesigner": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSubmit": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onTitle": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "title": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "titleRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "NotCopied": {
+          "props": {
+            "busy": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "headingRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onClose": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onRetry": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "said": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "text": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/copy-flow/copy-flow.tsx": "sha256:be9bba959ed76e05a86eca2ec35445a4c7fbcba1c79342cb85380d6362879801",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/flags-card/flags-card.tsx": {
+      "components": {
+        "FlagRow": {
+          "props": {
+            "busy": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "onClear": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onPreview": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "row": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "FlagsCard": {
+          "props": {
+            "busy": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "flags": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onClear": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onClearAll": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onCopy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onPreview": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/flags-card/flags-card.tsx": "sha256:aa7f41da2bc0a4368df7c87bdb16b84c70eb85d5a0e19e7b9d7ef6b3cd5844aa",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/footer/footer.tsx": {
+      "components": {
+        "PanelFooter": {
+          "props": {
+            "confirmReturnFocus": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "copy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "CONTENT"
+            },
+            "footer": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onConfirm": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onResetAll": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onTheme": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onUndo": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "resetAllRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "slotRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "theme": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "dark",
+                "light"
+              ],
+              "status": "type-only"
+            },
+            "toast": {
+              "editable": false,
+              "from": "repo",
+              "reason": "CONTENT"
+            },
+            "undo": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "undoRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/footer/footer.tsx": "sha256:23b5a7c0c8ee2a8c107cd74afff768eafa608a1b87e06d72c6f48b6c0c210d92",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/footer/reset-all-confirm.tsx": {
+      "components": {
+        "ResetAllConfirm": {
+          "props": {
+            "confirm": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onAnswer": {
+              "editable": false,
+              "from": "repo",
+              "reason": "LINKED PROPS"
+            },
+            "open": {
+              "editable": false,
+              "from": "repo",
+              "reason": "LINKED PROPS"
+            },
+            "returnFocus": {
+              "editable": false,
+              "from": "repo",
+              "reason": "LINKED PROPS"
+            },
+            "static": {
+              "editable": false,
+              "from": "repo",
+              "reason": "LINKED PROPS"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/footer/reset-all-confirm.tsx": "sha256:79ee85dae3c5889d4b916f04862affd314463490ea487699c05d1f1bcf657d9e",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/group-row/group-row.tsx": {
+      "components": {
+        "GroupRow": {
+          "props": {
+            "group": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "lit": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "onHover": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onInstance": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onPoint": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSite": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/group-row/group-row.tsx": "sha256:8c49f635bd61c9ecd83586bd49895df6b232cc75e289f2ad346cfb9b27886d83",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/header/header.tsx": {
+      "components": {
+        "PanelHeader": {
+          "props": {
+            "armed": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "dock": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "marksHidden": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "mode": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "many",
+                "one"
+              ],
+              "status": "type-only"
+            },
+            "onBack": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onDock": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onHide": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onMarks": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onTool": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "view": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "StatusStrip": {
+          "props": {
+            "view": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/header/header.tsx": "sha256:60213d78e86569f7da954683a6aca731f28cb49f657cd5a0baf120cc771c9acb",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/held-for-review/held-for-review.tsx": {
+      "components": {
+        "HeldForReview": {
+          "props": {
+            "items": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "meta": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onDiscard": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onKeep": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/held-for-review/held-for-review.tsx": "sha256:1ce6d18d91b1b3e1cbf439a659712d6f79a06b3532fde8b66aeb7a6d0e941232",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/identity/identity.tsx": {
+      "components": {
+        "Identity": {
+          "props": {
+            "actions": {
+              "editable": false,
+              "from": "repo",
+              "reason": "CONTENT"
+            },
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "heading": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "identity": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "nameLang": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onCrumb": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/identity/identity.tsx": "sha256:01d2709faa831f6150b2a04947fdee9057d078b413441ae8b69dc67803970f09",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/inspect-only/inspect-only.tsx": {
+      "components": {
+        "InspectOnly": {
+          "props": {
+            "inspect": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "row": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/inspect-only/inspect-only.tsx": "sha256:8cc3bf4a793309e59e91961330a8c78dd98df1d57fb06b0cca2e79e2d271ccca",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/interaction/interaction.tsx": {
+      "components": {
+        "AppearsOnInteraction": {
+          "props": {
+            "components": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/interaction/interaction.tsx": "sha256:26b6fec35ec9d2ef7c0e4674314c4ff5b9726a20a142e6305c3768739b0133d4",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/launcher/launcher.tsx": {
+      "components": {
+        "LauncherPill": {
+          "props": {
+            "at": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "disabled": {
+              "editable": true,
+              "from": "@types/react",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "dragging": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "edge": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "bottom",
+                "free",
+                "left",
+                "right",
+                "top"
+              ],
+              "status": "type-only"
+            },
+            "gaps": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "leaving": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "restored": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "settling": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/launcher/launcher.tsx": "sha256:e7f8f0217b996ab474a33f7bc86c71207c37da28e67cc9624f9f3238f7ba40f0"
+      }
+    },
+    "src/legend/legend.tsx": {
+      "components": {
+        "Legend": {
+          "props": {
+            "marks": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/legend/legend.tsx": "sha256:0beda8ad48cd24b76b107a193e061d6ab49e41ff171be06b4fc66b4b2ca14bc2",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/lens/lens.tsx": {
+      "components": {
+        "LoupeLens": {
+          "props": {},
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/lens/lens.tsx": "sha256:78ad99955aebf43bb68dc715bdae0ab6b1e2c49019bd88f1a103c8f068c0b896"
+      }
+    },
+    "src/marks/marks.tsx": {
+      "components": {
+        "Breakable": {
+          "props": {
+            "text": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            }
+          },
+          "shape": "function"
+        },
+        "ChangeKey": {
+          "props": {
+            "disabled": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "n": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "HeldValues": {
+          "props": {
+            "values": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "Keys": {
+          "props": {
+            "keys": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "Meta": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "mono": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            }
+          },
+          "shape": "function"
+        },
+        "StatusChip": {
+          "props": {
+            "status": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "TagChip": {
+          "props": {
+            "tag": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/marks/marks.tsx": "sha256:3716664920f53b1231ecc0f0964d62bf7d5044460f2419c2baafbafff66c2a84",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/no-group/no-group.tsx": {
+      "components": {
+        "NoGroup": {
+          "props": {
+            "noGroup": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onScope": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/no-group/no-group.tsx": "sha256:357fe6ee6f4de0e04e32ec6579084a6940876ed6a5e98abf1750e29f8c4b7773",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/notice/notice.tsx": {
+      "components": {
+        "InstanceNote": {
+          "props": {
+            "note": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "Notice": {
+          "props": {
+            "notice": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onCopy": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/notice/notice.tsx": "sha256:d6232fe224277f77ca887633bfa8177b067e91030d322427efbfed56d85dadea",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/on-this-page/on-this-page.tsx": {
+      "components": {
+        "OnThisPage": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "headingRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "summary": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/on-this-page/on-this-page.tsx": "sha256:d2d1ea0e9d5778a9a4de9b93b37eff52b141b45d19e905bc4c38e9ae19187626",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/page-map/page-map.tsx": {
+      "components": {
+        "PageMap": {
+          "props": {
+            "boxes": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "groups": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "lit": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "nameLang": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onPoint": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSelect": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/page-map/page-map.tsx": "sha256:c448b785aed3438b38211c6a01dd3f268dcbc6bb2ce890543e0123c1e5961b84",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/page-marks/page-marks.tsx": {
+      "components": {
+        "ChangeOutline": {
+          "props": {
+            "box": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "keys": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "quiet": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            }
+          },
+          "shape": "function"
+        },
+        "PageOutline": {
+          "props": {
+            "box": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "kind": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "hover",
+                "member",
+                "out",
+                "pick",
+                "ring"
+              ],
+              "status": "type-only"
+            },
+            "quiet": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "tag": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "PickTag": {
+          "props": {
+            "detail": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "id": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "name": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "place": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/page-marks/page-marks.tsx": "sha256:c72df178aecad121c7a1173073ecc3537f9bd8b3a087312e051ae6a7d01cc6b1"
+      }
+    },
+    "src/prop-row/prop-row.tsx": {
+      "components": {
+        "PropRow": {
+          "props": {
+            "item": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "look": {
+              "default": {
+                "source": "destructure",
+                "value": "inset"
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "inset",
+                "item",
+                "pair",
+                "ruled"
+              ],
+              "status": "type-only"
+            },
+            "onHover": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onReset": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSelect": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSet": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onText": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "oneLine": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/prop-row/prop-row.tsx": "sha256:2560e12d400f4c325af5eacebc1a7ab231a7142e4d7f506c4b89c2af0309edcc",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/scope-section/scope-section.tsx": {
+      "components": {
+        "ScopeMoveButton": {
+          "props": {
+            "move": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "onScope": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            }
+          },
+          "shape": "function"
+        },
+        "ScopeReset": {
+          "props": {
+            "onReset": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "reset": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "ScopeSection": {
+          "props": {
+            "members": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "nameLang": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "onHover": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onScope": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onToggle": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "selected": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/scope-section/scope-section.tsx": "sha256:b6bea450bc017eb4c6fc851c409fd3f4404ffdc27aa574fcc2239617c7ee5e80",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/sheet/sheet.tsx": {
+      "components": {
+        "Sheet": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "closing": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "footer": {
+              "editable": false,
+              "from": "repo",
+              "reason": "CONTENT"
+            },
+            "header": {
+              "editable": false,
+              "from": "repo",
+              "reason": "CONTENT"
+            },
+            "middleRef": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            },
+            "mode": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "docked",
+                "floating"
+              ],
+              "status": "type-only"
+            },
+            "peeking": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "restored": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "switching": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "width": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/sheet/sheet.tsx": "sha256:f8453039b21979466e483b07b9825fe3b37d7e7d90c0e4f4a007978d8114ac59",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/site-card/site-card.tsx": {
+      "components": {
+        "SiteCard": {
+          "props": {
+            "onHover": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onInstance": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "onSite": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "site": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/site-card/site-card.tsx": "sha256:b4ef4fd91084385b972372566ebc3e880057e1d1aa16754f62e4df3297d7c0f1",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    },
+    "src/start-card/start-card.tsx": {
+      "components": {
+        "StartCard": {
+          "props": {
+            "armed": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "mode": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "many",
+                "one"
+              ],
+              "status": "type-only"
+            },
+            "onTool": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "words": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OBJECT"
+            }
+          },
+          "shape": "function"
+        },
+        "ToolPreview": {
+          "props": {
+            "mode": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "many",
+                "one"
+              ],
+              "status": "type-only"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/start-card/start-card.tsx": "sha256:9faa87dad76a8127bce1cd9d5198758c474c7f18b875a0536326574509732bf2",
+        "src/view.ts": "sha256:f8c6edd1bb2f1e283a18b8a31c5a3cb32dfe53ed80f7088335b694321fa0bc72"
+      }
+    }
+  },
+  "sources": [
+    "src/change-list/change-list.tsx",
+    "src/command/command.tsx",
+    "src/copy-flow/copy-flow.tsx",
+    "src/css.fixture.ts",
+    "src/flags-card/flags-card.tsx",
+    "src/footer/footer.tsx",
+    "src/footer/reset-all-confirm.tsx",
+    "src/group-row/group-row.tsx",
+    "src/header/header.tsx",
+    "src/held-for-review/held-for-review.tsx",
+    "src/identity/identity.tsx",
+    "src/index.ts",
+    "src/inspect-only/inspect-only.tsx",
+    "src/interaction/interaction.tsx",
+    "src/launcher/launcher.tsx",
+    "src/legend/legend.tsx",
+    "src/lens/lens.tsx",
+    "src/marks/marks.tsx",
+    "src/no-group/no-group.tsx",
+    "src/notice/notice.tsx",
+    "src/on-this-page/on-this-page.tsx",
+    "src/page-map/page-map.tsx",
+    "src/page-marks/page-marks.tsx",
+    "src/prop-row/prop-row.tsx",
+    "src/samples.ts",
+    "src/scope-section/scope-section.tsx",
+    "src/sheet/sheet.tsx",
+    "src/site-card/site-card.tsx",
+    "src/start-card/start-card.tsx",
+    "src/styles.ts",
+    "src/stylesheet.ts",
+    "src/testing.fixture.tsx",
+    "src/tokens.ts",
+    "src/view.ts"
+  ]
+}

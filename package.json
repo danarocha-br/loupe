@@ -10,6 +10,7 @@
     "test": "pnpm -r test",
     "test:browser": "pnpm -r test:browser",
     "typecheck": "pnpm -r typecheck",
+    "props": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/props.mts",
     "visual": "node --experimental-strip-types --disable-warning=ExperimentalWarning fixture/visual/src/cli.ts",
     "visual:update": "pnpm visual --update"
   }
