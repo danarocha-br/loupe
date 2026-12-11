@@ -26,6 +26,8 @@ export default mergeConfig(
     test: {
       include: ["**/*.browser.test.{ts,tsx}"],
       exclude: ["**/node_modules/**", "dist/**"],
+      // The real pointer put back in the page's corner before each test: one page runs a worker's files in turn.
+      setupFiles: ["./workbench/pointer.fixture.ts"],
       testTimeout: 60_000,
       browser: {
         enabled: true,
@@ -37,6 +39,11 @@ export default mergeConfig(
         viewport: { width: 1280, height: 900 },
         instances: [{ browser: "chromium" }],
         commands: {
+          /**
+           * Moves the real pointer to the page's top-left corner, as Playwright's mouse moves it: no
+           * element to find, nothing to wait for. The setup file's, before each test (`workbench/pointer.fixture.ts`).
+           */
+          parkPointer: ({ page }) => page.mouse.move(0, 0),
           /**
            * What `git apply --check` says of a patch against this checkout's files: empty where it takes
            * it. A copy Tweak mode builds in the browser, from what it read there, held to the real file
