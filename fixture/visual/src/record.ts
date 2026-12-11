@@ -1172,8 +1172,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       const context = await r.context({ colorScheme: theme });
       try {
         const page = await context.newPage();
-        await page.goto(`${url}#${id}`);
-        await page.locator("[data-loupe-surface]").first().waitFor();
+        await loaded(page);
         try {
           await inspect(page).click({ timeout: 5000 });
         } catch (error) {
