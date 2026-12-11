@@ -40,6 +40,11 @@ export default mergeConfig(
         instances: [{ browser: "chromium" }],
         commands: {
           /**
+           * Moves the real pointer to the page's top-left corner, as Playwright's mouse moves it: no
+           * element to find, nothing to wait for. The setup file's, before each test (`workbench/pointer.fixture.ts`).
+           */
+          parkPointer: ({ page }) => page.mouse.move(0, 0),
+          /**
            * What `git apply --check` says of a patch against this checkout's files: empty where it takes
            * it. A copy Tweak mode builds in the browser, from what it read there, held to the real file
            * as the copy engine's own Node test holds its diffs (`inspect/copy/copy.test.ts`).

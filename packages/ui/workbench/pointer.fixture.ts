@@ -6,17 +6,17 @@
 // whatever the board draws under it as soon as the layout changes there, and the keyboard's cursor
 // a test opened the view with is pointed at no more, its outline gone. Which file ran before is up
 // to the scheduler, so a file failed or passed by its neighbour.
+//
+// Moved by Playwright's mouse itself (the config's `parkPointer`), not by `userEvent.hover`, whose
+// wait for an element to hover outlasted its 30s on a machine under load.
 
 import { beforeEach } from "vitest";
-import { userEvent } from "vitest/browser";
+import { commands } from "vitest/browser";
 
-beforeEach(async () => {
-  const corner = document.createElement("div");
-  corner.style.cssText = "position: fixed; top: 0; left: 0; width: 16px; height: 16px; z-index: 2147483647";
-  document.body.append(corner);
-  try {
-    await userEvent.hover(corner);
-  } finally {
-    corner.remove();
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    parkPointer(): Promise<void>;
   }
-});
+}
+
+beforeEach(() => commands.parkPointer());
