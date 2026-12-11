@@ -313,9 +313,9 @@ export function planSave(records: readonly TweakRecord[], context: Pick<CopyCont
       // Placed, on the allow-list and with its line as placed: `copyOnly` holds a savable swap so.
       const { file, line, written } = record as Required<Pick<TokenSwapTweak, "file" | "line" | "written">>;
       const text = files[file];
-      const now = text === undefined ? undefined : lineAt(text, line);
-      if (now === undefined) refusals.push({ kind: "unplaced", record, words: described(record) });
-      else if (now !== written) refusals.push({ kind: "moved", record, file, line, token: swapName(record) });
+      // A file read nowhere can't be checked; one that ends above the line has moved under it, as one whose line changed has.
+      if (text === undefined) refusals.push({ kind: "unplaced", record, words: described(record) });
+      else if (lineAt(text, line) !== written) refusals.push({ kind: "moved", record, file, line, token: swapName(record) });
       else if (!declared.has(declarationKey(record))) {
         declared.add(declarationKey(record));
         saving.push(record);

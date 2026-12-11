@@ -351,19 +351,24 @@ export function useSave({
     setSaving(true);
     setRefusal(undefined);
     const slow = setTimeout(() => say("Saving…"), SAY_SAVING_MS);
-    // While it runs, the frame's swaps aren't placed again from text its own Save may have written.
+    // While it runs, and until the store holds what it wrote, the frame's swaps aren't placed again from
+    // text its own Save may have written: its answer rebases them by the text, and the view would place
+    // them again from the old text the store still holds.
     const ended = startSaving(save.frame);
     let answer: SaveAnswer | null;
     try {
       answer = await post(sent, save.token);
+    } catch (error) {
+      ended();
+      throw error;
     } finally {
       clearTimeout(slow);
       setSaving(false);
-      ended();
     }
     if (answer?.outcome === "saved") take(answer.files, { records: sent, before });
     else if (answer?.outcome === "moved") take(answer.files);
     else if (answer?.outcome === "partial") take(answer.written);
+    void Promise.resolve(refreshing.current).finally(ended);
     const refused = refusalOf(answer, sent, save.workbench);
     if (answer?.outcome === "not-savable") console.warn("Save: the workbench's server won't write a tweak the page tags savable", answer.file ?? "");
     if (refused === null && answer?.outcome === "saved") {

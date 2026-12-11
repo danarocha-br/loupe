@@ -77,7 +77,7 @@ import { partsMovedBy, useHostValues } from "./tweaks/apply.js";
 import { refresh, useRevision } from "./store.js";
 import { hostValues, isEditable, movedKey } from "./tweaks/editable.js";
 import { playgroundState, usePressed } from "./tweaks/playground.js";
-import { isSaving, stylesheetDrawn, useHeldSwaps } from "./tweaks/held.js";
+import { stylesheetDrawn, useHeldSwaps, useSaving } from "./tweaks/held.js";
 import { changesOf, isPropTweak, isSwapTweak, mapTweaks, resetAll, resetTweak, setPropTweak, setSwapTweak, setTweak, swapKey, type SwapTweakEntry, type Tweak, useTweaks } from "./tweaks/state.js";
 import { alsoMovesOf, type BoardSwap, boardSwapOf, placeAgain, placedAlike, swapFrom, swapOptions, tokenCss, useSwaps, writtenAt } from "./tweaks/swaps.js";
 import { isThemedEditable, namesOf } from "./tweaks/themed.js";
@@ -904,24 +904,25 @@ export function FocusView({
    * parts on the pinned board its rule draws too, and, where the other board's part is drawn by another
    * rule, that it stays to copy.
    */
-  const saving = (from: { file?: string; line?: number }, row: string): { written?: string; alsoMoves?: number; stays?: "themes" } => {
+  const saveFieldsOf = (from: { file?: string; line?: number }, row: string): { written?: string; alsoMoves?: number; stays?: "themes" } => {
     const css = settings.inspect?.css ?? [];
     const element = pinned?.along.at(-1)?.element;
     if (!pinned || !element || from.file === undefined || from.line === undefined) return {};
     const placed = { file: from.file, line: from.line };
     const also = alsoMovesOf(boardParts[pinned.theme], element, row, placed, css);
-    const extra = also > 0 ? { alsoMoves: also } : {};
-    if (!placedAlike(pinnedOn(pinned.theme === "light" ? "dark" : "light"), row, placed, css)) return { ...extra, stays: "themes" };
     const written = writtenAt(css, placed);
-    return written === undefined ? extra : { ...extra, written };
+    // A swap whose themes' rules differ keeps its line too: placed again as its file moves, it may come to be one rule.
+    const alike = placedAlike(pinnedOn(pinned.theme === "light" ? "dark" : "light"), row, placed, css);
+    return { ...(written === undefined ? {} : { written }), ...(also > 0 ? { alsoMoves: also } : {}), ...(alike ? {} : { stays: "themes" as const }) };
   };
   // A swap whose file's text moved under it, by anything but its own tab's Save (which rebases it by the
   // text): placed again on its part on both boards, once the store holds the new text and the boards
   // draw it. Where it can't be, it stays to copy, "its rule changed: swap it again". A frame's swaps are
   // placed as its view opens too, for a change made while it was shut.
+  const savingNow = useSaving(frameKey);
   useEffect(() => {
     const css = settings.inspect?.css;
-    if (!css || isSaving(frameKey)) return;
+    if (!css || savingNow) return;
     const moved = stored.filter(isSwapTweak).filter(({ record }) => record.file !== undefined && record.line !== undefined && record.written !== undefined && writtenAt(css, { file: record.file, line: record.line }) !== record.written);
     if (moved.length === 0) return;
     const elementOn = (theme: Theme, tweak: SwapTweakEntry) => {
@@ -956,7 +957,7 @@ export function FocusView({
     }
     if (again.size === 0) return;
     mapTweaks((tweak, frame) => (frame === frameKey && isSwapTweak(tweak) && again.has(tweak) ? (again.get(tweak) ?? undefined) : tweak));
-  }, [stored, tokensRevision, settings.inspect, boardParts.light, boardParts.dark, frameKey]);
+  }, [stored, tokensRevision, settings.inspect, boardParts.light, boardParts.dark, frameKey, savingNow]);
   // Save (the Save map's S4): only where the dev server put its token in the page. While its popover
   // stands, the view's Esc closes it alone, as Esc unpins before it closes the view.
   const [token] = useState(saveToken);
@@ -1038,7 +1039,7 @@ export function FocusView({
                 say(`${pinnedPart.name}'s ${row.property} isn't read yet: nothing swapped`);
                 return;
               }
-              setSwapTweak(frameKey, { row: row.property, part, record: { kind: "token-swap", target: pinnedPart.name, theme: null, ...from, ...saving(from, row.property), to: tokenCss(token) } });
+              setSwapTweak(frameKey, { row: row.property, part, record: { kind: "token-swap", target: pinnedPart.name, theme: null, ...from, ...saveFieldsOf(from, row.property), to: tokenCss(token) } });
             },
           },
         }

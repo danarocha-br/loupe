@@ -272,7 +272,9 @@ describe("a swap's Save", () => {
     const shifted = [...lines.slice(0, at), ".elsewhere { border-radius: var(--radius-2xl); }", ...lines.slice(at)];
     expect(editSwap(record, shifted)).not.toBeNull();
     const changed = lines.map((line, index) => (index === at ? `${line} /* edited */` : line));
-    for (const text of [shifted, changed]) {
+    // And a file cut short above it: its line is gone, moved as surely.
+    const cut = lines.slice(0, at);
+    for (const text of [shifted, changed, cut]) {
       const save = planSave([record], { files: { ...FILES, [FOOTER_CSS]: text.join("\n") } });
       expect(save.writes).toEqual([]);
       expect(save.refusals).toEqual([{ kind: "moved", record, file: FOOTER_CSS, line: record.line as number, token: "Footer's border-radius" } satisfies SaveRefusal]);

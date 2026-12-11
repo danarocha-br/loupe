@@ -622,8 +622,17 @@ describe("A held swap", () => {
     expect(heldSwaps(FRAME)).toEqual([]);
   });
 
-  it("isn't held where its stylesheet came before the answer, nor let go by another file's", () => {
+  it("is held where its stylesheet came before the answer but isn't drawn yet, and let go as it is", () => {
     noteStylesheet("sheet", { [BUTTON_CSS]: "new" });
+    holdSwap(FRAME, SWAP, BUTTON_CSS, "new");
+    expect(heldSwaps(FRAME)).toEqual([SWAP]);
+    stylesheetDrawn("sheet");
+    expect(heldSwaps(FRAME)).toEqual([]);
+  });
+
+  it("isn't held where its stylesheet was drawn before the answer, nor let go by another file's", () => {
+    noteStylesheet("sheet", { [BUTTON_CSS]: "new" });
+    stylesheetDrawn("sheet");
     holdSwap(FRAME, SWAP, BUTTON_CSS, "new");
     expect(heldSwaps(FRAME)).toEqual([]);
     holdSwap(FRAME, SWAP, BUTTON_CSS, "newer");

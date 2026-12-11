@@ -7,8 +7,8 @@
 // have adopted it), or, failing that, a second after the answer.
 //
 // Beside them, the frames a Save is under way for: a swap is placed again where its file's text moves
-// under it (`focus.tsx`), but not while its own Save may have written that text, whose answer
-// rebases it by the text instead (`rebase.ts`).
+// under it (`focus.tsx`), but not while its own Save may have written that text, nor until the store
+// holds what it wrote: its answer rebases it by the text instead (`rebase.ts`).
 //
 // Never shipped, nothing from Loupe.
 
@@ -28,8 +28,11 @@ const NONE: readonly BoardSwap[] = [];
 /** Each frame's held swaps, kept until the holds change, so a reader is given the same array again. */
 const byFrame = new Map<string, readonly BoardSwap[]>();
 
-/** The last stylesheet the dev server sent, and the `.css` text it carried. */
-let lastSheet: { stylesheet: string; files: FileTexts } | undefined;
+/** A stylesheet the dev server sent, and the `.css` text it carried. */
+type Sheet = { stylesheet: string; files: FileTexts };
+/** The last one it sent, and the last of those the view has drawn on its boards. */
+let lastSheet: Sheet | undefined;
+let drawnSheet: Sheet | undefined;
 
 function put(next: readonly Hold[]): void {
   holds = next;
@@ -47,10 +50,11 @@ function release(which: (hold: Hold) => boolean): void {
 
 /**
  * Holds a saved swap on its frame's boards until the stylesheet built from `text`, its file's written
- * text, is drawn, or `HOLD_MS` has passed. One whose stylesheet came before the answer isn't held.
+ * text, is drawn, or `HOLD_MS` has passed. One whose stylesheet was drawn before the answer isn't held;
+ * one only sent is, until the view draws it.
  */
 export function holdSwap(frame: string, swap: BoardSwap, file: string, text: string): void {
-  if (lastSheet?.files[file] === text) return;
+  if (drawnSheet?.files[file] === text) return;
   const timer = setTimeout(() => release((hold) => hold.timer === timer), HOLD_MS);
   put([...holds, { frame, swap, file, text, timer }]);
 }
@@ -64,6 +68,7 @@ export function noteStylesheet(stylesheet: string, files: FileTexts): void {
 export function stylesheetDrawn(stylesheet: string | undefined): void {
   const sheet = lastSheet;
   if (!sheet || sheet.stylesheet !== stylesheet) return;
+  drawnSheet = sheet;
   release((hold) => sheet.files[hold.file] === hold.text);
 }
 
@@ -92,12 +97,17 @@ export function useHeldSwaps(frame: string): readonly BoardSwap[] {
   );
 }
 
-/** The frames a Save is under way for. */
+/** The frames a Save is under way for, by how many. */
 const saving = new Map<string, number>();
+
+const told = () => {
+  for (const listener of listeners) listener();
+};
 
 /** A Save of `frame`'s tweaks starts; the function it gives back says it has ended. */
 export function startSaving(frame: string): () => void {
   saving.set(frame, (saving.get(frame) ?? 0) + 1);
+  told();
   let ended = false;
   return () => {
     if (ended) return;
@@ -105,15 +115,26 @@ export function startSaving(frame: string): () => void {
     const left = (saving.get(frame) ?? 1) - 1;
     if (left > 0) saving.set(frame, left);
     else saving.delete(frame);
+    told();
   };
 }
 
 /** Whether a Save of `frame`'s tweaks is under way. */
 export const isSaving = (frame: string): boolean => saving.has(frame);
 
+/** Whether a Save of `frame`'s tweaks is under way, drawn again as one starts or ends. */
+export function useSaving(frame: string): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => isSaving(frame),
+    () => isSaving(frame),
+  );
+}
+
 /** Lets go of everything held and forgets the last stylesheet: for a test, as a reload does. */
 export function forgetHeld(): void {
   release(() => true);
   lastSheet = undefined;
+  drawnSheet = undefined;
   saving.clear();
 }
