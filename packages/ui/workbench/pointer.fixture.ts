@@ -4,8 +4,8 @@
 // Vitest runs a worker's test files one after another in the same Playwright page, so the pointer
 // stays wherever the last `userEvent` of the file before left it. Over a board, it points at
 // whatever the board draws under it as soon as the layout changes there, and the keyboard's cursor
-// a test opened the view with is pointed at no more (labels.browser.test.tsx's outline went). Which
-// file ran before is up to the scheduler, so a file failed or passed by its neighbour.
+// a test opened the view with is pointed at no more, its outline gone. Which file ran before is up
+// to the scheduler, so a file failed or passed by its neighbour.
 
 import { beforeEach } from "vitest";
 import { userEvent } from "vitest/browser";

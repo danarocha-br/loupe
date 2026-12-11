@@ -59,6 +59,8 @@ const shadowOn = (board: HTMLElement) => hostOn(board).shadowRoot as ShadowRoot;
 const buttonsOn = (board: HTMLElement) => [...shadowOn(board).querySelectorAll("button")];
 const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
 const toggle = (name: string) => [...panel().querySelectorAll<HTMLButtonElement>(".wb-state button")].find((button) => button.textContent === name) as HTMLButtonElement;
+/** A token's field in the panel, by its name. */
+const field = (name: string) => panel().querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
 const said = () => document.querySelector("dialog[open] [role='status']")?.textContent ?? "";
 
 /** The view of `frame`, its button at `pick` pinned by a click on the light board, Tweak mode on, the pointer moved off the boards. */
@@ -172,7 +174,6 @@ describe("motion on a primitive", () => {
     await staging("looks");
     expect(row("transition-duration")).toEqual({ values: ["120ms"], token: "duration-hover" });
     expect(row("transition-timing-function")).toEqual({ values: ["ease-out"], token: "ease-out" });
-    const field = (name: string) => panel().querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
     await userEvent.fill(field("duration-hover"), "480");
     for (const board of boards()) {
       await vi.waitFor(() => expect(hostOn(board).style.getPropertyValue("--duration-hover")).toBe("480ms"));
@@ -188,9 +189,9 @@ describe("motion on a primitive", () => {
 
   it("plays every transition at a quarter of its rate with Slow ×4, and at its own once it is off", async () => {
     await staging("looks", 1);
-    // The hover's transition a second long, 4s slowed: it still runs once Slow ×4 is off, however
-    // long the clicks take. At its own 120ms, 480ms slowed, a click on a busy machine outlasted it.
-    await userEvent.fill(panel().querySelector('input[aria-label="duration-hover"]') as HTMLInputElement, "1000");
+    // The hover's transition a second long, 4s slowed, so it still runs once Slow ×4 is off. At its
+    // own 120ms, 480ms slowed, the click on Slow ×4 outlasted it on a busy machine.
+    await userEvent.fill(field("duration-hover"), "1000");
     await vi.waitFor(() => expect(row("transition-duration")?.values).toEqual(["1000ms"]));
     const slow = toggle("Slow ×4");
     await userEvent.click(slow);
