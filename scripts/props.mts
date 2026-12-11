@@ -7,12 +7,12 @@
 //
 // It runs Loupe's build (`packages/loupe/dist`), so build Loupe first.
 
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type * as TypeScript from "typescript";
+import type { PropsFile } from "../packages/ui/workbench/props.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const loupe = path.join(root, "packages/loupe");
@@ -27,20 +27,11 @@ type ModuleMeta = {
   files: Record<string, string>;
   exports: Record<string, ComponentExport | { kind: "other" | "type" }>;
 };
-type SourceSet = { files: string[]; relative: (absolute: string) => string };
+type SourceSet = { files: string[]; relative: (absolute: string) => string; hashes: (absolute: Iterable<string>) => Record<string, string> };
 type Generator = {
   collectSources: (tsconfig: string, include: readonly string[]) => SourceSet;
   extract: (sources: SourceSet, engine: "ts-morph") => { modules: ModuleMeta[] };
   stableJson: (value: unknown) => string;
-};
-
-/** One package's file: what `@loupe/ui/workbench/props`'s `PropsFile` reads. */
-type PropsFile = {
-  generator: string;
-  formatVersion: number;
-  /** Every module the generator read, component or not, so the test sees one added or removed. */
-  sources: string[];
-  modules: Record<string, { files: Record<string, string>; components: Record<string, Omit<ComponentExport, "kind">> }>;
 };
 
 async function generator(): Promise<Generator> {
@@ -62,6 +53,12 @@ const ts = createRequire(path.join(loupe, "package.json"))("typescript") as type
  * `export type … from`, followed from file to file inside `src`: where its props' types are
  * declared (`view.ts`, for every pattern). The generator hashes only the module itself, and a
  * union widened in `view.ts` changes the props as much as an edit to the module does.
+ *
+ * What it leaves out: a type imported without `type` (no tsconfig sets `verbatimModuleSyntax`),
+ * a type read through a value (`typeof`), and a type from another package, such as a pattern's
+ * from `@loupe/ui`; `@loupe/ui`'s own test sees that file change, and this command writes both
+ * packages' files. A component added to a module of `src` that had none is left out too: a
+ * component has a folder of its own (AGENTS.md), so it comes as a new module, which the test sees.
  */
 function typeSources(file: string, src: string, seen = new Set<string>()): Set<string> {
   if (seen.has(file)) return seen;
@@ -92,8 +89,6 @@ function resolve(target: string): string | undefined {
   return [`${bare}.ts`, `${bare}.tsx`, path.join(bare, "index.ts"), path.join(bare, "index.tsx")].find((file) => existsSync(file));
 }
 
-const hash = (file: string) => `sha256:${createHash("sha256").update(readFileSync(file)).digest("hex")}`;
-
 function propsFile(gen: Generator, pkg: string): PropsFile {
   const dir = path.join(root, pkg);
   const src = path.join(dir, "src");
@@ -106,11 +101,10 @@ function propsFile(gen: Generator, pkg: string): PropsFile {
       // A component is listed where it is declared: `index.ts` re-exports them all.
       if (entry.kind !== "component" || entry.shape === "re-export") continue;
       const { kind: _, ...component } = entry;
-      components[name] = component;
+      components[name] = component as PropsFile["modules"][string]["components"][string];
     }
     if (Object.keys(components).length === 0) continue;
-    const files = { ...meta.files };
-    for (const typed of typeSources(path.join(dir, meta.source), src)) files[set.relative(typed)] ??= hash(typed);
+    const files = { ...set.hashes(typeSources(path.join(dir, meta.source), src)), ...meta.files };
     file.modules[meta.source] = { files, components };
   }
   return file;

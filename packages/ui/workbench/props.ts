@@ -1,6 +1,6 @@
 // Whether a package's `workbench/props.json` still matches its `src`, read without the generator
 // that wrote it (`pnpm props`, the root's `scripts/props.mts`, which runs Loupe's `loupe meta`
-// for 12–15 s a package). Both workbenches' `props.test.ts` take it, `@loupe/patterns`' through
+// for about 15 s a package). Both workbenches' `props.test.ts` take it, `@loupe/patterns`' through
 // `@loupe/ui/workbench/props`. It reads the file as data: `@loupe/ui` never imports Loupe.
 
 import { createHash } from "node:crypto";
@@ -36,7 +36,7 @@ export type PropsFile = {
   >;
 };
 
-export const PROPS_COMMAND = "pnpm props";
+const PROPS_COMMAND = "pnpm props";
 
 /**
  * The modules of `src` the generator reads, by their path in the package: every `.ts` and
