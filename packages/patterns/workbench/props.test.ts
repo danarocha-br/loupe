@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { type PropsFile, staleMessage, staleProps } from "@loupe/ui/workbench/props";
+import { type PropsFile, staleMessage, staleProps, tokenTypes } from "@loupe/ui/workbench/props";
 import { describe, expect, it } from "vitest";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,8 +17,13 @@ describe("workbench/props.json", () => {
     expect(stale, staleMessage("@loupe/patterns", stale)).toEqual([]);
   });
 
-  it("lists each pattern where it is declared", () => {
+  it("hashes no file whose props' types come from the tokens, which it leaves out", () => {
+    expect(tokenTypes(pkg, file)).toEqual([]);
+  });
+
+  it("lists each pattern where it is declared, and the lens the pill and the header draw", () => {
     expect(Object.keys(file.modules)).not.toContain("src/index.ts");
+    expect(Object.keys(file.modules)).toContain("src/lens/lens.tsx");
     expect(file.modules["src/prop-row/prop-row.tsx"]?.files).toHaveProperty(["src/view.ts"]);
     expect(Object.keys(file.modules["src/prop-row/prop-row.tsx"]?.components ?? {})).toContain("PropRow");
   });

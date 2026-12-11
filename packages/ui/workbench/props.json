@@ -1859,69 +1859,6 @@
         "src/row/row.tsx": "sha256:a2674775f9293227328b52dc9fd3e3187b9111bd660f7569f19b84f2a7c7a10d"
       }
     },
-    "src/surface/index.tsx": {
-      "components": {
-        "Surface": {
-          "props": {
-            "children": {
-              "editable": true,
-              "from": "repo",
-              "kind": "text"
-            },
-            "label": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
-            },
-            "stylesheet": {
-              "default": {
-                "expression": "SYSTEM_STYLESHEET",
-                "source": "destructure",
-                "value": null
-              },
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
-            },
-            "textSize": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
-            },
-            "theme": {
-              "default": {
-                "source": "destructure",
-                "value": "light"
-              },
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                "dark",
-                "light"
-              ],
-              "status": "type-only"
-            }
-          },
-          "shape": "function"
-        },
-        "SurfaceBoundary": {
-          "props": {
-            "children": {
-              "editable": true,
-              "from": "repo",
-              "kind": "text"
-            }
-          },
-          "shape": "class"
-        }
-      },
-      "files": {
-        "src/surface/ground.ts": "sha256:946f5508371172ad90a89e0faf3c8bad024977fd8b0852561f70e054bf9c0e06",
-        "src/surface/index.tsx": "sha256:b0a9f1d0fc39884cd4dca8be0d73025996a1787adc62f14b48b133f5f0fc7522",
-        "src/tokens.ts": "sha256:2bb895debc7ac87772f811b75aec5222264adf217608ead8a37f68c52a63a431"
-      }
-    },
     "src/swatch/swatch.tsx": {
       "components": {
         "Swatch": {

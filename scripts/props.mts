@@ -7,12 +7,10 @@
 //
 // It runs Loupe's build (`packages/loupe/dist`), so build Loupe first.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type * as TypeScript from "typescript";
-import type { PropsFile } from "../packages/ui/workbench/props.ts";
+import { importsOf, type PropsFile, typeSources } from "../packages/ui/workbench/props.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const loupe = path.join(root, "packages/loupe");
@@ -46,56 +44,32 @@ async function generator(): Promise<Generator> {
   return { collectSources: sources.collectSources, extract: command.extract, stableJson: write.stableJson };
 }
 
-const ts = createRequire(path.join(loupe, "package.json"))("typescript") as typeof TypeScript;
-
 /**
- * The repo files a module takes types from, by `import type`, `import { type X }` or
- * `export type … from`, followed from file to file inside `src`: where its props' types are
- * declared (`view.ts`, for every pattern). The generator hashes only the module itself, and a
- * union widened in `view.ts` changes the props as much as an edit to the module does.
- *
- * What it leaves out: a type imported without `type` (no tsconfig sets `verbatimModuleSyntax`),
- * a type read through a value (`typeof`), and a type from another package, such as a pattern's
- * from `@loupe/ui`; `@loupe/ui`'s own test sees that file change, and this command writes both
- * packages' files. A component added to a module of `src` that had none is left out too: a
- * component has a folder of its own (AGENTS.md), so it comes as a new module, which the test sees.
+ * The modules a props file covers: those whose folder has a workbench page (a `.md`, as the
+ * workbenches' `primitives.test.tsx` and `patterns.test.tsx` hold them), and those such a
+ * module draws, imported from `src`, as the pill and the header draw `lens/`. What no page
+ * draws, such as `surface/`, the box every board draws in, has no props to inspect.
  */
-function typeSources(file: string, src: string, seen = new Set<string>()): Set<string> {
-  if (seen.has(file)) return seen;
-  seen.add(file);
-  const code = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, false);
-  for (const statement of code.statements) {
-    let specifier: TypeScript.Expression | undefined;
-    if (ts.isImportDeclaration(statement)) {
-      const clause = statement.importClause;
-      const bindings = clause?.namedBindings;
-      const typed = clause?.isTypeOnly || (bindings && ts.isNamedImports(bindings) && bindings.elements.some((e) => e.isTypeOnly));
-      if (typed) specifier = statement.moduleSpecifier;
-    } else if (ts.isExportDeclaration(statement) && statement.moduleSpecifier) {
-      const clause = statement.exportClause;
-      const typed = statement.isTypeOnly || (clause && ts.isNamedExports(clause) && clause.elements.some((e) => e.isTypeOnly));
-      if (typed) specifier = statement.moduleSpecifier;
-    }
-    if (!specifier || !ts.isStringLiteral(specifier) || !specifier.text.startsWith(".")) continue;
-    const target = resolve(path.resolve(path.dirname(file), specifier.text));
-    if (target && target.startsWith(src + path.sep)) typeSources(target, src, seen);
-  }
+function covered(dir: string, sources: readonly string[]): Set<string> {
+  const pages = sources.filter((source) => readdirSync(path.join(dir, path.dirname(source))).some((name) => name.endsWith(".md")));
+  const seen = new Set<string>();
+  const visit = (source: string) => {
+    if (seen.has(source)) return;
+    seen.add(source);
+    for (const target of importsOf(dir, source)) visit(target);
+  };
+  for (const page of pages) visit(page);
   return seen;
-}
-
-/** `./x.js` → `./x.ts`, `./x.tsx` or `./x/index.ts(x)`, as NodeNext resolves it from TypeScript. */
-function resolve(target: string): string | undefined {
-  const bare = target.replace(/\.(c|m)?jsx?$/, "");
-  return [`${bare}.ts`, `${bare}.tsx`, path.join(bare, "index.ts"), path.join(bare, "index.tsx")].find((file) => existsSync(file));
 }
 
 function propsFile(gen: Generator, pkg: string): PropsFile {
   const dir = path.join(root, pkg);
-  const src = path.join(dir, "src");
   const set = gen.collectSources(path.join(dir, "tsconfig.json"), ["src"]);
   const { modules } = gen.extract(set, "ts-morph");
   const file: PropsFile = { generator: "loupe meta", formatVersion: modules[0]?.formatVersion ?? 0, sources: set.files.map(set.relative), modules: {} };
+  const drawn = covered(dir, file.sources);
   for (const meta of modules) {
+    if (!drawn.has(meta.source)) continue;
     const components: PropsFile["modules"][string]["components"] = {};
     for (const [name, entry] of Object.entries(meta.exports)) {
       // A component is listed where it is declared: `index.ts` re-exports them all.
@@ -104,7 +78,7 @@ function propsFile(gen: Generator, pkg: string): PropsFile {
       components[name] = component as PropsFile["modules"][string]["components"][string];
     }
     if (Object.keys(components).length === 0) continue;
-    const files = { ...set.hashes(typeSources(path.join(dir, meta.source), src)), ...meta.files };
+    const files = { ...set.hashes([...typeSources(dir, meta.source)].map((source) => path.join(dir, source))), ...meta.files };
     file.modules[meta.source] = { files, components };
   }
   return file;
