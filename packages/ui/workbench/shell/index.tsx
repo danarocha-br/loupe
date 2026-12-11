@@ -17,7 +17,7 @@ import { registerFonts } from "../../src/surface/fonts/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { Switch } from "../../src/switch/switch.js";
 import FRAMES_CSS from "./frames.css?inline";
-import { STYLESHEET_EVENT } from "./hot.js";
+import { SAVED_EVENT, type SavedUpdate, STYLESHEET_EVENT, type StylesheetUpdate } from "./hot.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
 import KEYS_CSS from "./inspect/keys.css?inline";
@@ -450,7 +450,9 @@ export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => voi
     );
   };
   draw({});
-  // A `.css` edit: every surface swaps its sheet in place (`adoptStylesheet`), and nothing else renders anew.
-  import.meta.hot?.on(STYLESHEET_EVENT, (stylesheet: string) => draw({ stylesheet }));
+  // A `.css` edit, or a `tokens.ts` Save wrote: every surface swaps its sheet in place (`adoptStylesheet`), and the store takes each changed `.css`'s text.
+  import.meta.hot?.on(STYLESHEET_EVENT, ({ stylesheet, files }: StylesheetUpdate) => draw(Object.keys(files).length > 0 ? { stylesheet, files } : { stylesheet }));
+  // A Save, from this tab or another: the store takes the written files' text, a `tokens.ts`'s values with it.
+  import.meta.hot?.on(SAVED_EVENT, ({ files }: SavedUpdate) => draw({ files }));
   return draw;
 }

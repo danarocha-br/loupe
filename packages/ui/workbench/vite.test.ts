@@ -1,6 +1,6 @@
-// The workbenches' dev server (`vite.ts`): React Refresh and the stylesheet's swap in place
-// are the workbench's alone, never the build's, and the stylesheet it sends again is the one
-// the page draws. A file the Part panel opens is named from the repository's root.
+// The workbenches' dev server (`vite.ts`): React Refresh, the stylesheet's swap in place and
+// Save (`save.ts`) are the workbench's alone, never the build's, and the stylesheet it sends
+// again is the one the page draws. A file the Part panel opens is named from the repository's root.
 
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -21,15 +21,20 @@ describe("the workbench's dev server", () => {
   const compiler = reactCompiler();
   const config = workbenchConfig({ root: "/workbench", compiler, port: 3200 });
 
-  it("adds React Refresh and the stylesheet's swap to the build's React Compiler and JSX", () => {
-    expect(names(config)).toEqual(expect.arrayContaining(["vite:react-refresh", "loupe:workbench-stylesheet", "loupe:workbench-example-code", "loupe:workbench-open-in-editor"]));
+  it("adds React Refresh, the stylesheet's swap and Save to the build's React Compiler and JSX", () => {
+    expect(names(config)).toEqual(expect.arrayContaining(["vite:react-refresh", "loupe:workbench-stylesheet", "loupe:workbench-save", "loupe:workbench-example-code", "loupe:workbench-open-in-editor"]));
     expect(config.plugins).toContain(compiler);
     expect(config.oxc).toEqual(build.oxc);
     expect(config.server?.port).toBe(3200);
   });
 
-  it("never reaches the build: dist is drawn without React Refresh", () => {
+  it("never reaches the build: dist is drawn without React Refresh, and has no Save", () => {
     expect(names(build).filter((name) => name.startsWith("vite:react") || name.startsWith("loupe:workbench"))).toEqual([]);
+  });
+
+  it("serves Save alone, never in a build", () => {
+    const save = (config.plugins ?? []).flat(Infinity as 1).find((plugin) => typeof plugin === "object" && plugin !== null && "name" in plugin && plugin.name === "loupe:workbench-save");
+    expect(save).toMatchObject({ apply: "serve" });
   });
 
   it("swaps in the stylesheet this workbench's surfaces adopt, from the stylesheet.ts beside its page", () => {
