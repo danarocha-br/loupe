@@ -13,8 +13,8 @@
 // a select of its options, the default marked, a text field for words (a word prop, or its words
 // between the tags, `children`, where they are words: elements between them stay read-only). On any
 // frame, the pinned part's component changes there, that instance alone, through React
-// (`tweaks/overrides.ts`): kept while it, or a part inside it, stays pinned, let go as it is unpinned
-// or Reset. In the view opened from the page's Playground frame, the frame's own component's props
+// (`tweaks/overrides.ts`): kept as another part is pinned, or none, and in the tweak list, let go
+// on its Reset, on Reset all, as the view closes, or once it is no longer drawn. In the view opened from the page's Playground frame, the frame's own component's props
 // are its Playground's instead (`tweaks/playground.ts`), shared with the page's Playground, so a
 // prop changed here shows there once the view closes; its other props change through React as any
 // instance's do.

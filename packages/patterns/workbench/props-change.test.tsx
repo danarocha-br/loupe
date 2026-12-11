@@ -3,7 +3,7 @@
 // workbench-props spec, decision 6, P3), as on a primitive: under Tweak, the prop this package's
 // props file says can change has its field, and a change redraws that PropRow on both boards
 // through React's `overrideProps`, a tweak to copy as its JSX, never to save. Its primitive half,
-// fields, copies, Reset and unpinning, is `@loupe/ui`'s (`workbench/shell/inspect/props-change.test.tsx`).
+// fields, copies, how long a tweak lasts and what undoes it, is `@loupe/ui`'s (`workbench/shell/inspect/props-change.test.tsx`).
 // The hook goes in before React DOM loads: `@loupe/ui/workbench/renderer` is this file's first
 // import, as it is this workbench's `main.tsx`'s.
 

@@ -172,10 +172,10 @@ export function setInstancePropTweak(frame: string, made: InstanceMade): void {
   settle(frame, now, was, from === made.to ? undefined : { key, record, part: was?.part ?? made.part });
 }
 
-/** Takes away the prop tweaks of every instance `keep` doesn't keep, by its path: the instances unpinned. */
-export function letGoInstances(frame: string, keep: (path: readonly number[]) => boolean): void {
+/** Takes away the prop tweaks of every instance `keep` doesn't keep, by its key (`instanceKey`): those no longer drawn, or all as the view closes. */
+export function letGoInstances(frame: string, keep: (instance: string) => boolean): void {
   const now = tweaksOf(frame);
-  const next = now.filter((tweak) => !isInstanceProp(tweak) || keep(tweak.record.instance?.split(".").map(Number) ?? []));
+  const next = now.filter((tweak) => !isInstanceProp(tweak) || keep(tweak.record.instance ?? ""));
   if (next.length !== now.length) put(frame, next);
 }
 

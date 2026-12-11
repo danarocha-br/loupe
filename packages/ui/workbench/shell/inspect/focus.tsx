@@ -913,21 +913,33 @@ export function FocusView({
     dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-count`)?.focus();
   }, [pinNow]);
   // The props tweaked on instances (P3), set on each board's instance through React: each instance
-  // by the path of the part it is the component of, the same on both boards. One no longer tweaked,
-  // or no longer drawn there, is let go.
+  // by the path of the part it is the component of, the same on both boards, pinned or not. One no
+  // longer tweaked is let go. One React no longer draws (taken away, or drawn anew: a remount, a hot
+  // update that remounts it) takes its tweaks with it, never left in the list pointing at nothing,
+  // nor moved onto another instance with what the first was written with.
   const instances = useRef(new Map<string, Instance>());
   useLayoutEffect(() => {
     const wanted = new Map<string, { instance: Instance; props: Map<string, Value> }>();
+    // Each instance tweaked: whether React let go of one it was drawn as; else whether either board
+    // draws it, or a board read before its last change leaves that unknown.
+    const seen = new Map<string, { dropped: boolean; found: boolean; unsure: boolean }>();
     for (const tweak of stored.filter(isInstanceProp)) {
       const { component, instance: at } = tweak.record;
       if (!component || at === undefined) continue;
+      const state = seen.get(at) ?? { dropped: false, found: false, unsure: false };
+      seen.set(at, state);
       for (const theme of ["light", "dark"] as const) {
         const key = `${theme}:${at}`;
         const element = partsAlong(boardParts[theme], tweak.part.path).at(-1)?.element;
-        // The instance held, while React still draws it; one it drew anew (a new parent, a new key) is found again.
+        if (element && !element.isConnected) state.unsure = true;
         const held = instances.current.get(key);
-        const instance = wanted.get(key)?.instance ?? (held && instanceProps(held) ? held : undefined) ?? (element && instanceOf(element, component));
+        if (held && !instanceProps(held)) {
+          state.dropped = true;
+          continue;
+        }
+        const instance = wanted.get(key)?.instance ?? held ?? (element && instanceOf(element, component));
         if (!instance) continue;
+        state.found = true;
         const props = wanted.get(key)?.props ?? new Map<string, Value>();
         props.set(tweak.record.target, tweak.record.to);
         wanted.set(key, { instance, props });
@@ -942,12 +954,10 @@ export function FocusView({
       instances.current.set(key, instance);
       keepProps(instance, props);
     }
-  }, [stored, boardParts]);
-  // Unpinned, or pinned outside it, an instance's props go back as written; and as the view closes.
-  const pinnedPath = pinned?.path;
-  useLayoutEffect(() => {
-    letGoInstances(frameKey, (path) => isWithin(pinnedPath, path));
-  }, [frameKey, pinnedPath]);
+    const gone = new Set([...seen].flatMap(([at, { dropped, found, unsure }]) => (dropped || !(found || unsure) ? [at] : [])));
+    if (gone.size > 0) letGoInstances(frameKey, (at) => !gone.has(at));
+  }, [stored, boardParts, frameKey]);
+  // As the view closes, or leaves the frame, every instance's props go back as written, their tweaks with them.
   useLayoutEffect(
     () => () => {
       letGoInstances(frameKey, () => false);
