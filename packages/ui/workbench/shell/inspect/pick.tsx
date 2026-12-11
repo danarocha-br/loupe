@@ -48,6 +48,9 @@ export const inCrumbs = (element: Element | null): boolean => element?.closest("
 /** Whether two paths name the same part. */
 export const samePath = (a: PartPath | undefined, b: PartPath | undefined): boolean => a !== undefined && b !== undefined && a.length === b.length && a.every((index, at) => index === b[at]);
 
+/** Whether the part at `inner` is the part at `outer` or one inside it. */
+export const isWithin = (inner: PartPath | undefined, outer: PartPath): boolean => inner !== undefined && outer.every((index, at) => inner[at] === index);
+
 /**
  * A board's parts, read as it draws and again whenever what its surface draws changes (an
  * element added, removed or moved anywhere in its shadow root, a popup's included).

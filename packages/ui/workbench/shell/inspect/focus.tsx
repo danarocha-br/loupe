@@ -60,11 +60,12 @@ import { FORCED_COLORS, REDUCED_MOTION, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
 import { KeysList } from "./keys.js";
-import { boxOfInstance, type Instance, instanceOf, NOT_SHOWN, ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
+import { boxOfInstance, type Instance, instanceOf, instanceProps, NOT_SHOWN, ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
+import { isPlain } from "./prop-rows.js";
 import { BoundsDrawing } from "./bounds.js";
 import { type Dot, hueProperties } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
-import { Crumbs, type Drawing, followed, inCrumbs, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
+import { Crumbs, type Drawing, followed, inCrumbs, isWithin, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
 import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
 import type { Reading, Row } from "./rows.js";
@@ -112,12 +113,12 @@ import { type Zoom, ZOOMS } from "./zoom.js";
 /** The props an instance was written with that its JSX line writes: words, numbers, on and off, its words between its tags; never a handler, an object or its class. */
 function writtenProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
   return Object.fromEntries(
-    Object.entries(props).filter((entry): entry is [string, Value] => (entry[0] === "children" || !NOT_SHOWN.has(entry[0])) && ["string", "number", "boolean"].includes(typeof entry[1])),
+    Object.entries(props).filter((entry): entry is [string, Value] => (entry[0] === "children" || !NOT_SHOWN.has(entry[0])) && isPlain(entry[1])),
   );
 }
 
 /** Whether what an instance draws between its tags is more than words: elements, which its JSX line leaves out. */
-const hasElements = (children: unknown): boolean => children !== undefined && children !== null && typeof children !== "string" && typeof children !== "number" && typeof children !== "boolean";
+const hasElements = (children: unknown): boolean => children !== undefined && children !== null && !isPlain(children);
 
 /** The address of a frame's isolated view: `#button/looks/inspect`. */
 export function inspectHash(page: string, frame: string): string {
@@ -914,7 +915,7 @@ export function FocusView({
   // The props tweaked on instances (P3), set on each board's instance through React: each instance
   // by the path of the part it is the component of, the same on both boards. One no longer tweaked,
   // or no longer drawn there, is let go.
-  const kept = useRef(new Map<string, Instance>());
+  const instances = useRef(new Map<string, Instance>());
   useLayoutEffect(() => {
     const wanted = new Map<string, { instance: Instance; props: Map<string, Value> }>();
     for (const tweak of stored.filter(isInstanceProp)) {
@@ -923,33 +924,35 @@ export function FocusView({
       for (const theme of ["light", "dark"] as const) {
         const key = `${theme}:${at}`;
         const element = partsAlong(boardParts[theme], tweak.part.path).at(-1)?.element;
-        const instance = wanted.get(key)?.instance ?? kept.current.get(key) ?? (element && instanceOf(element, component));
+        // The instance held, while React still draws it; one it drew anew (a new parent, a new key) is found again.
+        const held = instances.current.get(key);
+        const instance = wanted.get(key)?.instance ?? (held && instanceProps(held) ? held : undefined) ?? (element && instanceOf(element, component));
         if (!instance) continue;
         const props = wanted.get(key)?.props ?? new Map<string, Value>();
         props.set(tweak.record.target, tweak.record.to);
         wanted.set(key, { instance, props });
       }
     }
-    for (const [key, instance] of kept.current) {
+    for (const [key, instance] of instances.current) {
       if (wanted.get(key)?.instance === instance) continue;
       letGo(instance);
-      kept.current.delete(key);
+      instances.current.delete(key);
     }
     for (const [key, { instance, props }] of wanted) {
-      kept.current.set(key, instance);
+      instances.current.set(key, instance);
       keepProps(instance, props);
     }
   }, [stored, boardParts]);
   // Unpinned, or pinned outside it, an instance's props go back as written; and as the view closes.
   const pinnedPath = pinned?.path;
   useLayoutEffect(() => {
-    letGoInstances(frameKey, (path) => pinnedPath !== undefined && path.every((index, at) => pinnedPath[at] === index));
+    letGoInstances(frameKey, (path) => isWithin(pinnedPath, path));
   }, [frameKey, pinnedPath]);
   useLayoutEffect(
     () => () => {
       letGoInstances(frameKey, () => false);
-      for (const instance of kept.current.values()) letGo(instance);
-      kept.current.clear();
+      for (const instance of instances.current.values()) letGo(instance);
+      instances.current.clear();
     },
     [frameKey],
   );
@@ -958,8 +961,8 @@ export function FocusView({
     if (!pinned) return undefined;
     for (const tweak of stored.filter(isInstanceProp)) {
       const path = tweak.part.path;
-      if (!path.every((index, at) => pinned.path[at] === index)) continue;
-      const instance = kept.current.get(`${pinned.theme}:${tweak.record.instance}`);
+      if (!isWithin(pinned.path, path)) continue;
+      const instance = instances.current.get(`${pinned.theme}:${tweak.record.instance}`);
       const box = instance && boxOfInstance(instance);
       const found = box && partOf(parts, box);
       if (found) return found;

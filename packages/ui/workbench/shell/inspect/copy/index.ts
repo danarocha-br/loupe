@@ -129,17 +129,31 @@ type Plan = {
   props: string | null;
 };
 
-/** The JSX lines of the props tweaked: a Playground's code line, then each instance's, in the order each was first changed. */
+/**
+ * Whether two prop tweaks are written on one line: the same instance's; and on a Playground's frame,
+ * its component's, the props it presses and those Tweak mode changed on it, its code line.
+ */
+function oneLine(a: PropTweak, b: PropTweak, context: CopyContext): boolean {
+  const own = (record: PropTweak) => record.instance === undefined || record.component === context.playground?.spec.name;
+  return context.playground && own(a) ? own(b) : a.instance === b.instance;
+}
+
+/** The JSX lines of the props tweaked: a Playground's code line, its component's other props changed on it, then each instance's, in the order each was first changed. */
 function propLines(props: readonly PropTweak[], context: CopyContext): { lines: string[]; unplaced: PropTweak[] } {
   const lines: string[] = [];
   const unplaced: PropTweak[] = [];
   const playground = context.playground;
-  const own = props.filter((record) => record.instance === undefined);
-  const known = playground ? own.filter((record) => playground.spec.controls.some((control) => control.prop === record.target)) : [];
-  if (playground && known.length > 0) lines.push(codeLine(playground.spec, resolve(playground.spec, { ...playground.base, ...Object.fromEntries(known.map((record) => [record.target, record.to])) })));
-  for (const record of own) if (!known.includes(record)) unplaced.push(record);
+  const pressed = props.filter((record) => record.instance === undefined);
+  const known = playground ? pressed.filter((record) => playground.spec.controls.some((control) => control.prop === record.target)) : [];
+  for (const record of pressed) if (!known.includes(record)) unplaced.push(record);
+  // The Playground's component, changed in the Part panel too: one line, its code line with those props after the ones it presses.
+  const onIt = playground ? props.filter((record) => record.instance !== undefined && record.component === playground.spec.name) : [];
+  if (playground && known.length + onIt.length > 0) {
+    const drawn = resolve(playground.spec, { ...playground.base, ...Object.fromEntries(known.map((record) => [record.target, record.to])) });
+    lines.push(codeLine(playground.spec, drawn, Object.fromEntries(onIt.map((record) => [record.target, record.to]))));
+  }
   const instances = new Map<string, PropTweak[]>();
-  for (const record of props) if (record.instance !== undefined) instances.set(record.instance, [...(instances.get(record.instance) ?? []), record]);
+  for (const record of props) if (record.instance !== undefined && !onIt.includes(record)) instances.set(record.instance, [...(instances.get(record.instance) ?? []), record]);
   for (const records of instances.values()) {
     const [first] = records as [PropTweak];
     if (!first.component || !first.written) {
@@ -244,9 +258,8 @@ export function copyOne(record: TweakRecord, context: CopyContext): string {
  */
 export function copyJSON(records: readonly TweakRecord[], context: CopyContext): string {
   const settled = settledOf(records);
-  // A prop's JSX is its instance's, every prop of it changed (a Playground's code line, every control of it changed), as Copy changes writes it.
-  const jsxOf = (record: PropTweak) =>
-    propLines(settled.filter((other): other is PropTweak => other.kind === "prop" && other.instance === record.instance), context).lines[0];
+  // A prop's JSX is the line Copy changes writes it on, every prop of it changed: its instance's, or its Playground's code line.
+  const jsxOf = (record: PropTweak) => propLines(settled.filter((other): other is PropTweak => other.kind === "prop" && oneLine(record, other, context)), context).lines[0];
   const listed = settled.map((record) => {
     // A token value lands where the engine places it (a record's own file and line can be stale, and the patch ignores them); a swap's come from its record.
     const where = record.kind === "token-value" ? placeToken(context.files, record) : null;

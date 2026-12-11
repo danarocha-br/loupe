@@ -17,7 +17,7 @@ import { onCommit, rendererOf } from "./renderer.js";
 /** A prop taken away: the instance draws it as though it were never given. */
 export const UNSET: unique symbol = Symbol("unset");
 
-/** What a prop is set to: a value, or `UNSET`. */
+/** What a prop is set to: any value a prop takes, or `UNSET` to take it away. */
 export type Wanted = unknown;
 
 /** Each instance kept: what Tweak mode set its props to, and what its parent wrote them as. */
@@ -25,8 +25,8 @@ type Kept = { wanted: ReadonlyMap<string, Wanted>; written: Map<string, Wanted> 
 
 const kept = new Map<Instance, Kept>();
 
-/** How many times an instance was set again in the last second: past `RUNAWAY`, it is let go, never set in a loop. */
-const again = new Map<Instance, number[]>();
+/** When each instance was set again in the last second, its parent having drawn it anew: past `RUNAWAY` times, it is let go, never set in a loop. */
+const resetTimes = new Map<Instance, number[]>();
 const RUNAWAY = 60;
 
 const given = (props: Readonly<Record<string, unknown>>, prop: string): Wanted => (Object.hasOwn(props, prop) && props[prop] !== undefined ? props[prop] : UNSET);
@@ -58,29 +58,36 @@ function settle(): void {
     const props = instanceProps(instance);
     if (!props) {
       kept.delete(instance);
-      again.delete(instance);
+      resetTimes.delete(instance);
       continue;
     }
     const off = [...entry.wanted].filter(([prop, value]) => given(props, prop) !== value);
     if (off.length === 0) continue;
-    const times = (again.get(instance) ?? []).filter((at) => now - at < 1000);
+    const times = (resetTimes.get(instance) ?? []).filter((at) => now - at < 1000);
     if (times.length >= RUNAWAY) {
       console.warn(`Tweak mode let go of ${instance.component}'s props: something draws it again on every commit.`);
       kept.delete(instance);
-      again.delete(instance);
+      resetTimes.delete(instance);
       continue;
     }
-    again.set(instance, [...times, now]);
+    resetTimes.set(instance, [...times, now]);
     // Its parent drew it again: what it wrote now is what it goes back to.
     for (const [prop] of off) entry.written.set(prop, given(props, prop));
     set(instance, new Map(off));
   }
 }
 
-onCommit(() => {
+const stopListening = onCommit(() => {
   if (pending || kept.size === 0) return;
   pending = true;
   queueMicrotask(settle);
+});
+
+// A hot update of this module drops its copy: it lets every instance go and stops listening, so the
+// old copy never sets them again over the new one's.
+import.meta.hot?.dispose(() => {
+  for (const instance of [...kept.keys()]) letGo(instance);
+  stopListening();
 });
 
 /**
@@ -105,7 +112,7 @@ export function keepProps(instance: Instance, wanted: ReadonlyMap<string, Wanted
   for (const [prop, value] of wanted) if (given(props, prop) !== value) changes.set(prop, value);
   if (wanted.size === 0) {
     kept.delete(instance);
-    again.delete(instance);
+    resetTimes.delete(instance);
   } else kept.set(instance, { wanted, written });
   set(instance, changes);
 }

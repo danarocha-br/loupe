@@ -87,7 +87,8 @@ function knownDefault(given: PropDefault | undefined): { value: Value | null } |
 }
 
 /** A value JSX writes plainly: a word, a number, on or off. */
-const isPlain = (value: unknown): value is Value => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+/** A value a prop field can hold and a JSX line can write: words, a number, on or off. */
+export const isPlain = (value: unknown): value is Value => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
 const optionsOf = (meta: PropMeta): readonly Value[] | undefined => (meta.editable && meta.kind === "options" ? meta.options : undefined);
 const isSwitch = (options: readonly Value[] | undefined) => options !== undefined && options.length > 0 && options.every((option) => typeof option === "boolean");

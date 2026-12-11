@@ -103,12 +103,15 @@ describe("React's renderer, as DevTools reaches it", () => {
     expect(instanceOf(chip("one"), "Chip")).toBe(one);
   });
 
-  it("wraps a hook already there once, and keeps a renderer it already holds", () => {
+  it("wraps a hook already there once, keeps a renderer it already holds, and gives what it keeps to a second call", () => {
     const inject = (internals: object) => (internals ? 7 : 0);
-    const host = { __REACT_DEVTOOLS_GLOBAL_HOOK__: { supportsFiber: true, inject, renderers: new Map() } };
-    installRendererHook(host);
+    const held = { rendererPackageName: "react-dom", version: "19", overrideProps() {} };
+    const host = { __REACT_DEVTOOLS_GLOBAL_HOOK__: { supportsFiber: true, inject, renderers: new Map([[1, held]]) } };
+    const first = installRendererHook(host);
+    expect(first.renderer).toBe(held);
     const wrapped = host.__REACT_DEVTOOLS_GLOBAL_HOOK__.inject;
-    installRendererHook(host);
+    // A hot update of the module calls it again: the same hook, the same renderer.
+    expect(installRendererHook(host)).toBe(first);
     expect(host.__REACT_DEVTOOLS_GLOBAL_HOOK__.inject).toBe(wrapped);
     expect(wrapped({})).toBe(7);
   });

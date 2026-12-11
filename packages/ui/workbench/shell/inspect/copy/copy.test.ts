@@ -398,6 +398,17 @@ describe("an instance's props", () => {
     expect(copied.split("Button, Looks (#button/looks):\n")[1]).toBe('<Button look="primary" size="md">Go</Button>\n<Button look="tool">Edit</Button>\n<Button look="primary" round>\n');
   });
 
+  it("on a Playground's frame, are its component's code line, with the props it presses: one line", () => {
+    const size: TweakRecord = { kind: "prop", target: "size", theme: null, from: "md", to: "sm", component: "Button" };
+    const onIt = (target: string, from: Value | null, to: Value) => prop(target, from, to, { instance: "0", written: { look: "primary", size: "md", children: "Save" } });
+    const playgroundContext = { files: FILES, playground: { spec: SPEC }, title: "Button, Playground", address: "button/playground" };
+    const last = (records: TweakRecord[]) => copyChanges(records, playgroundContext).trimEnd().split("\n").slice(-2);
+    expect(last([size, onIt("round", null, true), onIt("children", "Save", "Ship")])).toEqual(["Button, Playground (#button/playground):", '<Button size="sm" round>Ship</Button>']);
+    expect(last([onIt("round", null, true)])).toEqual(["Button, Playground (#button/playground):", "<Button round>Save</Button>"]);
+    const json = JSON.parse(copyJSON([size, onIt("round", null, true)], playgroundContext)) as Record<string, unknown>[];
+    expect(json.map(({ jsx }) => jsx)).toEqual(['<Button size="sm" round>Save</Button>', '<Button size="sm" round>Save</Button>']);
+  });
+
   it("are written down, never saved: Save leaves each to copy as a prop", () => {
     const save = planSave([prop("look", "primary", "secondary")], { files: FILES });
     expect(save.writes).toEqual([]);
