@@ -483,9 +483,10 @@ describe("a swap's Save", () => {
       ["holding an apostrophe", [".x {", "  /* it's", "  gap: 4px */", "  color: red;", "}"]],
       // `/*/` opens a comment and ends none: read from the string's `/*`, it would end one.
       ["opened after a string that holds a `/*`", ['.a { content: "/*"; }', "  /*/ was", "  gap: 4px */", "  color: red;", "}"]],
+      ["opened above it and ended below", [".x {", "  /* was", "  gap: 4px;", "  */", "}"]],
       // The escaped quote pairs with the comment's first, and the comment's start is missed.
       ["opened after an escaped quote", ["", '.a\\"b { /* "x" was', "  gap: 4px */", "  color: red;", "}"]],
-    ])("leaves a line of a comment %s unplaced, whose `*/` would go with it", (_, lines) => {
+    ])("leaves a line of a comment %s unplaced", (_, lines) => {
       for (const from of ["4px", "*", "4px */"]) {
         const { save } = planned(lines, 3, "gap", from);
         expect(save.writes).toEqual([]);

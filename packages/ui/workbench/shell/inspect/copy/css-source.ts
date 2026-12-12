@@ -64,7 +64,7 @@ function wordsOf(value: string): Span[] {
  * unbalanced, or say something else.
  */
 function spansOf(from: string, value: string): Span[] {
-  // A comment's end is in no value: where one is, `uncommented` missed its start, past a quote it paired wrongly (`.a\"b { /* "was"`).
+  // A comment's end is in no value but a string's, refused too: anywhere else, `uncommented` missed its start, past a quote it paired wrongly (`.a\"b { /* "was"`).
   if (value.includes("*/")) return [];
   if (tokenOfCss(from) !== undefined) return [...value.matchAll(new RegExp(`(?<![\\w.-])${escapeRegExp(from)}`, "g"))].map((hit) => ({ at: hit.index, length: from.length }));
   // Neither a token alone nor a literal, `calc(var(--a) + 1px)`: the control describes it, and never places it.
