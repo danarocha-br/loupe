@@ -15,8 +15,8 @@ import { tokenOfCss } from "./token-css.js";
 /** How many lines past its first a declaration's value is read across. */
 const REACH = 8;
 
-/** `text` with its comments blanked to spaces (newlines kept), so every offset still names the same character but a comment's words are not read as code. */
-const uncommented = (text: string) => text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => comment.replace(/[^\n]/g, " "));
+/** `text` with its comments blanked to spaces (newlines kept), so every offset still names the same character but a comment's words are not read as code. A string is passed over whole: a `/*` in one opens none. */
+const uncommented = (text: string) => text.replace(/"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|\/\*[\s\S]*?(?:\*\/|$)/g, (found) => (found.startsWith("/*") ? found.replace(/[^\n]/g, " ") : found));
 
 /** A stretch of a declaration's value: its offset there, and its length. */
 type Span = { at: number; length: number };
@@ -69,7 +69,7 @@ function spansOf(from: string, value: string): Span[] {
   const body = value.replace(/\s*!\s*important\s*$/i, "").trimEnd();
   const words = wordsOf(body);
   const [first] = words;
-  // No words, no literal, not even the whole value: it isn't plainly one.
+  // `wordsOf` finds none where the value isn't plainly whole, and then even a `from` equal to all of it is refused.
   if (first && body.slice(first.at) === from) return [{ at: first.at, length: from.length }];
   return words.filter(({ at, length }) => body.slice(at, at + length) === from);
 }

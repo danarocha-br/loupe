@@ -409,6 +409,7 @@ describe("a swap's Save", () => {
       ["gap", "var(--a, 4px)", "4px"],
       ["gap", "var(--a, 4px)", "var(--a, 4px)"],
       ["gap", "calc(var(--a) + 1px)", "calc(var(--a) + 1px)"],
+      // A piece of a value, or of its `!important`.
       ["width", "calc(100% - 20px)", "20px"],
       ["width", "calc(100% - 20px)", "calc(100%"],
       ["width", "calc(100% - 20px)", "-"],
@@ -467,6 +468,18 @@ describe("a swap's Save", () => {
       const { save } = saved(property, value, from);
       expect(save.refusals).toEqual([]);
       expect(save.writes.map((write) => write.text)).toEqual([`.x { ${property}: ${to}; }${REST}`]);
+    });
+
+    it("reads a `/*` in a string above the line as no comment", () => {
+      const swapped = (lines: string[], line: number, from: string) => {
+        const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property: "gap", from, to: "var(--x)", file: CSS, line, written: lines[line - 1] };
+        return planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } }).writes.map((write) => write.text);
+      };
+      for (const string of ['"/*"', "'/*'", '"\\"/*"']) {
+        expect(swapped([`.a { content: ${string}; }`, "/* it's one */ .x { gap: 4px; }"], 2, "4px")).toEqual([`.a { content: ${string}; }\n/* it's one */ .x { gap: var(--x); }`]);
+        // The comment after it still opens where it does: its `*/` is no value.
+        expect(swapped([`.a { content: ${string}; }`, ".x {", "  /*/ was", "  gap: 4px */", "}"], 4, "*")).toEqual([]);
+      }
     });
 
     it("leaves a line of a comment opened above it unplaced, whose `*/` would go with it", () => {
