@@ -389,6 +389,81 @@ describe("a swap's Save", () => {
     expect(save.writes[0]?.text).toContain("border-radius: var(--x);");
   });
 
+  describe("takes `from` only where it is a whole value of its declaration", () => {
+    const CSS = "packages/ui/src/x/x.css";
+    const REST = "\n.y { color: red; }\n";
+    const saved = (property: string, value: string, from: string) => {
+      const text = `.x { ${property}: ${value}; }${REST}`;
+      const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property, from, to: "var(--x)", file: CSS, line: 1, written: lineAt(text, 1) };
+      return { record, save: planSave([record], { files: { ...FILES, [CSS]: text } }) };
+    };
+
+    it.each([
+      // An unclosed paren swallowed the CSS after it: `var(--avar(--x)`, and `varvar(--x)--a)`.
+      ["gap", "var(--a)", ")"],
+      ["gap", "var(--a)", "("],
+      ["gap", "var(--a)", "var("],
+      ["gap", "var(--a)", "--a"],
+      ["gap", "var(--a)", "--a)"],
+      ["gap", "var(--a, 4px)", "4px"],
+      ["gap", "var(--a, 4px)", "var(--a, 4px)"],
+      ["gap", "calc(var(--a) + 1px)", "calc(var(--a) + 1px)"],
+      ["width", "calc(100% - 20px)", "20px"],
+      ["width", "calc(100% - 20px)", "calc(100%"],
+      ["width", "calc(100% - 20px)", "-"],
+      ["padding", "0 4px 8px", "0 4px"],
+      ["padding", "0 4px", " "],
+      ["padding", "0 4px", " 4px"],
+      ["border-radius", "4px / 6px", "/"],
+      ["color", "#fff", "#"],
+      ["gap", "4px !important", "!important"],
+      ["gap", "4px !important", "important"],
+      ["gap", "4px !important", "4px !important"],
+      // Text in a string, or after an escape, is no value, nor is a custom property's block.
+      ["content", '"a 4px b"', "4px"],
+      ["content", '") 4px ("', "4px"],
+      ["width", "4px \\ ", "\\"],
+      ["--p", "{ a", "{"],
+    ])("leaves `%s: %s` from `%s` unplaced", (property, value, from) => {
+      const { record, save } = saved(property, value, from);
+      expect(save.writes).toEqual([]);
+      expect(save.refusals).toEqual([{ kind: "unplaced", record, words: expect.stringContaining(`${property} ${from} → var(--x)`) as string }]);
+    });
+
+    it.each([
+      // A token, wherever it is named: alone, in a shorthand, twice, in a formula that reads as it alone.
+      ["gap", "var(--a)", "var(--a)", "var(--x)"],
+      ["padding", "0 var(--space-sm)", "var(--space-sm)", "0 var(--x)"],
+      ["padding", "var(--a) var(--b) var(--a)", "var(--a)", "var(--x) var(--b) var(--x)"],
+      ["min-height", "max(var(--height-lg), calc(var(--loupe-px) * 36))", "var(--height-lg)", "max(var(--x), calc(var(--loupe-px) * 36))"],
+      ["box-shadow", "inset 0 0 0 1px var(--edge), var(--lift-card)", "var(--lift-card)", "inset 0 0 0 1px var(--edge), var(--x)"],
+      ["gap", "var(--a)!important", "var(--a)", "var(--x)!important"],
+      // A literal, the whole value.
+      ["opacity", "0.45", "0.45", "var(--x)"],
+      ["min-height", "34px", "34px", "var(--x)"],
+      ["margin-top", "-1px", "-1px", "var(--x)"],
+      ["width", "100%", "100%", "var(--x)"],
+      ["color", "transparent", "transparent", "var(--x)"],
+      ["color", "rgba(0, 0, 0, 0.5)", "rgba(0, 0, 0, 0.5)", "var(--x)"],
+      ["width", "calc(100% - (20px + 1em))", "calc(100% - (20px + 1em))", "var(--x)"],
+      ["border-top-left-radius", "4px 6px", "4px 6px", "var(--x)"],
+      ["box-shadow", "rgb(0, 0, 0) 0px 1px 2px 0px, red 0px 0px 1px 0px", "rgb(0, 0, 0) 0px 1px 2px 0px, red 0px 0px 1px 0px", "var(--x)"],
+      ["gap", "4px !important", "4px", "var(--x) !important"],
+      ["border-top-left-radius", "4px 6px!important", "4px 6px", "var(--x)!important"],
+      ["gap", "/* was 4px */ 4px /* tight */", "4px", "/* was 4px */ var(--x) /* tight */"],
+      // A literal, one value of a list: a shorthand whose every side it is.
+      ["padding", "4px 4px", "4px", "var(--x) var(--x)"],
+      ["padding", "14px 4px 4px", "4px", "14px var(--x) var(--x)"],
+      ["border-radius", "4px / 4px", "4px", "var(--x) / var(--x)"],
+      ["border-radius", "4px/4px", "4px", "var(--x)/var(--x)"],
+      ["border-color", "rgb(0, 0, 0) rgb(0, 0, 0)", "rgb(0, 0, 0)", "var(--x) var(--x)"],
+    ])("places `%s: %s` from `%s`", (property, value, from, to) => {
+      const { save } = saved(property, value, from);
+      expect(save.refusals).toEqual([]);
+      expect(save.writes.map((write) => write.text)).toEqual([`.x { ${property}: ${to}; }${REST}`]);
+    });
+  });
+
   it("says what else it moves, in the header and in Copy as JSON, which never carries `written`", () => {
     expect(headerLine(BUTTON)).toBe("Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
     expect(copyChanges([BUTTON], { files: FILES }).split("\n")[2]).toBe("- Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
