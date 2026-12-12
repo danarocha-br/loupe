@@ -392,6 +392,15 @@ describe("an instance's props", () => {
     expect(copyChanges([prop("children", "Go", "Ship it")], context).trimEnd().split("\n").pop()).toBe('<Button look="primary">Ship it</Button>');
   });
 
+  it("writes a string prop a quoted attribute can't hold, and children that aren't JSX text, as a JS string", () => {
+    const line = (records: PropTweak[]) => copyChanges(records, context).trimEnd().split("\n").pop();
+    expect(line([prop("value", null, "1. A line\n2. A line"), prop("label", null, 'Say "hi"')])).toBe(
+      '<Button look="primary" value={"1. A line\\n2. A line"} label={"Say \\"hi\\""}>Go</Button>',
+    );
+    expect(line([prop("children", "Go", "a < b {name}")])).toBe('<Button look="primary">{"a < b {name}"}</Button>');
+    expect(line([prop("children", "Go", "a > b }")])).toBe('<Button look="primary">{"a > b }"}</Button>');
+  });
+
   it("are each instance's line, in the order each was first changed; an element child leaves the tag open", () => {
     const other = { instance: "0.0", written: { look: "soft", children: "Edit" } };
     const copied = copyChanges([prop("size", null, "md"), prop("look", "soft", "tool", other), prop("round", null, true, { instance: "0.2", elements: true, written: { look: "primary" } })], context);

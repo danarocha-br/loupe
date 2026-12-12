@@ -26,4 +26,24 @@ describe("the Playground's code line", () => {
   it("leaves out a prop at its default, and writes one pressed away from it", () => {
     expect(codeLine(spec, resolve(spec, { tone: "changed", n: 12, look: "ringed", round: true }))).toBe('<Mark tone="changed" n={12} look="ringed" round />');
   });
+
+  it("writes a string a quoted attribute can't hold, and children that aren't JSX text, as a JS string", () => {
+    const drawn = resolve(spec, {});
+    expect(codeLine(spec, drawn, { label: 'Say "hi"', note: "1. A line\n2. A line", path: "a\\b", hint: "a < b", children: "a < b {name}" })).toBe(
+      '<Mark tone="info" n={1} label={"Say \\"hi\\""} note={"1. A line\\n2. A line"} path={"a\\\\b"} hint={"a < b"}>{"a < b {name}"}</Mark>',
+    );
+    expect(codeLine(spec, drawn, { children: "Ship" })).toBe('<Mark tone="info" n={1}>Ship</Mark>');
+    expect(codeLine(spec, drawn, { children: "a > b }" })).toBe('<Mark tone="info" n={1}>{"a > b }"}</Mark>');
+    expect(codeLine(spec, drawn, { children: "line1\nline2" })).toBe('<Mark tone="info" n={1}>{"line1\\nline2"}</Mark>');
+  });
+
+  it("leaves the Playground's own children as the JSX its author wrote", () => {
+    const withIcon = playground<{ tone: string }>({
+      name: "Mark",
+      controls: [{ prop: "tone", values: ["info"], default: "info", required: true }],
+      render: () => null,
+      children: () => "<Icon />Save",
+    });
+    expect(codeLine(withIcon, resolve(withIcon, {}))).toBe('<Mark tone="info"><Icon />Save</Mark>');
+  });
 });

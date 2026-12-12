@@ -46,6 +46,9 @@ const PAGES = [
           Corners
         </Button>
       </Variant>
+      <Variant>
+        <Button>{"a < b {name}"}</Button>
+      </Variant>
     </Variants>,
   ),
   page(
@@ -116,7 +119,7 @@ afterEach(() => {
 describe("a variant's label", () => {
   it("says the props the page's component was given, never a default, and reads one given none as its JSX", () => {
     draw("#button");
-    expect(labels()).toEqual(['look="primary"', "<Button>Soft</Button>", 'iconOnly round size="lg"', 'round={false} size="lg"']);
+    expect(labels()).toEqual(['look="primary"', "<Button>Soft</Button>", 'iconOnly round size="lg"', 'round={false} size="lg"', '<Button>{"a < b {name}"}</Button>']);
   });
 
   it("leaves a labelled board nothing axe objects to", async () => {

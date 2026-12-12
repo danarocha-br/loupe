@@ -45,12 +45,18 @@ export type CopyContext = {
  * An instance's JSX as it was written, its props changed (`changed` over `written`, in the order they
  * were written, a new one after them): its words between its tags where it has words, an open tag
  * where it has elements there, else closed. `<Button look="primary" size="lg">Save</Button>`.
+ * Words that aren't JSX text are a JS string.
  */
 export function jsxLine(component: string, written: Readonly<Record<string, Value>>, changed: Readonly<Record<string, Value>>, elements = false): string {
   const props: Record<string, Value> = { ...written, ...changed };
   const children = props.children;
   const open = [component, ...Object.entries(props).flatMap(([prop, value]) => (prop === "children" ? [] : [attribute(prop, value)]))].join(" ");
-  if (typeof children === "string" || typeof children === "number") return `<${open}>${children}</${component}>`;
+  if (typeof children === "string" || typeof children === "number") {
+    const text = String(children);
+    // Same rule as the code line's tweaked child (`doc.tsx`): `>` and `}` aren't JSX text, and a line break becomes a space.
+    const body = /[<>{}\n\r\u2028\u2029]/.test(text) ? `{${JSON.stringify(text)}}` : text;
+    return `<${open}>${body}</${component}>`;
+  }
   return elements ? `<${open}>` : `<${open} />`;
 }
 
