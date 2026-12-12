@@ -240,24 +240,28 @@ export function valueWords(value: Value, values: readonly Value[]): string {
   return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);
 }
 
+/** A character reference, which JSX reads as the character it names in a quoted attribute and between tags: `&amp;`, `&#38;`. A lone `&` is itself. */
+const REFERENCE = /&#?\w+;/;
+
 /**
  * A prop as JSX writes it: `size="sm"`, `round`, `n={2}`. A `"` or a line break (a newline, `\r`,
- * U+2028 or U+2029) can't sit in a quoted attribute, and a `\`, `<` or `{` is written as a JS string
- * too: `value={"a\\nb"}`.
+ * U+2028 or U+2029) can't sit in a quoted attribute, and a character reference there is read as another
+ * character; those, and a `\`, `<` or `{`, are written as a JS string: `value={"a\\nb"}`.
  */
 export function attribute(prop: string, value: unknown): string {
   if (value === true) return prop;
   if (value === false || typeof value === "number") return `${prop}={${value}}`;
-  if (typeof value === "string" && /["\\<{\n\r\u2028\u2029]/.test(value)) return `${prop}={${JSON.stringify(value)}}`;
+  if (typeof value === "string" && (/["\\<{\n\r\u2028\u2029]/.test(value) || REFERENCE.test(value))) return `${prop}={${JSON.stringify(value)}}`;
   return `${prop}="${value}"`;
 }
 
 /**
  * Words between tags. JSX text where that text is those words, else a JS string, `{"a < b"}`.
- * TypeScript rejects `>` and `}` as text, and a line break there becomes a space.
+ * TypeScript rejects `>` and `}` as text, a line break there becomes a space, and a character reference
+ * the character it names.
  */
-function jsxText(text: string): string {
-  return /[<>{}\n\r\u2028\u2029]/.test(text) ? `{${JSON.stringify(text)}}` : text;
+export function jsxText(text: string): string {
+  return /[<>{}\n\r\u2028\u2029]/.test(text) || REFERENCE.test(text) ? `{${JSON.stringify(text)}}` : text;
 }
 
 /**

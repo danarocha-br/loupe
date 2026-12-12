@@ -399,6 +399,7 @@ describe("an instance's props", () => {
     );
     expect(line([prop("children", "Go", "a < b {name}")])).toBe('<Button look="primary">{"a < b {name}"}</Button>');
     expect(line([prop("children", "Go", "a > b }")])).toBe('<Button look="primary">{"a > b }"}</Button>');
+    expect(line([prop("label", null, "a &amp; b"), prop("children", "Go", "&lt;b&gt;")])).toBe('<Button look="primary" label={"a &amp; b"}>{"&lt;b&gt;"}</Button>');
   });
 
   it("are each instance's line, in the order each was first changed; an element child leaves the tag open", () => {

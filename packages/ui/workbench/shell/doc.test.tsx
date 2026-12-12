@@ -37,6 +37,14 @@ describe("the Playground's code line", () => {
     expect(codeLine(spec, drawn, { children: "line1\nline2" })).toBe('<Mark tone="info" n={1}>{"line1\\nline2"}</Mark>');
   });
 
+  it("writes a character reference as a JS string, which JSX would read as the character it names, and a lone & as it is", () => {
+    const drawn = resolve(spec, {});
+    expect(codeLine(spec, drawn, { label: "a &amp; b", note: "&#60;b", hint: "Save & close", children: "&lt;b&gt;" })).toBe(
+      '<Mark tone="info" n={1} label={"a &amp; b"} note={"&#60;b"} hint="Save & close">{"&lt;b&gt;"}</Mark>',
+    );
+    expect(codeLine(spec, drawn, { children: "Save & close" })).toBe('<Mark tone="info" n={1}>Save & close</Mark>');
+  });
+
   it("leaves the Playground's own children as the JSX its author wrote", () => {
     const withIcon = playground<{ tone: string }>({
       name: "Mark",
