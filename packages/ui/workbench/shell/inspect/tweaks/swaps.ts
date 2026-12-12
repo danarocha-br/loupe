@@ -15,6 +15,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { lineAt } from "../copy/index.js";
 import type { TokenSwapTweak } from "../copy/record.js";
+import { tokenCss, tokenOfCss } from "../copy/token-css.js";
 import { type CssSource, declarationOf, declarationsIn } from "../explain/index.js";
 import { familyOf } from "../explain/values.js";
 import { type Part, type PartPath, partsAlong } from "../parts.js";
@@ -22,6 +23,8 @@ import { type Reading, type Row, rowCovers, tokenName } from "../rows.js";
 import type { Sources } from "../sources.js";
 import { tokensOf } from "../trace.js";
 import type { SwapTweakEntry } from "./state.js";
+
+export { tokenCss, tokenOfCss };
 
 /** What a row draws now, as a swap reads it: one token, or a literal. */
 export type Current = { kind: "token"; token: string } | { kind: "literal" };
@@ -69,12 +72,6 @@ export function swapOptions(element: Element, row: Row): string[] | undefined {
   if (current.kind === "token" && !tokens.includes(current.token)) tokens.unshift(current.token);
   return tokens.length > 0 ? tokens : undefined;
 }
-
-/** A token as CSS writes it: `var(--space-xl)`. */
-export const tokenCss = (token: string): string => `var(--${token})`;
-
-/** The token a value is, written alone as CSS writes it: `space-xl` for `var(--space-xl)`; undefined for anything else. */
-export const tokenOfCss = (css: string): string | undefined => /^var\(--([\w-]+)\)$/.exec(css)?.[1];
 
 /** A swap's value in words: `var(--space-xl)` is `space-xl`; a literal as written, `34px`. */
 export const swapWords = (css: string): string => {

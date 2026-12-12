@@ -372,6 +372,23 @@ describe("a swap's Save", () => {
     expect(copyChanges([swap(), swap({ target: "FooterAgain", to: "var(--radius-lg)" })], { files: FILES })).toContain("FooterAgain (patterns/src/footer/footer.css): border-radius var(--radius-2xl) → var(--radius-lg)");
   });
 
+  it("leaves a swap whose `to` isn't `var(--token)` unplaced, and places one that is", () => {
+    // Pasted into the declaration: a backslash escapes the `;` after it, `/*` comments out the rest of the sheet, and a line separator makes `applyEdits` throw.
+    const lines = (FILES[FOOTER_CSS] as string).split("\n");
+    for (const to of ["0\\", "0/*", "0\u2028"]) {
+      const record = swap({ to });
+      expect(editSwap(record, lines)).toBeNull();
+      const save = planSave([record], { files: FILES });
+      expect(save.writes).toEqual([]);
+      expect(save.refusals).toEqual([{ kind: "unplaced", record, words: `Footer (patterns/src/footer/footer.css): border-radius var(--radius-2xl) → ${to}` }]);
+    }
+    const record = swap({ to: "var(--x)" });
+    expect(editSwap(record, lines)).not.toBeNull();
+    const save = planSave([record], { files: FILES });
+    expect(save.refusals).toEqual([]);
+    expect(save.writes[0]?.text).toContain("border-radius: var(--x);");
+  });
+
   it("says what else it moves, in the header and in Copy as JSON, which never carries `written`", () => {
     expect(headerLine(BUTTON)).toBe("Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
     expect(copyChanges([BUTTON], { files: FILES }).split("\n")[2]).toBe("- Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");

@@ -9,6 +9,7 @@
 
 import { escapeRegExp } from "./regexp.js";
 import type { TokenSwapTweak } from "./record.js";
+import { tokenOfCss } from "./token-css.js";
 
 /** How many lines past its first a declaration's value is read across. */
 const REACH = 8;
@@ -19,9 +20,10 @@ const uncommented = (text: string) => text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (c
 /** The value as a whole word: `2px` is not the end of `12px`, nor the start of `2px-x`. */
 const asWritten = (value: string) => new RegExp(`${/^[\w.]/.test(value) ? "(?<![\\w.-])" : ""}${escapeRegExp(value)}${/[\w%]$/.test(value) ? "(?![\\w.%-])" : ""}`, "g");
 
-/** The edit a swap makes in a file's `lines` (as edited so far): the lines it changes by 1-based number, or null where its declaration isn't found as the record says. */
+/** The edit a swap makes in a file's `lines` (as edited so far): the lines it changes by 1-based number, or null where its declaration isn't found as the record says, or what it writes isn't a token alone, `var(--space-xl)`. */
 export function editSwap(swap: TokenSwapTweak, lines: readonly string[]): ReadonlyMap<number, string> | null {
-  if (swap.line === undefined || swap.from === "" || /[;{}\n]/.test(swap.to) || swap.to.trim() === "") return null;
+  // `to` is spliced into the declaration as it is, so only the form the control records, a token alone: a `\`, a `/*` or a brace would reach the rules after it.
+  if (swap.line === undefined || swap.from === "" || tokenOfCss(swap.to) === undefined) return null;
   const first = swap.line - 1;
   if (lines[first] === undefined) return null;
   const chunk = lines.slice(first, first + 1 + REACH).join("\n");
