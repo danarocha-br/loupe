@@ -392,11 +392,11 @@ describe("a swap's Save", () => {
   describe("takes `from` only where it is a token or a whole literal of its declaration", () => {
     const CSS = "packages/ui/src/x/x.css";
     const REST = "\n.y { color: red; }\n";
-    const saved = (property: string, value: string, from: string) => {
-      const text = `.x { ${property}: ${value}; }${REST}`;
-      const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property, from, to: "var(--x)", file: CSS, line: 1, written: lineAt(text, 1) };
-      return { record, save: planSave([record], { files: { ...FILES, [CSS]: text } }) };
+    const planned = (lines: string[], line: number, property: string, from: string) => {
+      const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property, from, to: "var(--x)", file: CSS, line, written: lines[line - 1] };
+      return { record, save: planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } }) };
     };
+    const saved = (property: string, value: string, from: string) => planned(`.x { ${property}: ${value}; }${REST}`.split("\n"), 1, property, from);
 
     it.each([
       // An unclosed paren swallowed the CSS after it: `var(--avar(--x)`, and `varvar(--x)--a)`.
@@ -471,22 +471,23 @@ describe("a swap's Save", () => {
     });
 
     it("reads a `/*` in a string above the line as no comment", () => {
-      const swapped = (lines: string[], line: number, from: string) => {
-        const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property: "gap", from, to: "var(--x)", file: CSS, line, written: lines[line - 1] };
-        return planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } }).writes.map((write) => write.text);
-      };
       for (const string of ['"/*"', "'/*'", '"\\"/*"']) {
-        expect(swapped([`.a { content: ${string}; }`, "/* it's one */ .x { gap: 4px; }"], 2, "4px")).toEqual([`.a { content: ${string}; }\n/* it's one */ .x { gap: var(--x); }`]);
-        // The comment after it still opens where it does: its `*/` is no value.
-        expect(swapped([`.a { content: ${string}; }`, ".x {", "  /*/ was", "  gap: 4px */", "}"], 4, "*")).toEqual([]);
+        const above = `.a { content: ${string}; }`;
+        const { save } = planned([above, ".x { gap: 4px; }"], 2, "gap", "4px");
+        expect(save.writes.map((write) => write.text)).toEqual([`${above}\n.x { gap: var(--x); }`]);
       }
     });
 
-    it("leaves a line of a comment opened above it unplaced, whose `*/` would go with it", () => {
-      const lines = [".x {", "  /* was", "  gap: 4px */", "  color: red;", "}"];
+    it.each([
+      ["opened above it", [".x {", "  /* was", "  gap: 4px */", "  color: red;", "}"]],
+      ["holding an apostrophe", [".x {", "  /* it's", "  gap: 4px */", "  color: red;", "}"]],
+      // `/*/` opens a comment and ends none: read from the string's `/*`, it would end one.
+      ["opened after a string that holds a `/*`", ['.a { content: "/*"; }', "  /*/ was", "  gap: 4px */", "  color: red;", "}"]],
+      // The escaped quote pairs with the comment's first, and the comment's start is missed.
+      ["opened after an escaped quote", ["", '.a\\"b { /* "x" was', "  gap: 4px */", "  color: red;", "}"]],
+    ])("leaves a line of a comment %s unplaced, whose `*/` would go with it", (_, lines) => {
       for (const from of ["4px", "*", "4px */"]) {
-        const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property: "gap", from, to: "var(--x)", file: CSS, line: 3, written: lines[2] };
-        const save = planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } });
+        const { save } = planned(lines, 3, "gap", from);
         expect(save.writes).toEqual([]);
         expect(save.refusals.map((refusal) => refusal.kind)).toEqual(["unplaced"]);
       }

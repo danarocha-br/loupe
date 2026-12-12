@@ -24,8 +24,9 @@ type Span = { at: number; length: number };
 /**
  * A value's words: what its spaces, commas and slashes part outside parentheses and strings, `4px` twice in
  * `4px/4px` and one `calc(1px + 2px)`. None where the value isn't plainly whole: a parenthesis or a string
- * that doesn't pair, an escape, a block. Not `words` (`../explain/values.ts`), which divides a value the
- * browser has parsed: this reads a file's text, so it keeps the offsets, and gives up where that one needn't.
+ * that doesn't pair, an escape, a brace or a bracket. Not `words` (`../explain/values.ts`) or `listOf`
+ * (`../lists.ts`), which divide what the browser has parsed: this reads a file's text, so it keeps the
+ * offsets, and gives up where those needn't.
  */
 function wordsOf(value: string): Span[] {
   const found: Span[] = [];
@@ -63,6 +64,8 @@ function wordsOf(value: string): Span[] {
  * unbalanced, or say something else.
  */
 function spansOf(from: string, value: string): Span[] {
+  // A comment's end is in no value: where one is, `uncommented` missed its start, past a quote it paired wrongly (`.a\"b { /* "was"`).
+  if (value.includes("*/")) return [];
   if (tokenOfCss(from) !== undefined) return [...value.matchAll(new RegExp(`(?<![\\w.-])${escapeRegExp(from)}`, "g"))].map((hit) => ({ at: hit.index, length: from.length }));
   // Neither a token alone nor a literal, `calc(var(--a) + 1px)`: the control describes it, and never places it.
   if (from.includes("var(")) return [];
