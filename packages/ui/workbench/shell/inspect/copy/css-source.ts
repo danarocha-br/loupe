@@ -21,7 +21,8 @@ const asWritten = (value: string) => new RegExp(`${/^[\w.]/.test(value) ? "(?<![
 
 /** The edit a swap makes in a file's `lines` (as edited so far): the lines it changes by 1-based number, or null where its declaration isn't found as the record says. */
 export function editSwap(swap: TokenSwapTweak, lines: readonly string[]): ReadonlyMap<number, string> | null {
-  if (swap.line === undefined || swap.from === "" || /[;{}\n]/.test(swap.to) || swap.to.trim() === "") return null;
+  // The control records only `var(--<ident>)` (`tokenCss`, ident as `tokenOfCss`). Anything else is pasted into the declaration.
+  if (swap.line === undefined || swap.from === "" || !/^var\(--[\w-]+\)$/.test(swap.to)) return null;
   const first = swap.line - 1;
   if (lines[first] === undefined) return null;
   const chunk = lines.slice(first, first + 1 + REACH).join("\n");

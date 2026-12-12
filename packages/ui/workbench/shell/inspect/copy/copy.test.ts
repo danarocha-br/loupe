@@ -311,13 +311,13 @@ describe("sources shaped other than the files here", () => {
     const CSS = "packages/patterns/src/x/x.css";
     const swap = (css: string[], more: Partial<TokenSwapTweak>) => {
       const text = css.join("\n");
-      const record: TokenSwapTweak = { kind: "token-swap", target: "Part", theme: null, property: "gap", from: "4px", to: "8px", file: CSS, line: 1, ...more };
+      const record: TokenSwapTweak = { kind: "token-swap", target: "Part", theme: null, property: "gap", from: "4px", to: "var(--space-sm)", file: CSS, line: 1, ...more };
       return { text, patch: copyChanges([record], { files: { [CSS]: text } }) };
     };
 
     it("edits the declaration, not a comment that says the same", () => {
       const { text, patch } = swap([".x { /* gap: 4px; */ gap: 4px; }", ""], {});
-      expect(applied(patch, { [CSS]: text })[CSS]).toBe(".x { /* gap: 4px; */ gap: 8px; }\n");
+      expect(applied(patch, { [CSS]: text })[CSS]).toBe(".x { /* gap: 4px; */ gap: var(--space-sm); }\n");
     });
 
     it("describes a line with two declarations of the property, since a line is all the record names", () => {
