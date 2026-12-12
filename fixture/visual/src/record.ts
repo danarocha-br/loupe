@@ -985,12 +985,12 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
     await page.evaluate(freeze);
   };
-  // The pin's click is sent in the page, the mouse at rest first, as `click` does on the Toolbar:
-  // pinning opens the Part panel, which narrows the boards, so a mouse left on one is soon over
-  // another part. Chromium then sends a hover of its own, some frames later, which landed before
-  // or after the mouse was moved away: the Button's second variant, slid under the pointer, kept
-  // its measured box in its label (`look="secondary" · 98 × 36`) in some runs alone. A board lets
-  // a click whose `detail` is 0, the keyboard's, through to its component, so this one says 1.
+  // The pin's click is sent in the page, as `click` does on the Toolbar, with the mouse put at
+  // rest first: pinning opens the Part panel, which narrows the boards, so a mouse left on one is
+  // soon over another part. Chromium then sends a hover of its own, some frames later, which landed
+  // before or after the mouse was moved away: the Button's second variant, slid under the pointer,
+  // kept its measured box in its label (`look="secondary" · 98 × 36`) in some runs alone. A board
+  // lets a click whose `detail` is 0, the keyboard's, through to its component, so this one says 1.
   const pinByClick = async (page: Page, selector = part) => {
     await rest(page);
     await page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().dispatchEvent("click", { detail: 1 }, { timeout: 5000 });
