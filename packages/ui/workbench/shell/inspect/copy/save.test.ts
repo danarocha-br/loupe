@@ -389,7 +389,7 @@ describe("a swap's Save", () => {
     expect(save.writes[0]?.text).toContain("border-radius: var(--x);");
   });
 
-  describe("takes `from` only where it is a whole value of its declaration", () => {
+  describe("takes `from` only where it is a token or a whole literal of its declaration", () => {
     const CSS = "packages/ui/src/x/x.css";
     const REST = "\n.y { color: red; }\n";
     const saved = (property: string, value: string, from: string) => {
@@ -402,6 +402,7 @@ describe("a swap's Save", () => {
       // An unclosed paren swallowed the CSS after it: `var(--avar(--x)`, and `varvar(--x)--a)`.
       ["gap", "var(--a)", ")"],
       ["gap", "var(--a)", "("],
+      ["gap", "var(--a)", ""],
       ["gap", "var(--a)", "var("],
       ["gap", "var(--a)", "--a"],
       ["gap", "var(--a)", "--a)"],
@@ -415,13 +416,16 @@ describe("a swap's Save", () => {
       ["padding", "0 4px", " "],
       ["padding", "0 4px", " 4px"],
       ["border-radius", "4px / 6px", "/"],
+      ["transition-duration", "4px, 6px", ","],
+      ["transition-duration", "4px, 6px", "4px,"],
       ["color", "#fff", "#"],
       ["gap", "4px !important", "!important"],
       ["gap", "4px !important", "important"],
       ["gap", "4px !important", "4px !important"],
-      // Text in a string, or after an escape, is no value, nor is a custom property's block.
+      // A literal in a string, or after an escape, is no value, nor is a custom property's block.
       ["content", '"a 4px b"', "4px"],
       ["content", '") 4px ("', "4px"],
+      ["fill", 'url("#g")', '"'],
       ["width", "4px \\ ", "\\"],
       ["--p", "{ a", "{"],
     ])("leaves `%s: %s` from `%s` unplaced", (property, value, from) => {
@@ -431,7 +435,7 @@ describe("a swap's Save", () => {
     });
 
     it.each([
-      // A token, wherever it is named: alone, in a shorthand, twice, in a formula that reads as it alone.
+      // A token, wherever it is named: alone, in a shorthand, twice, in a formula.
       ["gap", "var(--a)", "var(--a)", "var(--x)"],
       ["padding", "0 var(--space-sm)", "var(--space-sm)", "0 var(--x)"],
       ["padding", "var(--a) var(--b) var(--a)", "var(--a)", "var(--x) var(--b) var(--x)"],
@@ -444,6 +448,7 @@ describe("a swap's Save", () => {
       ["margin-top", "-1px", "-1px", "var(--x)"],
       ["width", "100%", "100%", "var(--x)"],
       ["color", "transparent", "transparent", "var(--x)"],
+      ["fill", 'url("#g")', 'url("#g")', "var(--x)"],
       ["color", "rgba(0, 0, 0, 0.5)", "rgba(0, 0, 0, 0.5)", "var(--x)"],
       ["width", "calc(100% - (20px + 1em))", "calc(100% - (20px + 1em))", "var(--x)"],
       ["border-top-left-radius", "4px 6px", "4px 6px", "var(--x)"],
@@ -451,16 +456,27 @@ describe("a swap's Save", () => {
       ["gap", "4px !important", "4px", "var(--x) !important"],
       ["border-top-left-radius", "4px 6px!important", "4px 6px", "var(--x)!important"],
       ["gap", "/* was 4px */ 4px /* tight */", "4px", "/* was 4px */ var(--x) /* tight */"],
-      // A literal, one value of a list: a shorthand whose every side it is.
+      // A literal, one value of a list, everywhere the list has it.
       ["padding", "4px 4px", "4px", "var(--x) var(--x)"],
       ["padding", "14px 4px 4px", "4px", "14px var(--x) var(--x)"],
       ["border-radius", "4px / 4px", "4px", "var(--x) / var(--x)"],
       ["border-radius", "4px/4px", "4px", "var(--x)/var(--x)"],
+      ["transition-duration", "4px, 6px, 4px", "4px", "var(--x), 6px, var(--x)"],
       ["border-color", "rgb(0, 0, 0) rgb(0, 0, 0)", "rgb(0, 0, 0)", "var(--x) var(--x)"],
     ])("places `%s: %s` from `%s`", (property, value, from, to) => {
       const { save } = saved(property, value, from);
       expect(save.refusals).toEqual([]);
       expect(save.writes.map((write) => write.text)).toEqual([`.x { ${property}: ${to}; }${REST}`]);
+    });
+
+    it("leaves a line of a comment opened above it unplaced, whose `*/` would go with it", () => {
+      const lines = [".x {", "  /* was", "  gap: 4px */", "  color: red;", "}"];
+      for (const from of ["4px", "*", "4px */"]) {
+        const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property: "gap", from, to: "var(--x)", file: CSS, line: 3, written: lines[2] };
+        const save = planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } });
+        expect(save.writes).toEqual([]);
+        expect(save.refusals.map((refusal) => refusal.kind)).toEqual(["unplaced"]);
+      }
     });
   });
 
