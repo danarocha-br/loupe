@@ -973,11 +973,8 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
   // boards (one missing fails the run), and pin the part by a click on the light board.
   //
   // Transitions are off (`freeze`) before the view opens, as `load` has them, and again once its
-  // boards are there, in their new shadow roots. A click while the view still settles from its
-  // 1.01 scale finds its part "not stable", and Playwright tries again after a default first try,
-  // scrolling the part into view at its end, its centre, then its start, in turn: the Legend, wider
-  // than its board, was left scrolled 0, 46 or 88px by how many tries the transition took. Cut
-  // short instead, the scale could leave the view's layer rastered at the scale it had then.
+  // boards are there, in their new shadow roots: cut short by a capture's own freeze instead, the
+  // opening's 1.01 scale could leave the view's layer rastered at the scale it had then.
   const loaded = async (page: Page) => {
     await page.goto(`${url}#${id}`);
     await page.locator("[data-loupe-surface]").first().waitFor();
@@ -988,7 +985,16 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
     await page.evaluate(freeze);
   };
-  const pinByClick = (page: Page, selector = part) => page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().click({ timeout: 5000 });
+  // The pin's click is sent in the page, as `click` does on the Toolbar, with the mouse put at
+  // rest first: pinning opens the Part panel, which narrows the boards, so a mouse left on one is
+  // soon over another part. Chromium then sends a hover of its own, some frames later, which landed
+  // before or after the mouse was moved away: the Button's second variant, slid under the pointer,
+  // kept its measured box in its label (`look="secondary" · 98 × 36`) in some runs alone. A board
+  // lets a click whose `detail` is 0, the keyboard's, through to its component, so this one says 1.
+  const pinByClick = async (page: Page, selector = part) => {
+    await rest(page);
+    await page.locator("dialog[open] [data-loupe-surface]").first().locator(selector).first().dispatchEvent("click", { detail: 1 }, { timeout: 5000 });
+  };
   for (const theme of ["light", "dark"] as const) {
     const scene = `inspect/${theme}/${name}-${id}`;
     const pinned = `${scene}-pinned`;
@@ -1018,7 +1024,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         r.undriven(pinned, leadingTo(pinned, off), error);
         continue;
       }
-      await rest(page);
       await r.capture(page, pinned, true, "dialog[open]");
       if (!r.wanted(off)) continue;
       try {
@@ -1102,7 +1107,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         }
         // A tool on whose pinned part draws no pill fails the run, on either side.
         await page.locator("dialog[open] .wb-label").first().waitFor({ timeout: 5000 });
-        await rest(page);
         await r.capture(page, scene, true, "dialog[open]");
       } finally {
         await context.close();
@@ -1139,7 +1143,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         }
         // A panel drawn whose values never come fails the run, on either side.
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await r.capture(page, panel, true, "dialog[open]");
       } finally {
         await context.close();
@@ -1164,7 +1167,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
       } catch (error) {
         r.undriven(tweaked, [tweaked], error);
@@ -1202,7 +1204,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         try {
           await pinByClick(page);
           await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-          await rest(page);
           await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
           await page.locator(`dialog[open] .wb-part-panel input[aria-label="${tweak.field}"]`).fill(tweak.value, { timeout: 5000 });
           await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
@@ -1247,7 +1248,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
         await swatches.waitFor({ timeout: 5000 });
       } catch (error) {
@@ -1282,7 +1282,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
         await select.waitFor({ timeout: 5000 });
       } catch (error) {
@@ -1318,7 +1317,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
         await select.selectOption({ label: swap.token }, { timeout: 5000 });
         await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Dark board, tweaked"]').waitFor({ timeout: 5000 });
@@ -1362,7 +1360,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       }
       // A panel drawn whose values never come fails the run, on either side.
       await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-      await rest(page);
       // A base before the panel's Tweak switch, or before its Props, can't change a prop: the scene is new to it.
       try {
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
@@ -1403,7 +1400,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       }
       // A panel drawn whose values never come fails the run, on either side.
       await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-      await rest(page);
       // A base whose example frames show their props read-only under Tweak can't change one: the scene is new to it.
       try {
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
@@ -1452,7 +1448,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         r.undriven(spacing, [spacing], error);
         continue;
       }
-      await rest(page);
       await r.capture(page, spacing, true, "dialog[open]");
     } finally {
       await context.close();
@@ -1476,7 +1471,6 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       try {
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
-        await rest(page);
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
         await page.locator("dialog[open] .wb-state").getByRole("button", { name: state.toggle, exact: true }).click({ timeout: 5000 });
       } catch (error) {
