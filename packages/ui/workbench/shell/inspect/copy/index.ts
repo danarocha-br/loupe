@@ -20,7 +20,7 @@
 // reads off the disk, by repo-relative path) and writes text. No UI, never shipped, nothing from Loupe.
 // Tweak mode's panel wires it up.
 
-import { attribute, codeLine, type PlaygroundSpec, type Props, resolve, type Value } from "../../doc.js";
+import { attribute, codeLine, jsxText, type PlaygroundSpec, type Props, resolve, type Value } from "../../doc.js";
 import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
 import { type Files, type PropTweak, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
@@ -45,12 +45,13 @@ export type CopyContext = {
  * An instance's JSX as it was written, its props changed (`changed` over `written`, in the order they
  * were written, a new one after them): its words between its tags where it has words, an open tag
  * where it has elements there, else closed. `<Button look="primary" size="lg">Save</Button>`.
+ * Words that aren't JSX text are a JS string (`jsxText`, `../../doc.tsx`).
  */
 export function jsxLine(component: string, written: Readonly<Record<string, Value>>, changed: Readonly<Record<string, Value>>, elements = false): string {
   const props: Record<string, Value> = { ...written, ...changed };
   const children = props.children;
   const open = [component, ...Object.entries(props).flatMap(([prop, value]) => (prop === "children" ? [] : [attribute(prop, value)]))].join(" ");
-  if (typeof children === "string" || typeof children === "number") return `<${open}>${children}</${component}>`;
+  if (typeof children === "string" || typeof children === "number") return `<${open}>${jsxText(String(children))}</${component}>`;
   return elements ? `<${open}>` : `<${open} />`;
 }
 

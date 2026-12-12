@@ -85,7 +85,9 @@ function writtenElement(node: ReactNode, name: string): Pick<Rendered, "name" | 
 
 /** A component given no props but what it draws, as its JSX writes it: `<Kbd>Esc</Kbd>` for words alone, else `<Kbd>`. */
 function bareLine(name: string, children: unknown): string {
-  return typeof children === "string" || typeof children === "number" ? `<${name}>${children}</${name}>` : `<${name}>`;
+  if (typeof children === "string") return `<${name}>${jsxText(children)}</${name}>`;
+  if (typeof children === "number") return `<${name}>${children}</${name}>`;
+  return `<${name}>`;
 }
 
 /** The room a variant's tag keeps from the edge of what clips it. */
@@ -238,16 +240,35 @@ export function valueWords(value: Value, values: readonly Value[]): string {
   return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);
 }
 
-/** A prop as the Playground's code line writes it: `size="sm"`, `round`, `n={2}`. */
+/** A character reference, which JSX reads as the character it names in a quoted attribute and between tags: `&amp;`, `&#38;`. A lone `&` is itself. */
+const REFERENCE = /&#?\w+;/;
+
+/**
+ * A prop as JSX writes it: `size="sm"`, `round`, `n={2}`. A `"` or a line break (a newline, `\r`,
+ * U+2028 or U+2029) can't sit in a quoted attribute, and a character reference there is read as the
+ * character it names, so each is written as a JS string: `value={"a\nb"}`. So is a `\`, `<` or `{`,
+ * which the quotes would hold, to read as the plain characters they are and not as an escape or markup.
+ */
 export function attribute(prop: string, value: unknown): string {
   if (value === true) return prop;
   if (value === false || typeof value === "number") return `${prop}={${value}}`;
+  if (typeof value === "string" && (/["\\<{\n\r\u2028\u2029]/.test(value) || REFERENCE.test(value))) return `${prop}={${JSON.stringify(value)}}`;
   return `${prop}="${value}"`;
 }
 
 /**
+ * Words between tags. JSX text where that text is those words, else a JS string, `{"a < b"}`.
+ * TypeScript rejects `>` and `}` as text, a line break there becomes a space, and a character reference
+ * the character it names.
+ */
+export function jsxText(text: string): string {
+  return /[<>{}\n\r\u2028\u2029]/.test(text) || REFERENCE.test(text) ? `{${JSON.stringify(text)}}` : text;
+}
+
+/**
  * The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call.
- * `more`, props it doesn't press that Tweak mode changed (Part panel), come after them, `children`'s words between its tags.
+ * `more`, props it doesn't press that Tweak mode changed (Part panel), come after them. A tweaked `children` is
+ * the words between the tags; the Playground's own `children()` is the JSX its author wrote, left as it is.
  */
 export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, more: Readonly<Record<string, Value>> = {}): string {
   const parts: string[] = [];
@@ -261,6 +282,6 @@ export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, mor
   }
   for (const [prop, value] of Object.entries(more)) if (prop !== "children") parts.push(attribute(prop, value));
   const open = [spec.name, ...parts].join(" ");
-  const children = more.children === undefined || typeof more.children === "boolean" ? spec.children(props) : String(more.children);
+  const children = more.children === undefined || typeof more.children === "boolean" ? spec.children(props) : jsxText(String(more.children));
   return children === "" ? `<${open} />` : `<${open}>${children}</${spec.name}>`;
 }
