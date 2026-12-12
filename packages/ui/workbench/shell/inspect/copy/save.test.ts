@@ -389,6 +389,112 @@ describe("a swap's Save", () => {
     expect(save.writes[0]?.text).toContain("border-radius: var(--x);");
   });
 
+  describe("takes `from` only where it is a token or a whole literal of its declaration", () => {
+    const CSS = "packages/ui/src/x/x.css";
+    const REST = "\n.y { color: red; }\n";
+    const planned = (lines: string[], line: number, property: string, from: string) => {
+      const record: TokenSwapTweak = { kind: "token-swap", target: "X", theme: null, property, from, to: "var(--x)", file: CSS, line, written: lines[line - 1] };
+      return { record, save: planSave([record], { files: { ...FILES, [CSS]: lines.join("\n") } }) };
+    };
+    const saved = (property: string, value: string, from: string) => planned(`.x { ${property}: ${value}; }${REST}`.split("\n"), 1, property, from);
+
+    it.each([
+      // An unclosed paren swallowed the CSS after it: `var(--avar(--x)`, and `varvar(--x)--a)`.
+      ["gap", "var(--a)", ")"],
+      ["gap", "var(--a)", "("],
+      ["gap", "var(--a)", ""],
+      ["gap", "var(--a)", "var("],
+      ["gap", "var(--a)", "--a"],
+      ["gap", "var(--a)", "--a)"],
+      ["gap", "var(--a, 4px)", "4px"],
+      ["gap", "var(--a, 4px)", "var(--a, 4px)"],
+      ["gap", "calc(var(--a) + 1px)", "calc(var(--a) + 1px)"],
+      // A piece of a value, or of its `!important`.
+      ["width", "calc(100% - 20px)", "20px"],
+      ["width", "calc(100% - 20px)", "calc(100%"],
+      ["width", "calc(100% - 20px)", "-"],
+      ["padding", "0 4px 8px", "0 4px"],
+      ["padding", "0 4px", " "],
+      ["padding", "0 4px", " 4px"],
+      ["border-radius", "4px / 6px", "/"],
+      ["transition-duration", "4px, 6px", ","],
+      ["transition-duration", "4px, 6px", "4px,"],
+      ["color", "#fff", "#"],
+      ["gap", "4px !important", "!important"],
+      ["gap", "4px !important", "important"],
+      ["gap", "4px !important", "4px !important"],
+      // A literal in a string, or after an escape, is no value, nor is a custom property's block.
+      ["content", '"a 4px b"', "4px"],
+      ["content", '") 4px ("', "4px"],
+      ["fill", 'url("#g")', '"'],
+      ["width", "4px \\ ", "\\"],
+      ["--p", "{ a", "{"],
+    ])("leaves `%s: %s` from `%s` unplaced", (property, value, from) => {
+      const { record, save } = saved(property, value, from);
+      expect(save.writes).toEqual([]);
+      expect(save.refusals).toEqual([{ kind: "unplaced", record, words: expect.stringContaining(`${property} ${from} → var(--x)`) as string }]);
+    });
+
+    it.each([
+      // A token, wherever it is named: alone, in a shorthand, twice, in a formula.
+      ["gap", "var(--a)", "var(--a)", "var(--x)"],
+      ["padding", "0 var(--space-sm)", "var(--space-sm)", "0 var(--x)"],
+      ["padding", "var(--a) var(--b) var(--a)", "var(--a)", "var(--x) var(--b) var(--x)"],
+      ["min-height", "max(var(--height-lg), calc(var(--loupe-px) * 36))", "var(--height-lg)", "max(var(--x), calc(var(--loupe-px) * 36))"],
+      ["box-shadow", "inset 0 0 0 1px var(--edge), var(--lift-card)", "var(--lift-card)", "inset 0 0 0 1px var(--edge), var(--x)"],
+      ["gap", "var(--a)!important", "var(--a)", "var(--x)!important"],
+      // A literal, the whole value.
+      ["opacity", "0.45", "0.45", "var(--x)"],
+      ["min-height", "34px", "34px", "var(--x)"],
+      ["margin-top", "-1px", "-1px", "var(--x)"],
+      ["width", "100%", "100%", "var(--x)"],
+      ["color", "transparent", "transparent", "var(--x)"],
+      ["fill", 'url("#g")', 'url("#g")', "var(--x)"],
+      ["color", "rgba(0, 0, 0, 0.5)", "rgba(0, 0, 0, 0.5)", "var(--x)"],
+      ["width", "calc(100% - (20px + 1em))", "calc(100% - (20px + 1em))", "var(--x)"],
+      ["border-top-left-radius", "4px 6px", "4px 6px", "var(--x)"],
+      ["box-shadow", "rgb(0, 0, 0) 0px 1px 2px 0px, red 0px 0px 1px 0px", "rgb(0, 0, 0) 0px 1px 2px 0px, red 0px 0px 1px 0px", "var(--x)"],
+      ["gap", "4px !important", "4px", "var(--x) !important"],
+      ["border-top-left-radius", "4px 6px!important", "4px 6px", "var(--x)!important"],
+      ["gap", "/* was 4px */ 4px /* tight */", "4px", "/* was 4px */ var(--x) /* tight */"],
+      // A literal, one value of a list, everywhere the list has it.
+      ["padding", "4px 4px", "4px", "var(--x) var(--x)"],
+      ["padding", "14px 4px 4px", "4px", "14px var(--x) var(--x)"],
+      ["border-radius", "4px / 4px", "4px", "var(--x) / var(--x)"],
+      ["border-radius", "4px/4px", "4px", "var(--x)/var(--x)"],
+      ["transition-duration", "4px, 6px, 4px", "4px", "var(--x), 6px, var(--x)"],
+      ["border-color", "rgb(0, 0, 0) rgb(0, 0, 0)", "rgb(0, 0, 0)", "var(--x) var(--x)"],
+    ])("places `%s: %s` from `%s`", (property, value, from, to) => {
+      const { save } = saved(property, value, from);
+      expect(save.refusals).toEqual([]);
+      expect(save.writes.map((write) => write.text)).toEqual([`.x { ${property}: ${to}; }${REST}`]);
+    });
+
+    it("reads a `/*` in a string above the line as no comment", () => {
+      for (const string of ['"/*"', "'/*'", '"\\"/*"']) {
+        const above = `.a { content: ${string}; }`;
+        const { save } = planned([above, ".x { gap: 4px; }"], 2, "gap", "4px");
+        expect(save.writes.map((write) => write.text)).toEqual([`${above}\n.x { gap: var(--x); }`]);
+      }
+    });
+
+    it.each([
+      ["opened above it", [".x {", "  /* was", "  gap: 4px */", "  color: red;", "}"]],
+      ["holding an apostrophe", [".x {", "  /* it's", "  gap: 4px */", "  color: red;", "}"]],
+      // `/*/` opens a comment and ends none: read from the string's `/*`, it would end one.
+      ["opened after a string that holds a `/*`", ['.a { content: "/*"; }', "  /*/ was", "  gap: 4px */", "  color: red;", "}"]],
+      ["opened above it and ended below", [".x {", "  /* was", "  gap: 4px;", "  */", "}"]],
+      // The escaped quote pairs with the comment's first, and the comment's start is missed.
+      ["opened after an escaped quote", ["", '.a\\"b { /* "x" was', "  gap: 4px */", "  color: red;", "}"]],
+    ])("leaves a line of a comment %s unplaced", (_, lines) => {
+      for (const from of ["4px", "*", "4px */"]) {
+        const { save } = planned(lines, 3, "gap", from);
+        expect(save.writes).toEqual([]);
+        expect(save.refusals.map((refusal) => refusal.kind)).toEqual(["unplaced"]);
+      }
+    });
+  });
+
   it("says what else it moves, in the header and in Copy as JSON, which never carries `written`", () => {
     expect(headerLine(BUTTON)).toBe("Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");
     expect(copyChanges([BUTTON], { files: FILES }).split("\n")[2]).toBe("- Button: border-radius var(--radius-md) → var(--radius-full) (also moves 4 parts)");

@@ -325,8 +325,8 @@ describe("sources shaped other than the files here", () => {
     });
 
     it("describes a value across lines that the replacement would fold into one", () => {
-      const css = [".x {", "  padding: var(", "    --space-lg", "  );", "  color: red;", "}", ""];
-      described(swap(css, { line: 2, property: "padding", from: "var(\n    --space-lg\n  )", to: "var(--space-xl)" }).patch);
+      const css = [".x {", "  padding: calc(", "    1px * 4", "  );", "  color: red;", "}", ""];
+      described(swap(css, { line: 2, property: "padding", from: "calc(\n    1px * 4\n  )", to: "var(--space-xl)" }).patch);
     });
   });
 });
