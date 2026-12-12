@@ -5,7 +5,9 @@
 //   token is theme-bound, a type role's size, line height and weight each on their own value;
 // - a token swap, a diff of the part's `.css` at the line the explain layer found (`../explain`), or, where
 //   the declaration isn't plainly there, a described line: never a guessed selector;
-// - a prop, the Playground's own code line (`codeLine`, `../../doc.tsx`).
+// - a prop, never saved, the JSX of the instance it changes, under the frame and page it came from: a
+//   Playground's own component's as its code line (`codeLine`, `../../doc.tsx`), an example's instance's
+//   as it was written with its props changed (`jsxLine`), `<Button look="primary" size="lg">`.
 // A plain-words header comes first, one line for each tweak, and `git apply` skips text before the first
 // `diff`, so the whole copy is one block. One tweak copies alone the same way, and "Copy as JSON" gives
 // the records for an agent.
@@ -18,10 +20,10 @@
 // reads off the disk, by repo-relative path) and writes text. No UI, never shipped, nothing from Loupe.
 // Tweak mode's panel wires it up.
 
-import { attribute, codeLine, type PlaygroundSpec, type Props, resolve } from "../../doc.js";
+import { attribute, codeLine, type PlaygroundSpec, type Props, resolve, type Value } from "../../doc.js";
 import { editSwap } from "./css-source.js";
 import { applyEdits, lineDiff } from "./diff.js";
-import { type Files, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
+import { type Files, type PropTweak, type TokenSwapTweak, type TokenValueTweak, type TweakRecord, type TypeField, settle } from "./record.js";
 import { isSavable } from "./savable.js";
 import { editToken, isThemed, PATTERNS_TOKENS, placeToken, UI_TOKENS } from "./tokens-source.js";
 
@@ -33,9 +35,27 @@ export type CopyContext = {
   files: Files;
   /** The frame's Playground, for the props line: its spec, and the props it stood at before the tweaks, where they weren't its defaults. */
   playground?: { spec: PlaygroundSpec<Props>; base?: Partial<Props> };
-  /** The frame, for the header's first line: `Button, Looks`. */
+  /** The frame, for the header's first line and above its props' JSX: `Button, Looks`. */
   title?: string;
+  /** The frame's address, above its props' JSX: `button/looks`. */
+  address?: string;
 };
+
+/**
+ * An instance's JSX as it was written, its props changed (`changed` over `written`, in the order they
+ * were written, a new one after them): its words between its tags where it has words, an open tag
+ * where it has elements there, else closed. `<Button look="primary" size="lg">Save</Button>`.
+ */
+export function jsxLine(component: string, written: Readonly<Record<string, Value>>, changed: Readonly<Record<string, Value>>, elements = false): string {
+  const props: Record<string, Value> = { ...written, ...changed };
+  const children = props.children;
+  const open = [component, ...Object.entries(props).flatMap(([prop, value]) => (prop === "children" ? [] : [attribute(prop, value)]))].join(" ");
+  if (typeof children === "string" || typeof children === "number") return `<${open}>${children}</${component}>`;
+  return elements ? `<${open}>` : `<${open} />`;
+}
+
+/** A prop's value in a header's words: `md`, or `default` where the component's own isn't known. */
+const propWords = (value: Value | null) => (value === null ? "default" : String(value));
 
 /**
  * A Vite glob's files as `Files`: its keys are paths relative to the module that imported them, so each is
@@ -85,7 +105,7 @@ export function headerLine(record: TweakRecord, context?: Pick<CopyContext, "pla
   const change = record.kind === "token-value" && record.names ? `${record.names.from} → ${record.names.to}` : `${record.from} → ${record.to}`;
   const also = record.kind !== "prop" && record.alsoMoves ? ` (also moves ${plural(record.alsoMoves, "part")})` : "";
   if (record.kind === "token-swap") return `${record.target}: ${record.property} ${change}${also}`;
-  if (record.kind === "prop") return `${context?.playground?.spec.name ?? ""} ${record.target} ${change}`.trim();
+  if (record.kind === "prop") return `${record.component ?? context?.playground?.spec.name ?? ""} ${record.target} ${propWords(record.from)} → ${propWords(record.to)}`.trim();
   const name = nameOf(record);
   return `${record.theme ? `${name}, ${record.theme}: ` : `${name} `}${change}${also}`;
 }
@@ -105,8 +125,49 @@ type Plan = {
   described: string[];
   /** The records `described` holds a line for, in its order. */
   unplaced: TweakRecord[];
+  /** The props' JSX, each instance's on a line, under the frame they came from; none where no prop is tweaked. */
   props: string | null;
 };
+
+/**
+ * Whether two prop tweaks are written on one line: the same instance's; and on a Playground's frame,
+ * its component's, the props it presses and those Tweak mode changed on it, its code line.
+ */
+function oneLine(a: PropTweak, b: PropTweak, context: CopyContext): boolean {
+  const own = (record: PropTweak) => record.instance === undefined || record.component === context.playground?.spec.name;
+  return context.playground && own(a) ? own(b) : a.instance === b.instance;
+}
+
+/** The JSX lines of the props tweaked: a Playground's code line, its component's other props changed on it, then each instance's, in the order each was first changed. */
+function propLines(props: readonly PropTweak[], context: CopyContext): { lines: string[]; unplaced: PropTweak[] } {
+  const lines: string[] = [];
+  const unplaced: PropTweak[] = [];
+  const playground = context.playground;
+  const pressed = props.filter((record) => record.instance === undefined);
+  const known = playground ? pressed.filter((record) => playground.spec.controls.some((control) => control.prop === record.target)) : [];
+  for (const record of pressed) if (!known.includes(record)) unplaced.push(record);
+  // The Playground's component, changed in the Part panel too: one line, its code line with those props after the ones it presses.
+  const onIt = playground ? props.filter((record) => record.instance !== undefined && record.component === playground.spec.name) : [];
+  if (playground && known.length + onIt.length > 0) {
+    const drawn = resolve(playground.spec, { ...playground.base, ...Object.fromEntries(known.map((record) => [record.target, record.to])) });
+    lines.push(codeLine(playground.spec, drawn, Object.fromEntries(onIt.map((record) => [record.target, record.to]))));
+  }
+  const instances = new Map<string, PropTweak[]>();
+  for (const record of props) if (record.instance !== undefined && !onIt.includes(record)) instances.set(record.instance, [...(instances.get(record.instance) ?? []), record]);
+  for (const records of instances.values()) {
+    const [first] = records as [PropTweak];
+    if (!first.component || !first.written) {
+      unplaced.push(...records);
+      continue;
+    }
+    lines.push(jsxLine(first.component, first.written, Object.fromEntries(records.map((record) => [record.target, record.to])), first.elements === true));
+  }
+  return { lines, unplaced };
+}
+
+/** Where a copy's props came from, above their JSX: `Button, Looks (#button/looks):`. */
+const whereLine = (context: CopyContext): string | undefined =>
+  context.title ? `${context.title}${context.address ? ` (#${context.address})` : ""}:` : context.address ? `#${context.address}:` : undefined;
 
 function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
   const { files } = context;
@@ -154,11 +215,11 @@ function plan(records: readonly TweakRecord[], context: CopyContext): Plan {
   const diffs = ordered.flatMap(([file, lines]) => lineDiff(file, files[file] as string, lines) || []);
 
   let line: string | null = null;
-  const playground = context.playground;
   if (props.length > 0) {
-    const known = playground ? props.filter((record) => playground.spec.controls.some((control) => control.prop === record.target)) : [];
-    if (playground && known.length > 0) line = codeLine(playground.spec, resolve(playground.spec, { ...playground.base, ...Object.fromEntries(known.map((record) => [record.target, record.to])) }));
-    for (const record of props) if (!known.includes(record)) describe(record);
+    const made = propLines(props, context);
+    for (const record of made.unplaced) describe(record);
+    const where = whereLine(context);
+    if (made.lines.length > 0) line = [...(where ? [where] : []), ...made.lines].join("\n");
   }
   return { edits: ordered, diffs, described: words, unplaced, props: line };
 }
@@ -193,14 +254,23 @@ export function copyOne(record: TweakRecord, context: CopyContext): string {
 /**
  * "Copy as JSON": the records, for an agent, each with its kind, target, theme, from and to, and the file
  * and line it lands in where those are known: a token value's placed in the files, a swap's from its record.
+ * A prop has no file: it has its component, its instance's JSX with it changed, and the frame it came from.
  */
-export function copyJSON(records: readonly TweakRecord[], context: Pick<CopyContext, "files">): string {
-  const listed = settledOf(records).map((record) => {
+export function copyJSON(records: readonly TweakRecord[], context: CopyContext): string {
+  const settled = settledOf(records);
+  // A prop's JSX is the line Copy changes writes it on, every prop of it changed: its instance's, or its Playground's code line.
+  const jsxOf = (record: PropTweak) => propLines(settled.filter((other): other is PropTweak => other.kind === "prop" && oneLine(record, other, context)), context).lines[0];
+  const listed = settled.map((record) => {
     // A token value lands where the engine places it (a record's own file and line can be stale, and the patch ignores them); a swap's come from its record.
     const where = record.kind === "token-value" ? placeToken(context.files, record) : null;
     const { file, line } = record.kind === "token-value" ? { file: where?.file, line: where?.line } : record;
     // A swap's `written` is the Save's check, not the agent's: left out.
-    const extra = record.kind === "token-value" ? { field: record.field, names: record.names, alsoMoves: record.alsoMoves } : record.kind === "token-swap" ? { property: record.property, alsoMoves: record.alsoMoves } : {};
+    const extra =
+      record.kind === "token-value"
+        ? { field: record.field, names: record.names, alsoMoves: record.alsoMoves }
+        : record.kind === "token-swap"
+          ? { property: record.property, alsoMoves: record.alsoMoves }
+          : { component: record.component, instance: record.instance, jsx: jsxOf(record), frame: context.title, address: context.address };
     return { kind: record.kind, target: record.target, theme: record.theme, from: record.from, to: record.to, ...extra, file, line };
   });
   return JSON.stringify(listed, null, 2);

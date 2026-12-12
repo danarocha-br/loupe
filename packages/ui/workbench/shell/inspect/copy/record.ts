@@ -74,13 +74,27 @@ export type TokenSwapTweak = Where & {
   stays?: "themes" | "changed";
 };
 
-/** A prop of the frame's own component, as its Playground declares it: `size`, `md` → `sm`. */
+/**
+ * A prop of a component on a board, never saved, copied as the instance's JSX (the workbench-props spec,
+ * decision 8): a prop of a Playground's own component, as its Playground declares it (`size`, `md` → `sm`),
+ * or of any instance on an example's boards, changed through React (`look`, `primary` → `secondary`). Its
+ * words between the tags are its `children`.
+ */
 export type PropTweak = Where & {
   kind: "prop";
-  /** The prop's name. */
+  /** The prop's name: `size`, or `children` for its words. */
   target: string;
-  from: Value;
+  /** What it was: given, or the component's own default; `null` where that default isn't known. */
+  from: Value | null;
   to: Value;
+  /** The component whose prop it is: `Button`. */
+  component?: string;
+  /** An example's instance, by its part's path on its boards (`0.2`); none for a Playground's own component, whose JSX is its code line. */
+  instance?: string;
+  /** What the instance was written with, the props JSX writes (words, numbers, on and off; its words between the tags): its JSX line's start. */
+  written?: Readonly<Record<string, Value>>;
+  /** Whether what it draws between its tags is elements, which its JSX line leaves out: `<Button look="primary">`. */
+  elements?: true;
 };
 
 /** What the reader changed in a frame: one of the three kinds. */
@@ -94,7 +108,7 @@ export type TweakRecord = TokenValueTweak | TokenSwapTweak | PropTweak;
  */
 function identity(record: TweakRecord, at: number): string {
   if (record.kind === "token-swap") return `swap\0${at}`;
-  const extra = record.kind === "token-value" ? [record.field ?? ""] : [];
+  const extra = record.kind === "token-value" ? [record.field ?? ""] : record.kind === "prop" ? [record.instance ?? ""] : [];
   return [record.kind, record.target, record.theme ?? "", ...extra].join("\0");
 }
 

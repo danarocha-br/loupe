@@ -4,6 +4,8 @@
 // @loupe/patterns dev` serves it; nothing here ships, and nothing here imports Loupe
 // (`src/boundary.test.ts`).
 
+// First, before React DOM loads: the hook Tweak mode changes an instance's props through.
+import "@loupe/ui/workbench/renderer";
 import { mountWorkbench, UI_SOURCES } from "@loupe/ui/workbench";
 import { SHEET_WIDTH } from "../src/samples.js";
 import { PATTERNS } from "./patterns.js";

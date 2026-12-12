@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { COLOR, hostDeclarations, SHADOW, TYPE } from "../../../../src/tokens.js";
 import { playground } from "../../doc.js";
-import { copyChanges, copyJSON, copyOne, type Files, headerLine, repoFiles, type TweakRecord } from "./index.js";
+import { copyChanges, copyJSON, copyOne, type Files, headerLine, planSave, repoFiles, type TweakRecord } from "./index.js";
 import { lineDiff } from "./diff.js";
-import { settle, type TokenSwapTweak, type TokenValueTweak } from "./record.js";
+import { type PropTweak, settle, type TokenSwapTweak, type TokenValueTweak } from "./record.js";
+import type { Value } from "../../doc.js";
 import { PATTERNS_TOKENS, UI_TOKENS } from "./tokens-source.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -364,6 +365,67 @@ describe("the props line", () => {
     // A prop the Playground doesn't declare is a line of its own.
     expect(line([size, { kind: "prop", target: "tone", theme: null, from: "a", to: "b" }])).toBe('<Button size="sm">Save</Button>');
     expect(copyChanges([size, { kind: "prop", target: "tone", theme: null, from: "a", to: "b" }], { files: FILES, playground: { spec: SPEC } })).toContain('\n\ntone="b"\n\n<Button size="sm">Save</Button>\n');
+  });
+});
+
+describe("an instance's props", () => {
+  /** A prop changed on the example frame's second Button, written `<Button look="primary">Go</Button>`. */
+  const prop = (target: string, from: Value | null, to: Value, more: Partial<PropTweak> = {}): PropTweak => ({
+    kind: "prop",
+    target,
+    theme: null,
+    from,
+    to,
+    component: "Button",
+    instance: "0.1",
+    written: { look: "primary", children: "Go" },
+    ...more,
+  });
+  const context = { files: FILES, title: "Button, Looks", address: "button/looks" };
+
+  it("are the instance as it was written, every prop of it changed, under the frame and page they came from", () => {
+    const copied = copyChanges([prop("size", null, "md"), prop("look", "primary", "secondary")], context);
+    expect(copied).toBe(
+      ["2 tweaks in Button, Looks", "", "- Button size default → md", "- Button look primary → secondary", "", "Button, Looks (#button/looks):", '<Button look="secondary" size="md">Go</Button>', ""].join("\n"),
+    );
+    // The words a child was written with change as a prop does.
+    expect(copyChanges([prop("children", "Go", "Ship it")], context).trimEnd().split("\n").pop()).toBe('<Button look="primary">Ship it</Button>');
+  });
+
+  it("are each instance's line, in the order each was first changed; an element child leaves the tag open", () => {
+    const other = { instance: "0.0", written: { look: "soft", children: "Edit" } };
+    const copied = copyChanges([prop("size", null, "md"), prop("look", "soft", "tool", other), prop("round", null, true, { instance: "0.2", elements: true, written: { look: "primary" } })], context);
+    expect(copied.split("Button, Looks (#button/looks):\n")[1]).toBe('<Button look="primary" size="md">Go</Button>\n<Button look="tool">Edit</Button>\n<Button look="primary" round>\n');
+  });
+
+  it("on a Playground's frame, are its component's code line, with the props it presses: one line", () => {
+    const size: TweakRecord = { kind: "prop", target: "size", theme: null, from: "md", to: "sm", component: "Button" };
+    const onIt = (target: string, from: Value | null, to: Value) => prop(target, from, to, { instance: "0", written: { look: "primary", size: "md", children: "Save" } });
+    const playgroundContext = { files: FILES, playground: { spec: SPEC }, title: "Button, Playground", address: "button/playground" };
+    const last = (records: TweakRecord[]) => copyChanges(records, playgroundContext).trimEnd().split("\n").slice(-2);
+    expect(last([size, onIt("round", null, true), onIt("children", "Save", "Ship")])).toEqual(["Button, Playground (#button/playground):", '<Button size="sm" round>Ship</Button>']);
+    expect(last([onIt("round", null, true)])).toEqual(["Button, Playground (#button/playground):", "<Button round>Save</Button>"]);
+    const json = JSON.parse(copyJSON([size, onIt("round", null, true)], playgroundContext)) as Record<string, unknown>[];
+    expect(json.map(({ jsx }) => jsx)).toEqual(['<Button size="sm" round>Save</Button>', '<Button size="sm" round>Save</Button>']);
+  });
+
+  it("are written down, never saved: Save leaves each to copy as a prop", () => {
+    const save = planSave([prop("look", "primary", "secondary")], { files: FILES });
+    expect(save.writes).toEqual([]);
+    expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual(["a prop"]);
+  });
+
+  it("are listed as JSON with their instance's whole JSX, frame and address", () => {
+    const json = JSON.parse(copyJSON([prop("size", null, "md"), prop("look", "primary", "secondary")], context)) as Record<string, unknown>[];
+    expect(json.map(({ target, jsx, frame, address, instance }) => ({ target, jsx, frame, address, instance }))).toEqual([
+      { target: "size", jsx: '<Button look="secondary" size="md">Go</Button>', frame: "Button, Looks", address: "button/looks", instance: "0.1" },
+      { target: "look", jsx: '<Button look="secondary" size="md">Go</Button>', frame: "Button, Looks", address: "button/looks", instance: "0.1" },
+    ]);
+  });
+
+  it("are two tweaks on two instances of one prop, one where it came back", () => {
+    expect(settle([prop("look", "primary", "soft"), prop("look", "primary", "soft", { instance: "0.0" })])).toHaveLength(2);
+    expect(settle([prop("look", "primary", "soft"), prop("look", "soft", "primary")])).toEqual([]);
   });
 });
 

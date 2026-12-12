@@ -245,8 +245,11 @@ export function attribute(prop: string, value: unknown): string {
   return `${prop}="${value}"`;
 }
 
-/** The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call. */
-export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P): string {
+/**
+ * The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call.
+ * `more`, props it doesn't press that Tweak mode changed (Part panel), come after them, `children`'s words between its tags.
+ */
+export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, more: Readonly<Record<string, Value>> = {}): string {
   const parts: string[] = [];
   const before: Partial<P> = {};
   for (const control of spec.controls) {
@@ -256,7 +259,8 @@ export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P): st
     }
     (before as Props)[control.prop] = value as Value;
   }
+  for (const [prop, value] of Object.entries(more)) if (prop !== "children") parts.push(attribute(prop, value));
   const open = [spec.name, ...parts].join(" ");
-  const children = spec.children(props);
+  const children = more.children === undefined || typeof more.children === "boolean" ? spec.children(props) : String(more.children);
   return children === "" ? `<${open} />` : `<${open}>${children}</${spec.name}>`;
 }

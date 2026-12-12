@@ -2,7 +2,8 @@
 // last through closing and opening its isolated view again, never a reload, and never in the
 // address. One tweak per value: a token's step, one number of a type role, a duration or a curve
 // (T5), a colour's or a shadow's value in one theme (T2), a prop of a Playground's component
-// (T4), or one part's row swapped to another token (T3). Each keeps the part it was made on, so
+// (T4), a prop of an instance on an example's boards (the workbench-props spec's P3), or one
+// part's row swapped to another token (T3). Each keeps the part it was made on, so
 // the list of tweaks names it and choosing a tweak picks it again; and its record, as the copy
 // engine reads it (`../copy`).
 //
@@ -21,7 +22,11 @@ export type TweakPart = { name: string; theme: Theme; path: PartPath };
 /** A token value's tweak: its key, `space-lg`, `font-control.size`, `well:dark`; its record; the part pinned as it was made. */
 export type TokenTweak = { key: string; record: TokenValueTweak; part: TweakPart };
 
-/** A prop's tweak (T4): its key, `prop:size`; its record; the frame's own component's part as it was made. */
+/**
+ * A prop's tweak: a Playground's own component's (T4), its key `prop:size`, its part the frame's own
+ * component's as it was made; or an instance's (P3), its key `prop:0.2:size`, by the path of the part
+ * it is the component of, which its record's `instance` names too.
+ */
 export type PropTweakEntry = { key: string; record: PropTweak; part: TweakPart };
 
 /** A token swap's tweak (T3): its key, `swap:0.1:border-radius`; its record; the part it swaps for; the row's property, whose sides the swap sets. */
@@ -35,6 +40,12 @@ export const isTokenTweak = (tweak: Tweak): tweak is TokenTweak => tweak.record.
 
 /** Whether a tweak is of a prop. */
 export const isPropTweak = (tweak: Tweak): tweak is PropTweakEntry => tweak.record.kind === "prop";
+
+/** Whether a tweak is of a prop of a Playground's own component, kept as the Playground's props are. */
+export const isPlaygroundProp = (tweak: Tweak): tweak is PropTweakEntry => isPropTweak(tweak) && tweak.record.instance === undefined;
+
+/** Whether a tweak is of a prop of an instance on the boards, set through React (`overrides.ts`). */
+export const isInstanceProp = (tweak: Tweak): tweak is PropTweakEntry => isPropTweak(tweak) && tweak.record.instance !== undefined;
 
 /** Whether a tweak is a token swap. */
 export const isSwapTweak = (tweak: Tweak): tweak is SwapTweakEntry => tweak.record.kind === "token-swap";
@@ -111,19 +122,73 @@ function settle(frame: string, now: readonly Tweak[], was: Tweak | undefined, tw
 /** Which value a prop's tweak changes: `prop:size`. */
 export const propKey = (prop: string): string => `prop:${prop}`;
 
-/** The prop tweak of a frame, by the prop, if it has one. */
+/** The prop tweak of a frame's Playground, by the prop, if it has one. */
 export const propTweakOf = (tweaks: readonly Tweak[], prop: string): PropTweakEntry | undefined =>
-  tweaks.find((tweak): tweak is PropTweakEntry => isPropTweak(tweak) && tweak.record.target === prop);
+  tweaks.find((tweak): tweak is PropTweakEntry => isPlaygroundProp(tweak) && tweak.record.target === prop);
+
+/** An instance's path as its tweaks' keys and records name it: `0.2`. */
+export const instanceKey = (path: readonly number[]): string => path.join(".");
+
+/** Which prop of which instance a tweak changes: `prop:0.2:size`. */
+export const instancePropKey = (path: readonly number[], prop: string): string => `prop:${instanceKey(path)}:${prop}`;
+
+/** The prop tweaks of the instance at `path`, in the order made. */
+export const instanceTweaksOf = (tweaks: readonly Tweak[], path: readonly number[]): PropTweakEntry[] =>
+  tweaks.filter((tweak): tweak is PropTweakEntry => isInstanceProp(tweak) && tweak.record.instance === instanceKey(path));
+
+/** What an instance's prop tweak is made of: the prop, from what to what, the component and what it was written with, the part it was made on. */
+export type InstanceMade = {
+  path: readonly number[];
+  prop: string;
+  from: Value | null;
+  to: Value;
+  component: string;
+  written: Readonly<Record<string, Value>>;
+  elements?: true;
+  part: TweakPart;
+};
+
+/**
+ * Changes a prop of an instance on the boards (P3): a new tweak, or the one already made of it
+ * changed again, keeping what it was, where it was first made and what the instance was written
+ * with; changed back to what it was, it is no tweak.
+ */
+export function setInstancePropTweak(frame: string, made: InstanceMade): void {
+  const key = instancePropKey(made.path, made.prop);
+  const now = tweaksOf(frame);
+  const was = now.find((tweak): tweak is PropTweakEntry => tweak.key === key && isPropTweak(tweak));
+  const from = was ? was.record.from : made.from;
+  const record: PropTweak = {
+    kind: "prop",
+    target: made.prop,
+    theme: null,
+    from,
+    to: made.to,
+    component: made.component,
+    instance: instanceKey(made.path),
+    written: was?.record.written ?? made.written,
+    ...((was ? was.record.elements : made.elements) ? { elements: true as const } : {}),
+  };
+  settle(frame, now, was, from === made.to ? undefined : { key, record, part: was?.part ?? made.part });
+}
+
+/** Takes away the prop tweaks of every instance `keep` doesn't keep, by its key (`instanceKey`): those no longer drawn, or all as the view closes. */
+export function letGoInstances(frame: string, keep: (instance: string) => boolean): void {
+  const now = tweaksOf(frame);
+  const next = now.filter((tweak) => !isInstanceProp(tweak) || keep(tweak.record.instance ?? ""));
+  if (next.length !== now.length) put(frame, next);
+}
 
 /**
  * Changes a prop in a frame (T4): a new tweak, or the one already made of it changed again, keeping
  * where it was first made. `from` is what the prop is without it, with the other props as they are
  * now (Button's size follows its look): set back to that, it is no tweak.
  */
-export function setPropTweak(frame: string, made: { prop: string; from: Value; to: Value; part: TweakPart }): void {
+export function setPropTweak(frame: string, made: { prop: string; from: Value; to: Value; part: TweakPart; component?: string }): void {
   const now = tweaksOf(frame);
   const was = propTweakOf(now, made.prop);
-  settle(frame, now, was, made.from === made.to ? undefined : { key: propKey(made.prop), record: { kind: "prop", target: made.prop, theme: null, from: made.from, to: made.to }, part: was?.part ?? made.part });
+  const record: PropTweak = { kind: "prop", target: made.prop, theme: null, from: made.from, to: made.to, ...(made.component ? { component: made.component } : {}) };
+  settle(frame, now, was, made.from === made.to ? undefined : { key: propKey(made.prop), record, part: was?.part ?? made.part });
 }
 
 /** Which row of which part a swap changes: `swap:0.1:border-radius`. */
@@ -195,6 +260,6 @@ export function useTweaks(frame: string): readonly Tweak[] {
 export const changesOf = (tweaks: readonly Tweak[]): Change[] =>
   tweaks.filter(isTokenTweak).map(({ record }) => ({ token: record.target, field: record.field, theme: record.theme, to: record.to }));
 
-/** The props the frame's prop tweaks set, by name: what they are now. */
+/** The props the frame's Playground's prop tweaks set, by name: what they are now. */
 export const propsOf = (tweaks: readonly Tweak[]): Record<string, Value> =>
-  Object.fromEntries(tweaks.filter(isPropTweak).map(({ record }) => [record.target, record.to]));
+  Object.fromEntries(tweaks.filter(isPlaygroundProp).map(({ record }) => [record.target, record.to]));

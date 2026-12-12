@@ -4,6 +4,8 @@
 // 0012). `pnpm --filter @loupe/ui dev` serves it; nothing here ships, and nothing here imports
 // Loupe (boundary.test.ts).
 
+// First, before React DOM loads: the hook Tweak mode changes an instance's props through.
+import "./shell/inspect/tweaks/renderer.js";
 import { PRIMITIVES } from "./primitives.js";
 import { mountWorkbench, UI_SOURCES } from "./shell/index.js";
 import { WORKBENCH_STYLESHEET } from "./stylesheet.js";

@@ -172,7 +172,7 @@ describe("the Playground's isolated view", () => {
     const panel = await tweakPlayground();
     await userEvent.selectOptions(panel.getByRole("combobox", { name: "size" }), "lg");
     expect(boardButtons().map((button) => button.getAttribute("data-size"))).toEqual(["lg", "lg"]);
-    expect(tweaksOf(FRAME).map(({ record }) => record)).toEqual([{ kind: "prop", target: "size", theme: null, from: "md", to: "lg" }]);
+    expect(tweaksOf(FRAME).map(({ record }) => record)).toEqual([{ kind: "prop", target: "size", theme: null, from: "md", to: "lg", component: "Button" }]);
     await closeView();
     expect(document.querySelector("dialog[open]")).toBeNull();
     expect((page().getByRole("radio", { name: "lg" }) as HTMLInputElement).checked).toBe(true);
@@ -234,7 +234,7 @@ describe("the Playground's isolated view", () => {
     expect(held()).toEqual([0, 0]);
   });
 
-  it("marks a changed prop as a token's, counts it among the tweaks, and copies it as the Playground's code line", async () => {
+  it("marks a changed prop as a token's, counts it among the tweaks, and copies it as the Playground's code line under its frame", async () => {
     draw("#button");
     await userEvent.click(page().getByRole("radio", { name: "true" }));
     const panel = await tweakPlayground();
@@ -246,7 +246,7 @@ describe("the Playground's isolated view", () => {
 
     await userEvent.click(within(row).getByRole("button", { name: "Copy the change to size" }));
     // From the props pressed on the page: `disabled` stays in the line.
-    expect(writeText).toHaveBeenLastCalledWith('- Button size md → lg\n\n<Button size="lg" disabled>Go</Button>\n');
+    expect(writeText).toHaveBeenLastCalledWith('- Button size md → lg\n\nButton, Playground (#button/playground):\n<Button size="lg" disabled>Go</Button>\n');
 
     act(() => setTweak(FRAME, { token: "height-lg", from: 36, to: 40, part: { name: "Button", theme: "light", path: [0] } }));
     await userEvent.click(panel.getByRole("button", { name: "2 tweaks" }));
@@ -254,9 +254,19 @@ describe("the Playground's isolated view", () => {
     await userEvent.click(panel.getByRole("button", { name: "Copy changes" }));
     const changes = writeText.mock.calls.at(-1)?.[0] as string;
     expect(changes.startsWith("2 tweaks in Button, Playground\n\n- Button size md → lg\n- height-lg 36 → 40")).toBe(true);
-    expect(changes.endsWith('\n\n<Button size="lg" disabled>Go</Button>\n')).toBe(true);
+    expect(changes.endsWith('\n\nButton, Playground (#button/playground):\n<Button size="lg" disabled>Go</Button>\n')).toBe(true);
     await userEvent.click(panel.getByRole("button", { name: "Copy as JSON" }));
-    expect(JSON.parse(writeText.mock.calls.at(-1)?.[0] as string)[0]).toEqual({ kind: "prop", target: "size", theme: null, from: "md", to: "lg" });
+    expect(JSON.parse(writeText.mock.calls.at(-1)?.[0] as string)[0]).toEqual({
+      kind: "prop",
+      target: "size",
+      theme: null,
+      from: "md",
+      to: "lg",
+      component: "Button",
+      jsx: '<Button size="lg" disabled>Go</Button>',
+      frame: "Button, Playground",
+      address: "button/playground",
+    });
     expect(view().getByRole("group", { name: "Light board, tweaked" })).toBeTruthy();
   });
 

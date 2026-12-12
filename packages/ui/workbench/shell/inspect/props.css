@@ -1,9 +1,10 @@
 /* The Part panel's Props section (props.tsx): page CSS, outside every shadow root, in the page's
    own colours. Above the table, a group's heading as the table's groups have theirs, with whose
-   props they are; then one row a prop, its name in mono and its field, a checkbox or a select, or
-   read-only, its value, bold where given one that isn't its default, and under it every value it
-   can take, or why it can't change. A tweaked prop has its dot, its value bold and "was md". The
-   inspect-only props fold under "N more", with what each of their reasons means below them. */
+   props they are; then one row a prop, its name in mono and its field, a checkbox, a select or a
+   text field (a plain-string child), or read-only, its value, bold where given one that isn't its
+   default, and under it every value it can take, or why it can't change. A tweaked prop has its
+   dot, its value bold and "was md". The inspect-only props fold under "N more", with what each of
+   their reasons means below them. */
 .wb-part-props {
   display: grid;
   gap: 4px;
@@ -68,12 +69,14 @@ code.wb-part-props-of {
   gap: 4px 6px;
 }
 
-.wb-part-props-row[data-tweaked] .wb-part-props-select {
+.wb-part-props-row[data-tweaked] .wb-part-props-select,
+.wb-part-props-row[data-tweaked] .wb-part-props-text {
   box-shadow: inset 0 0 0 1px var(--tweak);
   font-weight: 700;
 }
 
-.wb-part-props-select {
+.wb-part-props-select,
+.wb-part-props-text {
   box-sizing: border-box;
   max-width: 100%;
   height: 24px;
@@ -84,6 +87,12 @@ code.wb-part-props-of {
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
   font: inherit;
+}
+
+/* A plain-string child's field: as wide as its column, the words it holds in the select's font. */
+.wb-part-props-text {
+  width: 100%;
+  padding: 0 6px;
 }
 
 .wb-part-props-check {
@@ -168,13 +177,15 @@ code.wb-part-props-of {
 }
 
 .wb-part-props-select:focus-visible,
+.wb-part-props-text:focus-visible,
 .wb-part-props-check:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
 @media (forced-colors: active) {
-  .wb-part-props-select {
+  .wb-part-props-select,
+  .wb-part-props-text {
     border: 1px solid ButtonText;
   }
 }
