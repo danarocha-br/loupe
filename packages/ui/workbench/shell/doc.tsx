@@ -245,8 +245,9 @@ const REFERENCE = /&#?\w+;/;
 
 /**
  * A prop as JSX writes it: `size="sm"`, `round`, `n={2}`. A `"` or a line break (a newline, `\r`,
- * U+2028 or U+2029) can't sit in a quoted attribute, and a character reference there is read as another
- * character; those, and a `\`, `<` or `{`, are written as a JS string: `value={"a\\nb"}`.
+ * U+2028 or U+2029) can't sit in a quoted attribute, and a character reference there is read as the
+ * character it names, so each is written as a JS string: `value={"a\nb"}`. So is a `\`, `<` or `{`,
+ * which the quotes would hold, to read as the plain characters they are and not as an escape or markup.
  */
 export function attribute(prop: string, value: unknown): string {
   if (value === true) return prop;
