@@ -79,7 +79,7 @@ export function placed(parts: readonly Part[], ...candidates: (PartPath | undefi
 
 /**
  * What the status region says as the cursor lands on the last of `along`, the parts to it,
- * outermost first: `FoldTrigger, Primitive, 120 by 28, in Fold`. `size` is in the component's
+ * outermost first: `CollapsibleTrigger, Primitive, 120 by 28, in Collapsible`. `size` is in the component's
  * px, the zoom aside.
  */
 export function cursorWords(along: readonly Part[], size: { width: number; height: number }): string {

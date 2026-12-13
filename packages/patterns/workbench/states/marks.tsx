@@ -21,7 +21,7 @@ export function MarksStates() {
           ))}
         </div>
       </Frame>
-      <Frame title="TagChip: each kind in its look">
+      <Frame title="TagChip: each kind in its variant">
         <div className="wb-marks">
           {TAGS.map((tag) => (
             <TagChip key={tag.kind} tag={tag} />

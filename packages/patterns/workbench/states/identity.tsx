@@ -11,27 +11,27 @@ export function IdentityStates() {
   return (
     <States>
       <Frame title="Identity: where it is written, its change numbers, its tags and chips, what it is inside">
-        <Card look="divided">
+        <Card variant="divided">
           <Identity identity={IDENTITY} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
         </Card>
       </Frame>
       <Frame title="Identity at 288: a long headline, its change numbers wrapping with it" width={288}>
-        <Card look="divided">
+        <Card variant="divided">
           <Identity identity={IDENTITY_LONG} words={WORDS.inspector} onCrumb={(id) => say(`select ${id}`)} />
         </Card>
       </Frame>
       <Frame title="Identity: nothing reaches it">
-        <Card look="divided">
+        <Card variant="divided">
           <Identity identity={bare} words={WORDS.inspector} />
         </Card>
       </Frame>
       <Frame title="Identity: not generated yet, with the command">
-        <Card look="divided">
+        <Card variant="divided">
           <Identity identity={{ ...bare, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} words={WORDS.inspector} />
         </Card>
       </Frame>
       <Frame title="Identity: gone, with its reset">
-        <Card look="divided">
+        <Card variant="divided">
           <Identity
             identity={GONE}
             words={WORDS.inspector}

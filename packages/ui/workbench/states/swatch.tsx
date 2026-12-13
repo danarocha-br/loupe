@@ -1,13 +1,13 @@
-import { Swatch, type SwatchLook } from "../../src/index.js";
+import { Swatch, type SwatchVariant } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 
-const LOOKS: SwatchLook[] = ["fill", "dashed", "outline", "half"];
+const VARIANTS: SwatchVariant[] = ["fill", "dashed", "outline", "half"];
 
-/** A Swatch whose look the reader presses, in the words' colour: a caller sets its own. */
-export const SWATCH_PLAYGROUND = playground<{ look: SwatchLook }>({
+/** A Swatch whose variant the reader presses, in the words' colour: a caller sets its own. */
+export const SWATCH_PLAYGROUND = playground<{ variant: SwatchVariant }>({
   name: "Swatch",
-  controls: [{ prop: "look", values: LOOKS, default: "fill" }],
-  render: ({ look }) => <Swatch look={look} />,
+  controls: [{ prop: "variant", values: VARIANTS, default: "fill" }],
+  render: ({ variant }) => <Swatch variant={variant} />,
   children: () => "",
 });
 
@@ -17,26 +17,26 @@ export const SWATCH_PLAYGROUND = playground<{ look: SwatchLook }>({
  * colours in for them (frame.css).
  */
 export const SWATCH_EXAMPLES = [
-  <Example key="looks" title="Looks" note="The default look is `fill`. Which legend entry takes which look is the legend's: each keeps its own shape under forced colours, so the marks stay apart where colour can't tell them apart.">
+  <Example key="variants" title="Variants" note="The default variant is `fill`. Which legend entry takes which variant is the legend's: each keeps its own shape under forced colours, so the marks stay apart where colour can't tell them apart.">
     <Variants>
       <Variant>
         <span className="wb-mark wb-line" data-hue="0">
-          <Swatch /> Fill
+          <Swatch variant="fill" /> Fill
         </span>
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="0">
-          <Swatch look="dashed" /> Dashed
+          <Swatch variant="dashed" /> Dashed
         </span>
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="0">
-          <Swatch look="outline" /> Outline
+          <Swatch variant="outline" /> Outline
         </span>
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="0">
-          <Swatch look="half" /> Half
+          <Swatch variant="half" /> Half
         </span>
       </Variant>
     </Variants>
@@ -50,17 +50,17 @@ export const SWATCH_EXAMPLES = [
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="1">
-          <Swatch look="dashed" /> Dashed
+          <Swatch variant="dashed" /> Dashed
         </span>
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="1">
-          <Swatch look="outline" /> Outline
+          <Swatch variant="outline" /> Outline
         </span>
       </Variant>
       <Variant>
         <span className="wb-mark wb-line" data-hue="1">
-          <Swatch look="half" /> Half
+          <Swatch variant="half" /> Half
         </span>
       </Variant>
     </Variants>

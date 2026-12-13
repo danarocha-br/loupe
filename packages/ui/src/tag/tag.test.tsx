@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 // Tag, by role, inside a real shadow root (ADR 0003): words on a slab, read where they
-// stand, drawn by their look's attribute, keeping their slab under forced colours; with a
+// stand, drawn by their variant's attribute, keeping their slab under forced colours; with a
 // mark before them, a status chip whose mark is never read.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { CheckIcon, WarningIcon } from "../icon/icon.js";
-import { Tag, type TagLook } from "./tag.js";
+import { Tag, type TagVariant } from "./tag.js";
 import CSS from "./tag.css?inline";
 
 afterEach(cleanup);
 
-const LOOKS: TagLook[] = ["plain", "ok", "idle", "dashed", "empty"];
+const VARIANTS: TagVariant[] = ["plain", "ok", "idle", "dashed", "empty"];
 
 describe("Tag", () => {
   it("is its words, read in place in the row it qualifies", () => {
@@ -25,7 +25,7 @@ describe("Tag", () => {
     );
     expect(screen.getByRole("listitem").textContent).toBe("open State prop");
     const tag = screen.getByText("State prop");
-    expect([tag.tagName, tag.getAttribute("role"), tag.getAttribute("data-tag-look")]).toEqual(["SPAN", null, "plain"]);
+    expect([tag.tagName, tag.getAttribute("role"), tag.getAttribute("data-tag-variant")]).toEqual(["SPAN", null, "plain"]);
     expect(tag.tabIndex).toBe(-1);
     // No mark: a tag, not a status chip.
     expect(tag.hasAttribute("data-tag-icon")).toBe(false);
@@ -36,7 +36,7 @@ describe("Tag", () => {
     const screen = renderInSurface(
       <>
         <h3>
-          <Tag look="ok" icon={<CheckIcon size={12} />}>
+          <Tag variant="ok" icon={<CheckIcon size={12} />}>
             Supported
           </Tag>
         </h3>
@@ -70,40 +70,40 @@ describe("Tag", () => {
     }
     // Tag hides the mark itself: a glyph that names itself is still never read.
     expect(screen.queryByRole("img", { name: "Warning" })).toBeNull();
-    expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
+    expect(screen.getByText("Supported").getAttribute("data-tag-variant")).toBe("ok");
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("draws its look through an attribute, has no tooltip, and passes data-* through", () => {
+  it("draws its variant through an attribute, has no tooltip, and passes data-* through", () => {
     const screen = renderInSurface(
       <>
-        {LOOKS.map((look) => (
-          <Tag key={look} look={look} data-testid={look}>
-            {look}
+        {VARIANTS.map((variant) => (
+          <Tag key={variant} variant={variant} data-testid={variant}>
+            {variant}
           </Tag>
         ))}
       </>,
     );
-    for (const look of LOOKS) {
-      const tag = screen.getByTestId(look);
+    for (const variant of VARIANTS) {
+      const tag = screen.getByTestId(variant);
       // A tag is never focusable, so a tooltip on it would reach neither a keyboard nor a touch screen.
-      expect([tag.getAttribute("data-tag-look"), tag.hasAttribute("title"), tag.textContent]).toEqual([look, false, look]);
+      expect([tag.getAttribute("data-tag-variant"), tag.hasAttribute("title"), tag.textContent]).toEqual([variant, false, variant]);
     }
-    // A Tag carries its look, never a bare `data-tag`, which a page mark or a pattern might mistake for its own.
+    // A Tag carries its variant, never a bare `data-tag`, which a page mark or a pattern might mistake for its own.
     expect(screen.shadow.querySelector("[data-tag]")).toBeNull();
   });
 
-  it("passes axe in every look, with a mark and without", async () => {
+  it("passes axe in every variant, with a mark and without", async () => {
     const screen = renderInSurface(
       <p>
-        {LOOKS.map((look) => (
-          <Tag key={look} look={look}>
-            {look}
+        {VARIANTS.map((variant) => (
+          <Tag key={variant} variant={variant}>
+            {variant}
           </Tag>
         ))}
-        {LOOKS.map((look) => (
-          <Tag key={`${look}-icon`} look={look} icon={<CheckIcon size={12} />}>
-            {look} chip
+        {VARIANTS.map((variant) => (
+          <Tag key={`${variant}-icon`} variant={variant} icon={<CheckIcon size={12} />}>
+            {variant} chip
           </Tag>
         ))}
       </p>,
@@ -127,12 +127,12 @@ describe("Tag's CSS", () => {
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px|radius-pill|height: *\d/i);
     expect(body).toContain("var(--font-meta)");
     expect(body).toMatch(/\[data-tag-icon\] \{[^}]*font: var\(--font-label\)/);
-    expect(body).toMatch(/\[data-tag-look\] \{[^}]*min-height: var\(--height-sm\)[^}]*border-radius: var\(--radius-sm\)/);
-    for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-tag-look="${look}"]`);
+    expect(body).toMatch(/\[data-tag-variant\] \{[^}]*min-height: var\(--height-sm\)[^}]*border-radius: var\(--radius-sm\)/);
+    for (const variant of VARIANTS.filter((variant) => variant !== "plain")) expect(body).toContain(`[data-tag-variant="${variant}"]`);
   });
 
   it("draws every edge as an outline, which forced colours keep once they drop the fill", () => {
     expect(body).not.toMatch(/box-shadow|border:/);
-    expect(body).toMatch(/\[data-tag-look\] \{[^}]*outline: 1px solid transparent/);
+    expect(body).toMatch(/\[data-tag-variant\] \{[^}]*outline: 1px solid transparent/);
   });
 });

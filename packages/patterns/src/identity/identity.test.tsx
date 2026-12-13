@@ -25,7 +25,7 @@ describe("Identity", () => {
     const title = screen.shadow.querySelector("[data-identity-title]")!;
     expect(title.firstElementChild).toBe(screen.getByTestId("instance-id"));
     expect(title.lastElementChild?.contains(screen.getByText("Supported"))).toBe(true);
-    expect(screen.getByText("Supported").getAttribute("data-tag-look")).toBe("ok");
+    expect(screen.getByText("Supported").getAttribute("data-tag-variant")).toBe("ok");
     const name = screen.getByRole("heading", { level: 2, name: "Remove Caio from the workspace" });
     expect([name.getAttribute("lang"), name.tabIndex, name.hasAttribute("data-view-heading")]).toEqual(["pt-BR", -1, true]);
     expect(heading.current).toBe(name);
@@ -100,7 +100,7 @@ describe("Identity", () => {
     expect(block.textContent).toBe("Not generated yet Run npx loupe generate from the repo root to read its props.");
     expect(block.querySelector("[data-identity-not-generated-title]")?.textContent).toBe("Not generated yet");
     // No chip, dot or glyph of its own: the verdict chip on the first line carries the warning.
-    expect(block.querySelector("[data-tag-look], [data-dot], [data-icon]")).toBeNull();
+    expect(block.querySelector("[data-tag-variant], [data-dot], [data-icon]")).toBeNull();
     // The one mark is the verdict chip's glyph.
     expect(screen.shadow.querySelectorAll("[data-identity-status] [data-tag-mark] [data-icon]")).toHaveLength(1);
   });

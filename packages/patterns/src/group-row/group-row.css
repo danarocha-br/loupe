@@ -2,7 +2,7 @@
  * GroupRow (ADR 0003): a component's row in "On this page", written against
  * `[data-group-row]` and its parts (`[data-group-name]`, `[data-group-bar]`,
  * `[data-group-count]`, `[data-group-notes]`, `[data-group-sites]`, `[data-group-unmounted]`),
- * with `[data-lit]`, `[data-inspect-only]`, a note's `[data-note]` kind and Fold's
+ * with `[data-lit]`, `[data-inspect-only]`, a note's `[data-note]` kind and Collapsible's
  * `[data-open]` for its states. `--hue` is Marks' `[data-hue]`. Values from the tokens. In the
  * stylesheet's `patterns` layer.
  */
@@ -15,23 +15,23 @@
  * and the count at the right, all on the name's line; the notes under them, the row's width, so
  * two stay on one line. The chevron's column comes only with the chevron, once open.
  */
-[data-group-row] [data-fold-trigger] {
+[data-group-row] [data-collapsible-trigger] {
   display: grid; grid-template-columns: calc(var(--loupe-px) * 18) minmax(0, 1fr) auto auto;
   grid-template-areas: "mark name bar n" ". sub sub sub";
   align-items: start; column-gap: var(--space-lg); padding: var(--space-xl) var(--space-2xl);
   border-radius: var(--radius-2xl);
 }
-[data-group-row] [data-fold-trigger][data-open] { grid-template-areas: "mark name bar n go" ". sub sub sub sub"; }
-[data-group-row] [data-fold-trigger]:focus-visible { outline-offset: -2px; }
+[data-group-row] [data-collapsible-trigger][data-open] { grid-template-areas: "mark name bar n go" ". sub sub sub sub"; }
+[data-group-row] [data-collapsible-trigger]:focus-visible { outline-offset: -2px; }
 /*
  * Pointed, or lit from the map: the hover wash, in 12px corners 2px inside the row, the card's
  * ground ringing it, so the whole row stays the target. Open, the row lies on the card's white.
  */
-@media (hover: hover) { [data-group-row] [data-fold-trigger]:hover { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); } }
-[data-group-row][data-lit] [data-fold-trigger] { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); }
+@media (hover: hover) { [data-group-row] [data-collapsible-trigger]:hover { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); } }
+[data-group-row][data-lit] [data-collapsible-trigger] { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); }
 
 /* Its hue's square, centred on the name's first line. */
-[data-group-row] [data-fold-trigger] > [data-swatch] { grid-area: mark; justify-self: center; margin-top: calc((var(--loupe-px) * 18 - 10px) / 2); color: var(--hue); }
+[data-group-row] [data-collapsible-trigger] > [data-swatch] { grid-area: mark; justify-self: center; margin-top: calc((var(--loupe-px) * 18 - 10px) / 2); color: var(--hue); }
 
 /* The name, Title, breaking between its words; the eye after it when it is inspect only. */
 [data-group-name] { grid-area: name; display: flex; align-items: center; gap: var(--space-md); min-width: 0; overflow-wrap: break-word; font: var(--font-title); }
@@ -47,8 +47,8 @@
 [data-group-count] { grid-area: n; align-self: center; min-width: 4ch; text-align: right; font: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--faint); }
 
 /* No chevron while closed: the trigger's expanded state says it. Open, it points down. */
-[data-group-row] [data-fold-trigger] > [data-chevron] { grid-area: go; align-self: center; color: var(--tool); }
-[data-group-row] [data-fold-trigger]:not([data-open]) > [data-chevron] { display: none; }
+[data-group-row] [data-collapsible-trigger] > [data-chevron] { grid-area: go; align-self: center; color: var(--tool); }
+[data-group-row] [data-collapsible-trigger]:not([data-open]) > [data-chevron] { display: none; }
 
 /*
  * A row too narrow for its name beside them, as in a 320px window at twice the default text:
@@ -56,8 +56,8 @@
  * the reader's text rather than at a width in px.
  */
 @container group-row (max-width: 15em) {
-  [data-group-row] [data-fold-trigger] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr); grid-template-areas: "mark name name name" ". bar n ." ". sub sub sub"; }
-  [data-group-row] [data-fold-trigger][data-open] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr) auto; grid-template-areas: "mark name name name go" ". bar n . ." ". sub sub sub sub"; }
+  [data-group-row] [data-collapsible-trigger] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr); grid-template-areas: "mark name name name" ". bar n ." ". sub sub sub"; }
+  [data-group-row] [data-collapsible-trigger][data-open] { grid-template-columns: calc(var(--loupe-px) * 18) auto auto minmax(0, 1fr) auto; grid-template-areas: "mark name name name go" ". bar n . ." ". sub sub sub sub"; }
   [data-group-bar], [data-group-count] { margin-top: var(--space-2xs); }
   [data-group-bar] { margin-left: 0; }
   [data-group-count] { min-width: 0; text-align: left; }
@@ -65,7 +65,7 @@
 
 /* Inspect only: a greyed name, its swatch and its bar's share faded; the eye and the name's words say it. */
 [data-group-row][data-inspect-only] [data-group-name] { color: var(--muted); }
-[data-group-row][data-inspect-only] [data-fold-trigger] > [data-swatch], [data-group-row][data-inspect-only] [data-group-bar] i { opacity: var(--opacity-hidden); }
+[data-group-row][data-inspect-only] [data-collapsible-trigger] > [data-swatch], [data-group-row][data-inspect-only] [data-group-bar] i { opacity: var(--opacity-hidden); }
 
 /*
  * Under the name, only what is exceptional, a middle dot between, wrapping where the row
@@ -95,5 +95,5 @@
 
 /* Forced colours: the swatch draws in `CanvasText`, as Swatch has it: its hue would sit unchecked on the reader's own canvas. */
 @media (forced-colors: active) {
-  [data-group-row] [data-fold-trigger] > [data-swatch] { color: CanvasText; }
+  [data-group-row] [data-collapsible-trigger] > [data-swatch] { color: CanvasText; }
 }

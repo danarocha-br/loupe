@@ -41,7 +41,7 @@ export function ToolPreview({ mode }: { mode: SelectMode }) {
 export function StartCard({ words, mode, armed, onTool }: StartCardProps) {
   return (
     <Card data-start="">
-      <ChipGroup look="bare" data-start-tools="" label={words.start.tools} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
+      <ChipGroup variant="bare" data-start-tools="" label={words.start.tools} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
         {MODES.map((tool) => (
           <Chip key={tool} value={tool} data-start-tool="" data-armed={armed && mode === tool ? "" : undefined} title={words.tools[tool].title}>
             <ToolPreview mode={tool} />

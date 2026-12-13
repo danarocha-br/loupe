@@ -31,7 +31,7 @@ import {
   RowAction,
   RowLine,
   RowMeta,
-  type RowLook,
+  type RowVariant,
   RowName,
   RowValue,
   SideIcon,
@@ -73,7 +73,7 @@ export type PropRowProps = {
   item: PropItem;
   words: InspectorWords;
   /** `inset` in the Inspector's card, with the prop's glyph; `pair` under Inspect only, name and value side by side. */
-  look?: RowLook;
+  variant?: RowVariant;
   /** A chip chosen, or a switch turned: the value to write. */
   onSet(write: Write, value: unknown): void;
   /** Label text typed, already kept to one line by `oneLine`. */
@@ -119,13 +119,13 @@ function ValueView({ value, words }: { value: ValueText; words: InspectorWords }
 /** Label text left empty: the row says so, as the field shows nothing. */
 function EmptyTag({ words }: { words: InspectorWords }) {
   return (
-    <Tag look="empty" data-testid="empty">
+    <Tag variant="empty" data-testid="empty">
       {words.empty}
     </Tag>
   );
 }
 
-export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, onReset, onSelect, onHover }: PropRowProps) {
+export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine, onReset, onSelect, onHover }: PropRowProps) {
   const { reset, keeping } = item;
   // The app pushing back on a held value is news while the row is in view: said as it lands.
   useAnnounceChange(item.held?.text ?? "");
@@ -134,8 +134,7 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   const glyphOnly = toggle !== null || reset?.inNotice === false;
   const resetButton = reset && (
     <Button
-      look="tool"
-      round={toggle !== null}
+      variant="tool"
       iconOnly={glyphOnly}
       // Named by the prop it resets, after the tooltip's words: every row's Reset would read the same.
       aria-label={glyphOnly ? undefined : reset.name}
@@ -172,8 +171,8 @@ export function PropRow({ item, words, look = "inset", onSet, onText, oneLine, o
   );
   return (
     <Row
-      look={look}
-      glyph={look === "pair" ? undefined : propGlyph(item.glyph)}
+      variant={variant}
+      glyph={variant === "pair" ? undefined : propGlyph(item.glyph)}
       data-prop={item.name}
       data-overridden={item.overridden ? "" : undefined}
     >

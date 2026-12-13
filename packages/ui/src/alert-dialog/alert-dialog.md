@@ -19,7 +19,7 @@ UI SDK's `@ui-sdk/react/alert-dialog`, always modal, shown in the browser's top 
   actions={
     <>
       <AlertDialogClose>Cancel</AlertDialogClose>
-      <AlertDialogClose look="primary" value="confirm">Discard</AlertDialogClose>
+      <AlertDialogClose variant="primary" value="confirm">Discard</AlertDialogClose>
     </>
   }
 >
@@ -54,8 +54,8 @@ There is no trigger part: the control that opens it sets `open`, and takes `aria
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | `string` | | What `onOpenChange` reports as the answer. |
-| `look` | `primary` `secondary` `soft` `select` `tool` | `secondary` | It draws as a Button. |
-| `size` | `md` `lg` | the look's own | |
+| `variant` | `primary` `secondary` `soft` `select` `tool` | `secondary` | It draws as a Button. |
+| `size` | `md` `lg` | the variant's own | |
 
 ## States
 
@@ -66,7 +66,7 @@ There is no trigger part: the control that opens it sets `open`, and takes `aria
 | `data-alert-dialog-sentence` | AlertDialog | The sentence in Body type, `muted`. |
 | `data-alert-dialog-body` | AlertDialog | What it lists. It takes the room left and scrolls when the box is capped, and while it scrolls it is a tab stop (`tabindex="0"`), a `group` named by the heading, so the keyboard can scroll it too and it draws the surface's focus ring, inside its edge, since the answers stand flush under it and a caller may run it to the box's edges. Focused, it keeps the stop when it comes to fit, so focus never falls out of the dialog, and measures again as focus leaves it, dropping a stop it no longer needs. Drawn only with children. |
 | `data-alert-dialog-actions` | AlertDialog | The answers at the box's end, 6px apart, 12px under what is over them, wrapping on a narrow window. Pinned at the box's foot as it scrolls, on the `tile`, which reaches the box's edges under them, so focus moving between them (UI SDK's, without scrolling) is never out of sight. |
-| `data-alert-dialog-close` | AlertDialogClose | Marks an answer; Button's `data-look` and `data-size` draw it. |
+| `data-alert-dialog-close` | AlertDialogClose | Marks an answer; Button's `data-variant` and `data-size` draw it. |
 | `data-static` | AlertDialog | Drawn static. Nothing is drawn against it. |
 | `data-open`, `data-closed` | UI SDK | While open, and while closed. Nothing is drawn against them yet. |
 

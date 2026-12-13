@@ -7,14 +7,16 @@
 // bracket around each of its round corners. In the card, one
 // artboard per theme, light over dark, each a surface of its own (or one theme when the reader
 // chooses, `StageThemes`), the buttons that show and copy its code over them, and a foot with
-// what it shows and the frame's name. The page around the stages is plain HTML, `workbench.css`; inside
+// what it shows and the frame's name. The Playground stands in the same card, its artboards
+// taller and its props under them. The page around the stages is plain HTML, `workbench.css`; inside
 // them, the package's stylesheet alone.
 
-import { Children, type ComponentType, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
+import { Children, type ComponentType, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
-import { codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants, VariantsOf, valueWords } from "./doc.js";
+import { codeBlock, codeLine, type ExampleProps, isSwitch, type PlaygroundSpec, type Props, resolve, type Value, Variants, VariantsOf, valueWords } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import type { Sources } from "./inspect/sources.js";
@@ -97,9 +99,10 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
  * The same thing in a surface of each theme, one artboard over the other: on a card's colour,
  * or the ground's when bare. What it draws is centred, at the width it names, else the
  * workbench's frame width; or, with `fill`, as wide as the stage (a page drawn in one frame,
- * whose frames size themselves).
+ * whose frames size themselves). `tall` gives it more room around it: the Playground's, which the
+ * reader looks at while pressing its props.
  */
-function Artboards({ label, bare, width, fill, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; settings: StageSettings; children: ReactNode }) {
+function Artboards({ label, bare, width, fill, tall, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; tall?: boolean; settings: StageSettings; children: ReactNode }) {
   const px = namedWidth({ width, fill }, settings.frameWidth);
   return (
     <div className="wb-stage-pair">
@@ -111,7 +114,7 @@ function Artboards({ label, bare, width, fill, settings, children }: { label: st
           <Surface stylesheet={settings.stylesheet} theme={theme} textSize={settings.textSize === 16 ? undefined : settings.textSize} label={`${label}, ${theme}`}>
             <FrameTheme value={theme}>
               <FrameWidth value={settings.frameWidth}>
-                <div className="wb-preview" data-bare={bare || undefined} data-fill={fill || undefined}>
+                <div className="wb-preview" data-bare={bare || undefined} data-fill={fill || undefined} data-tall={tall || undefined}>
                   <div className="wb-preview-content" style={px === undefined ? undefined : { width: `${px}px`, maxWidth: "100%" }}>
                     {children}
                   </div>
@@ -125,11 +128,17 @@ function Artboards({ label, bare, width, fill, settings, children }: { label: st
   );
 }
 
-/** The foot of a frame: what it shows, and its name, as an artboard's. */
-function FrameFoot({ note, name }: { note?: string; name: string }) {
+/** The foot of a frame: what it shows, in words or as a line of code, and its name, as an artboard's. */
+function FrameFoot({ note, line, name }: { note?: string; line?: string; name: string }) {
   return (
     <>
-      <p className="wb-frame-note">{note && inline(note)}</p>
+      {line === undefined ? (
+        <p className="wb-frame-note">{note && inline(note)}</p>
+      ) : (
+        <span className="wb-frame-line">
+          <CodeLine code={line} />
+        </span>
+      )}
       <span className="wb-frame-name">{name}</span>
     </>
   );
@@ -141,13 +150,22 @@ function frameName(page: string, title: string, children: ReactNode): string {
   return `${page} / ${title}${variants > 1 ? ` · ${variants}` : ""}`;
 }
 
+/** A tool's words, which a frame too narrow for them leaves to its name, its icon alone; with `keep`, they show there too, as the only sign of what was pressed. */
+function ToolWords({ keep, children }: { keep?: boolean; children: string }) {
+  return (
+    <span className="wb-tool-words" data-keep={keep || undefined}>
+      {children}
+    </span>
+  );
+}
+
 /** Copies `code`, and says so for a moment. Its name starts with the words it shows, then says whose code it is. */
 function CopyButton({ code, whose }: { code: string; whose: string }) {
   const { copied, copy } = useCopy(code);
   return (
     <button type="button" className="wb-tool" onClick={copy} aria-label={copied ? `Copied ${whose}` : `Copy code: ${whose}`}>
       <CopyGlyph size={14} stroke={1.4} />
-      {copied ? "Copied" : "Copy code"}
+      <ToolWords keep={copied}>{copied ? "Copied" : "Copy code"}</ToolWords>
     </button>
   );
 }
@@ -177,18 +195,20 @@ function InspectButton({ title, onInspect }: { title: string; onInspect(): void 
   return (
     <button type="button" className="wb-tool" {...{ [INSPECT_ATTRIBUTE]: "" }} aria-label={`Inspect: ${title}`} aria-keyshortcuts="E" aria-haspopup="dialog" onClick={onInspect}>
       <InspectIcon />
-      Inspect
+      <ToolWords>Inspect</ToolWords>
     </button>
   );
 }
 
 /**
- * An example's frame: its artboards, or its code when the reader asks for it, and the buttons
- * that show and copy that code. While the code shows, the artboards stay laid out under it,
- * unseen, unreachable and taking no room: the frame keeps its width for its isolated view, and
- * what it draws keeps its state.
+ * An example's frame, or the Playground's: its artboards, or its code when the reader asks for it,
+ * and the buttons that show and copy that code, over its top right. While the code shows, the
+ * artboards stay laid out under it, unseen, unreachable and taking no room: the frame keeps its
+ * width for its isolated view, and what it draws keeps its state. `controls`, the Playground's
+ * props, stand under either, and its `line` of code in the foot's note's place while the code
+ * itself doesn't show.
  */
-function ExampleFrame({ title, note, name, code, onInspect, children }: { title: string; note?: string; name: string; code?: string; onInspect(): void; children: ReactNode }) {
+function CodeFrame({ title, note, line, name, code, tall, controls, onInspect, children }: { title: string; note?: string; line?: string; name: string; code?: string; tall?: boolean; controls?: ReactNode; onInspect(): void; children: ReactNode }) {
   const id = useId();
   const [showCode, setShowCode] = useState(false);
   // The code the frame shows instead of its artboards, if the reader asked for it.
@@ -200,7 +220,7 @@ function ExampleFrame({ title, note, name, code, onInspect, children }: { title:
         <>
           <button type="button" className="wb-tool" aria-controls={id} onClick={() => setShowCode((now) => !now)}>
             {showCode ? <PreviewIcon /> : <CodeIcon />}
-            {showCode ? "View preview" : "View code"}
+            <ToolWords>{showCode ? "View preview" : "View code"}</ToolWords>
           </button>
           <CopyButton code={code} whose={title} />
         </>
@@ -208,10 +228,10 @@ function ExampleFrame({ title, note, name, code, onInspect, children }: { title:
     </>
   );
   return (
-    <FrameCard tools={tools} foot={<FrameFoot note={note} name={name} />} onInspect={onInspect}>
+    <FrameCard tools={tools} foot={<FrameFoot note={note} line={shown === undefined ? line : undefined} name={name} />} onInspect={onInspect}>
       <div id={id}>
         {shown !== undefined && (
-          <div className="wb-frame-code">
+          <div className="wb-frame-code" data-tall={tall || undefined}>
             <CodeLines code={shown} language="tsx" label={`${title}'s code`} />
           </div>
         )}
@@ -219,6 +239,7 @@ function ExampleFrame({ title, note, name, code, onInspect, children }: { title:
           {children}
         </div>
       </div>
+      {controls}
     </FrameCard>
   );
 }
@@ -232,11 +253,20 @@ function SectionHeading({ title, href }: { title: string; href: string }) {
   );
 }
 
+/** Marks a value as the component's own, as the key over the props says. */
+const DefaultDot = () => (
+  <span className="wb-default" title="Default">
+    <span className="sr-only">, the default</span>
+  </span>
+);
+
+type ControlProps = { name: string; value: Value; fallback: Value | undefined; onPress(value: Value): void };
+
 /**
  * One prop's row in the Playground: its name, then a chip for each value, the default marked
  * with a dot. Where `false` stands beside words (a prop left out, as Toggle's `tone`), it reads "none".
  */
-function ControlRow({ name, values, value, fallback, tweaked, onPress }: { name: string; values: readonly Value[]; value: Value; fallback: Value | undefined; tweaked: boolean; onPress(value: Value): void }) {
+function ChoiceRow({ name, values, value, fallback, tweaked, onPress }: ControlProps & { values: readonly Value[]; tweaked: boolean }) {
   const id = useId();
   return (
     <div className="wb-control" role="radiogroup" aria-labelledby={`${id}-name`}>
@@ -249,11 +279,7 @@ function ControlRow({ name, values, value, fallback, tweaked, onPress }: { name:
             {/* A press on the value already checked still counts on the default, which lets a prop pressed before follow its default again, and on a prop tweaked in the isolated view, which makes it the page's press. */}
             <input type="radio" name={id} checked={value === option} onChange={() => onPress(option)} onClick={() => value === option && (option === fallback || tweaked) && onPress(option)} />
             {valueWords(option, values)}
-            {option === fallback && (
-              <span className="wb-default" title="Default">
-                <span className="sr-only">, the default</span>
-              </span>
-            )}
+            {option === fallback && <DefaultDot />}
           </label>
         ))}
       </span>
@@ -261,47 +287,79 @@ function ControlRow({ name, values, value, fallback, tweaked, onPress }: { name:
   );
 }
 
+/** A prop that is on or off: its name, then a switch, the whole row its label. The dot stands beside it while it is at its default. */
+function SwitchRow({ name, value, fallback, onPress }: ControlProps) {
+  return (
+    <label className="wb-control wb-control-switch">
+      <span className="wb-control-name">{name}</span>
+      <span className="wb-switch-line">
+        <input type="checkbox" role="switch" className="wb-switch" checked={value === true} onChange={(event) => onPress(event.target.checked)} />
+        {value === fallback && <DefaultDot />}
+      </span>
+    </label>
+  );
+}
+
 /**
- * The Playground, in one frame: the thing on its artboards, its props in an inspector beside them,
- * and in its foot the line a caller would write. Its props are one state with its isolated view's
+ * The Playground, in an example's frame: the thing on its artboards, as wide as the frame; under
+ * them its props, the ones with a choice of values first and the ones on or off beside them; and in
+ * its foot the line a caller would write. Its props are one state with its isolated view's
  * (`inspect/tweaks/playground.ts`): what is pressed here comes into the view, and a prop changed
  * there in Tweak mode shows here.
  */
-function Playground({ spec, frame, label, bare, settings, onInspect }: { spec: PlaygroundSpec<Props>; frame: string; label: string; bare?: boolean; settings: StageSettings; onInspect(): void }) {
-  const { props, fallbacks, tweaked, press } = usePlayground(spec, frame);
-  const code = codeLine(spec, props);
-  const foot = (
-    <>
-      <span className="wb-frame-line">
-        <CodeLine code={code} />
-      </span>
-      <CopyButton code={code} whose={`${label}'s Playground`} />
-    </>
+function Playground({ spec, frame, page, bare, settings, onInspect }: { spec: PlaygroundSpec<Props>; frame: string; page: string; bare?: boolean; settings: StageSettings; onInspect(): void }) {
+  const { props, fallbacks, tweaked, press, changed, reset } = usePlayground(spec, frame);
+  const panel = useRef<HTMLElement>(null);
+  const rows = spec.controls.map((control) => ({ control, values: control.values as readonly Value[] }));
+  const choices = rows.filter(({ values }) => !isSwitch(values));
+  const switches = rows.filter(({ values }) => isSwitch(values));
+  const given = (prop: string) => ({ name: prop, value: props[prop] as Value, fallback: fallbacks.get(prop), onPress: (value: Value) => press(prop, value) });
+  const onReset = () => {
+    // Reset goes as it is pressed: focus moves to the first prop, at its default again, never to the page.
+    flushSync(reset);
+    panel.current?.querySelector<HTMLInputElement>("input:checked, input[role='switch']")?.focus();
+  };
+  const controls = (
+    <section ref={panel} className="wb-playground" aria-label={`${spec.name}'s props`}>
+      <div className="wb-playground-head">
+        <span className="wb-playground-title">Props</span>
+        <span className="wb-playground-of">{`<${spec.name}>`}</span>
+        {changed && (
+          <button type="button" className="wb-playground-reset" onClick={onReset}>
+            Reset
+          </button>
+        )}
+        {[...fallbacks.values()].some((value) => value !== undefined) && (
+          <span className="wb-playground-key" aria-hidden="true">
+            <span className="wb-default" />
+            default
+          </span>
+        )}
+      </div>
+      <div className="wb-controls">
+        {choices.length > 0 && (
+          <div className="wb-controls-group">
+            {choices.map(({ control: { prop }, values }) => (
+              <ChoiceRow key={prop} {...given(prop)} values={values} tweaked={tweaked.has(prop)} />
+            ))}
+          </div>
+        )}
+        {switches.length > 0 && (
+          <div className="wb-controls-group">
+            {switches.map(({ control: { prop } }) => (
+              <SwitchRow key={prop} {...given(prop)} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
   return (
-    <FrameCard tools={<InspectButton title="Playground" onInspect={onInspect} />} foot={foot} onInspect={onInspect}>
-      <div className="wb-playground">
-        <Artboards label={label} bare={bare} settings={settings} width="fluid">
-          <div className="wb-variants">{spec.render(props, press)}</div>
-        </Artboards>
-        <section className="wb-inspector" aria-label={`${spec.name}'s props`}>
-          <p className="wb-inspector-name">
-            <code>{`<${spec.name}>`}</code>
-          </p>
-          {spec.controls.map((control) => (
-            <ControlRow
-              key={control.prop}
-              name={control.prop}
-              values={control.values as readonly Value[]}
-              value={props[control.prop] as Value}
-              fallback={fallbacks.get(control.prop)}
-              tweaked={tweaked.has(control.prop)}
-              onPress={(value) => press(control.prop, value)}
-            />
-          ))}
-        </section>
-      </div>
-    </FrameCard>
+    <CodeFrame title="Playground" line={codeLine(spec, props)} name={`${page} / Playground`} code={codeBlock(spec, props)} tall controls={controls} onInspect={onInspect}>
+      <Artboards label={`${page}, Playground`} bare={bare} settings={settings} width="fluid" tall>
+        <div className="wb-variants">{spec.render(props, press)}</div>
+      </Artboards>
+    </CodeFrame>
   );
 }
 
@@ -365,11 +423,11 @@ function stagesOf(page: Page): Stage[] {
       node: children,
       focus: { content: children, bare: bare ?? page.bare, width, parts: page.parts },
       draw: (settings, onInspect) => (
-        <ExampleFrame title={title} note={note} name={frameName(page.name, title, example.props.children)} code={code} onInspect={() => onInspect(id)}>
+        <CodeFrame title={title} note={note} name={frameName(page.name, title, example.props.children)} code={code} onInspect={() => onInspect(id)}>
           <Artboards label={`${page.name}, ${title}`} bare={bare ?? page.bare} width={width} settings={settings}>
             {children}
           </Artboards>
-        </ExampleFrame>
+        </CodeFrame>
       ),
     });
   }
@@ -411,7 +469,7 @@ function stagesOf(page: Page): Stage[] {
       node: spec.render(resolve(spec, {}), () => {}),
       // Its view draws the same stage at the same props, and its Props section is the spec's.
       focus: { content: <PlaygroundStage spec={spec} frame={frame} />, bare: page.bare, width: "fluid", parts: page.parts, playground: spec },
-      draw: (settings, onInspect) => <Playground spec={spec} frame={frame} label={`${page.name}, Playground`} bare={page.bare} settings={settings} onInspect={() => onInspect("playground")} />,
+      draw: (settings, onInspect) => <Playground spec={spec} frame={frame} page={page.name} bare={page.bare} settings={settings} onInspect={() => onInspect("playground")} />,
     });
   }
   return stages;

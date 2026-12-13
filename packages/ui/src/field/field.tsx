@@ -12,7 +12,7 @@ import type { DataAttributes } from "../data-attributes.js";
  * `field`: a box to type in, 36px, a multiline one growing with its text. `well`: a fixed
  * window onto a long read-only text that fades out at its foot.
  */
-export type FieldLook = "field" | "well";
+export type FieldVariant = "field" | "well";
 
 type Shared = {
   /** Names the control: visible above it, or only to a screen reader with `labelHidden`. */
@@ -27,7 +27,7 @@ type Shared = {
   hintHidden?: boolean;
   /** Under the control while there is one: it marks the control invalid and describes it. */
   error?: string;
-  look?: FieldLook;
+  variant?: FieldVariant;
   value: string;
   /** What was typed. The caller keeps the value: nothing changes until it passes the new one. */
   onValueChange?(value: string): void;
@@ -45,12 +45,12 @@ export type FieldProps = Shared &
   (({ multiline?: false } & Native<"input">) | ({ multiline: true } & Native<"textarea">));
 
 export function Field(props: FieldProps) {
-  const { label, labelHidden, optional, hint, hintHidden, error, look = "field", value, onValueChange, className, ...control } = props;
+  const { label, labelHidden, optional, hint, hintHidden, error, variant = "field", value, onValueChange, className, ...control } = props;
   // The union's two halves differ only in the element: split it once, here.
   const { multiline, rows, ...native } = control as { multiline?: boolean; rows?: number } & DataAttributes;
   const shared = { value, onValueChange: (next: string) => onValueChange?.(next), "data-field-control": "" };
   return (
-    <SdkField invalid={error === undefined ? undefined : true} className={className} data-field="" data-look={look}>
+    <SdkField invalid={error === undefined ? undefined : true} className={className} data-field="" data-variant={variant}>
       <FieldLabel className={labelHidden ? "sr-only" : undefined} data-field-label="">
         {label}
         {optional && (
@@ -63,7 +63,7 @@ export function Field(props: FieldProps) {
       <div data-field-box="">
         {multiline ? (
           // One row to start from, where the browser has no `field-sizing` and UI SDK measures.
-          <Textarea {...(native as Native<"textarea">)} {...shared} rows={rows ?? (look === "field" ? 1 : undefined)} autoResize={look === "field"} />
+          <Textarea {...(native as Native<"textarea">)} {...shared} rows={rows ?? (variant === "field" ? 1 : undefined)} autoResize={variant === "field"} />
         ) : (
           <Input {...(native as Native<"input">)} {...shared} />
         )}

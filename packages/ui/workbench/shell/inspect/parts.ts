@@ -32,13 +32,13 @@ export type Maker = { name: string; kind: Kind };
 
 /** A named piece of what draws a component: one box. */
 export type Part = {
-  /** Its Code Name: `FoldTrigger`, `Row › meta`, `collapsible-trigger`. */
+  /** Its Code Name: `CollapsibleTrigger`, `Row › meta`, `collapsible-trigger`. */
   name: string;
   kind: Kind;
   /**
    * Where it is written: its component's file, from the repository's root
-   * (`packages/ui/src/fold/fold.tsx`), and its name there, a page's renaming aside
-   * (`FoldTrigger`, `Row › meta`). None for a UI SDK part.
+   * (`packages/ui/src/collapsible/collapsible.tsx`), and its name there, a page's renaming aside
+   * (`CollapsibleTrigger`, `Row › meta`). None for a UI SDK part.
    */
   source?: { file: string; name: string };
   /** What else draws its box, outermost first. */
@@ -128,7 +128,7 @@ function callSite(fiber: Fiber): string | undefined {
   return undefined;
 }
 
-/** A file in one of Loupe's packages' `src`: the package, and the path from it, `ui/src/fold/fold.tsx`. */
+/** A file in one of Loupe's packages' `src`: the package, and the path from it, `ui/src/collapsible/collapsible.tsx`. */
 const LOUPE_FILE = /\/packages\/(ui|patterns)\/src\/(.+)$/;
 
 /** The kind and file of a Loupe file, from the repository's root; none for any other (the workbench's, UI SDK's). */
@@ -138,9 +138,6 @@ function loupeFile(file: string | undefined): { kind: Kind; file: string } | und
   const [, pkg, path] = match as unknown as [string, string, string];
   return { kind: pkg === "patterns" ? "Pattern" : "Primitive", file: `packages/${pkg}/src/${path}` };
 }
-
-/** A part's folder, from the packages, as the parts tree names it: `ui/src/fold`. None for a UI SDK part. */
-export const partFolder = (part: Pick<Part, "source">): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
 
 /** The shell's own files, beside its entry: a Loupe component used there (the Card `page.tsx` draws a page's states in) is the workbench's frame, never a part. */
 const SHELL_FILE = /\/workbench\/shell\/[^/]+$/;
@@ -292,7 +289,7 @@ export function liveComponent(element: Element, name?: string): Rendered | undef
   return named && { name: named.name, file: named.file, props: named.fiber.memoizedProps ?? {} };
 }
 
-/** The component a part is its own part of, by name: none for a child slot (`Fold › trigger`), an attribute's part or a UI SDK part. */
+/** The component a part is its own part of, by name: none for a child slot (`Collapsible › trigger`), an attribute's part or a UI SDK part. */
 export function ownComponentName(part: Part): string | undefined {
   return part.kind === "UI SDK" || !part.source || part.source.name.includes(" › ") ? undefined : part.source.name;
 }

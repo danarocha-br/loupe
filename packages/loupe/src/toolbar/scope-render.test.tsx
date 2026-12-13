@@ -80,7 +80,7 @@ async function inspectBia(): Promise<void> {
   await settle();
   await settle();
   const dot = shadow().querySelector<HTMLButtonElement>(`button[data-instance="${BIA}"]`) as HTMLButtonElement;
-  const trigger = dot.closest("[data-fold]")?.querySelector<HTMLButtonElement>(":scope > [data-fold-trigger]");
+  const trigger = dot.closest("[data-collapsible]")?.querySelector<HTMLButtonElement>(":scope > [data-collapsible-trigger]");
   if (trigger) await click(trigger);
   await click(dot);
   // Escape leaves picking alone: the Inspector shows Bia.

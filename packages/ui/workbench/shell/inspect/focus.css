@@ -104,12 +104,64 @@
   gap: 6px;
   min-height: 0;
   padding: 6px;
+  /* The Part panel comes in from past the window's edge (centre.ts). */
+  overflow-x: clip;
 }
 
 /* A board is a stage's half (workbench.css), held to its share of the window. Its theme's tag
    and the outlines (pick.css) stay over its scroller, still as it scrolls. */
 .wb-isolated-half {
   min-height: 0;
+  /* Each of its contents is cut off at its edges itself, its frame drawn past them (below). */
+  overflow: visible;
+  background: var(--board-ground);
+}
+
+/* What is drawn over a board, cut off at its edges, past which it glides (centre.ts), and never
+   scrolled to. No stacking of its own: the theme's tag is between the fade and the outlines. */
+.wb-isolated-over {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+/* The board's edge while the board glides to another width, its far side on the way there
+   (centre.ts): the line and the focus ring the half draws at rest. The page's ground past its far
+   side covers what the half still holds there. */
+.wb-isolated-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.wb-isolated-half[data-gliding]>.wb-isolated-frame {
+  display: block;
+}
+
+.wb-isolated-frame::before,
+.wb-isolated-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.wb-isolated-frame::before {
+  box-shadow: 0 0 0 6px var(--ground);
+  clip-path: inset(-6px -6px -6px 50%);
+}
+
+.wb-isolated-frame::after {
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.wb-isolated-half[data-gliding] {
+  box-shadow: none;
 }
 
 /* The board's tab stop (focus.tsx): what it draws scrolls in it, magnified past the half. Page
@@ -120,6 +172,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
+  border-radius: 14px;
   color-scheme: light;
 }
 
@@ -145,6 +198,15 @@
 
 /* The tab stop's ring round its half, as the page draws focus (workbench.css). */
 .wb-isolated-half:has(> .wb-isolated-scroller:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wb-isolated-half[data-gliding]:has(> .wb-isolated-scroller:focus-visible) {
+  outline: none;
+}
+
+.wb-isolated-half[data-gliding]:has(> .wb-isolated-scroller:focus-visible)>.wb-isolated-frame::after {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

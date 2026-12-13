@@ -12,16 +12,21 @@
   border-radius: 4px;
   background: var(--label-tint);
   color: var(--label-ink);
-  font: 500 11px/16px var(--mono);
+  font: 400 11px/16px var(--mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* A pinned pill whose values no token gives (`2 · literal`): its edge dashed and its words light,
-   in its hue's own colours, so it holds the same contrast on either board. */
+/* A token's name, heavier than the value before it: the name is what is written. The mono's
+   advance is the same at every weight, so a pill is as wide as its words are long. */
+.wb-label-token {
+  font-weight: 600;
+}
+
+/* A pill whose values no token gives (`2 · literal`): its edge dashed, in its hue's own colours,
+   so it holds the same contrast on either board. */
 .wb-label[data-literal] {
   border-style: dashed;
-  font-weight: 400;
 }
 
 .wb-label[data-dot] {
@@ -30,6 +35,7 @@
   padding: 0;
   border-radius: 999px;
   font-size: 10px;
+  font-weight: 500;
   line-height: 14px;
   text-align: center;
 }

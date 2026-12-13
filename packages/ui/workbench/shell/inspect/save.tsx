@@ -44,7 +44,7 @@ import { rebaseSavedSwaps, rebaseTweaks, tokensFiles } from "./tweaks/rebase.js"
 export type SaveTweaking = {
   /** The server's token, from the page's `<meta name="loupe-save-token">`. */
   token: string;
-  /** The frame's address, `button/looks`: its saved swaps are held on its boards until their stylesheet is drawn. */
+  /** The frame's address, `button/variants`: its saved swaps are held on its boards until their stylesheet is drawn. */
   frame: string;
   /** The workbench's package, `@loupe/ui`: the words for starting its server again, and the one the other workbench is. */
   workbench: string;

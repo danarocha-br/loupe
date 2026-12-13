@@ -13,32 +13,35 @@ import axe from "axe-core";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js";
+import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Tag } from "../../../src/index.js";
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { Example, type Page, Workbench } from "../index.js";
 import type { Part } from "./parts.js";
-import { chipProps } from "./pick.js";
+import { chipPlace, chipProps } from "./pick.js";
 import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const pressed = vi.fn();
 
-/** A page with one example: an open Fold, its trigger, and in its panel a Button. */
+/** A page with one example: an open Collapsible, its trigger, and in its panel a Button. */
 const page = (parts?: Page["parts"]): Page => ({
-  id: "fold",
-  name: "Fold",
+  id: "collapsible",
+  name: "Collapsible",
   group: "Layout",
-  doc: "# Fold\n\nShows and hides.\n",
+  doc: "# Collapsible\n\nShows and hides.\n",
   parts,
   examples: [
     <Example key="open" title="Open">
-      <Fold defaultOpen>
-        <FoldTrigger>Details</FoldTrigger>
-        <FoldPanel>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>Details</CollapsibleTrigger>
+        <CollapsiblePanel>
           <Button onClick={pressed}>Go</Button>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
+    </Example>,
+    <Example key="titled" title="Titled">
+      <Button title="Round">Go</Button>
     </Example>,
     <Example key="shifting" title="Shifting">
       <Shifting />
@@ -60,7 +63,7 @@ function Shifting() {
 let container: HTMLElement | undefined;
 let root: Root | undefined;
 const draw = (parts?: Page["parts"], frame = "open") => {
-  location.hash = `#fold/${frame}/inspect`;
+  location.hash = `#collapsible/${frame}/inspect`;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -134,7 +137,7 @@ describe("pointing at a part", () => {
     await userEvent.hover(board("dark").getByRole("button", { name: "Details" }));
     expect(drawn()).toEqual([
       { outlines: ["pointed"], chips: [] },
-      { outlines: ["pointed"], chips: ["FoldTriggerPrimitive"] },
+      { outlines: ["pointed"], chips: ["CollapsibleTriggerPrimitive"] },
     ]);
     // Hidden from assistive technology: the breadcrumb and the status region say what is pinned.
     expect(dialog().querySelector(".wb-pick-layer")?.getAttribute("aria-hidden")).toBe("true");
@@ -163,7 +166,7 @@ describe("pinning a part", () => {
     ]);
     await userEvent.hover(board("light").getByRole("button", { name: "Details" }));
     expect(drawn()).toEqual([
-      { outlines: ["pinned", "pointed"], chips: ["ButtonPrimitive", "FoldTriggerPrimitive"] },
+      { outlines: ["pinned", "pointed"], chips: ["ButtonPrimitive", "CollapsibleTriggerPrimitive"] },
       { outlines: ["pinned", "pointed"], chips: [] },
     ]);
   });
@@ -173,8 +176,8 @@ describe("pinning a part", () => {
     await userEvent.click(board("light").getByRole("button", { name: "Go" }));
     const nav = crumbs() as HTMLElement;
     expect(within(nav).getAllByRole("button").map((crumb) => [crumb.textContent, crumb.getAttribute("aria-current")])).toEqual([
-      ["Fold", null],
-      ["FoldPanel", null],
+      ["Collapsible", null],
+      ["CollapsiblePanel", null],
       ["Button", "true"],
     ]);
     expect(within(nav).getByRole("list")).toBeTruthy();
@@ -185,11 +188,11 @@ describe("pinning a part", () => {
     await userEvent.click(board("dark").getByRole("button", { name: "Go" }));
     // Off the board to the top bar: user-event leaves the button, the browser the board too.
     act(() => halves()[1]?.dispatchEvent(new Event("pointerleave")));
-    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }));
-    expect(within(crumbs() as HTMLElement).getAllByRole("button").map((crumb) => crumb.textContent)).toEqual(["Fold"]);
-    expect(status().textContent).toBe("Pinned Fold, Primitive");
+    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Collapsible" }));
+    expect(within(crumbs() as HTMLElement).getAllByRole("button").map((crumb) => crumb.textContent)).toEqual(["Collapsible"]);
+    expect(status().textContent).toBe("Pinned Collapsible, Primitive");
     // Still the board it was pinned on.
-    expect(drawn().map(({ chips }) => chips)).toEqual([[], ["FoldPrimitive"]]);
+    expect(drawn().map(({ chips }) => chips)).toEqual([[], ["CollapsiblePrimitive"]]);
   });
 
   it("adds the props a component's own part was given to its chip, as written: none for one given none", async () => {
@@ -199,8 +202,8 @@ describe("pinning a part", () => {
     // Given a handler alone: no props to say.
     expect(chipName(chip())).toBe("ButtonPrimitive");
     expect(chip().querySelector(".wb-pick-props")).toBeNull();
-    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }));
-    expect(chip().textContent).toBe("FoldPrimitive·defaultOpen");
+    await userEvent.click(within(crumbs() as HTMLElement).getByRole("button", { name: "Collapsible" }));
+    expect(chip().textContent).toBe("CollapsiblePrimitive·defaultOpen");
     expect(chip().querySelector(".wb-pick-props")?.textContent).toBe("defaultOpen");
     // As far as the board's edge: past it, cut off.
     expect(chip().style.maxWidth).not.toBe("");
@@ -213,7 +216,7 @@ describe("pinning a part", () => {
     expect(view().getAllByRole("status")).toHaveLength(1);
     expect(status().textContent).toBe("");
     await userEvent.click(board("light").getByRole("button", { name: "Details" }));
-    expect(status().textContent).toBe("Pinned FoldTrigger, Primitive");
+    expect(status().textContent).toBe("Pinned CollapsibleTrigger, Primitive");
   });
 
   it("keeps the pin on a click that lands on no part", async () => {
@@ -283,7 +286,7 @@ describe("pinning a part", () => {
   it("keeps focus in the view as Esc unpins from a crumb: on the board the part was pinned on", async () => {
     draw();
     await userEvent.click(board("dark").getByRole("button", { name: "Go" }));
-    within(crumbs() as HTMLElement).getByRole("button", { name: "Fold" }).focus();
+    within(crumbs() as HTMLElement).getByRole("button", { name: "Collapsible" }).focus();
     esc();
     expect(crumbs()).toBeNull();
     expect(document.activeElement).toBe(view().getByRole("group", { name: "Dark board" }));
@@ -316,14 +319,69 @@ describe("Esc", () => {
   });
 });
 
+describe("the browser's tooltip", () => {
+  const titled = () => board("light").getByRole("button", { name: "Go" });
+
+  it("is held back while the pointer is over a part with a title, and given back as it leaves", async () => {
+    draw(undefined, "titled");
+    await userEvent.hover(titled());
+    expect(titled().hasAttribute("title")).toBe(false);
+    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+    expect(titled().getAttribute("title")).toBe("Round");
+  });
+
+  it("is given back as the view closes", async () => {
+    draw(undefined, "titled");
+    const button = titled();
+    await userEvent.hover(button);
+    expect(button.hasAttribute("title")).toBe(false);
+    act(() => root?.unmount());
+    expect(button.getAttribute("title")).toBe("Round");
+  });
+
+  it("is the component's own with the tools off", async () => {
+    draw(undefined, "titled");
+    await userEvent.click(view().getByRole("button", { name: "Bounds" }));
+    await userEvent.hover(titled());
+    expect(titled().getAttribute("title")).toBe("Round");
+  });
+});
+
+describe("chipPlace", () => {
+  const ROOM = { width: 400, height: 300 };
+  const CHIP = { width: 160, height: 20 };
+  const box = { top: 100, left: 40, width: 80, height: 28 };
+
+  it("sits above its part, at its left edge", () => {
+    expect(chipPlace(box, CHIP, ROOM, [])).toEqual({ top: 76, left: 40 });
+  });
+
+  it("moves in from the board's edges, whole", () => {
+    expect(chipPlace({ ...box, left: 360, width: 28 }, CHIP, ROOM, [])).toEqual({ top: 76, left: 240 });
+    expect(chipPlace({ ...box, left: -30 }, CHIP, ROOM, [])).toEqual({ top: 76, left: 0 });
+  });
+
+  it("goes under a part at the board's top, and inside one taller than the board", () => {
+    expect(chipPlace({ ...box, top: 10 }, CHIP, ROOM, [])).toEqual({ top: 42, left: 40 });
+    expect(chipPlace({ ...box, top: -50, height: 500 }, CHIP, ROOM, [])).toEqual({ top: 4, left: 40 });
+  });
+
+  it("keeps clear of what is taken: under its part, then further out", () => {
+    const above = { top: 76, left: 0, width: 160, height: 20 };
+    const under = { top: 132, left: 0, width: 160, height: 18 };
+    expect(chipPlace(box, CHIP, ROOM, [above])).toEqual({ top: 132, left: 40 });
+    expect(chipPlace(box, CHIP, ROOM, [above, under])).toEqual({ top: 52, left: 40 });
+  });
+});
+
 describe("chipProps", () => {
   afterEach(cleanup);
 
   it("gives a component's own part the props it was given, and a child slot or a UI SDK part on the same box none", () => {
-    const screen = renderInSurface(<Button look="primary">Go</Button>);
+    const screen = renderInSurface(<Button variant="primary">Go</Button>);
     const element = screen.shadow.querySelector("button") as Element;
     const part = (kind: Part["kind"], name?: string): Part => ({ name: name ?? "button", kind, source: name === undefined ? undefined : { file: "packages/ui/src/button/button.tsx", name }, builtFrom: [], element, children: [] });
-    expect(chipProps(part("Primitive", "Button"))).toBe('look="primary"');
+    expect(chipProps(part("Primitive", "Button"))).toBe('variant="primary"');
     expect(chipProps(part("Primitive", "Button › label"))).toBe("");
     expect(chipProps(part("UI SDK"))).toBe("");
   });

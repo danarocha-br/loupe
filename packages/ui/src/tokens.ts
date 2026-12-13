@@ -322,7 +322,7 @@ export const RADIUS = {
   sm: 6,
   /** h28 parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline and its tags. */
   md: 8,
-  /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo). */
+  /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo, the copy button). */
   lg: 10,
   /** Parts nested in a card: the pointed list row, call-site cards. */
   xl: 12,
@@ -330,7 +330,7 @@ export const RADIUS = {
   "2xl": 14,
   /** The window, the popovers, the peek's glass. */
   "3xl": 22,
-  /** Round things only: dots, the switch, round buttons, the launcher pill. */
+  /** Round things only: dots, the switch, the launcher pill. */
   full: 999,
 } as const;
 
@@ -343,7 +343,7 @@ export const HEIGHT = {
   sm: 20,
   /** Option chips, md buttons (Widen, Held open, Keep, Discard, a tool), the split's chevron. */
   md: 28,
-  /** Header tiles, text fields, the command well, lg buttons (the primary, secondary, Undo). */
+  /** Header tiles, text fields, the command well, lg buttons (the primary, secondary, Undo, the copy button). */
   lg: 36,
   /** The footer, the toast, the undo bar. */
   xl: 48,
@@ -363,7 +363,7 @@ export const DURATION = {
   hover: 120,
   /** Reduced motion: a fade in place of a move. */
   fade: 150,
-  /** A fold's chevron, a mark's entrance, a switch's colour, the pill's opacity. */
+  /** A fold's chevron and what it opens on, a mark's entrance, a switch's colour, the pill's opacity. */
   fold: 160,
   /** The toast's entrance, the switch's thumb. */
   toast: 180,

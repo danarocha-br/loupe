@@ -38,7 +38,7 @@ describe("specificity", () => {
     expect(specificityOf(":host")).toEqual([0, 1, 0]);
     expect(specificityOf(":host([data-loupe-theme='dark'])")).toEqual([0, 2, 0]);
     expect(specificityOf("[data-chip][data-chip]")).toEqual([0, 2, 0]);
-    expect(specificityOf('[data-look="chips"] [data-chip][data-default]::after')).toEqual([0, 3, 1]);
+    expect(specificityOf('[data-variant="chips"] [data-chip][data-default]::after')).toEqual([0, 3, 1]);
     expect(specificityOf(":where([data-chip])")).toEqual([0, 0, 0]);
     expect(specificityOf(":is(.a, #b) > c")).toEqual([1, 0, 1]);
   });

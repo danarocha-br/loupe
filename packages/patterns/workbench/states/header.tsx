@@ -74,7 +74,7 @@ export function HeaderStates() {
       </Frame>
       <Frame title="Gone: the same header over Not on the page now, the capsule keeping its hue">
         <Still view={HEADER_INSTANCE} />
-        <Card look="divided">
+        <Card variant="divided">
           <Identity identity={GONE} words={WORDS.inspector} />
         </Card>
       </Frame>

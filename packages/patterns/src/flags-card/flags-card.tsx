@@ -18,11 +18,11 @@ import {
   ChipGroup,
   ChevronIcon,
   ClockIcon,
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
   Dot,
   FlagIcon,
-  Fold,
-  FoldPanel,
-  FoldTrigger,
   LockIcon,
   ResetIcon,
   Row,
@@ -54,7 +54,7 @@ export type FlagsCardProps = {
 
 export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, words, onCopy }: FlagsCardProps) {
   return (
-    <Card look="divided" data-flags="" ref={ref}>
+    <Card variant="divided" data-flags="" ref={ref}>
       <CardHead glyph={<FlagIcon size={18} />}>
         <h2>{flags.title}</h2>
         {flags.meta && <Meta mono>{flags.meta}</Meta>}
@@ -62,21 +62,21 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
       {flags.loading && <div data-flags-muted="">{flags.loading}</div>}
       {flags.off && (
         // One line until it's opened: the fix is an engineer's, and the list comes first.
-        <Fold data-flags-off="">
-          <FoldTrigger>
+        <Collapsible data-flags-off="">
+          <CollapsibleTrigger>
             <LockIcon size={18} />
             {flags.off.title}
             <span data-flags-muted="">{flags.off.why}</span>
             <ChevronIcon size={14} />
-          </FoldTrigger>
-          <FoldPanel>
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
             <div data-flags-why="">
               <div data-flags-reason="">{flags.off.reason}</div>
               {/* The one fix the reader makes in a file: say which and where. */}
               {flags.off.fix && <CommandLine text={flags.off.fix.text} copy={flags.off.fix.copy} prompt={false} words={words} onCopy={onCopy} />}
             </div>
-          </FoldPanel>
-        </Fold>
+          </CollapsiblePanel>
+        </Collapsible>
       )}
       {flags.empty && <div data-flags-muted="">{flags.empty}</div>}
       {flags.rows.map((row) => (
@@ -94,7 +94,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
           {flags.lasts && <div data-flags-muted="">{flags.lasts}</div>}
           {flags.clearAll && (
             <Button
-              look="secondary"
+              variant="secondary"
               size="lg"
               data-flags-clear-all=""
               disabled={busy || !flags.clearAll.enabled}
@@ -140,7 +140,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowMeta data-flag-state="">{row.state}</RowMeta>
         {row.clear && (
-          <Button look="tool" data-flag-clear="" disabled={busy} focusableWhenDisabled onClick={(event) => onClear(event.currentTarget)}>
+          <Button variant="tool" data-flag-clear="" disabled={busy} focusableWhenDisabled onClick={(event) => onClear(event.currentTarget)}>
             <ResetIcon size={14} />
             {row.clear}
           </Button>

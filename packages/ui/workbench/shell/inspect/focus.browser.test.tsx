@@ -75,7 +75,7 @@ async function magnified(step: "2×" | "4×") {
   root = createRoot(container);
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage="loupe-test-focus" />));
   await vi.waitFor(() => expect(document.querySelector("dialog[open] [data-wb-isolated-board]")).not.toBeNull());
-  act(() => (dialog().querySelector(`[aria-label="Zoom"] button:nth-child(${["Fit", "1×", "2×", "4×"].indexOf(step) + 1})`) as HTMLElement).click());
+  act(() => (dialog().querySelector(`[aria-label="Zoom"] button:nth-child(${["1×", "2×", "4×", "Fit"].indexOf(step) + 1})`) as HTMLElement).click());
   await vi.waitFor(() => {
     const light = board("light");
     expect(light.scrollHeight).toBeGreaterThan(light.clientHeight + 13);

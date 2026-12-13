@@ -1,17 +1,20 @@
 // Tweak mode in the Part panel (the inspect plan's tickets 10, 11 and 13; 12's T1, T2 and T5): the
 // panel made editable behind a Tweak switch in its head, off as the view opens, so nothing changes
-// by accident while measuring. On, a row whose token has a theme-free value (space, radius, height,
-// opacity, a type role's size, line height and weight, a duration's ms; a curve, typed as CSS writes
-// it, T5) gets a field for it, and says which other parts the token also changes; pointed at or
-// focused, the field outlines them on the boards. A colour or a shadow is edited per column, Light
-// or Dark, each board drawing its own (12's T2): as swatches, its ramp's steps or its theme's
-// lifts, each a radio named for its step, the chosen one checked.
+// by accident while measuring. On, the same rows become editable where they stand, and the panel
+// grows by nothing until a value is changed. A row whose token has a theme-free value (space, radius,
+// height, opacity, a type role's size, line height and weight, a duration's ms) has its field in the
+// value's place; a curve, typed as CSS writes it (T5), on a line under it. Which other parts the
+// token also changes is the field's description; pointed at or focused, the field outlines them on
+// the boards. A colour or a shadow is edited per theme, each board drawing its own (12's T2): its
+// value is a button that opens its swatches under the row, its ramp's steps or its theme's lifts,
+// each a radio named for its step, the chosen one checked.
 //
 // A row the panel reads as one token, or as a literal, can also swap it for another token of its family,
-// for the pinned part alone (12's T3): a select of the family's tokens, by the row's property.
+// for the pinned part alone (12's T3): its token is pressed, a select of the family's tokens.
 //
-// A tweaked value shows wherever it is drawn: its row's dot and bold value, "was 10" and Reset by
-// its field, "Tweaked" on each board, a dot in the parts tree. The panel's head reads "3 tweaks",
+// A tweaked value shows wherever it is drawn: its row's dot and bold value, and the one line the row
+// grows by, "was 10 · also changes 2 parts", with its Reset and its copy; "Tweaked" on each board, a
+// dot in the parts tree. The panel's head reads "3 tweaks",
 // which lists every tweak with the part it was made on (choosing one picks that part), with "Copy
 // changes", "Copy as JSON" and Reset all. A row copies its own change. What is copied is the copy
 // engine's (`copy/`): a plain-words header, then `tokens.ts` diffs that `git apply` takes. Copying
@@ -19,12 +22,13 @@
 //
 // Page DOM, in the page's own colours: every control a real button or field with its name.
 
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
 import { CopyGlyph } from "../code.js";
 import { type CopyContext, copyChanges, copyJSON, copyOne, headerLine } from "./copy/index.js";
 import type { TweakRecord } from "./copy/record.js";
-import type { Row } from "./rows.js";
+import { ThemeGlyph } from "./glyphs.js";
+import { type Row, TEXT_UNIT, tokenName } from "./rows.js";
 import { type Editable, editableOf, editKey, isCurve, movedKey, type NumberEditable, shownNumber, shownValue, type TweakValue } from "./tweaks/editable.js";
 import type { InstanceTweaking, PlaygroundTweaking } from "./props.js";
 import { CopyOnlyTag, type SaveTweaking, useSave } from "./save.js";
@@ -101,12 +105,14 @@ const recordsOf = (tweaking: Tweaking): TweakRecord[] =>
   tweaking.tweaks.map(({ record }) => (record.kind === "token-value" ? { ...record, alsoMoves: tweaking.users.get(movedKey(record.target, record.theme)) ?? record.alsoMoves } : record));
 
 /**
- * The Tweak switch, and once anything is tweaked, "3 tweaks": pressed, the list of every tweak
+ * The Tweak switch, at the end of the part's name's line, and before it, once anything is tweaked,
+ * "3 tweaks", so the switch never moves; `children`, the part's facts, under them. Pressed, "3
+ * tweaks" opens the list of every tweak
  * with its part, each a button that picks it, a copy-only one tagged with why, then "Save…" (where
  * the page can save), "Copy changes", "Copy as JSON" and Reset all. After a Save the list stays open
  * with its status line, "No tweaks" where nothing is left; it goes as the list closes.
  */
-export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: string): void }) {
+export function TweakHead({ tweaking, say, children }: { tweaking: Tweaking; say(words: string): void; children?: ReactNode }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const { tweaks, on } = tweaking;
@@ -118,10 +124,6 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
   return (
     <div className="wb-tweak">
       <div className="wb-tweak-bar">
-        <button type="button" role="switch" aria-checked={on} className="wb-tweak-switch" onClick={() => tweaking.onSwitch(!on)}>
-          <span className="wb-tweak-track" aria-hidden="true" />
-          Tweak
-        </button>
         {(tweaks.length > 0 || shown) && (
           <button
             type="button"
@@ -137,7 +139,12 @@ export function TweakHead({ tweaking, say }: { tweaking: Tweaking; say(words: st
             {tweaks.length > 0 ? count : "No tweaks"}
           </button>
         )}
+        <button type="button" role="switch" aria-checked={on} className="wb-tweak-switch" onClick={() => tweaking.onSwitch(!on)}>
+          Tweak
+          <span className="wb-tweak-track" aria-hidden="true" />
+        </button>
       </div>
+      {children}
       {shown && (
         <div id={listId} className="wb-tweak-list">
           {tweaks.length > 0 && (
@@ -198,7 +205,7 @@ const tokensIn = (cell: Row["token"] | undefined): string[] => (cell?.kind === "
 
 /**
  * The values a row's tokens can be tweaked by: one for each token, a type role's by the row's number
- * of it; then each colour or shadow in the light column, then in the dark one, as each board draws it.
+ * of it; then each colour or shadow in the light theme, then in the dark one, as each board draws it.
  */
 function editsOf(row: Row): Edit[] {
   const tokens = [...new Set([...tokensIn(row.token), ...tokensIn(row.darkToken)])];
@@ -235,7 +242,7 @@ const applies = (edit: NumberEditable, text: string) => {
  * A number's field: what is typed is applied as soon as it is a number in range, and marked
  * invalid while it isn't; leaving it, it reads the value again.
  */
-function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; name: string; value: number; onValue(to: number): void }) {
+function NumberField({ edit, name, value, note, onValue }: { edit: NumberEditable; name: string; value: number; note: string | undefined; onValue(to: number): void }) {
   const [draft, setDraft] = useState<string>();
   return (
     <span className="wb-tweak-field">
@@ -244,6 +251,7 @@ function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; nam
         inputMode="decimal"
         className="wb-tweak-input"
         aria-label={name}
+        aria-describedby={note}
         aria-invalid={draft !== undefined && !applies(edit, draft) ? true : undefined}
         min={edit.min}
         max={edit.max}
@@ -256,7 +264,7 @@ function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; nam
         }}
         onBlur={() => setDraft(undefined)}
       />
-      {edit.unit && <span className="wb-tweak-unit">{edit.unit}</span>}
+      {edit.unit === "ms" && <span className="wb-tweak-unit">ms</span>}
     </span>
   );
 }
@@ -266,7 +274,7 @@ function NumberField({ edit, name, value, onValue }: { edit: NumberEditable; nam
  * `cubic-bezier(0.3, 0, 0, 1)`, `steps(4)`, and marked invalid while it doesn't; leaving it, it
  * reads the value again.
  */
-function CurveField({ name, value, onValue }: { name: string; value: string; onValue(to: string): void }) {
+function CurveField({ name, value, note, onValue }: { name: string; value: string; note: string | undefined; onValue(to: string): void }) {
   const [draft, setDraft] = useState<string>();
   return (
     <span className="wb-tweak-field">
@@ -275,6 +283,7 @@ function CurveField({ name, value, onValue }: { name: string; value: string; onV
         className="wb-tweak-input"
         data-curve=""
         aria-label={name}
+        aria-describedby={note}
         aria-invalid={draft !== undefined && !isCurve(draft) ? true : undefined}
         spellCheck={false}
         autoComplete="off"
@@ -302,8 +311,12 @@ function StepsField({ edit, name, value, onStep }: { edit: ThemedEditable; name:
   const ground = { "--wb-tweak-ground": COLOR[edit.theme].well, "--wb-tweak-tile": COLOR[edit.theme].card } as CSSProperties;
   return (
     <span className="wb-tweak-steps" role="radiogroup" aria-labelledby={nameId} data-kind={edit.kind}>
-      <span id={nameId} className="wb-tweak-name">
+      <span id={nameId} className="sr-only">
         {name}
+      </span>
+      <span className="wb-tweak-name" aria-hidden="true">
+        <ThemeGlyph theme={edit.theme} />
+        {edit.theme === "light" ? "Light" : "Dark"} <span className="wb-tweak-of">{edit.token}</span>
       </span>
       <span className="wb-tweak-swatches" style={ground}>
         {edit.steps.map((step) => (
@@ -318,36 +331,78 @@ function StepsField({ edit, name, value, onStep }: { edit: ThemedEditable; name:
 }
 
 /** A value's field, by its kind: a number's, or a curve's. */
-function ValueField({ edit, name, value, onValue }: { edit: Editable; name: string; value: TweakValue; onValue(to: TweakValue): void }) {
-  if (edit.kind === "curve") return <CurveField name={name} value={String(value)} onValue={onValue} />;
-  return <NumberField edit={edit} name={name} value={Number(value)} onValue={onValue} />;
+function ValueField({ edit, name, value, note, onValue }: { edit: Editable; name: string; value: TweakValue; note: string | undefined; onValue(to: TweakValue): void }) {
+  if (edit.kind === "curve") return <CurveField name={name} value={String(value)} note={note} onValue={onValue} />;
+  return <NumberField edit={edit} name={name} value={Number(value)} note={note} onValue={onValue} />;
+}
+
+/** Whether a row can be tweaked by a theme's colour or shadow: its value opens their swatches. */
+export const hasSteps = (row: Row): boolean => editsOf(row).some((edit) => edit.kind === "step");
+
+/**
+ * The one number a row's value is, where its field can stand in the value's place: a single token
+ * drawn as it is (`space-lg`, never `2 × space-lg` nor `space-2xl − space-3xs`) or a type role's
+ * own number, alike in both themes. Any other value's fields take lines of their own.
+ */
+export function fieldInPlace(row: Row): boolean {
+  const [only, ...rest] = editsOf(row);
+  if (only?.kind !== "value" || only.edit.kind !== "number" || rest.length > 0 || row.differs || row.darkToken || row.token.kind !== "tokens") return false;
+  if (only.edit.field) return row.token.segments.every(({ token }) => token === undefined || token === TEXT_UNIT || token === only.edit.token);
+  const [segment, ...more] = row.token.segments;
+  return more.length === 0 && segment?.token !== undefined && segment.text === tokenName(segment.token);
+}
+
+/** A tweak's "was 10", `children` after it, then, where asked, its Reset, and its copy: the line a tweaked row grows by. */
+export function Changed({ name, was, copy, reset, children }: { name: string; was: string | undefined; copy: () => void; reset?: (button: HTMLElement) => void; children?: ReactNode }) {
+  return (
+    <>
+      <span className="wb-tweak-was">was {was}</span>
+      {children}
+      <span className="wb-tweak-after">
+        {reset && (
+          <button type="button" className="wb-tweak-reset" aria-label={`Reset ${name}`} onClick={(event) => reset(event.currentTarget)}>
+            Reset
+          </button>
+        )}
+        <button type="button" className="wb-part-copy" aria-label={`Copy the change to ${name}`} title={`Copy the change to ${name}`} onClick={copy}>
+          <CopyGlyph size={14} stroke={1.5} />
+        </button>
+      </span>
+    </>
+  );
 }
 
 /**
- * A row's values to tweak: with the switch on, a field each, "was 10" and Reset once tweaked, its
- * copy, and the other parts its token changes; off, a tweaked value's words and its copy alone.
+ * A row's values to tweak, in its value cell. With the switch on, a number's field stands in the
+ * value's place (`fieldInPlace`), any other value's on a line under it, and a colour's or a
+ * shadow's swatches under the row, a theme each, while `open`. A tweaked value alone grows its row
+ * by a line: "was 10", the other parts its token changes, Reset and its copy; off, its name and
+ * value, "was 10" and the copy; `label` names a row whose line stands apart from it. What an untweaked token would change is its field's description.
  */
-export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: ReadonlySet<string>; tweaking: Tweaking; say(words: string): void }) {
+export function RowEdits({ row, shared, tweaking, say, open, label }: { row: Row; shared: ReadonlySet<string>; tweaking: Tweaking; say(words: string): void; open: boolean; label?: string }) {
+  const noteId = useId();
   const edits = editsOf(row);
+  const inPlace = fieldInPlace(row);
   const { on, tweaks, users } = tweaking;
   const shown = edits.flatMap((each) => {
     const tweak = tweaks.find((one): one is TokenTweak => isTokenTweak(one) && one.key === keyOf(each));
-    return on || tweak ? [{ each, tweak }] : [];
+    return tweak || (on && (each.kind === "value" || open)) ? [{ each, tweak }] : [];
   });
-  // The row's swap, where it has one, or where the switch is on and it can swap: its options read only then.
-  const swapped = tweaking.swaps?.of(row);
-  const options = on ? tweaking.swaps?.options(row) : undefined;
-  const swap = tweaking.swaps && (swapped || options) ? <SwapEdit row={row} swaps={tweaking.swaps} tweak={swapped} options={options} tweaking={tweaking} say={say} /> : null;
-  if (shown.length === 0 && !swap) return null;
   return (
-    <div className="wb-tweak-edits">
+    <>
       {shown.map(({ each, tweak }) => {
         const { edit } = each;
         const key = keyOf(each);
         const theme = each.kind === "step" ? each.edit.theme : undefined;
         const also = users.get(movedKey(edit.token, theme));
+        const moves = on && also !== undefined && also > 0 ? `also changes ${plural(also, "part")}` : undefined;
         const name = shared.has(key) ? `${edit.label}, ${row.property}` : edit.label;
         const was = tweak && (each.kind === "value" ? shownValue(tweak.record.from) : (tweak.record.names?.from ?? stepWords(each.edit, String(tweak.record.from))));
+        const now = tweak?.record.to ?? each.edit.from;
+        const note = `${noteId}-${key}`;
+        const alsoLine = moves && <span className="wb-tweak-also">{moves}</span>;
+        // What a tweaked value's line is named by where its row doesn't say: its theme, one token of the row's several, or the row itself.
+        const heads = theme ? (edits.filter((one) => one.kind === "step" && one.edit.theme === theme).length > 1 ? edit.label : theme === "light" ? "Light" : "Dark") : edits.length > 1 ? edit.label : label;
         return (
           // Pointed at or focused, the boards outline the other parts its token changes: a colour's
           // or a shadow's, its own theme's board alone.
@@ -368,148 +423,123 @@ export function RowEdits({ row, shared, tweaking, say }: { row: Row; shared: Rea
               if (!event.currentTarget.contains(event.relatedTarget)) tweaking.onActive(undefined);
             }}
           >
-            <span className="wb-tweak-value">
-              {each.kind === "value" ? (
-                on ? (
-                  <ValueField edit={each.edit} name={name} value={tweak?.record.to ?? each.edit.from} onValue={(to) => tweaking.set(each.edit, to)} />
-                ) : (
-                  <>
-                    <span className="wb-tweak-name">{name}</span> <strong>{shownValue(tweak?.record.to ?? each.edit.from)}</strong>
-                  </>
-                )
-              ) : on ? (
-                <StepsField edit={each.edit} name={name} value={String(tweak?.record.to ?? each.edit.from)} onStep={(step) => tweaking.setStep(each.edit, step)} />
-              ) : (
-                <>
-                  <span className="wb-tweak-name">{name}</span> <strong>{stepWords(each.edit, String(tweak?.record.to ?? each.edit.from))}</strong>
-                </>
-              )}
-              {tweak && <span className="wb-tweak-was">was {was}</span>}
-              {tweak && on && (
-                <button
-                  type="button"
-                  className="wb-tweak-reset"
-                  aria-label={`Reset ${name}`}
-                  onClick={(event) => {
-                    // The button goes with the tweak: focus goes back to its field, or to the step it was.
-                    event.currentTarget.closest(".wb-tweak-edit")?.querySelector<HTMLElement>(".wb-tweak-input, .wb-tweak-step[data-from] input")?.focus();
-                    tweaking.reset(tweak.key);
-                    say(`Reset ${name} to ${was}`);
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-              {tweak && (
-                <button
-                  type="button"
-                  className="wb-part-copy"
-                  aria-label={`Copy the change to ${name}`}
-                  title={`Copy the change to ${name}`}
-                  onClick={() => copyAndSay(copyOne({ ...tweak.record, alsoMoves: also ?? tweak.record.alsoMoves }, tweaking.context), `the change to ${name}`, say)}
-                >
-                  <CopyGlyph size={14} stroke={1.5} />
-                </button>
-              )}
-            </span>
-            {on && also !== undefined && also > 0 && <span className="wb-tweak-also">also changes {plural(also, "part")}</span>}
+            {on && each.kind === "value" && (
+              <span className="wb-tweak-slot" data-place={inPlace ? "value" : "line"} title={moves && `It ${moves}`}>
+                {!inPlace && edits.length > 1 && (
+                  <span className="wb-tweak-name" aria-hidden="true">
+                    {edit.label}
+                  </span>
+                )}
+                <ValueField edit={each.edit} name={name} value={now} note={moves ? note : undefined} onValue={(to) => tweaking.set(each.edit, to)} />
+              </span>
+            )}
+            {on && open && each.kind === "step" && <StepsField edit={each.edit} name={name} value={String(now)} onStep={(step) => tweaking.setStep(each.edit, step)} />}
+            {(tweak || moves) && (
+              <span id={note} className={tweak ? "wb-tweak-note" : "sr-only"}>
+                {tweak && heads && <span className="wb-tweak-name">{heads}</span>}
+                {tweak && !on && !inPlace && <strong>{each.kind === "value" ? shownValue(now) : stepWords(each.edit, String(now))}</strong>}
+                {tweak && (
+                  <Changed
+                    name={name}
+                    was={was}
+                    copy={() => copyAndSay(copyOne({ ...tweak.record, alsoMoves: also ?? tweak.record.alsoMoves }, tweaking.context), `the change to ${name}`, say)}
+                    reset={
+                      on
+                        ? (button) => {
+                            // The button goes with the tweak: focus goes back to its field, to the step it was, or, its swatches closed, to what opens them.
+                            const field = button.closest(".wb-tweak-edit")?.querySelector<HTMLElement>(".wb-tweak-input, .wb-tweak-step[data-from] input");
+                            (field ?? button.closest("tr")?.querySelector<HTMLElement>(".wb-tweak-open"))?.focus();
+                            tweaking.reset(tweak.key);
+                            say(`Reset ${name} to ${was}`);
+                          }
+                        : undefined
+                    }
+                  >
+                    {alsoLine}
+                  </Changed>
+                )}
+                {!tweak && alsoLine}
+              </span>
+            )}
           </div>
         );
       })}
-      {swap}
-    </div>
+    </>
   );
 }
 
 /** The value of a swap's select that is no token: the literal the row drew before any swap. */
 const UNSWAPPED = "";
 
+/** A row's swap, if it has one, and with the switch on, the tokens it can swap to, read only then. */
+export function swapOf(row: Row, tweaking: Tweaking | undefined): { tweak: SwapTweakEntry | undefined; options: readonly string[] | undefined } {
+  return { tweak: tweaking?.swaps?.of(row), options: tweaking?.on ? tweaking.swaps?.options(row) : undefined };
+}
+
 /**
- * A row's token swap: with the switch on, a select of its family's tokens, named for the row's
- * property, "was space-lg" and Reset once swapped; off, a swap's words alone. A swapped row copies its
- * swap: a diff of its part's `.css` where the explain layer found the declaration, else a line.
+ * A row's token as its swap: what the row draws now, `children`, pressed to choose another token of
+ * its family. The select is a real one, laid over the words unseen, so its list, its keys and its
+ * name ("Swap height token") are the platform's, and the words stay what the board was read to draw.
  */
-function SwapEdit({
-  row,
-  swaps,
-  tweak,
-  options,
-  tweaking,
-  say,
-}: {
-  row: Row;
-  swaps: SwapTweaking;
-  /** The row's swap, if it has one. */
-  tweak: SwapTweakEntry | undefined;
-  /** The tokens it can swap to, with the switch on; undefined with it off, or where it can't swap now. */
-  options: readonly string[] | undefined;
-  tweaking: Tweaking;
-  say(words: string): void;
-}) {
-  const { on } = tweaking;
-  const name = `${row.property} token`;
+export function SwapChip({ row, tweaking, options, children }: { row: Row; tweaking: Tweaking; options: readonly string[]; children: ReactNode }) {
+  const { swaps } = tweaking;
+  const tweak = swaps?.of(row);
   const was = tweak && swapWords(tweak.record.from);
   // What the row drew before any swap: a literal's value, which no token option is, heads the list as "literal".
   const literal = tweak ? !tweak.record.from.startsWith("var(") : row.token.kind === "literal";
-  const now = tweak?.record.to ?? (literal ? UNSWAPPED : row.token.kind === "tokens" ? (row.token.css ?? UNSWAPPED) : UNSWAPPED);
+  const now = tweak?.record.to ?? (row.token.kind === "tokens" ? (row.token.css ?? UNSWAPPED) : UNSWAPPED);
   return (
-    <div className="wb-tweak-edit" data-tweaked={tweak ? "" : undefined} data-swap="">
-      <span className="wb-tweak-value">
-        {on && options && (
-          <span className="wb-tweak-name" aria-hidden="true">
-            Swap
-          </span>
-        )}
-        {on && options ? (
-          <select
-            className="wb-tweak-select"
-            aria-label={`Swap ${name}`}
-            value={now}
-            onChange={(event) => {
-              const css = event.target.value;
-              swaps.set(row, css === UNSWAPPED ? undefined : tokenOfCss(css));
-            }}
-          >
-            {literal && <option value={UNSWAPPED}>literal{was ? `, ${was}` : ""}</option>}
-            {options.map((token) => (
-              <option key={token} value={tokenCss(token)}>
-                {token}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <>
-            <span className="wb-tweak-name">{name}</span> <strong>{tweak ? swapWords(tweak.record.to) : ""}</strong>
-          </>
-        )}
-        {tweak && <span className="wb-tweak-was">was {was}</span>}
-        {tweak && on && (
-          <button
-            type="button"
-            className="wb-tweak-reset"
-            aria-label={`Reset ${name}`}
-            onClick={(event) => {
-              // The button goes with the swap: focus goes back to its select.
-              event.currentTarget.closest(".wb-tweak-edit")?.querySelector<HTMLElement>(".wb-tweak-select")?.focus();
-              swaps.set(row, undefined);
-              say(`Reset ${name} to ${was}`);
-            }}
-          >
-            Reset
-          </button>
-        )}
-        {tweak && (
-          <button
-            type="button"
-            className="wb-part-copy"
-            aria-label={`Copy the change to ${name}`}
-            title={`Copy the change to ${name}`}
-            onClick={() => copyAndSay(copyOne(tweak.record, tweaking.context), `the change to ${name}`, say)}
-          >
-            <CopyGlyph size={14} stroke={1.5} />
-          </button>
-        )}
-      </span>
-    </div>
+    <span className="wb-tweak-chip" data-tweaked={tweak ? "" : undefined}>
+      <span aria-hidden="true">{children}</span>
+      <select
+        className="wb-tweak-select"
+        aria-label={`Swap ${row.property} token`}
+        title={`Swap ${row.property}'s token`}
+        value={now}
+        onChange={(event) => {
+          const css = event.target.value;
+          swaps?.set(row, css === UNSWAPPED ? undefined : tokenOfCss(css));
+        }}
+      >
+        {literal && <option value={UNSWAPPED}>literal{was ? `, ${was}` : ""}</option>}
+        {options.map((token) => (
+          <option key={token} value={tokenCss(token)}>
+            {token}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+/**
+ * A swapped row's line: "was space-lg", its Reset with the switch on, and its copy: a diff of its
+ * part's `.css` where the explain layer found the declaration, else a line. Off, its token too.
+ */
+export function SwapNote({ row, tweaking, say }: { row: Row; tweaking: Tweaking; say(words: string): void }) {
+  const { swaps, on } = tweaking;
+  const tweak = swaps?.of(row);
+  if (!swaps || !tweak) return null;
+  const name = `${row.property} token`;
+  const was = swapWords(tweak.record.from);
+  return (
+    <span className="wb-tweak-note" data-swap="">
+      {!on && <strong>{swapWords(tweak.record.to)}</strong>}
+      <Changed
+        name={name}
+        was={was}
+        copy={() => copyAndSay(copyOne(tweak.record, tweaking.context), `the change to ${name}`, say)}
+        reset={
+          on
+            ? (button) => {
+                // The button goes with the swap: focus goes back to its select.
+                button.closest("tr")?.querySelector<HTMLElement>(".wb-tweak-select")?.focus();
+                swaps.set(row, undefined);
+                say(`Reset ${name} to ${was}`);
+              }
+            : undefined
+        }
+      />
+    </span>
   );
 }

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { contrast } from "../../../src/contrast.fixture.js";
 import { COLOR } from "../../../src/tokens.js";
 import LABELS_CSS from "./labels.css?inline";
-import { CHIP, centred, DOT, estimate, HUES, hueProperties, leaderOf, outside, over, placeLabels, px, type Rect, trailing, under } from "./labels.js";
+import { CHIP, centred, DOT, estimate, HUES, hueProperties, leaderOf, leaderStart, outside, over, placeLabels, px, type Rect, stacked, trailing, under } from "./labels.js";
 import PICK_CSS from "./pick.css?inline";
 import RADIUS_CSS from "./radius.css?inline";
 import SPACING_CSS from "./spacing.css?inline";
@@ -105,8 +105,25 @@ describe("placeLabels()", () => {
     expect(outside(box, "bottom-left", size)).toMatchObject({ top: 132, left: 70 });
   });
 
+  it("stacks lines under a box, the first where Bounds' pill is, and over it, none of them sliding", () => {
+    const first = under(box, size);
+    expect(stacked(box, size, 0)).toEqual({ ...first, from: first.left, to: first.left });
+    expect(stacked(box, size, 1).top).toBe(first.top + size.height + 4);
+    expect(stacked(box, size, -1).top).toBe(over(box, size).top);
+  });
+
   it("estimates a pill by its words before it is measured", () => {
     expect(estimate("120 × 28")).toEqual({ width: 67, height: 18 });
+  });
+});
+
+describe("leaderStart()", () => {
+  it("starts in the middle of a band's thickness, level with the pill as far as the band goes", () => {
+    const across: Rect = { top: 100, left: 100, width: 200, height: 10 };
+    expect(leaderStart(across, { top: 130, left: 120, width: 40, height: 18 })).toEqual({ top: 105, left: 140 });
+    expect(leaderStart(across, { top: 130, left: 400, width: 40, height: 18 })).toEqual({ top: 105, left: 300 });
+    const down: Rect = { top: 100, left: 100, width: 10, height: 60 };
+    expect(leaderStart(down, { top: 180, left: 90, width: 40, height: 18 })).toEqual({ top: 160, left: 105 });
   });
 });
 

@@ -50,7 +50,7 @@ export const isInstanceProp = (tweak: Tweak): tweak is PropTweakEntry => isPropT
 /** Whether a tweak is a token swap. */
 export const isSwapTweak = (tweak: Tweak): tweak is SwapTweakEntry => tweak.record.kind === "token-swap";
 
-/** The tweaks of every frame, by the frame's address, `button/looks`. */
+/** The tweaks of every frame, by the frame's address, `button/variants`. */
 const frames = new Map<string, readonly Tweak[]>();
 const listeners = new Set<() => void>();
 const NONE: readonly Tweak[] = [];
@@ -182,7 +182,7 @@ export function letGoInstances(frame: string, keep: (instance: string) => boolea
 /**
  * Changes a prop in a frame (T4): a new tweak, or the one already made of it changed again, keeping
  * where it was first made. `from` is what the prop is without it, with the other props as they are
- * now (Button's size follows its look): set back to that, it is no tweak.
+ * now (Button's size follows its variant): set back to that, it is no tweak.
  */
 export function setPropTweak(frame: string, made: { prop: string; from: Value; to: Value; part: TweakPart; component?: string }): void {
   const now = tweaksOf(frame);

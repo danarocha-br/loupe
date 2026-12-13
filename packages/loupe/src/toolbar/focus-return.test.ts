@@ -21,7 +21,7 @@ function draw(html: string): ShadowRoot {
 const LIST = `
   <ol><li><button data-change="1">1 Button · variant</button></li><li><button data-change="2">2 Card · tone</button></li></ol>
   <div data-page-map><button data-map-block="ana" tabindex="0">Inspect Button 1 of 2, Ana</button><button data-map-block="bia" tabindex="-1">Inspect Button 2 of 2, Bia</button></div>
-  <ul><li data-group-row><div data-fold><button data-fold-trigger>Button ×2</button><div data-fold-panel hidden="until-found"><button data-site-open="members.tsx:11" aria-label="Inspect 4 Instances"></button><button data-instance="bia">bia</button></div></div></li></ul>`;
+  <ul><li data-group-row><div data-collapsible><button data-collapsible-trigger>Button ×2</button><div data-collapsible-panel hidden="until-found"><button data-site-open="members.tsx:11" aria-label="Inspect 4 Instances"></button><button data-instance="bia">bia</button></div></div></li></ul>`;
 
 describe("focus-return", () => {
   it("finds a control again by its key, though its words changed", () => {
@@ -54,7 +54,7 @@ describe("focus-return", () => {
     const root = draw(LIST);
     const dot = findPlace(root, placeOf(root.querySelector("[data-instance]") as Element)) as HTMLElement;
     expect(focusPlace(dot)).toBe(true);
-    expect(root.activeElement).toBe(root.querySelector("[data-fold-trigger]"));
+    expect(root.activeElement).toBe(root.querySelector("[data-collapsible-trigger]"));
   });
 
   it("hands focus to the row after one that went, else the row before", () => {
@@ -89,6 +89,6 @@ describe("focus-return", () => {
   it("names a list control by its keys alone, so only the list's openers have a place", () => {
     const root = draw(LIST);
     expect(OPENERS.split(", ").every((selector) => root.querySelector(selector))).toBe(true);
-    expect(findPlace(root, placeOf(root.querySelector("[data-fold-trigger]") as Element))).toBeNull();
+    expect(findPlace(root, placeOf(root.querySelector("[data-collapsible-trigger]") as Element))).toBeNull();
   });
 });

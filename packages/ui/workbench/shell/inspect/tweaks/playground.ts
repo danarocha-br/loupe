@@ -7,7 +7,7 @@
 // closing and opening the view, never a reload); and the frame's prop tweaks (`state.ts`). The
 // props drawn are the pressed ones with the tweaks over them. A tweak runs from its prop's base: the
 // value the prop resolves to without it, the other props as they are now, so a default one prop
-// takes from another (Button's size from its look) is followed; a tweak at its base is none, and
+// takes from another (Button's size from its variant) is followed; a tweak at its base is none, and
 // shows nowhere. A press on the page, or by the component itself (a Switch turned on the stage), is
 // never a tweak: pressing a prop that has one takes the tweak away and keeps the press. A press lets
 // its prop follow its default only where it is the default both as drawn and with the props pressed
@@ -76,6 +76,10 @@ export type PlaygroundState = {
   baseOf(prop: string): Value;
   /** A press on the page or by the component: kept, pressing the default (as drawn and with the props pressed alone) letting it follow its default again, and any tweak of the prop taken away. */
   press(prop: string, value: Value): void;
+  /** Whether any prop was pressed or tweaked away from its default. */
+  changed: boolean;
+  /** Every prop back to its default: the presses forgotten, and the frame's tweaks of its Playground's props taken away, never a token's. */
+  reset(): void;
 };
 
 /** What the reader pressed on a Playground, kept as it changes. */
@@ -103,7 +107,12 @@ export function playgroundState(spec: PlaygroundSpec<Props>, frame: string, pres
     const plain = fallbacksOf(spec, resolve(spec, pressedOf(frame)));
     setPressed(frame, { ...pressedOf(frame), [prop]: value === plain.get(prop) && value === fallbacks.get(prop) ? undefined : value });
   };
-  return { props, fallbacks, tweaks: now, tweaked, baseOf, press };
+  const reset = () => {
+    for (const tweak of tweaks) if (isPlaygroundProp(tweak)) resetTweak(frame, tweak.key);
+    setPressed(frame, {});
+  };
+  const changed = tweaked.size > 0 || Object.keys(pressed).length > 0;
+  return { props, fallbacks, tweaks: now, tweaked, baseOf, press, changed, reset };
 }
 
 /** A Playground's props, kept as they change on the page or in its view. */

@@ -27,7 +27,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 | --- | --- |
 | `data-group-row`, `data-hue` | The list item, its `--hue` one of the map's: the Swatch's, the bar's share's and the call sites' dots'. |
 | `data-lit`, a pointer over the trigger | The `hover` wash in `xl` corners, 2px inside the row, the card's ground ringing it; the whole row stays the target. |
-| Fold's `data-open` | The chevron, in `tool`, pointing down after the count. No wash and no edge: the opened row lies on the card's white. Closed, no chevron. |
+| Collapsible's `data-open` | The chevron, in `tool`, pointing down after the count. No wash and no edge: the opened row lies on the card's white. Closed, no chevron. |
 | `data-inspect-only` | The name in `muted`, the swatch and the bar's share at `--opacity-hidden`; an eye in `icon-faint` after the name, and "inspect only" for assistive technology. |
 | `data-group-name` | Title, breaking between its words, and within one only where its column is narrower than the word. |
 | `data-group-bar` | 56 × 3px on `track` with `2xs` corners, its share in its hue. |
@@ -40,7 +40,7 @@ The trigger's grid is `mark name bar count / . notes notes notes`, with a chevro
 
 ## ARIA and keys
 
-- A list item. Its trigger is the Fold's, a button with `aria-expanded`, named by its contents: the name, "inspect only" when it is (an `sr-only` span, since the grey and the eye are the look alone), the count and the notes. Its tooltip, its description, is why it is inspect only, or the command for "Not generated yet". The bar and the eye are hidden: the count and the name say them.
+- A list item. Its trigger is the Collapsible's, a button with `aria-expanded`, named by its contents: the name, "inspect only" when it is (an `sr-only` span, since the grey and the eye are the look alone), the count and the notes. Its tooltip, its description, is why it is inspect only, or the command for "Not generated yet". The bar and the eye are hidden: the count and the name say them.
 - Pointing at or focusing the trigger calls `onPoint`, which lights the component's blocks on the map and outlines its Instances on the page.
 - Enter or Space opens and closes it. An unmounted Instance is a button that inspects it.
 

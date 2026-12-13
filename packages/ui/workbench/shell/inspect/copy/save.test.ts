@@ -539,8 +539,8 @@ describe("the copy, built on `applyEdits`", () => {
   const records = [value("space-xs", 2, 3), value("space-xl", 12, 14), value("radius-md", 8, 9), PROP];
 
   it("copies a file with no final newline as it did", () => {
-    expect(copyChanges(records, { files: { [UI_TOKENS]: SPACE_LF }, title: "Button, Looks" })).toMatchInlineSnapshot(`
-      "4 tweaks in Button, Looks
+    expect(copyChanges(records, { files: { [UI_TOKENS]: SPACE_LF }, title: "Button, Variants" })).toMatchInlineSnapshot(`
+      "4 tweaks in Button, Variants
 
       - space-xs 2 → 3
       - space-xl 12 → 14

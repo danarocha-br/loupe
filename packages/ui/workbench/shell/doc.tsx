@@ -13,7 +13,7 @@ import type { FrameWidthValue } from "./frame.js";
 import { NOT_SHOWN, nameOf, passedProps, type Rendered } from "./inspect/parts.js";
 
 export type ExampleProps = {
-  /** Its heading, and its address: `Looks` is `#button/looks`. */
+  /** Its heading, and its address: `Variants` is `#button/variants`. */
   title: string;
   /** A sentence or two: what it is for, or what to try. */
   note?: string;
@@ -53,15 +53,17 @@ function written(prop: string, value: unknown): string {
   return typeof value === "object" ? `${prop}={…}` : attribute(prop, value);
 }
 
-/**
- * The props a component was given, as its JSX writes them, in the order they were written:
- * `iconOnly round size="lg"`. A handler, and what it draws inside it, are left out. Empty where it
- * was given none of the rest.
- */
-export function propsLine(props: Readonly<Record<string, unknown>>): string {
+/** The props a component was given, each by name with how its JSX writes it, in the order they were written. A handler, and what it draws inside it, are left out. */
+export function writtenProps(props: Readonly<Record<string, unknown>>): [prop: string, written: string][] {
   return Object.entries(props)
     .filter(([prop, value]) => !NOT_SHOWN.has(prop) && value !== undefined && typeof value !== "function")
-    .map(([prop, value]) => written(prop, value))
+    .map(([prop, value]) => [prop, written(prop, value)]);
+}
+
+/** The props a component was given, on one line (`writtenProps`): `iconOnly size="lg"`. Empty where it was given none to write. */
+export function propsLine(props: Readonly<Record<string, unknown>>): string {
+  return writtenProps(props)
+    .map(([, each]) => each)
     .join(" ");
 }
 
@@ -93,9 +95,6 @@ function bareLine(name: string, children: unknown): string {
 /** The room a variant's tag keeps from the edge of what clips it. */
 const TAG_EDGE = 8;
 
-/** By how much an element is drawn larger than its CSS px: what an isolated view magnifies it by. */
-const drawnScale = (element: HTMLElement) => (element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth : 1);
-
 /** An element's parent, or, at the top of a shadow root, its host. */
 function parentAcrossShadow(element: Element): Element | null {
   if (element.parentElement) return element.parentElement;
@@ -112,9 +111,8 @@ function clipOf(element: Element): HTMLElement | undefined {
 }
 
 /**
- * Keeps a variant's tag inside what clips it (its frame, an isolated board): moved inward from
- * the edge it would pass, and, wider than the frame, wrapped to its width. In CSS px, whatever an
- * isolated view magnifies it by.
+ * Keeps a variant's tag inside what clips it (its frame): moved inward from the edge it would
+ * pass, and, wider than the frame, wrapped to its width.
  */
 function placeTag(tag: HTMLElement): void {
   tag.style.removeProperty("--wb-inspect-shift");
@@ -124,28 +122,27 @@ function placeTag(tag: HTMLElement): void {
   if (!clip) return;
   // Its client box, as drawn: what it shows, a scrollbar's room left out.
   const box = clip.getBoundingClientRect();
-  const clipScale = drawnScale(clip);
-  const room = { left: box.left + clip.clientLeft * clipScale, right: box.left + (clip.clientLeft + clip.clientWidth) * clipScale };
+  const room = { left: box.left + clip.clientLeft, right: box.left + clip.clientLeft + clip.clientWidth };
   // Nothing laid out (jsdom, a frame not drawn yet): nothing to keep it inside.
   if (room.right <= room.left) return;
-  const scale = drawnScale(tag);
   const widest = room.right - room.left - 2 * TAG_EDGE;
   if (widest > 0 && tag.getBoundingClientRect().width > widest) {
     tag.dataset.wrap = "";
-    tag.style.setProperty("--wb-inspect-max", `${widest / scale}px`);
+    tag.style.setProperty("--wb-inspect-max", `${widest}px`);
   }
   const at = tag.getBoundingClientRect();
   const past = Math.max(0, at.right - (room.right - TAG_EDGE)) - Math.max(0, room.left + TAG_EDGE - at.left);
-  if (past !== 0) tag.style.setProperty("--wb-inspect-shift", `${-past / scale}px`);
+  if (past !== 0) tag.style.setProperty("--wb-inspect-shift", `${-past}px`);
 }
 
 /**
  * One variant, as Loupe inspects a component on a page: pointed at or focused, it is outlined
- * in the selection's colour, with a tag of the props it was given (`look="select"`), read from
+ * in the selection's colour, with a tag of the props it was given (`variant="select"`), read from
  * React, never a default, and its measured box. Its component is the page's (`VariantsOf`), the
  * first so named in its JSX, else in what React drew of it (inside a render function), else the
  * outermost Loupe component; one given no props reads as its JSX, `<Kbd>Esc</Kbd>` or `<Button>`.
- * At rest the tag is hidden, so a row reads by the variants' own words. Near a frame's edge, the
+ * At rest the tag is hidden, so a row reads by the variants' own words; in the isolated view it
+ * stays hidden, since the view names and measures a part itself. Near a frame's edge, the
  * tag moves inward to stay whole (`placeTag`).
  */
 export function Variant({ children }: { children: ReactNode }) {
@@ -162,12 +159,9 @@ export function Variant({ children }: { children: ReactNode }) {
   useLayoutEffect(read, []);
   const measure = () => {
     read();
-    const at = item.current;
-    const drawn = at?.firstElementChild?.getBoundingClientRect();
-    if (!at || !drawn) return;
-    // In CSS px whatever an isolated view magnifies it by: the item's own box says by how much.
-    const scale = drawnScale(at);
-    setBox(`${Math.round(drawn.width / scale)} × ${Math.round(drawn.height / scale)}`);
+    const drawn = item.current?.firstElementChild?.getBoundingClientRect();
+    if (!drawn) return;
+    setBox(`${Math.round(drawn.width)} × ${Math.round(drawn.height)}`);
     // The frame may have changed width since: place it again, as drawn now.
     if (tag.current) placeTag(tag.current);
   };
@@ -198,7 +192,7 @@ export type Props = Record<string, Value>;
 export type Control<P extends Props> = {
   prop: keyof P & string;
   values: readonly P[keyof P][];
-  /** The value the component gives it unless pressed, so the code line leaves it out: a constant, or one that follows the props before it (Button's `size` follows its `look`). A required prop's is the value it starts at. */
+  /** The value the component gives it unless pressed, so the code line leaves it out: a constant, or one that follows the props before it (Button's `size` follows its `variant`). A required prop's is the value it starts at. */
   default: Value | ((props: Partial<P>) => Value);
   /** A prop the component has no default for (Dot's `tone`): the code line always writes it, and no chip is marked the default. */
   required?: boolean;
@@ -235,6 +229,9 @@ export function resolve<P extends Props>(spec: PlaygroundSpec<P>, pressed: Parti
   return props as P;
 }
 
+/** Whether a prop is only on or off, so a switch draws it. */
+export const isSwitch = (values: readonly Value[]): boolean => values.length === 2 && values.every((value) => typeof value === "boolean");
+
 /** A prop's value in words, as its Playground and the Part panel say it: `md`, `2`, `true`, or `none` for `false` among words (Toggle's `tone`). */
 export function valueWords(value: Value, values: readonly Value[]): string {
   return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);
@@ -244,7 +241,7 @@ export function valueWords(value: Value, values: readonly Value[]): string {
 const REFERENCE = /&#?\w+;/;
 
 /**
- * A prop as JSX writes it: `size="sm"`, `round`, `n={2}`. A `"` or a line break (a newline, `\r`,
+ * A prop as JSX writes it: `size="sm"`, `iconOnly`, `n={2}`. A `"` or a line break (a newline, `\r`,
  * U+2028 or U+2029) can't sit in a quoted attribute, and a character reference there is read as the
  * character it names, so each is written as a JS string: `value={"a\nb"}`. So is a `\`, `<` or `{`,
  * which the quotes would hold, to read as the plain characters they are and not as an escape or markup.
@@ -265,12 +262,8 @@ export function jsxText(text: string): string {
   return /[<>{}\n\r\u2028\u2029]/.test(text) || REFERENCE.test(text) ? `{${JSON.stringify(text)}}` : text;
 }
 
-/**
- * The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call.
- * `more`, props it doesn't press that Tweak mode changed (Part panel), come after them. A tweaked `children` is
- * the words between the tags; the Playground's own `children()` is the JSX its author wrote, left as it is.
- */
-export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, more: Readonly<Record<string, Value>> = {}): string {
+/** The props a Playground's code writes, each as JSX: those that differ from their default, and a required one always. */
+function writtenParts<P extends Props>(spec: PlaygroundSpec<P>, props: P): string[] {
   const parts: string[] = [];
   const before: Partial<P> = {};
   for (const control of spec.controls) {
@@ -280,8 +273,36 @@ export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, mor
     }
     (before as Props)[control.prop] = value as Value;
   }
+  return parts;
+}
+
+/**
+ * The Playground's code line: the component with the props pressed that differ from their default, and a required one always. Props the Playground doesn't press (a handler, a label) are left out, so it isn't always a whole call.
+ * `more`, props it doesn't press that Tweak mode changed (Part panel), come after them. A tweaked `children` is
+ * the words between the tags; the Playground's own `children()` is the JSX its author wrote, left as it is.
+ */
+export function codeLine<P extends Props>(spec: PlaygroundSpec<P>, props: P, more: Readonly<Record<string, Value>> = {}): string {
+  const parts = writtenParts(spec, props);
   for (const [prop, value] of Object.entries(more)) if (prop !== "children") parts.push(attribute(prop, value));
   const open = [spec.name, ...parts].join(" ");
   const children = more.children === undefined || typeof more.children === "boolean" ? spec.children(props) : jsxText(String(more.children));
   return children === "" ? `<${open} />` : `<${open}>${children}</${spec.name}>`;
+}
+
+/** The longest a Playground's code stays on one line. */
+const LINE = 60;
+
+/**
+ * The Playground's code as a file would hold it, for View code and Copy code: its line (`codeLine`) while that is
+ * short, else its children on a line of their own, and its props one a line where they are still too many for one.
+ */
+export function codeBlock<P extends Props>(spec: PlaygroundSpec<P>, props: P): string {
+  const line = codeLine(spec, props);
+  if (line.length <= LINE) return line;
+  const parts = writtenParts(spec, props);
+  const children = spec.children(props);
+  const end = children === "" ? " />" : ">";
+  const open = [`<${spec.name}`, ...parts].join(" ");
+  const opened = open.length + end.length <= LINE || parts.length === 0 ? `${open}${end}` : [`<${spec.name}`, ...parts.map((part) => `  ${part}`), end.trim()].join("\n");
+  return children === "" ? opened : `${opened}\n  ${children}\n</${spec.name}>`;
 }

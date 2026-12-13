@@ -176,7 +176,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Copy Proposal (Copy flow v2 · A: a round button that splits, a small popover, and a refused copy's card)", () => {
+describe("Copy Proposal (Copy flow v2 · A: a button that splits, a small popover, and a refused copy's card)", () => {
   it("copies in one click under the suggested title, then says so on the button and in a toast", async () => {
     // Nothing to copy yet: both halves stay in the Tab order, off, and say why; a press does nothing.
     for (const half of [copy(), more()]) {

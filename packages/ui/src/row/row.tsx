@@ -12,10 +12,10 @@ import type { DataAttributes } from "../data-attributes.js";
  * padded card. `pair`: ruled and tight, its line a name and a value in two mono columns.
  * `item`: a hairline above and padded 8px by 14px, for a `list` card, whose rows run edge to edge.
  */
-export type RowLook = "inset" | "ruled" | "pair" | "item";
+export type RowVariant = "inset" | "ruled" | "pair" | "item";
 
 export type RowProps = {
-  look?: RowLook;
+  variant?: RowVariant;
   /** A glyph of up to 18px in a column of its own, so the names line up whatever the glyph. Hidden from assistive technology. */
   glyph?: ReactNode;
   /** `li` in a list. */
@@ -35,9 +35,9 @@ type Part = {
 
 export type RowNameProps = Part;
 
-export function Row({ look = "inset", glyph, as: Element = "div", role, className, children, ...rest }: RowProps) {
+export function Row({ variant = "inset", glyph, as: Element = "div", role, className, children, ...rest }: RowProps) {
   return (
-    <Element {...rest} role={role} data-row={look} data-glyphed={glyph === undefined ? undefined : ""} className={className}>
+    <Element {...rest} role={role} data-row={variant} data-glyphed={glyph === undefined ? undefined : ""} className={className}>
       {glyph !== undefined && (
         <span data-row-glyph="" aria-hidden="true">
           {glyph}

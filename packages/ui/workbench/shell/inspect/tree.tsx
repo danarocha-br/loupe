@@ -7,14 +7,17 @@
 //
 // Its focus is the boards' cursor (`cursor.ts`): a row focused points at its part on both boards,
 // and the cursor moved on a board moves the row that takes the tree's tab stop, opening the rows
-// around it. The pinned part's row is selected. A row's name is its Code Name (an attribute part
-// read under its owner as its own, `meta`, as the breadcrumb reads it), its kind and folder its
-// description. The tree's own focus says its rows: the status region says nothing for it.
+// around it. The pinned part's row is selected. A row reads its Code Name (an attribute part
+// read under its owner as its own, `meta`, as the breadcrumb reads it), then what tells it from
+// the others (`tells.ts`): the words its part draws, the prop it differs by, and whether it is
+// hidden. All of it is the row's name, so five Buttons are told apart by ear too. Its kind and
+// file are the Part panel's, once pinned. The tree's own focus says its rows: the status region says nothing for it.
 
-import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronIcon } from "../../../src/index.js";
-import { nameUnder, type Part, type PartPath, partFolder } from "./parts.js";
+import { nameUnder, type Part, type PartPath } from "./parts.js";
 import { samePath } from "./pick.js";
+import { tellParts, useDrawn } from "./tells.js";
 
 /** A row shown: its part and where it is. */
 type Row = {
@@ -75,6 +78,9 @@ export function PartsTree({
   // Every row is open until closed.
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const rows = rowsShown(parts, closed);
+  // Read from the board once for each change drawn on it, not as the cursor moves.
+  const drawn = useDrawn(parts);
+  const tells = useMemo(() => tellParts(parts), [parts, drawn]);
   const shown = (path: PartPath | undefined) => (path ? rows.find((row) => samePath(row.path, path)) : undefined);
   // The row focused, while focus is in the tree: a board's hover moving the cursor meanwhile moves
   // no tab stop, so Tab leaves the tree. Outside it, the tab stop follows the cursor.
@@ -175,6 +181,7 @@ export function PartsTree({
     const key = keyOf(row.path);
     const children = row.open ? rows.filter((each) => each.path.length === row.path.length + 1 && samePath(each.path.slice(0, -1), row.path)) : [];
     const isPinned = samePath(row.path, pinned);
+    const tell = tells.get(row.part);
     const isTweaked = tweaked?.some((path) => samePath(path, row.path)) ?? false;
     return (
       <li
@@ -188,41 +195,47 @@ export function PartsTree({
         aria-posinset={(row.path.at(-1) ?? 0) + 1}
         aria-expanded={row.open}
         aria-selected={isPinned}
-        aria-labelledby={`${ids}-${key}-name`}
-        aria-describedby={`${ids}-${key}-about`}
+        aria-labelledby={`${ids}-${key}-name ${ids}-${key}-about`}
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return;
           setFocusedKey(key);
           if (!samePath(row.path, cursor)) onCursor(row.path);
         }}
       >
-        <div className="wb-tree-row" data-cursor={samePath(row.path, cursor) || undefined} style={{ paddingInlineStart: `${(row.path.length - 1) * 14 + 4}px` }} onClick={() => onPin(row.path)}>
-          <span
-            className="wb-tree-twisty"
-            aria-hidden="true"
-            onClick={(event) => {
-              if (row.open === undefined) return;
-              event.stopPropagation();
-              setOpen(row.path, !row.open);
-            }}
-          >
-            {row.open !== undefined && <ChevronIcon size={12} />}
-          </span>
+        <div className="wb-tree-row" data-hidden={tell?.hidden || undefined} data-cursor={samePath(row.path, cursor) || undefined} onClick={() => onPin(row.path)}>
           <span id={`${ids}-${key}-name`} className="wb-tree-name">
             {row.label}
-          </span>
+          </span>{" "}
+          {row.open !== undefined && (
+            <span
+              className="wb-tree-twisty"
+              aria-hidden="true"
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen(row.path, !row.open);
+              }}
+            >
+              <ChevronIcon size={12} />
+            </span>
+          )}
           <span id={`${ids}-${key}-about`} className="wb-tree-about">
-            <span className="wb-tree-kind">{row.part.kind}</span>
-            {partFolder(row.part) && (
+            <span className="wb-tree-words">{tell?.words}</span>
+            {tell?.props && (
               <>
                 {" "}
-                <span className="wb-tree-folder">{partFolder(row.part)}</span>
+                <span className="wb-tree-props">{tell.props}</span>
+              </>
+            )}
+            {tell?.hidden && (
+              <>
+                {" "}
+                {/* Said on every hidden row, written on the outermost alone: those in it are dimmed with it. */}
+                <span className={tell.hidden === "itself" ? "wb-tree-hidden" : "sr-only"}>hidden</span>
               </>
             )}
             {isTweaked && <span className="sr-only">, tweaked</span>}
           </span>
           {isTweaked && <span className="wb-tree-tweak" aria-hidden="true" />}
-          {isPinned && <span className="wb-tree-pin" aria-hidden="true" />}
         </div>
         {children.length > 0 && (
           <ul role="group" className="wb-tree-group">

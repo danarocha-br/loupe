@@ -9,33 +9,36 @@
 import { act, useState } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Kbd, Row, RowName, Tag } from "../../../src/index.js";
+import { Button, CheckIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Kbd, Row, RowName, Tag } from "../../../src/index.js";
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
-import { builtFromLine, type Part, partFolder, partsAlong, pathTo, readParts } from "./parts.js";
+import { builtFromLine, type Part, partsAlong, pathTo, readParts } from "./parts.js";
 
 afterEach(cleanup);
+
+/** A part's folder, from the packages: `ui/src/collapsible`. None for a UI SDK part. */
+const partFolder = (part: Part): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
 
 /** A part as the view says it: its name, kind and folder, what it is built from, and the parts in it. */
 type Said = [name: string, kind: string, folder: string, builtFrom: string, children: Said[]];
 const said = (parts: readonly Part[]): Said[] => parts.map((part) => [part.name, part.kind, partFolder(part) ?? "", builtFromLine(part), said(part.children)]);
 
-/** A Fold, its trigger with a glyph, and in its panel a Button and a Row with a glyph and a name, in a plain wrapper. */
+/** A Collapsible, its trigger with a glyph, and in its panel a Button and a Row with a glyph and a name, in a plain wrapper. */
 function draw() {
   const screen = renderInSurface(
     <div data-content="">
-      <Fold defaultOpen>
-        <FoldTrigger>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
           <span>Open</span> <CheckIcon size={12} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           <div>
             <Button>Go</Button>
           </div>
           <Row glyph={<CheckIcon size={12} />}>
             <RowName>Name</RowName>
           </Row>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </div>,
   );
   return { screen, content: screen.shadow.querySelector("[data-content]") as Element };
@@ -57,16 +60,16 @@ describe("readParts", () => {
     const { content } = draw();
     expect(said(readParts(content))).toEqual([
       [
-        "Fold",
+        "Collapsible",
         "Primitive",
-        "ui/src/fold",
+        "ui/src/collapsible",
         "collapsible (UI SDK)",
         [
-          ["FoldTrigger", "Primitive", "ui/src/fold", "collapsible-trigger (UI SDK)", [["CheckIcon", "Primitive", "ui/src/icon", "Icon (primitive)", []]]],
+          ["CollapsibleTrigger", "Primitive", "ui/src/collapsible", "collapsible-trigger (UI SDK)", [["CheckIcon", "Primitive", "ui/src/icon", "Icon (primitive)", []]]],
           [
-            "FoldPanel",
+            "CollapsiblePanel",
             "Primitive",
-            "ui/src/fold",
+            "ui/src/collapsible",
             "collapsible-panel (UI SDK)",
             [
               ["Button", "Primitive", "ui/src/button", "button (UI SDK)", []],
@@ -100,11 +103,11 @@ describe("readParts", () => {
     // The word "Open" is a plain span: it belongs to the trigger around it.
     const path = pathTo(parts, screen.getByText("Open")) ?? [];
     expect(path).toEqual([0, 0]);
-    expect(partsAlong(parts, path).map((part) => part.name)).toEqual(["Fold", "FoldTrigger"]);
+    expect(partsAlong(parts, path).map((part) => part.name)).toEqual(["Collapsible", "CollapsibleTrigger"]);
     // The Button's plain wrapper is the panel's; the Button is its own.
     const go = screen.getByRole("button", { name: "Go" });
-    expect(partsAlong(parts, pathTo(parts, go.parentElement as Element) ?? []).map((part) => part.name)).toEqual(["Fold", "FoldPanel"]);
-    expect(partsAlong(parts, pathTo(parts, go) ?? []).map((part) => part.name)).toEqual(["Fold", "FoldPanel", "Button"]);
+    expect(partsAlong(parts, pathTo(parts, go.parentElement as Element) ?? []).map((part) => part.name)).toEqual(["Collapsible", "CollapsiblePanel"]);
+    expect(partsAlong(parts, pathTo(parts, go) ?? []).map((part) => part.name)).toEqual(["Collapsible", "CollapsiblePanel", "Button"]);
     expect(pathTo(parts, content)).toBeUndefined();
     expect(partsAlong(parts, [0, 9])).toEqual([]);
   });
@@ -119,8 +122,8 @@ describe("readParts", () => {
 
   it("lets a page hide a part, keeping what is in it, or rename one", () => {
     const { content } = draw();
-    const parts = readParts(content, { hide: ["FoldPanel"], rename: { CheckIcon: "Tick" } });
-    expect(parts[0]?.children.map((part) => part.name)).toEqual(["FoldTrigger", "Button", "Row"]);
+    const parts = readParts(content, { hide: ["CollapsiblePanel"], rename: { CheckIcon: "Tick" } });
+    expect(parts[0]?.children.map((part) => part.name)).toEqual(["CollapsibleTrigger", "Button", "Row"]);
     expect(parts[0]?.children[0]?.children[0]?.name).toBe("Tick");
   });
 

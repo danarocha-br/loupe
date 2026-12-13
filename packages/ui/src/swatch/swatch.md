@@ -23,7 +23,7 @@ A `span`, always `aria-hidden`, on no UI SDK part: a 10px square with `2xs` corn
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `look` | `fill` `dashed` `outline` `half` | `fill` | Its shape, each drawn under States. |
+| `variant` | `fill` `dashed` `outline` `half` | `fill` | Its shape, each drawn under States. |
 | `className`, `data-*` | | | Passed through. |
 
 It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(--hue)`, a role). A swatch has no colour of its own, and a `[data-hue]` sets only `--hue`, not `color`. Where it sits (a margin, a slot to line it up with other marks) and how faint it is (an inspect-only component's swatch at `OPACITY.hidden`) are the caller's too.
@@ -37,7 +37,7 @@ It draws in `currentColor`: the caller sets `color` on it or on a parent (`var(-
 | `data-swatch="outline"` | 10px, a 1.5px solid border and nothing inside. |
 | `data-swatch="half"` | 10px, a 1.5px solid border, its left half filled. |
 
-Every look has `2xs` corners. Every look draws in `currentColor`, and 1.5px is its one stroke width. Under forced colours each keeps its own shape: the dashed and solid squares are borders, which forced colours keep in `CanvasText`; the filled and half-filled squares opt out of forced colours (which would drop their fills) and take `CanvasText` as their colour. So a legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop. A `color` a caller sets on a filled or half-filled swatch itself, from a later layer, beats that `CanvasText`, and the opt-out leaves it on the reader's canvas, so the caller says `color: CanvasText` again under forced colours.
+Every variant has `2xs` corners. Every variant draws in `currentColor`, and 1.5px is its one stroke width. Under forced colours each keeps its own shape: the dashed and solid squares are borders, which forced colours keep in `CanvasText`; the filled and half-filled squares opt out of forced colours (which would drop their fills) and take `CanvasText` as their colour. So a legend's marks stay apart where colour can't tell them apart. That is why the borders are borders and not inset shadows, which forced colours drop. A `color` a caller sets on a filled or half-filled swatch itself, from a later layer, beats that `CanvasText`, and the opt-out leaves it on the reader's canvas, so the caller says `color: CanvasText` again under forced colours.
 
 ## ARIA and keys
 
@@ -46,4 +46,4 @@ Every look has `2xs` corners. Every look draws in `currentColor`, and 1.5px is i
 
 ## Tests
 
-`swatch.test.tsx` draws each look inside a real shadow root, checks that it is hidden from the accessibility tree while the words beside it are read, and runs axe. Loupe's `forced-colors.test.ts` holds the shape each look keeps under forced colours.
+`swatch.test.tsx` draws each variant inside a real shadow root, checks that it is hidden from the accessibility tree while the words beside it are read, and runs axe. Loupe's `forced-colors.test.ts` holds the shape each variant keeps under forced colours.

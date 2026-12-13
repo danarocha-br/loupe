@@ -1,10 +1,10 @@
 // Toggle: a button that stays pressed (ADR 0003). A native button with `aria-pressed`
-// on UI SDK's `toggle`, behind Loupe's own interface. It draws with Button's looks,
+// on UI SDK's `toggle`, behind Loupe's own interface. It draws with Button's variants,
 // and marks the pressed state on top, in one of two tones. See toggle.md.
 
 import { Toggle as SdkToggle } from "@ui-sdk/react/toggle";
 import type { ComponentPropsWithRef, ReactNode } from "react";
-import { type LookProps, lookAttributes } from "../button/button.js";
+import { type VariantProps, variantAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
 import { LockIcon } from "../icon/icon.js";
 
@@ -12,7 +12,7 @@ import { LockIcon } from "../icon/icon.js";
 type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "onChange" | "className" | "children" | "disabled" | "value" | "defaultValue">;
 
 export type ToggleProps = NativeProps &
-  LookProps & {
+  VariantProps & {
     /** Pressed now. The caller keeps it: nothing changes until the caller passes the new value. */
     pressed: boolean;
     /** A press asks for the other state. */
@@ -32,11 +32,11 @@ export type ToggleProps = NativeProps &
     children: ReactNode;
   } & DataAttributes;
 
-export function Toggle({ look, size, round, iconOnly, pressed, onPressedChange, marksPressed = true, tone, disabled, className, children, ...rest }: ToggleProps) {
+export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, marksPressed = true, tone, disabled, className, children, ...rest }: ToggleProps) {
   return (
     <SdkToggle
       {...rest}
-      {...lookAttributes({ look, size, round, iconOnly })}
+      {...variantAttributes({ variant, size, iconOnly })}
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
       data-tone={tone}

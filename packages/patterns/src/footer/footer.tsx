@@ -2,7 +2,7 @@
 // card. One row: light or dark, ↺ (Reset all), the count of what the Proposal will list, then
 // Copy Proposal in its slot; and the Reset all confirm over it while ↺'s question stands. Over
 // the card, never in its place, its bar slot: after a reset, a Discard or a Keep, an undo bar,
-// what was done and a round Undo; and above that, while one stands, the view's copied toast.
+// what was done and an Undo; and above that, while one stands, the view's copied toast.
 //
 // It draws `panelView()`'s footer and words (`FooterWords`) and builds none. It writes
 // nothing: ↺, the confirm's answer, Undo and the theme call back, and the view keeps the
@@ -199,9 +199,8 @@ export function PanelFooter({
             title={offer}
             action={
               <Button
-                look="secondary"
+                variant="secondary"
                 size="lg"
-                round
                 data-footer-undo-button=""
                 ref={leaving ? undefined : undoRef}
                 onClick={onUndo}
@@ -216,7 +215,7 @@ export function PanelFooter({
         <div data-footer-row="" ref={row}>
           {/* Pressed in dark, unmarked: the whole panel says it. */}
           <Tooltip words={theme === "dark" ? words.theme.toLight : words.theme.toDark}>
-            <Toggle look="tool" size="md" iconOnly marksPressed={false} data-footer-theme="" pressed={theme === "dark"} onPressedChange={() => onTheme()}>
+            <Toggle variant="tool" size="md" iconOnly marksPressed={false} data-footer-theme="" pressed={theme === "dark"} onPressedChange={() => onTheme()}>
               <HalfCircleIcon size={18} />
               <span className="sr-only">{words.theme.label}</span>
             </Toggle>
@@ -224,7 +223,7 @@ export function PanelFooter({
           {/* Gone while there is nothing to reset: an off glyph would say nothing. */}
           {footer.resetAll.length > 0 && (
             <Tooltip words={words.resetAllTitle}>
-              <Button look="tool" iconOnly data-footer-reset="" ref={resetAllRef} aria-haspopup="dialog" aria-expanded={asking} onClick={onResetAll}>
+              <Button variant="tool" iconOnly data-footer-reset="" ref={resetAllRef} aria-haspopup="dialog" aria-expanded={asking} onClick={onResetAll}>
                 <ResetIcon size={18} />
                 <span className="sr-only">{words.resetAll}</span>
               </Button>

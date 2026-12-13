@@ -17,7 +17,7 @@ export function PropRowStates() {
   return (
     <States>
       <Frame title="PropRow: variant overridden, size, text, a switch and a held state, then the Legend">
-        <Card look="divided">
+        <Card variant="divided">
           {PROP_ITEMS.map((item) => (
             <PropRow key={item.name} item={item} words={WORDS.inspector} {...calls} />
           ))}
@@ -25,24 +25,24 @@ export function PropRowStates() {
         </Card>
       </Frame>
       <Frame title="PropRow's other glyphs: colour, focus, a true/false prop, alignment, side, layer, code and anything else">
-        <Card look="divided">
+        <Card variant="divided">
           {GLYPH_ITEMS.map((item) => (
             <PropRow key={item.name} item={item} words={WORDS.inspector} {...calls} />
           ))}
         </Card>
       </Frame>
       <Frame title="PropRow changed: a true/false prop with a long name, what it was and Reset beside its switch; and at a scope that differs, its counts under the line">
-        <Card look="divided">
+        <Card variant="divided">
           <PropRow item={SWITCH_CHANGED} words={WORDS.inspector} {...calls} />
           <PropRow item={SWITCH_AT_SCOPE} words={WORDS.inspector} {...calls} />
         </Card>
       </Frame>
       <Frame title="PropRow at a scope: its counts per option, a value only some hold, changed and not; and a pair, as Inspect only lists it">
-        <Card look="divided">
+        <Card variant="divided">
           <PropRow item={TONE_AT_SCOPE} words={WORDS.inspector} {...calls} />
           <PropRow item={SIZE_AT_SCOPE} words={WORDS.inspector} {...calls} />
           <div className="wb-pairs">
-            <PropRow item={TYPE_INSPECT_ONLY} look="pair" words={WORDS.inspector} {...calls} />
+            <PropRow item={TYPE_INSPECT_ONLY} variant="pair" words={WORDS.inspector} {...calls} />
           </div>
         </Card>
       </Frame>

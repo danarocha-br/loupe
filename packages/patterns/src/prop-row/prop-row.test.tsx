@@ -107,7 +107,7 @@ describe("PropRow", () => {
     const line = screen.shadow.querySelector("[data-row-line]")!;
     expect(screen.getByTestId("was").textContent).toBe("was false");
     const reset = screen.getByRole("button", { name: "Reset focusableWhenDisabled" });
-    expect([reset.hasAttribute("data-round"), tooltipWords(reset)]).toEqual([true, "Reset"]);
+    expect([reset.hasAttribute("data-icon-only"), tooltipWords(reset)]).toEqual([true, "Reset"]);
     expect(line.lastElementChild?.contains(screen.getByRole("switch"))).toBe(true);
   });
 
@@ -123,11 +123,11 @@ describe("PropRow", () => {
     expect(unchanged.shadow.querySelector("[data-row-line]")!.contains(unchanged.getByTestId("counts"))).toBe(true);
   });
 
-  it("leaves a held switch's Reset a round glyph in its notice", () => {
+  it("leaves a held switch's Reset a glyph alone in its notice", () => {
     const { screen } = draw({ ...OPEN, control: SWITCH_CHANGED.control });
     const reset = screen.getByRole("button", { name: "Reset open" });
     expect(screen.getByTestId("held").contains(reset)).toBe(true);
-    expect([reset.hasAttribute("data-round"), tooltipWords(reset), reset.textContent]).toEqual([true, "Reset", "Reset open"]);
+    expect([reset.hasAttribute("data-icon-only"), tooltipWords(reset), reset.textContent]).toEqual([true, "Reset", "Reset open"]);
   });
 
   it("marks a held State prop with nothing before its name: its tag and its notice say it", () => {
@@ -250,13 +250,13 @@ describe("PropRow", () => {
   });
 
   it("sets an Inspect only prop as a pair, with no glyph, its value and why", () => {
-    const { screen } = draw(TYPE_INSPECT_ONLY, { look: "pair" });
+    const { screen } = draw(TYPE_INSPECT_ONLY, { variant: "pair" });
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=type]") as HTMLElement;
     expect([row.getAttribute("data-row"), row.querySelector("[data-row-glyph]")]).toEqual(["pair", null]);
     expect(screen.getByTitle(WORDS.inspector.defaultTitle).textContent).toBe('"button"');
     // The reason is Row's faint meta with no tooltip; what it means is the row's tooltip, on its name.
     const why = screen.getByText("set by the library");
-    expect([why.hasAttribute("data-row-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-look")]).toEqual([true, false, false]);
+    expect([why.hasAttribute("data-row-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-variant")]).toEqual([true, false, false]);
     expect(row.querySelector("[data-row-name]")?.getAttribute("title")).toBe("The library sets it on every Button.");
   });
 
@@ -267,7 +267,7 @@ describe("PropRow", () => {
         {[...PROP_ITEMS, SWITCH_CHANGED, SWITCH_AT_SCOPE, TONE_AT_SCOPE, SIZE_AT_SCOPE].map((item) => (
           <PropRow key={item.name} item={item} words={WORDS.inspector} {...calls} />
         ))}
-        <PropRow item={TYPE_INSPECT_ONLY} look="pair" words={WORDS.inspector} {...calls} />
+        <PropRow item={TYPE_INSPECT_ONLY} variant="pair" words={WORDS.inspector} {...calls} />
       </>,
     );
     expect(await axeViolations(screen.host)).toEqual([]);

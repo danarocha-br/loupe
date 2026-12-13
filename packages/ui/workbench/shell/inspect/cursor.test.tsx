@@ -12,7 +12,7 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
+import { Button, CheckIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
 import { inTreeOrder, moved } from "./cursor.js";
 import { chipName, freshView, halfOf } from "./view.fixture.js";
@@ -22,27 +22,27 @@ import { chipName, freshView, halfOf } from "./view.fixture.js";
 const pressed = vi.fn();
 
 /**
- * A page with one example, whose parts in the tree's order are: Fold, FoldTrigger, CheckIcon,
- * FoldPanel, Button, Row, Row › glyph, CheckIcon, RowName.
+ * A page with one example, whose parts in the tree's order are: Collapsible, CollapsibleTrigger, CheckIcon,
+ * CollapsiblePanel, Button, Row, Row › glyph, CheckIcon, RowName.
  */
 const PAGE: Page = {
-  id: "fold",
-  name: "Fold",
+  id: "collapsible",
+  name: "Collapsible",
   group: "Layout",
-  doc: "# Fold\n\nShows and hides.\n",
+  doc: "# Collapsible\n\nShows and hides.\n",
   examples: [
     <Example key="open" title="Open">
-      <Fold defaultOpen>
-        <FoldTrigger>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
           Details <CheckIcon size={12} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           <Button onClick={pressed}>Go</Button>
           <Row glyph={<CheckIcon size={12} />}>
             <RowName>Name</RowName>
           </Row>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </Example>,
   ],
 };
@@ -50,7 +50,7 @@ const PAGE: Page = {
 let container: HTMLElement | undefined;
 let root: Root | undefined;
 const draw = () => {
-  location.hash = "#fold/open/inspect";
+  location.hash = "#collapsible/open/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -110,11 +110,11 @@ describe("opening", () => {
     draw();
     expect(document.activeElement).toBe(lightBoard());
     expect(drawn()).toEqual([
-      { outlines: ["pointed"], chips: ["FoldPrimitive"] },
+      { outlines: ["pointed"], chips: ["CollapsiblePrimitive"] },
       { outlines: ["pointed"], chips: [] },
     ]);
     expect(crumbs()).toBeNull();
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
   });
 
   it("makes each board one tab stop, named, that says its keys", () => {
@@ -131,33 +131,33 @@ describe("the cursor's keys", () => {
   it("walks the parts in the tree's order by ↓ and ↑, saying each move", async () => {
     draw();
     await keys("{ArrowDown}");
-    expect(chip()).toEqual(["FoldTriggerPrimitive"]);
-    expect(status().textContent).toBe("FoldTrigger, Primitive, 0 by 0, in Fold");
+    expect(chip()).toEqual(["CollapsibleTriggerPrimitive"]);
+    expect(status().textContent).toBe("CollapsibleTrigger, Primitive, 0 by 0, in Collapsible");
     await keys("{ArrowDown}");
-    expect(status().textContent).toBe("CheckIcon, Primitive, 0 by 0, in FoldTrigger");
+    expect(status().textContent).toBe("CheckIcon, Primitive, 0 by 0, in CollapsibleTrigger");
     await keys("{ArrowDown}");
-    expect(status().textContent).toBe("FoldPanel, Primitive, 0 by 0, in Fold");
+    expect(status().textContent).toBe("CollapsiblePanel, Primitive, 0 by 0, in Collapsible");
     await keys("{ArrowUp}{ArrowUp}{ArrowUp}");
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
     // Nothing above the first part: it stays.
     await keys("{ArrowUp}");
-    expect(chip()).toEqual(["FoldPrimitive"]);
+    expect(chip()).toEqual(["CollapsiblePrimitive"]);
   });
 
   it("goes into a part's first part by →, and out to the part around it by ←", async () => {
     draw();
     await keys("{ArrowRight}");
-    expect(chip()).toEqual(["FoldTriggerPrimitive"]);
+    expect(chip()).toEqual(["CollapsibleTriggerPrimitive"]);
     await keys("{ArrowRight}");
     expect(chip()).toEqual(["CheckIconPrimitive"]);
     // Nothing inside an icon: it stays.
     await keys("{ArrowRight}");
     expect(chip()).toEqual(["CheckIconPrimitive"]);
     await keys("{ArrowLeft}{ArrowLeft}");
-    expect(chip()).toEqual(["FoldPrimitive"]);
+    expect(chip()).toEqual(["CollapsiblePrimitive"]);
     // Nothing around the outermost part: it stays.
     await keys("{ArrowLeft}");
-    expect(chip()).toEqual(["FoldPrimitive"]);
+    expect(chip()).toEqual(["CollapsiblePrimitive"]);
   });
 
   it("goes to the first and the last part by Home and End", async () => {
@@ -165,7 +165,7 @@ describe("the cursor's keys", () => {
     await keys("{End}");
     expect(status().textContent).toBe("RowName, Primitive, 0 by 0, in Row");
     await keys("{Home}");
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
   });
 
   it("says a part's size in the component's px, whatever the zoom", async () => {
@@ -177,7 +177,7 @@ describe("the cursor's keys", () => {
       await userEvent.click(view().getByRole("button", { name: "2×" }));
       act(() => lightBoard().focus());
       await keys("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
-      expect(status().textContent).toBe("Button, Primitive, 120 by 28, in FoldPanel");
+      expect(status().textContent).toBe("Button, Primitive, 120 by 28, in CollapsiblePanel");
     } finally {
       boxes.mockRestore();
     }
@@ -190,12 +190,12 @@ describe("the cursor's keys", () => {
     expect(status().textContent).toBe("Pinned Button, Primitive");
     expect(pressed).not.toHaveBeenCalled();
     await keys("{ArrowUp}[Space]");
-    expect(current()).toBe("FoldPanel");
+    expect(current()).toBe("CollapsiblePanel");
     // Esc unpins, and the cursor stays.
     const cancel = new Event("cancel", { cancelable: true });
     act(() => dialog().dispatchEvent(cancel));
     expect(crumbs()).toBeNull();
-    expect(chip()).toEqual(["FoldPanelPrimitive"]);
+    expect(chip()).toEqual(["CollapsiblePanelPrimitive"]);
   });
 
   it("is shared by the boards: the dark board, focused, takes the cursor where it is", async () => {
@@ -204,7 +204,7 @@ describe("the cursor's keys", () => {
     act(() => darkBoard().focus());
     expect(drawn()).toEqual([
       { outlines: ["pointed"], chips: [] },
-      { outlines: ["pointed"], chips: ["FoldTriggerPrimitive"] },
+      { outlines: ["pointed"], chips: ["CollapsibleTriggerPrimitive"] },
     ]);
     await keys("{ArrowDown}");
     expect(drawn().map(({ chips }) => chips)).toEqual([[], ["CheckIconPrimitive"]]);
@@ -233,8 +233,8 @@ describe("the cursor's keys", () => {
     expect(document.activeElement).toBe(lightBoard());
     expect(dialog().querySelector(".wb-pick-outline")).toBeNull();
     await keys("{ArrowDown}");
-    expect(chip()).toEqual(["FoldPrimitive"]);
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(chip()).toEqual(["CollapsiblePrimitive"]);
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
   });
 
   it("brings focus to the board a part is clicked on, from its own component too", async () => {
@@ -250,10 +250,10 @@ describe("the cursor's keys", () => {
   it("says a landing again in a new node, though its words are the same", () => {
     draw();
     const opened = status().firstElementChild;
-    expect(opened?.textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(opened?.textContent).toBe("Collapsible, Primitive, 0 by 0");
     // The dark board takes the cursor where it is: the same part, the same words, said again.
     act(() => darkBoard().focus());
-    expect(status().firstElementChild?.textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().firstElementChild?.textContent).toBe("Collapsible, Primitive, 0 by 0");
     expect(status().firstElementChild).not.toBe(opened);
   });
 
@@ -270,9 +270,9 @@ describe("the cursor's keys", () => {
     draw();
     component(lightBoard()).getByRole("button", { name: "Go" }).focus();
     await keys("{ArrowDown}p?");
-    expect(chip()).toEqual(["FoldPrimitive"]);
+    expect(chip()).toEqual(["CollapsiblePrimitive"]);
     // Still what the view said as it opened.
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
     expect(tree()).toBeNull();
     expect(view().queryByRole("dialog", { name: "Keys" })).toBeNull();
   });
@@ -317,7 +317,7 @@ describe("letter keys", () => {
     expect(within(list).getByRole("row", { name: "P Show or hide the parts tree" })).toBeTruthy();
     // Its keys are its own: a digit zooms nothing behind it.
     await keys("2");
-    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
+    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["1×"]);
     const cancel = new Event("cancel", { cancelable: true });
     act(() => list.dispatchEvent(cancel));
     expect(view().queryByRole("dialog", { name: "Keys" })).toBeNull();

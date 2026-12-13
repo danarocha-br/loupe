@@ -3,7 +3,7 @@
 The props an Instance shows but can't change here, folded to one row at the foot of the Inspector's card (DESIGN.md "Inspect only"); open when nothing else on the Instance can change. Folded, the row names them; one cause for them all is said once, under the row, instead of a tag on every row. The props the library sets fold under the rest.
 
 ```tsx
-<InspectOnly key={body.id} inspect={body.inspect} row={(item) => <PropRowView item={item} look="pair" … />} />
+<InspectOnly key={body.id} inspect={body.inspect} row={(item) => <PropRowView item={item} variant="pair" … />} />
 ```
 
 The view keys it by the Instance, so another selection starts folded or open afresh.
@@ -22,11 +22,11 @@ The view keys it by the Instance, so another selection starts folded or open afr
 | `data-inspect-fold-title`, `data-inspect-fold-names` | The title in `--font-title`, `ink-soft`, its count in tabular figures, on one line, ellipsed; the names after it in mono-small, muted, a 10px gap (`lg`) after the count. |
 | `data-inspect-fold-why` | The shared reason in Marks' `Meta` `mono`, then what it means, 12px muted, 42px in. |
 | `data-inspect-fold-rows` | The rows, 42px in. `data-inspect-fold-empty`: "None", muted. |
-| `data-inspect-fold-injected` | The library's props, a Fold of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
+| `data-inspect-fold-injected` | The library's props, a Collapsible of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
 
 ## ARIA and keys
 
-- The row is Fold's trigger, a button with `aria-expanded`; its eye is hidden. The library's fold is a second.
+- The row is Collapsible's trigger, a button with `aria-expanded`; its eye is hidden. The library's fold is a second.
 - The shared reason and what it means are words, read in order: no tooltip holds them. Its rows' tooltips then keep only their labels.
 - Tab reaches the row, the rows' controls, then the library's fold. Enter or Space opens and closes.
 

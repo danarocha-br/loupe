@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Card, by role, inside a real shadow root (ADR 0003): a surface with no role of its own,
-// whose heading is the view's at the view's level, drawn by its look's attribute, and
+// whose heading is the view's at the view's level, drawn by its variant's attribute, and
 // keeping its edge under forced colours.
 
 import { createRef } from "react";
@@ -8,12 +8,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { FlagIcon } from "../icon/icon.js";
-import { Card, CardHead, type CardLook } from "./card.js";
+import { Card, CardHead, type CardVariant } from "./card.js";
 import CSS from "./card.css?inline";
 
 afterEach(cleanup);
 
-const LOOKS: CardLook[] = ["plain", "list", "divided"];
+const VARIANTS: CardVariant[] = ["plain", "list", "divided"];
 
 describe("Card", () => {
   it("adds no role and no heading: the view's heading is the one read, at the view's level", () => {
@@ -37,7 +37,7 @@ describe("Card", () => {
 
   it("leads a head with its glyph, hidden from assistive technology, and says so through the head's attribute", async () => {
     const screen = renderInSurface(
-      <Card look="divided">
+      <Card variant="divided">
         <CardHead glyph={<FlagIcon size={18} />} data-testid="head">
           <h2>Feature flags</h2>
           <span>2 declared</span>
@@ -54,7 +54,7 @@ describe("Card", () => {
 
   it("marks a head that wraps what counts it, and leaves a head with no glyph plain whatever it was given", () => {
     const screen = renderInSurface(
-      <Card look="list">
+      <Card variant="list">
         <CardHead glyph={<FlagIcon size={18} />} wraps data-testid="wraps">
           <h2>Held for review</h2>
           <span>2 · apply to nothing</span>
@@ -68,34 +68,34 @@ describe("Card", () => {
     expect(screen.getByTestId("plain").getAttribute("data-card-head")).toBe("");
   });
 
-  it("draws its look through an attribute, and passes its ref, class and data-* through", () => {
+  it("draws its variant through an attribute, and passes its ref, class and data-* through", () => {
     const ref = createRef<HTMLDivElement>();
     const screen = renderInSurface(
       <>
-        {LOOKS.map((look) => (
-          <Card key={look} look={look} className={`${look}-card`} data-testid={look} ref={look === "list" ? ref : undefined}>
-            <p>{look}</p>
+        {VARIANTS.map((variant) => (
+          <Card key={variant} variant={variant} className={`${variant}-card`} data-testid={variant} ref={variant === "list" ? ref : undefined}>
+            <p>{variant}</p>
           </Card>
         ))}
       </>,
     );
-    for (const look of LOOKS) {
-      const card = screen.getByTestId(look);
-      expect([card.getAttribute("data-card"), card.className, card.textContent]).toEqual([look, `${look}-card`, look]);
+    for (const variant of VARIANTS) {
+      const card = screen.getByTestId(variant);
+      expect([card.getAttribute("data-card"), card.className, card.textContent]).toEqual([variant, `${variant}-card`, variant]);
     }
     expect(ref.current).toBe(screen.getByTestId("list"));
   });
 
-  it("passes axe with a list of rows and a heading in each look", async () => {
+  it("passes axe with a list of rows and a heading in each variant", async () => {
     const screen = renderInSurface(
       <>
-        {LOOKS.map((look) => (
-          <Card key={look} look={look}>
+        {VARIANTS.map((variant) => (
+          <Card key={variant} variant={variant}>
             <CardHead>
-              <h3>{look}</h3>
+              <h3>{variant}</h3>
               <span>3 items</span>
             </CardHead>
-            <ul aria-label={`${look} items`}>
+            <ul aria-label={`${variant} items`}>
               <li>One</li>
               <li>Two</li>
             </ul>
@@ -123,7 +123,7 @@ describe("Card's CSS", () => {
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius: *\d|999px|(padding|gap|margin)[a-z-]*: *[^;]*\b\d+px/i);
     expect(body).toMatch(/\[data-card\] \{[^}]*border-radius: var\(--radius-2xl\)/);
     expect(body).toMatch(/\[data-card\] \{[^}]*box-shadow: var\(--lift-card\)/);
-    for (const look of LOOKS.filter((look) => look !== "plain")) expect(body).toContain(`[data-card="${look}"]`);
+    for (const variant of VARIANTS.filter((variant) => variant !== "plain")) expect(body).toContain(`[data-card="${variant}"]`);
   });
 
   it("lays out a head led by a glyph itself: centred, padded as a part, what counts it at the right, or under the title where it wraps", () => {

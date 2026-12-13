@@ -1,5 +1,5 @@
 // Copy Proposal's drawn parts (ADR 0002, ADR 0003; Paper's "Copy flow v2 · A"): the copy
-// button in the footer, round at rest and split while in play, its main half copying in one
+// button in the footer, closed at rest and split while in play, its main half copying in one
 // click and its chevron opening the details; the details' form, a title and a designer; a refused copy's card, why, the
 // Proposal's text to copy by hand, another try and a close; and the toast once a copy lands,
 // on Bar, which the footer's bar slot holds.
@@ -12,7 +12,7 @@
 
 import { type Ref, useRef } from "react";
 import type { CopyWords } from "../view.js";
-import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, lookAttributes, PersonIcon, PopoverTrigger, ResetIcon, Tag, Tooltip, TypeIcon, WarningIcon } from "@loupe/ui";
+import { Bar, BarOk, Button, Card, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, Field, variantAttributes, PersonIcon, PopoverTrigger, ResetIcon, Tag, Tooltip, TypeIcon, WarningIcon } from "@loupe/ui";
 
 /** The copy button's state: ready, a copy landed (a tick, for a moment), or a copy refused (a warning, while the refusal stands). */
 export type CopyState = "idle" | "copied" | "failed";
@@ -47,7 +47,7 @@ export type CopySplitProps = {
 };
 
 /**
- * At rest, the round 36px ink Button, its glyph alone; split while the pointer is over it,
+ * At rest, the 36px ink Button, square, its glyph alone; split while the pointer is over it,
  * focus is within it or `open`: the main half with its words, a rule, then the chevron. The
  * main half keeps one name in both drawings, its state's; the chevron stays in the Tab order
  * at rest, so Tab from the main half, which opens the split, reaches it next. A press focuses
@@ -80,7 +80,7 @@ export function CopySplit({ state, busy, nothingToCopy, open, words, mainRef, ch
         <button
           ref={mainRef}
           type="button"
-          {...lookAttributes({ look: "primary", size: "lg", round: true, iconOnly: true })}
+          {...variantAttributes({ variant: "primary", size: "lg", iconOnly: true })}
           data-copy=""
           aria-label={words[state]}
           aria-disabled={off || undefined}
@@ -153,7 +153,7 @@ export function DetailsForm({ title, designer, missing, busy, words, titleRef, o
           <Field label={words.designer} optional={words.optional} name="designer" placeholder={words.designerHint} value={designer} onValueChange={onDesigner} />
         </div>
       </div>
-      <Button type="submit" look="primary" data-copy-submit="" disabled={busy} focusableWhenDisabled>
+      <Button type="submit" variant="primary" data-copy-submit="" disabled={busy} focusableWhenDisabled>
         <CopyIcon size={16} />
         {words.copyWith}
       </Button>
@@ -188,7 +188,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
   // Said by the announcer as the refusal lands (the view's); here it is for the eye. The tag
   // follows the heading in the markup, as it does on the line: it is read right after it.
   return (
-    <Card ref={ref} look="divided" data-not-copied="">
+    <Card ref={ref} variant="divided" data-not-copied="">
       <div data-not-copied-head="">
         <span data-not-copied-badge="" aria-hidden="true">
           <WarningIcon size={18} />
@@ -204,17 +204,17 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
       {hasText && (
         <div data-not-copied-text="">
           <h4>{words.byHand}</h4>
-          <Field ref={field} label={words.proposal} labelHidden look="well" multiline readOnly spellCheck={false} value={text} />
+          <Field ref={field} label={words.proposal} labelHidden variant="well" multiline readOnly spellCheck={false} value={text} />
         </div>
       )}
       <div data-copy-actions="" data-alone={hasText ? undefined : ""}>
-        <Button look="secondary" disabled={busy} focusableWhenDisabled onClick={onRetry}>
+        <Button variant="secondary" disabled={busy} focusableWhenDisabled onClick={onRetry}>
           <ResetIcon size={14} />
           {words.retry}
         </Button>
         {hasText && (
           <Button
-            look="primary"
+            variant="primary"
             onClick={() => {
               field.current?.focus();
               field.current?.select();
@@ -226,7 +226,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
         {/* Last in the Tab order; drawn at the card's top right (copy-flow.css). */}
         {/* Its words are its name: the glyph alone is seen. */}
         <Tooltip words={words.closeCard} names>
-          <Button look="tool" iconOnly data-not-copied-close="" onClick={onClose}>
+          <Button variant="tool" iconOnly data-not-copied-close="" onClick={onClose}>
             <CloseIcon size={14} />
           </Button>
         </Tooltip>

@@ -10,9 +10,9 @@ import BUTTON_MD from "../src/button/button.md?raw";
 import CARD_MD from "../src/card/card.md?raw";
 import CHECKBOX_MD from "../src/checkbox/checkbox.md?raw";
 import CHIP_GROUP_MD from "../src/chip-group/chip-group.md?raw";
+import COLLAPSIBLE_MD from "../src/collapsible/collapsible.md?raw";
 import DOT_MD from "../src/dot/dot.md?raw";
 import FIELD_MD from "../src/field/field.md?raw";
-import FOLD_MD from "../src/fold/fold.md?raw";
 import ICON_MD from "../src/icon/icon.md?raw";
 import KBD_MD from "../src/kbd/kbd.md?raw";
 import POPOVER_MD from "../src/popover/popover.md?raw";
@@ -31,9 +31,9 @@ import { BUTTON_EXAMPLES, BUTTON_PLAYGROUND } from "./states/button.js";
 import { CARD_EXAMPLES, CARD_PLAYGROUND } from "./states/card.js";
 import { CHECKBOX_EXAMPLES, CHECKBOX_PLAYGROUND } from "./states/checkbox.js";
 import { CHIP_GROUP_EXAMPLES, CHIP_GROUP_PLAYGROUND } from "./states/chip-group.js";
+import { COLLAPSIBLE_EXAMPLES, COLLAPSIBLE_PLAYGROUND } from "./states/collapsible.js";
 import { DOT_EXAMPLES, DOT_PLAYGROUND } from "./states/dot.js";
 import { FIELD_EXAMPLES, FIELD_PLAYGROUND } from "./states/field.js";
-import { FOLD_EXAMPLES, FOLD_PLAYGROUND } from "./states/fold.js";
 import { ICON_EXAMPLES, ICON_PLAYGROUND } from "./states/icon.js";
 import { KBD_EXAMPLES } from "./states/kbd.js";
 import { POPOVER_EXAMPLES } from "./states/popover.js";
@@ -50,7 +50,7 @@ import type { Page } from "./shell/index.js";
 export const PRIMITIVES: Page[] = [
   { id: "chip-group", group: "Controls", name: "ChipGroup", doc: CHIP_GROUP_MD, playground: CHIP_GROUP_PLAYGROUND, examples: CHIP_GROUP_EXAMPLES },
   { id: "roving-group", group: "Controls", name: "RovingGroup", doc: ROVING_GROUP_MD, examples: ROVING_GROUP_EXAMPLES },
-  { id: "fold", group: "Controls", name: "Fold", doc: FOLD_MD, playground: FOLD_PLAYGROUND, examples: FOLD_EXAMPLES },
+  { id: "collapsible", group: "Controls", name: "Collapsible", doc: COLLAPSIBLE_MD, playground: COLLAPSIBLE_PLAYGROUND, examples: COLLAPSIBLE_EXAMPLES },
   { id: "button", group: "Controls", name: "Button", doc: BUTTON_MD, playground: BUTTON_PLAYGROUND, examples: BUTTON_EXAMPLES },
   { id: "toggle", group: "Controls", name: "Toggle", doc: TOGGLE_MD, playground: TOGGLE_PLAYGROUND, examples: TOGGLE_EXAMPLES },
   { id: "switch", group: "Controls", name: "Switch", doc: SWITCH_MD, playground: SWITCH_PLAYGROUND, examples: SWITCH_EXAMPLES },

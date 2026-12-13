@@ -118,7 +118,7 @@ const CHEVRONS: Record<ChevronDirection, string> = {
   up: "M4 10l4-4 4 4",
 };
 
-/** A chevron, pointing right unless it says otherwise. A Fold turns it by its CSS, `[data-chevron]`. */
+/** A chevron, pointing right unless it says otherwise. A Collapsible turns it by its CSS, `[data-chevron]`. */
 export const ChevronIcon = ({ size, direction = "right" }: IconProps & { direction?: ChevronDirection }) => (
   <Icon size={size} chevron={direction}>
     <Path d={CHEVRONS[direction]} />

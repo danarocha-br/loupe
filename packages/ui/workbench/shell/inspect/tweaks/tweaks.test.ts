@@ -75,53 +75,53 @@ describe("a frame's tweaks", () => {
   const part = { name: "Button", theme: "light" as const, path: [0] };
 
   it("counts a curve typed again in other spacing as no tweak, and keeps one that differs", () => {
-    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.2,0.8,0.2,1)", part });
-    expect(tweaksOf("button/looks")).toEqual([]);
-    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.3, 0, 0, 1)", part });
-    expect(tweaksOf("button/looks").map(({ record }) => record.to)).toEqual(["cubic-bezier(0.3, 0, 0, 1)"]);
-    setTweak("button/looks", { token: "ease-out", from: "cubic-bezier(0.3, 0, 0, 1)", to: " cubic-bezier( 0.2,0.8, 0.2,1 )", part });
-    expect(tweaksOf("button/looks")).toEqual([]);
+    setTweak("button/variants", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.2,0.8,0.2,1)", part });
+    expect(tweaksOf("button/variants")).toEqual([]);
+    setTweak("button/variants", { token: "ease-out", from: "cubic-bezier(0.2, 0.8, 0.2, 1)", to: "cubic-bezier(0.3, 0, 0, 1)", part });
+    expect(tweaksOf("button/variants").map(({ record }) => record.to)).toEqual(["cubic-bezier(0.3, 0, 0, 1)"]);
+    setTweak("button/variants", { token: "ease-out", from: "cubic-bezier(0.3, 0, 0, 1)", to: " cubic-bezier( 0.2,0.8, 0.2,1 )", part });
+    expect(tweaksOf("button/variants")).toEqual([]);
     // A shadow's spaces part its values: two shadows alike but for them are two values.
-    setTweak("button/looks", { token: "shadow-sm", from: "0 1px 2px black", to: "01px 2px black", part });
-    expect(tweaksOf("button/looks")).toHaveLength(1);
+    setTweak("button/variants", { token: "shadow-sm", from: "0 1px 2px black", to: "01px 2px black", part });
+    expect(tweaksOf("button/variants")).toHaveLength(1);
   });
 
   it("keeps one tweak per value, changed again from where it began, and none once changed back", () => {
-    setTweak("button/looks", { token: "space-lg", from: 10, to: 12, part, alsoMoves: 3 });
-    setTweak("button/looks", { token: "font-control", field: "size", from: 12, to: 13, part });
-    setTweak("button/looks", { token: "space-lg", from: 12, to: 14, part: { ...part, name: "Other" } });
-    expect(tweaksOf("button/looks").map((tweak) => [tweak.key, tweak.record.from, tweak.record.to, tweak.part.name])).toEqual([
+    setTweak("button/variants", { token: "space-lg", from: 10, to: 12, part, alsoMoves: 3 });
+    setTweak("button/variants", { token: "font-control", field: "size", from: 12, to: 13, part });
+    setTweak("button/variants", { token: "space-lg", from: 12, to: 14, part: { ...part, name: "Other" } });
+    expect(tweaksOf("button/variants").map((tweak) => [tweak.key, tweak.record.from, tweak.record.to, tweak.part.name])).toEqual([
       ["space-lg", 10, 14, "Button"],
       ["font-control.size", 12, 13, "Button"],
     ]);
-    expect(tweaksOf("button/looks")[0]?.record).toEqual({ kind: "token-value", target: "space-lg", theme: null, from: 10, to: 14, alsoMoves: 3 });
-    expect(changesOf(tweaksOf("button/looks"))).toEqual([
+    expect(tweaksOf("button/variants")[0]?.record).toEqual({ kind: "token-value", target: "space-lg", theme: null, from: 10, to: 14, alsoMoves: 3 });
+    expect(changesOf(tweaksOf("button/variants"))).toEqual([
       { token: "space-lg", field: undefined, theme: null, to: 14 },
       { token: "font-control", field: "size", theme: null, to: 13 },
     ]);
-    setTweak("button/looks", { token: "space-lg", from: 14, to: 10, part });
-    expect(tweaksOf("button/looks").map((tweak) => tweak.key)).toEqual(["font-control.size"]);
+    setTweak("button/variants", { token: "space-lg", from: 14, to: 10, part });
+    expect(tweaksOf("button/variants").map((tweak) => tweak.key)).toEqual(["font-control.size"]);
   });
 
   it("keeps each frame's apart, and resets one or all", () => {
-    setTweak("button/looks", { token: "space-lg", from: 10, to: 12, part });
-    setTweak("button/looks", { token: "radius-md", from: 8, to: 9, part });
+    setTweak("button/variants", { token: "space-lg", from: 10, to: 12, part });
+    setTweak("button/variants", { token: "radius-md", from: 8, to: 9, part });
     setTweak("chip/states", { token: "space-lg", from: 10, to: 11, part });
-    resetTweak("button/looks", "space-lg");
-    expect(tweaksOf("button/looks").map((tweak) => tweak.key)).toEqual(["radius-md"]);
-    resetAll("button/looks");
-    expect(tweaksOf("button/looks")).toEqual([]);
+    resetTweak("button/variants", "space-lg");
+    expect(tweaksOf("button/variants").map((tweak) => tweak.key)).toEqual(["radius-md"]);
+    resetAll("button/variants");
+    expect(tweaksOf("button/variants")).toEqual([]);
     expect(tweaksOf("chip/states")).toHaveLength(1);
   });
 
   it("keeps one swap per part's row, changed again from where it began and where that is written, and none once swapped back", () => {
     const part = { name: "Button", theme: "light" as const, path: [0, 2] };
     const swap = (to: string, from = "var(--radius-md)") =>
-      setSwapTweak("button/looks", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from, to, file: "packages/ui/src/button/button.css", line: 16 }, part, row: "border-radius" });
+      setSwapTweak("button/variants", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from, to, file: "packages/ui/src/button/button.css", line: 16 }, part, row: "border-radius" });
     swap("var(--radius-lg)");
     // Read again after the first swap, the row draws radius-lg: what it began as, and where, are kept.
     swap("var(--radius-full)", "var(--radius-lg)");
-    expect(tweaksOf("button/looks")).toEqual([
+    expect(tweaksOf("button/variants")).toEqual([
       {
         key: swapKey([0, 2], "border-radius"),
         record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-full)", file: "packages/ui/src/button/button.css", line: 16 },
@@ -131,9 +131,9 @@ describe("a frame's tweaks", () => {
     ]);
     expect(swapKey([0, 2], "border-radius")).toBe("swap:0.2:border-radius");
     // Another part's same row is a swap of its own.
-    setSwapTweak("button/looks", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-sm)" }, part: { ...part, path: [0, 3] }, row: "border-radius" });
-    expect(tweaksOf("button/looks")).toHaveLength(2);
+    setSwapTweak("button/variants", { record: { kind: "token-swap", target: "Button", theme: null, property: "border-radius", from: "var(--radius-md)", to: "var(--radius-sm)" }, part: { ...part, path: [0, 3] }, row: "border-radius" });
+    expect(tweaksOf("button/variants")).toHaveLength(2);
     swap("var(--radius-md)");
-    expect(tweaksOf("button/looks").map(({ key }) => key)).toEqual(["swap:0.3:border-radius"]);
+    expect(tweaksOf("button/variants").map(({ key }) => key)).toEqual(["swap:0.3:border-radius"]);
   });
 });

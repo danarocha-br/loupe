@@ -77,7 +77,7 @@ function Harness({
         actions={
           <>
             <AlertDialogClose>Cancel</AlertDialogClose>
-            <AlertDialogClose look="primary" value="confirm">
+            <AlertDialogClose variant="primary" value="confirm">
               Clear all
             </AlertDialogClose>
           </>
@@ -106,8 +106,8 @@ describe("AlertDialog", () => {
     expect(dialog.getRootNode()).toBe(screen.shadow);
     expect(dialog.getAttribute("popover")).toBe("manual");
     // The answers draw as Buttons.
-    expect(screen.getByRole("button", { name: "Cancel" }).getAttribute("data-look")).toBe("secondary");
-    expect(screen.getByRole("button", { name: "Clear all" }).getAttribute("data-look")).toBe("primary");
+    expect(screen.getByRole("button", { name: "Cancel" }).getAttribute("data-variant")).toBe("secondary");
+    expect(screen.getByRole("button", { name: "Clear all" }).getAttribute("data-variant")).toBe("primary");
   });
 
   it("makes the rest of the page inert while it stands, the host's page included, and restores it", async () => {
@@ -267,7 +267,7 @@ describe("AlertDialog", () => {
     expect(inert(app)).toBe(false);
     expect(inert(screen.getByRole("button", { name: "Elsewhere" }))).toBe(false);
     expect(screen.shadow.activeElement).toBeNull();
-    expect(screen.getByRole("button", { name: "Cancel" }).getAttribute("data-look")).toBe("secondary");
+    expect(screen.getByRole("button", { name: "Cancel" }).getAttribute("data-variant")).toBe("secondary");
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
@@ -312,6 +312,6 @@ describe("AlertDialog's CSS", () => {
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(CSS).not.toMatch(/\d+ms|border-radius: *\d/);
     expect(CSS).not.toMatch(/(gap|padding|margin)[^;]*\b\d+px/);
-    for (const look of ["var(--radius-3xl)", "var(--tile)", "var(--lift-popover)"]) expect(CSS).toContain(look);
+    for (const variant of ["var(--radius-3xl)", "var(--tile)", "var(--lift-popover)"]) expect(CSS).toContain(variant);
   });
 });

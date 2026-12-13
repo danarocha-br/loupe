@@ -46,7 +46,7 @@ export { Example, type ExampleProps, playground, propsLine, Variant, Variants, V
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
-export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, partFolder, readParts, type Rendered } from "./inspect/parts.js";
+export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, readParts, type Rendered } from "./inspect/parts.js";
 /** The Props section's rows, for a package's own test of them on its components (the patterns'): each prop's value, its default and its options, from the package's props file. */
 export { type PropRow, type PropRows, propRows } from "./inspect/prop-rows.js";
 /** The trace, for a package's own test of it on its components (the patterns'): which tokens a part's values are drawn from. */
@@ -112,8 +112,8 @@ function usePageTheme(theme: PageTheme): void {
 
 /**
  * What the address names: a page by its folder and, after a slash, one of its sections
- * (`#button/looks`), and after another, `inspect` for that frame's isolated view
- * (`#button/looks/inspect`); or the front page.
+ * (`#button/variants`), and after another, `inspect` for that frame's isolated view
+ * (`#button/variants/inspect`); or the front page.
  */
 type Route = { page: string; section: string | undefined; inspect: boolean };
 
@@ -428,7 +428,7 @@ export type Redraw = Partial<WorkbenchOptions> & { files?: Files };
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
  * a way to draw it again with new pages, for a package's `main.tsx` to take an edit of its
  * states in place; the stylesheet it takes again itself, from the dev server (`../vite.ts`).
- * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
+ * Drawn again, the page keeps its state: the reader's settings, an open Collapsible, focus.
  */
 
 export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => void {

@@ -8,7 +8,7 @@
 
 import { type ReactNode, useState } from "react";
 import type { InspectOnlyView, PropItem } from "../view.js";
-import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Row, RowLine, RowName, RowValue } from "@loupe/ui";
+import { ChevronIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, EyeIcon, Row, RowLine, RowName, RowValue } from "@loupe/ui";
 import { Meta } from "../marks/marks.js";
 
 export type InspectOnlyProps = {
@@ -21,8 +21,8 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
   const [open, setOpen] = useState(inspect.open);
   return (
     <div data-inspect-fold="">
-      <Fold open={open} onOpenChange={setOpen}>
-        <FoldTrigger>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger>
           <span data-inspect-fold-glyph="" aria-hidden="true">
             <EyeIcon size={18} />
           </span>
@@ -38,8 +38,8 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
           </span>
           {inspect.meta ? <Meta>{inspect.meta}</Meta> : <span />}
           <ChevronIcon size={14} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           {inspect.shared && (
             <p data-inspect-fold-why="">
               <Meta mono>{inspect.shared.reason}</Meta> {inspect.shared.title}
@@ -47,25 +47,25 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
           )}
           <div data-inspect-fold-rows="">{inspect.rows.length === 0 ? <div data-inspect-fold-empty="">{inspect.empty}</div> : inspect.rows.map(row)}</div>
           {inspect.injected && (
-            <Fold data-inspect-fold-injected="">
-              <FoldTrigger>
+            <Collapsible data-inspect-fold-injected="">
+              <CollapsibleTrigger>
                 <ChevronIcon size={14} />
                 {inspect.injected.summary}
-              </FoldTrigger>
-              <FoldPanel>
+              </CollapsibleTrigger>
+              <CollapsiblePanel>
                 {inspect.injected.rows.map((injected) => (
-                  <Row look="pair" key={injected.name}>
+                  <Row variant="pair" key={injected.name}>
                     <RowLine>
                       <RowName>{injected.name}</RowName>
                       <RowValue>{injected.value}</RowValue>
                     </RowLine>
                   </Row>
                 ))}
-              </FoldPanel>
-            </Fold>
+              </CollapsiblePanel>
+            </Collapsible>
           )}
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </div>
   );
 }

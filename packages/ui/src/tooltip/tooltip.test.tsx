@@ -32,7 +32,7 @@ function Tools({ onHide = () => {} }: { onHide?(): void }) {
   return (
     <div>
       <button type="button">Before</button>
-      <ChipGroup look="bare" label="Select" value={mode} onChoose={setMode}>
+      <ChipGroup variant="bare" label="Select" value={mode} onChoose={setMode}>
         <Tooltip words="Select one Instance">
           <Chip value="one">
             <span className="sr-only">One</span>
@@ -45,17 +45,17 @@ function Tools({ onHide = () => {} }: { onHide?(): void }) {
         </Tooltip>
       </ChipGroup>
       <Tooltip words={hidden ? "Show marks" : "Hide marks"}>
-        <Toggle look="tool" iconOnly pressed={hidden} onPressedChange={setHidden}>
+        <Toggle variant="tool" iconOnly pressed={hidden} onPressedChange={setHidden}>
           <span className="sr-only">Marks</span>
         </Toggle>
       </Tooltip>
       <Tooltip words="Hide Loupe (Alt+Shift+L)">
-        <Button look="tool" iconOnly onClick={onHide}>
+        <Button variant="tool" iconOnly onClick={onHide}>
           <span className="sr-only">Hide</span>
         </Button>
       </Tooltip>
       <Tooltip words="Close" names>
-        <Button look="tool" iconOnly>
+        <Button variant="tool" iconOnly>
           <svg aria-hidden="true" />
         </Button>
       </Tooltip>
@@ -134,7 +134,7 @@ describe("Tooltip", () => {
     const onFocus = vi.fn();
     const screen = renderInSurface(
       <Tooltip words="Hide the panel">
-        <Button look="tool" iconOnly onFocus={onFocus}>
+        <Button variant="tool" iconOnly onFocus={onFocus}>
           <span className="sr-only">Hide</span>
         </Button>
       </Tooltip>,

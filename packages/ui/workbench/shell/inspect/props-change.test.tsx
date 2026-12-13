@@ -23,11 +23,11 @@ import { keptInstances } from "./tweaks/overrides.js";
 import { forgetPressed } from "./tweaks/playground.js";
 import { forgetTweaks, tweaksOf } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView } from "./view.fixture.js";
+import { choose, chosen, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const FRAME = "button/looks";
+const FRAME = "button/variants";
 
 const PAGE: Page = {
   id: "button",
@@ -35,10 +35,10 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
-      <Button look="primary">Go</Button>
-      <Button look="soft">Edit</Button>
-      <Button look="soft">
+    <Example key="variants" title="Variants">
+      <Button variant="primary">Go</Button>
+      <Button variant="soft">Edit</Button>
+      <Button variant="soft">
         Inbox <Badge n={2} label="Two new" />
       </Button>
     </Example>,
@@ -60,9 +60,9 @@ function ChangingPair() {
   const { first, second, key } = useSyncExternalStore((listener) => (listeners.add(listener), () => listeners.delete(listener)), () => drawn);
   return (
     <>
-      {first && <Button look="primary">Go</Button>}
+      {first && <Button variant="primary">Go</Button>}
       {second && (
-        <Button key={key} look="soft">
+        <Button key={key} variant="soft">
           Edit
         </Button>
       )}
@@ -70,7 +70,7 @@ function ChangingPair() {
   );
 }
 /** A page whose frame takes its Buttons away, or draws the second anew under another key. */
-const CHANGING: Page = { ...PAGE, examples: [<Example key="looks" title="Looks"><ChangingPair /></Example>] };
+const CHANGING: Page = { ...PAGE, examples: [<Example key="variants" title="Variants"><ChangingPair /></Example>] };
 
 function draw(hash = `#${FRAME}/inspect`, page = PAGE) {
   // The dev server's token, without which there is no Save and no tweak's "copy only" tag.
@@ -88,15 +88,15 @@ function draw(hash = `#${FRAME}/inspect`, page = PAGE) {
 
 const dialog = () => document.querySelector("dialog") as HTMLDialogElement;
 const view = () => within(dialog());
-/** Each board's Buttons, as `words:look:size`, light then dark. */
+/** Each board's Buttons, as `words:variant:size`, light then dark. */
 const boards = () =>
   [...dialog().querySelectorAll<HTMLElement>("[data-wb-isolated-board] [data-loupe-surface]")].map((host) =>
-    [...(host.shadowRoot?.querySelectorAll("button") ?? [])].map((button) => `${button.textContent}:${button.dataset.look}:${button.dataset.size}`),
+    [...(host.shadowRoot?.querySelectorAll("button") ?? [])].map((button) => `${button.textContent}:${button.dataset.variant}:${button.dataset.size}`),
   );
 /** The page's own frame's Buttons, the same way. */
 const pageButtons = () =>
-  [...(document.getElementById("button--looks")?.querySelectorAll<HTMLElement>("[data-loupe-surface]") ?? [])].flatMap((host) =>
-    [...(host.shadowRoot?.querySelectorAll("button") ?? [])].map((button) => `${button.textContent}:${button.dataset.look}:${button.dataset.size}`),
+  [...(document.getElementById("button--variants")?.querySelectorAll<HTMLElement>("[data-loupe-surface]") ?? [])].flatMap((host) =>
+    [...(host.shadowRoot?.querySelectorAll("button") ?? [])].map((button) => `${button.textContent}:${button.dataset.variant}:${button.dataset.size}`),
   );
 const panel = () => within(dialog().querySelector(".wb-part-panel") as HTMLElement);
 const props = () => within(panel().getByRole("region", { name: /^Props/ }));
@@ -147,27 +147,27 @@ afterEach(() => {
 const WRITTEN = ["Go:primary:lg", "Edit:soft:md", "Inbox 2:soft:md"];
 
 describe("a pinned component's props, on an example's frame", () => {
-  it("each has its field under Tweak: a checkbox, a select, a text field for a plain-string child", async () => {
+  it("each has its field under Tweak: a checkbox, its options, a text field for a plain-string child", async () => {
     draw();
     await tweakButton();
     expect(panel().getByRole("region", { name: /^Props/ }).querySelector("h4")?.textContent).toBe("Props<Button>");
-    expect(props().getAllByRole("combobox").map((field) => field.getAttribute("aria-label"))).toEqual(["look", "size", "type"]);
-    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly", "round"]);
+    expect(props().getAllByRole("radiogroup").map((field) => field.getAttribute("aria-label"))).toEqual(["variant", "size", "type"]);
+    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly"]);
     expect((props().getByRole("textbox", { name: "children" }) as HTMLInputElement).value).toBe("Go");
     // A value the props file can't name is no option: the select says so, and can't choose it.
-    expect((props().getByRole("combobox", { name: "look" }) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("primary");
+    expect(chosen(props(), "variant")).toBe("primary");
   });
 
   it("redraws that instance alone, on both boards, and nowhere else", async () => {
     draw();
     expect(boards()).toEqual([WRITTEN, WRITTEN]);
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "secondary");
+    await choose(props(), "variant", "secondary");
     const tweaked = ["Go:secondary:lg", ...WRITTEN.slice(1)];
     expect(boards()).toEqual([tweaked, tweaked]);
     expect(pageButtons()).toEqual([...WRITTEN, ...WRITTEN]);
     expect(tweaksOf(FRAME).map(({ record }) => record)).toEqual([
-      { kind: "prop", target: "look", theme: null, from: "primary", to: "secondary", component: "Button", instance: expect.any(String), written: { look: "primary", children: "Go" } },
+      { kind: "prop", target: "variant", theme: null, from: "primary", to: "secondary", component: "Button", instance: expect.any(String), written: { variant: "primary", children: "Go" } },
     ]);
     expect(panel().getByRole("button", { name: "1 tweak" })).toBeTruthy();
     expect(props().getByText("was primary")).toBeTruthy();
@@ -187,20 +187,20 @@ describe("a pinned component's props, on an example's frame", () => {
     draw();
     await tweakButton(2);
     expect(props().queryByRole("textbox")).toBeNull();
-    expect(props().getAllByRole("combobox").map((field) => field.getAttribute("aria-label"))).toEqual(["look", "size", "type"]);
+    expect(props().getAllByRole("radiogroup").map((field) => field.getAttribute("aria-label"))).toEqual(["variant", "size", "type"]);
     const read = [...panel().getByRole("region", { name: /^Props/ }).querySelectorAll(":scope > .wb-part-props-read dt")].map((term) => term.textContent);
     expect(read).toEqual(["children"]);
-    await userEvent.click(props().getByRole("checkbox", { name: "round" }));
+    await userEvent.click(props().getByRole("checkbox", { name: "iconOnly" }));
     // Copied with its tag left open: its children are elements, written as they were.
     await userEvent.click(panel().getByRole("button", { name: "1 tweak" }));
     await userEvent.click(panel().getByRole("button", { name: "Copy changes" }));
-    expect(writeText.mock.lastCall?.[0]).toMatch(/\nButton, Looks \(#button\/looks\):\n<Button look="soft" round>\n$/);
+    expect(writeText.mock.lastCall?.[0]).toMatch(/\nButton, Variants \(#button\/variants\):\n<Button variant="soft" iconOnly>\n$/);
   });
 
   it("copies each change as the instance's JSX under its frame, tagged copy only, and never saves it", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "size" }), "md");
+    await choose(props(), "size", "md");
     await userEvent.clear(props().getByRole("textbox", { name: "children" }));
     await userEvent.type(props().getByRole("textbox", { name: "children" }), "Ship");
     await userEvent.click(panel().getByRole("button", { name: "2 tweaks" }));
@@ -208,23 +208,43 @@ describe("a pinned component's props, on an example's frame", () => {
     expect(panel().getByText("Nothing here can be saved: a prop is copied.")).toBeTruthy();
     expect(panel().getByRole("button", { name: /^Save/ }).getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(panel().getByRole("button", { name: "Copy changes" }));
-    expect(writeText.mock.lastCall?.[0]).toBe('2 tweaks in Button, Looks\n\n- Button size lg → md\n- Button children Go → Ship\n\nButton, Looks (#button/looks):\n<Button look="primary" size="md">Ship</Button>\n');
+    expect(writeText.mock.lastCall?.[0]).toBe('2 tweaks in Button, Variants\n\n- Button size lg → md\n- Button children Go → Ship\n\nButton, Variants (#button/variants):\n<Button variant="primary" size="md">Ship</Button>\n');
   });
 
   it("puts the instance back as written on Reset, focus back on its field", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
-    await userEvent.click(props().getByRole("button", { name: "Reset look" }));
+    await choose(props(), "variant", "tool");
+    await userEvent.click(props().getByRole("button", { name: "Reset variant" }));
     expect(boards()).toEqual([WRITTEN, WRITTEN]);
     expect(tweaksOf(FRAME)).toEqual([]);
-    expect(document.activeElement).toBe(props().getByRole("combobox", { name: "look" }));
+    expect(document.activeElement).toBe(within(props().getByRole("radiogroup", { name: "variant" })).getByRole("radio", { name: "primary" }));
+  });
+
+  it("keeps a prop it wasn't given under its fold, focus in its field, as it is put back or Reset", async () => {
+    draw();
+    await tweakButton();
+    const focused = () => document.activeElement?.closest("[role=radiogroup]")?.getAttribute("aria-label");
+    await choose(props(), "type", "submit");
+    const fold = props().getByRole("radiogroup", { name: "type" }).closest("details");
+    expect(fold).toBeTruthy();
+    const row = props().getByRole("radiogroup", { name: "type" });
+    await choose(props(), "type", "button");
+    expect(tweaksOf(FRAME)).toEqual([]);
+    // The same field all along: one drawn anew, under another list, would have let go of focus.
+    expect(props().getByRole("radiogroup", { name: "type" })).toBe(row);
+    expect(focused()).toBe("type");
+    await choose(props(), "type", "submit");
+    await userEvent.click(props().getByRole("button", { name: "Reset type" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(props().getByRole("radiogroup", { name: "type" })).toBe(row);
+    expect(focused()).toBe("type");
   });
 
   it("keeps each instance drawn as tweaked once another is pinned, or none, and pinned again says what it was", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "secondary");
+    await choose(props(), "variant", "secondary");
     await tweakButton(1);
     await userEvent.clear(props().getByRole("textbox", { name: "children" }));
     await userEvent.type(props().getByRole("textbox", { name: "children" }), "Ship it");
@@ -236,44 +256,44 @@ describe("a pinned component's props, on an example's frame", () => {
     expect(boards()).toEqual([tweaked, tweaked]);
     expect(keptInstances()).toHaveLength(4);
     expect(tweaksOf(FRAME).map(({ record }) => [record.target, record.to])).toEqual([
-      ["look", "secondary"],
+      ["variant", "secondary"],
       ["children", "Ship it"],
     ]);
     await tweakButton();
-    expect((props().getByRole("combobox", { name: "look" }) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("secondary");
+    expect(chosen(props(), "variant")).toBe("secondary");
     expect(props().getByText("was primary")).toBeTruthy();
     // Its tweak picked in the list pins it, from another pin.
     await tweakButton(1);
     await userEvent.click(panel().getByRole("button", { name: "2 tweaks" }));
-    await userEvent.click(within(panel().getByRole("list", { name: "Tweaks" })).getByRole("button", { name: /look primary → secondary/ }));
-    expect((props().getByRole("combobox", { name: "look" }) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("secondary");
+    await userEvent.click(within(panel().getByRole("list", { name: "Tweaks" })).getByRole("button", { name: /variant primary → secondary/ }));
+    expect(chosen(props(), "variant")).toBe("secondary");
   });
 
   it("copies one JSX line for each instance tweaked, under its frame", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "size" }), "md");
+    await choose(props(), "size", "md");
     await tweakButton(1);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "primary");
+    await choose(props(), "variant", "primary");
     await userEvent.click(panel().getByRole("button", { name: "2 tweaks" }));
     await userEvent.click(panel().getByRole("button", { name: "Copy changes" }));
     expect(writeText.mock.lastCall?.[0]).toBe(
-      '2 tweaks in Button, Looks\n\n- Button size lg → md\n- Button look soft → primary\n\nButton, Looks (#button/looks):\n<Button look="primary" size="md">Go</Button>\n<Button look="primary">Edit</Button>\n',
+      '2 tweaks in Button, Variants\n\n- Button size lg → md\n- Button variant soft → primary\n\nButton, Variants (#button/variants):\n<Button variant="primary" size="md">Go</Button>\n<Button variant="primary">Edit</Button>\n',
     );
   });
 
   it("puts every instance back as written on Reset all, and as the view closes", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     await tweakButton(1);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     await userEvent.click(panel().getByRole("button", { name: "2 tweaks" }));
     await userEvent.click(panel().getByRole("button", { name: "Reset all" }));
     expect(boards()).toEqual([WRITTEN, WRITTEN]);
     expect(tweaksOf(FRAME)).toEqual([]);
     expect(keptInstances()).toEqual([]);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     expect(keptInstances()).toHaveLength(2);
     // Opened from its address, the view closes without a step back.
@@ -286,7 +306,7 @@ describe("a pinned component's props, on an example's frame", () => {
   it("takes an instance's tweaks out of the list once React no longer draws it: drawn anew, or taken away", async () => {
     draw(undefined, CHANGING);
     await tweakButton(1);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     // A remount, as a new key or a hot update makes one: the instance drawn there now is another, as written.
     redraw({ key: "b" });
@@ -296,7 +316,7 @@ describe("a pinned component's props, on an example's frame", () => {
     expect(keptInstances()).toEqual([]);
     expect(view().queryByRole("button", { name: /tweak/ })).toBeNull();
     await tweakButton(1);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     redraw({ second: false });
     await act(async () => {});
@@ -309,7 +329,7 @@ describe("a pinned component's props, on an example's frame", () => {
     drawn = { first: false, second: true, key: "a" };
     draw(undefined, CHANGING);
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     redraw({ second: false });
     await act(async () => {});
@@ -321,7 +341,7 @@ describe("a pinned component's props, on an example's frame", () => {
   it("puts every instance back as written once the view leaves its frame for the page", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "tool");
+    await choose(props(), "variant", "tool");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     await act(async () => {
       location.hash = "#button";
@@ -336,16 +356,16 @@ describe("a pinned component's props, on an example's frame", () => {
   it("lists every instance's tweaks on a part not tweaked, as a token's, each picked pins it, with nothing axe objects to", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "secondary");
+    await choose(props(), "variant", "secondary");
     await tweakButton(1);
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "primary");
+    await choose(props(), "variant", "primary");
     act(() => dialog().dispatchEvent(new Event("cancel", { cancelable: true })));
     // The list is the Part panel's: on any part pinned, the third Button here, untouched.
     await tweakButton(2);
     await userEvent.click(panel().getByRole("button", { name: "2 tweaks" }));
     const results = await axe.run(dialog().querySelector(".wb-part-panel") as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);
-    await userEvent.click(within(panel().getByRole("list", { name: "Tweaks" })).getByRole("button", { name: /look soft → primary/ }));
+    await userEvent.click(within(panel().getByRole("list", { name: "Tweaks" })).getByRole("button", { name: /variant soft → primary/ }));
     expect((props().getByRole("textbox", { name: "children" }) as HTMLInputElement).value).toBe("Edit");
     expect(props().getByText("was soft")).toBeTruthy();
   });
@@ -353,7 +373,7 @@ describe("a pinned component's props, on an example's frame", () => {
   it("has nothing axe objects to, with a text field and a prop tweaked and the list open", async () => {
     draw();
     await tweakButton();
-    await userEvent.selectOptions(props().getByRole("combobox", { name: "look" }), "secondary");
+    await choose(props(), "variant", "secondary");
     await userEvent.click(panel().getByRole("button", { name: "1 tweak" }));
     const results = await axe.run(dialog().querySelector(".wb-part-panel") as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);

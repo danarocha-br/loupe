@@ -120,7 +120,7 @@ const resetAll = async () => {
 const instanceButton = (id: string) => instanceButtons().find((button) => button.dataset.instance === id) as HTMLButtonElement;
 /** Picks an Instance from the list as a designer does: its component's row opened first, then its dot. */
 const select = async (id: string) => {
-  const trigger = instanceButton(id).closest("[data-fold]")?.querySelector<HTMLButtonElement>(":scope > [data-fold-trigger]");
+  const trigger = instanceButton(id).closest("[data-collapsible]")?.querySelector<HTMLButtonElement>(":scope > [data-collapsible-trigger]");
   if (trigger?.getAttribute("aria-expanded") === "false") {
     await clickInPanel(trigger);
     // Focus moves on to the dot, as it does when a designer reaches for it: the row stops outlining.
@@ -1572,7 +1572,7 @@ describe("keyboard focus (review 2026-11-20)", () => {
     act(() => pageButton("Menu").click());
     await settle();
     const gone = componentRow("MenuItem");
-    const beside = (gone.nextElementSibling ?? gone.previousElementSibling)?.querySelector("[data-fold-trigger]");
+    const beside = (gone.nextElementSibling ?? gone.previousElementSibling)?.querySelector("[data-collapsible-trigger]");
     expect(beside).toBeTruthy();
     focusIn(componentTrigger("MenuItem"));
     act(() => pageButton("Menu").click());

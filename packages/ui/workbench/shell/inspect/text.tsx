@@ -1,13 +1,13 @@
 // Text (the inspect plan's slice 7; its tickets 05, point 9, and 06, points 1, 3 and 6): a part's
 // own text, line by line. Only a part with text of its own draws it: text in the part's box that
-// no part inside it draws (a FoldTrigger's "Details", not its Button's "Go"); any other part
+// no part inside it draws (a CollapsibleTrigger's "Details", not its Button's "Go"); any other part
 // pointed at or pinned under Text keeps its outline and chip alone.
 //
 // Each line of that text gets its line-height band, the box the line's text takes with its
-// leading, and its baseline. One pill, on the trailing side of the first line, past the part's
-// edge so it covers none of the text it measures, says the type it is set in: size / line height
+// leading, and its baseline. One pill, under the part as every tool's is, clear of what stands
+// beside it, else over it or past its trailing edge, says the type it is set in: size / line height
 // · weight (`13/18 · 500`), the tracking where it isn't zero (`· tracking 0.5`), in the
-// component's own px whatever the zoom. A pinned part's pill adds the type role its values come
+// component's own px whatever the zoom. A read part's pill adds the type role its values come
 // from (`13/18 · 500 · control`), from its trace; family and colour are the Part panel's.
 //
 // The lines are the text's own fragments as the browser laid them out (a range's client rects),
@@ -17,7 +17,7 @@
 
 import { type Dot, Labels, over, px, type Rect, type Size, trailing, under } from "./labels.js";
 import type { Part } from "./parts.js";
-import { pillTokens, type Reading, tokenName } from "./rows.js";
+import { type PillWords, pillTokens, type Reading, tokenName } from "./rows.js";
 
 /** The text nodes a part draws itself: in its box, outside every part inside it, and not blank. */
 export function ownText(part: Part): Text[] {
@@ -111,7 +111,7 @@ export function textLines(texts: readonly Text[], origin: { top: number; left: n
 }
 
 /** What the type properties a Text pill reads are: the size, the line height, the weight and the tracking. */
-const TYPE_PROPERTIES = ["font-size", "line-height", "font-weight", "letter-spacing"] as const;
+export const TYPE_PROPERTIES = ["font-size", "line-height", "font-weight", "letter-spacing"] as const;
 
 /** The tracking in px, or none where it is zero (`normal`, `0px`). */
 const trackingOf = (style: CSSStyleDeclaration): number | undefined => {
@@ -143,15 +143,15 @@ const sameType = (a: Element, b: Element): boolean => {
  * trace finds it among the tokens its size moves with; else what writes its size (`size(13)`,
  * `literal`). Undefined where the trace read no size.
  */
-export function typeTokens(reading: Reading): { words: string; literal: boolean } | undefined {
+export function typeTokens(reading: Reading): PillWords | undefined {
   const size = reading.trace.values.find((value) => value.property === "font-size");
   const role = size?.tokens.find((token) => token.startsWith("font-"));
-  return role ? { words: tokenName(role), literal: false } : pillTokens(reading, ["font-size"]);
+  return role ? { segments: [{ token: role, text: tokenName(role) }], literal: false } : pillTokens(reading, ["font-size"]);
 }
 
 /**
  * Text's drawing of `part` at `box` over a board's drawing layer of size `room`, clear of `avoid`
- * (its name chip); with `reading`, the pinned part's. Nothing for a part with no text of its own.
+ * (its name chip); with `reading`, the part's. Nothing for a part with no text of its own.
  * Its lines are measured as it draws: it draws again whenever its outline is measured again.
  * `onDots` hears whether its pill is a dot.
  */
@@ -182,8 +182,8 @@ export function TextDrawing({ part, box, room, scale, avoid, reading, onDots }: 
             properties: TYPE_PROPERTIES,
             // Its type's role, read off the part's trace; none where its text is set in another type.
             tokens: traced ? typeTokens : () => undefined,
-            // Past the part's trailing edge, level with its first line: clear of the text it measures.
-            places: (size) => [trailing({ ...first.band, left: box.left, width: box.width }, size), under(box, size), over(box, size)],
+            // Under the part, as every tool's: past its trailing edge is its neighbour, so that comes last.
+            places: (size) => [under(box, size), over(box, size), trailing({ ...first.band, left: box.left, width: box.width }, size)],
           },
         ]}
         room={room}

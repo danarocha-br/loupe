@@ -20,7 +20,7 @@ function Marks({ onPressedChange = () => {} }: { onPressedChange?(pressed: boole
   const [hidden, setHidden] = useState(false);
   return (
     <Toggle
-      look="tool"
+      variant="tool"
       iconOnly
       pressed={hidden}
       onPressedChange={(next) => {
@@ -70,19 +70,19 @@ describe("Toggle", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("draws Button's look, and leaves pressed unmarked when it shows elsewhere", () => {
+  it("draws Button's variant, and leaves pressed unmarked when it shows elsewhere", () => {
     const screen = renderInSurface(
       <>
         <Toggle pressed onPressedChange={() => {}} size="md">
           Hold open
         </Toggle>
-        <Toggle pressed onPressedChange={() => {}} size="lg" iconOnly round marksPressed={false}>
+        <Toggle pressed onPressedChange={() => {}} size="lg" iconOnly marksPressed={false}>
           <span className="sr-only">Dark theme</span>
         </Toggle>
       </>,
     );
     const holding = screen.getByRole("button", { name: "Hold open", pressed: true });
-    expect([holding.getAttribute("data-look"), holding.getAttribute("data-size"), holding.hasAttribute("data-unmarked")]).toEqual(["soft", "md", false]);
+    expect([holding.getAttribute("data-variant"), holding.getAttribute("data-size"), holding.hasAttribute("data-unmarked")]).toEqual(["soft", "md", false]);
     const theme = screen.getByRole("button", { name: "Dark theme", pressed: true });
     expect([theme.getAttribute("data-size"), theme.hasAttribute("data-icon-only"), theme.hasAttribute("data-unmarked")]).toEqual(["lg", true, true]);
   });
@@ -135,9 +135,9 @@ describe("Toggle", () => {
 });
 
 describe("Toggle's CSS", () => {
-  it("comes after Button's in the primitives layer, so pressed draws over the look", () => {
+  it("comes after Button's in the primitives layer, so pressed draws over the variant", () => {
     const at = STYLESHEET.indexOf(CSS);
-    expect(at).toBeGreaterThan(STYLESHEET.indexOf("[data-button][data-look=\"soft\"]"));
+    expect(at).toBeGreaterThan(STYLESHEET.indexOf("[data-button][data-variant=\"soft\"]"));
     expect(at).toBeLessThan(STYLESHEET.indexOf("@layer patterns"));
   });
 
@@ -151,7 +151,7 @@ describe("Toggle's CSS", () => {
   const weight = (selector: string) => (selector.match(/\[|:hover|:disabled|:first-child|:host/g) ?? []).length;
   const onLock = (selector: string) => selector.includes("> [data-icon]");
 
-  it("draws pressed in `chosen` on every look, and the `changed` tone in its wash, only where pressed shows", () => {
+  it("draws pressed in `chosen` on every variant, and the `changed` tone in its wash, only where pressed shows", () => {
     expect(unforced.map((rule) => rule.selector).filter((selector) => !selector.includes("[data-pressed]:not([data-unmarked])"))).toEqual([]);
     expect(unforced.map((rule) => rule.declarations)).toEqual([
       "background: var(--chosen); color: var(--on-chosen); box-shadow: none; filter: none;",
@@ -165,7 +165,7 @@ describe("Toggle's CSS", () => {
     expect(weight(changed.selector)).toBeGreaterThanOrEqual(weight(chosen.selector));
   });
 
-  it("holds pressed under the pointer: whatever a look's hover sets, a pressed rule as heavy sets again, in either theme", () => {
+  it("holds pressed under the pointer: whatever a variant's hover sets, a pressed rule as heavy sets again, in either theme", () => {
     const hovers = [...strip(BUTTON_CSS).matchAll(/([^{}]*:hover)\s*\{([^}]*)\}/g)].flatMap((match) =>
       (match[1] as string).split(/,(?![^(]*\))/).map((selector) => ({ selector: selector.trim(), declarations: match[2] as string })),
     );
@@ -173,7 +173,7 @@ describe("Toggle's CSS", () => {
     const properties = (declarations: string) => declarations.split(";").map((one) => one.split(":")[0]?.trim()).filter(Boolean) as string[];
     const left = hovers.flatMap((hover) =>
       properties(hover.declarations)
-        // The `background` shorthand sets the image too (the select look's doubled wash).
+        // The `background` shorthand sets the image too (the select variant's doubled wash).
         .map((property) => (property === "background-image" ? "background" : property))
         .filter(
           (property) =>

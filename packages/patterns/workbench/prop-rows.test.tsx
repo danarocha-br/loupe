@@ -39,7 +39,7 @@ describe("a pattern's props, from the patterns' props file", () => {
   it("gives a pattern's options and its default, the generator's, and folds its objects and callbacks with their reason", () => {
     const none = () => {};
     const rows = rowsOf(<PropRow item={PROP_ITEMS[0] as never} words={WORDS.inspector} onSet={none} onText={none} onReset={none} onSelect={none} onHover={none} />, "PropRow");
-    expect(rows.editable.map((row) => [row.name, row.value, row.origin, row.options])).toEqual([["look", "inset", "default", ["inset", "item", "pair", "ruled"]]]);
+    expect(rows.editable.map((row) => [row.name, row.value, row.origin, row.options])).toEqual([["variant", "inset", "default", ["inset", "item", "pair", "ruled"]]]);
     expect(rows.inspectOnly.map((row) => [row.name, row.reason])).toEqual([
       ["item", "OBJECT"],
       ["onHover", "FUNCTION"],
@@ -108,8 +108,9 @@ describe("a pattern's Props section, in the Part panel", () => {
     const panel = document.querySelector(".wb-part-panel") as HTMLElement;
     const region = within(panel).getByRole("region", { name: /^Props/ });
     expect(region.querySelector("h4")?.textContent).toBe("Props<PropRow>read-only");
-    expect([...region.querySelectorAll(":scope > .wb-part-props-read > div")].map((each) => [each.querySelector("dt")?.textContent, each.querySelector("dd")?.textContent])).toEqual([["look", "inset (default)inset · item · pair · ruled"]]);
-    await userEvent.click(within(region).getByText("8 more"));
+    const rows = [...region.querySelectorAll(".wb-part-props-read > div")].filter((each) => each.querySelector(".wb-part-props-choice"));
+    expect(rows.map((each) => [each.querySelector("dt")?.textContent, ...[...each.querySelectorAll(".wb-part-props-choice")].map((option) => `${option.textContent}${option.hasAttribute("data-chosen") ? " *" : ""}`)])).toEqual([["variant", "inset *", "item", "pair", "ruled"]]);
+    await userEvent.click(within(region).getByText(/ more$/));
     expect([...region.querySelectorAll(".wb-part-props-reasons dt")].map((each) => each.textContent)).toEqual(["object", "function"]);
     expect(await axeViolations(panel)).toEqual([]);
   });

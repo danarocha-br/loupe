@@ -1,4 +1,4 @@
-// A variant's hover tag (doc.tsx's `Variant`, `placeTag`) on Button's Looks, in Chromium, at 16px
+// A variant's hover tag (doc.tsx's `Variant`, `placeTag`) on Button's Variants, in Chromium, at 16px
 // and at 20px, in a window as wide as puts the row's last variant at the frame's right edge (800px
 // at 16px; at 20px, 800px wraps the row, so 920px): the last variant's tag, the longest, stays
 // whole inside the frame that clips it, moved inward from its right edge, its size and all; and a
@@ -78,8 +78,8 @@ describe.each([
   [20, 920],
 ])("a variant's tag at %ipx, in a window %ipx wide", (textSize, width) => {
   it("stays whole inside its frame near the frame's right edge, its size and all", async () => {
-    const { tag, frame, drawn } = await showTag([PAGE], "button--looks", textSize, width);
-    expect(tag.textContent).toMatch(/^look="tool" iconOnly title="Tool" · \d+ × \d+$/);
+    const { tag, frame, drawn } = await showTag([PAGE], "button--variants", textSize, width);
+    expect(tag.textContent).toMatch(/^variant="tool" iconOnly title="Tool" · \d+ × \d+$/);
     // Inside the frame, clear of its edges, and on one line: moved, not cut or shrunk.
     expect(drawn.right).toBeLessThanOrEqual(frame.right - EDGE);
     expect(drawn.left).toBeGreaterThanOrEqual(frame.left + EDGE);

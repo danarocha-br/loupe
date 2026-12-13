@@ -1,37 +1,20 @@
 /* The Part panel's Props section (props.tsx): page CSS, outside every shadow root, in the page's
-   own colours. Above the table, a group's heading as the table's groups have theirs, with whose
-   props they are; then one row a prop, its name in mono and its field, a checkbox, a select or a
-   text field (a plain-string child), or read-only, its value, bold where given one that isn't its
-   default, and under it every value it can take, or why it can't change. A tweaked prop has its
-   dot, its value bold and "was md". The inspect-only props fold under "N more", with what each of
-   their reasons means below them. */
-.wb-part-props {
-  display: grid;
-  gap: 4px;
-  padding: 0 2px;
-}
-
-.wb-part-props-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--muted);
-  font: 600 11px/16px var(--sans);
-}
-
+   own colours. A row a prop, on the values' own edges (panel.css): its name in muted mono, then its
+   value, or with Tweak on its field, a checkbox, a row of options, a select or a text field (a
+   plain-string child). A row of options fills the one the component has, pressable or not, and only
+   the pressable ones have a ground. The props left at their default, and those that can't change,
+   fold under "N more", with what each of their reasons means below them. */
 .wb-part-props-of {
-  color: var(--faint);
-  font-weight: 400;
+  color: var(--muted);
+  font: 400 12px/20px var(--sans);
 }
 
 code.wb-part-props-of {
-  font: 400 11px/16px var(--mono);
+  font: 400 11px/20px var(--mono);
 }
 
-.wb-part-props-list {
+.wb-part-props-list,
+.wb-part-props-read {
   display: grid;
   margin: 0;
   padding: 0;
@@ -41,45 +24,112 @@ code.wb-part-props-of {
 .wb-part-props-row,
 .wb-part-props-read>div {
   display: grid;
-  grid-template-columns: minmax(72px, 0.8fr) minmax(0, 1.2fr);
-  gap: 8px;
-  align-items: center;
+  grid-template-columns: var(--wb-part-lead) minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: baseline;
   min-height: 28px;
-  border-top: 1px solid var(--rule);
-  font: 400 11px/16px var(--mono);
-}
-
-.wb-part-props-row:first-child,
-.wb-part-props-read>div:first-child {
-  border-top: 0;
+  padding-block: 4px;
+  font: 400 12px/20px var(--mono);
 }
 
 /* A name wraps where a word of it begins (props.tsx's PropName), never inside one: past the
    column's width, a word alone, it may break, but it never sizes the column down to a letter. */
 .wb-part-props-name,
 .wb-part-props-read dt {
-  color: var(--ink);
+  color: var(--muted);
+  line-height: 16px;
   overflow-wrap: break-word;
 }
 
-.wb-part-props-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
+.wb-part-props-read dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.wb-part-props-row[data-tweaked] .wb-part-props-select,
-.wb-part-props-row[data-tweaked] .wb-part-props-text {
-  box-shadow: inset 0 0 0 1px var(--tweak);
+.wb-part-props-value {
+  min-width: 0;
+}
+
+.wb-part-props-row>.wb-tweak-note {
+  grid-column: 2 / -1;
+}
+
+.wb-part-props-value strong {
   font-weight: 700;
+}
+
+.wb-part-props-default,
+.wb-part-props-reason {
+  color: var(--muted);
+}
+
+.wb-part-props-reason {
+  font: 400 11px/16px var(--sans);
+}
+
+.wb-part-props-given+.wb-part-props-default,
+.wb-part-props-value:not(:empty)+.wb-part-props-reason {
+  margin-inline-start: 4px;
+}
+
+/* A prop's options in a row: the one it is, filled; the rest, to read, words alone, to press, a ground each. */
+.wb-part-props-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-inline-start: -6px;
+}
+
+.wb-part-props-choices>.wb-part-props-default {
+  padding-inline: 6px;
+}
+
+.wb-part-props-choice {
+  position: relative;
+  display: block;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+label.wb-part-props-choice {
+  background: var(--sunk);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.wb-part-props-choice>input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wb-part-props-choice[data-chosen] {
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+
+.wb-part-props-row[data-tweaked] .wb-part-props-choice[data-chosen] {
+  box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--tweak);
+}
+
+@media (hover: hover) {
+  label.wb-part-props-choice:not([data-chosen]):hover {
+    background: var(--hover);
+  }
 }
 
 .wb-part-props-select,
 .wb-part-props-text {
   box-sizing: border-box;
   max-width: 100%;
-  height: 24px;
+  height: 22px;
   padding: 0 4px;
   border: 0;
   border-radius: 6px;
@@ -89,9 +139,16 @@ code.wb-part-props-of {
   font: inherit;
 }
 
-/* A plain-string child's field: as wide as its column, the words it holds in the select's font. */
+.wb-part-props-row[data-tweaked] .wb-part-props-select,
+.wb-part-props-row[data-tweaked] .wb-part-props-text {
+  box-shadow: inset 0 0 0 1px var(--tweak);
+}
+
+/* A plain-string child's field: as wide as its column, its words where the value's stood. */
 .wb-part-props-text {
-  width: 100%;
+  width: calc(100% + 12px);
+  max-width: none;
+  margin-inline-start: -6px;
   padding: 0 6px;
 }
 
@@ -99,6 +156,7 @@ code.wb-part-props-of {
   width: 14px;
   height: 14px;
   margin: 0;
+  vertical-align: -2px;
   accent-color: var(--focus);
 }
 
@@ -106,64 +164,46 @@ code.wb-part-props-of {
   accent-color: var(--tweak);
 }
 
-.wb-part-props-read {
-  display: grid;
-  margin: 0;
-}
-
-.wb-part-props-read dd {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-  padding: 6px 0;
-  overflow-wrap: anywhere;
-}
-
-.wb-part-props-read dd .wb-part-props-value {
-  display: block;
-}
-
-.wb-part-props-read strong {
-  font-weight: 700;
-}
-
-.wb-part-props-default,
-.wb-part-props-options,
-.wb-part-props-reason {
-  color: var(--muted);
-}
-
-.wb-part-props-options,
-.wb-part-props-reason {
-  font: 10px/14px var(--mono);
-}
-
 .wb-part-props-more>summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 28px;
-  border-top: 1px solid var(--rule);
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
   color: var(--muted);
-  font: 12px/28px var(--sans);
+  font: 400 12px/16px var(--sans);
+  list-style: none;
   cursor: pointer;
 }
 
-.wb-part-props-more>summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+.wb-part-props-more>summary::-webkit-details-marker {
+  display: none;
+}
+
+.wb-part-props-more[open]>summary>svg {
+  rotate: 180deg;
+}
+
+@media (hover: hover) {
+  .wb-part-props-more>summary:hover {
+    background: var(--sunk);
+  }
 }
 
 .wb-part-props-reasons {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 6px 0;
-  border-top: 1px solid var(--rule);
+  margin: 4px 0 0;
+  padding: 8px 0 2px;
+  border-block-start: 1px solid var(--rule);
   color: var(--muted);
-  font: 11px/15px var(--sans);
+  font: 400 11px/16px var(--sans);
 }
 
 .wb-part-props-reasons dt {
-  font: 10px/15px var(--mono);
+  color: var(--ink);
 }
 
 .wb-part-props-reasons dd {
@@ -176,6 +216,8 @@ code.wb-part-props-of {
   font: 12px/16px var(--sans);
 }
 
+.wb-part-props-more>summary:focus-visible,
+.wb-part-props-choice:has(:focus-visible),
 .wb-part-props-select:focus-visible,
 .wb-part-props-text:focus-visible,
 .wb-part-props-check:focus-visible {
@@ -185,7 +227,14 @@ code.wb-part-props-of {
 
 @media (forced-colors: active) {
   .wb-part-props-select,
-  .wb-part-props-text {
+  .wb-part-props-text,
+  label.wb-part-props-choice {
     border: 1px solid ButtonText;
+  }
+
+  .wb-part-props-choice[data-chosen] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 }

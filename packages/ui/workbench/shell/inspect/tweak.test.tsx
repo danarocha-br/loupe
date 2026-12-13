@@ -33,7 +33,7 @@ const TOKENS = Object.values(import.meta.glob<string>("../../../src/tokens.ts", 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const SOURCES = resolveSources([{ from: "packages/ui/workbench/", tokens: { "../src/tokens.ts": TOKENS } }]);
-const FRAME = "button/looks";
+const FRAME = "button/variants";
 const one = (token: string, times = 1): Formula => ({ terms: [{ token, times }], constant: 0 });
 const value = (property: string, drawn: string, tokens: readonly string[] = [], formula?: Formula): TracedValue => ({ property, value: drawn, tokens, formula, literal: tokens.length === 0 });
 
@@ -82,7 +82,7 @@ function Harness({ read = READ, swappable = false }: { read?: Read; swappable?: 
     resetAll: () => resetAll(FRAME),
     choose: (tweak) => chosen.push(tweak.key),
     onActive: (each) => active.push(each?.token),
-    context: { files: { "packages/ui/src/tokens.ts": TOKENS }, title: "Button, Looks" },
+    context: { files: { "packages/ui/src/tokens.ts": TOKENS }, title: "Button, Variants" },
     swaps: swappable ? SWAPS(tweaks) : undefined,
   };
   return <PartPanel part={part} light={read} dark={read} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;
@@ -171,7 +171,7 @@ describe("Tweak mode in the Part panel", () => {
     const table = panel.getByRole("table", { name: "Values" });
     // Its name says so: "height, tweaked" (the name's words, by however the reader spaces them).
     expect(within(table).getByRole("rowheader", { name: /^height ?, tweaked$/ })).toBeTruthy();
-    expect(within(table).getByRole("rowheader", { name: /^height ?, tweaked$/ }).nextElementSibling?.querySelector("[data-tweaked]")).not.toBeNull();
+    expect(within(table).getByRole("rowheader", { name: /^height ?, tweaked$/ }).closest("tr")?.querySelector("td:last-child .wb-part-value[data-tweaked]")).not.toBeNull();
     expect(panel.getByText("was 36")).toBeTruthy();
     expect(panel.getByRole("button", { name: "1 tweak" }).getAttribute("aria-expanded")).toBe("false");
 
@@ -251,7 +251,7 @@ describe("Tweak mode in the Part panel", () => {
     await userEvent.click(panel.getByRole("button", { name: "Copy as JSON" }));
     await vi.waitFor(() => expect(said).toEqual(["Copied 2 tweaks", "Copied 2 tweaks as JSON"]));
     const [changes, json] = writeText.mock.calls.map(([text]) => text as string);
-    expect(changes?.startsWith("2 tweaks in Button, Looks\n\n- height-lg 36 → 40 (also moves 2 parts)\n- font-control size 12 → 13\n")).toBe(true);
+    expect(changes?.startsWith("2 tweaks in Button, Variants\n\n- height-lg 36 → 40 (also moves 2 parts)\n- font-control size 12 → 13\n")).toBe(true);
     expect(changes).toContain("+  control: { family: \"sans\", weight: 500, size: 13, lineHeight: 17 },");
     expect(JSON.parse(json as string).map((record: { target: string; to: number; file: string }) => [record.target, record.to, record.file])).toEqual([
       ["height-lg", 40, "packages/ui/src/tokens.ts"],
@@ -295,12 +295,24 @@ describe("Tweak mode's colours and shadows", () => {
     explained: [],
   };
   const group = (panel: ReturnType<typeof within>, name: string) => within(panel.getByRole("radiogroup", { name }));
+  /** Opens a colour's or a shadow's swatches: its value, a button that says whether they are open. */
+  const openSteps = (panel: ReturnType<typeof within>, property: string) => userEvent.click(panel.getByRole("button", { name: new RegExp(`^Change ${property}`) }));
+  /** Tweak on, and the colour's swatches open. */
+  async function editColour(panel: ReturnType<typeof within>) {
+    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await openSteps(panel, "background-color");
+  }
   const checked = (panel: ReturnType<typeof within>, name: string) => group(panel, name).getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked).map((radio) => radio.getAttribute("aria-label"));
 
-  it("gives a colour and a shadow a group of swatches per column, Light and Dark, each a radio named for its step, the one it is checked", async () => {
+  it("opens a colour's and a shadow's swatches from its value, a group a theme, each a radio named for its step, the one it is checked", async () => {
     const panel = await drawPanel(THEMED);
     expect(panel.queryAllByRole("radiogroup")).toEqual([]);
     await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    expect(panel.queryAllByRole("radiogroup")).toEqual([]);
+    expect(panel.getByRole("button", { name: /^Change box-shadow/ }).getAttribute("aria-expanded")).toBe("false");
+    await openSteps(panel, "box-shadow");
+    await openSteps(panel, "background-color");
+    expect(panel.getByRole("button", { name: /^Change box-shadow/ }).getAttribute("aria-expanded")).toBe("true");
     // Shape's row before Colour's, each light then dark.
     const named = (each: HTMLElement) => document.getElementById(each.getAttribute("aria-labelledby") as string)?.textContent;
     expect(panel.getAllByRole("radiogroup").map(named)).toEqual(["lift-card, light", "lift-card, dark", "well, light", "well, dark"]);
@@ -313,15 +325,15 @@ describe("Tweak mode's colours and shadows", () => {
     expect(checked(panel, "lift-card, dark")).toEqual(["none"]);
   });
 
-  it("tweaks a colour in its column as a swatch is chosen: checked, the row dotted, was grey[20], Reset back to it and its own copy", async () => {
+  it("tweaks a colour in its theme as a swatch is chosen: checked, the row dotted, was grey[20], Reset back to it and its own copy", async () => {
     const panel = await drawPanel(THEMED);
-    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await editColour(panel);
     await userEvent.click(group(panel, "well, dark").getByRole("radio", { name: "grey[24]" }));
     expect(tweaksOf(FRAME).map(({ key, record }) => [key, record.theme, record.from, record.to])).toEqual([["well:dark", "dark", "grey[20]", "grey[24]"]]);
     expect(checked(panel, "well, dark")).toEqual(["grey[24]"]);
-    // The other column is its own.
+    // The other theme is its own.
     expect(checked(panel, "well, light")).toEqual(["stone[98]"]);
-    expect(within(panel.getByRole("table", { name: "Values" })).getByRole("rowheader", { name: /^background-color ?, tweaked$/ })).toBeTruthy();
+    expect(within(panel.getByRole("table", { name: "Values" })).getByRole("rowheader", { name: /^background ?, tweaked$/ })).toBeTruthy();
     expect(panel.getByText("was grey[20]")).toBeTruthy();
 
     await userEvent.click(panel.getByRole("button", { name: "Copy the change to well, dark" }));
@@ -341,7 +353,7 @@ describe("Tweak mode's colours and shadows", () => {
     // user-event finds a radio's group by its name, with CSS.escape, which jsdom lacks.
     vi.stubGlobal("CSS", { escape: (text: string) => text.replace(/[^\w-]/g, (character) => `\\${character}`) });
     const panel = await drawPanel(THEMED);
-    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await editColour(panel);
     // Tab reaches a group's checked radio: the light well's.
     act(() => group(panel, "well, light").getByRole("radio", { name: "stone[98]" }).focus());
     await userEvent.keyboard("{ArrowRight}");
@@ -357,6 +369,7 @@ describe("Tweak mode's colours and shadows", () => {
   it("says a shadow by its lifts' names: was lift-card, and the list's line", async () => {
     const panel = await drawPanel(THEMED);
     await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await openSteps(panel, "box-shadow");
     await userEvent.click(group(panel, "lift-card, light").getByRole("radio", { name: "lift-popover" }));
     expect(tweaksOf(FRAME)[0]?.record).toMatchObject({ target: "lift-card", theme: "light", names: { from: "lift-card", to: "lift-popover" } });
     expect(panel.getByText("was lift-card")).toBeTruthy();
@@ -376,7 +389,7 @@ describe("Tweak mode's colours and shadows", () => {
   it("has nothing axe objects to, with the swatches drawn and a colour tweaked", async () => {
     setTweak(FRAME, { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part: PART });
     const panel = await drawPanel(THEMED);
-    await userEvent.click(panel.getByRole("switch", { name: "Tweak" }));
+    await editColour(panel);
     await userEvent.click(panel.getByRole("button", { name: "1 tweak" }));
     const results = await axe.run(container as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);
@@ -460,7 +473,7 @@ describe("Tweak mode in the isolated view", () => {
     group: "Actions",
     doc: "# Button\n\nPresses.\n",
     examples: [
-      <Example key="looks" title="Looks">
+      <Example key="variants" title="Variants">
         <Button>Go</Button>
       </Example>,
     ],
@@ -480,7 +493,7 @@ describe("Tweak mode in the isolated view", () => {
   afterEach(() => history.replaceState(null, "", location.pathname));
 
   function drawView() {
-    location.hash = "#button/looks/inspect";
+    location.hash = "#button/variants/inspect";
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -507,8 +520,7 @@ describe("Tweak mode in the isolated view", () => {
     const page = [...document.querySelectorAll<HTMLElement>("[data-loupe-surface]")].filter((host) => !host.closest("dialog"));
     expect(page.length).toBeGreaterThan(0);
     expect(page.map((host) => host.style.getPropertyValue("--height-lg"))).toEqual(page.map(() => ""));
-    expect(view().getByRole("treeitem", { name: /^Button/ }).getAttribute("aria-describedby")).toBeTruthy();
-    expect(row.querySelector(".wb-tree-about")?.textContent).toMatch(/, tweaked$/);
+    expect(view().getByRole("treeitem", { name: /^Button.*, tweaked$/ })).toBe(row);
     act(() => resetAll(FRAME));
     expect(hosts().map((host) => host.style.getPropertyValue("--height-lg"))).toEqual(["", ""]);
     expect(view().getByRole("group", { name: "Light board" })).toBeTruthy();

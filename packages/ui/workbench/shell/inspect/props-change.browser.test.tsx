@@ -24,11 +24,11 @@ afterEach(() => {
   cleanup();
 });
 
-/** Two soft Buttons, md as their look draws them; `words` the second's. */
+/** Two soft Buttons, md as their variant draws them; `words` the second's. */
 const Pair = ({ words = "Keep" }: { words?: string }) => (
   <>
-    <Button look="soft">Widen</Button>
-    <Button look="soft">{words}</Button>
+    <Button variant="soft">Widen</Button>
+    <Button variant="soft">{words}</Button>
   </>
 );
 

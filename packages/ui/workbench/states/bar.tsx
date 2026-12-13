@@ -44,14 +44,14 @@ export const BAR_EXAMPLES = [
       </Variant>
     </Variants>
   </Example>,
-  <Example key="action" title="Action" note="No action by default. `action` places the caller's own control at the right, 6px from the end: the round Undo, which Tab reaches, fills the 48, and the bar stays 48.">
+  <Example key="action" title="Action" note="No action by default. `action` places the caller's own control at the right, 6px from the end: Undo, which Tab reaches, fills the 48, and the bar stays 48.">
     <Variants>
       <Variant>
         <Bar
           lead={<CheckIcon size={16} />}
           title="Reset 3 Overrides"
           action={
-            <Button round size="lg" onClick={() => {}}>
+            <Button variant="secondary" onClick={() => {}}>
               Undo
             </Button>
           }

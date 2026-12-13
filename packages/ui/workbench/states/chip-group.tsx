@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Chip, ChipGroup, lookAttributes } from "../../src/index.js";
+import { Chip, ChipGroup, variantAttributes } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 import { Glyph } from "../shell/frame.js";
 
@@ -42,7 +42,7 @@ export const CHIP_GROUP_PLAYGROUND = playground<ChipMarks>({
   children: () => "ghost",
 });
 
-/** ChipGroup's examples, one prop each: its value, its looks, and each mark a chip draws. */
+/** ChipGroup's examples, one prop each: its value, its variants, and each mark a chip draws. */
 export const CHIP_GROUP_EXAMPLES = [
   <Example key="value" title="Value" note="The group is controlled: a chip is checked once the caller passes its `value`, and `null` checks none, for a value decided elsewhere (a flag while the app decides). Arrows move focus and choose nothing; Space or Enter chooses.">
     <Variants>
@@ -70,21 +70,21 @@ export const CHIP_GROUP_EXAMPLES = [
       </Variant>
     </Variants>
   </Example>,
-  <Example key="looks" title="Looks" note="The default look is `chips`, a prop's options. `bare` leaves the look to the caller, who draws each chip: the select tools here, in Button's `tool` look.">
+  <Example key="variants" title="Variants" note="The default variant is `chips`, a prop's options. `bare` leaves the look to the caller, who draws each chip: the select tools here, in Button's `tool` variant.">
     <Variants>
       <Variant>
-        <ChipGroup label="tone" value="neutral" onChoose={noop}>
+        <ChipGroup variant="chips" label="tone" value="neutral" onChoose={noop}>
           <Chip value="neutral">neutral</Chip>
           <Chip value="danger">danger</Chip>
         </ChipGroup>
       </Variant>
       <Variant>
-        <ChipGroup look="bare" label="mode" value="one" onChoose={noop}>
-          <Chip value="one" {...lookAttributes({ look: "tool", round: true, iconOnly: true })} title="Select one">
+        <ChipGroup variant="bare" label="mode" value="one" onChoose={noop}>
+          <Chip value="one" {...variantAttributes({ variant: "tool", iconOnly: true })} title="Select one">
             <Glyph />
             <span className="sr-only">Select one</span>
           </Chip>
-          <Chip value="many" {...lookAttributes({ look: "tool", round: true, iconOnly: true })} title="Select many">
+          <Chip value="many" {...variantAttributes({ variant: "tool", iconOnly: true })} title="Select many">
             <Glyph />
             <span className="sr-only">Select many</span>
           </Chip>

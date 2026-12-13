@@ -1,4 +1,4 @@
-// Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a round
+// Copy Proposal in the footer (ADR 0002; Paper's "Copy flow v2 · A", 2026-11-22): a
 // button that opens into a split while the pointer is over it, focus is within it, or the
 // details or the refused card stand. Its main half copies in one click, under the title given
 // so far or the suggested one; its chevron, the popover's trigger, opens a small popover over

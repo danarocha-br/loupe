@@ -5,12 +5,15 @@
 // in the history: Back closes it, a link or a reload opens it (`index.tsx` reads the address).
 //
 // The component keeps its frame's own width, so it lays out as it does on the page; zoom only
-// magnifies it: Fit (the default), 1×, 2× or 4×, never under 1×. The boards are surfaces at the
+// magnifies it: 1× (the default), 2×, 4× or Fit, never under 1×. The boards are surfaces at the
 // page's text size, and forced colours reach them as they reach the page.
 //
 // Pointing at a part on a board outlines it, on both boards, and a click pins it (`pick.tsx`,
 // by the parts `parts.ts` reads): the breadcrumb in the top bar names the pinned part and every
 // part around it, and the status region says what was pinned. Esc unpins first, then closes.
+//
+// The pinned part comes to the middle of both boards (`centre.ts`) and everything else on them
+// fades toward their ground (`fade.tsx`), in one glide with the Part panel; let go of, it all goes back.
 //
 // The keyboard does the same (`cursor.ts`): each board is a tab stop, where the arrows move a
 // cursor through the parts, drawn as the pointer's hover is, and Enter or Space pins. The view
@@ -28,10 +31,10 @@
 //
 // A part pinned is read on each board (`reading.ts`): its values traced to their tokens, its
 // literals explained. The Part panel (`panel.tsx`) opens at the right with them, and the boards
-// share what is left; the pinned part's pills add their tokens (`labels.tsx`), and a pill with no
-// room, a numbered dot, gives its number to its row there. The status region says the pin once its
-// values are read: how many the panel lists. While the page is at a text size of its own, the top
-// bar says so: "20px".
+// share what is left; the pinned part's pills add their tokens (`labels.tsx`), as a part pointed
+// at's do once the pointer rests on it (`pointed.ts`), and a pill with no room, a numbered dot,
+// gives its number to its row there. The status region says the pin once its values are read: how
+// many the panel lists. While the page is at a text size of its own, the top bar says so: "20px".
 //
 // The panel's Tweak switch turns on Tweak mode (`tweak.tsx`): the frame's tweaks are set on the
 // boards' hosts (`tweaks/apply.ts`), a theme-free value on both and a colour or a shadow on its own
@@ -59,15 +62,19 @@ import type { StageSettings } from "../page.js";
 import { FORCED_COLORS, REDUCED_MOTION, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
+import { hasPopupOpen, heldBy, slideIn, useCentred } from "./centre.js";
+import { Fade } from "./fade.js";
 import { KeysList } from "./keys.js";
 import { boxOfInstance, type Instance, instanceOf, instanceProps, NOT_SHOWN, ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
 import { isPlain } from "./prop-rows.js";
 import { BoundsDrawing } from "./bounds.js";
-import { type Dot, hueProperties } from "./labels.js";
+import { type Dot, hueProperties, type Rect } from "./labels.js";
 import { PartPanel, panelRows, valueCount } from "./panel.js";
+import { focusProp } from "./props.js";
 import { Crumbs, type Drawing, followed, inCrumbs, isWithin, OutlineLayer, PartOutline, type Pinned, pinnedWords, samePath, type Target, unpinnedWords, useBoardParts, usePointing } from "./pick.js";
 import { RadiusDrawing } from "./radius.js";
-import { carryHomes, type Read, readPart, withHomes } from "./reading.js";
+import { usePointedReading } from "./pointed.js";
+import { carryHomes, type Read, readPart, transitionsIn, withHomes } from "./reading.js";
 import type { Reading, Row } from "./rows.js";
 import { SpacingDrawing } from "./spacing.js";
 import { replayEntrance, runningOn, useForcedStates, useSlow } from "./states/apply.js";
@@ -111,7 +118,7 @@ import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The props an instance was written with that its JSX line writes: words, numbers, on and off, its words between its tags; never a handler, an object or its class. */
-function writtenProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
+function plainProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
   return Object.fromEntries(
     Object.entries(props).filter((entry): entry is [string, Value] => (entry[0] === "children" || !NOT_SHOWN.has(entry[0])) && isPlain(entry[1])),
   );
@@ -120,7 +127,7 @@ function writtenProps(props: Readonly<Record<string, unknown>>): Record<string, 
 /** Whether what an instance draws between its tags is more than words: elements, which its JSX line leaves out. */
 const hasElements = (children: unknown): boolean => children !== undefined && children !== null && !isPlain(children);
 
-/** The address of a frame's isolated view: `#button/looks/inspect`. */
+/** The address of a frame's isolated view: `#button/variants/inspect`. */
 export function inspectHash(page: string, frame: string): string {
   return `#${page}/${frame}/${INSPECT_SEGMENT}`;
 }
@@ -211,6 +218,9 @@ const NO_STATES: ReadonlySet<ForcedState> = new Set();
 /** A path as a key: `0.2.1`. */
 const pathKey = (path: PartPath | undefined) => path?.join(".") ?? "";
 
+/** Whether a record is of a `title`, which draws nothing: pointing holds it back as it passes (`pick.tsx`). */
+const isTitle = (record: MutationRecord) => record.type === "attributes" && record.attributeName === "title";
+
 /**
  * Whether a record, among `records`, leaves its node as it was: an attribute changed and put back
  * (the first of its node's records for it had the value it has now). A child or text changed is a change.
@@ -261,7 +271,9 @@ function useRoom(scroller: HTMLElement | null, padded: HTMLElement | null): Size
             const style = getComputedStyle(padded);
             const across = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
             const down = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-            return { width: Math.max(0, element.clientWidth - across), height: Math.max(0, element.clientHeight - down) };
+            // In the board's own place, whatever its half holds over it as it glides (`centre.ts`).
+            const held = element.parentElement ? heldBy(element.parentElement) : 0;
+            return { width: Math.max(0, element.clientWidth - held - across), height: Math.max(0, element.clientHeight - down) };
           }
         : undefined,
     [padded],
@@ -321,10 +333,10 @@ type BoardRead = { pin: number; read: Read };
  * keyboard, it takes the cursor: where it is, else on the pinned part, else on the outermost.
  *
  * The tab stop is the scroller, page markup around the surface: a component magnified past its
- * room scrolls in it, so the keyboard scrolls what it reaches (Page Up, Page Down, and the
- * cursor, which brings its part into view). Its theme's tag and the outlines stay over it, in the
- * half, still as it scrolls; inside the surface, the board grows to the magnified component, its
- * padding round it.
+ * room, or with a part of it centred, scrolls in it, so the keyboard scrolls what it reaches (Page
+ * Up, Page Down, and the cursor, which brings its part into view). Its theme's tag, the fade and
+ * the outlines stay over it, in the half, still as it scrolls; inside the surface, the board grows
+ * to the magnified component, its padding round it.
  */
 function Board({
   theme,
@@ -537,20 +549,20 @@ function Board({
     // or not, so none reads again.
     const readWhenStill = () => {
       if (waiting) return;
-      const moving = typeof CSSTransition === "undefined" ? [] : inner.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSTransition && animation.playState === "running");
-      if (moving.length === 0) {
+      const moving = transitionsIn(inner);
+      if (!moving) {
         readNow();
         observer.takeRecords();
         return;
       }
       waiting = true;
-      void Promise.allSettled(moving.map((animation) => animation.finished)).then(() => {
+      void moving.then(() => {
         waiting = false;
         if (current) readWhenStill();
       });
     };
     const observer = new MutationObserver((records) => {
-      if (records.every(restored(records))) return;
+      if (records.every(restored(records)) || records.every(isTitle)) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         readWhenStill();
@@ -569,12 +581,15 @@ function Board({
   const pointedPart = onPinned ? undefined : pointedAt;
   const pinnedChip = pinned?.theme === theme || (onPinned && pointed?.theme === theme);
   const pointedChip = pointed?.theme === theme;
+  // Where the pinned part's chip and labels sit: the chip of another part pointed at keeps clear of them.
+  const [taken, setTaken] = useState<readonly Rect[]>([]);
   const alsoParts = also.flatMap((path) => partAt(path) ?? []).filter((part) => part !== pinnedPart && part !== pointedPart);
   const tweaked = tweaks.any;
   // The tool's full drawing, on one board alone: the pinned part's, on the board it is pointed at
   // on, else the board it was pinned on; the part pointed at, only while none is pinned, else its
   // outline and chip alone.
-  // The pinned part's drawing has its reading, so its pills add their tokens, and says its dots.
+  // A drawing has its part's reading, so its pills add their tokens: the pinned part's, which also
+  // says its dots, and the one pointed at's, once the pointer has rested on it.
   // Text and Radius draw nothing of a part with no text of its own or no rounded corner: its
   // outline and chip alone.
   const drawingOf = (full: boolean, part: Part, reading?: Reading, dots?: (dots: readonly Dot[]) => void): Drawing | undefined => {
@@ -592,23 +607,21 @@ function Board({
         return undefined;
     }
   };
+  const pointedFull = pointedChip && !pinned;
+  const pointedReading = usePointedReading(pointedFull ? pointedPart?.element : undefined, tool, inner, settings.inspect, [settings.textSize, settings.stylesheet, forced, tweaks.key, parts]);
   const pinnedFull = onPinned ? pointed?.theme === theme : pinned?.theme === theme;
   const natural = useSize(content);
   // The room inside the ground's padding, measured on the scroller: the ground grows past it with a
   // component magnified past it, the scroller doesn't.
   const room = useRoom(scroller, ground);
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
-  // Opened, a component too big for the board starts at its top left, as it reads; a new
-  // magnification after that keeps the component's middle in the middle of the board.
-  const shownAt = useRef<number>(undefined);
+  // The pinned part in the middle of the board, and what is drawn over it carried with it (`centre.ts`).
+  const waiting = pinned !== undefined && marked?.pin !== pinned.pin;
+  const moves = useCentred({ half, scroller, ground, sizer }, { part: markedElement, open: pinned !== undefined, waiting, scale, ...natural });
+  // The board's own ground, for what page CSS draws in it: the fade, and what a glide would uncover past the surface.
   useLayoutEffect(() => {
-    if (!scroller || !natural.width) return;
-    if (shownAt.current !== undefined && shownAt.current !== scale) {
-      scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
-      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
-    }
-    shownAt.current = scale;
-  }, [scroller, scale, natural.width]);
+    if (half && ground) half.style.setProperty("--board-ground", getComputedStyle(ground).backgroundColor);
+  }, [half, ground, settings.stylesheet, forced, tweaks.key]);
   return (
     <div
       ref={setHalf}
@@ -657,15 +670,19 @@ function Board({
           Tweaked
         </span>
       )}
-      {(pinnedPart || pointedPart || alsoParts.length > 0) && (
-        <OutlineLayer>
-          {alsoParts.map((part) => (
-            <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} />
-          ))}
-          {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
-          {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedChip && !pinned, pointedPart)} half={half} scroller={scroller} sizer={sizer} scale={scale} />}
-        </OutlineLayer>
-      )}
+      <div className="wb-isolated-over">
+        <Fade part={markedElement} eased={alsoParts.length > 0} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />
+        {(pinnedPart || pointedPart || alsoParts.length > 0) && (
+          <OutlineLayer>
+            {alsoParts.map((part) => (
+              <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />
+            ))}
+            {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} onTaken={setTaken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />}
+            {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedFull, pointedPart, pointedReading)} avoid={taken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />}
+          </OutlineLayer>
+        )}
+      </div>
+      <span className="wb-isolated-frame" data-wb-frame="" aria-hidden="true" />
     </div>
   );
 }
@@ -695,7 +712,7 @@ export function FocusView({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [zoom, setZoom] = useState<Zoom>("fit");
+  const [zoom, setZoom] = useState<Zoom>(1);
   const [measured, setMeasured] = useState<Measured>({ natural: { width: 0, height: 0 }, room: { width: 0, height: 0 } });
   const scale = zoom === "fit" ? fitScale(measured.natural, measured.room) : zoom;
   // The frame's own width: what it names, else the workbench's, else what it lays out at on the
@@ -907,7 +924,10 @@ export function FocusView({
     const back = refocus.current;
     refocus.current = undefined;
     if (back === "switch") dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-switch`)?.focus();
-    else if (back) [...(dialog.current?.querySelectorAll<HTMLElement>(`${PANEL} .wb-part-props [aria-label]`) ?? [])].find((field) => field.getAttribute("aria-label") === back.prop)?.focus();
+    else if (back) {
+      const section = dialog.current?.querySelector(`${PANEL} .wb-part-props`);
+      if (section) focusProp(section, back.prop);
+    }
     if (!chosen.current) return;
     chosen.current = false;
     dialog.current?.querySelector<HTMLElement>(`${PANEL} .wb-tweak-count`)?.focus();
@@ -1167,7 +1187,7 @@ export function FocusView({
                 from,
                 to,
                 component: rendered.name,
-                written: first?.written ?? writtenProps(rendered.props),
+                written: first?.written ?? plainProps(rendered.props),
                 ...((first ? first.elements : hasElements(rendered.props.children)) ? { elements: true as const } : {}),
                 part: { name: pinnedPart.name, theme: pinned.theme, path: pinned.path },
               });
@@ -1195,6 +1215,12 @@ export function FocusView({
       : {}),
   };
   const reduced = useMedia(REDUCED_MOTION);
+  // The Part panel opens with the pin, and the boards glide to make it room: it comes in with them. Another pin's, in its place, is just there.
+  const panelOpen = pinned !== undefined;
+  useLayoutEffect(() => {
+    const panel = panelOpen ? dialog.current?.querySelector<HTMLElement>(PANEL) : undefined;
+    if (panel) slideIn(panel);
+  }, [panelOpen]);
   const staging: Staging = {
     states: forcedStates,
     onState: (state, on) =>
@@ -1242,7 +1268,22 @@ export function FocusView({
     };
   }, [page.id, frame]);
 
+  /** Esc closes Save's popover alone, where it stands; then unpins; with nothing pinned, it closes. */
+  const onEscape = () => {
+    if (escapeHeld.current) escapeHeld.current();
+    else if (pinned) unpin();
+    else close();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    // An Esc that keeps the view open is held here, as its key: the browser lets a page hold a
+    // dialog's `cancel` once per user activation, so the next would close the view under its pin.
+    // One that closes a popup on a board, or a list of options, is the popup's.
+    if (event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing && (escapeHeld.current || pinned) && !(event.target instanceof HTMLSelectElement) && !hasPopupOpen(event.currentTarget)) {
+      event.preventDefault();
+      onEscape();
+      return;
+    }
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.nativeEvent)) return;
     // Letter keys act on a board or the strip alone (WCAG 2.1.4): never in the component, the
     // tree or a field. A tool's key not drawn yet does nothing, as its button does.
@@ -1310,10 +1351,7 @@ export function FocusView({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        // Esc closes Save's popover alone, where it stands; then unpins; with nothing pinned, it closes.
-        if (escapeHeld.current) escapeHeld.current();
-        else if (pinned) unpin();
-        else close();
+        onEscape();
       }}
       onKeyDown={onKeyDown}
     >

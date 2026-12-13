@@ -46,7 +46,7 @@ A flag's options (`data-flag-options`) sit 10px under what precedes them. Their 
 - The title is a level-2 heading, as every list card's is.
 - A flag's options are a radio group named by its key, one Tab stop; arrows move between them. Nothing is checked while the app decides.
 - Clear and Clear flag previews are buttons named by their words; their icons, and each flag's glyph, are hidden.
-- Previews off is a Fold: a button with `aria-expanded`.
+- Previews off is a Collapsible: a button with `aria-expanded`.
 - A refused write is shown under the flags and said, assertively, by the view.
 
 ## Tests

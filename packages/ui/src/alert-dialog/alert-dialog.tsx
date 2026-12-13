@@ -11,7 +11,7 @@ import {
   AlertDialogTitle as SdkTitle,
 } from "@ui-sdk/react/alert-dialog";
 import { createContext, type ReactNode, type RefObject, useContext, useId, useLayoutEffect, useRef, useState } from "react";
-import { type LookProps, lookAttributes } from "../button/button.js";
+import { type VariantProps, variantAttributes } from "../button/button.js";
 import type { DataAttributes } from "../data-attributes.js";
 
 /** What every drawing of it takes. */
@@ -63,7 +63,7 @@ type StaticProps = SharedProps & {
 
 export type AlertDialogProps = LiveProps | StaticProps;
 
-export type AlertDialogCloseProps = Pick<LookProps, "look" | "size"> & {
+export type AlertDialogCloseProps = Pick<VariantProps, "variant" | "size"> & {
   /** Reported to `onOpenChange` as its `answer`. */
   value?: string;
   children: ReactNode;
@@ -208,9 +208,9 @@ function StaticDialog({ static: _, heading, sentence, actions, className, childr
   );
 }
 
-/** An answer: closes the dialog and reports its `value`. Drawn as a Button, `secondary` unless given a look. */
-export function AlertDialogClose({ look = "secondary", size, value, children, ...data }: AlertDialogCloseProps) {
-  const attributes = { ...data, ...lookAttributes({ look, size }), "data-alert-dialog-close": "" };
+/** An answer: closes the dialog and reports its `value`. Drawn as a Button, `secondary` unless given a variant. */
+export function AlertDialogClose({ variant = "secondary", size, value, children, ...data }: AlertDialogCloseProps) {
+  const attributes = { ...data, ...variantAttributes({ variant, size }), "data-alert-dialog-close": "" };
   if (useContext(Static)) {
     return (
       <button type="button" {...attributes}>

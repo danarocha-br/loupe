@@ -15,7 +15,7 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
+import { Button, CheckIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
 import { chipName, freshView, halfOf } from "./view.fixture.js";
 
@@ -23,25 +23,25 @@ import { chipName, freshView, halfOf } from "./view.fixture.js";
 
 const pressed = vi.fn();
 
-/** A page with one example: Fold, FoldTrigger, CheckIcon, FoldPanel, Button, Row, Row › glyph, CheckIcon, RowName. */
+/** A page with one example: Collapsible, CollapsibleTrigger, CheckIcon, CollapsiblePanel, Button, Row, Row › glyph, CheckIcon, RowName. */
 const PAGE: Page = {
-  id: "fold",
-  name: "Fold",
+  id: "collapsible",
+  name: "Collapsible",
   group: "Layout",
-  doc: "# Fold\n\nShows and hides.\n",
+  doc: "# Collapsible\n\nShows and hides.\n",
   examples: [
     <Example key="open" title="Open">
-      <Fold defaultOpen>
-        <FoldTrigger>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
           Details <CheckIcon size={12} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           <Button onClick={pressed}>Go</Button>
           <Row glyph={<CheckIcon size={12} />}>
             <RowName>Name</RowName>
           </Row>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </Example>,
   ],
 };
@@ -49,7 +49,7 @@ const PAGE: Page = {
 let container: HTMLElement | undefined;
 let root: Root | undefined;
 const draw = () => {
-  location.hash = "#fold/open/inspect";
+  location.hash = "#collapsible/open/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -227,7 +227,7 @@ describe("tools off", () => {
     // The arrows put the cursor back, on the outermost part: tools off, it stays.
     await keys("b{ArrowDown}b");
     expect(drawn()).toEqual([
-      { outlines: ["pointed"], chips: ["FoldPrimitive"], labels: [], guides: 0 },
+      { outlines: ["pointed"], chips: ["CollapsiblePrimitive"], labels: [], guides: 0 },
       { outlines: ["pointed"], chips: [], labels: [], guides: 0 },
     ]);
   });
@@ -277,7 +277,7 @@ describe("Bounds", () => {
   it("draws the part under the cursor while none is pinned, on the cursor's board", () => {
     draw();
     expect(drawn()).toEqual([
-      { outlines: ["pointed"], chips: ["FoldPrimitive"], labels: ["120 × 28"], guides: 4 },
+      { outlines: ["pointed"], chips: ["CollapsiblePrimitive"], labels: ["120 × 28"], guides: 4 },
       { outlines: ["pointed"], chips: [], labels: [], guides: 0 },
     ]);
   });

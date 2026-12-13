@@ -52,7 +52,7 @@ describe("PanelFooter", () => {
     const { screen, onResetAll } = draw();
     const reset = screen.getByRole("button", { name: "Reset all", description: WORDS.footer.resetAllTitle });
     expect(tooltipWords(reset)).toBe("Reset all…");
-    expect(reset.getAttribute("data-look")).toBe("tool");
+    expect(reset.getAttribute("data-variant")).toBe("tool");
     await user.click(reset);
     expect(onResetAll).toHaveBeenCalledTimes(1);
     cleanup();
@@ -65,11 +65,11 @@ describe("PanelFooter", () => {
     const { screen, onUndo } = draw({ undo: UNDO_OFFER });
     const undo = screen.getByRole("button", { name: "Undo" });
     const bar = undo.closest("[data-footer-undo]") as HTMLElement;
-    // On Bar: a tick hidden from a screen reader, the offer's words, a round Undo.
+    // On Bar: a tick hidden from a screen reader, the offer's words, an Undo.
     expect(bar.hasAttribute("data-bar")).toBe(true);
     expect(bar.querySelector("[data-bar-lead]")?.getAttribute("aria-hidden")).toBe("true");
     expect(bar.querySelector("[data-bar-title]")?.textContent).toBe(UNDO_OFFER);
-    expect([undo.getAttribute("data-look"), undo.getAttribute("data-size"), undo.hasAttribute("data-round")]).toEqual(["secondary", "lg", true]);
+    expect([undo.getAttribute("data-variant"), undo.getAttribute("data-size")]).toEqual(["secondary", "lg"]);
     // No live role of its own: the view's announcer says the offer.
     expect(bar.closest("[role], [aria-live]")).toBeNull();
     expect(bar.querySelector("[role], [aria-live]")).toBeNull();

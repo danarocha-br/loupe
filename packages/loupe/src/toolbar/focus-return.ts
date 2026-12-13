@@ -50,7 +50,7 @@ export function findPlace(root: ParentNode, place: Place): HTMLElement | null {
   return null;
 }
 
-const folded = (element: Element) => element.closest("[data-fold-panel][hidden]");
+const folded = (element: Element) => element.closest("[data-collapsible-panel][hidden]");
 
 /** Focuses `element` and says whether focus took. */
 function take(element: HTMLElement | null | undefined): boolean {
@@ -66,7 +66,7 @@ function take(element: HTMLElement | null | undefined): boolean {
  */
 export function focusPlace(target: HTMLElement): boolean {
   const fold = folded(target);
-  return take(fold ? fold.closest("[data-fold]")?.querySelector<HTMLElement>("[data-fold-trigger]") : target);
+  return take(fold ? fold.closest("[data-collapsible]")?.querySelector<HTMLElement>("[data-collapsible-trigger]") : target);
 }
 
 /** The control focus had as the panel drew, and the row around it with the rows beside it. */

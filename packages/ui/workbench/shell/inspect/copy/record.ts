@@ -77,7 +77,7 @@ export type TokenSwapTweak = Where & {
 /**
  * A prop of a component on a board, never saved, copied as the instance's JSX (the workbench-props spec,
  * decision 8): a prop of a Playground's own component, as its Playground declares it (`size`, `md` → `sm`),
- * or of any instance on an example's boards, changed through React (`look`, `primary` → `secondary`). Its
+ * or of any instance on an example's boards, changed through React (`variant`, `primary` → `secondary`). Its
  * words between the tags are its `children`.
  */
 export type PropTweak = Where & {
@@ -93,7 +93,7 @@ export type PropTweak = Where & {
   instance?: string;
   /** What the instance was written with, the props JSX writes (words, numbers, on and off; its words between the tags): its JSX line's start. */
   written?: Readonly<Record<string, Value>>;
-  /** Whether what it draws between its tags is elements, which its JSX line leaves out: `<Button look="primary">`. */
+  /** Whether what it draws between its tags is elements, which its JSX line leaves out: `<Button variant="primary">`. */
   elements?: true;
 };
 

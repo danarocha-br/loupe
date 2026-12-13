@@ -5,8 +5,7 @@
 // A prop's value is the one it was given, read from React (`liveComponent`). One it wasn't given
 // is its default: the one the generator read, first; else the one the component drew, read from
 // its state attribute on the element it draws (`data-<the prop in kebab-case>`, or the exception
-// `STATE_ATTRIBUTES` declares); else none known, and the row says "default". A value given is
-// marked where the default is known and isn't it.
+// `STATE_ATTRIBUTES` declares); else none known, and the row says "default".
 //
 // The props the generator can change come first; the rest, inspect only, each with its reason,
 // after them, with what the component was given that its type doesn't declare (an attribute it
@@ -34,8 +33,6 @@ export type PropRow = {
   /** Its value in words: `md`, `true`, `"Save"`. None where it isn't known, or an inspect-only prop wasn't given. */
   value?: string;
   origin: ValueOrigin;
-  /** Given a value that isn't its default, where the default is known: marked. */
-  changed: boolean;
   /** Every value it can take, as the generator read them: `md`, `lg`. */
   options?: readonly Value[];
   /** Why it is inspect only: the generator's reason (`FUNCTION`), or `PASSED ON` for one its type doesn't declare. */
@@ -86,19 +83,19 @@ function knownDefault(given: PropDefault | undefined): { value: Value | null } |
   return { value: given.value };
 }
 
-/** A value JSX writes plainly: a word, a number, on or off. */
 /** A value a prop field can hold and a JSX line can write: words, a number, on or off. */
 export const isPlain = (value: unknown): value is Value => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
 const optionsOf = (meta: PropMeta): readonly Value[] | undefined => (meta.editable && meta.kind === "options" ? meta.options : undefined);
-const isSwitch = (options: readonly Value[] | undefined) => options !== undefined && options.length > 0 && options.every((option) => typeof option === "boolean");
+/** Whether a prop takes booleans alone, one or both: what its state attribute says is then on or off. */
+const isBoolean = (options: readonly Value[] | undefined) => options !== undefined && options.length > 0 && options.every((option) => typeof option === "boolean");
 
 /** The attribute a component's prop is drawn by. */
 const attributeOf = (component: string, prop: string) => STATE_ATTRIBUTES[component]?.[prop] ?? { attribute: `data-${kebab(prop)}` };
 
 /** The value a prop's state attribute, `raw`, says: on and off for a switch, a number among numbers, else its words. */
 function fromAttribute(raw: string, options: readonly Value[] | undefined, inverted: boolean): Value {
-  if (isSwitch(options) || inverted) {
+  if (isBoolean(options) || inverted) {
     const on = raw !== "false";
     return inverted ? !on : on;
   }
@@ -115,7 +112,7 @@ export function propRows(meta: ComponentMeta | undefined, rendered: Rendered | u
   if (!meta) {
     const editable = Object.entries(given)
       .filter((entry): entry is [string, Value] => !REACTS.has(entry[0]) && !NOT_SHOWN.has(entry[0]) && ["string", "number", "boolean"].includes(typeof entry[1]))
-      .map(([name, value]) => ({ name, value: String(value), origin: "passed" as const, changed: false, raw: value }));
+      .map(([name, value]) => ({ name, value: String(value), origin: "passed" as const, raw: value }));
     return { editable, inspectOnly: [] };
   }
   const component = rendered?.name ?? "";
@@ -127,23 +124,23 @@ export function propRows(meta: ComponentMeta | undefined, rendered: Rendered | u
     let row: PropRow;
     if (isGiven(name)) {
       const value = given[name];
-      row = { name, value: words(value, options ?? []), origin: "passed", changed: fallback !== undefined && fallback.value !== value, options, ...(isPlain(value) ? { raw: value } : { opaque: true as const }) };
+      row = { name, value: words(value, options ?? []), origin: "passed", options, ...(isPlain(value) ? { raw: value } : { opaque: true as const }) };
     } else if (!prop.editable) {
-      row = { name, origin: fallback ? "default" : "unknown", value: fallback ? words(fallback.value, []) : undefined, changed: false };
+      row = { name, origin: fallback ? "default" : "unknown", value: fallback ? words(fallback.value, []) : undefined };
     } else if (fallback) {
-      row = { name, value: words(fallback.value, options ?? []), origin: "default", changed: false, options, ...(isPlain(fallback.value) ? { raw: fallback.value } : {}) };
+      row = { name, value: words(fallback.value, options ?? []), origin: "default", options, ...(isPlain(fallback.value) ? { raw: fallback.value } : {}) };
     } else {
       const { attribute, inverted = false } = attributeOf(component, name);
       const raw = element.getAttribute(attribute);
       const drawn = raw === null ? undefined : fromAttribute(raw, options, inverted);
-      row = drawn === undefined ? { name, origin: "unknown", changed: false, options } : { name, value: words(drawn, options ?? []), origin: "default", changed: false, options, raw: drawn };
+      row = drawn === undefined ? { name, origin: "unknown", options } : { name, value: words(drawn, options ?? []), origin: "default", options, raw: drawn };
     }
     if (prop.editable) editable.push({ ...row, edit: prop.kind });
     else inspectOnly.push({ ...row, reason: prop.reason });
   }
   for (const [name, value] of Object.entries(given)) {
     if (REACTS.has(name) || Object.hasOwn(meta.props, name) || value === undefined) continue;
-    inspectOnly.push({ name, value: words(value, []), origin: "passed", changed: false, reason: "PASSED ON" });
+    inspectOnly.push({ name, value: words(value, []), origin: "passed", reason: "PASSED ON" });
   }
   return { editable, inspectOnly };
 }

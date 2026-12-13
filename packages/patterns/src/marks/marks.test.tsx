@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Marks, by role, inside a real shadow root (ADR 0003): a change's number named as the
-// change it numbers, a verdict in words, a tag in its kind's look, a name that breaks only
+// change it numbers, a verdict in words, a tag in its kind's variant, a name that breaks only
 // between its words, and a word beside a title or a name.
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -54,12 +54,12 @@ describe("Marks", () => {
       </>,
     );
     const [check, warning, eye] = [...screen.getByTestId("glyphs").children].map((glyph) => glyph.outerHTML);
-    // Each chip: its look, its mark's wrapper hidden, the mark itself (a glyph, or the off dot), its words.
+    // Each chip: its variant, its mark's wrapper hidden, the mark itself (a glyph, or the off dot), its words.
     const chip = (text: string) => {
       const found = screen.getByText(text);
       const wrapper = found.firstElementChild;
       const drawn = wrapper?.firstElementChild;
-      return [found.getAttribute("data-tag-look"), wrapper?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.outerHTML, found.textContent];
+      return [found.getAttribute("data-tag-variant"), wrapper?.getAttribute("aria-hidden"), drawn?.getAttribute("data-dot") ?? drawn?.outerHTML, found.textContent];
     };
     expect(chip("Supported")).toEqual(["ok", "true", check, "Supported"]);
     expect(chip("Not generated yet")).toEqual(["plain", "true", warning, "Not generated yet"]);
@@ -69,15 +69,15 @@ describe("Marks", () => {
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 
-  it("draws a tag in its kind's look: dashed for what isn't there now, an idle ring for what is held aside, out of date plain", () => {
+  it("draws a tag in its kind's variant: dashed for what isn't there now, an idle ring for what is held aside, out of date plain", () => {
     const screen = renderInSurface(
       <p>
         <TagChip tag={{ kind: "not-visible", text: "Not visible now" }} /> <TagChip tag={{ kind: "stale", text: "Source changed" }} />{" "}
         <TagChip tag={{ kind: "suspended", text: "Held for review" }} />
       </p>,
     );
-    const look = (text: string) => screen.getByText(text).getAttribute("data-tag-look");
-    expect([look("Not visible now"), look("Source changed"), look("Held for review")]).toEqual(["dashed", "plain", "idle"]);
+    const variant = (text: string) => screen.getByText(text).getAttribute("data-tag-variant");
+    expect([variant("Not visible now"), variant("Source changed"), variant("Held for review")]).toEqual(["dashed", "plain", "idle"]);
   });
 
   it("breaks a name only where its words meet", () => {

@@ -1,8 +1,11 @@
 /* The parts tree (tree.tsx) and its toggle: page CSS, outside every shadow root. The tree opens
-   in a panel at the left of the boards, as tall as they are, its rows indented by their level:
-   a chevron for a row with parts inside it, the part's name in mono, its kind and folder faint
-   at the right. The row the cursor is on shows as a hovered one; the pinned row in a tint of the
-   focus blue, with a dot. A board is a tab stop: its focus ring is the page's. */
+   in a panel at the left of the boards, as tall as they are. Its rows hang off a rail as the side's
+   pages do (workbench.css): a hairline on the title's text edge, and one for each open row's parts,
+   on that row's own name. The pinned row marks its stretch of its line in ink, the hovered one,
+   or the one the cursor is on, fainter. A row reads the part's name in mono, a chevron where it has
+   parts in it, the words it draws, and at the far edge the prop that tells it from the others of
+   its name. A part that isn't drawn now is dimmed, and says so. A board is a tab stop: its focus
+   ring is the page's. */
 .wb-isolated-boards:has(> .wb-parts) {
   grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -30,7 +33,18 @@
 .wb-tree-group {
   margin: 0;
   padding: 0;
+  border-inline-start: 1px solid var(--edge);
   list-style: none;
+}
+
+/* On the title's text edge. */
+.wb-tree {
+  margin-inline-start: 8px;
+}
+
+/* On its row's name: the row's own padding, below. */
+.wb-tree-group {
+  margin-inline-start: 11px;
 }
 
 /* The focus ring is the row's, not the whole subtree's. */
@@ -40,39 +54,62 @@
 
 .wb-tree-item:focus-visible>.wb-tree-row {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: 0;
 }
 
 .wb-tree-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 28px;
-  padding-inline-end: 8px;
+  min-height: 30px;
+  padding-inline: 11px 8px;
   border-radius: 6px;
   cursor: pointer;
 }
 
+/* The mark: 3px over the 1px line, centred on it. */
+.wb-tree-row::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: -2px;
+  width: 3px;
+  border-radius: 2px;
+}
+
+.wb-tree-row[data-cursor]::before {
+  background: var(--bracket-near);
+}
+
 @media (hover: hover) {
-  .wb-tree-row:hover {
-    background: var(--hover);
+  .wb-tree-row:hover::before {
+    background: var(--bracket-near);
   }
 }
 
-.wb-tree-row[data-cursor] {
-  background: var(--hover);
+.wb-tree-item[aria-selected="true"]>.wb-tree-row::before {
+  background: var(--ink);
 }
 
-.wb-tree-item[aria-selected="true"]>.wb-tree-row {
-  background: color-mix(in srgb, var(--focus) 16%, var(--card));
+.wb-tree-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--ink) 72%, var(--card));
+  font: 12px/16px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* 24px to press around a 12px glyph, its sides over the gaps. */
 .wb-tree-twisty {
   flex: none;
+  align-self: stretch;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  margin-inline: -4px;
   color: var(--muted);
 }
 
@@ -86,47 +123,65 @@
   }
 }
 
-.wb-tree-name {
+/* What tells the row from the others. The words and the prop give way together, so a long prop
+   never takes the whole of it from the words. */
+.wb-tree-about {
+  flex: 1 1 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-start: 4px;
+  color: var(--muted);
+  font: 12px/16px var(--sans);
+  white-space: nowrap;
+}
+
+.wb-tree-words,
+.wb-tree-props {
   min-width: 0;
   overflow: hidden;
-  color: var(--ink);
-  font: 12px/16px var(--mono);
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.wb-tree-words {
+  flex: 0 1 auto;
+}
+
+.wb-tree-props {
+  flex: 0 1 auto;
+  max-width: 70%;
+  font: 10px/16px var(--mono);
+}
+
+/* At the row's end, whichever of the two it has, or both. */
+.wb-tree-words+:is(.wb-tree-props, .wb-tree-hidden) {
+  margin-inline-start: auto;
+}
+
+.wb-tree-hidden {
+  flex: none;
+  font-size: 10px;
+}
+
+.wb-tree-row[data-hidden] :is(.wb-tree-name, .wb-tree-about) {
+  color: var(--faint);
+}
+
+/* After a hidden row's colour: the pinned row's name, and the cursor's, is in ink, drawn now or not. */
+.wb-tree-item>.wb-tree-row[data-cursor] .wb-tree-name,
+.wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-name {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .wb-tree-item>.wb-tree-row:hover .wb-tree-name {
+    color: var(--ink);
+  }
 }
 
 .wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-name {
   font-weight: 600;
-}
-
-/* Inline, so the space between the kind and the folder is read in the row's description. */
-.wb-tree-about {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: auto;
-  padding-left: 8px;
-  overflow: hidden;
-  color: var(--faint);
-  font: 10px/14px var(--sans);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* On the pinned row's tint, the faint text would fall under 4.5:1 in dark. */
-.wb-tree-item[aria-selected="true"]>.wb-tree-row .wb-tree-about {
-  color: var(--muted);
-}
-
-.wb-tree-folder {
-  font-family: var(--mono);
-}
-
-.wb-tree-pin {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--focus);
 }
 
 /* A part a tweak was made on (Tweak mode): a dot in the tweak's amber. */
@@ -162,18 +217,9 @@
     outline-offset: -1px;
   }
 
-  .wb-tree-item[aria-selected="true"]>.wb-tree-row {
+  .wb-tree-item[aria-selected="true"]>.wb-tree-row::before {
     background: Highlight;
-    color: HighlightText;
     forced-color-adjust: none;
-  }
-
-  .wb-tree-item[aria-selected="true"]>.wb-tree-row :is(.wb-tree-name, .wb-tree-about, .wb-tree-twisty) {
-    color: HighlightText;
-  }
-
-  .wb-tree-pin {
-    background: HighlightText;
   }
 
   .wb-tree-tweak {

@@ -13,7 +13,7 @@
 // Reset go out through its callbacks. See scope-section.md.
 
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove, SiteItem } from "../view.js";
-import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Dot, FileIcon, Fold, FoldPanel, FoldTrigger, LayersIcon, ResetIcon, RowsIcon, ServerIcon, Toggle } from "@loupe/ui";
+import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Dot, FileIcon, LayersIcon, ResetIcon, RowsIcon, ServerIcon, Toggle } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
 
 /** As many dots as the meter can show: past this, the words alone say how far it reaches. */
@@ -44,10 +44,10 @@ export type ScopeSectionProps = {
   onHover(ids: string[]): void;
 };
 
-/** Moves the selection to another scope: "Widen to All on page · 7", in Button's `select` look; its arrows out to the page, in to a call site. */
+/** Moves the selection to another scope: "Widen to All on page · 7", in Button's `select` variant; its arrows out to the page, in to a call site. */
 export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(scope: Scope): void }) {
   return (
-    <Button look="select" data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
+    <Button variant="select" data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
       {/* Where it moves to says which way: a call site widens to the page, the page narrows back to a call site. */}
       {move.scope === "page" ? <ArrowsOutIcon size={12} /> : <ArrowsInIcon size={12} />}
       {move.text}
@@ -107,7 +107,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
     return (
       <li key={member.id}>
         <Toggle
-          look="soft"
+          variant="soft"
           marksPressed={false}
           data-scope-chip={member.id}
           data-out={member.out ? "" : undefined}
@@ -149,7 +149,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
     );
   };
   return (
-    <Fold defaultOpen={leftOut} data-scope-section="">
+    <Collapsible defaultOpen={leftOut} data-scope-section="">
       <div data-scope-head="" data-testid="members">
         <div data-scope-title="">
           <div data-scope-lead="">
@@ -173,13 +173,13 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
         </p>
         <div data-scope-actions="">
           {members.widen && <ScopeMoveButton move={members.widen} onScope={onScope} />}
-          <FoldTrigger inline data-scope-count="">
+          <CollapsibleTrigger inline data-scope-count="">
             {members.instancesText}
             <ChevronIcon size={12} />
-          </FoldTrigger>
+          </CollapsibleTrigger>
         </div>
       </div>
-      <FoldPanel>
+      <CollapsiblePanel>
         <div data-scope-members="">
           {members.sites === null ? (
             <div data-scope-part="" data-scope-instances="">
@@ -226,7 +226,7 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
             </ul>
           )}
         </div>
-      </FoldPanel>
-    </Fold>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }

@@ -8,6 +8,8 @@
 /* The preview fills its artboard: a card's colour, as a primitive sits in the Toolbar, or the ground's for what is a card itself. Its tag (light, dark) is the page's, over its corner. */
 .wb-preview { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 168px; padding: 48px var(--space-xl); background: var(--card); }
 .wb-preview[data-bare] { background: var(--ground); }
+/* The Playground's: taller, so what it draws has room at every prop, and stays in view over its props. */
+.wb-preview[data-tall] { min-height: 240px; }
 .wb-preview[data-fill] { align-items: stretch; padding: 40px 6px 6px; }
 .wb-preview[data-fill] > .wb-preview-content { flex: 1; }
 .wb-preview-content { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
@@ -15,8 +17,8 @@
 .wb-variants { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; }
 .wb-variant { position: relative; display: flex; margin: 0; }
 .wb-variant-item { display: flex; align-items: center; justify-content: center; gap: 8px; }
-/* Pointed at, a variant is inspected as Loupe inspects a component: outlined in the selection's colour, with its prop and its box on a tag under it. Focus inside it shows the tag alone, its own ring standing for the outline. */
-.wb-variant:hover > .wb-variant-item > :first-child { outline: 1px solid var(--select); outline-offset: 2px; }
+/* Pointed at, a variant is inspected as Loupe inspects a component: outlined in the selection's colour, with its prop and its box on a tag under it. Focus inside it shows the tag alone, its own ring standing for the outline. On the page's frames alone (.wb-preview): the isolated view outlines and names a part itself (inspect/pick.tsx). */
+.wb-preview .wb-variant:hover > .wb-variant-item > :first-child { outline: 1px solid var(--select); outline-offset: 2px; }
 .wb-inspect {
   position: absolute; top: calc(100% + 8px); left: 50%; z-index: 1; translate: calc(-50% + var(--wb-inspect-shift, 0px)) 0;
   padding: 2px 6px; border-radius: var(--radius-md); background: var(--card); box-shadow: inset 0 0 0 1px var(--select-edge); color: var(--select-text);
@@ -24,7 +26,7 @@
 }
 /* Near the edge of what clips it, moved inward (--wb-inspect-shift); wider than it, wrapped to its width (doc.tsx's placeTag). */
 .wb-inspect[data-wrap] { width: max-content; max-width: var(--wb-inspect-max); white-space: normal; overflow-wrap: anywhere; }
-.wb-variant:is(:hover, :focus-within) > .wb-inspect { opacity: 1; }
+.wb-preview .wb-variant:is(:hover, :focus-within) > .wb-inspect { opacity: 1; }
 .wb-card { gap: 16px; }
 .wb-bare { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-xl) var(--space-sm); }
 .wb-states { display: flex; flex-direction: column; gap: 16px; }

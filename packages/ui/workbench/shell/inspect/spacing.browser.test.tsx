@@ -24,7 +24,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>
         <CheckIcon size={12} />
         Widen
@@ -52,10 +52,10 @@ afterEach(async () => {
   history.replaceState(null, "", location.pathname);
 });
 
-/** Opens the Looks frame's view at 2×, pins the light board's Button by a click, and turns Spacing on, unless `on` is false. */
+/** Opens the Variants frame's view at 2×, pins the light board's Button by a click, and turns Spacing on, unless `on` is false. */
 async function spacing(on = true) {
   freshView();
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -63,7 +63,7 @@ async function spacing(on = true) {
   const board = () => document.querySelector('dialog[open] [data-wb-isolated-board][data-theme="light"]') as HTMLElement | null;
   await vi.waitFor(() => expect(board()?.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector("button")).toBeTruthy());
   const button = board()?.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector("button") as HTMLElement;
-  act(() => (document.querySelector('dialog[open] [aria-label="Zoom"] button:nth-child(3)') as HTMLElement).click());
+  act(() => (document.querySelector('dialog[open] [aria-label="Zoom"] button:nth-child(2)') as HTMLElement).click());
   await vi.waitFor(() => expect(Math.abs(button.getBoundingClientRect().width - button.offsetWidth * 2)).toBeLessThan(2));
   await userEvent.click(button);
   await vi.waitFor(() => expect(document.querySelector("dialog[open] .wb-part-panel table")).toBeTruthy());
@@ -108,7 +108,7 @@ describe("Spacing on a padded part with a gap", () => {
   it("says each value with its token, the pinned part's, and no zero side", async () => {
     const { half } = await spacing();
     const words = () => [...half.querySelectorAll(".wb-label:not([data-dot])")].map((label) => label.textContent).sort();
-    await vi.waitFor(() => expect(words()).toEqual(["10 · space-lg", "10 · space-lg", "4 · space-xs"]));
+    await vi.waitFor(() => expect(words()).toEqual(["4 · space-xs", "↔ 10 · space-lg"]));
   });
 
   it("says the pin with how many values the Part panel lists", async () => {
@@ -132,14 +132,24 @@ describe("Spacing on a part with a margin and a border", () => {
   it("draws them outside its padding, magnified with it", async () => {
     const { half, button } = await spacing();
     await restyle(button, { margin: "6px", border: "2px solid" }, () => expect(band(half, "margin", "top")).toBeTruthy());
-    const drawn = rectOf(button);
-    const border = rectOf(band(half, "border", "left"));
-    const margin = rectOf(band(half, "margin", "left"));
-    expect(border.width).toBeCloseTo(4, 0);
-    expect(border.left).toBeCloseTo(drawn.left, 0);
-    expect(margin.width).toBeCloseTo(12, 0);
-    expect(margin.right).toBeCloseTo(drawn.left, 0);
-    expect(rectOf(band(half, "padding", "left")).left).toBeCloseTo(border.right, 0);
+    // The part is centred again as it grows: read once it and its bands are where they come to rest.
+    await vi.waitFor(() => {
+      const drawn = rectOf(button);
+      const border = rectOf(band(half, "border", "left"));
+      const margin = rectOf(band(half, "margin", "left"));
+      expect(border.width).toBeCloseTo(4, 0);
+      expect(border.left).toBeCloseTo(drawn.left, 0);
+      expect(margin.width).toBeCloseTo(12, 0);
+      expect(margin.right).toBeCloseTo(drawn.left, 0);
+      expect(rectOf(band(half, "padding", "left")).left).toBeCloseTo(border.right, 0);
+    });
+  });
+
+  it("says a value no token gives is one, its edge dashed, in one pill for its four sides", async () => {
+    const { half, button } = await spacing();
+    const said = () => [...half.querySelectorAll<HTMLElement>(".wb-label")].find((label) => label.textContent === "↕↔ 6 · literal");
+    await restyle(button, { margin: "6px" }, () => expect(said()).toBeTruthy());
+    expect(getComputedStyle(said() as HTMLElement).borderTopStyle).toBe("dashed");
   });
 
   it("draws again as its padding changes, though its box stays the same", async () => {

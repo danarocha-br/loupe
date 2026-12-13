@@ -16,14 +16,14 @@ export type AppearsOnInteractionProps = {
 export function AppearsOnInteraction({ components, words }: AppearsOnInteractionProps) {
   if (components.length === 0) return null;
   return (
-    <Card look="list" data-interaction="">
+    <Card variant="list" data-interaction="">
       <CardHead>
         <h2>{words.interaction.title}</h2>
         <Meta>{words.interaction.meta}</Meta>
       </CardHead>
       <ul role="list" data-interaction-list="" aria-label={words.interaction.title}>
         {components.map((component) => (
-          <Row key={component} as="li" look="item" glyph={<Swatch look="dashed" data-interaction-swatch="" />}>
+          <Row key={component} as="li" variant="item" glyph={<Swatch variant="dashed" data-interaction-swatch="" />}>
             {component}
             <span data-interaction-seen="">{words.interaction.seen}</span>
           </Row>

@@ -408,7 +408,7 @@ export type FooterWords = {
  */
 export type CopyWords = {
   /**
-   * The copy button's main half in each state: its name, the same in both drawings, round and
+   * The copy button's main half in each state: its name, the same in both drawings, closed and
    * split. Split, `copied` and `failed` are its words too.
    */
   idle: string;

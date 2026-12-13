@@ -1,6 +1,6 @@
 /*
  * Field (ADR 0003). Written against the field's own parts, `[data-field]`, its
- * `[data-look]`, `[data-field-label]`, `[data-field-box]`, `[data-field-control]`,
+ * `[data-variant]`, `[data-field-label]`, `[data-field-box]`, `[data-field-control]`,
  * `[data-field-optional]`, `[data-field-hint]` and `[data-field-error]`, and UI SDK's
  * `[data-invalid]`. Values from the tokens. In the stylesheet's `primitives` layer.
  *
@@ -22,46 +22,46 @@
  * Field: the `field` ground in a `stroke` ring, 36px or taller, a multiline one as tall as
  * its text. The ring is a 1px border; focused or invalid, half a pixel inside it makes 1.5px.
  */
-[data-look="field"] [data-field-control] {
+[data-variant="field"] [data-field-control] {
   min-height: var(--height-lg); padding: var(--space-md) var(--space-xl); resize: none; overflow: hidden;
   border: 1px solid var(--stroke); border-radius: var(--radius-lg); background: var(--field); font: var(--font-body);
 }
-[data-look="field"] [data-field-control]:focus {
+[data-variant="field"] [data-field-control]:focus {
   border-color: var(--focus); box-shadow: inset 0 0 0 0.5px var(--focus), 0 0 0 3px var(--focus-wash);
   outline: 2px solid transparent; outline-offset: 1px;
 }
 /* Invalid, the ring stays `error`; with focus in it, a `focus` ring stands round that one, then the wash (none in dark). */
-[data-look="field"][data-invalid] [data-field-control] { border-color: var(--error); box-shadow: inset 0 0 0 0.5px var(--error); }
-[data-look="field"][data-invalid] [data-field-control]:focus { box-shadow: inset 0 0 0 0.5px var(--error), 0 0 0 1.5px var(--focus), 0 0 0 4.5px var(--focus-wash); }
+[data-variant="field"][data-invalid] [data-field-control] { border-color: var(--error); box-shadow: inset 0 0 0 0.5px var(--error); }
+[data-variant="field"][data-invalid] [data-field-control]:focus { box-shadow: inset 0 0 0 0.5px var(--error), 0 0 0 1.5px var(--focus), 0 0 0 4.5px var(--focus-wash); }
 
 /* Well: a fixed window on the `well` ground, its text running on below the fold and fading out. */
-[data-look="well"] [data-field-box] {
+[data-variant="well"] [data-field-box] {
   position: relative; height: var(--field-well-height, 130px); overflow: hidden;
   border-radius: var(--radius-lg); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge);
 }
 /* The fade stops 1.5px inside the box, so its edge, and the focus ring drawn inside it, show over the text it fades. */
-[data-look="well"] [data-field-box]::after {
+[data-variant="well"] [data-field-box]::after {
   content: ""; position: absolute; inset: auto 1.5px 1.5px; height: 32px; pointer-events: none;
   border-end-start-radius: calc(var(--radius-lg) - 1.5px); border-end-end-radius: calc(var(--radius-lg) - 1.5px);
   background: linear-gradient(to bottom, transparent, var(--well));
 }
-[data-look="well"] [data-field-control] {
+[data-variant="well"] [data-field-control] {
   height: 100%; padding: var(--space-lg) var(--space-xl); resize: none; background: none;
   font: var(--font-mono-small); white-space: pre-wrap; scrollbar-width: thin;
 }
-[data-look="well"] [data-field-control]::selection { background: var(--select-wash); }
-[data-look="well"] [data-field-control]:focus-visible {
+[data-variant="well"] [data-field-control]::selection { background: var(--select-wash); }
+[data-variant="well"] [data-field-control]:focus-visible {
   box-shadow: inset 0 0 0 1.5px var(--focus); border-radius: var(--radius-lg);
   outline: 2px solid transparent; outline-offset: -2px;
 }
 
 /* iOS Safari zooms the page into any field under 16px: on a touch screen a field you type in is 16px. */
 @media (pointer: coarse) {
-  [data-look="field"] [data-field-control] { font-size: max(16px, calc(var(--loupe-px) * 16)); line-height: 1.375; }
+  [data-variant="field"] [data-field-control] { font-size: max(16px, calc(var(--loupe-px) * 16)); line-height: 1.375; }
 }
 
 /* Forced colours drop the fills and the box-shadow: the box keeps an edge, and the ring is the outline. */
 @media (forced-colors: active) {
-  [data-look="field"] [data-field-control] { border: 1px solid CanvasText; }
+  [data-variant="field"] [data-field-control] { border: 1px solid CanvasText; }
   [data-field-control]:focus, [data-field-control]:focus-visible { outline-color: Highlight; }
 }

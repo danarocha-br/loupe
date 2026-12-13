@@ -1,5 +1,5 @@
 // For the jsdom tests of Text and Radius (`text.test.tsx`, `radius.test.tsx`): the isolated view
-// of a Fold, open, with what jsdom can't do done by hand. jsdom lays nothing out and has no
+// of a Collapsible, open, with what jsdom can't do done by hand. jsdom lays nothing out and has no
 // cascade: every part is drawn at 100, 100, 120 by 28 from its board's top left; a text's lines
 // are what `lines` gives; an element's computed style is jsdom's own with what `styles` gives
 // over it, by the element's text.
@@ -9,28 +9,28 @@ import { userEvent } from "@testing-library/user-event";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, vi } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger } from "../../../src/index.js";
+import { Button, CheckIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
 import { freshView, halfOf } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** A page with one example: Fold, FoldTrigger (its own text, "Details"), CheckIcon, FoldPanel, Button (its own, "Go"). */
+/** A page with one example: Collapsible, CollapsibleTrigger (its own text, "Details"), CheckIcon, CollapsiblePanel, Button (its own, "Go"). */
 const PAGE: Page = {
-  id: "fold",
-  name: "Fold",
+  id: "collapsible",
+  name: "Collapsible",
   group: "Layout",
-  doc: "# Fold\n\nShows and hides.\n",
+  doc: "# Collapsible\n\nShows and hides.\n",
   examples: [
     <Example key="open" title="Open">
-      <Fold defaultOpen>
-        <FoldTrigger>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
           Details <CheckIcon size={12} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           <Button>Go</Button>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </Example>,
   ],
 };
@@ -44,9 +44,9 @@ export const lines: Record<string, DOMRect[]> = {};
 let container: HTMLElement | undefined;
 let root: Root | undefined;
 
-/** Opens the Fold's isolated view. */
+/** Opens the Collapsible's isolated view. */
 export const draw = () => {
-  location.hash = "#fold/open/inspect";
+  location.hash = "#collapsible/open/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);

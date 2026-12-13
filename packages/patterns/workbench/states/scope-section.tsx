@@ -18,19 +18,19 @@ export function ScopeSectionStates() {
   return (
     <States>
       <Frame title="ScopeSection: at this call site, one Instance left out, Reset this scope at the card's foot">
-        <Card look="divided">
+        <Card variant="divided">
           <ScopeSection members={MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
           <ScopeReset reset={MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />
         </Card>
       </Frame>
       <Frame title="ScopeSection: at this call site, every Instance in, folded, nothing to reset">
-        <Card look="divided">
+        <Card variant="divided">
           <ScopeSection members={allIn} selected={selected} words={WORDS.inspector} {...calls} />
           <ScopeReset reset={allIn.reset} words={WORDS.inspector} onReset={onReset} />
         </Card>
       </Frame>
       <Frame title="ScopeSection: at All on page, by call site, one partly left out, one on the server">
-        <Card look="divided">
+        <Card variant="divided">
           <ScopeSection members={PAGE_MEMBERS} selected={selected} words={WORDS.inspector} {...calls} />
           <ScopeReset reset={PAGE_MEMBERS.reset} words={WORDS.inspector} onReset={onReset} />
         </Card>

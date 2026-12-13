@@ -28,9 +28,9 @@ describe("the workbench's highlighter", () => {
   });
 
   it("reads JSX: tags and attributes, and an element's children as text but for their braces", () => {
-    const code = '<Button look="select" onClick={widen}>\n  <ArrowIcon size={14} />\n  Widen to All on page · 7 {count}\n</Button>';
+    const code = '<Button variant="select" onClick={widen}>\n  <ArrowIcon size={14} />\n  Widen to All on page · 7 {count}\n</Button>';
     expect(of("tag", code)).toEqual(["Button", "ArrowIcon", "Button"]);
-    expect(of("attr", code)).toEqual(["look", "onClick", "size"]);
+    expect(of("attr", code)).toEqual(["variant", "onClick", "size"]);
     expect(of("string", code)).toEqual(['"select"']);
     // The text's 7 is words, not a number; the attribute's 14 is.
     expect(of("number", code)).toEqual(["14"]);

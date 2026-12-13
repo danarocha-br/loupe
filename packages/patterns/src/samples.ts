@@ -473,7 +473,7 @@ export const NOT_GENERATED: StatusTag = { kind: "not-generated", text: "Not gene
 /** A component Loupe draws but can't change. */
 const INSPECT_ONLY_STATUS: StatusTag = { kind: "inspect-only", text: "Inspect only" };
 
-/** Every status chip's look: Supported (drawn with its tick), Inspect only, Not generated yet, and a plain status. */
+/** Every status chip's variant: Supported (drawn with its tick), Inspect only, Not generated yet, and a plain status. */
 export const STATUSES: readonly StatusText[] = [SUPPORTED, INSPECT_ONLY_STATUS, NOT_GENERATED, NOT_ON_THE_PAGE];
 
 /** One tag of each kind `panelView()` writes, in its words. */

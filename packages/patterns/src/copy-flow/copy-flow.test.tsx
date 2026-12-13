@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Copy Proposal's parts, by role, inside a real shadow root (ADR 0003): the copy button,
-// round and split, in each state, the details' form, a refused copy's card, and the toast. Each draws and
+// closed and split, in each state, the details' form, a refused copy's card, and the toast. Each draws and
 // calls back; the copy, its state and its timers are the view's (copy.test.tsx).
 
 import { act, type ReactNode, useRef } from "react";
@@ -67,7 +67,7 @@ describe("CopySplit", () => {
     expect(chevron.hasAttribute("aria-expanded")).toBe(false);
   });
 
-  it("keeps one name in both drawings, round and split, and shows the split's words only in it", () => {
+  it("keeps one name in both drawings, closed and split, and shows the split's words only in it", () => {
     for (const open of [false, true]) {
       const { screen } = split({ open });
       const main = screen.getByRole("button", { name: "Copy Proposal" });
@@ -75,9 +75,9 @@ describe("CopySplit", () => {
       expect(main.getAttribute("aria-label")).toBe(WORDS.copy.idle);
       expect(main.querySelector("[data-copy-words]")?.textContent).toBe(WORDS.copy.idleSeen);
       expect(WORDS.copy.idle.startsWith(WORDS.copy.idleSeen)).toBe(true);
-      // The round drawing is Button's primary lg round icon-only look.
-      expect([main.getAttribute("data-look"), main.getAttribute("data-size")]).toEqual(["primary", "lg"]);
-      expect([main.hasAttribute("data-round"), main.hasAttribute("data-icon-only")]).toEqual([true, true]);
+      // The closed drawing is Button's primary lg, icon only.
+      expect([main.getAttribute("data-variant"), main.getAttribute("data-size")]).toEqual(["primary", "lg"]);
+      expect(main.hasAttribute("data-icon-only")).toBe(true);
       expect(screen.shadow.querySelector("[data-copy-split]")?.hasAttribute("data-open")).toBe(open);
       cleanup();
     }
@@ -130,7 +130,7 @@ describe("CopySplit", () => {
       const main = screen.getByRole("button", { name: WORDS.copy[state] });
       expect(main.querySelector("svg")?.outerHTML).toBe(glyphs[state]);
       // The same ink in every state: no state colours the button.
-      expect(main.getAttribute("data-look")).toBe("primary");
+      expect(main.getAttribute("data-variant")).toBe("primary");
       cleanup();
     }
   });
@@ -256,7 +256,7 @@ describe("NotCopied", () => {
     // Focusable for the view to move focus to, out of the Tab order.
     expect(heading.getAttribute("tabindex")).toBe("-1");
     expect(screen.getByText(said).tagName).toBe("P");
-    expect(screen.getByText(WORDS.copy.notCopiedTag).hasAttribute("data-tag-look")).toBe(true);
+    expect(screen.getByText(WORDS.copy.notCopiedTag).hasAttribute("data-tag-variant")).toBe(true);
     expect(screen.getByRole("heading", { level: 4, name: WORDS.copy.byHand })).toBeTruthy();
     // In reading order: the heading, its tag, why; then the text by hand (its field's hidden name first), Try again, Select all, and the ×.
     expect(card.textContent).toBe(`${WORDS.copy.notCopied}${WORDS.copy.notCopiedTag}${said}${WORDS.copy.byHand}${WORDS.copy.proposal}${REFUSED.text}${WORDS.copy.retry}${WORDS.copy.selectAll}`);
@@ -344,12 +344,12 @@ describe("Copy Proposal's CSS", () => {
       expect(rule.selector).toContain(":focus-within");
       expect(rule.selector).toContain("[data-open]");
     }
-    // Its words hide with their lane, so the round button's tree is its name alone.
+    // Its words hide with their lane, so the closed button's tree is its name alone.
     for (const rule of folded) {
       const words = rules.find((other) => other.selector === `${rule.selector} [data-copy-words]`);
       expect(words?.declares.visibility).toBe("hidden");
     }
-    // Its lanes run to 0 inside a pill that clips them: the chevron isn't hidden, so Tab reaches it.
+    // Its lanes run to 0 inside a button that clips them: the chevron isn't hidden, so Tab reaches it.
     expect(rules.find((rule) => rule.selector === "[data-copy-split]")?.declares.overflow).toBe("clip");
     for (const rule of rules.filter((rule) => rule.selector.includes("[data-copy-details]"))) {
       expect(rule.declares.display).not.toBe("none");

@@ -18,7 +18,7 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 
 - `ChangeKey`: `n` and `words` (`change(n)` gives its name, "Change 2", and its tooltip), drawn as a Badge; `disabled`, its hollow look, for a change nothing mounted is reached by. `Keys`: `keys` and `words`, a `ChangeKey` each; nothing when `keys` is empty.
 - `StatusChip`: `status` (`{ kind?, text }`: a verdict's kind, or none for a plain status such as "Not on the page now"), drawn as a Tag with a mark: Supported in `ok` with a tick, Not generated with a warning, Inspect only with an eye, a plain status with an `off` Dot, each of the last three `plain`. Not generated is neutral: amber means changed, nothing else.
-- `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag look.
+- `TagChip`: `tag`, one of `panelView()`'s `Tag`s; its kind picks the Tag variant.
 - `Breakable`: `text`; a `<wbr>` where a lower-case letter or digit meets a capital.
 - `HeldValues`: `values`, `panelView()`'s lines for a held record ('variant "outline" · Current "ghost" (last seen)'), a list item each.
 - `Meta`: its words, the count at the right of a card's head. `mono`: small mono, for a word that says why or which (a prop's reason, "FUNCTION" or "set by the library"; the member that is "picked"), and for the counts of On this page ("9 components") and Held for review ("2 · apply to nothing", in `changed-text`). Plain text, never a tag, so nothing it says hides in a tooltip.
@@ -36,7 +36,7 @@ The small marks the Inspector's patterns and the list share: a change's number, 
 
 Held values are a list, its items read in order. A change's number is an `img` named for what it numbers ("Change 2"), never a bare number. A held State prop has no mark of its own: no change number, and no empty badge in its place. The status chip's mark is hidden: the word says it. A tag's words are read where they stand.
 
-| Tag kind | Look |
+| Tag kind | Variant |
 | --- | --- |
 | `server`, `left-out`, `stale` | `plain` |
 | `suspended` | `idle` |

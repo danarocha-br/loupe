@@ -153,7 +153,7 @@ async function mount() {
 /** Selects the Instance whose Button says `name` (or with this id), from its component's row in the list. */
 async function select(name: string, id = idOf(name)) {
   const dot = () => shadow().querySelector<HTMLButtonElement>(`button[data-instance="${id}"]`) as HTMLButtonElement;
-  const trigger = dot().closest("[data-fold]")?.querySelector<HTMLButtonElement>(":scope > [data-fold-trigger]");
+  const trigger = dot().closest("[data-collapsible]")?.querySelector<HTMLButtonElement>(":scope > [data-collapsible-trigger]");
   if (trigger?.getAttribute("aria-expanded") === "false") {
     await clickInPanel(trigger);
     act(() => trigger.blur());

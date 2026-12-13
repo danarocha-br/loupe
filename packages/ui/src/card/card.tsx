@@ -1,5 +1,5 @@
 // Card: the surface the sheet's content stands on (ADR 0003). Presentational: a `div` in
-// the card's white, its corners and its lift, padded by its look. No UI SDK part fits,
+// the card's white, its corners and its lift, padded by its variant. No UI SDK part fits,
 // and none is needed. It takes no heading: the view puts its own, at its own level, in
 // CardHead. See card.md.
 
@@ -11,10 +11,10 @@ import type { DataAttributes } from "../data-attributes.js";
  * edge to edge; its head keeps the text's 14px. `divided`: no padding at all, each part
  * after the first on a 1px hairline.
  */
-export type CardLook = "plain" | "list" | "divided";
+export type CardVariant = "plain" | "list" | "divided";
 
 export type CardProps = {
-  look?: CardLook;
+  variant?: CardVariant;
   /** The card's element, for a view that moves focus within it. */
   ref?: Ref<HTMLDivElement>;
   className?: string;
@@ -36,9 +36,9 @@ export type CardHeadProps = {
   children: ReactNode;
 } & DataAttributes;
 
-export function Card({ look = "plain", ref, className, children, ...rest }: CardProps) {
+export function Card({ variant = "plain", ref, className, children, ...rest }: CardProps) {
   return (
-    <div {...rest} ref={ref} data-card={look} className={className}>
+    <div {...rest} ref={ref} data-card={variant} className={className}>
       {children}
     </div>
   );

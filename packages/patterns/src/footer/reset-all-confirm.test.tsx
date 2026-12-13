@@ -122,7 +122,7 @@ describe("ResetAllConfirm", () => {
     // Its answers, the least destructive first.
     const answers = within(dialog).getAllByRole("button");
     expect(answers.map((button) => button.textContent)).toEqual(["Cancel", "Reset all"]);
-    expect(answers[1]?.getAttribute("data-look")).toBe("primary");
+    expect(answers[1]?.getAttribute("data-variant")).toBe("primary");
   });
 
   it("opens on Cancel, and makes the rest of the footer and the list behind it inert", async () => {

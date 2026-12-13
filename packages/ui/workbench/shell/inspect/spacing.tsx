@@ -1,9 +1,11 @@
 // Spacing (the inspect plan's slice 6; its tickets 05, point 8, 06, point 6, and 07, point 7): a
 // part's box model, as Storybook draws it, margin orange, border yellow, padding green and content
-// blue, and its gaps as Chrome draws them, purple hatching between its children. A value on each
-// side and each gap (`12`), centred in its band, or away from it on a short leader where the band
-// is too thin for its pill; a side that is zero is left off. A pinned part's pills add their
-// tokens, by the properties they measure, as Bounds' do (`labels.tsx`).
+// blue, and its gaps as Chrome draws them, purple hatching between its children. Opposite sides
+// alike, in value and in token, share a pill (`↔ 16`, `↕ 8`; all four, `↕↔ 14`), under the part as
+// Bounds' is, clear of what stands beside it. A side that differs has its own (`12`), centred in
+// its band, or away from it on a short leader where the band is too thin for its pill; a side that
+// is zero is left off. Gaps of one property share one value, so one pill. A read part's pills add
+// their tokens, by the properties they measure, as Bounds' do (`labels.tsx`).
 //
 // What it reads is the browser's: the part's computed margin, border widths, padding and gaps,
 // and the boxes its children are drawn in, text included (a flex item of its own). Every value is
@@ -13,8 +15,8 @@
 // padding a diagonal hatch, a gap a cross-hatch (`spacing.css`).
 
 import { useLayoutEffect, useState } from "react";
-import { centred, Labels, type Dot, type Label, type Place, px, type Rect, type Size } from "./labels.js";
-import type { Reading } from "./rows.js";
+import { centred, Labels, type Dot, type Label, type Place, px, type Rect, type Size, stacked } from "./labels.js";
+import { pillTokens, type Reading, segmentsText } from "./rows.js";
 
 /** A side of a box. */
 export type Side = "top" | "right" | "bottom" | "left";
@@ -41,6 +43,9 @@ export type Flow = { kind: "flex" | "grid"; across: boolean; rowGap: number; col
 
 /** The CSS property a band's side is, as `getComputedStyle` names it: `padding-top`, `border-top-width`. */
 export const propertyOf = (band: Band, side: Side): string => (band === "border" ? `border-${side}-width` : `${band}-${side}`);
+
+/** Every property Spacing's labels measure. */
+export const SPACING_PROPERTIES: readonly string[] = [...(["padding", "border", "margin"] as const).flatMap((band) => SIDES.map((side) => propertyOf(band, side))), "row-gap", "column-gap"];
 
 const bottom = (rect: Rect) => rect.top + rect.height;
 const right = (rect: Rect) => rect.left + rect.width;
@@ -199,29 +204,98 @@ export function away(band: Rect, side: Side, size: Size): Place {
 /** A band's places for a pill of `size`: centred in it where it holds the pill, then away from it on each of `sides`, in order. */
 const bandPlaces = (band: Rect, sides: readonly Side[], size: Size): Place[] => [...(band.width >= size.width && band.height >= size.height ? [centred(band, size)] : []), ...sides.map((side) => away(band, side, size))];
 
-const middle = (rect: Rect) => ({ top: rect.top + rect.height / 2, left: rect.left + rect.width / 2 });
+/** How many lines under a part, or over it, a pill tries. */
+const ROWS = 4;
 
-/** The labels of a part's bands and gaps: a value each, by the property it measures, anchored in its band's middle. */
-export function spacingLabels(sides: readonly BandSide[], gaps: readonly Gap[]): Label[] {
+/** The opposite sides that share a pill where they are alike, and the arrow that says which. */
+const OPPOSITE: readonly { id: string; arrow: string; sides: readonly Side[] }[] = [
+  { id: "block", arrow: "↕", sides: ["top", "bottom"] },
+  { id: "inline", arrow: "↔", sides: ["right", "left"] },
+];
+
+/** Sides of a band that share a pill: alone, one side; joined, two or four, and the arrow that says which. */
+type Joined = { id: string; arrow?: string; sides: readonly BandSide[] };
+
+/** A band's drawn sides, joined where they are alike: all four, else each opposite pair, else a side alone. */
+function joinedSides(band: Band, sides: readonly BandSide[], alike: (a: BandSide, b: BandSide) => boolean): Joined[] {
+  const [first, ...rest] = sides;
+  if (!first) return [];
+  if (sides.length === SIDES.length && rest.every((side) => alike(first, side))) return [{ id: band, arrow: OPPOSITE.map(({ arrow }) => arrow).join(""), sides }];
+  return OPPOSITE.flatMap(({ id, arrow, sides: pair }): Joined[] => {
+    const found = sides.filter(({ side }) => pair.includes(side));
+    const [one, other] = found;
+    if (one && other && alike(one, other)) return [{ id: `${band}-${id}`, arrow, sides: found }];
+    return found.map((side) => ({ id: `${band}-${side.side}`, sides: [side] }));
+  });
+}
+
+/** The least box round all of `rects`. */
+function around(rects: readonly Rect[]): Rect {
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const left = Math.min(...rects.map((rect) => rect.left));
+  return { top, left, width: Math.max(...rects.map(right)) - left, height: Math.max(...rects.map(bottom)) - top };
+}
+
+/** Under `outer`, on the lines the joined pills stand on, on a leader from `band` inside it and sliding along it. */
+const below = (band: Rect, outer: Rect, size: Size): Place[] =>
+  Array.from({ length: ROWS }, (_, row) => ({ ...away(band, "bottom", size), top: stacked(outer, size, row).top }));
+
+/**
+ * The labels of a part's bands and gaps, by the properties each measures, its border box `box`:
+ * sides alike on one, under the part; a side alone anchored to its band; and one for each
+ * property its gaps are written in. With `reading`, sides are alike only where their tokens are too.
+ */
+export function spacingLabels(box: Rect, sides: readonly BandSide[], gaps: readonly Gap[], reading?: Reading): Label[] {
+  const outer = around([box, ...sides.map(({ rect }) => rect)]);
+  const tokens = ({ band, side }: BandSide) => segmentsText((reading && pillTokens(reading, [propertyOf(band, side)])?.segments) ?? []);
+  const alike = (a: BandSide, b: BandSide) => px(a.value) === px(b.value) && tokens(a) === tokens(b);
+  const joined = (["padding", "border", "margin"] as const).flatMap((band) => joinedSides(band, sides.filter((side) => side.band === band), alike).map((each) => ({ ...each, band })));
+  // Those joined first, next to the part: a side alone can go further, its leader saying which it is.
+  const ordered = [...joined.filter(({ arrow }) => arrow), ...joined.filter(({ arrow }) => !arrow)];
+  const properties = new Set(gaps.map(({ property }) => property));
   return [
-    ...sides.map(({ band, side, rect, value }) => ({
-      id: `${band}-${side}`,
-      hue: band,
-      text: px(value),
-      properties: [propertyOf(band, side)],
-      anchor: middle(rect),
-      places: (size: Size) => bandPlaces(rect, [side], size),
-    })),
-    ...gaps.map(({ rect, property, value }, at) => ({
-      id: `gap-${at}`,
-      hue: "gap" as const,
-      text: px(value),
-      properties: [property],
-      anchor: middle(rect),
-      // A gap has no outward side: a column's, thin and tall, puts its pill above it, else under
-      // it; a row's, at its left, else its right.
-      places: (size: Size) => bandPlaces(rect, property === "column-gap" ? ["top", "bottom"] : ["left", "right"], size),
-    })),
+    ...ordered.map(({ id, arrow, band, sides: [first, ...rest] }): Label => {
+      const { rect, side, value } = first as BandSide;
+      const measured = [first as BandSide, ...rest];
+      const label = { id, hue: band, text: arrow ? `${arrow} ${px(value)}` : px(value), properties: measured.map((each) => propertyOf(band, each.side)) };
+      if (arrow) {
+        return {
+          ...label,
+          // Under the part, a line each, else over it; for one with no room either way, in a band or beside it.
+          places: (size) => [
+            ...Array.from({ length: ROWS }, (_, row) => stacked(outer, size, row)),
+            ...Array.from({ length: ROWS }, (_, row) => stacked(outer, size, -1 - row)),
+            ...measured.flatMap((each) => bandPlaces(each.rect, [each.side], size)),
+          ],
+        };
+      }
+      return {
+        ...label,
+        anchor: rect,
+        // A side at the left or right goes under the part before beside it, where its neighbour is;
+        // one at the top, over it first.
+        places: (size) => {
+          const places = bandPlaces(rect, [side], size);
+          const under = below(rect, outer, size);
+          return side === "top" ? [...places, ...under] : [...places.slice(0, -1), ...under, ...places.slice(-1)];
+        },
+      };
+    }),
+    ...[...properties].map((property): Label => {
+      const written = gaps.filter((gap) => gap.property === property);
+      // The one lowest on the part, so a leader down from it crosses none of the others.
+      const { rect, value } = written.reduce((low, gap) => (bottom(gap.rect) > bottom(low.rect) ? gap : low));
+      return {
+        id: property,
+        hue: "gap",
+        text: px(value),
+        properties: [property],
+        anchor: rect,
+        // A gap has no outward side: a column's, thin and tall, puts its pill above it, else under
+        // it; a row's, at its left, else its right; then either, under the part, clear of the pills there.
+        places: (size) => [...bandPlaces(rect, property === "column-gap" ? ["top", "bottom"] : ["left", "right"], size), ...below(rect, outer, size)],
+      };
+    }),
   ];
 }
 
@@ -260,7 +334,7 @@ const placedAt = ({ top, left, width, height }: Rect) => ({ top, left, width, he
 /**
  * Spacing's drawing of `element`, the part whose border box is `box` over a board's drawing layer
  * of size `room`, magnified `scale` times, clear of `avoid` (its name chip); with `reading`, the
- * pinned part's, its pills add their tokens. `onDots` hears which of them are dots.
+ * part's, its pills add their tokens. `onDots` hears which of them are dots.
  */
 export function SpacingDrawing({ element, box, room, scale, avoid, reading, onDots }: { element: Element; box: Rect; room: Size; scale: number; avoid: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
   useRedrawn(element);
@@ -281,7 +355,7 @@ export function SpacingDrawing({ element, box, room, scale, avoid, reading, onDo
         // Its index is its key: gaps have no name of their own.
         <div key={at} className="wb-spacing-gap" style={placedAt(rect)} />
       ))}
-      <Labels labels={spacingLabels(sides, gaps)} room={room} avoid={avoid} reading={reading} onDots={onDots} />
+      <Labels labels={spacingLabels(box, sides, gaps, reading)} room={room} avoid={avoid} reading={reading} onDots={onDots} />
     </>
   );
 }

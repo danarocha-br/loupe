@@ -15,7 +15,7 @@ import CSS from "./inspect-only.css?inline";
 afterEach(cleanup);
 
 const calls = { onSet: () => {}, onText: () => {}, onReset: () => {}, onSelect: () => {}, onHover: () => {} };
-const row = (item: (typeof INSPECT_ONLY.rows)[number]) => <PropRow key={item.name} item={item} look="pair" words={WORDS.inspector} {...calls} />;
+const row = (item: (typeof INSPECT_ONLY.rows)[number]) => <PropRow key={item.name} item={item} variant="pair" words={WORDS.inspector} {...calls} />;
 
 describe("InspectOnly", () => {
   it("folds to one button that names its props, and opens to their rows", async () => {
@@ -49,7 +49,7 @@ describe("InspectOnly", () => {
     expect(screen.getByRole("button", { name: /^Inspect only · 2/ }).getAttribute("aria-expanded")).toBe("true");
     // The reason and what it means are words, read in order: a faint mono word, never a tag with a tooltip.
     const why = screen.getByText("OPEN TEXT");
-    expect([why.getAttribute("data-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-look")]).toEqual(["mono", false, false]);
+    expect([why.getAttribute("data-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-variant")]).toEqual(["mono", false, false]);
     expect(why.closest("p")?.textContent).toBe(`OPEN TEXT ${INSPECT_ONLY_SHARED.shared?.title}`);
     expect(screen.getByText("Overrides off").hasAttribute("data-meta")).toBe(true);
   });

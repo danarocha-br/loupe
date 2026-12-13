@@ -10,14 +10,14 @@ import type { DataAttributes } from "../data-attributes.js";
  * border and nothing inside. `half`: a solid border, its left half filled. Each keeps its own
  * shape under forced colours.
  */
-export type SwatchLook = "fill" | "dashed" | "outline" | "half";
+export type SwatchVariant = "fill" | "dashed" | "outline" | "half";
 
 export type SwatchProps = {
   /** `fill` unless given. */
-  look?: SwatchLook;
+  variant?: SwatchVariant;
   className?: string;
 } & DataAttributes;
 
-export function Swatch({ look = "fill", className, ...rest }: SwatchProps) {
-  return <span {...rest} aria-hidden="true" data-swatch={look} className={className} />;
+export function Swatch({ variant = "fill", className, ...rest }: SwatchProps) {
+  return <span {...rest} aria-hidden="true" data-swatch={variant} className={className} />;
 }

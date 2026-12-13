@@ -10,7 +10,7 @@ import { INSPECTOR_WORDS } from "./panel-view/index.js";
 import type { PropItem } from "@loupe/patterns";
 import { PropRow } from "@loupe/patterns";
 import type { SelectMode } from "./picker.js";
-import type { RowLook } from "@loupe/ui";
+import type { RowVariant } from "@loupe/ui";
 
 /**
  * The Instance can unmount between a frame and a click (its menu closes, say). The
@@ -26,14 +26,14 @@ export function attempt(write: () => void): void {
 
 export function PropRowView({
   item,
-  look,
+  variant,
   debug,
   onSelect,
   onHover,
 }: {
   item: PropItem;
   /** `inset` in the Inspector's card; `pair` under Inspect only, name and value side by side. */
-  look?: RowLook;
+  variant?: RowVariant;
   debug: LoupeDebug;
   onSelect(id: string, mode?: SelectMode): void;
   onHover(ids: string[]): void;
@@ -42,7 +42,7 @@ export function PropRowView({
     <PropRow
       item={item}
       words={INSPECTOR_WORDS}
-      look={look}
+      variant={variant}
       onSet={(write, value) => attempt(() => debug.set(write.id, write.prop, value, write.scope))}
       onText={(write, text) => attempt(() => debug.set(write.id, write.prop, text, write.scope))}
       oneLine={singleLine}

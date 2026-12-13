@@ -15,7 +15,7 @@ import { px } from "./labels.js";
 import { readPart } from "./reading.js";
 import { forgetTweaks } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf } from "./view.fixture.js";
+import { atRest, freshView, halfOf, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -23,7 +23,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>Widen</Button>
       <Button>Keep</Button>
     </Example>,
@@ -53,11 +53,11 @@ const boards = () => [...document.querySelectorAll<HTMLElement>("dialog[open] [d
 const hostOn = (board: HTMLElement) => board.querySelector("[data-loupe-surface]") as HTMLElement;
 const buttonsOn = (board: HTMLElement) => [...(hostOn(board).shadowRoot?.querySelectorAll("button") ?? [])];
 
-/** The view of the Looks frame at `textSize`, its first Button pinned by a click on the light board, Tweak mode on. */
+/** The view of the Variants frame at `textSize`, its first Button pinned by a click on the light board, Tweak mode on. */
 async function tweaking(textSize = 16) {
   freshView();
   localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -66,17 +66,11 @@ async function tweaking(textSize = 16) {
   await userEvent.click(buttonsOn(boards()[0] as HTMLElement)[0] as HTMLElement);
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   const field = (name: string) => panel().querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
   await vi.waitFor(() => expect(field("height-md")).toBeTruthy());
   return { panel, field };
-}
-
-/** A row of the panel by its property: its value cells' words and its tokens' words. */
-function row(panel: HTMLElement, property: string) {
-  const header = [...panel.querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent?.replace(", tweaked", "") === property) as HTMLElement;
-  const cells = [...(header.parentElement as HTMLElement).querySelectorAll("td")];
-  return { values: cells.slice(0, -1).map((cell) => cell.textContent?.trim()), token: cells.at(-1)?.querySelector(".wb-part-tokens")?.textContent };
 }
 
 describe("Tweak mode on a primitive", () => {
@@ -88,7 +82,7 @@ describe("Tweak mode on a primitive", () => {
       await vi.waitFor(() => expect(buttonsOn(board).map((button) => button.offsetHeight)).toEqual([40, 40]));
       expect(hostOn(board).getAttribute("style")).toBe("--height-md: 40px;");
     }
-    await vi.waitFor(() => expect(row(panel(), "height")).toEqual({ values: ["40"], token: "height-md" }));
+    await vi.waitFor(() => expect(panelRow(panel(), "height")).toEqual({ values: ["40"], token: "height-md" }));
     // The other Button, which draws it too, is counted.
     expect(field("height-md").closest(".wb-tweak-edit")?.textContent).toContain("also changes 1 part");
     // The trace's probe leaves the host as the tweak set it.
@@ -147,9 +141,9 @@ describe("Tweak mode on a primitive", () => {
 
   it("changes a type role's size, its formula read again at the page's 20px", async () => {
     const { panel, field } = await tweaking(20);
-    expect(row(panel(), "font-size")).toEqual({ values: [px((12 * 20) / 16)], token: "size(12) · control" });
+    expect(panelRow(panel(), "font-size")).toEqual({ values: [px((12 * 20) / 16)], token: "size(12) · control" });
     await userEvent.fill(field("control size"), "14");
-    await vi.waitFor(() => expect(row(panel(), "font-size")).toEqual({ values: [px((14 * 20) / 16)], token: "size(14) · control" }));
+    await vi.waitFor(() => expect(panelRow(panel(), "font-size")).toEqual({ values: [px((14 * 20) / 16)], token: "size(14) · control" }));
     for (const board of boards()) expect(getComputedStyle(buttonsOn(board)[1] as HTMLElement).fontSize).toBe(`${(14 * 20) / 16}px`);
   });
 });

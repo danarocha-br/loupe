@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Button, by role, inside a real shadow root (ADR 0003): a native button named by its
 // text, pressed by a click, Enter or Space, never left pending, disabled out of reach or
-// focusable and inert, and its look drawn as attributes.
+// focusable and inert, and its variant drawn as attributes.
 
 import { userEvent } from "@testing-library/user-event";
 import { createRef, useState } from "react";
@@ -66,7 +66,7 @@ describe("Button", () => {
     const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
     const screen = renderInSurface(
       <form onSubmit={(event) => submitted(event.nativeEvent as SubmitEvent)}>
-        <Button type="submit" look="primary">
+        <Button type="submit" variant="primary">
           Copy with these details
         </Button>
       </form>,
@@ -141,35 +141,33 @@ describe("Button", () => {
     expect(ref.current).toBe(screen.getByRole("button", { name: "Retry" }));
   });
 
-  it("draws its look as attributes: soft and md by default, lg for the primary and secondary", () => {
+  it("draws its variant as attributes: soft and md by default, lg for the primary and secondary", () => {
     const screen = renderInSurface(
       <>
         <Button>Soft</Button>
-        <Button look="select">Widen</Button>
-        <Button look="secondary">Cancel</Button>
-        <Button look="primary">Primary</Button>
-        <Button look="primary" size="md">
+        <Button variant="select">Widen</Button>
+        <Button variant="secondary">Cancel</Button>
+        <Button variant="primary">Primary</Button>
+        <Button variant="primary" size="md">
           Small primary
         </Button>
-        <Button round size="lg">
-          Undo
-        </Button>
-        <Button look="tool" iconOnly aria-label="Hide panel">
+        <Button size="lg">Undo</Button>
+        <Button variant="tool" iconOnly aria-label="Hide panel">
           <svg aria-hidden="true" />
         </Button>
       </>,
     );
-    const look = (name: string) => {
+    const variant = (name: string) => {
       const button = screen.getByRole("button", { name });
-      return [button.getAttribute("data-look"), button.getAttribute("data-size"), button.hasAttribute("data-round"), button.hasAttribute("data-icon-only")];
+      return [button.getAttribute("data-variant"), button.getAttribute("data-size"), button.hasAttribute("data-icon-only")];
     };
-    expect(look("Soft")).toEqual(["soft", "md", false, false]);
-    expect(look("Widen")).toEqual(["select", "md", false, false]);
-    expect(look("Cancel")).toEqual(["secondary", "lg", false, false]);
-    expect(look("Primary")).toEqual(["primary", "lg", false, false]);
-    expect(look("Small primary")).toEqual(["primary", "md", false, false]);
-    expect(look("Undo")).toEqual(["soft", "lg", true, false]);
-    expect(look("Hide panel")).toEqual(["tool", "md", false, true]);
+    expect(variant("Soft")).toEqual(["soft", "md", false]);
+    expect(variant("Widen")).toEqual(["select", "md", false]);
+    expect(variant("Cancel")).toEqual(["secondary", "lg", false]);
+    expect(variant("Primary")).toEqual(["primary", "lg", false]);
+    expect(variant("Small primary")).toEqual(["primary", "md", false]);
+    expect(variant("Undo")).toEqual(["soft", "lg", false]);
+    expect(variant("Hide panel")).toEqual(["tool", "md", true]);
   });
 
   it("takes only the two heights", () => {
@@ -177,8 +175,8 @@ describe("Button", () => {
       <>
         {/* @ts-expect-error The heights are md and lg. */}
         <Button size="large">Large</Button>
-        {/* @ts-expect-error The looks are five. */}
-        <Button look="link">Link</Button>
+        {/* @ts-expect-error The variants are five. */}
+        <Button variant="link">Link</Button>
       </>,
     );
   });
@@ -187,18 +185,16 @@ describe("Button", () => {
     const screen = renderInSurface(
       <>
         <Button>Reset all</Button>
-        <Button look="primary">Copy</Button>
-        <Button look="secondary">Cancel</Button>
-        <Button look="select">Widen</Button>
-        <Button round size="lg">
-          Undo
-        </Button>
-        <Button look="tool" iconOnly>
+        <Button variant="primary">Copy</Button>
+        <Button variant="secondary">Cancel</Button>
+        <Button variant="select">Widen</Button>
+        <Button size="lg">Undo</Button>
+        <Button variant="tool" iconOnly>
           <svg aria-hidden="true" />
           <span className="sr-only">Hide panel</span>
         </Button>
         <Button disabled>Discard</Button>
-        <Button look="tool" disabled focusableWhenDisabled>
+        <Button variant="tool" disabled focusableWhenDisabled>
           Clear
         </Button>
       </>,
@@ -231,9 +227,9 @@ describe("Button's CSS", () => {
     expect(CSS).not.toMatch(/(gap|padding)[^;]*\b(6|8|12|16)px/);
     expect(CSS).toContain("var(--font-control)");
     expect(CSS).toContain("var(--font-body-strong)");
-    // A corner follows its height; round is round at any height.
+    // A corner follows its height, and nothing else sets one.
     expect(CSS).toMatch(/\[data-size="md"\][^}]*var\(--height-md\)[^}]*var\(--radius-md\)/);
     expect(CSS).toMatch(/\[data-size="lg"\][^}]*var\(--height-lg\)[^}]*var\(--radius-lg\)/);
-    expect(CSS).toMatch(/\[data-round\] \{ border-radius: var\(--radius-full\); \}/);
+    expect(CSS.match(/border-radius/g)).toHaveLength(2);
   });
 });
