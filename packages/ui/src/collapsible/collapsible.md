@@ -54,7 +54,7 @@ Every state is an attribute, and `collapsible.css` styles the attributes:
 | --- | --- | --- | --- |
 | `data-open` / `data-closed` | the Collapsible, the trigger, the panel | UI SDK | Open or closed. |
 | `data-starting-style` | the panel | UI SDK | The panel's first frame open, at `opacity: 0`: what it shows fades in over `--duration-fold`, under reduced motion too, since nothing travels. The height isn't animated: the room is taken at once. A panel open at first, or opened by find in page, doesn't fade. |
-| `data-ending-style` | the panel | UI SDK | Closing: no transition, so it closes at once, mid-fade too. |
+| `data-ending-style` | the panel | UI SDK | Closing: no transition, so it closes at once, mid-fade too, and while a Collapsible inside it is still opening. |
 | `data-inline` | the trigger | Collapsible | At its own width. |
 | `[data-chevron]` | a `ChevronIcon` in the trigger | Icon | Pointing `right`, turns 90° open, over `--duration-fold`; at once under reduced motion. |
 
@@ -76,4 +76,4 @@ Focus is the stylesheet's `:focus-visible` ring; a view may draw it inside its r
 
 `collapsible.test.tsx` draws it inside a real shadow root (`surface/render.fixture.tsx`), queries it by role, presses keys with `user-event`, and runs axe. jsdom doesn't clear its style cache for a change inside a shadow root; `surface/jsdom-gaps.fixture.ts` does, so an opened panel reads as shown.
 
-`collapsible.browser.test.tsx` holds the motion in Chromium: the fade in at full height, the instant close, settled and mid-fade, and no fade on a panel that starts open.
+`collapsible.browser.test.tsx` holds the motion in Chromium: the fade in at full height, the instant close, settled, mid-fade and with one inside it still opening, and no fade on a panel that starts open.

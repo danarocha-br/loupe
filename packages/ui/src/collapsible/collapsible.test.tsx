@@ -112,7 +112,7 @@ describe("Collapsible", () => {
     expect(still.getByRole("button", { name: "Held shut" }).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("nests: an inner fold opens by itself", async () => {
+  it("nests: an inner one opens by itself", async () => {
     const user = setup();
     const screen = renderInSurface(
       <Collapsible defaultOpen>

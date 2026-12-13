@@ -42,7 +42,7 @@ describe("tokenLocation()", () => {
 });
 
 describe("partLine()", () => {
-  const code = ["// Folds.", "", "/** A fold. */", "export function CollapsibleTrigger() {", "  return <div data-collapsible-trigger-chevron='' />;", "}", "export const Row = () => <span data-part=\"meta\" />;"].join("\n");
+  const code = ["// Collapsibles.", "", "/** A collapsible. */", "export function CollapsibleTrigger() {", "  return <div data-collapsible-trigger-chevron='' />;", "}", "export const Row = () => <span data-part=\"meta\" />;"].join("\n");
 
   it("finds a component's declaration, and a part marked by an attribute where it is written", () => {
     expect(partLine({ name: "CollapsibleTrigger" }, code)).toBe(4);

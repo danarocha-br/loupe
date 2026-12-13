@@ -4,6 +4,8 @@
 import { afterEach, expect, it } from "vitest";
 import { act } from "react";
 import { cleanup, renderInSurface } from "../surface/render.fixture.js";
+import { ChevronIcon } from "../icon/icon.js";
+import { DURATION } from "../tokens.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible.js";
 
 afterEach(cleanup);
@@ -41,7 +43,7 @@ it("fades in what it shows as it opens, at its full height from the first frame"
   expect(opacity()).toBe(0);
   expect(panel.offsetHeight).toBe(80);
   const running = await fade();
-  expect(running.effect?.getTiming().duration).toBe(160);
+  expect(running.effect?.getTiming().duration).toBe(DURATION.fold);
   await running.finished;
   expect(opacity()).toBe(1);
 });
@@ -64,6 +66,34 @@ it("closes at once, settled or mid-fade", async () => {
   await frame();
   await frame();
   expect(panel.getAttribute("hidden")).toBe("until-found");
+});
+
+it("closes at once while one inside it is still opening", async () => {
+  const screen = renderInSurface(
+    <Collapsible defaultOpen>
+      <CollapsibleTrigger>Inspect only</CollapsibleTrigger>
+      <CollapsiblePanel>
+        <Collapsible>
+          <CollapsibleTrigger>
+            <ChevronIcon direction="right" />1 set by the library
+          </CollapsibleTrigger>
+          <CollapsiblePanel>aria-expanded</CollapsiblePanel>
+        </Collapsible>
+      </CollapsiblePanel>
+    </Collapsible>,
+  );
+  const [outer, inner] = screen.shadow.querySelectorAll<HTMLElement>("[data-collapsible-panel]");
+  const press = (name: string) => act(() => screen.getByRole("button", { name }).click());
+  press("1 set by the library");
+  for (let i = 0; i < 30 && inner!.hasAttribute("data-starting-style"); i++) await frame();
+  const running = outer!.getAnimations({ subtree: true });
+  expect(running).toHaveLength(2);
+  // The inner panel's fade and its chevron's turn, held part-way however slow the machine is.
+  for (const animation of running) animation.pause();
+  press("Inspect only");
+  await frame();
+  await frame();
+  expect(outer!.getAttribute("hidden")).toBe("until-found");
 });
 
 it("doesn't fade a panel that starts open", async () => {
