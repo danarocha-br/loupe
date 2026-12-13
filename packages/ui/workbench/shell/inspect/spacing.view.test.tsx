@@ -91,6 +91,11 @@ const drawn = () =>
 
 /** The pointer rests where it is, long enough for the part under it to be read. */
 const rest = () => act(() => new Promise<void>((done) => setTimeout(done, REST * 2)));
+/** The pointer never rests: the part under it is never read, however slowly the test runs. */
+const neverRest = () => {
+  const real = globalThis.setTimeout;
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, wait?: number) => (wait === REST ? 0 : real(run, wait))) as typeof setTimeout);
+};
 
 /** The Button, mid-board, so its pills have room on either side. */
 const middle = (element: Element) => (element.getRootNode() instanceof ShadowRoot && element.textContent === "Go" ? new DOMRect(300, 200, 120, 28) : undefined);
@@ -144,6 +149,7 @@ describe("Spacing", () => {
   });
 
   it("draws the part pointed at: its content, a band on each side that isn't zero and a value for sides alike, on the board with its chip", async () => {
+    neverRest();
     await draw();
     await keys("s");
     await act(() => userEvent.hover(goOn(lightBoard())));
