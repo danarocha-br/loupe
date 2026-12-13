@@ -221,6 +221,26 @@ describe("a pinned component's props, on an example's frame", () => {
     expect(document.activeElement).toBe(within(props().getByRole("radiogroup", { name: "variant" })).getByRole("radio", { name: "primary" }));
   });
 
+  it("keeps a prop it wasn't given under its fold, focus in its field, as it is put back or Reset", async () => {
+    draw();
+    await tweakButton();
+    const focused = () => document.activeElement?.closest("[role=radiogroup]")?.getAttribute("aria-label");
+    await choose(props(), "type", "submit");
+    const fold = props().getByRole("radiogroup", { name: "type" }).closest("details");
+    expect(fold).toBeTruthy();
+    const row = props().getByRole("radiogroup", { name: "type" });
+    await choose(props(), "type", "button");
+    expect(tweaksOf(FRAME)).toEqual([]);
+    // The same field all along: one drawn anew, under another list, would have let go of focus.
+    expect(props().getByRole("radiogroup", { name: "type" })).toBe(row);
+    expect(focused()).toBe("type");
+    await choose(props(), "type", "submit");
+    await userEvent.click(props().getByRole("button", { name: "Reset type" }));
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(props().getByRole("radiogroup", { name: "type" })).toBe(row);
+    expect(focused()).toBe("type");
+  });
+
   it("keeps each instance drawn as tweaked once another is pinned, or none, and pinned again says what it was", async () => {
     draw();
     await tweakButton();

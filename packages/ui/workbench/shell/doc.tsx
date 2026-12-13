@@ -229,6 +229,9 @@ export function resolve<P extends Props>(spec: PlaygroundSpec<P>, pressed: Parti
   return props as P;
 }
 
+/** Whether a prop is only on or off, so a switch draws it. */
+export const isSwitch = (values: readonly Value[]): boolean => values.length === 2 && values.every((value) => typeof value === "boolean");
+
 /** A prop's value in words, as its Playground and the Part panel say it: `md`, `2`, `true`, or `none` for `false` among words (Toggle's `tone`). */
 export function valueWords(value: Value, values: readonly Value[]): string {
   return value === false && values.some((option) => typeof option === "string") ? "none" : String(value);

@@ -349,7 +349,7 @@ describe("Copy Proposal's CSS", () => {
       const words = rules.find((other) => other.selector === `${rule.selector} [data-copy-words]`);
       expect(words?.declares.visibility).toBe("hidden");
     }
-    // Its lanes run to 0 inside a pill that clips them: the chevron isn't hidden, so Tab reaches it.
+    // Its lanes run to 0 inside a button that clips them: the chevron isn't hidden, so Tab reaches it.
     expect(rules.find((rule) => rule.selector === "[data-copy-split]")?.declares.overflow).toBe("clip");
     for (const rule of rules.filter((rule) => rule.selector.includes("[data-copy-details]"))) {
       expect(rule.declares.display).not.toBe("none");

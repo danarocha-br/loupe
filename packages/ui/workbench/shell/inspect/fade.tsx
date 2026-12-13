@@ -9,7 +9,7 @@
 // they cover the rest as one does all along.
 
 import { useLayoutEffect, useRef } from "react";
-import { GLIDE_EASING, overOf, progressOf } from "./centre.js";
+import { GLIDE_EASING, isDrawn, overOf, progressOf } from "./centre.js";
 import type { Rect } from "./labels.js";
 import { useBoxOver } from "./pick.js";
 import { drawnShare, radiiOf } from "./radius.js";
@@ -88,7 +88,9 @@ export function Fade({ part, eased, half, scroller, sizer, scale, placed }: { pa
   const shown = part ?? last.current;
   const over = useBoxOver(shown, half, scroller, sizer, scale, placed);
   const path = useRef<string>(undefined);
-  if (shown?.isConnected && over) path.current = veilPath(shown, over.box, scale);
+  // A part that isn't drawn, such as a closed popup, has nothing to light: the rest stays as it is.
+  const drawn = shown !== undefined && isDrawn(shown);
+  if (shown?.isConnected && over && drawn) path.current = veilPath(shown, over.box, scale);
   // The veil's own turn, and those of the parts before, on veils of their own until they are gone.
   const coming = useRef<Turn>(undefined);
   const going = useRef(new Map<Element, Turn>());
@@ -130,7 +132,7 @@ export function Fade({ part, eased, half, scroller, sizer, scale, placed }: { pa
     // Not as the part changes: the board isn't placed for it yet, and `placed` says once it is.
   }, [placed]);
   return (
-    <div className="wb-part-fade" data-wb-over="" data-on={part ? "" : undefined} data-eased={eased || undefined} aria-hidden="true">
+    <div className="wb-part-fade" data-wb-over="" data-on={part && drawn ? "" : undefined} data-eased={eased || undefined} aria-hidden="true">
       <div ref={veil} className="wb-part-veil" style={{ clipPath: path.current, opacity: STRENGTH }} />
     </div>
   );

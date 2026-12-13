@@ -179,14 +179,16 @@ function ThemedWords({ theme, children }: { theme: Theme; children: ReactNode })
   );
 }
 
+/** Whether a row is a shadow a token gives, which its picture says better than its string. */
+const isTokenShadow = (row: Row): boolean => row.property === "box-shadow" && row.token.kind === "tokens";
+
 /**
  * A row's value as drawn: one where both themes agree, else the light one then the dark one, each
  * over its own token where the tokens differ. A shadow a token gives is its token's to say: its
  * string is its picture's, and where the themes' tokens differ each line says its theme.
  */
 function Drawn({ row, tweaked, placed }: { row: Row; tweaked: boolean; placed: boolean }) {
-  const shadow = row.property === "box-shadow" && row.token.kind === "tokens";
-  if (shadow) {
+  if (isTokenShadow(row)) {
     if (!row.darkToken) return null;
     return (["light", "dark"] as const).map((theme) => (
       <span key={theme} className="wb-part-themed" data-of={theme} title={row[theme].text}>
@@ -262,7 +264,7 @@ function ValueRow({ row, dots, table, label, brief }: { row: Row; dots: readonly
         {steps ? (
           <button type="button" className="wb-part-stack wb-tweak-open" aria-expanded={open} aria-controls={stepsId} onClick={() => setOpen(!open)}>
             <span className="sr-only">Change {row.property} </span>
-            {row.property === "box-shadow" && row.token.kind === "tokens" && !row.darkToken ? "change" : drawn}
+            {isTokenShadow(row) && !row.darkToken ? "change" : drawn}
           </button>
         ) : (
           <span className="wb-part-stack">{drawn}</span>

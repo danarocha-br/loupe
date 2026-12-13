@@ -6,6 +6,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { Button, Tag } from "../../../src/index.js";
 import { FONT } from "../../../src/tokens.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
@@ -28,6 +29,15 @@ const PAGE: Page = {
       <div style={{ display: "flex", gap: 40 }}>
         <Button>First</Button>
         <Tag>Middle</Tag>
+        <Button>Last</Button>
+      </div>
+    </Example>,
+    <Example key="undrawn" title="Undrawn">
+      <div style={{ display: "flex", gap: 40 }}>
+        <Button title="Says more">First</Button>
+        <div style={{ display: "none" }}>
+          <Button>Closed</Button>
+        </div>
         <Button>Last</Button>
       </div>
     </Example>,
@@ -86,9 +96,9 @@ const still = () =>
     { timeout: 3000 },
   );
 
-async function open() {
+async function open(frame = "three") {
   freshView();
-  location.hash = "#row/three/inspect";
+  location.hash = `#row/${frame}/inspect`;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -286,5 +296,61 @@ describe("the fade", () => {
     await still();
     await vi.waitFor(() => expect(veils("light")).toHaveLength(1));
     expect([faded("light", first), faded("light", last)].map((share) => Math.round(share * 100))).toEqual([76, 0]);
+  });
+});
+
+describe("a part that isn't drawn", () => {
+  it("leaves the board where it was, nothing faded nor outlined, until a drawn one is pinned", async () => {
+    await open("undrawn");
+    const gap = () => middle(button("light", "First")).x - middle(halfOf(board("light"))).x;
+    const before = gap();
+    click(button("light", "Closed"));
+    await vi.waitFor(() => expect(dialog().querySelector(".wb-part-panel")).not.toBeNull());
+    await still();
+    for (const theme of ["light", "dark"]) {
+      expect(faded(theme, button(theme, "First"))).toBe(0);
+      expect(outline(theme)).toBeNull();
+      expect(halfOf(board(theme)).querySelector('.wb-pick-chip[data-look="pinned"]')).toBeNull();
+    }
+    expect(gap()).toBeCloseTo(before, 0);
+    click(button("light", "Last"));
+    await still();
+    expect(apart(button("light", "Last"), halfOf(board("light")))).toBeLessThan(1.5);
+    expect(faded("light", button("light", "First"))).toBeCloseTo(0.76, 2);
+    click(button("light", "Closed"));
+    await still();
+    expect(faded("light", button("light", "First"))).toBe(0);
+    expect(gap()).toBeCloseTo(before, 0);
+  });
+});
+
+describe("a pinned part", () => {
+  it("is let go of by Esc each time, the view still open, and the view closes by the next", async () => {
+    await open();
+    const view = dialog();
+    for (const words of ["First", "Last", "First"]) {
+      await userEvent.click(button("light", words));
+      await vi.waitFor(() => expect(view.querySelector(".wb-part-panel")).not.toBeNull());
+      await userEvent.keyboard("{Escape}");
+      await vi.waitFor(() => expect(view.querySelector(".wb-part-panel")).toBeNull());
+      expect(view.open).toBe(true);
+    }
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it("isn't read again as the pointer passes a part with a `title`, held back while it is there", async () => {
+    await open("undrawn");
+    click(button("light", "Last"));
+    await still();
+    await vi.waitFor(() => expect(dialog().querySelector(".wb-part-row")).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const read = vi.spyOn(window, "getComputedStyle");
+    // Not `userEvent.hover`, which reads styles of its own to find the button.
+    act(() => void button("light", "First").dispatchEvent(new PointerEvent("pointermove", { bubbles: true, composed: true, cancelable: true })));
+    expect(button("light", "First").hasAttribute("title")).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    // Its box is drawn over again, a few reads; its trace, which is its every property, takes hundreds.
+    expect(read.mock.calls.length).toBeLessThan(50);
   });
 });

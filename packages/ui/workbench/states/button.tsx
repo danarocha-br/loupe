@@ -18,7 +18,7 @@ const sizeOf = (variant: ButtonVariant | undefined) => variantAttributes({ varia
 
 type PlaygroundProps = { variant: ButtonVariant; size: "md" | "lg"; iconOnly: boolean; disabled: boolean };
 
-/** A Button whose variant, size, corners, icon and disabled state the reader presses. Each default is Button's own, so the code line is what a caller writes. */
+/** A Button whose variant, size, icon and disabled state the reader presses. Each default is Button's own, so the code line is what a caller writes. */
 export const BUTTON_PLAYGROUND = playground<PlaygroundProps>({
   name: "Button",
   controls: [
@@ -122,7 +122,7 @@ export const BUTTON_EXAMPLES = [
         </Button>
       </Variant>
       <Variant>
-        <Button>
+        <Button variant="soft">
           <Glyph />
           Soft
         </Button>
@@ -154,7 +154,9 @@ export const BUTTON_EXAMPLES = [
         </Button>
       </Variant>
       <Variant>
-        <Button disabled>Soft</Button>
+        <Button variant="soft" disabled>
+          Soft
+        </Button>
       </Variant>
       <Variant>
         <Button variant="select" disabled>

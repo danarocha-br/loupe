@@ -139,9 +139,6 @@ function loupeFile(file: string | undefined): { kind: Kind; file: string } | und
   return { kind: pkg === "patterns" ? "Pattern" : "Primitive", file: `packages/${pkg}/src/${path}` };
 }
 
-/** A part's folder, from the packages, as the parts tree names it: `ui/src/fold`. None for a UI SDK part. */
-export const partFolder = (part: Pick<Part, "source">): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
-
 /** The shell's own files, beside its entry: a Loupe component used there (the Card `page.tsx` draws a page's states in) is the workbench's frame, never a part. */
 const SHELL_FILE = /\/workbench\/shell\/[^/]+$/;
 

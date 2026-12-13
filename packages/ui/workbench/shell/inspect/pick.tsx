@@ -21,7 +21,7 @@
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
 import { propsLine } from "../doc.js";
-import { heldBy, overOf } from "./centre.js";
+import { heldBy, isDrawn, overOf } from "./centre.js";
 import { estimate, LabelsPlaced, type Place, placeLabels, type Rect, type Size } from "./labels.js";
 import { liveComponent, nameUnder, ownComponentName, type Part, type PartPath, type PartsCuration, partOf, pathTo, readParts } from "./parts.js";
 
@@ -284,10 +284,12 @@ export function chipPlace(box: Rect, size: Size, room: Size, avoid: readonly Rec
  * (`chipPlace`), clear of `avoid`, with the props a component's own part was given, cut off past
  * the room the board has, and what the tool on draws of it (`drawing`), clear of the chip.
  * `onTaken` hears where its chip and its tool's labels sit, as that changes, and none as it goes.
- * Hidden from assistive technology: the breadcrumb and the status region say what is pinned.
+ * Nothing for a part that isn't drawn, such as a closed popup. Hidden from assistive technology:
+ * the breadcrumb and the status region say what is pinned.
  */
 export function PartOutline({ part, look, chip, drawing, avoid = NOWHERE, onTaken, half, scroller, sizer, scale, placed }: { part: Part; look: OutlineLook; chip: boolean; drawing?: Drawing; avoid?: readonly Rect[]; onTaken?(rects: readonly Rect[]): void; half: HTMLElement | null; scroller: HTMLElement | null; sizer: HTMLElement | null; scale: number; placed?: number }) {
-  const over = useBoxOver(part.element, half, scroller, sizer, scale, placed);
+  const measured = useBoxOver(part.element, half, scroller, sizer, scale, placed);
+  const over = measured && isDrawn(part.element) ? measured : undefined;
   // The chip's width, once drawn, for the tool's labels to keep clear of; estimated till then.
   const [chipElement, setChipElement] = useState<HTMLElement | null>(null);
   const [chipWidth, setChipWidth] = useState<number>();

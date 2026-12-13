@@ -62,7 +62,7 @@ import type { StageSettings } from "../page.js";
 import { FORCED_COLORS, REDUCED_MOTION, useMedia } from "../media.js";
 import { sectionId } from "../sections.js";
 import { byKeyboard, CURSOR_KEYS, cursorWords, moved, pathOn, placed } from "./cursor.js";
-import { heldBy, slideIn, useCentred } from "./centre.js";
+import { hasPopupOpen, heldBy, slideIn, useCentred } from "./centre.js";
 import { Fade } from "./fade.js";
 import { KeysList } from "./keys.js";
 import { boxOfInstance, type Instance, instanceOf, instanceProps, NOT_SHOWN, ownPath, type Part, type PartPath, type PartsCuration, partOf, partsAlong } from "./parts.js";
@@ -118,7 +118,7 @@ import { isThemedEditable, namesOf } from "./tweaks/themed.js";
 import { type Zoom, ZOOMS } from "./zoom.js";
 
 /** The props an instance was written with that its JSX line writes: words, numbers, on and off, its words between its tags; never a handler, an object or its class. */
-function writtenProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
+function plainProps(props: Readonly<Record<string, unknown>>): Record<string, Value> {
   return Object.fromEntries(
     Object.entries(props).filter((entry): entry is [string, Value] => (entry[0] === "children" || !NOT_SHOWN.has(entry[0])) && isPlain(entry[1])),
   );
@@ -217,6 +217,9 @@ const NO_STATES: ReadonlySet<ForcedState> = new Set();
 
 /** A path as a key: `0.2.1`. */
 const pathKey = (path: PartPath | undefined) => path?.join(".") ?? "";
+
+/** Whether a record is of a `title`, which draws nothing: pointing holds it back as it passes (`pick.tsx`). */
+const isTitle = (record: MutationRecord) => record.type === "attributes" && record.attributeName === "title";
 
 /**
  * Whether a record, among `records`, leaves its node as it was: an attribute changed and put back
@@ -559,7 +562,7 @@ function Board({
       });
     };
     const observer = new MutationObserver((records) => {
-      if (records.every(restored(records))) return;
+      if (records.every(restored(records)) || records.every(isTitle)) return;
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         readWhenStill();
@@ -614,7 +617,7 @@ function Board({
   useLayoutEffect(() => onMeasure?.({ natural, room }), [onMeasure, natural, room]);
   // The pinned part in the middle of the board, and what is drawn over it carried with it (`centre.ts`).
   const waiting = pinned !== undefined && marked?.pin !== pinned.pin;
-  const centred = useCentred({ half, scroller, ground, sizer }, { part: markedElement, open: pinned !== undefined, waiting, scale, ...natural });
+  const moves = useCentred({ half, scroller, ground, sizer }, { part: markedElement, open: pinned !== undefined, waiting, scale, ...natural });
   // The board's own ground, for what page CSS draws in it: the fade, and what a glide would uncover past the surface.
   useLayoutEffect(() => {
     if (half && ground) half.style.setProperty("--board-ground", getComputedStyle(ground).backgroundColor);
@@ -668,14 +671,14 @@ function Board({
         </span>
       )}
       <div className="wb-isolated-over">
-        <Fade part={markedElement} eased={alsoParts.length > 0} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={centred} />
+        <Fade part={markedElement} eased={alsoParts.length > 0} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />
         {(pinnedPart || pointedPart || alsoParts.length > 0) && (
           <OutlineLayer>
             {alsoParts.map((part) => (
-              <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={centred} />
+              <PartOutline key={pathKey(partOf(parts, part.element)?.path)} part={part} look="also" chip={false} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />
             ))}
-            {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} onTaken={setTaken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={centred} />}
-            {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedFull, pointedPart, pointedReading)} avoid={taken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={centred} />}
+            {pinnedPart && <PartOutline part={pinnedPart} look="pinned" chip={pinnedChip} drawing={drawingOf(pinnedFull, pinnedPart, reading, onDots)} onTaken={setTaken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />}
+            {pointedPart && <PartOutline part={pointedPart} look="pointed" chip={pointedChip} drawing={drawingOf(pointedFull, pointedPart, pointedReading)} avoid={taken} half={half} scroller={scroller} sizer={sizer} scale={scale} placed={moves} />}
           </OutlineLayer>
         )}
       </div>
@@ -1184,7 +1187,7 @@ export function FocusView({
                 from,
                 to,
                 component: rendered.name,
-                written: first?.written ?? writtenProps(rendered.props),
+                written: first?.written ?? plainProps(rendered.props),
                 ...((first ? first.elements : hasElements(rendered.props.children)) ? { elements: true as const } : {}),
                 part: { name: pinnedPart.name, theme: pinned.theme, path: pinned.path },
               });
@@ -1265,7 +1268,22 @@ export function FocusView({
     };
   }, [page.id, frame]);
 
+  /** Esc closes Save's popover alone, where it stands; then unpins; with nothing pinned, it closes. */
+  const onEscape = () => {
+    if (escapeHeld.current) escapeHeld.current();
+    else if (pinned) unpin();
+    else close();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    // An Esc that keeps the view open is held here, as its key: the browser lets a page hold a
+    // dialog's `cancel` once per user activation, so the next would close the view under its pin.
+    // One that closes a popup on a board, or a list of options, is the popup's.
+    if (event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing && (escapeHeld.current || pinned) && !(event.target instanceof HTMLSelectElement) && !hasPopupOpen(event.currentTarget)) {
+      event.preventDefault();
+      onEscape();
+      return;
+    }
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || ownsKeys(event.nativeEvent)) return;
     // Letter keys act on a board or the strip alone (WCAG 2.1.4): never in the component, the
     // tree or a field. A tool's key not drawn yet does nothing, as its button does.
@@ -1333,10 +1351,7 @@ export function FocusView({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        // Esc closes Save's popover alone, where it stands; then unpins; with nothing pinned, it closes.
-        if (escapeHeld.current) escapeHeld.current();
-        else if (pinned) unpin();
-        else close();
+        onEscape();
       }}
       onKeyDown={onKeyDown}
     >

@@ -5,13 +5,16 @@
 // glyph) are parts of their own, of the pattern's kind and folder. Its primitive half is
 // `@loupe/ui`'s (`workbench/shell/inspect/parts.test.tsx`).
 
-import { builtFromLine, type Part, partFolder, readParts } from "@loupe/ui/workbench";
+import { builtFromLine, type Part, readParts } from "@loupe/ui/workbench";
 import { afterEach, describe, expect, it } from "vitest";
 import { ScopeReset, ScopeSection } from "../src/index.js";
 import { MEMBERS, WORDS } from "../src/samples.js";
 import { cleanup, renderInSurface } from "../src/testing.fixture.js";
 
 afterEach(cleanup);
+
+/** A part's folder, from the packages: `patterns/src/scope-section`. None for a UI SDK part. */
+const partFolder = (part: Part): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
 
 /** A part's name, kind, folder and what it is built from, by its path of names. */
 const flat = (parts: readonly Part[], around = ""): [string, string, string, string][] =>

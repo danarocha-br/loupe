@@ -11,9 +11,12 @@ import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Kbd, Row, RowName, Tag } from "../../../src/index.js";
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
-import { builtFromLine, type Part, partFolder, partsAlong, pathTo, readParts } from "./parts.js";
+import { builtFromLine, type Part, partsAlong, pathTo, readParts } from "./parts.js";
 
 afterEach(cleanup);
+
+/** A part's folder, from the packages: `ui/src/fold`. None for a UI SDK part. */
+const partFolder = (part: Part): string | undefined => part.source?.file.replace(/^packages\//, "").replace(/\/[^/]*$/, "");
 
 /** A part as the view says it: its name, kind and folder, what it is built from, and the parts in it. */
 type Said = [name: string, kind: string, folder: string, builtFrom: string, children: Said[]];

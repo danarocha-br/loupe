@@ -328,17 +328,17 @@ components:
   copy-button:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.lg}"
     size: "36px"
   split-button:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.lg}"
     height: "36px"
   split-chevron:
     backgroundColor: "{colors.on-primary-wash}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.sm}"
     size: "28px"
   copy-popover:
     backgroundColor: "{colors.tile}"
@@ -700,7 +700,7 @@ Two rules set every corner, from one scale:
 - `xl` 12: parts nested in a card: the pointed list row, call-site cards.
 - `2xl` 14: everything in the window's corners: cards, header tiles, the footer, the toast and the undo bar, start tiles, the page map.
 - `3xl` 22: the window, all round; the popovers and the alert dialog; the peek's glass and stage.
-- `full` 999: round things only: the peek hint, the switch's track and thumb, every dot, the launcher pill.
+- `full` 999: round things only: the peek hint, the switch's track and thumb, a bar's `ok` badge, every dot, the launcher pill.
 
 `HEIGHT` (`--height-<step>`), four control heights: `sm` 20 (tags, status chips, keys, the logo tile, the change badge), `md` 28 (option chips, `md` buttons: Widen, Held open, Keep, Discard, a tool; the theme toggle; the split's chevron), `lg` 36 (header tiles, the back tile, text fields, the command well, `lg` buttons (the primary, secondary, Select all), the copy button, Undo, the peek hint) and `xl` 48 (the footer, the toast, the undo bar). An icon-only tool still keeps its 24px target. The switch (36 × 22) and the launcher pill (44 × 32) are shapes of their own, not heights.
 
@@ -730,7 +730,7 @@ The toolbar is built in four layers (ADR 0003). Each imports only from the layer
 
 No view writes a rule of its own (patterns wave 5, 2026-11-24): every rule is in a layer. The `tokens` layer is `@loupe/ui`'s ground (`packages/ui/src/surface/ground.ts`): the host's custom properties and the elements' defaults, each with its reason; `.sr-only` is its one class, as the platform's idiom for words a screen reader alone hears.
 
-**The surface.** `@loupe/ui/surface` owns the shadow root: the stylesheet, the reader's text size, `lang="en"`, and an error boundary, so a throw stops at Loupe and never reaches the host's layout. `src/toolbar/surface/` is the Toolbar's side of it: it adopts `@loupe/patterns`' `STYLESHEET`, keeps the remembered theme, and holds the Toolbar's adapter, its host on the body; Loupe's own tests draw through `surface/render.fixture.tsx`, which is `@loupe/patterns/testing`. Each package has a workbench of its own, a plain Vite page drawn in one shell, `@loupe/ui/workbench` (ADR 0011, 0012), which never ships: `pnpm --filter @loupe/ui dev` (port 3200) draws each primitive in its states, and `pnpm --filter @loupe/patterns dev` (port 3201) each pattern in its states with its sample data, light and dark side by side or in the page's theme alone, each in a real `<Surface>` under its package's stylesheet, followed by its `.md`'s sections, and lists the pages by their groups. Each frame's Inspect button (or E from its tools) opens its isolated view, a dialog with the component alone on a light and a dark board, magnified in steps, at its own address (`#<page>/<frame>/inspect`); pointing at a part outlines it on both boards and a click pins it: it glides to the middle of both, the rest faded toward their ground, with a breadcrumb of the parts around it, each part read from React's tree in development (`parts.ts`): the inspect tools to come (`workbench/shell/inspect/`). Both workbenches and the Toolbar on the fixture are what `pnpm visual` measures (`fixture/visual`, AGENTS.md): every element in every Loupe root, its box, computed style, text and ARIA, and each root's pixels (an isolated view's boards on one frame of each workbench too), on the working tree and on its base from main, so a change of layer or of package proves it draws as it did.
+**The surface.** `@loupe/ui/surface` owns the shadow root: the stylesheet, the reader's text size, `lang="en"`, and an error boundary, so a throw stops at Loupe and never reaches the host's layout. `src/toolbar/surface/` is the Toolbar's side of it: it adopts `@loupe/patterns`' `STYLESHEET`, keeps the remembered theme, and holds the Toolbar's adapter, its host on the body; Loupe's own tests draw through `surface/render.fixture.tsx`, which is `@loupe/patterns/testing`. Each package has a workbench of its own, a plain Vite page drawn in one shell, `@loupe/ui/workbench` (ADR 0011, 0012), which never ships: `pnpm --filter @loupe/ui dev` (port 3200) draws each primitive in its states, and `pnpm --filter @loupe/patterns dev` (port 3201) each pattern in its states with its sample data, light and dark side by side or in the page's theme alone, each in a real `<Surface>` under its package's stylesheet, followed by its `.md`'s sections, and lists the pages by their groups. Each frame's Inspect button (or E from its tools) opens its isolated view, a dialog with the component alone on a light and a dark board, magnified in steps, at its own address (`#<page>/<frame>/inspect`); pointing at a part outlines it on both boards and a click pins it: it glides to the middle of both, the rest faded toward their ground, with a breadcrumb of the parts around it, each part read from React's tree in development (`parts.ts`), and the inspect tools draw what it is made of (`workbench/shell/inspect/`). Both workbenches and the Toolbar on the fixture are what `pnpm visual` measures (`fixture/visual`, AGENTS.md): every element in every Loupe root, its box, computed style, text and ARIA, and each root's pixels (an isolated view's boards on one frame of each workbench too), on the working tree and on its base from main, so a change of layer or of package proves it draws as it did.
 
 **Esc between layers.** UI SDK coordinates Esc among its own popups, Popover among them. Loupe's window-level Esc lives in `escape.ts`: the Reset all confirm, then picking, then Copy Proposal (`copy`: its popover and its refused card), then focus on loan, then the selection, each claiming it while it is up. While the popover is open, Copy's claim only keeps the key from the selection: UI SDK, which hears it after the window's capture, closes the popover. While only the card stands, the claim closes the card. The confirm's claim, like the popover's, only keeps the key from every layer under it: the dialog closes itself. Above them all, a Tooltip standing where the key comes from: UI SDK closes it, and no layer hears that Esc, so the words go without the selection (WCAG 1.4.13); the next Esc reaches the layers. Whatever none of them takes stays the app's.
 

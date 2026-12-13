@@ -46,7 +46,7 @@ export { Example, type ExampleProps, playground, propsLine, Variant, Variants, V
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
 export { type Page, previewsOf, type StageThemes } from "./page.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
-export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, partFolder, readParts, type Rendered } from "./inspect/parts.js";
+export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, readParts, type Rendered } from "./inspect/parts.js";
 /** The Props section's rows, for a package's own test of them on its components (the patterns'): each prop's value, its default and its options, from the package's props file. */
 export { type PropRow, type PropRows, propRows } from "./inspect/prop-rows.js";
 /** The trace, for a package's own test of it on its components (the patterns'): which tokens a part's values are drawn from. */

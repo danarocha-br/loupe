@@ -29,9 +29,9 @@
 //
 // Page DOM, in the page's own colours.
 
-import { Fragment, type ReactNode, useId, useState } from "react";
+import { Fragment, type ReactNode, useId, useRef, useState } from "react";
 import type { ComponentMeta } from "../../props-file.js";
-import { type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
+import { isSwitch, type PlaygroundSpec, type Props, type Value, valueWords } from "../doc.js";
 import { copyOne } from "./copy/index.js";
 import { liveComponent, ownComponentName, type Part, type Rendered } from "./parts.js";
 import { type PropRow, propRows, REASON_WORDS } from "./prop-rows.js";
@@ -66,9 +66,6 @@ export type InstanceTweaking = {
   /** Takes a prop's tweak away: the instance draws it as it was written. */
   reset(prop: string): void;
 };
-
-/** Whether a prop is on or off: its values `false` and `true` alone. */
-const isSwitch = (values: readonly Value[]) => values.length === 2 && values.includes(false) && values.includes(true);
 
 /** A prop's field: a switch, one of its values, or words. */
 type Field = { kind: "choice"; values: readonly Value[] } | { kind: "text" };
@@ -268,13 +265,18 @@ function fieldOf(row: PropRow): Field | undefined {
   return undefined;
 }
 
-/** An instance's props that can change, as fields, from its rows; its tweaks' values over what React drew. */
-function instanceRows(rows: readonly PropRow[], rendered: Rendered, instance: InstanceTweaking): EditRow[] {
+/** An instance's props that can change, as fields, from its rows; its tweaks' values over what React drew. `ungiven` holds the tweaked ones it wasn't given. */
+function instanceRows(rows: readonly PropRow[], rendered: Rendered, instance: InstanceTweaking, ungiven: Set<string>): EditRow[] {
   return rows.flatMap((row) => {
     const field = fieldOf(row);
     if (!field) return [];
     const tweak = instance.tweaks.find((one) => one.record.target === row.name);
     const value = tweak ? tweak.record.to : row.raw;
+    const given = tweak?.record.written ? Object.hasOwn(tweak.record.written, row.name) : row.origin === "passed" && !ungiven.has(row.name);
+    // Put back, a prop is still drawn as its tweak had it until React draws it again: until then it
+    // is no more given than it was, so its row stays where it is, focus in it.
+    if (tweak && !given) ungiven.add(row.name);
+    else if (!tweak && row.origin !== "passed") ungiven.delete(row.name);
     return [
       {
         prop: row.name,
@@ -282,7 +284,7 @@ function instanceRows(rows: readonly PropRow[], rendered: Rendered, instance: In
         value,
         fallback: row.origin === "default" ? row.raw : undefined,
         tweak,
-        given: tweak?.record.written ? Object.hasOwn(tweak.record.written, row.name) : row.origin === "passed",
+        given,
         set: (to: Value) => instance.set(rendered, row.name, tweak ? tweak.record.from : (row.raw ?? null), to),
         reset: () => instance.reset(row.name),
       },
@@ -411,7 +413,9 @@ export function PropsSection({ part, tweaking, sources, say }: { part: Part; twe
   const usable = instance && !instance.problem ? instance : undefined;
   const fromPlayground = own ? playgroundRows(own, tweaking) : [];
   const pressed = new Set(fromPlayground.map((row) => row.prop));
-  const fromInstance = usable && whose ? instanceRows(all.editable, whose.rendered, usable).filter((row) => !pressed.has(row.prop)) : [];
+  const ungiven = useRef<{ element: Element; props: Set<string> }>(undefined);
+  if (ungiven.current?.element !== part.element) ungiven.current = { element: part.element, props: new Set() };
+  const fromInstance = usable && whose ? instanceRows(all.editable, whose.rendered, usable, ungiven.current.props).filter((row) => !pressed.has(row.prop)) : [];
   // With the switch on, a prop with a field shows there alone; off, a tweaked one does.
   const edits = [...fromPlayground, ...fromInstance].filter((row) => on || row.tweak);
   const fielded = new Set(edits.map((row) => row.prop));

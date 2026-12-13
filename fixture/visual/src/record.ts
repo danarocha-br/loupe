@@ -952,7 +952,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
  * its tests check: these pictures hold the boards beside it, still drawing the tweak. A base with no
  * Save can't drive them: they are new.
  *
- * Then a colour tweaked (`…-tweak-colour`): the same, a swatch of one theme's column chosen instead,
+ * Then a colour tweaked (`…-tweak-colour`): the same, the swatches opened from the value and one chosen for one theme instead,
  * focus left on it. That theme's board alone draws the part, and any other part the colour draws,
  * in the step chosen, and says "Tweaked"; the other draws as it did. A base whose Tweak mode has
  * no swatches can't drive it: it is new.

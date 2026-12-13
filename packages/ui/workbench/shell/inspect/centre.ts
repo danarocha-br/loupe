@@ -64,7 +64,7 @@ const isFar = ({ x, y }: Offset): boolean => Math.abs(x) >= 0.5 || Math.abs(y) >
 /** The Part panel, coming in from past the boards' far edge as they make room for it, their gap kept; under them, on a narrow window, from below. */
 export function slideIn(panel: HTMLElement): void {
   // Where the boards don't glide, nor does it.
-  if (!mayGlide() || [...(panel.parentElement?.querySelectorAll("[data-loupe-surface]") ?? [])].some(({ shadowRoot }) => shadowRoot !== null && popupIn(shadowRoot))) return;
+  if (!mayGlide() || (panel.parentElement && hasPopupOpen(panel.parentElement))) return;
   const beside = panel.previousElementSibling?.getBoundingClientRect();
   const { top, left, width } = panel.getBoundingClientRect();
   glideFrom(panel, translated(beside && beside.top === top ? { x: width + left - beside.right, y: 0 } : { x: 0, y: 24 }), GLIDE);
@@ -78,6 +78,15 @@ function inPopup(element: Element): boolean {
     return false;
   }
 }
+
+/**
+ * Whether `element` is drawn at all: a closed popup, say, is a part with no box, so there is
+ * nothing to bring to the middle, to light or to outline.
+ */
+export const isDrawn = (element: Element): boolean => element.checkVisibility?.() ?? true;
+
+/** Whether a popup is open in the surface of any board in `view`. */
+export const hasPopupOpen = (view: Element): boolean => [...view.querySelectorAll("[data-loupe-surface]")].some(({ shadowRoot }) => shadowRoot !== null && popupIn(shadowRoot));
 
 /** Whether a popup is open in a board's surface, `root`. */
 function popupIn(root: ParentNode): boolean {
@@ -102,8 +111,9 @@ export type Centring = { half: HTMLElement | null; scroller: HTMLElement | null;
 /**
  * Keeps `part`, the pinned part on a board, in the middle of it: as it is pinned, as the board or
  * the part changes size, and at a new magnification, until the board is scrolled off it. With
- * none, the board lies as it does on its own; a new magnification keeps the component's middle in
- * the middle, and a part let go of goes back to where the board had it.
+ * none, or one that isn't drawn (a closed popup), the board lies as it does on its own; a new
+ * magnification keeps the component's middle in the middle, and a part let go of goes back to
+ * where the board had it.
  *
  * Opened, a component too big for the board starts at its top left, as it reads.
  *
@@ -266,7 +276,7 @@ export function useCentred({ half, scroller, ground, sizer }: Centring, { part, 
   useLayoutEffect(() => {
     if (!half || !scroller || !sizer || !width || waiting) return;
     const was = now.current;
-    const target = part?.isConnected && !inPopup(part) ? part : undefined;
+    const target = part?.isConnected && !inPopup(part) && isDrawn(part) ? part : undefined;
     const turned = was.part !== target || was.open !== open;
     const rescaled = was.scale !== undefined && was.scale !== scale;
     const size = `${width} ${height}`;

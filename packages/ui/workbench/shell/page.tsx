@@ -16,7 +16,7 @@ import { flushSync } from "react-dom";
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
 import { CodeLine, CodeLines, CopyGlyph, useCopy } from "./code.js";
-import { codeBlock, codeLine, type ExampleProps, type PlaygroundSpec, type Props, resolve, type Value, Variants, VariantsOf, valueWords } from "./doc.js";
+import { codeBlock, codeLine, type ExampleProps, isSwitch, type PlaygroundSpec, type Props, resolve, type Value, Variants, VariantsOf, valueWords } from "./doc.js";
 import { FrameTheme, FrameWidth, type FrameWidthValue, namedWidth } from "./frame.js";
 import { type FocusSpec, FocusView, INSPECT_ATTRIBUTE } from "./inspect/focus.js";
 import type { Sources } from "./inspect/sources.js";
@@ -299,9 +299,6 @@ function SwitchRow({ name, value, fallback, onPress }: ControlProps) {
     </label>
   );
 }
-
-/** Whether a prop is only on or off, so a switch draws it. */
-const isSwitch = (values: readonly Value[]): boolean => values.length === 2 && values.every((value) => typeof value === "boolean");
 
 /**
  * The Playground, in an example's frame: the thing on its artboards, as wide as the frame; under

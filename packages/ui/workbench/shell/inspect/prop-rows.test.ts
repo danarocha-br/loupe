@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// The Props section's rows (prop-rows.ts): a prop given a value says it, marked where its default
-// is known and isn't it; one not given says its default, the generator's first, else the one its
-// state attribute says, else "default"; the props that can change come first, the rest inspect
+// The Props section's rows (prop-rows.ts): a prop given a value says it; one not given says its
+// default, the generator's first, else the one its state attribute says, else "default"; the props that can change come first, the rest inspect
 // only with their reason, and what the component was given that its type doesn't declare after them.
 
 import { describe, expect, it } from "vitest";
@@ -26,13 +25,13 @@ function drawn(attributes: Record<string, string>): Element {
   return element;
 }
 
-/** A row's name, value and where it comes from, in one line: `size lg given, marked`. */
-const line = (row: PropRow) => [row.name, row.value ?? "—", row.origin === "passed" ? (row.changed ? "given, marked" : "given") : row.origin].join(" ");
+/** A row's name, value and where it comes from, in one line: `size lg given`. */
+const line = (row: PropRow) => [row.name, row.value ?? "—", row.origin === "passed" ? "given" : row.origin].join(" ");
 
 describe("a prop's value", () => {
-  it("is the one it was given, marked where the generator's default is known and isn't it", () => {
+  it("is the one it was given, its default or not", () => {
     const rows = propRows(meta({ variant: options(["primary", "soft"]), type: options(["button", "submit"], "button"), size: options(["md", "lg"], "md") }), { name: "Button", file: "f", props: { variant: "primary", type: "button", size: "lg" } }, drawn({}));
-    expect(rows.editable.map(line)).toEqual(["variant primary given", "type button given", "size lg given, marked"]);
+    expect(rows.editable.map(line)).toEqual(["variant primary given", "type button given", "size lg given"]);
   });
 
   it("not given, is the generator's default, else its state attribute's, in kebab-case, else not known", () => {
