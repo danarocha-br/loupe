@@ -129,6 +129,22 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
   const { reset, keeping } = item;
   // The app pushing back on a held value is news while the row is in view: said as it lands.
   useAnnounceChange(item.held?.text ?? "");
+  // A change made from this row pops its number as it arrives; one already there is just drawn.
+  // What a write was made from is kept until a later view has no number: the write brought none,
+  // or Reset took it, and a number another row's write brings later doesn't pop.
+  const [writtenFrom, setWrittenFrom] = useState<PropItem | null>(null);
+  if (writtenFrom !== null && writtenFrom !== item && item.key === null) setWrittenFrom(null);
+  const writing = () => {
+    if (item.key === null) setWrittenFrom(item);
+  };
+  const set: PropRowProps["onSet"] = (write, value) => {
+    writing();
+    onSet(write, value);
+  };
+  const type: PropRowProps["onText"] = (write, text) => {
+    writing();
+    onText(write, text);
+  };
   const toggle = switchOf(item.control);
   // On the line Reset is its glyph alone, what it does in the tooltip; the held notice words it, except on a switch row.
   const glyphOnly = toggle !== null || reset?.inNotice === false;
@@ -178,7 +194,7 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
     >
       <div data-prop-head="">
         <RowLine>
-          {item.key !== null && <ChangeKey n={item.key} words={words} />}
+          {item.key !== null && <ChangeKey n={item.key} words={words} pop={writtenFrom !== null} />}
           {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name breaks at a camelCase join, or anywhere if it must. */}
           <RowName title={item.title}>
             <Breakable text={item.name} />
@@ -199,7 +215,7 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
           {toggle && (
             <RowAction>
               {wasAndReset}
-              <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => onSet(toggle.write, on)} />
+              <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => set(toggle.write, on)} />
             </RowAction>
           )}
         </RowLine>
@@ -237,8 +253,8 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
           label={item.label}
           app={item.change?.from ?? null}
           words={words}
-          onSet={onSet}
-          onText={onText}
+          onSet={set}
+          onText={type}
           oneLine={oneLine}
         />
       )}

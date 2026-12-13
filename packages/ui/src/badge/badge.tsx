@@ -15,14 +15,20 @@ export type BadgeProps = {
    * reader hears: the words beside it, or the caller's `label`, say why.
    */
   disabled?: boolean;
+  /**
+   * The number has just arrived where the reader is looking: it springs up from small, and
+   * what follows it slides over. Read as the slab is put in the page, never after. Not for one
+   * that was already there when its view opened.
+   */
+  pop?: boolean;
   /** More on hover. Never the only place something is said. */
   title?: string;
   className?: string;
 } & DataAttributes;
 
-export function Badge({ n, label, disabled = false, title, className, ...rest }: BadgeProps) {
+export function Badge({ n, label, disabled = false, pop = false, title, className, ...rest }: BadgeProps) {
   return (
-    <span {...rest} data-badge="" data-disabled={disabled ? "" : undefined} role="img" aria-label={label} title={title} className={className}>
+    <span {...rest} data-badge="" data-disabled={disabled ? "" : undefined} data-pop={pop ? "" : undefined} role="img" aria-label={label} title={title} className={className}>
       {n}
     </span>
   );

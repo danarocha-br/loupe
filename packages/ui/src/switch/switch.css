@@ -1,11 +1,12 @@
 /*
  * Switch (ADR 0003). Written against UI SDK's `[data-checked]` and `[data-disabled]` on
- * the switch and its thumb, and the switch's own parts, `[data-switch]` and
- * `[data-switch-thumb]`. Values from the tokens. In the stylesheet's `primitives` layer.
+ * the switch and its thumb, and the switch's own parts, `[data-switch]`,
+ * `[data-switch-thumb]` and the goo's (`[data-switch-goo]` with `[data-switch-drop]` and
+ * `[data-switch-tail]`). Values from the tokens. In the stylesheet's `primitives` layer.
  *
  * A 36 × 22 `full` track: `stroke` off, `chosen` on, each at 3:1 on the card. The thumb is
  * a round 18, `2xs` in from the track's edge, with the `thumb` lift: `thumb` off, `on-chosen`
- * on. It slides from one end to the other.
+ * on. It crosses from one end to the other on a spring, drawing a drop after it.
  */
 
 [data-switch] {
@@ -13,6 +14,7 @@
   --switch-height: 22px;
   --switch-thumb-size: 18px;
   --switch-inset: var(--space-2xs);
+  --switch-travel: calc(var(--switch-width) - var(--switch-thumb-size) - 2 * var(--switch-inset));
   position: relative; flex: none; display: block; width: var(--switch-width); height: var(--switch-height); padding: 0;
   border: 0; border-radius: var(--radius-full); background: var(--stroke);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -27,13 +29,32 @@
 [data-switch-thumb] {
   position: absolute; top: var(--switch-inset); left: var(--switch-inset); width: var(--switch-thumb-size); height: var(--switch-thumb-size);
   border-radius: var(--radius-full); background: var(--thumb); box-shadow: var(--lift-thumb);
-  transition:
-    transform var(--duration-toast) var(--ease-thumb),
-    background-color var(--duration-fold) var(--ease-out);
+  transition: background-color var(--duration-fold) var(--ease-out);
 }
-[data-switch-thumb][data-checked] {
-  transform: translateX(calc(var(--switch-width) - var(--switch-thumb-size) - 2 * var(--switch-inset)));
-  background: var(--on-chosen);
+[data-switch-thumb][data-checked] { translate: var(--switch-travel); background: var(--on-chosen); }
+[data-switch-goo] { display: none; }
+
+/*
+ * The motion. `translate` and `scale` apart, so a press's squash doesn't stretch the travel.
+ * All transitions, so a press in the middle of one turns it round from where it is.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-switch-thumb], [data-switch-drop] {
+    transition: translate var(--duration-flip) var(--ease-elastic), scale var(--duration-flip) var(--ease-elastic), background-color var(--duration-fold) var(--ease-out), fill var(--duration-fold) var(--ease-out);
+  }
+  /* Leaves sooner than the pill's neck would, so it stays close behind: a short neck. */
+  [data-switch-tail] { transition: translate var(--duration-flip) var(--ease-out), fill var(--duration-fold) var(--ease-out); }
+
+  /* Pressed, the thumb squashes; let go, it springs round. A travel under way carries on. */
+  [data-switch]:not([data-disabled]):active :is([data-switch-thumb], [data-switch-drop]) {
+    scale: 1.1 0.94;
+    transition: translate var(--duration-flip) var(--ease-elastic), scale var(--duration-hover) var(--ease-out), background-color var(--duration-fold) var(--ease-out), fill var(--duration-fold) var(--ease-out);
+  }
+
+  /* The goo is the track's size, over the thumb and in its colour. */
+  [data-switch-goo] { position: absolute; top: 0; left: 0; display: block; width: var(--switch-width); height: var(--switch-height); overflow: visible; pointer-events: none; }
+  [data-switch-drop], [data-switch-tail] { fill: var(--thumb); transform-box: fill-box; transform-origin: center; }
+  [data-switch][data-checked] :is([data-switch-drop], [data-switch-tail]) { fill: var(--on-chosen); translate: var(--switch-travel); }
 }
 
 /* Under reduced motion the thumb still moves to its place, without travelling there. */
@@ -44,11 +65,14 @@
 /*
  * Forced colours drop backgrounds and box-shadows, and colour alone must not say on from off:
  * off is a `Canvas` track edged in `ButtonText` with a `ButtonText` thumb at the start;
- * on is a `Highlight` track with a `HighlightText` thumb at the end.
+ * on is a `Highlight` track with a `HighlightText` thumb at the end. Nothing moves, and there
+ * is no liquid.
  */
 @media (forced-colors: active) {
   [data-switch] { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 2px ButtonText; }
   [data-switch][data-checked] { background: Highlight; box-shadow: inset 0 0 0 2px Highlight; }
   [data-switch-thumb] { forced-color-adjust: none; background: ButtonText; box-shadow: none; }
   [data-switch-thumb][data-checked] { background: HighlightText; }
+  [data-switch], [data-switch] [data-switch-thumb] { transition: none !important; scale: none !important; }
+  [data-switch] [data-switch-goo] { display: none !important; }
 }

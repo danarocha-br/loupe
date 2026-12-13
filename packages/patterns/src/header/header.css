@@ -79,6 +79,17 @@
 [data-select-tool][data-checked]::after { border-color: var(--stroke); }
 [data-select-tool][data-armed] { color: var(--select); }
 [data-select-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
+/*
+ * Choosing the other tool carries the mode's box to it (ChipGroup's travelling fill), ring and all,
+ * under both glyphs. While it moves, the tools draw no box of their own.
+ */
+[data-select-tools] [data-chip-fill] { border: 1px solid var(--stroke); border-radius: var(--radius-md); background: var(--tile); }
+[data-select-tools]:has([data-armed]) [data-chip-fill] { border-width: 1.5px; border-color: var(--select); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-select-tools][data-filling] [data-select-tool] { transition: color var(--duration-fold) var(--ease-out) calc(var(--duration-hover) / 2); }
+  [data-select-tools][data-filling] [data-select-tool][data-checked] { background: transparent; }
+  [data-select-tools][data-filling] [data-select-tool]::after { border-color: transparent; }
+}
 
 /*
  * The strip: a Card (ui/card/) 8px under the header, its surface, lift and forced-colours edge the primitive's. Its kind's glyph, its line and its aside at the

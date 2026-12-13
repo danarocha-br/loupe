@@ -359,13 +359,13 @@ export const OPACITY = {
 
 /** Durations in ms, by what moves. */
 export const DURATION = {
-  /** A colour or surface change under the pointer, a press. */
+  /** A colour or surface change under the pointer, a press, a checkbox giving to one. */
   hover: 120,
   /** Reduced motion: a fade in place of a move. */
   fade: 150,
   /** A fold's chevron and what it opens on, a mark's entrance, a switch's colour, the pill's opacity. */
   fold: 160,
-  /** The toast's entrance, the switch's thumb. */
+  /** The toast's entrance, a checkbox's tick. */
   toast: 180,
   /** The pill tucking into its side as the panel opens. */
   tuck: 160,
@@ -381,6 +381,14 @@ export const DURATION = {
   release: 320,
   /** The page's marks fading once a change has shown what it reached. */
   quiet: 480,
+  /** A switch's thumb crossing its track, its spring's settle and all, and the drop it draws in; a chip group's fill travelling. */
+  flip: 320,
+  /** A checkbox's drop spreading to its walls, its spring's settle and all; a reach dot filling; a change number popping. */
+  check: 320,
+  /** The fill pulling off a checkbox's walls, quicker than it arrived. */
+  uncheck: 220,
+  /** Between one and the next of a run that changes in turn: the reach dots. */
+  stagger: 60,
 } as const;
 
 /** Easing curves, by how a thing moves. */
@@ -389,12 +397,12 @@ export const EASE = {
   in: "ease-in",
   /** The drawer: fast out of the edge, a long settle; and the sheet's height when its mode switches. */
   drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
-  /** Quick out and a soft landing: the pill travelling, tucking, the drawer closing. */
+  /** Quick out and a soft landing: the pill travelling, tucking, the drawer closing, a checkbox's tick. */
   land: "cubic-bezier(0.23, 1, 0.32, 1)",
   /** Slow at first, then fast: the neck thins, pinches, and its stubs pull back. */
   "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
-  /** The switch's thumb. */
-  thumb: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+  /** A spring: a twentieth past its place, then back (damping 0.7). A checkbox's drop and its box let go, a switch's thumb, a chip group's leading edge, a reach dot's fill, a change number's pop. */
+  elastic: "linear(0, 0.063, 0.208, 0.383, 0.556, 0.707, 0.829, 0.919, 0.981, 1.019, 1.039, 1.046, 1.044, 1.039, 1.031, 1.023, 1.015, 1.009, 1.005, 1.002, 1, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 1)",
 } as const;
 
 /** Custom properties as declarations: `{ ink: "#0A0A0A" }` → `--ink: #0A0A0A;`, one space between. */

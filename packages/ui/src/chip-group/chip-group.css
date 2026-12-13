@@ -1,7 +1,8 @@
 /*
  * ChipGroup (ADR 0003). Written against state attributes: UI SDK's `[data-checked]`
  * and `[data-disabled]` on each radio, and the chip's own marks, `[data-app-value]`,
- * `[data-default]` and `[data-mixed]`. Values come from the host's tokens (tokens.ts),
+ * `[data-default]` and `[data-mixed]`, and the travelling fill's (`[data-filling]` on the group,
+ * `[data-chip-fill]` with `[data-back]`). Values come from the host's tokens (tokens.ts),
  * never literals that have a token. In the stylesheet's `primitives` layer (surface/).
  */
 
@@ -60,6 +61,27 @@
 [data-variant="chips"] [data-chip][data-checked] [data-part="count"] { color: var(--on-chosen-muted); }
 
 /*
+ * The chosen fill, travelling (travel.ts): in the group only while it moves, from the chip it was
+ * on to the one it is on now. The leading edge springs ahead and the other catches up, so it
+ * stretches and settles. A second choice mid-way turns it round from where it is. On the option
+ * chips it passes over them and under their words. On a bare group it runs under the chips, so
+ * the caller's content needs no lifting: the caller paints it, and keeps its chips clear of it.
+ */
+[data-chip-fill] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-chip-group][data-filling] { position: relative; isolation: isolate; }
+  [data-filling] [data-chip-fill] {
+    position: absolute; display: block; z-index: -1; pointer-events: none;
+    transition: left var(--duration-flip) var(--ease-out), right var(--duration-flip) var(--ease-elastic);
+  }
+  [data-filling] [data-chip-fill][data-back] { transition: left var(--duration-flip) var(--ease-elastic), right var(--duration-flip) var(--ease-out); }
+  [data-variant="chips"][data-filling] [data-chip-fill] { z-index: 1; border-radius: var(--radius-md); background: var(--chosen); }
+  [data-variant="chips"][data-filling] [data-chip] [data-part="label"], [data-variant="chips"][data-filling] [data-chip] [data-part="count"], [data-variant="chips"][data-filling] [data-chip]::after { position: relative; z-index: 2; }
+  /* The chip itself waits for it: its words turn as the fill arrives. */
+  [data-variant="chips"][data-filling] [data-chip][data-checked] { background: transparent; transition: color var(--duration-fold) var(--ease-out) calc(var(--duration-hover) / 2); }
+}
+
+/*
  * Forced colours drop backgrounds and box-shadows: every chip keeps a `ButtonText` ring, the checked one is
  * `Highlight`, the app's value dashes it and "on some" dots it, so each stands apart from a plain chip and from
  * chosen. A bare chip's checked state is drawn by its caller, with a fill that goes: it keeps a `ButtonText`
@@ -75,6 +97,8 @@
   [data-variant="chips"] [data-chip][data-checked] [data-part="count"] { color: inherit; }
   [data-variant="bare"] [data-chip][data-checked] { outline: 2px solid ButtonText; outline-offset: -2px; }
   [data-variant="bare"] [data-chip][data-armed] { outline-color: Highlight; }
+  /* Nothing travels. */
+  [data-chip-group] [data-chip-fill] { display: none !important; }
   /* Focus wins over the checked outline and the ring's dashes. */
   [data-variant="chips"] [data-chip][data-chip]:focus-visible, [data-variant="bare"] [data-chip][data-chip]:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
 }

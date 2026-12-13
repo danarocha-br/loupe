@@ -264,6 +264,18 @@ describe("ChipGroup", () => {
   });
 });
 
+describe("ChipGroup's travelling fill", () => {
+  it("leaves nothing in the group where nothing can move", async () => {
+    const user = setup();
+    const screen = renderInSurface(<Sizes initial="sm" />);
+    const group = screen.getByRole("radiogroup", { name: "size" });
+    await user.click(screen.getByRole("radio", { name: "lg" }));
+    expect(group.querySelector("[data-chip-fill]")).toBeNull();
+    expect(group.hasAttribute("data-filling")).toBe(false);
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+});
+
 describe("ChipGroup's CSS", () => {
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {
     const screen = renderInSurface(<Sizes />);

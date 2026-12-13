@@ -1,12 +1,13 @@
 // ChipGroup: choosing one value from a set, as chips (ADR 0003). A radio group on
 // UI SDK's `radio`, behind Loupe's own interface: the group owns the keys, the tab
-// stop and the ARIA; each Chip's content is the caller's. See chip-group.md.
+// stop and the ARIA; each Chip's content is the caller's. The chosen fill travels to the chip
+// chosen (travel.ts). See chip-group.md.
 
 import { createRadioGroupController, Radio, RadioGroup, type RadioGroupController } from "@ui-sdk/react/radio";
-import { createContext, type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useContext, useState } from "react";
+import { createContext, type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 import { onEnter } from "../enter.js";
-
+import { travelFill } from "./travel.js";
 
 export type ChipGroupProps = {
   /** The group's accessible name. */
@@ -20,6 +21,8 @@ export type ChipGroupProps = {
   onChoose(value: string): void;
   /** `chips` draws the option chips; `bare` leaves the look to the caller's class. */
   variant?: "chips" | "bare";
+  /** The chosen fill travels to the chip chosen. On for `chips`; a `bare` group turns it on once its caller draws the fill. */
+  travel?: boolean;
   /** A choice is on its way: said on the group, the chips stay usable. */
   busy?: boolean;
   className?: string;
@@ -72,9 +75,19 @@ export function focusChipGroup(group: Element | null): boolean {
   return true;
 }
 
-export function ChipGroup({ label, value, onChoose, variant = "chips", busy, className, children, ...data }: ChipGroupProps) {
+export function ChipGroup({ label, value, onChoose, variant = "chips", travel: travels, busy, className, children, ...data }: ChipGroupProps) {
+  // Resolved here: a default that compares makes React Compiler skip the component.
+  const travel = travels ?? variant === "chips";
   const [controller] = useState(() => createRadioGroupController<string>());
-  const register = useCallback((group: HTMLDivElement | null) => void (group && controllers.set(group, controller)), [controller]);
+  const element = useRef<HTMLDivElement | null>(null);
+  const register = useCallback(
+    (group: HTMLDivElement | null) => {
+      element.current = group;
+      if (group) controllers.set(group, controller);
+    },
+    [controller],
+  );
+  useEffect(() => (element.current && travel ? travelFill(element.current) : undefined), [travel]);
   return (
     <GroupContext.Provider value={{ value, choose: onChoose }}>
       <RadioGroup<string>

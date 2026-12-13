@@ -16,7 +16,30 @@
 [data-dot="dashed"] { border: 1.5px dashed var(--stroke); }
 [data-dot="idle"] { width: 10px; height: 10px; border: 1.5px solid var(--idle); }
 
+/*
+ * Filling in turn (`step`): each tone is a ring of its own colour, and `current` a disc grown
+ * from its middle inside it, `--dot-step` staggers after the change.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-dot][data-fills] {
+    --dot-size: 8px; --dot-delay: calc(var(--duration-stagger) * var(--dot-step, 0));
+    position: relative; border: 1.5px solid var(--stroke); background: transparent; transition: border-color var(--duration-hover) var(--ease-out) var(--dot-delay);
+  }
+  [data-dot][data-fills][data-small] { --dot-size: 6px; }
+  [data-dot="current"][data-fills], [data-dot="current-ring"][data-fills] { border-color: currentColor; }
+  [data-dot="dashed"][data-fills] { border-style: dashed; }
+  /* Sized and placed by the dot's own size, not its border's: a browser may draw 1.5px as 1. */
+  [data-dot][data-fills]::before {
+    content: ""; position: absolute; left: calc((100% - var(--dot-size)) / 2); top: calc((100% - var(--dot-size)) / 2); width: var(--dot-size); height: var(--dot-size);
+    border-radius: var(--radius-full); background: currentColor; scale: 0; transition: scale var(--duration-uncheck) var(--ease-out) var(--dot-delay);
+  }
+  [data-dot="current"][data-fills]::before { scale: 1; transition: scale var(--duration-check) var(--ease-elastic) var(--dot-delay); }
+}
+
 /* Forced colours drop the fills: a filled dot is CanvasText; the rings keep their borders, which forced colours draw. */
 @media (forced-colors: active) {
   [data-dot="error"], [data-dot="changed"], [data-dot="current"] { forced-color-adjust: none; background: CanvasText; }
+  /* A filling dot is the same filled slab here, with no disc of its own. */
+  [data-dot][data-fills]::before { content: none; }
+  [data-dot="current"][data-fills] { border-color: CanvasText; background: CanvasText; }
 }

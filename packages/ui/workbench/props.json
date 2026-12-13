@@ -159,6 +159,20 @@
               "from": "repo",
               "reason": "OPEN TEXT"
             },
+            "pop": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
             "title": {
               "editable": false,
               "from": "repo",
@@ -169,7 +183,7 @@
         }
       },
       "files": {
-        "src/badge/badge.tsx": "sha256:0f1f4a4821e7fe979c4943f2e36cbddee0cc0f5a875b8c5036975e65da08e6ff",
+        "src/badge/badge.tsx": "sha256:d9adcf0225f29ddfcdb2ce4b8fb5a4e121e2a6c9ef9e844e6c776c69dab3a334",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -462,7 +476,7 @@
         }
       },
       "files": {
-        "src/checkbox/checkbox.tsx": "sha256:ed49c76567fd423de983ee44bd05500c645883cc2484cf424536964ffa1f2580",
+        "src/checkbox/checkbox.tsx": "sha256:20e3b3d83b84f765071464edac41d0cb482d6576547e7363d674850d72c63616",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -579,6 +593,16 @@
               "from": "repo",
               "reason": "FUNCTION"
             },
+            "travel": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
             "value": {
               "editable": false,
               "from": "repo",
@@ -603,7 +627,7 @@
         }
       },
       "files": {
-        "src/chip-group/chip-group.tsx": "sha256:2db10f4c3fee500ccfa86facf59bd3c9a10e90937e6880cd4683dffec51ed833",
+        "src/chip-group/chip-group.tsx": "sha256:fdf1bd7c38f36129312513a608a53dfa3e54332a840c0bb0177a8f4a50120005",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -715,6 +739,11 @@
               "from": "repo",
               "reason": "LINKED PROPS"
             },
+            "step": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
             "tone": {
               "editable": false,
               "from": "repo",
@@ -726,7 +755,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/dot/dot.tsx": "sha256:765df045185bcd36284f45f24529056942d1e9652707841f15aba301e499dcbe"
+        "src/dot/dot.tsx": "sha256:7a33ee9a1e7a14bfba600baa3fa1ffb6f6cedf43ec74d2b0ebc266950029ffcf"
       }
     },
     "src/field/field.tsx": {
@@ -821,6 +850,43 @@
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
         "src/field/field.tsx": "sha256:62c89e6a50e1811536e43385528ccf7fbd9d5aef7e93c7b04b844f9f86ac2f54"
+      }
+    },
+    "src/goo.tsx": {
+      "components": {
+        "GooFilter": {
+          "props": {
+            "height": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "id": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "width": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "x": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "y": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/goo.tsx": "sha256:876ce1e6ac6c3fee9972ddbbe9323c7e25a911f2d7b2ef1bee8495813359d3b1"
       }
     },
     "src/icon/icon.tsx": {
@@ -1934,7 +2000,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/switch/switch.tsx": "sha256:54de276bc0dae607cc692b54e479dac7d48720eb2e163b8c29812a134923b3ea"
+        "src/switch/switch.tsx": "sha256:ae7166dbd6744cec216eca410aac9c7458551695a3748df99234c1a35ab4d02d"
       }
     },
     "src/tag/tag.tsx": {
@@ -2149,12 +2215,14 @@
     "src/card/card.tsx",
     "src/checkbox/checkbox.tsx",
     "src/chip-group/chip-group.tsx",
+    "src/chip-group/travel.ts",
     "src/collapsible/collapsible.tsx",
     "src/contrast.fixture.ts",
     "src/data-attributes.ts",
     "src/dot/dot.tsx",
     "src/enter.ts",
     "src/field/field.tsx",
+    "src/goo.tsx",
     "src/icon/icon.tsx",
     "src/index.ts",
     "src/kbd/kbd.tsx",

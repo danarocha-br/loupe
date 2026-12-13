@@ -52,6 +52,7 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 | `data-select-tools` | The select tools, two boxes of the row, with no wash or divider of their own. |
 | `data-select-tool` with `data-checked` | The mode: a `tile` box, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
 | `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
+| `data-chip-fill` with `data-filling` on the group | Only while the mode moves to the other tool (ChipGroup's `travel`): the `tile` box and its ring, armed or not, stretching across under both glyphs, while the tools draw none. Not under reduced motion or forced colours, where each tool's box changes where it is. |
 | `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
 | `data-strip-region`, `data-strip` | The strip 8px under the header: a Card (`@loupe/ui`'s, `plain`), padded 12px by 14px; `data-strip` is its kind. Glyph, line and aside on one row, 10px apart. |
 | `data-strip-glyph` | The kind's glyph: `WindowsIcon` for `covered` and `EyeOffIcon` for `marks-hidden`, in an 18px box, in `icon`; Dot `current` for `pick`, in `select`, in a column its own 8px wide, 12px before the line. |

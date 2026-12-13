@@ -502,7 +502,9 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
   const resetInstance = body.editing?.resetInstanceEnabled === true;
   useScopeAnnouncement(body.id, body.said);
   const row = (item: PropItem) => <PropRowView key={item.name} item={item} variant="pair" debug={debug} onSelect={store.select} onHover={store.hover} />;
-  const propRow = (item: PropItem) => <PropRowView key={item.name} item={item} debug={debug} onSelect={store.select} onHover={store.hover} />;
+  // Keyed by the selection too, as the scope section is: another Instance's values, numbers and
+  // reach are drawn at rest, and only what a write, Widen or Narrow changes moves.
+  const propRow = (item: PropItem) => <PropRowView key={`${body.id}:${item.name}`} item={item} debug={debug} onSelect={store.select} onHover={store.hover} />;
   return (
     <>
       {notices}
@@ -552,6 +554,7 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
         {body.note && <InstanceNote note={body.note} />}
         {body.members && (
           <ScopeSection
+            key={`scope:${body.id}`}
             members={body.members}
             selected={body.id}
             words={INSPECTOR_WORDS}

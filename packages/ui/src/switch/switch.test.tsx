@@ -82,6 +82,20 @@ describe("Switch", () => {
     expect(thumb?.hasAttribute("data-checked")).toBe(true);
   });
 
+  it("draws its liquid as decoration, with a filter of its own for each switch", () => {
+    const screen = renderInSurface(
+      <>
+        <Switch label="one" checked onCheckedChange={() => {}} />
+        <Switch label="two" checked onCheckedChange={() => {}} />
+      </>,
+    );
+    const goos = screen.getAllByRole("switch").map((control) => control.querySelector("[data-switch-goo]")!);
+    expect(goos.map((goo) => goo.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+    const ids = goos.map((goo) => goo.querySelector("filter")!.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(goos.map((goo) => goo.querySelector("g")!.getAttribute("filter"))).toEqual(ids.map((id) => `url(#${id})`));
+  });
+
   it("leaves Escape to the app", async () => {
     const user = setup();
     const heard: KeyboardEvent[] = [];
@@ -125,6 +139,13 @@ describe("Switch's CSS", () => {
     }
     expect(CSS).toContain("[data-checked]");
     expect(CSS).not.toMatch(/\d+ms|cubic-bezier|#[0-9a-f]{3,8}\b/i);
-    expect(CSS).toContain("var(--duration-toast) var(--ease-thumb)");
+    expect(CSS).toContain("var(--duration-flip) var(--ease-elastic)");
+  });
+
+  it("moves the thumb only where motion is wanted, so it is simply there otherwise", () => {
+    const moving = CSS.slice(CSS.indexOf("@media (prefers-reduced-motion: no-preference)"), CSS.indexOf("@media (prefers-reduced-motion: reduce)"));
+    const rest = CSS.replace(moving, "");
+    expect(moving).toContain("transition: translate");
+    expect(rest).not.toMatch(/transition:[^;]*(translate|scale|transform)/);
   });
 });
