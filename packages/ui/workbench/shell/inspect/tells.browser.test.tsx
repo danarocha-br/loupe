@@ -1,14 +1,14 @@
 // The parts tree's rows as Chromium draws the board (tells.ts): a closed Tooltip's words are a
 // part hidden now, dimmed and said to be, though its words are in the DOM; opened, it is a part
 // like the others, its row read again. A part with no box of its own (`display: contents`) is drawn
-// where its words are, and one in a closed Fold keeps its words. jsdom lays nothing out, so nothing is hidden there.
+// where its words are, and one in a closed Collapsible keeps its words. jsdom lays nothing out, so nothing is hidden there.
 
 import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { Button, Fold, FoldPanel, FoldTrigger, Tooltip } from "../../../src/index.js";
+import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Tooltip } from "../../../src/index.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { freshView } from "./view.fixture.js";
@@ -27,12 +27,12 @@ const PAGE: Page = {
         <span data-slot="bare" style={{ display: "contents" }}>
           No box
         </span>
-        <Fold>
-          <FoldTrigger>More</FoldTrigger>
-          <FoldPanel>
+        <Collapsible>
+          <CollapsibleTrigger>More</CollapsibleTrigger>
+          <CollapsiblePanel>
             <Button>Inside</Button>
-          </FoldPanel>
-        </Fold>
+          </CollapsiblePanel>
+        </Collapsible>
       </div>
     </Example>,
   ],
@@ -58,7 +58,7 @@ const copy = () => dialog().querySelector('.wb-isolated-half[data-theme="light"]
 /** What tells each row from the others, as read: its words, its props, and whether it is hidden. */
 const described = () => [...dialog().querySelectorAll(".wb-tree-about")].map((about) => about.textContent);
 
-/** The rest of the rows: the part with no box, then a closed Fold, its trigger, its panel, and the Button in it. */
+/** The rest of the rows: the part with no box, then a closed Collapsible, its trigger, its panel, and the Button in it. */
 const REST = ["No box", "More", "More", "", "Inside hidden"];
 
 it("says a closed popup is hidden, and reads it again as it opens and closes", async () => {

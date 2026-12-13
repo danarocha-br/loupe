@@ -369,7 +369,7 @@
         }
       },
       "files": {
-        "src/flags-card/flags-card.tsx": "sha256:fb3dfab46316c4629f76cdbad7d9d3d291f2a272c75a9628dc48fbc636c9027e",
+        "src/flags-card/flags-card.tsx": "sha256:4b3f1894a0077c8c12464d2ad34168de8ea3ff059fbc753d8188d5f396f5b1b8",
         "src/view.ts": "sha256:f147383636e1799e7b319d9121c5e6429ebd0c3a490e8354a28b6383aa0217c0"
       }
     },
@@ -553,7 +553,7 @@
         }
       },
       "files": {
-        "src/group-row/group-row.tsx": "sha256:8c49f635bd61c9ecd83586bd49895df6b232cc75e289f2ad346cfb9b27886d83",
+        "src/group-row/group-row.tsx": "sha256:ea95136a96174dfb6eab8593ea2798807cf843a8abe97d844a4479b828af3941",
         "src/view.ts": "sha256:f147383636e1799e7b319d9121c5e6429ebd0c3a490e8354a28b6383aa0217c0"
       }
     },
@@ -755,7 +755,7 @@
         }
       },
       "files": {
-        "src/inspect-only/inspect-only.tsx": "sha256:629733750810c15545c654b563d45a66d68ff48de6f2ea9836c18ca74502a1a1",
+        "src/inspect-only/inspect-only.tsx": "sha256:bf9a1d5fec631c93716a7a7994a7cbc66d364c61a3d12953cd8f0c96381462e6",
         "src/view.ts": "sha256:f147383636e1799e7b319d9121c5e6429ebd0c3a490e8354a28b6383aa0217c0"
       }
     },
@@ -1403,7 +1403,7 @@
         }
       },
       "files": {
-        "src/scope-section/scope-section.tsx": "sha256:50ecf8bd6f6739eaaa2cf4b238ad5729e6eff352b0acddb3a55eb3977c1540cd",
+        "src/scope-section/scope-section.tsx": "sha256:914f401519fa8c5f032d2c057a51a25f63133ebc949a857d25a28b645c17d455",
         "src/view.ts": "sha256:f147383636e1799e7b319d9121c5e6429ebd0c3a490e8354a28b6383aa0217c0"
       }
     },

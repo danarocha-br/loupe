@@ -32,7 +32,7 @@ export function freshView(): void {
 /** The half round `board`, a board's tab stop: what holds its outlines, its theme's tag and the pointer's listeners. */
 export const halfOf = (board: HTMLElement): HTMLElement => board.closest(".wb-isolated-half") as HTMLElement;
 
-/** A pick chip's name and kind, `FoldPrimitive`, without the props a component's own part shows after them. */
+/** A pick chip's name and kind, `CollapsiblePrimitive`, without the props a component's own part shows after them. */
 export const chipName = (chip: Element): string => `${chip.querySelector(".wb-pick-name")?.textContent ?? ""}${chip.querySelector(".wb-pick-kind")?.textContent ?? ""}`;
 
 /**

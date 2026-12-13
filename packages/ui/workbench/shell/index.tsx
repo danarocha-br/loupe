@@ -428,7 +428,7 @@ export type Redraw = Partial<WorkbenchOptions> & { files?: Files };
  * Draws a package's workbench into the page's `#root`, with the page's own CSS. Gives back
  * a way to draw it again with new pages, for a package's `main.tsx` to take an edit of its
  * states in place; the stylesheet it takes again itself, from the dev server (`../vite.ts`).
- * Drawn again, the page keeps its state: the reader's settings, an open Fold, focus.
+ * Drawn again, the page keeps its state: the reader's settings, an open Collapsible, focus.
  */
 
 export function mountWorkbench(options: WorkbenchOptions): (next: Redraw) => void {

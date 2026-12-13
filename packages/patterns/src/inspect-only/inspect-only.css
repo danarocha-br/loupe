@@ -2,21 +2,21 @@
  * InspectOnly (ADR 0003): written against `[data-inspect-fold]` and its parts
  * (`[data-inspect-fold-glyph]`, `[data-inspect-fold-title]`, `[data-inspect-fold-names]`,
  * `[data-inspect-fold-why]`, `[data-inspect-fold-rows]`, `[data-inspect-fold-empty]`,
- * `[data-inspect-fold-injected]`), and Fold's trigger and chevron inside it. Values from the
+ * `[data-inspect-fold-injected]`), and Collapsible's trigger and chevron inside it. Values from the
  * tokens. In the stylesheet's `patterns` layer.
  */
 
 [data-inspect-fold] { overflow: hidden; }
 
 /* The folded row, 44px at least, as a prop row: the eye in the 18px glyph column, the title, what counts it, the chevron. */
-[data-inspect-fold] > [data-fold] > [data-fold-trigger] {
+[data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger] {
   display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; align-items: center; column-gap: var(--space-lg);
   min-height: 44px; padding: var(--space-xl) var(--space-2xl);
 }
-@media (hover: hover) { [data-inspect-fold] > [data-fold] > [data-fold-trigger]:hover { background: var(--hover); } }
-[data-inspect-fold] > [data-fold] > [data-fold-trigger]:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { [data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:hover { background: var(--hover); } }
+[data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:focus-visible { outline-offset: -2px; }
 [data-inspect-fold-glyph] { color: var(--icon); }
-[data-inspect-fold] > [data-fold] > [data-fold-trigger] > [data-chevron] { color: var(--tool); }
+[data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger] > [data-chevron] { color: var(--tool); }
 
 /* The title on one line in `ink-soft`, its count in tabular figures, and its props after it while folded, in mono, muted. */
 [data-inspect-fold-title] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
@@ -28,4 +28,4 @@
 [data-inspect-fold-rows] { display: flex; flex-direction: column; padding: 0 var(--space-2xl) var(--space-md) 42px; }
 [data-inspect-fold-empty] { color: var(--muted); }
 [data-inspect-fold-injected] { padding: 0 var(--space-2xl) var(--space-xl) 42px; }
-[data-inspect-fold-injected] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-small); line-height: inherit; color: var(--muted); }
+[data-inspect-fold-injected] > [data-collapsible-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-small); line-height: inherit; color: var(--muted); }

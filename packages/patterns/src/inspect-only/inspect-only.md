@@ -22,11 +22,11 @@ The view keys it by the Instance, so another selection starts folded or open afr
 | `data-inspect-fold-title`, `data-inspect-fold-names` | The title in `--font-title`, `ink-soft`, its count in tabular figures, on one line, ellipsed; the names after it in mono-small, muted, a 10px gap (`lg`) after the count. |
 | `data-inspect-fold-why` | The shared reason in Marks' `Meta` `mono`, then what it means, 12px muted, 42px in. |
 | `data-inspect-fold-rows` | The rows, 42px in. `data-inspect-fold-empty`: "None", muted. |
-| `data-inspect-fold-injected` | The library's props, a Fold of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
+| `data-inspect-fold-injected` | The library's props, a Collapsible of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
 
 ## ARIA and keys
 
-- The row is Fold's trigger, a button with `aria-expanded`; its eye is hidden. The library's fold is a second.
+- The row is Collapsible's trigger, a button with `aria-expanded`; its eye is hidden. The library's fold is a second.
 - The shared reason and what it means are words, read in order: no tooltip holds them. Its rows' tooltips then keep only their labels.
 - Tab reaches the row, the rows' controls, then the library's fold. Enter or Space opens and closes.
 

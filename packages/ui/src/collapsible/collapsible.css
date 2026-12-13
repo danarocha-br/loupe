@@ -1,0 +1,31 @@
+/*
+ * Collapsible (ADR 0003). Written against state attributes: UI SDK's `[data-open]` and
+ * `[data-closed]` on the Collapsible, its trigger and its panel, and the Collapsible's own
+ * parts, `[data-collapsible-trigger]` and `[data-collapsible-panel]`, and the Icon's
+ * `[data-chevron]` inside a trigger. The trigger's and the panel's layout is the caller's.
+ * In the stylesheet's `primitives` layer.
+ */
+
+/* The panel's box is the Collapsible's: closed, hidden until found keeps it in the layout, so it has none of its own. No
+   display either: a browser without `until-found` hides it as `hidden`, by `display: none`, which a display here would undo. */
+[data-collapsible-panel] { padding: 0; border: 0; margin: 0; }
+
+/* What it shows fades in as it opens, in step with the chevron. Its room is taken at once: the height never moves, so
+   neither does a floating sheet's edge. Closing is at once, so nothing waits on an empty panel: no transition then, or
+   one closed mid-fade would stay until the fade ended. Reduced motion keeps the fade: nothing travels. */
+[data-collapsible-panel] { transition: opacity var(--duration-fold) var(--ease-out); }
+[data-collapsible-panel][data-starting-style] { opacity: 0; }
+[data-collapsible-panel][data-ending-style] { transition: none; }
+
+/* A row: the trigger fills it, its content reading from the start, as a `<summary>` did. */
+[data-collapsible-trigger] { text-align: start; }
+[data-collapsible-trigger]:not([data-inline]) { width: 100%; }
+
+/* The trigger's chevron (Icon's `ChevronIcon`) points at the row closed and turns down open. */
+[data-collapsible-trigger] [data-chevron] { transition: transform var(--duration-fold) var(--ease-out); }
+[data-collapsible-trigger][data-open] [data-chevron="right"] { transform: rotate(90deg); }
+
+/* Under reduced motion the chevron still turns to its place, without travelling there. */
+@media (prefers-reduced-motion: reduce) {
+  [data-collapsible-trigger] [data-chevron] { transition: none; }
+}

@@ -7,7 +7,7 @@
 // unmounted Instance go out through its callbacks. See group-row.md.
 
 import type { CallSiteItem, GroupItem, InspectorWords } from "../view.js";
-import { ChevronIcon, EyeIcon, Fold, FoldPanel, FoldTrigger, Swatch } from "@loupe/ui";
+import { ChevronIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, EyeIcon, Swatch } from "@loupe/ui";
 import { Breakable, HeldValues, Keys, TagChip } from "../marks/marks.js";
 import { SiteCard } from "../site-card/site-card.js";
 
@@ -32,8 +32,8 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
   const unmounted = group.instances.filter((item) => !item.mounted);
   return (
     <li data-group-row="" data-hue={group.hue} data-lit={lit ? "" : undefined} data-inspect-only={inspectOnly ? "" : undefined}>
-      <Fold>
-        <FoldTrigger
+      <Collapsible>
+        <CollapsibleTrigger
           onMouseOver={() => onPoint(group)}
           onMouseLeave={() => onPoint(null)}
           onFocus={() => onPoint(group)}
@@ -62,8 +62,8 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
             ))}
           </span>
           <ChevronIcon size={14} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           {group.sites.length > 0 && (
             <div data-group-sites="">
               <div data-group-sites-head="">{group.sitesText}</div>
@@ -88,8 +88,8 @@ export function GroupRow({ group, lit, words, onPoint, onSite, onInstance, onHov
               ))}
             </ul>
           )}
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </li>
   );
 }

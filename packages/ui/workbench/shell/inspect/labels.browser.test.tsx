@@ -157,7 +157,7 @@ describe("the outline", () => {
     const { light, button } = await open();
     await zoom("1×", 1, button, light);
     const from = button.getBoundingClientRect().top;
-    // The component grows under the button, as a Fold opening does: centred, the button moves up, its size kept.
+    // The component grows under the button, as a Collapsible opening does: centred, the button moves up, its size kept.
     const grown = document.createElement("div");
     grown.style.height = "42px";
     act(() => button.after(grown));

@@ -607,6 +607,100 @@
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
+    "src/collapsible/collapsible.tsx": {
+      "components": {
+        "Collapsible": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "className": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "defaultOpen": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "onOpenChange": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "open": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "state": true,
+              "status": "type-only"
+            }
+          },
+          "shape": "function"
+        },
+        "CollapsiblePanel": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            }
+          },
+          "shape": "function"
+        },
+        "CollapsibleTrigger": {
+          "props": {
+            "children": {
+              "editable": true,
+              "from": "repo",
+              "kind": "text"
+            },
+            "className": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "disabled": {
+              "editable": true,
+              "from": "@types/react",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            },
+            "inline": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
+            }
+          },
+          "shape": "function"
+        }
+      },
+      "files": {
+        "src/collapsible/collapsible.tsx": "sha256:8642485a4a6114e47654c6735ea74bb5b7ff9ce12406bd27360f132defcebf5e",
+        "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
+      }
+    },
     "src/dot/dot.tsx": {
       "components": {
         "Dot": {
@@ -727,100 +821,6 @@
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
         "src/field/field.tsx": "sha256:62c89e6a50e1811536e43385528ccf7fbd9d5aef7e93c7b04b844f9f86ac2f54"
-      }
-    },
-    "src/fold/fold.tsx": {
-      "components": {
-        "Fold": {
-          "props": {
-            "children": {
-              "editable": true,
-              "from": "repo",
-              "kind": "text"
-            },
-            "className": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
-            },
-            "defaultOpen": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "status": "type-only"
-            },
-            "onOpenChange": {
-              "editable": false,
-              "from": "repo",
-              "reason": "FUNCTION"
-            },
-            "open": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "state": true,
-              "status": "type-only"
-            }
-          },
-          "shape": "function"
-        },
-        "FoldPanel": {
-          "props": {
-            "children": {
-              "editable": true,
-              "from": "repo",
-              "kind": "text"
-            }
-          },
-          "shape": "function"
-        },
-        "FoldTrigger": {
-          "props": {
-            "children": {
-              "editable": true,
-              "from": "repo",
-              "kind": "text"
-            },
-            "className": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
-            },
-            "disabled": {
-              "editable": true,
-              "from": "@types/react",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "status": "type-only"
-            },
-            "inline": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "status": "type-only"
-            }
-          },
-          "shape": "function"
-        }
-      },
-      "files": {
-        "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/fold/fold.tsx": "sha256:7328c9209932921078e1103480e2fe2aaeace376a046176b85e90c122e2b3630"
       }
     },
     "src/icon/icon.tsx": {
@@ -1523,7 +1523,7 @@
         }
       },
       "files": {
-        "src/icon/icon.tsx": "sha256:5773513ad64e164e2c65ea7904a751d50a7aaf201bfb79efad0174f2f5263577"
+        "src/icon/icon.tsx": "sha256:2acdb54492dd9f1bbaa369bf6703abeff940a7bc47d5acdc221bb6f6340e7d7d"
       }
     },
     "src/kbd/kbd.tsx": {
@@ -2149,12 +2149,12 @@
     "src/card/card.tsx",
     "src/checkbox/checkbox.tsx",
     "src/chip-group/chip-group.tsx",
+    "src/collapsible/collapsible.tsx",
     "src/contrast.fixture.ts",
     "src/data-attributes.ts",
     "src/dot/dot.tsx",
     "src/enter.ts",
     "src/field/field.tsx",
-    "src/fold/fold.tsx",
     "src/icon/icon.tsx",
     "src/index.ts",
     "src/kbd/kbd.tsx",

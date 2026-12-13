@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Fold, by role, inside a real shadow root (ADR 0003): a button that says whether it's
+// Collapsible, by role, inside a real shadow root (ADR 0003): a button that says whether it's
 // open, Enter and Space that toggle it with focus kept on it, a closed panel still in
 // the page (hidden until found), and Escape left to the app.
 
@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { ChevronIcon } from "../icon/icon.js";
-import { Fold, FoldPanel, FoldTrigger } from "./fold.js";
-import CSS from "./fold.css?inline";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible.js";
+import CSS from "./collapsible.css?inline";
 
 afterEach(cleanup);
 
@@ -18,21 +18,21 @@ const setup = () => userEvent.setup({ document });
 
 function Order({ defaultOpen, onOpenChange }: { defaultOpen?: boolean; onOpenChange?(open: boolean): void }) {
   return (
-    <Fold defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <FoldTrigger>
+    <Collapsible defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      <CollapsibleTrigger>
         Order details
         <ChevronIcon />
-      </FoldTrigger>
-      <FoldPanel>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
         <button type="button">Linen shirt</button>
-      </FoldPanel>
-    </Fold>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 
-const panelOf = (trigger: HTMLElement) => trigger.closest("[data-fold]")?.querySelector<HTMLElement>("[data-fold-panel]") ?? null;
+const panelOf = (trigger: HTMLElement) => trigger.closest("[data-collapsible]")?.querySelector<HTMLElement>("[data-collapsible-panel]") ?? null;
 
-describe("Fold", () => {
+describe("Collapsible", () => {
   it("is a button that says it's closed, its panel hidden but still in the page", () => {
     const screen = renderInSurface(<Order />);
     const trigger = screen.getByRole("button", { name: "Order details", expanded: false });
@@ -75,7 +75,7 @@ describe("Fold", () => {
     const screen = renderInSurface(<Order defaultOpen />);
     const trigger = screen.getByRole("button", { name: "Order details", expanded: true });
     expect(trigger.hasAttribute("data-open")).toBe(true);
-    expect(trigger.closest("[data-fold]")?.hasAttribute("data-open")).toBe(true);
+    expect(trigger.closest("[data-collapsible]")?.hasAttribute("data-open")).toBe(true);
     expect(trigger.querySelector("[data-chevron]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
@@ -85,10 +85,10 @@ describe("Fold", () => {
       const [open, setOpen] = useState(false);
       return (
         <>
-          <Fold open={open} onOpenChange={setOpen}>
-            <FoldTrigger inline>3 Instances</FoldTrigger>
-            <FoldPanel>the list</FoldPanel>
-          </Fold>
+          <Collapsible open={open} onOpenChange={setOpen}>
+            <CollapsibleTrigger inline>3 Instances</CollapsibleTrigger>
+            <CollapsiblePanel>the list</CollapsiblePanel>
+          </Collapsible>
           <p>{open ? "open" : "closed"}</p>
         </>
       );
@@ -102,10 +102,10 @@ describe("Fold", () => {
 
     const ignored = vi.fn();
     const still = renderInSurface(
-      <Fold open={false} onOpenChange={ignored}>
-        <FoldTrigger>Held shut</FoldTrigger>
-        <FoldPanel>nothing</FoldPanel>
-      </Fold>,
+      <Collapsible open={false} onOpenChange={ignored}>
+        <CollapsibleTrigger>Held shut</CollapsibleTrigger>
+        <CollapsiblePanel>nothing</CollapsiblePanel>
+      </Collapsible>,
     );
     await user.click(still.getByRole("button", { name: "Held shut" }));
     expect(ignored).toHaveBeenCalledWith(true);
@@ -115,15 +115,15 @@ describe("Fold", () => {
   it("nests: an inner fold opens by itself", async () => {
     const user = setup();
     const screen = renderInSurface(
-      <Fold defaultOpen>
-        <FoldTrigger>Inspect only</FoldTrigger>
-        <FoldPanel>
-          <Fold>
-            <FoldTrigger>1 set by the library</FoldTrigger>
-            <FoldPanel>aria-expanded</FoldPanel>
-          </Fold>
-        </FoldPanel>
-      </Fold>,
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>Inspect only</CollapsibleTrigger>
+        <CollapsiblePanel>
+          <Collapsible>
+            <CollapsibleTrigger>1 set by the library</CollapsibleTrigger>
+            <CollapsiblePanel>aria-expanded</CollapsiblePanel>
+          </Collapsible>
+        </CollapsiblePanel>
+      </Collapsible>,
     );
     const inner = screen.getByRole("button", { name: "1 set by the library", expanded: false });
     await user.click(inner);
@@ -156,7 +156,7 @@ describe("Fold", () => {
   });
 });
 
-describe("Fold's CSS", () => {
+describe("Collapsible's CSS", () => {
   it("sits in the primitives layer of the stylesheet the surface adopts", () => {
     expect(STYLESHEET).toContain(CSS);
     expect(STYLESHEET.indexOf(CSS)).toBeGreaterThan(STYLESHEET.indexOf("@layer primitives {"));
@@ -175,7 +175,7 @@ describe("Fold's CSS", () => {
     }
     expect(CSS).toContain("[data-open]");
     // A browser without `until-found` hides a closed panel by `display: none`: nothing may undo it.
-    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\[data-fold-panel\][^{]*\{[^}]*display/);
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\[data-collapsible-panel\][^{]*\{[^}]*display/);
     expect(CSS).toContain("var(--duration-fold)");
     expect(CSS).not.toMatch(/\d+ms/);
   });

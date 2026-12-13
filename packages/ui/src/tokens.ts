@@ -363,7 +363,7 @@ export const DURATION = {
   hover: 120,
   /** Reduced motion: a fade in place of a move. */
   fade: 150,
-  /** A fold's chevron, a mark's entrance, a switch's colour, the pill's opacity. */
+  /** A fold's chevron and what it opens on, a mark's entrance, a switch's colour, the pill's opacity. */
   fold: 160,
   /** The toast's entrance, the switch's thumb. */
   toast: 180,

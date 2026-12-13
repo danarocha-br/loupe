@@ -18,11 +18,11 @@ import {
   ChipGroup,
   ChevronIcon,
   ClockIcon,
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
   Dot,
   FlagIcon,
-  Fold,
-  FoldPanel,
-  FoldTrigger,
   LockIcon,
   ResetIcon,
   Row,
@@ -62,21 +62,21 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
       {flags.loading && <div data-flags-muted="">{flags.loading}</div>}
       {flags.off && (
         // One line until it's opened: the fix is an engineer's, and the list comes first.
-        <Fold data-flags-off="">
-          <FoldTrigger>
+        <Collapsible data-flags-off="">
+          <CollapsibleTrigger>
             <LockIcon size={18} />
             {flags.off.title}
             <span data-flags-muted="">{flags.off.why}</span>
             <ChevronIcon size={14} />
-          </FoldTrigger>
-          <FoldPanel>
+          </CollapsibleTrigger>
+          <CollapsiblePanel>
             <div data-flags-why="">
               <div data-flags-reason="">{flags.off.reason}</div>
               {/* The one fix the reader makes in a file: say which and where. */}
               {flags.off.fix && <CommandLine text={flags.off.fix.text} copy={flags.off.fix.copy} prompt={false} words={words} onCopy={onCopy} />}
             </div>
-          </FoldPanel>
-        </Fold>
+          </CollapsiblePanel>
+        </Collapsible>
       )}
       {flags.empty && <div data-flags-muted="">{flags.empty}</div>}
       {flags.rows.map((row) => (

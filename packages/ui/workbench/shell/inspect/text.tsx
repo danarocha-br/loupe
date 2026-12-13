@@ -1,6 +1,6 @@
 // Text (the inspect plan's slice 7; its tickets 05, point 9, and 06, points 1, 3 and 6): a part's
 // own text, line by line. Only a part with text of its own draws it: text in the part's box that
-// no part inside it draws (a FoldTrigger's "Details", not its Button's "Go"); any other part
+// no part inside it draws (a CollapsibleTrigger's "Details", not its Button's "Go"); any other part
 // pointed at or pinned under Text keeps its outline and chip alone.
 //
 // Each line of that text gets its line-height band, the box the line's text takes with its

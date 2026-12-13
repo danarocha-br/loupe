@@ -33,8 +33,8 @@
 
 /* Previews off: one line on a part of its own, the lock in the glyph column and the chevron at the right; opened, why and the fix, 8px apart. */
 [data-flags-off] { padding: var(--space-xl) var(--space-2xl); }
-[data-flags-off] > [data-fold-trigger] { display: flex; align-items: center; gap: var(--space-lg); min-height: 24px; font: var(--font-title); }
-[data-flags-off] > [data-fold-trigger] > [data-icon] { color: var(--icon); }
+[data-flags-off] > [data-collapsible-trigger] { display: flex; align-items: center; gap: var(--space-lg); min-height: 24px; font: var(--font-title); }
+[data-flags-off] > [data-collapsible-trigger] > [data-icon] { color: var(--icon); }
 [data-flags-off] [data-chevron] { margin-left: auto; color: var(--muted); }
 [data-flags-why] { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md) 0 0 calc(var(--row-glyph) + var(--space-lg)); }
 [data-flags-reason] { font: var(--font-small); color: var(--muted); }

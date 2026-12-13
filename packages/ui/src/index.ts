@@ -13,9 +13,9 @@ export { Button, type ButtonVariant, type ButtonProps, type ButtonSize, variantA
 export { Card, CardHead, type CardHeadProps, type CardVariant, type CardProps } from "./card/card.js";
 export { Checkbox, type CheckboxChecked, type CheckboxProps } from "./checkbox/checkbox.js";
 export { Chip, ChipGroup, type ChipGroupProps, type ChipProps, focusChipGroup } from "./chip-group/chip-group.js";
+export { Collapsible, CollapsiblePanel, type CollapsiblePanelProps, type CollapsibleProps, CollapsibleTrigger, type CollapsibleTriggerProps } from "./collapsible/collapsible.js";
 export { Dot, type DotProps, type DotTone } from "./dot/dot.js";
 export { Field, type FieldVariant, type FieldProps, focusField } from "./field/field.js";
-export { Fold, FoldPanel, type FoldPanelProps, type FoldProps, FoldTrigger, type FoldTriggerProps } from "./fold/fold.js";
 export * from "./icon/icon.js";
 export { Kbd, type KbdProps } from "./kbd/kbd.js";
 export { Popover, PopoverPanel, type PopoverPanelProps, type PopoverProps, PopoverTrigger, type PopoverTriggerProps } from "./popover/popover.js";

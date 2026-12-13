@@ -37,7 +37,7 @@ function draw() {
 describe("a pattern's parts", () => {
   it("names a pattern drawn on a primitive by the pattern, built from the primitive and UI SDK's part", () => {
     const [section, reset] = draw();
-    expect([section?.name, section?.kind, section && partFolder(section), section && builtFromLine(section)]).toEqual(["ScopeSection", "Pattern", "patterns/src/scope-section", "Fold (primitive) · collapsible (UI SDK)"]);
+    expect([section?.name, section?.kind, section && partFolder(section), section && builtFromLine(section)]).toEqual(["ScopeSection", "Pattern", "patterns/src/scope-section", "Collapsible (primitive) · collapsible (UI SDK)"]);
     expect([reset?.name, reset?.kind, reset && partFolder(reset), reset && builtFromLine(reset)]).toEqual(["ScopeReset", "Pattern", "patterns/src/scope-section", ""]);
   });
 
@@ -46,7 +46,7 @@ describe("a pattern's parts", () => {
     const named = (name: string) => parts.find(([path]) => path.endsWith(name));
     expect(named("ScopeMoveButton")).toEqual([expect.stringMatching(/^ScopeSection › .*ScopeMoveButton$/), "Pattern", "patterns/src/scope-section", "Button (primitive) · button (UI SDK)"]);
     expect(named("ScopeReset › glyph")).toEqual(["ScopeReset › ScopeReset › glyph", "Pattern", "patterns/src/scope-section", ""]);
-    // The Fold's trigger and panel are the primitive's own, inside the pattern's part.
-    expect(parts.map(([path]) => path)).toEqual(expect.arrayContaining([expect.stringMatching(/^ScopeSection › FoldTrigger$/), expect.stringMatching(/^ScopeSection › FoldPanel$/)]));
+    // The Collapsible's trigger and panel are the primitive's own, inside the pattern's part.
+    expect(parts.map(([path]) => path)).toEqual(expect.arrayContaining([expect.stringMatching(/^ScopeSection › CollapsibleTrigger$/), expect.stringMatching(/^ScopeSection › CollapsiblePanel$/)]));
   });
 });

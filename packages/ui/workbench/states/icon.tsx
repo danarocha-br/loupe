@@ -66,7 +66,7 @@ export const ICON_EXAMPLES = [
       </Variant>
     </Variants>
   </Example>,
-  <Example key="directions" title="Directions" note="The default direction is `right`. ChevronIcon alone turns: its `svg` carries `data-chevron`, so a Fold can turn it as it opens.">
+  <Example key="directions" title="Directions" note="The default direction is `right`. ChevronIcon alone turns: its `svg` carries `data-chevron`, so a Collapsible can turn it as it opens.">
     <Variants>
       <Variant>
         <ChevronIcon size={14} />

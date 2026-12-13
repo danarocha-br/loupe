@@ -24,7 +24,7 @@ Every glyph, one component each:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `direction` | `right` `down` `left` `up` | `right` | Where it points. Its `svg` carries `data-chevron`, so a Fold can turn it. |
+| `direction` | `right` `down` `left` `up` | `right` | Where it points. Its `svg` carries `data-chevron`, so a Collapsible can turn it. |
 
 The glyphs:
 

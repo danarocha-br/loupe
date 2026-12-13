@@ -63,7 +63,7 @@ function usePartLocation(part: Part, sources: Sources | undefined): Location | u
   return part.source ? { file: part.source.file, line: 0 } : undefined;
 }
 
-/** A location as the panel writes it: `fold.tsx:42`, or the file alone before its line is known. */
+/** A location as the panel writes it: `collapsible.tsx:42`, or the file alone before its line is known. */
 const locationText = ({ file, line }: Location) => (line > 0 ? `${fileName(file)}:${line}` : fileName(file));
 
 /** A button that opens `location` in the editor, its words `text`, named by them: "Open button.tsx:4 in the editor". */

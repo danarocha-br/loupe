@@ -42,12 +42,12 @@ describe("tokenLocation()", () => {
 });
 
 describe("partLine()", () => {
-  const code = ["// Folds.", "", "/** A fold. */", "export function FoldTrigger() {", "  return <div data-fold-trigger-chevron='' />;", "}", "export const Row = () => <span data-part=\"meta\" />;"].join("\n");
+  const code = ["// Folds.", "", "/** A fold. */", "export function CollapsibleTrigger() {", "  return <div data-collapsible-trigger-chevron='' />;", "}", "export const Row = () => <span data-part=\"meta\" />;"].join("\n");
 
   it("finds a component's declaration, and a part marked by an attribute where it is written", () => {
-    expect(partLine({ name: "FoldTrigger" }, code)).toBe(4);
+    expect(partLine({ name: "CollapsibleTrigger" }, code)).toBe(4);
     expect(partLine({ name: "Row" }, code)).toBe(7);
-    expect(partLine({ name: "FoldTrigger › chevron" }, code)).toBe(5);
+    expect(partLine({ name: "CollapsibleTrigger › chevron" }, code)).toBe(5);
     expect(partLine({ name: "Row › meta" }, code)).toBe(7);
     expect(partLine({ name: "Renamed" }, code)).toBeUndefined();
   });

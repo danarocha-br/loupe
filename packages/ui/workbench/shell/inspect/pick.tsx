@@ -382,7 +382,7 @@ export function Crumbs({ along, onPin }: { along: readonly Part[]; onPin(depth: 
 
 /**
  * What the status region says as a part is pinned, once its values are read: how many the Part
- * panel lists, `Pinned FoldTrigger, 9 values in the Part panel`; its kind, `Pinned FoldTrigger,
+ * panel lists, `Pinned CollapsibleTrigger, 9 values in the Part panel`; its kind, `Pinned CollapsibleTrigger,
  * Primitive`, where they couldn't be read.
  */
 export function pinnedWords(part: Part, values?: number): string {
@@ -390,5 +390,5 @@ export function pinnedWords(part: Part, values?: number): string {
   return `Pinned ${part.name}, ${values === 0 ? "no values" : values === 1 ? "1 value" : `${values} values`} in the Part panel`;
 }
 
-/** What it says as the pin comes off: `Unpinned FoldTrigger`. */
+/** What it says as the pin comes off: `Unpinned CollapsibleTrigger`. */
 export const unpinnedWords = (part: Part): string => `Unpinned ${part.name}`;

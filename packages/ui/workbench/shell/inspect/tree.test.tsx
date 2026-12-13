@@ -11,40 +11,40 @@ import axe from "axe-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button, CheckIcon, Fold, FoldPanel, FoldTrigger, Row, RowName } from "../../../src/index.js";
+import { Button, CheckIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Row, RowName } from "../../../src/index.js";
 import { Example, type Page, Workbench } from "../index.js";
 import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** A page with one example: a Fold, its trigger with a glyph, and in its panel a Button and a Row with a glyph and a name. */
+/** A page with one example: a Collapsible, its trigger with a glyph, and in its panel a Button and a Row with a glyph and a name. */
 const PAGE: Page = {
-  id: "fold",
-  name: "Fold",
+  id: "collapsible",
+  name: "Collapsible",
   group: "Layout",
-  doc: "# Fold\n\nShows and hides.\n",
+  doc: "# Collapsible\n\nShows and hides.\n",
   examples: [
     <Example key="open" title="Open">
-      <Fold defaultOpen>
-        <FoldTrigger>
+      <Collapsible defaultOpen>
+        <CollapsibleTrigger>
           Details <CheckIcon size={12} />
-        </FoldTrigger>
-        <FoldPanel>
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
           <Button>Go</Button>
           <Row glyph={<CheckIcon size={12} />}>
             <RowName>Name</RowName>
           </Row>
-        </FoldPanel>
-      </Fold>
+        </CollapsiblePanel>
+      </Collapsible>
     </Example>,
   ],
 };
 
 let container: HTMLElement | undefined;
 let root: Root | undefined;
-/** The view on the Fold's example, its parts tree open by its toggle. */
+/** The view on the Collapsible's example, its parts tree open by its toggle. */
 const draw = async () => {
-  location.hash = "#fold/open/inspect";
+  location.hash = "#collapsible/open/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -98,7 +98,7 @@ HTMLDialogElement.prototype.close ??= () => {};
 describe("the parts tree", () => {
   it("lists the component's parts, each nested in the part around it, every row open", async () => {
     await draw();
-    expect(rows()).toEqual(["Fold +", "  FoldTrigger +", "    CheckIcon", "  FoldPanel +", "    Button", "    Row +", "      glyph +", "        CheckIcon", "      RowName"]);
+    expect(rows()).toEqual(["Collapsible +", "  CollapsibleTrigger +", "    CheckIcon", "  CollapsiblePanel +", "    Button", "    Row +", "      glyph +", "        CheckIcon", "      RowName"]);
     expect(view().getByRole("button", { name: "Parts" }).getAttribute("aria-controls")).toBe(tree().closest(".wb-parts")?.id);
   });
 
@@ -113,46 +113,46 @@ describe("the parts tree", () => {
 
   it("is one tab stop, on the cursor's row: the outermost part's as the view opens", async () => {
     await draw();
-    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Fold")]);
+    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Collapsible")]);
   });
 
   it("moves focus between the rows shown by ↓, ↑, Home and End, and the cursor with it on the boards", async () => {
     await draw();
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     await keys("{ArrowDown}");
-    expect(focused()).toBe("FoldTrigger");
-    expect(chips()).toEqual([["FoldTriggerPrimitive"], []]);
+    expect(focused()).toBe("CollapsibleTrigger");
+    expect(chips()).toEqual([["CollapsibleTriggerPrimitive"], []]);
     await keys("{ArrowDown}{ArrowDown}{ArrowUp}");
     expect(focused()).toBe("CheckIcon");
     await keys("{End}");
     expect(focused()).toBe("RowName");
     await keys("{Home}");
-    expect(focused()).toBe("Fold");
+    expect(focused()).toBe("Collapsible");
     // The tree's own focus says its rows: the status region still says what it said as the view opened.
-    expect(status().textContent).toBe("Fold, Primitive, 0 by 0");
+    expect(status().textContent).toBe("Collapsible, Primitive, 0 by 0");
   });
 
   it("closes a row by ← and opens it by →; goes out to the parent by ←, and into the first child by →", async () => {
     await draw();
-    act(() => row("FoldPanel").focus());
+    act(() => row("CollapsiblePanel").focus());
     await keys("{ArrowLeft}");
-    expect(row("FoldPanel").getAttribute("aria-expanded")).toBe("false");
-    expect(rows()).toEqual(["Fold +", "  FoldTrigger +", "    CheckIcon", "  FoldPanel -"]);
+    expect(row("CollapsiblePanel").getAttribute("aria-expanded")).toBe("false");
+    expect(rows()).toEqual(["Collapsible +", "  CollapsibleTrigger +", "    CheckIcon", "  CollapsiblePanel -"]);
     await keys("{ArrowRight}");
-    expect(row("FoldPanel").getAttribute("aria-expanded")).toBe("true");
-    expect(focused()).toBe("FoldPanel");
+    expect(row("CollapsiblePanel").getAttribute("aria-expanded")).toBe("true");
+    expect(focused()).toBe("CollapsiblePanel");
     await keys("{ArrowRight}");
     expect(focused()).toBe("Button");
     await keys("{ArrowLeft}");
-    expect(focused()).toBe("FoldPanel");
+    expect(focused()).toBe("CollapsiblePanel");
     // ↓ skips a closed row's parts.
     await keys("{ArrowLeft}{ArrowUp}{ArrowUp}{ArrowLeft}{ArrowDown}");
-    expect(focused()).toBe("FoldPanel");
+    expect(focused()).toBe("CollapsiblePanel");
   });
 
   it("goes to the next row whose name starts with the letters typed, P included", async () => {
     await draw();
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     await keys("b");
     expect(focused()).toBe("Button");
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -162,9 +162,9 @@ describe("the parts tree", () => {
     await keys("r");
     expect(focused()).toBe("RowName");
     await new Promise((resolve) => setTimeout(resolve, 600));
-    // More letters go on matching the row they reached: f to Fold, then on to FoldTrigger.
-    await keys("foldt");
-    expect(focused()).toBe("FoldTrigger");
+    // More letters go on matching the row they reached: co to Collapsible, then on to CollapsibleTrigger.
+    await keys("collapsiblet");
+    expect(focused()).toBe("CollapsibleTrigger");
     await new Promise((resolve) => setTimeout(resolve, 600));
     // A letter key in the tree is the tree's: the tree stays.
     await keys("p");
@@ -173,11 +173,11 @@ describe("the parts tree", () => {
 
   it("pins a row's part by Enter, Space or a click, and selects its row", async () => {
     await draw();
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     await keys("{ArrowDown}{Enter}");
-    expect(current()).toBe("FoldTrigger");
-    expect(status().textContent).toBe("Pinned FoldTrigger, Primitive");
-    expect(within(tree()).getAllByRole("treeitem", { selected: true })).toEqual([row("FoldTrigger")]);
+    expect(current()).toBe("CollapsibleTrigger");
+    expect(status().textContent).toBe("Pinned CollapsibleTrigger, Primitive");
+    expect(within(tree()).getAllByRole("treeitem", { selected: true })).toEqual([row("CollapsibleTrigger")]);
     await keys("{ArrowDown}[Space]");
     expect(current()).toBe("CheckIcon");
     await userEvent.click(row("RowName").querySelector(".wb-tree-name") as HTMLElement);
@@ -188,15 +188,15 @@ describe("the parts tree", () => {
   it("marks every row selectable: the pinned one selected, the others not", async () => {
     await draw();
     expect(within(tree()).getAllByRole("treeitem").map((item) => item.getAttribute("aria-selected"))).toEqual(Array(9).fill("false"));
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     await keys("{ArrowDown}{Enter}");
-    expect(row("FoldTrigger").getAttribute("aria-selected")).toBe("true");
-    expect(row("Fold").getAttribute("aria-selected")).toBe("false");
+    expect(row("CollapsibleTrigger").getAttribute("aria-selected")).toBe("true");
+    expect(row("Collapsible").getAttribute("aria-selected")).toBe("false");
   });
 
   it("pins the light board's part from a row, though the dark board's component has hidden it", async () => {
     await draw();
-    // The dark board's Fold closed by its own trigger, from the keyboard: its panel's parts are gone there.
+    // The dark board's Collapsible closed by its own trigger, from the keyboard: its panel's parts are gone there.
     const darkComponent = within(darkBoard().querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
     act(() => darkComponent.getByRole("button", { name: /Details/ }).focus());
     await keys("{Enter}");
@@ -211,22 +211,22 @@ describe("the parts tree", () => {
 
   it("keeps the tab stop on the row focused while a board's hover moves the cursor, and follows the cursor once focus leaves", async () => {
     await draw();
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     const lightComponent = within(lightBoard().querySelector("[data-loupe-surface]")?.shadowRoot as unknown as HTMLElement);
     await userEvent.hover(lightComponent.getByRole("button", { name: "Go" }));
-    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Fold")]);
+    expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Collapsible")]);
     act(() => lightBoard().focus());
     expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Button")]);
   });
 
   it("follows the boards: the cursor moved on one takes the tree's tab stop, opening the rows around it, and focus stays on the board", async () => {
     await draw();
-    act(() => row("FoldPanel").focus());
+    act(() => row("CollapsiblePanel").focus());
     await keys("{ArrowLeft}");
     act(() => lightBoard().focus());
     await keys("{Home}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(document.activeElement).toBe(lightBoard());
-    expect(row("FoldPanel").getAttribute("aria-expanded")).toBe("true");
+    expect(row("CollapsiblePanel").getAttribute("aria-expanded")).toBe("true");
     expect(within(tree()).getAllByRole("treeitem").filter((item) => item.tabIndex === 0)).toEqual([row("Button")]);
     await keys("{Enter}");
     expect(within(tree()).getAllByRole("treeitem", { selected: true })).toEqual([row("Button")]);
@@ -234,7 +234,7 @@ describe("the parts tree", () => {
 
   it("has nothing axe objects to, a row pinned", async () => {
     await draw();
-    act(() => row("Fold").focus());
+    act(() => row("Collapsible").focus());
     await keys("{ArrowDown}{Enter}");
     const results = await axe.run(dialog(), { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);

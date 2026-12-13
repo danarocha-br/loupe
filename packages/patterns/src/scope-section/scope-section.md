@@ -28,7 +28,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 
 | Attribute | Draws |
 | --- | --- |
-| `data-scope-section` | The Fold: open by default while one Instance is left out. |
+| `data-scope-section` | The Collapsible: open by default while one Instance is left out. |
 | `data-scope-head`, `data-scope-title`, `data-scope-lead` | The head, padded 14px: the layers icon, in `icon`, and the scope's name in the title style. |
 | `data-scope-meter`, `data-hue` | A 6px `@loupe/ui` Dot for each of the component's Instances on the page (up to 12): `current`, filled in the component's hue, for those the scope reaches; `current-ring` for one left out; `dashed`, a dashed `stroke` ring, for one rendered on the server; `off`, an empty ring, for the rest, beyond a call site's scope. Hidden: the words say it. |
 | `data-scope-reach`, `data-scope-actions`, `data-scope-count` | "Reaches **3 of 4** · 3 more on this page", and at the page "Reaches **5 of 6** · +1 on the server" (`serverText`: the Instances no Override reaches, counted outside the "of"), `faint` with the count in ink at 500; Widen, and the count that opens the list, "4 Instances ›". Both lines are set in past the icon, 28px. Every count in the section is in tabular figures. |
@@ -39,7 +39,7 @@ Select multiple's scope (DESIGN.md "Scope (Select multiple)"): who a group or pa
 | `data-scope-server-list`, `data-scope-server`, `data-scope-out-list`, `data-scope-out` | A server-rendered Instance, a row after the rest under a line: a server glyph in `faint`, its name in `muted` Body Strong, its tag's words in faint Mono Small at the right. An unmounted Instance still left out: its id in mono, tagged. |
 | `data-scope-reset`, `data-scope-reset-glyph` | `ScopeReset`: a row padded 12px and 14px, a reset glyph in `faint` in the 18px column, "Reset this scope" in Body Strong `ink-soft`, what it drops in faint Mono Small at the right; the pointer over it draws `hover`. |
 
-The scope's name is a level-3 heading, "Instances" a level-4 one. The count is the Fold's trigger, a button with `aria-expanded`. Each Instance at a call site is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend, `aria-checked="mixed"` while some of it is left out, and ticking it brings those back. At the page each Instance is a toggle button named by its visible name, `aria-pressed` while it is in; the picked one is `aria-current="true"` too, since its weight alone says nothing to a screen reader. The pointer or focus on a row, a chip or a site's box outlines its Instances on the page. The server-rendered and the left-out-unmounted lists are named lists. Reset this scope is a button named by its words and what it drops.
+The scope's name is a level-3 heading, "Instances" a level-4 one. The count is the Collapsible's trigger, a button with `aria-expanded`. Each Instance at a call site is a checkbox named by its visible name and its tags; a call site's box is its fieldset's legend, `aria-checked="mixed"` while some of it is left out, and ticking it brings those back. At the page each Instance is a toggle button named by its visible name, `aria-pressed` while it is in; the picked one is `aria-current="true"` too, since its weight alone says nothing to a screen reader. The pointer or focus on a row, a chip or a site's box outlines its Instances on the page. The server-rendered and the left-out-unmounted lists are named lists. Reset this scope is a button named by its words and what it drops.
 
 ## Keys
 

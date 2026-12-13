@@ -71,7 +71,7 @@ describe("Text", () => {
 
   it("leaves a part with no text of its own to its outline and chip", async () => {
     draw();
-    // The Fold, under the cursor as the view opens: its text is its trigger's and its button's.
+    // The Collapsible, under the cursor as the view opens: its text is its trigger's and its button's.
     await keys("t");
     expect(marks(lightBoard(), ".wb-pick-outline")).toHaveLength(1);
     expect(marks(lightBoard(), ".wb-pick-chip")).toHaveLength(1);

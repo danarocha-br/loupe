@@ -3,7 +3,7 @@
 // and port, and the `stylesheet.ts` beside their `index.html`. Never built, never shipped: `dist` is the packages' own
 // `vite.config.ts`, which has neither of the two things added here.
 //
-// An edit keeps the page as it was, an open Fold, a Popover or a focused chip included:
+// An edit keeps the page as it was, an open Collapsible, a Popover or a focused chip included:
 // - a component's `.tsx` takes React Refresh (`@vitejs/plugin-react`): the components it
 //   exports render again with their state. A module that exports a function or a hook
 //   beside its components (Button's `variantAttributes`, the Announcer's hooks) isn't one
