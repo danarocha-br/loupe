@@ -2,7 +2,8 @@
 // page would find it; `halfOf()` finds a board's half, where its outlines are drawn and the
 // pointer is heard; `chipName()` reads a pick chip's name and kind; `choose()` presses a prop's
 // option in the Props section, its fold opened first where it is in one, and `chosen()` reads the
-// one it has; `panelRow()` reads a row of the Part panel's values by its property.
+// one it has; `panelRow()` reads a row of the Part panel's values by its property; `atRest()`
+// waits, in a browser, until nothing of the view glides.
 //
 // - React, in development, gives a real creation stack to the first 10,000 elements it makes,
 //   then a stand-in, until a render starts a second after it last counted. The parts read each
@@ -17,6 +18,7 @@
 import type { within } from "@testing-library/dom";
 import { userEvent } from "@testing-library/user-event";
 import * as React from "react";
+import { expect, vi } from "vitest";
 
 type Internals = { recentlyCreatedOwnerStacks?: number };
 
@@ -32,6 +34,13 @@ export const halfOf = (board: HTMLElement): HTMLElement => board.closest(".wb-is
 
 /** A pick chip's name and kind, `FoldPrimitive`, without the props a component's own part shows after them. */
 export const chipName = (chip: Element): string => `${chip.querySelector(".wb-pick-name")?.textContent ?? ""}${chip.querySelector(".wb-pick-kind")?.textContent ?? ""}`;
+
+/**
+ * Once nothing of the view moves, in a browser: a pin glides the Part panel in and the boards to
+ * their part (centre.ts), and a click made on the way can land where its button just was.
+ */
+export const atRest = (): Promise<void> =>
+  vi.waitFor(() => expect(document.querySelector("dialog[open]")?.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running")).toEqual([]), { timeout: 5000 });
 
 type Queries = ReturnType<typeof within>;
 

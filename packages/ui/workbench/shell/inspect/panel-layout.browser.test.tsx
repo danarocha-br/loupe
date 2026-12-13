@@ -14,7 +14,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, PAGE_THEME_ATTRIBUTE, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { forgetTweaks } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView } from "./view.fixture.js";
+import { atRest, freshView } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -66,9 +66,8 @@ async function pin() {
     button()?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, detail: 1 }));
   });
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
-  // The panel glides in as it opens (centre.ts): measured once it stands.
-  const gliding = () => document.getAnimations().filter((each) => each.effect instanceof KeyframeEffect && each.effect.target?.contains(panel()) && each.playState === "running");
-  await vi.waitFor(() => expect(gliding()).toEqual([]), { timeout: 3000 });
+  // Measured once it stands.
+  await atRest();
 }
 const tweak = async () => {
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);

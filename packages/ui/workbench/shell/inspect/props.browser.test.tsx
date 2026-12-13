@@ -15,7 +15,7 @@ import { PropName } from "./props.js";
 import { forgetPressed } from "./tweaks/playground.js";
 import { forgetTweaks } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, panelRow } from "./view.fixture.js";
+import { atRest, freshView, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = { id: "button", name: "Button", group: "Actions", doc: "# Button\n\nPresses.\n", playground: BUTTON_PLAYGROUND };
 
@@ -54,6 +54,7 @@ async function tweaking() {
   await vi.waitFor(() => expect(boards().length === 2 && boards().every((board) => boardButton(board))).toBe(true));
   await userEvent.click(boardButton(boards()[0] as HTMLElement) as HTMLElement);
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   await vi.waitFor(() => expect(panel().querySelector('[role="radiogroup"][aria-label="size"]')).toBeTruthy());
 }

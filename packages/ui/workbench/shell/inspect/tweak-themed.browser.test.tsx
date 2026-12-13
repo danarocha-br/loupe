@@ -14,7 +14,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { forgetTweaks, tweaksOf } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf, panelRow } from "./view.fixture.js";
+import { atRest, freshView, halfOf, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -75,6 +75,7 @@ async function tweaking(stylesheet = WORKBENCH_STYLESHEET, page = PAGE) {
   await userEvent.click(liftOn(light()));
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   /** A swatch of a group, by the group's name and the step's. */
   const swatch = (group: string, step: string) => {

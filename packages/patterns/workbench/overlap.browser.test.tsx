@@ -118,6 +118,8 @@ describe.each([16, 20])("what is written over a board at %ipx", (textSize) => {
     await open(textSize);
     await userEvent.click(buttons()[0] as HTMLElement);
     await vi.waitFor(() => expect(half().querySelector('.wb-pick-chip[data-look="pinned"]')).not.toBeNull());
+    // Once the pinned one stands in the middle: a pointer moved on the way can miss the next.
+    await vi.waitFor(() => expect(document.querySelector("dialog[open]")?.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running")).toEqual([]), { timeout: 5000 });
     await userEvent.hover(buttons()[1] as HTMLElement);
     await vi.waitFor(() => expect(half().querySelector('.wb-pick-chip[data-look="pointed"]')).not.toBeNull());
     expect(written().length).toBeGreaterThanOrEqual(3);

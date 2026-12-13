@@ -23,7 +23,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { forgetTweaks, tweaksOf } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf } from "./view.fixture.js";
+import { atRest, freshView, halfOf } from "./view.fixture.js";
 
 declare module "vitest/browser" {
   interface BrowserCommands {
@@ -100,6 +100,7 @@ async function tweaking(pin: (board: HTMLElement) => HTMLElement, swappable: str
   if (part.matches(":disabled")) part.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
   else await userEvent.click(part);
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   await vi.waitFor(() => expect(select(swappable)).toBeTruthy());
 }

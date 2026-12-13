@@ -15,7 +15,7 @@ import { px } from "./labels.js";
 import { readPart } from "./reading.js";
 import { forgetTweaks } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf, panelRow } from "./view.fixture.js";
+import { atRest, freshView, halfOf, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -66,6 +66,7 @@ async function tweaking(textSize = 16) {
   await userEvent.click(buttonsOn(boards()[0] as HTMLElement)[0] as HTMLElement);
   const panel = () => document.querySelector("dialog[open] .wb-part-panel") as HTMLElement;
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   const field = (name: string) => panel().querySelector(`input[aria-label="${name}"]`) as HTMLInputElement;
   await vi.waitFor(() => expect(field("height-md")).toBeTruthy());
