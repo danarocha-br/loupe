@@ -86,7 +86,7 @@ const LoupeMount = devMount(Toolbar);
 
 const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 50)));
 const shadow = () => document.querySelector(`[${HOST_ATTRIBUTE}]`)?.shadowRoot as ShadowRoot;
-/** A footer button by its name: its label where it has one (Copy Proposal's, round or split), else its text. */
+/** A footer button by its name: its label where it has one (Copy Proposal's, closed or split), else its text. */
 const footerButton = (name: string) =>
   [...shadow().querySelectorAll<HTMLButtonElement>("[data-footer] button")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === name);
 

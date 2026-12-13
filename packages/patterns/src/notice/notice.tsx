@@ -31,7 +31,7 @@ export type NoticeProps = {
 
 export function Notice({ notice, words, onCopy }: NoticeProps) {
   return (
-    <Card look="divided" data-notice={notice.kind} data-tone={notice.tone} data-testid={`${notice.kind}-notice`}>
+    <Card variant="divided" data-notice={notice.kind} data-tone={notice.tone} data-testid={`${notice.kind}-notice`}>
       <Row glyph={NOTICE_GLYPHS[notice.glyph]} data-notice-content="">
         <CardHead>
           {/* A level-2 heading, as every list card's title is: the list's outline is flat. */}
@@ -42,7 +42,7 @@ export function Notice({ notice, words, onCopy }: NoticeProps) {
         {notice.rows.length > 0 && (
           <ul role="list" data-notice-rows="">
             {notice.rows.map((row) => (
-              <Row as="li" look="ruled" key={row.key}>
+              <Row as="li" variant="ruled" key={row.key}>
                 <RowLine>
                   {row.value === null ? (
                     row.text

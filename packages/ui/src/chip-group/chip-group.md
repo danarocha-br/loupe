@@ -26,7 +26,7 @@ The group owns the keys, the tab stop and the ARIA. Each Chip's content is the c
 | `label` | `string` | | The group's accessible name. |
 | `value` | `string` `null` | | The checked chip's value, or `null` to check none, for a group whose value is decided elsewhere (a flag while the app decides). |
 | `onChoose` | `(value) => void` | | A chip was chosen, by a click, Space or Enter, on any chip, the checked one included. The group is controlled: nothing is checked until the caller passes the new `value`. |
-| `look` | `chips` `bare` | `chips` | `chips` draws the option chips; `bare` leaves the look to the caller's `className` and lays a chip's content out as its own children (the select tools, the start tiles). |
+| `variant` | `chips` `bare` | `chips` | `chips` draws the option chips; `bare` leaves the look to the caller's `className` and lays a chip's content out as its own children (the select tools, the start tiles). |
 | `busy` | `boolean` | `false` | A choice is on its way. It is said on the group (`aria-busy`), and the chips stay usable, so focus is never dropped. |
 
 `Chip`, one value:
@@ -66,7 +66,7 @@ Under forced colours every chip keeps a solid `ButtonText` border, the checked c
 
 ## ARIA
 
-- The group is `role="radiogroup"` with `aria-label`, and carries `data-chip-group` (and its `data-look`): the attribute a caller finds it by, to hand to `focusChipGroup`. Each chip is `role="radio"` with `aria-checked`.
+- The group is `role="radiogroup"` with `aria-label`, and carries `data-chip-group` (and its `data-variant`): the attribute a caller finds it by, to hand to `focusChipGroup`. Each chip is `role="radio"` with `aria-checked`.
 - With nothing checked, every chip is `aria-checked="false"`.
 - `aria-busy="true"` on the group while `busy`.
 

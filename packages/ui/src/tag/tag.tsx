@@ -10,10 +10,10 @@ import type { DataAttributes } from "../data-attributes.js";
  * `plain`: `sunk`, muted. `ok`: it went right, on `ok-wash`. `idle`: set aside, an `idle`
  * ring. `dashed`: not there now. `empty`: nothing written, dashed in ink.
  */
-export type TagLook = "plain" | "ok" | "idle" | "dashed" | "empty";
+export type TagVariant = "plain" | "ok" | "idle" | "dashed" | "empty";
 
 export type TagProps = {
-  look?: TagLook;
+  variant?: TagVariant;
   /**
    * A mark before the words (a glyph, a dot), which Tag hides from assistive technology
    * whatever it is given: the words say what it means. With one, the tag is a status chip,
@@ -24,11 +24,11 @@ export type TagProps = {
   children: ReactNode;
 } & DataAttributes;
 
-export function Tag({ look = "plain", icon, className, children, ...rest }: TagProps) {
+export function Tag({ variant = "plain", icon, className, children, ...rest }: TagProps) {
   // One test for both, so the attribute and the mark never disagree (a `0` draws neither).
   const marked = icon != null && icon !== false && icon !== "" && icon !== 0;
   return (
-    <span {...rest} data-tag-look={look} data-tag-icon={marked ? "" : undefined} className={className}>
+    <span {...rest} data-tag-variant={variant} data-tag-icon={marked ? "" : undefined} className={className}>
       {marked && (
         <span data-tag-mark="" aria-hidden="true">
           {icon}

@@ -112,8 +112,8 @@ function usePageTheme(theme: PageTheme): void {
 
 /**
  * What the address names: a page by its folder and, after a slash, one of its sections
- * (`#button/looks`), and after another, `inspect` for that frame's isolated view
- * (`#button/looks/inspect`); or the front page.
+ * (`#button/variants`), and after another, `inspect` for that frame's isolated view
+ * (`#button/variants/inspect`); or the front page.
  */
 type Route = { page: string; section: string | undefined; inspect: boolean };
 

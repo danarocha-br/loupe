@@ -49,7 +49,7 @@ describe("HeldForReview", () => {
   it("offers Keep, the primary button before Discard, only on a record that can be kept", () => {
     const { screen } = draw();
     const rows = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-row"));
-    const buttons = rows.map((row) => [...row.querySelectorAll("button")].map((button) => [button.textContent, button.dataset.look, button.dataset.size]));
+    const buttons = rows.map((row) => [...row.querySelectorAll("button")].map((button) => [button.textContent, button.dataset.variant, button.dataset.size]));
     expect(HELD.map((item) => item.keepable)).toEqual([true, false]);
     expect(buttons).toEqual([
       [

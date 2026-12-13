@@ -69,12 +69,11 @@ function pin(textSize: number) {
   return open("#legend/states-drawn/inspect", '[data-legend-mark="some"]');
 }
 
-/** A row of the panel by its property: its value cells' words and its token cell's. */
+/** A row of the panel by its property: the values it draws and its token's words. */
 function row(panel: HTMLElement, property: string) {
-  const header = [...panel.querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent === property);
-  if (!header) throw new Error(`No ${property} row: ${[...panel.querySelectorAll('th[scope="row"]')].map((cell) => cell.textContent).join(", ")}.`);
-  const cells = [...(header.parentElement as HTMLElement).querySelectorAll("td")].map((cell) => cell.textContent?.trim());
-  return { values: cells.slice(0, -1), token: cells.at(-1) };
+  const found = panel.querySelector(`.wb-part-row[data-property="${property}"]`);
+  if (!found) throw new Error(`No ${property} row: ${[...panel.querySelectorAll<HTMLElement>(".wb-part-row")].map((each) => each.dataset.property).join(", ")}.`);
+  return { values: [...found.querySelectorAll(".wb-part-value")].map((value) => value.textContent?.trim()), token: found.querySelector(".wb-part-cell-token")?.textContent?.trim() };
 }
 
 const px = (value: number) => String(Math.round(value * 10) / 10);
@@ -108,6 +107,9 @@ async function strokeLine(): Promise<number> {
 describe("a literal by design", () => {
   it("names its home, the line of its component's source that writes it: a notice's glyph's stroke in icon.tsx", async () => {
     const line = await strokeLine();
+    // React says where the first 10,000 elements it makes in a second were written, and no more
+    // (parts.ts): the pages the tests before this one drew can use them up, and Icon has no file then.
+    await new Promise((done) => setTimeout(done, 1100));
     // A glyph in a card, not in a button: a click on a control can reach the component before the board takes it.
     const panel = await open("#notice/states-drawn/inspect", "[data-icon]");
     expect(panel.querySelector("h3")?.textContent).toMatch(/Icon$/);

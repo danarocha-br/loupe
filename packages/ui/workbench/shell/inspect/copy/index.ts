@@ -7,7 +7,7 @@
 //   the declaration isn't plainly there, a described line: never a guessed selector;
 // - a prop, never saved, the JSX of the instance it changes, under the frame and page it came from: a
 //   Playground's own component's as its code line (`codeLine`, `../../doc.tsx`), an example's instance's
-//   as it was written with its props changed (`jsxLine`), `<Button look="primary" size="lg">`.
+//   as it was written with its props changed (`jsxLine`), `<Button variant="primary" size="lg">`.
 // A plain-words header comes first, one line for each tweak, and `git apply` skips text before the first
 // `diff`, so the whole copy is one block. One tweak copies alone the same way, and "Copy as JSON" gives
 // the records for an agent.
@@ -35,16 +35,16 @@ export type CopyContext = {
   files: Files;
   /** The frame's Playground, for the props line: its spec, and the props it stood at before the tweaks, where they weren't its defaults. */
   playground?: { spec: PlaygroundSpec<Props>; base?: Partial<Props> };
-  /** The frame, for the header's first line and above its props' JSX: `Button, Looks`. */
+  /** The frame, for the header's first line and above its props' JSX: `Button, Variants`. */
   title?: string;
-  /** The frame's address, above its props' JSX: `button/looks`. */
+  /** The frame's address, above its props' JSX: `button/variants`. */
   address?: string;
 };
 
 /**
  * An instance's JSX as it was written, its props changed (`changed` over `written`, in the order they
  * were written, a new one after them): its words between its tags where it has words, an open tag
- * where it has elements there, else closed. `<Button look="primary" size="lg">Save</Button>`.
+ * where it has elements there, else closed. `<Button variant="primary" size="lg">Save</Button>`.
  * Words that aren't JSX text are a JS string (`jsxText`, `../../doc.tsx`).
  */
 export function jsxLine(component: string, written: Readonly<Record<string, Value>>, changed: Readonly<Record<string, Value>>, elements = false): string {
@@ -166,7 +166,7 @@ function propLines(props: readonly PropTweak[], context: CopyContext): { lines: 
   return { lines, unplaced };
 }
 
-/** Where a copy's props came from, above their JSX: `Button, Looks (#button/looks):`. */
+/** Where a copy's props came from, above their JSX: `Button, Variants (#button/variants):`. */
 const whereLine = (context: CopyContext): string | undefined =>
   context.title ? `${context.title}${context.address ? ` (#${context.address})` : ""}:` : context.address ? `#${context.address}:` : undefined;
 

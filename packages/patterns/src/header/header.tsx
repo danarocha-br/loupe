@@ -24,7 +24,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   Kbd,
-  lookAttributes,
+  variantAttributes,
   PaneIcon,
   PointerBoxIcon,
   PointerIcon,
@@ -36,7 +36,7 @@ import {
 import { LoupeLens } from "../lens/lens.js";
 
 /** The select tools are chips of a radio group drawn as Button's tool. */
-const TOOL_LOOK = lookAttributes({ look: "tool", iconOnly: true });
+const TOOL_VARIANT = variantAttributes({ variant: "tool", iconOnly: true });
 
 /** The two select tools: the scope each opens a selection at, and its icon. */
 const SELECT_TOOLS: { mode: SelectMode; scope: Scope; icon: ReactNode }[] = [
@@ -105,7 +105,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
         ) : (
           <>
             <Tooltip words={words.back.title}>
-              <Button look="secondary" size="lg" iconOnly data-header-back="" onClick={onBack}>
+              <Button variant="secondary" size="lg" iconOnly data-header-back="" onClick={onBack}>
                 <ChevronIcon size={14} direction="left" />
                 <span className="sr-only">{words.back.label}</span>
               </Button>
@@ -121,10 +121,10 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
       </div>
       <div data-header-tools="">
         {/* The mode, as a radio group: armed is the page's state, said by the status strip below. */}
-        <ChipGroup look="bare" data-select-tools="" label={words.select} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
+        <ChipGroup variant="bare" data-select-tools="" label={words.select} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
           {SELECT_TOOLS.map((tool) => (
             <Tooltip key={tool.mode} words={words.tools[tool.mode].title}>
-              <Chip value={tool.mode} {...TOOL_LOOK} data-select-tool="" data-scope={tool.scope} data-armed={armed && mode === tool.mode ? "" : undefined}>
+              <Chip value={tool.mode} {...TOOL_VARIANT} data-select-tool="" data-scope={tool.scope} data-armed={armed && mode === tool.mode ? "" : undefined}>
                 {tool.icon}
                 <span className="sr-only">{words.tools[tool.mode].label}</span>
               </Chip>
@@ -132,7 +132,7 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
           ))}
         </ChipGroup>
         <Tooltip words={marksHidden ? words.marks.show : words.marks.hide}>
-          <Toggle ref={marks} look="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()}>
+          <Toggle ref={marks} variant="tool" iconOnly data-marks="" pressed={marksHidden} onPressedChange={() => onMarks()}>
             {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
             <span className="sr-only">{words.marks.label}</span>
           </Toggle>
@@ -140,14 +140,14 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
         {dock && (
           // One name and one glyph in both states: pressed says it floats; the tooltip says what a press does.
           <Tooltip words={dock.floating ? words.dock.dock : words.dock.float}>
-            <Toggle ref={dockRef} look="tool" iconOnly data-dock="" pressed={dock.floating} onPressedChange={() => onDock()}>
+            <Toggle ref={dockRef} variant="tool" iconOnly data-dock="" pressed={dock.floating} onPressedChange={() => onDock()}>
               <PaneIcon size={18} />
               <span className="sr-only">{words.dock.label}</span>
             </Toggle>
           </Tooltip>
         )}
         <Tooltip words={words.hide.title}>
-          <Button look="tool" iconOnly onClick={onHide}>
+          <Button variant="tool" iconOnly onClick={onHide}>
             <CloseIcon size={18} />
             <span className="sr-only">{words.hide.label}</span>
           </Button>

@@ -108,36 +108,36 @@ describe("a theme-bound tweak", () => {
   });
 
   it("is a tweak per theme, keyed by it, its record in that theme", () => {
-    setTweak("button/looks", { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part });
-    setTweak("button/looks", { token: "well", theme: "light", from: "stone[98]", to: "stone[96]", part });
-    setTweak("button/looks", { token: "well", theme: "dark", from: "grey[24]", to: "grey[26]", part });
-    expect(tweaksOf("button/looks").map((tweak) => [tweak.key, tweak.record.theme, tweak.record.from, tweak.record.to])).toEqual([
+    setTweak("button/variants", { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part });
+    setTweak("button/variants", { token: "well", theme: "light", from: "stone[98]", to: "stone[96]", part });
+    setTweak("button/variants", { token: "well", theme: "dark", from: "grey[24]", to: "grey[26]", part });
+    expect(tweaksOf("button/variants").map((tweak) => [tweak.key, tweak.record.theme, tweak.record.from, tweak.record.to])).toEqual([
       [editKey("well", undefined, "dark"), "dark", "grey[20]", "grey[26]"],
       ["well:light", "light", "stone[98]", "stone[96]"],
     ]);
-    expect(changesOf(tweaksOf("button/looks"))[0]).toEqual({ token: "well", field: undefined, theme: "dark", to: "grey[26]" });
+    expect(changesOf(tweaksOf("button/variants"))[0]).toEqual({ token: "well", field: undefined, theme: "dark", to: "grey[26]" });
     // Changed back, it is none.
-    setTweak("button/looks", { token: "well", theme: "dark", from: "grey[26]", to: "grey[20]", part });
-    expect(tweaksOf("button/looks").map((tweak) => tweak.key)).toEqual(["well:light"]);
+    setTweak("button/variants", { token: "well", theme: "dark", from: "grey[26]", to: "grey[20]", part });
+    expect(tweaksOf("button/variants").map((tweak) => tweak.key)).toEqual(["well:light"]);
   });
 
   it("keeps a shadow's first name with its first value", () => {
     const card = themedOf("lift-card", "light") as NonNullable<ReturnType<typeof themedOf>>;
     const [, popover, window] = card.steps;
-    setTweak("button/looks", { token: "lift-card", theme: "light", from: card.from, to: popover?.source as string, names: { from: "lift-card", to: "lift-popover" }, part });
-    setTweak("button/looks", { token: "lift-card", theme: "light", from: card.from, to: window?.source as string, names: { from: "lift-popover", to: "lift-window" }, part });
-    expect(tweaksOf("button/looks")[0]?.record).toMatchObject({ from: card.from, to: window?.source, names: { from: "lift-card", to: "lift-window" } });
+    setTweak("button/variants", { token: "lift-card", theme: "light", from: card.from, to: popover?.source as string, names: { from: "lift-card", to: "lift-popover" }, part });
+    setTweak("button/variants", { token: "lift-card", theme: "light", from: card.from, to: window?.source as string, names: { from: "lift-popover", to: "lift-window" }, part });
+    expect(tweaksOf("button/variants")[0]?.record).toMatchObject({ from: card.from, to: window?.source, names: { from: "lift-card", to: "lift-window" } });
   });
 
   it("copies into its theme's block of COLOR or SHADOW, the header naming the theme, and git apply takes it", () => {
     const card = themedOf("lift-card", "light") as NonNullable<ReturnType<typeof themedOf>>;
     const popover = card.steps[1] as NonNullable<(typeof card.steps)[number]>;
-    setTweak("button/looks", { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part, alsoMoves: 2 });
-    setTweak("button/looks", { token: "well", theme: "light", from: "stone[98]", to: "stone[96]", part });
-    setTweak("button/looks", { token: "edge", theme: "dark", from: "alpha(grey[100], 0.07)", to: "alpha(grey[84], 0.07)", part });
-    setTweak("button/looks", { token: "lift-card", theme: "light", from: card.from, to: popover.source, names: { from: "lift-card", to: "lift-popover" }, part });
-    const records = tweaksOf("button/looks").map(({ record }) => record);
-    const text = copyChanges(records, { files: FILES, title: "Button, Looks" });
+    setTweak("button/variants", { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part, alsoMoves: 2 });
+    setTweak("button/variants", { token: "well", theme: "light", from: "stone[98]", to: "stone[96]", part });
+    setTweak("button/variants", { token: "edge", theme: "dark", from: "alpha(grey[100], 0.07)", to: "alpha(grey[84], 0.07)", part });
+    setTweak("button/variants", { token: "lift-card", theme: "light", from: card.from, to: popover.source, names: { from: "lift-card", to: "lift-popover" }, part });
+    const records = tweaksOf("button/variants").map(({ record }) => record);
+    const text = copyChanges(records, { files: FILES, title: "Button, Variants" });
     expect(text.split("\n\n")[1]).toBe(
       [
         "- well, dark: grey[20] → grey[24] (also moves 2 parts)",

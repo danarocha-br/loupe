@@ -36,7 +36,7 @@ export function StateSection({ staging }: { staging: Staging }) {
   const { states, slow } = staging;
   return (
     <section className="wb-state" aria-labelledby={headingId}>
-      <h4 id={headingId} className="wb-state-title">
+      <h4 id={headingId} className="wb-part-title">
         State
       </h4>
       <div className="wb-state-row" role="group" aria-label="Forced state">

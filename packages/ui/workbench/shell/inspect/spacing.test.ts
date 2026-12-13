@@ -1,11 +1,13 @@
 // Spacing's geometry (spacing.tsx), apart from any drawing: the bands round a part, a value on each
 // side that isn't zero, the gaps between its children as a flex row, a wrapped flex, a column and
-// a grid lay them out, and where a pill goes when its band is too thin for it. What Chromium lays
+// a grid lay them out, which sides and gaps share a pill, and where each goes. What Chromium lays
 // out and draws is `spacing.browser.test.tsx`'s; the tool in the view, `spacing.view.test.tsx`'s.
 
 import { describe, expect, it } from "vitest";
 import type { Rect } from "./labels.js";
-import { away, type BoxModel, boxBands, gapBands, propertyOf, spacingLabels } from "./spacing.js";
+import type { Reading } from "./rows.js";
+import { away, type BandSide, type BoxModel, boxBands, type Gap, gapBands, propertyOf, spacingLabels } from "./spacing.js";
+import type { TracedValue } from "./trace.js";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const model = (over: Partial<BoxModel>): BoxModel => ({ margin: NONE, border: NONE, padding: NONE, ...over });
@@ -89,25 +91,60 @@ describe("gapBands()", () => {
 });
 
 describe("the labels", () => {
-  it("say each side's and each gap's value, by the property it measures, anchored in its band", () => {
-    const { sides } = boxBands(box, model({ padding: { top: 0, right: 12.5, bottom: 0, left: 12.5 } }), 1);
-    const labels = spacingLabels(sides, [{ rect: { top: 0, left: 50, width: 10, height: 40 }, property: "column-gap", value: 4 }]);
-    expect(labels.map(({ id, hue, text, properties, anchor }) => ({ id, hue, text, properties, anchor }))).toEqual([
-      { id: "padding-right", hue: "padding", text: "12.5", properties: ["padding-right"], anchor: { top: 120, left: 213.75 } },
-      { id: "padding-left", hue: "padding", text: "12.5", properties: ["padding-left"], anchor: { top: 120, left: 106.25 } },
-      { id: "gap-0", hue: "gap", text: "4", properties: ["column-gap"], anchor: { top: 20, left: 55 } },
+  const size = { width: 28, height: 18 };
+  const even = (value: number) => ({ top: value, right: value, bottom: value, left: value });
+  const words = (sides: readonly BandSide[], reading?: Reading) => spacingLabels(box, sides, [], reading).map(({ text, properties }) => `${text} ${properties?.join(" ")}`);
+
+  it("share one, under the part, between opposite sides alike", () => {
+    const [inline, ...none] = spacingLabels(box, boxBands(box, model({ padding: { top: 0, right: 12.5, bottom: 0, left: 12.5 } }), 1).sides, []);
+    expect(none).toEqual([]);
+    expect(inline).toMatchObject({ id: "padding-inline", hue: "padding", text: "↔ 12.5", properties: ["padding-right", "padding-left"] });
+    expect(inline?.anchor).toBeUndefined();
+    // 4px under the box, centred on it, and held there.
+    expect(inline?.places(size)[0]).toEqual({ top: 144, left: 146, slide: "x", from: 146, to: 146 });
+  });
+
+  it("say each axis by its arrow, and all four sides alike in one", () => {
+    expect(words(boxBands(box, model({ padding: { top: 8, right: 16, bottom: 8, left: 16 } }), 1).sides)).toEqual(["↕ 8 padding-top padding-bottom", "↔ 16 padding-right padding-left"]);
+    expect(words(boxBands(box, model({ padding: even(14), margin: even(6) }), 1).sides)).toEqual([
+      "↕↔ 14 padding-top padding-right padding-bottom padding-left",
+      "↕↔ 6 margin-top margin-right margin-bottom margin-left",
     ]);
   });
 
-  it("centre a pill in a band that holds it, and put it away, on a leader, from one that doesn't", () => {
-    const size = { width: 28, height: 18 };
-    const wide = spacingLabels(boxBands(box, model({ padding: { top: 24, right: 0, bottom: 0, left: 0 } }), 2).sides, [])[0];
-    expect(wide?.places(size).map((place) => [place.top, place.left])).toEqual([
+  it("keep one each for sides that differ, after the joined ones, anchored to their bands", () => {
+    const { sides } = boxBands(box, model({ padding: { top: 14, right: 14, bottom: 12, left: 14 } }), 1);
+    expect(words(sides)).toEqual(["↔ 14 padding-right padding-left", "14 padding-top", "12 padding-bottom"]);
+    expect(spacingLabels(box, sides, [])[1]?.anchor).toEqual(sides.find(({ side }) => side === "top")?.rect);
+  });
+
+  it("keep sides apart whose values are equal but their tokens aren't", () => {
+    const value = (property: string, token: string): TracedValue => ({ property, value: "16px", tokens: [token], formula: { terms: [{ token, times: 1 }], constant: 0 }, literal: false });
+    const reading = (right: string): Reading => ({ trace: { values: [value("padding-left", "space-3xl"), value("padding-right", right)], tokens: {}, animating: false }, explained: [] });
+    const { sides } = boxBands(box, model({ padding: { top: 0, right: 16, bottom: 0, left: 16 } }), 1);
+    expect(words(sides, reading("space-3xl"))).toEqual(["↔ 16 padding-right padding-left"]);
+    expect(words(sides, reading("size-icon"))).toEqual(["16 padding-right", "16 padding-left"]);
+  });
+
+  it("centre a lone side's pill in a band that holds it, else put it away on a leader, a left or right one under the part first", () => {
+    const wide = spacingLabels(box, boxBands(box, model({ padding: { top: 24, right: 0, bottom: 0, left: 0 } }), 2).sides, [])[0];
+    expect(wide?.places(size).slice(0, 2).map((place) => [place.top, place.left])).toEqual([
       [115, 146],
       [100 - 8 - 18, 146],
     ]);
-    const thin = spacingLabels(boxBands(box, model({ padding: { top: 0, right: 0, bottom: 0, left: 4 } }), 1).sides, [])[0];
-    expect(thin?.places(size)).toEqual([away({ top: 100, left: 100, width: 4, height: 40 }, "left", size)]);
+    const { sides } = boxBands(box, model({ padding: { top: 0, right: 0, bottom: 0, left: 4 } }), 1);
+    const thin = spacingLabels(box, sides, [])[0]?.places(size) ?? [];
+    expect(thin[0]).toMatchObject({ top: 144, away: true });
+    expect(thin.at(-1)).toEqual(away((sides[0] as BandSide).rect, "left", size));
+  });
+
+  it("give a property's gaps one, anchored to the lowest of them", () => {
+    const gap = (top: number): Gap => ({ rect: { top, left: 100, width: 120, height: 6 }, property: "row-gap", value: 6 });
+    const labels = spacingLabels(box, [], [gap(110), gap(130), gap(120), { rect: { top: 100, left: 150, width: 10, height: 40 }, property: "column-gap", value: 4 }]);
+    expect(labels.map(({ id, hue, text, properties, anchor }) => ({ id, hue, text, properties, anchor }))).toEqual([
+      { id: "row-gap", hue: "gap", text: "6", properties: ["row-gap"], anchor: gap(130).rect },
+      { id: "column-gap", hue: "gap", text: "4", properties: ["column-gap"], anchor: { top: 100, left: 150, width: 10, height: 40 } },
+    ]);
   });
 });
 

@@ -7,7 +7,7 @@
 // half its height). One pill when every corner is rounded alike, else one per rounded corner;
 // each just outside its corner. A pill says the radius as written, in the component's own px
 // whatever the zoom (`8`, `8/4` for an elliptical corner); a pill radius, 999, reads `pill`. A
-// pinned part's pill adds its token (`8 · radius-md`, `pill · radius-full`). Radius draws no
+// read part's pill adds its token (`8 · radius-md`, `pill · radius-full`). Radius draws no
 // border: a border's width is Spacing's and the Part panel's.
 
 import { beside, type Corner, type Dot, type Label, Labels, outside, px, type Rect, type Size } from "./labels.js";
@@ -85,7 +85,7 @@ export function radiusLabels(radii: Record<Corner, Radius>, box: Rect): Label[] 
 
 /**
  * Radius' drawing of `element` at `box` over a board's drawing layer of size `room`, clear of
- * `avoid` (its name chip); with `reading`, the pinned part's. Nothing for a part with no rounded
+ * `avoid` (its name chip); with `reading`, the part's. Nothing for a part with no rounded
  * corner. Its radii are read as it draws: it draws again whenever its outline is measured again.
  * `onDots` hears which of its pills are dots.
  */

@@ -37,7 +37,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>One</Button>
       <Button>Two</Button>
       <Button disabled>Off</Button>
@@ -85,11 +85,11 @@ let page = PAGE;
 const draw = (stylesheet = WORKBENCH_STYLESHEET) =>
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[page]} stylesheet={stylesheet} folder="src/" storage={STORAGE} inspect={[UI_SOURCES]} />));
 
-/** The view of the Looks frame (of `on`), `pin` on the light board pinned by a click, Tweak mode on. */
+/** The view of the Variants frame (of `on`), `pin` on the light board pinned by a click, Tweak mode on. */
 async function tweaking(pin: (board: HTMLElement) => HTMLElement, swappable: string, on = PAGE) {
   freshView();
   page = on;
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -114,8 +114,10 @@ async function copied(button: HTMLElement): Promise<string> {
 
 /** A row of the panel by its property: its token cell's words. */
 const tokenCell = (property: string) => {
-  const header = [...panel().querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent?.replace(", tweaked", "") === property) as HTMLElement;
-  return (header?.parentElement?.querySelector("td:last-child") as HTMLElement | null)?.textContent ?? "";
+  const cell = panel().querySelector(`.wb-part-row[data-property="${property}"] .wb-part-cell-token`)?.cloneNode(true) as HTMLElement | undefined;
+  // Without the chip's options, every token of the family.
+  cell?.querySelector("select")?.remove();
+  return cell?.textContent ?? "";
 };
 
 describe("a token swap", () => {
@@ -137,8 +139,8 @@ describe("a token swap", () => {
     expect(tokenCell("border-radius")).toContain("was radius-md");
     expect(boards().map((board) => board.getAttribute("aria-label"))).toEqual(["Light board, tweaked", "Dark board, tweaked"]);
     expect(halfOf(light()).querySelector(".wb-isolated-tweaked")?.textContent).toBe("Tweaked");
-    const [{ record } = { record: undefined }] = tweaksOf("button/looks");
-    expect(tweaksOf("button/looks").map(({ record }) => record)).toEqual([
+    const [{ record } = { record: undefined }] = tweaksOf("button/variants");
+    expect(tweaksOf("button/variants").map(({ record }) => record)).toEqual([
       {
         kind: "token-swap",
         target: record?.target,
@@ -165,7 +167,7 @@ describe("a token swap", () => {
     for (const board of [light(), dark()]) await vi.waitFor(() => expect(radius(buttonsOn(board)[0] as HTMLElement)).toBe(`${RADIUS.md}px`));
     expect(buttonsOn(light())[0]?.hasAttribute("style")).toBe(false);
     expect(document.activeElement).toBe(select("border-radius token"));
-    expect(tweaksOf("button/looks")).toEqual([]);
+    expect(tweaksOf("button/variants")).toEqual([]);
   });
 
   it("is a line naming its file where a shorthand writes the row's sides, never a guessed edit", async () => {
@@ -176,7 +178,7 @@ describe("a token swap", () => {
     // `padding: 0 var(--space-lg)` writes it: the top and bottom stay as they are.
     expect(getComputedStyle(buttonsOn(light())[0] as HTMLElement).paddingTop).toBe("0px");
     const text = await copied(panel().querySelector('[aria-label="Copy the change to padding-inline token"]') as HTMLElement);
-    const name = tweaksOf("button/looks")[0]?.record.target;
+    const name = tweaksOf("button/variants")[0]?.record.target;
     expect(text).toBe(`- ${name}: padding-inline var(--space-lg) → var(--space-xl)\n\n${name} (ui/src/button/button.css): padding-inline var(--space-lg) → var(--space-xl)\n`);
   });
 
@@ -193,7 +195,7 @@ describe("a token swap", () => {
     for (const board of [light(), dark()]) await vi.waitFor(() => expect(opacity(board)).toBe(String(OPACITY.inert)));
     await vi.waitFor(() => expect(tokenCell("opacity")).toContain("was 0.45"));
     expect(select("opacity token").options[0]?.textContent).toBe("literal, 0.45");
-    const [record] = tweaksOf("button/looks").map(({ record }) => record);
+    const [record] = tweaksOf("button/variants").map(({ record }) => record);
     // The one disabled Button: nothing else moves with its rule.
     const line = lineOf(BUTTON_CSS, "[data-button][data-disabled]");
     expect(record).toEqual({ kind: "token-swap", target: record?.target, theme: null, property: "opacity", from: "0.45", to: "var(--opacity-inert)", file: BUTTON_CSS, line, written: lineAt(BUTTON_TEXT, line) });
@@ -205,7 +207,7 @@ describe("a token swap", () => {
 
     await userEvent.selectOptions(select("opacity token"), "");
     for (const board of [light(), dark()]) await vi.waitFor(() => expect(opacity(board)).toBe("0.45"));
-    expect(tweaksOf("button/looks")).toEqual([]);
+    expect(tweaksOf("button/variants")).toEqual([]);
   });
 
   it("offers no swap while a state is held: the copy would edit the state's rule alone", async () => {
@@ -240,13 +242,13 @@ describe("a swap's Save", () => {
     await act(() => refresh({ [BUTTON_CSS]: edit(BUTTON_TEXT) }));
   }
 
-  it("is copy only where the themes' rules differ: the secondary look's lift, which dark writes on its own line", async () => {
+  it("is copy only where the themes' rules differ: the secondary variant's lift, which dark writes on its own line", async () => {
     // The panel offers that row no swap (its token differs by theme): the placing is asked of the parts themselves.
-    const SECONDARY: Page = { ...PAGE, examples: [<Example key="looks" title="Looks"><Button look="secondary">One</Button><Button look="secondary">Two</Button></Example>] };
+    const SECONDARY: Page = { ...PAGE, examples: [<Example key="variants" title="Variants"><Button variant="secondary">One</Button><Button variant="secondary">Two</Button></Example>] };
     await tweaking((board) => buttonsOn(board)[0] as HTMLElement, "border-radius token", SECONDARY);
     const { css } = resolveSources([UI_SOURCES]);
-    const placed = { file: BUTTON_CSS, line: lineOf(BUTTON_CSS, '[data-button][data-look="secondary"] {') };
-    expect(lineOf(BUTTON_CSS, ':host([data-loupe-theme="dark"]) [data-button][data-look="secondary"]')).toBe(placed.line + 1);
+    const placed = { file: BUTTON_CSS, line: lineOf(BUTTON_CSS, '[data-button][data-variant="secondary"] {') };
+    expect(lineOf(BUTTON_CSS, ':host([data-loupe-theme="dark"]) [data-button][data-variant="secondary"]')).toBe(placed.line + 1);
     expect(placedAlike(buttonsOn(light())[1], "box-shadow", placed, css)).toBe(true);
     expect(placedAlike(buttonsOn(dark())[0], "box-shadow", placed, css)).toBe(false);
     // Its background, one rule in both themes, is placed alike.
@@ -259,18 +261,18 @@ describe("a swap's Save", () => {
   it("is placed again where a hand edit moves its rule, and is copy only where the edit changed its declaration", async () => {
     await tweaking((board) => buttonsOn(board)[0] as HTMLElement, "border-radius token");
     await userEvent.selectOptions(select("border-radius token"), "var(--radius-full)");
-    await vi.waitFor(() => expect(tweaksOf("button/looks")).toHaveLength(1));
+    await vi.waitFor(() => expect(tweaksOf("button/variants")).toHaveLength(1));
 
     // A line above it: the rule moves down one, its line the same.
     await handEdit((text) => text.replace("/* A height,", "/* An edit above. */\n/* A height,"));
-    await vi.waitFor(() => expect(tweaksOf("button/looks")[0]?.record).toMatchObject({ line: MD + 1, written: MD_TEXT, from: "var(--radius-md)", to: "var(--radius-full)", alsoMoves: 2 }));
-    expect((tweaksOf("button/looks")[0]?.record as { stays?: string }).stays).toBeUndefined();
+    await vi.waitFor(() => expect(tweaksOf("button/variants")[0]?.record).toMatchObject({ line: MD + 1, written: MD_TEXT, from: "var(--radius-md)", to: "var(--radius-full)", alsoMoves: 2 }));
+    expect((tweaksOf("button/variants")[0]?.record as { stays?: string }).stays).toBeUndefined();
     expect(await listed()).toEqual([expect.not.stringContaining("copy only")]);
 
     // Its declaration written as no swap can name: copy only, with no line.
     await handEdit((text) => text.replace(MD_TEXT, MD_TEXT.replace("border-radius: var(--radius-md)", "border-radius: calc(var(--radius-md) + 1px)")));
-    await vi.waitFor(() => expect(tweaksOf("button/looks")[0]?.record).toMatchObject({ stays: "changed", to: "var(--radius-full)" }));
-    expect(tweaksOf("button/looks")[0]?.record).not.toHaveProperty("line");
+    await vi.waitFor(() => expect(tweaksOf("button/variants")[0]?.record).toMatchObject({ stays: "changed", to: "var(--radius-full)" }));
+    expect(tweaksOf("button/variants")[0]?.record).not.toHaveProperty("line");
     expect(await listed()).toEqual([expect.stringMatching(/copy only: its rule changed: swap it again$/)]);
     // Its boards draw it still.
     expect(getComputedStyle(buttonsOn(dark())[0] as HTMLElement).borderTopLeftRadius).toBe(`${RADIUS.full}px`);
@@ -279,7 +281,7 @@ describe("a swap's Save", () => {
   it("is held on its boards once saved, and lets go as the stylesheet carrying its rule is drawn", async () => {
     await tweaking((board) => buttonsOn(board)[0] as HTMLElement, "border-radius token");
     await userEvent.selectOptions(select("border-radius token"), "var(--radius-full)");
-    await vi.waitFor(() => expect(tweaksOf("button/looks")).toHaveLength(1));
+    await vi.waitFor(() => expect(tweaksOf("button/variants")).toHaveLength(1));
     const written = MD_TEXT.replace("border-radius: var(--radius-md)", "border-radius: var(--radius-full)");
     const text = BUTTON_TEXT.replace(MD_TEXT, written);
     const answer: SaveAnswer = { outcome: "saved", files: [{ file: BUTTON_CSS, text, lines: 1 }], designMd: [] };
@@ -289,11 +291,11 @@ describe("a swap's Save", () => {
     const confirm = document.querySelector('dialog[open] [role="dialog"]') as HTMLElement;
     expect(confirm.textContent).toContain("(also moves 2 parts)");
     await userEvent.click([...confirm.querySelectorAll("button")].find((button) => button.textContent === "Save") as HTMLElement);
-    await vi.waitFor(() => expect(tweaksOf("button/looks")).toEqual([]));
+    await vi.waitFor(() => expect(tweaksOf("button/variants")).toEqual([]));
 
     // No tweak, but its boards draw it, from its own style, and the other Buttons as the old rule does.
     const radius = (element: HTMLElement) => getComputedStyle(element).borderTopLeftRadius;
-    expect(heldSwaps("button/looks")).toHaveLength(1);
+    expect(heldSwaps("button/variants")).toHaveLength(1);
     for (const board of [light(), dark()]) {
       expect(radius(buttonsOn(board)[0] as HTMLElement)).toBe(`${RADIUS.full}px`);
       expect(radius(buttonsOn(board)[1] as HTMLElement)).toBe(`${RADIUS.md}px`);
@@ -303,9 +305,9 @@ describe("a swap's Save", () => {
     const sheet = WORKBENCH_STYLESHEET.replace(MD_TEXT, written);
     noteStylesheet(sheet, { [BUTTON_CSS]: text });
     // Still held the moment before, well inside its second: the drawing lets it go, not the timer.
-    expect(heldSwaps("button/looks")).toHaveLength(1);
+    expect(heldSwaps("button/variants")).toHaveLength(1);
     draw(sheet);
-    expect(heldSwaps("button/looks")).toEqual([]);
+    expect(heldSwaps("button/variants")).toEqual([]);
     for (const board of [light(), dark()]) {
       await vi.waitFor(() => expect(buttonsOn(board)[0]?.hasAttribute("style")).toBe(false));
       // The rule draws it now, on every Button it draws.

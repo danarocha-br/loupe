@@ -47,8 +47,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Each board's Rows' looks, its PropRow's among them, light then dark. */
-const looks = () =>
+/** Each board's Rows' variants, its PropRow's among them, light then dark. */
+const variants = () =>
   [...document.querySelectorAll<HTMLElement>("dialog [data-wb-isolated-board] [data-loupe-surface]")].map((host) => [...(host.shadowRoot?.querySelectorAll("[data-row]") ?? [])].map((each) => each.getAttribute("data-row")));
 
 describe("a pattern's props, changed in the Part panel", () => {
@@ -74,14 +74,16 @@ describe("a pattern's props, changed in the Part panel", () => {
     const panel = document.querySelector(".wb-part-panel") as HTMLElement;
     await userEvent.click(within(panel).getByRole("switch", { name: "Tweak" }));
     const region = within(within(panel).getByRole("region", { name: /^Props/ }));
-    const before = looks();
+    const before = variants();
     expect(before.every((board) => board.includes("inset"))).toBe(true);
-    await userEvent.selectOptions(region.getByRole("combobox", { name: "look" }), "ruled");
-    expect(looks().every((board) => board.includes("ruled") && !board.includes("inset"))).toBe(true);
+    // Given no variant, it is at its default: under "N more", its options a radio each.
+    await userEvent.click(region.getByText(/ more$/));
+    await userEvent.click(within(region.getByRole("radiogroup", { name: "variant" })).getByRole("radio", { name: "ruled" }));
+    expect(variants().every((board) => board.includes("ruled") && !board.includes("inset"))).toBe(true);
     expect(region.getByText("was inset")).toBeTruthy();
     await userEvent.click(within(panel).getByRole("button", { name: "1 tweak" }));
     expect(await axeViolations(panel)).toEqual([]);
     await userEvent.click(within(panel).getByRole("button", { name: "Copy changes" }));
-    expect(writeText.mock.lastCall?.[0]).toBe('1 tweak in PropRow, Row\n\n- PropRow look inset → ruled\n\nPropRow, Row (#prop-row/row):\n<PropRow look="ruled" />\n');
+    expect(writeText.mock.lastCall?.[0]).toBe('1 tweak in PropRow, Row\n\n- PropRow variant inset → ruled\n\nPropRow, Row (#prop-row/row):\n<PropRow variant="ruled" />\n');
   });
 });

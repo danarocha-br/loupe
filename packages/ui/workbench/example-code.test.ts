@@ -13,11 +13,11 @@ function codeOf(source: string): string | undefined {
 
 describe("an example's code", () => {
   it("is its children as written, each Variant taken off, a line each", () => {
-    const source = `export const LOOKS = (
-  <Example title="Looks">
+    const source = `export const VARIANTS = (
+  <Example title="Variants">
     <Variants>
       <Variant label="primary">
-        <Button look="primary">Copy · 7</Button>
+        <Button variant="primary">Copy · 7</Button>
       </Variant>
       <Variant label="soft">
         <Button>Discard</Button>
@@ -25,7 +25,7 @@ describe("an example's code", () => {
     </Variants>
   </Example>
 );`;
-    expect(codeOf(source)).toBe('<Button look="primary">Copy · 7</Button>\n<Button>Discard</Button>');
+    expect(codeOf(source)).toBe('<Button variant="primary">Copy · 7</Button>\n<Button>Discard</Button>');
   });
 
   it("keeps a snippet over many lines, moved left to its own first line", () => {
@@ -41,8 +41,8 @@ describe("an example's code", () => {
   });
 
   it("leaves out comments, and keeps an expression as written", () => {
-    const source = `const x = <Example title="T">{/* a note */}{LOOKS.map((l) => <Button look={l} />)}</Example>;`;
-    expect(codeOf(source)).toBe("{LOOKS.map((l) => <Button look={l} />)}");
+    const source = `const x = <Example title="T">{/* a note */}{VARIANTS.map((l) => <Button variant={l} />)}</Example>;`;
+    expect(codeOf(source)).toBe("{VARIANTS.map((l) => <Button variant={l} />)}");
   });
 
   it("puts first what the file declares that the snippet uses, and what that uses, in the file's order", () => {

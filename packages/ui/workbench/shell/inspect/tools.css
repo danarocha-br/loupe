@@ -83,14 +83,14 @@
 }
 
 .wb-bounds-guide[data-axis="x"] {
-  right: 0;
-  left: 0;
+  right: -100vw;
+  left: -100vw;
   height: 1px;
 }
 
 .wb-bounds-guide[data-axis="y"] {
-  top: 0;
-  bottom: 0;
+  top: -100vh;
+  bottom: -100vh;
   width: 1px;
 }
 

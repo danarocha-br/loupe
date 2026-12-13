@@ -11,7 +11,7 @@ export function InspectOnlyStates() {
     <PropRow
       key={item.name}
       item={item}
-      look="pair"
+      variant="pair"
       words={WORDS.inspector}
       onSet={(write, value) => say(`set ${write.prop} to ${JSON.stringify(value)}`)}
       onText={(write, text) => say(`typed ${JSON.stringify(text)} in ${write.prop}`)}
@@ -23,12 +23,12 @@ export function InspectOnlyStates() {
   return (
     <States>
       <Frame title="InspectOnly: folded, its reasons for each prop">
-        <Card look="divided">
+        <Card variant="divided">
           <InspectOnly inspect={INSPECT_ONLY} row={pairRow} />
         </Card>
       </Frame>
       <Frame title="InspectOnly: open, with the one reason every prop shares">
-        <Card look="divided">
+        <Card variant="divided">
           <InspectOnly inspect={INSPECT_ONLY_SHARED} row={pairRow} />
         </Card>
       </Frame>

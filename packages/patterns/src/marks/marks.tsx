@@ -8,7 +8,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import type { InspectorWords, StatusText, Tag as TagText } from "../view.js";
-import { Badge, CheckIcon, Dot, EyeIcon, Tag, type TagLook, WarningIcon } from "@loupe/ui";
+import { Badge, CheckIcon, Dot, EyeIcon, Tag, type TagVariant, WarningIcon } from "@loupe/ui";
 
 /**
  * A prop's or a component's name, free to break only where its words meet:
@@ -49,26 +49,26 @@ export function Keys({ keys, words }: { keys: readonly number[]; words: Pick<Ins
 /** A status in words: a verdict, or a plain one ("Not on the page now") when it has no kind. `panelView()`'s `StatusText`. */
 export type Status = StatusText;
 
-/** Each status's look and the mark it leads with: Supported in `ok` after a tick; the others plain, after a warning, an eye, or an off ring for a plain status. */
-const STATUS_CHIP: Record<NonNullable<Status["kind"]> | "plain", { look: TagLook; mark: ReactNode }> = {
-  supported: { look: "ok", mark: <CheckIcon size={12} /> },
-  "not-generated": { look: "plain", mark: <WarningIcon size={12} /> },
-  "inspect-only": { look: "plain", mark: <EyeIcon size={12} /> },
-  plain: { look: "plain", mark: <Dot tone="off" /> },
+/** Each status's variant and the mark it leads with: Supported in `ok` after a tick; the others plain, after a warning, an eye, or an off ring for a plain status. */
+const STATUS_CHIP: Record<NonNullable<Status["kind"]> | "plain", { variant: TagVariant; mark: ReactNode }> = {
+  supported: { variant: "ok", mark: <CheckIcon size={12} /> },
+  "not-generated": { variant: "plain", mark: <WarningIcon size={12} /> },
+  "inspect-only": { variant: "plain", mark: <EyeIcon size={12} /> },
+  plain: { variant: "plain", mark: <Dot tone="off" /> },
 };
 
 /** A verdict in words, a status chip on Tag, led by its kind's mark. */
 export function StatusChip({ status }: { status: Status }) {
   const kind = status.kind ?? "plain";
-  const { look, mark } = STATUS_CHIP[kind];
+  const { variant, mark } = STATUS_CHIP[kind];
   return (
-    <Tag look={look} icon={mark}>
+    <Tag variant={variant} icon={mark}>
       {status.text}
     </Tag>
   );
 }
 
-const TAG_LOOK: Record<TagText["kind"], TagLook> = {
+const TAG_VARIANT: Record<TagText["kind"], TagVariant> = {
   server: "plain",
   suspended: "idle",
   "not-mounted": "dashed",
@@ -78,9 +78,9 @@ const TAG_LOOK: Record<TagText["kind"], TagLook> = {
   "not-visible": "dashed",
 };
 
-/** One of `panelView()`'s tags, in the look its kind takes: dashed for what isn't there now, an idle ring for what is held aside. */
+/** One of `panelView()`'s tags, in the variant its kind takes: dashed for what isn't there now, an idle ring for what is held aside. */
 export function TagChip({ tag }: { tag: TagText }) {
-  return <Tag look={TAG_LOOK[tag.kind]}>{tag.text}</Tag>;
+  return <Tag variant={TAG_VARIANT[tag.kind]}>{tag.text}</Tag>;
 }
 
 /** A held record's values, a line each, in small mono: what it would set, beside what the app last showed. */

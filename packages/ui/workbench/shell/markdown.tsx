@@ -141,7 +141,7 @@ export function Markdown({ source, table, codeTitle }: { source: string; table?:
         continue;
       }
       // A table keyed by one attribute (its first header a lone `code`, as a States table writes
-      // `data-look`) is captioned with it and its count of values, and its first column is "Value".
+      // `data-variant`) is captioned with it and its count of values, and its first column is "Value".
       const keyedBy = ATTRIBUTE.exec(head[0] ?? "")?.[1];
       // A first column of code (a value, an attribute, a key) keeps each on one line, on one edge down the page.
       const codeLead = body.length > 0 && body.every((row) => (row[0] ?? "").startsWith("`"));

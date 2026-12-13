@@ -478,7 +478,7 @@ function Gone({ debug, body, notices, heading }: Part<GoneBody>) {
   const store = useToolbarStore();
   return (
     <>
-      <Card look="divided">
+      <Card variant="divided">
         <Identity
           identity={body.identity}
           words={INSPECTOR_WORDS}
@@ -501,12 +501,12 @@ function Inspector({ debug, mode, view, body, notices, heading }: Part<Inspector
   const holdButton = hold && view.scope !== "instance" ? hold : null;
   const resetInstance = body.editing?.resetInstanceEnabled === true;
   useScopeAnnouncement(body.id, body.said);
-  const row = (item: PropItem) => <PropRowView key={item.name} item={item} look="pair" debug={debug} onSelect={store.select} onHover={store.hover} />;
+  const row = (item: PropItem) => <PropRowView key={item.name} item={item} variant="pair" debug={debug} onSelect={store.select} onHover={store.hover} />;
   const propRow = (item: PropItem) => <PropRowView key={item.name} item={item} debug={debug} onSelect={store.select} onHover={store.hover} />;
   return (
     <>
       {notices}
-      <Card look="divided">
+      <Card variant="divided">
         <Identity
           identity={body.identity}
           words={INSPECTOR_WORDS}

@@ -35,7 +35,7 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
   const scale = textSize / 16;
 
   it("names each value's token, and writes a type step's size as size(N), drawn at the reader's size", () => {
-    const screen = renderInSurface(<Button look="soft" size="md">Widen</Button>, { textSize });
+    const screen = renderInSurface(<Button variant="soft" size="md">Widen</Button>, { textSize });
     const result = trace(screen.getByRole("button"));
     expect(read(result, "height")).toEqual(["28px", ["height-md"], "height-md"]);
     expect(read(result, "padding-left")).toEqual(["10px", ["space-lg"], "space-lg"]);
@@ -48,7 +48,7 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
     // Its width hugs its words and padding: it moves with their tokens, and isn't written in them.
     expect(read(result, "width")[1]).toEqual(expect.arrayContaining(["loupe-px", "space-lg", "font-control"]));
     expect(read(result, "width")[2]).toBeUndefined();
-    // The soft look eases its fill: read with transitions off, the fill is the token's, not a transition's start.
+    // The soft variant eases its fill: read with transitions off, the fill is the token's, not a transition's start.
     expect(read(result, "background-color")).toEqual(["rgb(243, 243, 240)", ["sunk"], undefined]);
     expect(result.animating).toBe(false);
     // Each token's value, as tokens.ts writes it: the size step as the surface resolves it at this text size.
@@ -107,8 +107,8 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
 
 describe("each board its own values", () => {
   it("traces a theme's own tokens", () => {
-    const light = renderInSurface(<Button look="secondary">Undo</Button>);
-    const dark = renderInSurface(<Button look="secondary">Undo</Button>, { theme: "dark" });
+    const light = renderInSurface(<Button variant="secondary">Undo</Button>);
+    const dark = renderInSurface(<Button variant="secondary">Undo</Button>, { theme: "dark" });
     expect(read(trace(light.getByRole("button")), "box-shadow")[1]).toEqual(["lift-card"]);
     // Dark draws an `edge` ring instead, where nothing lifts.
     expect(read(trace(dark.getByRole("button")), "box-shadow")[1]).toEqual(["edge"]);
@@ -124,7 +124,7 @@ describe("each board its own values", () => {
 
 describe("the host it perturbs", () => {
   it("is left exactly as it was: its inline style, a tweak on it, and its switch", () => {
-    const screen = renderInSurface(<Button look="soft">Widen</Button>, { textSize: 20 });
+    const screen = renderInSurface(<Button variant="soft">Widen</Button>, { textSize: 20 });
     // A tweak lives on the host's inline style too (the plan's ticket 11): the trace reads it, and leaves it.
     screen.host.style.setProperty("--space-lg", "12px");
     const before = screen.host.getAttribute("style");

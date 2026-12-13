@@ -1,9 +1,12 @@
 /* The Part panel (panel.tsx): page CSS, outside every shadow root, in the page's own colours
    (workbench.css). It opens at the right of the boards while a part is pinned, as tall as they
-   are, and the boards share what is left; the parts tree, when open, stays at their left. Its head
-   names the part, its kind, what it is built from and its file; under it, its values in a table,
-   a group's name over its rows, property names in mono, each token a button that opens its line,
-   each row's copy button at the end of its token cell. The top bar's text size badge is here too. */
+   are, and the boards share what is left; the parts tree, when open, stays at their left.
+
+   Its head names the part, with the Tweak switch at the end of that line, and its facts in one
+   quiet line under it. Then sections, parted by a line from edge to edge, and no line inside one:
+   a row is found by its picture and read by three weights, its label in muted sans, its token in
+   ink, its value at the end in the same mono. Every row of every section starts its token at one
+   edge (`--wb-part-lead`) and ends its value at another. */
 .wb-isolated-boards:has(> .wb-part-panel) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(280px, 360px);
 }
@@ -13,13 +16,13 @@
 }
 
 .wb-part-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  --wb-part-inset: 16px;
+  /* A row's picture and its label: where its token starts. */
+  --wb-part-lead: 106px;
+  --wb-part-link: light-dark(#1f6fb5, #6cc5ee);
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 14px 12px;
   border-radius: 14px;
   background: var(--card);
   box-shadow: 0 0 0 1px var(--rule);
@@ -28,32 +31,43 @@
 
 .wb-part-head {
   display: grid;
-  gap: 8px;
-  padding: 0 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: start;
+  padding: 14px var(--wb-part-inset) 12px;
 }
 
 .wb-part-name {
   margin: 0;
+  padding-block: 2px;
   overflow-wrap: anywhere;
-  font: 600 14px/20px var(--mono);
+  font: 500 15px/20px var(--mono);
 }
 
+/* What the part is, in a line: its kind, what it is built on, then its file after a dot. */
 .wb-part-facts {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  column-gap: 4px;
   margin: 0;
+  color: var(--muted);
   font: 12px/16px var(--sans);
 }
 
 .wb-part-facts>div {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
 }
 
-.wb-part-facts dt {
-  color: var(--faint);
+.wb-part-facts>div:not([data-file]):has(+ div:not([data-file]))::after {
+  content: ",";
+  margin-inline-start: -4px;
+}
+
+.wb-part-facts>[data-file]:not(:first-child)::before {
+  content: "·";
 }
 
 .wb-part-facts dd {
@@ -62,74 +76,226 @@
   overflow-wrap: anywhere;
 }
 
+.wb-part-facts .wb-part-open {
+  font: 400 11px/16px var(--mono);
+}
+
+/* A section: a line from edge to edge, its name, its rows. */
+.wb-part-section,
+.wb-part-props,
+.wb-state,
+.wb-part-note {
+  border-block-start: 1px solid var(--rule);
+  padding: 12px var(--wb-part-inset) 10px;
+}
+
+.wb-part-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  color: var(--ink);
+  font: 500 12px/20px var(--sans);
+  text-align: start;
+}
+
 .wb-part-note {
   margin: 0;
-  padding: 0 2px;
   color: var(--muted);
   font: 12px/16px var(--sans);
 }
 
-.wb-part-table {
-  width: 100%;
-  border-collapse: collapse;
-  font: 12px/16px var(--sans);
+.wb-part-table,
+.wb-part-section,
+.wb-part-section>tr:has(> .wb-part-title) {
+  display: block;
+}
+
+/* A row: its picture and its label, its token, then its value at the end; what Tweak adds, on
+   lines of its own under the token. Its ground reaches 6px past its words on both sides. */
+.wb-part-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--wb-part-lead) minmax(min-content, 1fr) auto auto;
+  column-gap: 6px;
+  align-items: start;
+  min-height: 28px;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  font: 400 12px/16px var(--mono);
   font-variant-numeric: tabular-nums;
 }
 
-.wb-part-table thead th {
-  padding: 0 6px 4px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--faint);
-  font-weight: 500;
-  text-align: start;
-}
-
-.wb-part-table th,
-.wb-part-table td {
-  padding: 4px 6px;
-  vertical-align: baseline;
-  text-align: start;
-}
-
-.wb-part-group th {
-  padding-top: 12px;
+.wb-part-row>th {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  min-height: 28px;
+  padding: 0;
   color: var(--muted);
-  font: 600 11px/16px var(--sans);
+  font: 400 12px/16px var(--sans);
+  text-align: start;
 }
 
-.wb-part-table tbody th[scope="row"] {
-  color: var(--ink);
-  font: 400 11px/16px var(--mono);
-  overflow-wrap: anywhere;
+/* A cell's parts are the row's own: its words on the first line, a tweak's under them. */
+.wb-part-row>td,
+.wb-tweak-edits,
+.wb-tweak-edit {
+  display: contents;
 }
 
-.wb-part-table tbody tr:not(.wb-part-group) {
-  border-top: 1px solid var(--rule);
+.wb-part-label {
+  overflow-wrap: break-word;
+}
+
+/* A cell's words, a line a theme where the two themes' tokens differ. */
+.wb-part-stack {
+  display: grid;
+  grid-row: 1;
+  gap: 2px;
+  align-content: center;
+  min-width: 0;
+  min-height: 28px;
+  padding-block: 4px;
+}
+
+.wb-part-cell-token>.wb-part-stack {
+  grid-column: 2;
+  justify-items: start;
+}
+
+.wb-part-cell-value>.wb-part-stack {
+  grid-column: 3 / -1;
+  justify-items: end;
+  text-align: end;
+}
+
+/* A field in the value's place: the value as drawn stands before it, where it isn't the same. */
+.wb-part-cell-value>.wb-part-stack:has(+ .wb-tweak-edits .wb-tweak-slot[data-place="value"]) {
+  grid-column: 3;
+}
+
+/* A literal's word on its row's first line, what was found of it under. */
+.wb-part-stack:has(> .wb-part-literal) {
+  padding-block: 6px;
+}
+
+.wb-part-row[data-lines] .wb-part-token,
+.wb-part-row[data-lines] .wb-part-themed {
+  min-height: 20px;
+}
+
+/* Light then dark, side by side while they fit, the dark one quieter. */
+.wb-part-row:not([data-lines]) .wb-part-cell-value>.wb-part-stack:has(> .wb-part-themed) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+  justify-content: end;
+}
+
+.wb-part-themed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wb-part-themed[data-of="dark"] .wb-part-value,
+.wb-part-themed:not(:has(.wb-part-value)) {
+  color: var(--muted);
+}
+
+.wb-part-themed:not(:has(.wb-part-value)) {
+  font: 12px/16px var(--sans);
 }
 
 .wb-part-value {
-  font: 400 11px/16px var(--mono);
   overflow-wrap: anywhere;
 }
 
-.wb-part-swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-inline-end: 6px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--edge);
-  vertical-align: -1px;
+.wb-part-value[data-kind="colour"] {
+  font-size: 11px;
+  overflow-wrap: normal;
 }
 
-/* A numbered dot's number, after its row's property: the same circle the board draws for a label
-   with no room, so a reader matches the two by number. */
+/* A row's picture, drawn from its value (glyphs.tsx), in an 18px box at the row's edge. */
+.wb-part-picture {
+  display: grid;
+  align-self: start;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-block: 5px;
+  color: var(--muted);
+}
+
+.wb-part-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.wb-part-bar {
+  background: color-mix(in srgb, var(--wb-part-hue) 40%, transparent);
+}
+
+.wb-part-corner {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--muted);
+  border-block-end: 0;
+  border-inline-end: 0;
+}
+
+.wb-part-lift {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.wb-part-lift>span {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.wb-part-line {
+  width: 15px;
+  background: var(--muted);
+}
+
+.wb-part-shade {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) calc(var(--wb-part-opacity) * 100%), transparent);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.wb-part-face {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.wb-part-theme {
+  flex: none;
+}
+
+/* A numbered dot's number, in its row's picture's place: the same circle the board draws for a
+   label with no room, so a reader matches the two by number. */
 .wb-part-dot {
   display: inline-block;
   box-sizing: border-box;
   min-width: 16px;
   height: 16px;
-  margin-inline-start: 6px;
   padding: 0 4px;
   border: 1px solid var(--muted);
   border-radius: 999px;
@@ -140,38 +306,86 @@
   vertical-align: 1px;
 }
 
-/* A row's token, its copy button at the end; the light theme's above the dark one's where they differ. */
+.wb-part-label .wb-part-dot {
+  margin-inline-start: 6px;
+}
+
+/* A token: the row's darkest words. Its copy button stands past its end, over the row's ground. */
 .wb-part-token {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  min-height: 16px;
 }
 
-.wb-part-token + .wb-part-token {
-  margin-top: 4px;
+.wb-part-tokens {
+  min-width: 0;
+  color: var(--ink);
+  font: 500 12px/16px var(--mono);
 }
 
-.wb-part-tokens,
+.wb-part-tokens .wb-part-open {
+  color: inherit;
+  text-decoration-color: transparent;
+  white-space: nowrap;
+}
+
+.wb-part-muted {
+  color: var(--muted);
+  font: 400 12px/16px var(--sans);
+}
+
+/* What was found of a literal, under the word. */
 .wb-part-literal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
   font: 400 11px/16px var(--mono);
   overflow-wrap: anywhere;
 }
 
-.wb-part-literal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-}
-
-.wb-part-muted,
+.wb-part-literal .wb-part-muted,
 .wb-part-equals {
   color: var(--muted);
+  font: 400 11px/16px var(--sans);
 }
 
 .wb-part-code {
   font: inherit;
   color: var(--muted);
+}
+
+/* A type role's numbers, under its font, beside one another: a label and a value each. */
+.wb-part-role {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  padding: 0 var(--wb-part-inset) 10px calc(var(--wb-part-inset) + 22px);
+}
+
+.wb-part-section:has(+ .wb-part-role) {
+  padding-block-end: 0;
+}
+
+.wb-part-role .wb-part-row {
+  display: contents;
+}
+
+.wb-part-role .wb-part-row>th {
+  display: block;
+  min-height: 0;
+}
+
+.wb-part-role .wb-part-row:not(:first-child)>th {
+  margin-inline-start: 12px;
+}
+
+.wb-part-role .wb-part-stack:not(:has(> :not(.sr-only))) {
+  position: absolute;
 }
 
 /* A token, a literal's rule or the part's file: a link-like button, which opens it in the editor. */
@@ -181,7 +395,7 @@
   border-radius: 3px;
   background: none;
   /* The focus ring's blue, darker in light and lighter in dark: 4.5:1 and more as text on the panel. */
-  color: light-dark(#1f6fb5, #6cc5ee);
+  color: var(--wb-part-link);
   font: inherit;
   text-align: start;
   text-decoration: underline;
@@ -190,14 +404,8 @@
   cursor: pointer;
 }
 
-@media (hover: hover) {
-  .wb-part-open:hover {
-    text-decoration-color: currentColor;
-  }
-}
-
 .wb-part-copy {
-  display: inline-grid;
+  display: grid;
   flex: none;
   place-items: center;
   width: 22px;
@@ -205,14 +413,42 @@
   margin-block: -3px;
   padding: 0;
   border: 0;
-  margin-inline-start: auto;
   border-radius: 6px;
   background: none;
   color: var(--muted);
   cursor: pointer;
 }
 
+.wb-part-token>.wb-part-copy {
+  margin-inline-start: 4px;
+}
+
 @media (hover: hover) {
+  .wb-part-row:hover {
+    background: var(--sunk);
+  }
+
+  .wb-part-open:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .wb-part-tokens .wb-part-open:hover {
+    color: var(--wb-part-link);
+  }
+
+  .wb-part-token>.wb-part-copy {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 100%;
+    background: var(--sunk);
+    opacity: 0;
+  }
+
+  .wb-part-row:hover .wb-part-copy,
+  .wb-part-copy:focus-visible {
+    opacity: 1;
+  }
+
   .wb-part-copy:hover {
     background: var(--hover);
     color: var(--ink);
@@ -235,16 +471,27 @@
   }
 }
 
+/* The pictures that draw a colour or a fill have none to show; the lines and arrows keep theirs. */
 @media (forced-colors: active) {
-  .wb-part-open {
+  .wb-part-open,
+  .wb-part-tokens .wb-part-open {
     color: LinkText;
   }
 
-  .wb-part-dot {
+  .wb-part-dot,
+  .wb-part-corner {
     border-color: CanvasText;
   }
 
-  .wb-part-swatch {
+  .wb-part-swatch,
+  .wb-part-shade,
+  .wb-part-lift {
     display: none;
+  }
+
+  .wb-part-bar,
+  .wb-part-line {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 }

@@ -7,10 +7,44 @@
    breadcrumb, in the top bar, names the pinned part and every part around it, as buttons. */
 .wb-pick-layer {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--held, 0px) 0 0;
   z-index: 2;
-  overflow: hidden;
   pointer-events: none;
+}
+
+/* Everything but the pinned part, faded toward its board's ground (fade.tsx): under the theme's
+   tag and the outlines. Quicker away than in. Thinner while the parts a tweaked token also
+   changes are outlined, to be seen with it. */
+.wb-part-fade {
+  position: absolute;
+  inset: 0 var(--held, 0px) 0 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.wb-part-fade[data-on] {
+  opacity: 1;
+  transition-duration: 280ms;
+}
+
+.wb-part-fade[data-on][data-eased] {
+  opacity: 0.5;
+}
+
+.wb-part-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--board-ground);
+  /* Past the board on every side, for as far as it glides. */
+  box-shadow: 0 0 0 100vmax var(--board-ground);
+}
+
+/* Nothing faded where the system's colours are asked for, for their contrast: the outline says which part. */
+@media (forced-colors: active) {
+  .wb-part-fade {
+    display: none;
+  }
 }
 
 .wb-pick-outline {
@@ -34,9 +68,11 @@
   align-items: baseline;
   gap: 6px;
   max-width: calc(100% - 8px);
+  box-sizing: border-box;
   height: 20px;
   padding: 0 6px;
   border-radius: 4px;
+  overflow: hidden;
   background: var(--chip-ground);
   color: var(--chip-ink);
   font: 500 11px/20px var(--mono);
@@ -44,7 +80,8 @@
 }
 
 .wb-pick-name {
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -56,10 +93,10 @@
   opacity: 0.85;
 }
 
-/* The props a component's own part was given, after its kind: cut off with "…" first, long
-   before its name is, where the room over the board runs out. */
+/* The props a component's own part was given, after its kind: cut off with "…" where the board is
+   too narrow for them. They alone shrink: the name stays whole. */
 .wb-pick-props {
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

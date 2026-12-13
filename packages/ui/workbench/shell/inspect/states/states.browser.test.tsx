@@ -15,7 +15,7 @@ import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../../index.j
 import { readPart } from "../reading.js";
 import { forgetTweaks } from "../tweaks/state.js";
 import { UI_SOURCES } from "../ui-sources.js";
-import { freshView } from "../view.fixture.js";
+import { freshView, panelRow } from "../view.fixture.js";
 import { forceSheets } from "./rewrite.js";
 
 const PAGE: Page = {
@@ -24,8 +24,8 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
-      <Button look="primary">Widen</Button>
+    <Example key="variants" title="Variants">
+      <Button variant="primary">Widen</Button>
       <Button>Keep</Button>
     </Example>,
     <Example key="enter" title="Enter">
@@ -64,14 +64,14 @@ const field = (name: string) => panel().querySelector(`input[aria-label="${name}
 const said = () => document.querySelector("dialog[open] [role='status']")?.textContent ?? "";
 
 /** The view of `frame`, its button at `pick` pinned by a click on the light board, Tweak mode on, the pointer moved off the boards. */
-async function staging(frame: "looks" | "enter", pick = 0) {
+async function staging(frame: "variants" | "enter", pick = 0) {
   freshView();
   location.hash = `#button/${frame}/inspect`;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage={STORAGE} inspect={[UI_SOURCES]} />));
-  const count = frame === "looks" ? 2 : 1;
+  const count = frame === "variants" ? 2 : 1;
   await vi.waitFor(() => expect(boards().length === 2 && buttonsOn(boards()[0] as HTMLElement).length === count).toBe(true));
   await userEvent.click(buttonsOn(boards()[0] as HTMLElement)[pick] as HTMLElement);
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
@@ -81,24 +81,16 @@ async function staging(frame: "looks" | "enter", pick = 0) {
   await userEvent.hover(panel().querySelector("h4") as HTMLElement);
 }
 
-/** A row of the panel by its property: its value cells' words and its tokens' words. */
-function row(property: string) {
-  const header = [...panel().querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent?.replace(", tweaked", "") === property) as HTMLElement | undefined;
-  if (!header) return undefined;
-  const cells = [...(header.parentElement as HTMLElement).querySelectorAll("td")];
-  return { values: cells.slice(0, -1).map((cell) => cell.textContent?.trim()), token: cells.at(-1)?.querySelector(".wb-part-tokens")?.textContent };
-}
-
 describe("forced states on a primitive", () => {
   it("draws Hover on the picked part on both boards, from the forced copy of their sheets, and lets it go on a new pick", async () => {
-    await staging("looks");
+    await staging("variants");
     const [light, dark] = boards() as [HTMLElement, HTMLElement];
     const sheets = boards().map((board) => [...shadowOn(board).adoptedStyleSheets]);
     expect(buttonsOn(light).map((button) => getComputedStyle(button).filter)).toEqual(["none", "none"]);
 
     await userEvent.click(toggle("Hover"));
     expect(toggle("Hover").getAttribute("aria-pressed")).toBe("true");
-    // The primary look's hover, each board's own: brighter in light, dimmer in dark.
+    // The primary variant's hover, each board's own: brighter in light, dimmer in dark.
     await vi.waitFor(() => expect(getComputedStyle(buttonsOn(light)[0] as HTMLElement).filter).toBe("brightness(1.3)"));
     expect(getComputedStyle(buttonsOn(dark)[0] as HTMLElement).filter).toBe("brightness(0.92)");
     // On the part alone: the other Button isn't held.
@@ -123,7 +115,7 @@ describe("forced states on a primitive", () => {
   });
 
   it("draws the focus ring with Focus ring, and several states at once; the Tweak switch off lets them go", async () => {
-    await staging("looks", 1);
+    await staging("variants", 1);
     const [light, dark] = boards() as [HTMLElement, HTMLElement];
     const keep = (board: HTMLElement) => buttonsOn(board)[1] as HTMLElement;
     const soft = getComputedStyle(keep(dark)).backgroundColor;
@@ -134,7 +126,7 @@ describe("forced states on a primitive", () => {
       expect(getComputedStyle(keep(board)).outlineWidth).toBe("2px");
       for (const attribute of ["data-wb-focus-visible", "data-wb-focus", "data-wb-focus-within", "data-wb-hover"]) expect(keep(board).hasAttribute(attribute)).toBe(true);
     }
-    // The soft look's hover fill, once its transition has run.
+    // The soft variant's hover fill, once its transition has run.
     await vi.waitFor(() => expect(getComputedStyle(keep(dark)).backgroundColor).not.toBe(soft));
     // The ring is the part's alone: the first Button has none.
     expect(getComputedStyle(buttonsOn(light)[0] as HTMLElement).outlineStyle).toBe("none");
@@ -171,28 +163,28 @@ describe("forced states on a primitive", () => {
 
 describe("motion on a primitive", () => {
   it("reads a transition's durations and curves as Motion rows, edited as tokens", async () => {
-    await staging("looks");
-    expect(row("transition-duration")).toEqual({ values: ["120ms"], token: "duration-hover" });
-    expect(row("transition-timing-function")).toEqual({ values: ["ease-out"], token: "ease-out" });
+    await staging("variants");
+    expect(panelRow(panel(), "transition-duration")).toEqual({ values: ["120ms"], token: "duration-hover" });
+    expect(panelRow(panel(), "transition-timing-function")).toEqual({ values: ["ease-out"], token: "ease-out" });
     await userEvent.fill(field("duration-hover"), "480");
     for (const board of boards()) {
       await vi.waitFor(() => expect(hostOn(board).style.getPropertyValue("--duration-hover")).toBe("480ms"));
       expect(getComputedStyle(buttonsOn(board)[0] as HTMLElement).transitionDuration).toBe("0.48s, 0.48s, 0.48s");
     }
-    await vi.waitFor(() => expect(row("transition-duration")?.values).toEqual(["480ms"]));
+    await vi.waitFor(() => expect(panelRow(panel(), "transition-duration")?.values).toEqual(["480ms"]));
     // The other Button draws it too.
     expect(field("duration-hover").closest(".wb-tweak-edit")?.textContent).toContain("also changes 1 part");
     await userEvent.fill(field("ease-out"), "linear");
     for (const board of boards()) await vi.waitFor(() => expect(hostOn(board).style.getPropertyValue("--ease-out")).toBe("linear"));
-    await vi.waitFor(() => expect(row("transition-timing-function")?.values).toEqual(["linear"]));
+    await vi.waitFor(() => expect(panelRow(panel(), "transition-timing-function")?.values).toEqual(["linear"]));
   });
 
   it("plays every transition at a quarter of its rate with Slow ×4, and at its own once it is off", async () => {
-    await staging("looks", 1);
+    await staging("variants", 1);
     // The hover's transition a second long, 4s slowed, so it still runs once Slow ×4 is off. At its
     // own 120ms, 480ms slowed, the click on Slow ×4 outlasted it on a busy machine.
     await userEvent.fill(field("duration-hover"), "1000");
-    await vi.waitFor(() => expect(row("transition-duration")?.values).toEqual(["1000ms"]));
+    await vi.waitFor(() => expect(panelRow(panel(), "transition-duration")?.values).toEqual(["1000ms"]));
     const slow = toggle("Slow ×4");
     await userEvent.click(slow);
     expect(slow.getAttribute("aria-pressed")).toBe("true");
@@ -229,7 +221,7 @@ describe("motion on a primitive", () => {
 
     act(() => root?.unmount());
     container?.remove();
-    await staging("looks");
+    await staging("variants");
     await userEvent.click(toggle("Replay"));
     await vi.waitFor(() => expect(said()).toBe("button has no entrance to replay"));
   });

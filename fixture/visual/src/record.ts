@@ -544,7 +544,7 @@ async function moreStates(r: Recorder, url: string, theme: "light" | "dark"): Pr
       "copy-toast",
       async () => {
         await page.keyboard.up("Alt");
-        // The undo bar's round Undo, by its name, which a base from before the bar slot gives
+        // The undo bar's Undo, by its name, which a base from before the bar slot gives
         // its underlined Undo too.
         await press(page, "Undo");
         // Copy Proposal stays off until the footer has counted Undo's change, which it does on a
@@ -825,6 +825,28 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
   }
 }
 
+/** A prop's field in the Part panel's Props section: its options, a radio each, or on an older base a select of them. */
+const propField = (page: Page, field: string) => page.locator(`dialog[open] .wb-part-props :is(select, [role="radiogroup"])[aria-label="${field}"]`);
+
+/** Sets a prop by its field: "N more" opened first, where the prop is under it, as a reader does. */
+async function setProp(page: Page, field: string, option: string) {
+  const found = propField(page, field);
+  if (await found.evaluate((element) => element.tagName === "SELECT")) {
+    await found.selectOption({ label: option }, { timeout: 5000 });
+    return;
+  }
+  const fold = page.locator("dialog[open] .wb-part-props details:not([open])", { has: page.locator(`[role="radiogroup"][aria-label="${field}"]`) });
+  if ((await fold.count()) > 0) await fold.locator("summary").click({ timeout: 5000 });
+  await found.getByRole("radio", { name: option, exact: true }).click({ timeout: 5000 });
+}
+
+/** Opens the Part panel's colours and shadows, each from its value, until `swatches` are drawn: on an older base they are drawn from the start. */
+async function openSwatches(page: Page, swatches: Locator) {
+  const closed = page.locator('dialog[open] .wb-part-panel .wb-tweak-open[aria-expanded="false"]');
+  await swatches.or(closed).first().waitFor({ timeout: 5000 });
+  while ((await swatches.count()) === 0 && (await closed.count()) > 0) await closed.first().click({ timeout: 5000 });
+}
+
 /**
  * The frame each workbench's isolated view is recorded on: a page, its frame's title, and the
  * part pinned in it, the first element on the light board that the selector finds; the part each
@@ -840,7 +862,8 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
  */
 type Inspected = {
   page: string;
-  frame: string;
+  /** The frame's title, then any it had before: a base from before its rename still has the old one. */
+  frame: readonly string[];
   part: string;
   text: string;
   radius: string;
@@ -856,7 +879,7 @@ type Inspected = {
 const INSPECTED: Record<Workbench, Inspected> = {
   ui: {
     page: "button",
-    frame: "Looks",
+    frame: ["Variants", "Looks"],
     part: "button",
     text: "button",
     radius: "button",
@@ -869,7 +892,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
   },
   patterns: {
     page: "legend",
-    frame: "Every state",
+    frame: ["Every state"],
     part: "[data-legend]",
     text: "[data-legend]",
     radius: '[data-legend-mark="shown"]',
@@ -980,7 +1003,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
     await page.locator("[data-loupe-surface]").first().waitFor();
     await page.evaluate(freeze);
   };
-  const inspect = (page: Page, title = frame) => page.getByRole("button", { name: `Inspect: ${title}`, exact: true });
+  const inspect = (page: Page, titles = frame) => page.getByRole("button", { name: new RegExp(`^Inspect: (${titles.join("|")})$`) });
   const boards = async (page: Page) => {
     await page.locator("dialog[open] [data-loupe-surface]").nth(1).waitFor();
     await page.evaluate(freeze);
@@ -989,7 +1012,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
   // rest first: pinning opens the Part panel, which narrows the boards, so a mouse left on one is
   // soon over another part. Chromium then sends a hover of its own, some frames later, which landed
   // before or after the mouse was moved away: the Button's second variant, slid under the pointer,
-  // kept its measured box in its label (`look="secondary" · 98 × 36`) in some runs alone. A board
+  // kept its measured box in its label (`variant="secondary" · 98 × 36`) in some runs alone. A board
   // lets a click whose `detail` is 0, the keyboard's, through to its component, so this one says 1.
   const pinByClick = async (page: Page, selector = part) => {
     await rest(page);
@@ -1249,6 +1272,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
         await pinByClick(page);
         await page.locator("dialog[open] .wb-part-panel table").waitFor({ timeout: 5000 });
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
+        await openSwatches(page, swatches);
         await swatches.waitFor({ timeout: 5000 });
       } catch (error) {
         r.undriven(tweaked, [tweaked], error);
@@ -1344,7 +1368,7 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       const page = await context.newPage();
       await loaded(page);
       try {
-        await inspect(page, "Playground").click({ timeout: 5000 });
+        await inspect(page, ["Playground"]).click({ timeout: 5000 });
       } catch (error) {
         r.undriven(tweaked, [tweaked], error);
         continue;
@@ -1363,13 +1387,13 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       // A base before the panel's Tweak switch, or before its Props, can't change a prop: the scene is new to it.
       try {
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
-        await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).waitFor({ timeout: 5000 });
+        await propField(page, prop.field).waitFor({ state: "attached", timeout: 5000 });
       } catch (error) {
         r.undriven(tweaked, [tweaked], error);
         continue;
       }
       // A field whose option never reaches the boards fails the run.
-      await page.locator(`dialog[open] .wb-part-props select[aria-label="${prop.field}"]`).selectOption({ label: prop.option }, { timeout: 5000 });
+      await setProp(page, prop.field, prop.option);
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, tweaked, true, "dialog[open]");
     } finally {
@@ -1403,13 +1427,13 @@ async function inspected(r: Recorder, url: string, name: Workbench): Promise<voi
       // A base whose example frames show their props read-only under Tweak can't change one: the scene is new to it.
       try {
         await page.locator('dialog[open] .wb-part-panel [role="switch"]').click({ timeout: 5000 });
-        await page.locator(`dialog[open] .wb-part-props select[aria-label="${instance.field}"]`).waitFor({ timeout: 5000 });
+        await propField(page, instance.field).waitFor({ state: "attached", timeout: 5000 });
       } catch (error) {
         r.undriven(changed, [changed], error);
         continue;
       }
       // A field whose option never reaches the boards fails the run.
-      await page.locator(`dialog[open] .wb-part-props select[aria-label="${instance.field}"]`).selectOption({ label: instance.option }, { timeout: 5000 });
+      await setProp(page, instance.field, instance.option);
       await page.locator('dialog[open] [data-wb-isolated-board][aria-label="Light board, tweaked"]').waitFor({ timeout: 5000 });
       await r.capture(page, changed, true, "dialog[open]");
     } finally {

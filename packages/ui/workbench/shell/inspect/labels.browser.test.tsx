@@ -25,7 +25,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>Widen</Button>
     </Example>,
   ],
@@ -47,21 +47,27 @@ afterEach(() => {
   history.replaceState(null, "", location.pathname);
 });
 
-/** Opens the isolated view of the Looks frame, its cursor on the Button: what Bounds draws. */
+/** Opens the isolated view of the Variants frame, its cursor on the Button: what Bounds draws. */
 async function open() {
   freshView();
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
   act(() => root?.render(<Workbench title="@loupe/test" intro="Pages." nav="Pages" pages={[PAGE]} stylesheet={WORKBENCH_STYLESHEET} folder="src/" storage="loupe-test-labels" />));
   /** A board's half: its scroller, and the outlines and labels over it. */
   const half = (theme: string) => document.querySelector(`dialog[open] .wb-isolated-half[data-theme="${theme}"]`) as HTMLElement;
-  await vi.waitFor(() => expect(half("light")?.querySelector(".wb-label")).not.toBeNull());
+  // Rested on, it has its tokens' names.
+  await vi.waitFor(() => expect(half("light")?.querySelector(".wb-label-token")).not.toBeNull());
+  // And opened in full: its opening magnifies the view a little.
+  await Promise.all((document.querySelector("dialog[open]") as HTMLElement).getAnimations().map((animation) => animation.finished));
   const light = half("light");
   const button = light.querySelector("[data-loupe-surface]")?.shadowRoot?.querySelector("button") as HTMLElement;
   return { light, dark: half("dark"), button };
 }
+
+/** What Bounds' pill adds to the Button's size. */
+const TOKENS = " · laid out × height-md";
 
 /** What the light board draws for the part under its cursor, in px over the page. */
 function drawing(light: HTMLElement) {
@@ -75,7 +81,7 @@ function drawing(light: HTMLElement) {
  * round it again, and gives the part's own size, the zoom aside.
  */
 async function zoom(step: string, scale: number, part: HTMLElement, light: HTMLElement) {
-  act(() => (document.querySelector(`dialog[open] [aria-label="Zoom"] button:nth-child(${["Fit", "1×", "2×", "4×"].indexOf(step) + 1})`) as HTMLElement).click());
+  act(() => (document.querySelector(`dialog[open] [aria-label="Zoom"] button:nth-child(${["1×", "2×", "4×", "Fit"].indexOf(step) + 1})`) as HTMLElement).click());
   await vi.waitFor(() => {
     const drawn = part.getBoundingClientRect();
     expect(Math.abs(drawn.width - part.offsetWidth * scale)).toBeLessThan(scale);
@@ -88,18 +94,20 @@ async function zoom(step: string, scale: number, part: HTMLElement, light: HTMLE
 describe("Bounds' pill", () => {
   it("is measured again once the view has opened: its opening, magnified a little, fires no resize", async () => {
     const { light, button } = await open();
-    // At Fit; the button here lays out at whole px, so its own size is its offset size.
-    await vi.waitFor(() => expect(drawing(light).text).toBe(`${button.offsetWidth} × ${button.offsetHeight}`));
+    // At 1×, as it opens; the button here lays out at whole px, so its own size is its offset size.
+    await vi.waitFor(() => expect(drawing(light).text).toBe(`${button.offsetWidth} × ${button.offsetHeight}${TOKENS}`));
     expect(drawing(light).outline.width).toBeCloseTo(button.getBoundingClientRect().width, 1);
   });
 
-  it("sits under the part's outline, centred on it, and says its size in the component's px", async () => {
+  it("sits under the part's outline, centred on it, and says its size in the component's px, then its tokens, heavier", async () => {
     const { light, button } = await open();
     const size = await zoom("1×", 1, button, light);
     const { outline, label, text } = drawing(light);
-    expect(text).toBe(`${px(size.width)} × ${px(size.height)}`);
+    expect(text).toBe(`${px(size.width)} × ${px(size.height)}${TOKENS}`);
     expect(label.top - outline.bottom).toBeCloseTo(4, 0);
     expect(label.left + label.width / 2).toBeCloseTo(outline.left + outline.width / 2, 0);
+    const weight = (selector: string) => Number(getComputedStyle(light.querySelector(selector) as HTMLElement).fontWeight);
+    expect(weight(".wb-label-token")).toBeGreaterThan(weight(".wb-label"));
   });
 
   it("keeps its size and its words at every zoom, while the outline is magnified", async () => {
@@ -135,14 +143,12 @@ describe("Bounds' guides", () => {
     const half = light.getBoundingClientRect();
     const across = guides.filter((guide) => guide.height === 1);
     const down = guides.filter((guide) => guide.width === 1);
-    expect(across.map((guide) => [guide.top, guide.width])).toEqual([
-      [outline.top, half.width],
-      [outline.bottom - 1, half.width],
-    ]);
-    expect(down.map((guide) => [guide.left, guide.height])).toEqual([
-      [outline.left, half.height],
-      [outline.right - 1, half.height],
-    ]);
+    expect(across.map((guide) => guide.top)).toEqual([outline.top, outline.bottom - 1]);
+    expect(down.map((guide) => guide.left)).toEqual([outline.left, outline.right - 1]);
+    // Past the board, which cuts them off, so they still cross it as it glides (`centre.ts`).
+    for (const guide of across) expect([guide.left < half.left, guide.right > half.right]).toEqual([true, true]);
+    for (const guide of down) expect([guide.top < half.top, guide.bottom > half.bottom]).toEqual([true, true]);
+    expect(getComputedStyle(light.querySelector(".wb-isolated-over") as Element).overflow).toBe("clip");
   });
 });
 

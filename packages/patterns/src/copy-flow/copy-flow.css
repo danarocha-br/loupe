@@ -1,7 +1,7 @@
 /*
  * Copy Proposal's parts (ADR 0003): written against `[data-copy-split]`, its `[data-open]`
  * (the details or a refusal stand) and `[data-off]` (nothing to copy), with `[data-copy]`
- * (Button's primary look, its `[data-copy-words]`), `[data-copy-rule]` and
+ * (Button's primary variant, its `[data-copy-words]`), `[data-copy-rule]` and
  * `[data-copy-details]`; the details' `[data-copy-form]`, `[data-copy-part]` with its `[data-copy-glyph]` and `[data-copy-field]`, and `[data-copy-submit]`; a refused
  * copy's card, `[data-not-copied]` (`[data-not-copied-head]`, `[data-not-copied-badge]`,
  * `[data-not-copied-why]`, `[data-not-copied-tag]`, `[data-not-copied-text]`,
@@ -13,41 +13,41 @@
  */
 
 /*
- * The copy button, one drawing that eases between round and split: a 36px ink pill (`height-lg`,
- * `full`) in three lanes, the main half, a rule and the chevron. Split, the main half is its glyph
+ * The copy button, one drawing that eases between closed and split: a 36px ink button (`height-lg`,
+ * `lg`) in three lanes, the main half, a rule and the chevron. Split, the main half is its glyph
  * and its words in Body Strong, 12px in and 10px before the rule, the glyph 6px from them; the
- * rule is 1px, 18 high; the chevron a 28px round `tool` (`height-md`) 4px (`xs`) from the pill's
- * end, concentric with it, in a wash. Its words and the chevron's lane run on 0 wide when it is
- * round (below), so its width eases between the two as its lanes do: over `land`'s 220ms as it
+ * rule is 1px, 18 high; the chevron a 28px `tool` (`height-md`) 4px (`xs`) from the button's
+ * end, concentric with it (10 less 4 is `sm`), in a wash. Its words and the chevron's lane run on 0 wide when it is
+ * closed (below), so its width eases between the two as its lanes do: over `land`'s 220ms as it
  * opens, over the drawer's 300ms as it closes, and the count's lane moves with it. Clipped, not
  * hidden: the chevron stays in the Tab order at rest, and `overflow: clip` is no scroll box, so
- * focus moving into it never scrolls the pill. Under reduced motion it snaps.
+ * focus moving into it never scrolls the button. Under reduced motion it snaps.
  */
 [data-copy-split] {
   --copy-glyph: calc(var(--loupe-px) * 16);
   position: relative; flex: none; min-width: 0; display: grid; align-items: center;
   grid-template-columns: auto 1px calc(var(--height-md) + var(--space-xs));
   height: var(--height-lg); overflow: clip;
-  border-radius: var(--radius-full); background: var(--primary); color: var(--on-primary);
+  border-radius: var(--radius-lg); background: var(--primary); color: var(--on-primary);
   transition: grid-template-columns var(--duration-close) var(--ease-land);
 }
 [data-copy-split] [data-copy] {
   display: grid; grid-template-columns: var(--copy-glyph) 1fr; column-gap: var(--space-sm); justify-content: start;
   width: auto; min-width: 0; height: var(--height-lg); padding: 0 var(--space-lg) 0 var(--space-xl);
-  border-radius: var(--radius-full); background: none; color: inherit; filter: none; font: var(--font-body-strong);
+  border-radius: var(--radius-lg); background: none; color: inherit; filter: none; font: var(--font-body-strong);
   transition:
     background-color var(--duration-hover) var(--ease-out), grid-template-columns var(--duration-close) var(--ease-land),
     column-gap var(--duration-close) var(--ease-land), padding var(--duration-close) var(--ease-land);
 }
 /*
- * Hidden while its lane is shut, so the round button's tree is its name alone: visibility steps,
+ * Hidden while its lane is shut, so the closed button's tree is its name alone: visibility steps,
  * so the words show from the moment the lane opens and until it has shut.
  */
 [data-copy-words] { min-width: 0; overflow: clip; transition: visibility var(--duration-close) var(--ease-land); }
 [data-copy-rule] { width: 1px; height: calc(var(--loupe-px) * 18); background: var(--on-primary-rule); }
 [data-copy-split] [data-copy-details] {
   display: grid; place-items: center; width: var(--height-md); height: var(--height-md);
-  border-radius: var(--radius-full); background: var(--on-primary-wash); color: inherit;
+  border-radius: var(--radius-sm); background: var(--on-primary-wash); color: inherit;
 }
 @media (hover: hover) {
   [data-copy-split]:not([data-off]) [data-copy]:hover { background: var(--on-primary-wash); }
@@ -56,8 +56,8 @@
 
 /*
  * At rest, with no focus within it, nothing of it open and, where a pointer can hover, none over
- * it: the round 36px ink button, its glyph alone at its centre. The words' lane and the gap
- * before it run to 0, the rule's and the chevron's lanes to 0, clipped by the pill. A tap leaves
+ * it: the 36px ink button, square, its glyph alone at its centre. The words' lane and the gap
+ * before it run to 0, the rule's and the chevron's lanes to 0, clipped by the button. A tap leaves
  * no hover behind: where nothing hovers, only focus and `open` open it. The two blocks below are
  * one drawing, `:hover` aside: change them together.
  */
@@ -114,12 +114,12 @@
 /* Off, the button fades as one: its halves keep their own opacity. */
 [data-copy-split][data-off] { opacity: 0.45; }
 [data-copy-split][data-off] button { opacity: 1; cursor: default; }
-/* Each half's ring inside its own edge, which the pill would clip: the chevron's round it, 1px out, in its 4px. */
+/* Each half's ring inside its own edge, which the button would clip: the chevron's round it, 1px out, in its 4px. */
 [data-copy-split] [data-copy]:focus-visible { outline-offset: -3px; }
 [data-copy-split] [data-copy-details]:focus-visible { outline-offset: 1px; }
 /*
- * Forced colours: the button keeps one edge in the system's button colour, round or split, and its main half none of
- * its own. An outline inside its edge, so the edge adds nothing to its size: 36px, round or split.
+ * Forced colours: the button keeps one edge in the system's button colour, closed or split, and its main half none of
+ * its own. An outline inside its edge, so the edge adds nothing to its size: 36px, closed or split.
  */
 @media (forced-colors: active) {
   [data-copy-split] { outline: 1px solid ButtonText; outline-offset: -1px; }

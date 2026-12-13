@@ -39,7 +39,7 @@ import { freshView } from "./view.fixture.js";
 /** `@loupe/ui`'s `tokens.ts` as Vite served it. */
 const SERVED = fileText(UI_TOKENS) as string;
 const SOURCES = resolveSources([{ from: "packages/ui/workbench/", tokens: { "../src/tokens.ts": SERVED } }]);
-const FRAME = "button/looks";
+const FRAME = "button/variants";
 const OTHER = "button/sizes";
 const PART = { name: "Button", theme: "light" as const, path: [0] };
 const TOKEN = "f".repeat(64);
@@ -78,7 +78,7 @@ let loaded: TokenValues = TOKENS as unknown as TokenValues;
 
 const SAVE: SaveTweaking = {
   token: TOKEN,
-  frame: "button/looks",
+  frame: "button/variants",
   workbench: "@loupe/ui",
   refresh: (files) => refresh(files, async () => loaded),
   open: (where) => opened.push(where),
@@ -103,7 +103,7 @@ function Harness({ save }: { save?: SaveTweaking }) {
     resetAll: () => resetAll(FRAME),
     choose: () => {},
     onActive: () => {},
-    context: { files: { [UI_TOKENS]: fileText(UI_TOKENS) as string, [BUTTON_CSS]: BUTTON_TEXT }, title: "Button, Looks" },
+    context: { files: { [UI_TOKENS]: fileText(UI_TOKENS) as string, [BUTTON_CSS]: BUTTON_TEXT }, title: "Button, Variants" },
     ...(save ? { save } : {}),
   };
   return <PartPanel part={part} light={READ} dark={READ} sources={SOURCES} say={(words) => said.push(words)} tweaking={tweaking} />;
@@ -684,7 +684,7 @@ describe("Save in the isolated view", () => {
     group: "Actions",
     doc: "# Button\n\nPresses.\n",
     examples: [
-      <Example key="looks" title="Looks">
+      <Example key="variants" title="Variants">
         <Button>Go</Button>
       </Example>,
     ],
@@ -710,7 +710,7 @@ describe("Save in the isolated view", () => {
   });
 
   it("closes the popover alone on the view's Esc, the part still pinned, then unpins", async () => {
-    location.hash = "#button/looks/inspect";
+    location.hash = "#button/variants/inspect";
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);

@@ -29,20 +29,20 @@ const PAGES = [
     "Button",
     <Variants>
       <Variant>
-        <Button look="primary">Primary</Button>
+        <Button variant="primary">Primary</Button>
       </Variant>
       <Variant>
         <Button>Soft</Button>
       </Variant>
       <Variant>
         <Tooltip words="Round">
-          <Button iconOnly round size="lg" onClick={noop}>
+          <Button iconOnly focusableWhenDisabled size="lg" onClick={noop}>
             <span className="sr-only">Round</span>
           </Button>
         </Tooltip>
       </Variant>
       <Variant>
-        <Button round={false} size="lg">
+        <Button iconOnly={false} size="lg">
           Corners
         </Button>
       </Variant>
@@ -74,7 +74,7 @@ const PAGES = [
     "Tag",
     <Variants>
       <Variant>
-        <Tag look="ok" icon={<Glyphed />}>
+        <Tag variant="ok" icon={<Glyphed />}>
           Saved
         </Tag>
       </Variant>
@@ -119,7 +119,7 @@ afterEach(() => {
 describe("a variant's label", () => {
   it("says the props the page's component was given, never a default, and reads one given none as its JSX", () => {
     draw("#button");
-    expect(labels()).toEqual(['look="primary"', "<Button>Soft</Button>", 'iconOnly round size="lg"', 'round={false} size="lg"', '<Button>{"a < b {name}"}</Button>']);
+    expect(labels()).toEqual(['variant="primary"', "<Button>Soft</Button>", 'iconOnly focusableWhenDisabled size="lg"', 'iconOnly={false} size="lg"', '<Button>{"a < b {name}"}</Button>']);
   });
 
   it("leaves a labelled board nothing axe objects to", async () => {
@@ -133,13 +133,13 @@ describe("a variant's label", () => {
     act(() => root.unmount());
     container.remove();
     draw("#tag");
-    expect(labels()).toEqual(['look="ok" icon={<Glyphed />}']);
+    expect(labels()).toEqual(['variant="ok" icon={<Glyphed />}']);
   });
 });
 
 describe("propsLine", () => {
   it("writes the props as JSX does, in their order, without children, the class or a handler", () => {
-    expect(propsLine({ look: "tool", iconOnly: true, n: 2, open: false, className: "x", children: "Go", onClick: noop, data: { a: 1 }, gone: undefined })).toBe('look="tool" iconOnly n={2} open={false} data={…}');
+    expect(propsLine({ variant: "tool", iconOnly: true, n: 2, open: false, className: "x", children: "Go", onClick: noop, data: { a: 1 }, gone: undefined })).toBe('variant="tool" iconOnly n={2} open={false} data={…}');
     expect(propsLine({})).toBe("");
   });
 });

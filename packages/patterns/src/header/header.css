@@ -6,7 +6,7 @@
  * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]`, its
  * `[data-checked]` and `[data-armed]`), and `[data-strip-region]` with `[data-strip]` (its
  * kind) and its `[data-strip-glyph]`, `[data-strip-text]`, `[data-strip-aside]` and
- * `[data-strip-detail]`. The tools are Button's and Toggle's `tool` look (ui/button/,
+ * `[data-strip-detail]`. The tools are Button's and Toggle's `tool` variant (ui/button/,
  * ui/toggle/); Back is Button's `secondary`. `--hue` is Marks' `[data-hue]`. Values from the
  * tokens. In the stylesheet's `patterns` layer.
  *

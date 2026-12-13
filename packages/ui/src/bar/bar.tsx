@@ -14,7 +14,7 @@ export type BarProps = {
   detail?: ReactNode;
   /** A glyph or `BarOk` before the words. Decoration: hidden from a screen reader, since the title says it. */
   lead?: ReactNode;
-  /** A control at the right, the caller's own (a round Undo). */
+  /** A control at the right, the caller's own (Undo). */
   action?: ReactNode;
   /** Hides the whole bar from a screen reader, for a caller whose announcer already said it. */
   "aria-hidden"?: boolean;

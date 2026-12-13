@@ -27,21 +27,21 @@ export type HeldForReviewProps = {
 export function HeldForReview({ items, meta, words, onKeep, onDiscard }: HeldForReviewProps) {
   if (items.length === 0) return null;
   return (
-    <Card look="list" data-held-for-review="">
+    <Card variant="list" data-held-for-review="">
       <CardHead glyph={<PauseIcon size={18} />} wraps>
         <h2>{words.held.title}</h2>
         <Meta mono>{meta}</Meta>
       </CardHead>
       <ul role="list" data-held-list="">
         {items.map((item) => (
-          <Row key={JSON.stringify(item.target)} as="li" look="item" data-held-item="">
+          <Row key={JSON.stringify(item.target)} as="li" variant="item" data-held-item="">
             <div data-held-target="">{item.label}</div>
             <div data-held-why="">{item.why}</div>
             <HeldValues values={item.values} />
             {/* Each named by the record it answers, in full: every record's buttons would read the same. */}
             <div data-held-actions="">
               {item.keepable && (
-                <Button look="primary" size="md" aria-label={words.held.keepName(item.full)} onClick={() => onKeep(item.target)}>
+                <Button variant="primary" size="md" aria-label={words.held.keepName(item.full)} onClick={() => onKeep(item.target)}>
                   {words.held.keep}
                 </Button>
               )}

@@ -161,7 +161,7 @@ type Placed = { file: string; line: number };
 
 /**
  * Whether the part on the other board is drawn by the declaration the swap was placed on, for every side
- * its row stands for: the dark board's `box-shadow` of Button's secondary look is another rule (`button.css`'s
+ * its row stands for: the dark board's `box-shadow` of Button's secondary variant is another rule (`button.css`'s
  * dark-only one), and saving the light board's would leave it as it was.
  */
 export function placedAlike(other: Element | undefined, row: string, placed: Placed, sources: readonly CssSource[]): boolean {

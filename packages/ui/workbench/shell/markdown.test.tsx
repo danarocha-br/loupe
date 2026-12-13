@@ -31,7 +31,7 @@ describe("the workbench's Markdown", () => {
   });
 
   it("nests a list by two spaces, and joins a line that continues an item", () => {
-    const doc = draw("- `look`:\n  - `plain`: padded\n  - `list`: flush\n- `ref`: the card's\n  element");
+    const doc = draw("- `variant`:\n  - `plain`: padded\n  - `list`: flush\n- `ref`: the card's\n  element");
     const top = doc.querySelectorAll(":scope > ul > li");
     expect(top).toHaveLength(2);
     expect(top[0]?.querySelectorAll("ul > li")).toHaveLength(2);

@@ -1,5 +1,5 @@
 import { type FocusEvent, type ReactNode, type RefObject, useRef, useState } from "react";
-import { Button, lookAttributes, Popover, PopoverPanel, PopoverTrigger } from "../../src/index.js";
+import { Button, variantAttributes, Popover, PopoverPanel, PopoverTrigger } from "../../src/index.js";
 import { Example } from "../shell/doc.js";
 
 type Kept = {
@@ -43,7 +43,7 @@ export const POPOVER_EXAMPLES = [
     key="open-and-close"
     title="Open and close"
     width={360}
-    note="Closed by default: the caller keeps `open`. `PopoverTrigger` opens and closes it over the footer, and sets its `aria-expanded` and `aria-controls`; Escape, a press outside or focus leaving it closes it. Escape, or the trigger, puts focus back on the trigger; a press outside or Tab out leaves it where it went. The trigger is a plain button: its look is the caller's, here Button's `soft` through `lookAttributes`."
+    note="Closed by default: the caller keeps `open`. `PopoverTrigger` opens and closes it over the footer, and sets its `aria-expanded` and `aria-controls`; Escape, a press outside or focus leaving it closes it. Escape, or the trigger, puts focus back on the trigger; a press outside or Tab out leaves it where it went. The trigger is a plain button: its variant is the caller's, here Button's `soft` through `variantAttributes`."
   >
     <WithOpen>
       {({ open, setOpen, footer }) => (
@@ -51,14 +51,14 @@ export const POPOVER_EXAMPLES = [
           <div className="wb-popover-room">
             <div ref={footer} className="wb-footer">
               <div className="wb-line">
-                <PopoverTrigger {...lookAttributes({})}>Details</PopoverTrigger>
+                <PopoverTrigger {...variantAttributes({})}>Details</PopoverTrigger>
               </div>
             </div>
           </div>
           <PopoverPanel anchor={footer}>
             <div className="wb-states">
               <p className="wb-popover-text">Copy Proposal's details stand here, over the footer.</p>
-              <Button look="primary" onClick={() => setOpen(false)}>
+              <Button variant="primary" onClick={() => setOpen(false)}>
                 Done
               </Button>
             </div>

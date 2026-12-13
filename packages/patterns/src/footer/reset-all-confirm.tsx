@@ -77,7 +77,7 @@ export function ResetAllConfirm(props: ResetAllConfirmProps) {
   const actions = (
     <>
       <AlertDialogClose value="cancel">{words.cancel}</AlertDialogClose>
-      <AlertDialogClose look="primary" value="reset" data-reset-confirm-reset="">
+      <AlertDialogClose variant="primary" value="reset" data-reset-confirm-reset="">
         {words.resetAll}
       </AlertDialogClose>
     </>

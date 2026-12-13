@@ -15,7 +15,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { px } from "./labels.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf } from "./view.fixture.js";
+import { freshView, halfOf, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -23,7 +23,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>Widen</Button>
     </Example>,
   ],
@@ -51,11 +51,11 @@ afterEach(() => {
   history.replaceState(null, "", location.pathname);
 });
 
-/** Opens the isolated view of the Looks frame at `textSize`, and pins the light board's Button by a click: the light half has its pill. */
+/** Opens the isolated view of the Variants frame at `textSize`, and pins the light board's Button by a click: the light half has its pill. */
 async function pin(textSize: number) {
   freshView();
   localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -69,32 +69,24 @@ async function pin(textSize: number) {
   return { panel: panel() as HTMLElement, button, light: halfOf(light() as HTMLElement) };
 }
 
-/** A row of the panel by its property: its value cells' words and its token cell's. */
-function row(panel: HTMLElement, property: string) {
-  const header = [...panel.querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent === property);
-  if (!header) throw new Error(`No ${property} row: ${[...panel.querySelectorAll('th[scope="row"]')].map((cell) => cell.textContent).join(", ")}.`);
-  const cells = [...(header.parentElement as HTMLElement).querySelectorAll("td")].map((cell) => cell.textContent?.trim());
-  return { values: cells.slice(0, -1), token: cells.at(-1) };
-}
-
 describe.each([16, 20])("the Part panel on a primitive at %ipx", (textSize) => {
   it("traces each value to its token: a height, a padding pair, a type step's size in full, a corner", async () => {
     const { panel } = await pin(textSize);
-    expect(row(panel, "height")).toEqual({ values: ["28"], token: "height-md" });
-    expect(row(panel, "padding-inline")).toEqual({ values: ["10"], token: "space-lg" });
-    expect(row(panel, "gap")).toEqual({ values: ["4"], token: "space-xs" });
+    expect(panelRow(panel, "height")).toEqual({ values: ["28"], token: "height-md" });
+    expect(panelRow(panel, "padding-inline")).toEqual({ values: ["10"], token: "space-lg" });
+    expect(panelRow(panel, "gap")).toEqual({ values: ["4"], token: "space-xs" });
     // The text unit grows with the text size; the role names the step.
-    expect(row(panel, "font-size")).toEqual({ values: [px((12 * textSize) / 16)], token: "size(12) · control" });
-    expect(row(panel, "border-radius")).toEqual({ values: ["8"], token: "radius-md" });
+    expect(panelRow(panel, "font-size")).toEqual({ values: [px((12 * textSize) / 16)], token: "size(12) · control" });
+    expect(panelRow(panel, "border-radius")).toEqual({ values: ["8"], token: "radius-md" });
     // A colour as tokens.ts writes it, light and dark apart, and each theme's token where they differ: `hover` light, `sunk` dark.
-    expect(row(panel, "background-color")).toEqual({ values: ["#ECECE9", "#2B2B2B"], token: "LighthoverDarksunk" });
+    expect(panelRow(panel, "background-color")).toEqual({ values: ["#ECECE9", "#2B2B2B"], token: "hoversunk" });
   });
 
   it("reads the part again as the component changes it, its pill too", async () => {
     const { panel, light } = await pin(textSize);
     // What a state of its own would do: the Button made large, on each board.
     for (const surface of document.querySelectorAll("dialog[open] [data-loupe-surface]")) surface.shadowRoot?.querySelector("button")?.setAttribute("data-size", "lg");
-    await vi.waitFor(() => expect(row(panel, "height")).toEqual({ values: ["36"], token: "height-lg" }));
+    await vi.waitFor(() => expect(panelRow(panel, "height")).toEqual({ values: ["36"], token: "height-lg" }));
     await vi.waitFor(() => expect(light.querySelector(".wb-label")?.textContent).toMatch(/· laid out × height-lg$/));
   });
 

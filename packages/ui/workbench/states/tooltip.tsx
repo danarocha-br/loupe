@@ -15,13 +15,13 @@ export const TOOLTIP_PLAYGROUND = playground<PlaygroundProps>({
   ],
   render: ({ words, names }) => (
     <Tooltip words={words} names={names}>
-      <Button look="tool" iconOnly>
+      <Button variant="tool" iconOnly>
         <CloseIcon size={18} />
         {names ? null : <span className="sr-only">Hide panel</span>}
       </Button>
     </Tooltip>
   ),
-  children: ({ names }) => (names ? "<Button look=\"tool\" iconOnly><CloseIcon /></Button>" : "<Button look=\"tool\" iconOnly><CloseIcon /><span className=\"sr-only\">Hide panel</span></Button>"),
+  children: ({ names }) => (names ? "<Button variant=\"tool\" iconOnly><CloseIcon /></Button>" : "<Button variant=\"tool\" iconOnly><CloseIcon /><span className=\"sr-only\">Hide panel</span></Button>"),
 });
 
 /** Tooltip's examples: on glyph tools, open as it is drawn, a long description, and words that name. */
@@ -29,7 +29,7 @@ export const TOOLTIP_EXAMPLES = [
   <Example key="on-glyph-tools" title="On glyph tools" note="Hover a tool, or Tab to it: its words show over it, one tooltip at a time. A Button, a Toggle, a Chip or a plain button takes one, as the one child. Give the control no `title`.">
     <Variants>
       <Variant>
-        <ChipGroup look="bare" label="Tool" value="one" onChoose={() => {}}>
+        <ChipGroup variant="bare" label="Tool" value="one" onChoose={() => {}}>
           <Tooltip words="Pick one item">
             <Chip value="one">
               <PointerIcon size={18} />
@@ -46,7 +46,7 @@ export const TOOLTIP_EXAMPLES = [
       </Variant>
       <Variant>
         <Tooltip words="Hide the panel">
-          <Button look="tool" iconOnly>
+          <Button variant="tool" iconOnly>
             <CloseIcon size={18} />
             <span className="sr-only">Hide panel</span>
           </Button>
@@ -57,7 +57,7 @@ export const TOOLTIP_EXAMPLES = [
   <Example key="open" title="Open" note="Closed by default. `defaultOpen` draws it open from the first draw, as here: 6px over its control on the inverse slab, flipping below it where there's no room above.">
     <div className="wb-tooltip-room">
       <Tooltip words="Hide the panel" defaultOpen>
-        <Button look="tool" iconOnly>
+        <Button variant="tool" iconOnly>
           <CloseIcon size={18} />
           <span className="sr-only">Hide panel</span>
         </Button>
@@ -67,7 +67,7 @@ export const TOOLTIP_EXAMPLES = [
   <Example key="long-words" title="Long words" note="A longer description wraps at 240px, never wider than the window less 8px a side.">
     <div className="wb-tooltip-room">
       <Tooltip words={LONG} defaultOpen>
-        <Toggle look="tool" iconOnly pressed={false} onPressedChange={() => {}}>
+        <Toggle variant="tool" iconOnly pressed={false} onPressedChange={() => {}}>
           <EyeIcon size={18} />
           <span className="sr-only">Hide marks</span>
         </Toggle>
@@ -78,7 +78,7 @@ export const TOOLTIP_EXAMPLES = [
     <Variants>
       <Variant>
         <Tooltip words="Hide the panel">
-          <Button look="tool" iconOnly>
+          <Button variant="tool" iconOnly>
             <CloseIcon size={14} />
             <span className="sr-only">Hide panel</span>
           </Button>
@@ -86,7 +86,7 @@ export const TOOLTIP_EXAMPLES = [
       </Variant>
       <Variant>
         <Tooltip words="Close" names>
-          <Button look="tool" iconOnly>
+          <Button variant="tool" iconOnly>
             <CloseIcon size={14} />
           </Button>
         </Tooltip>

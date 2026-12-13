@@ -10,7 +10,7 @@ import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { component, darkBoard, dialog, draw, keys, labels, lightBoard, lines, marks, pin, status, styles } from "./measures.fixture.js";
-import type { Reading } from "./rows.js";
+import { type PillWords, type Reading, segmentsText } from "./rows.js";
 import { textWords, typeTokens } from "./text.js";
 import type { TracedValue } from "./trace.js";
 
@@ -115,17 +115,19 @@ describe("textWords()", () => {
 });
 
 describe("typeTokens()", () => {
+  /** What the pill adds, its words in one line. */
+  const pill = (tokens: PillWords | undefined) => tokens && { words: segmentsText(tokens.segments), literal: tokens.literal };
   const reading = (values: readonly TracedValue[]): Reading => ({ trace: { values, tokens: {}, animating: false }, explained: [] });
 
   it("names the type role a size is written in, by its code name", () => {
     const size: TracedValue = { property: "font-size", value: "12px", tokens: ["loupe-px", "font-control"], formula: { terms: [{ token: "loupe-px", times: 12 }], constant: 0 }, literal: false };
-    expect(typeTokens(reading([size]))).toEqual({ words: "control", literal: false });
+    expect(pill(typeTokens(reading([size])))).toEqual({ words: "control", literal: false });
   });
 
   it("says what writes a size no role does, and a literal as one", () => {
     const formula: TracedValue = { property: "font-size", value: "12px", tokens: ["loupe-px"], formula: { terms: [{ token: "loupe-px", times: 12 }], constant: 0 }, literal: false };
-    expect(typeTokens(reading([formula]))).toEqual({ words: "size(12)", literal: false });
-    expect(typeTokens(reading([{ property: "font-size", value: "12px", tokens: [], literal: true }]))).toEqual({ words: "literal", literal: true });
+    expect(pill(typeTokens(reading([formula])))).toEqual({ words: "size(12)", literal: false });
+    expect(pill(typeTokens(reading([{ property: "font-size", value: "12px", tokens: [], literal: true }])))).toEqual({ words: "literal", literal: true });
     expect(typeTokens(reading([]))).toBeUndefined();
   });
 });

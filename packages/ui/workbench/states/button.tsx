@@ -1,9 +1,9 @@
-import { Button, type ButtonLook, lookAttributes, Tooltip } from "../../src/index.js";
+import { Button, type ButtonVariant, variantAttributes, Tooltip } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 import { Glyph } from "../shell/frame.js";
 
-/** The words each look has in the Toolbar. */
-const WORDS: Record<ButtonLook, string> = {
+/** The words each variant has in the Toolbar. */
+const WORDS: Record<ButtonVariant, string> = {
   primary: "Copy with these details",
   secondary: "Cancel",
   soft: "Discard",
@@ -11,120 +11,112 @@ const WORDS: Record<ButtonLook, string> = {
   tool: "Hide panel",
 };
 
-const LOOKS: ButtonLook[] = ["primary", "secondary", "soft", "select", "tool"];
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "soft", "select", "tool"];
 
-/** The size a look takes unless one is passed: the primitive's own, read from `lookAttributes`. */
-const sizeOf = (look: ButtonLook | undefined) => lookAttributes({ look })["data-size"] as "md" | "lg";
+/** The size a variant takes unless one is passed: the primitive's own, read from `variantAttributes`. */
+const sizeOf = (variant: ButtonVariant | undefined) => variantAttributes({ variant })["data-size"] as "md" | "lg";
 
-type PlaygroundProps = { look: ButtonLook; size: "md" | "lg"; round: boolean; iconOnly: boolean; disabled: boolean };
+type PlaygroundProps = { variant: ButtonVariant; size: "md" | "lg"; iconOnly: boolean; disabled: boolean };
 
-/** A Button whose look, size, corners, icon and disabled state the reader presses. Each default is Button's own, so the code line is what a caller writes. */
+/** A Button whose variant, size, corners, icon and disabled state the reader presses. Each default is Button's own, so the code line is what a caller writes. */
 export const BUTTON_PLAYGROUND = playground<PlaygroundProps>({
   name: "Button",
   controls: [
-    { prop: "look", values: LOOKS, default: "soft" },
-    { prop: "size", values: ["md", "lg"], default: ({ look }) => sizeOf(look) },
+    { prop: "variant", values: VARIANTS, default: "soft" },
+    { prop: "size", values: ["md", "lg"], default: ({ variant }) => sizeOf(variant) },
     { prop: "iconOnly", values: [false, true], default: false },
-    { prop: "round", values: [false, true], default: false },
     { prop: "disabled", values: [false, true], default: false },
   ],
-  render: ({ look, size, round, iconOnly, disabled }) => {
+  render: ({ variant, size, iconOnly, disabled }) => {
     const button = (
-      <Button look={look} size={size} round={round} iconOnly={iconOnly} disabled={disabled}>
+      <Button variant={variant} size={size} iconOnly={iconOnly} disabled={disabled}>
         <Glyph />
-        {iconOnly ? <span className="sr-only">{WORDS[look]}</span> : WORDS[look]}
+        {iconOnly ? <span className="sr-only">{WORDS[variant]}</span> : WORDS[variant]}
       </Button>
     );
     // A glyph alone shows its words in a Tooltip, on hover and on keyboard focus.
-    return iconOnly ? <Tooltip words={WORDS[look]}>{button}</Tooltip> : button;
+    return iconOnly ? <Tooltip words={WORDS[variant]}>{button}</Tooltip> : button;
   },
-  children: ({ look, iconOnly }) => (iconOnly ? `<Icon /><span className="sr-only">${WORDS[look]}</span>` : `<Icon />${WORDS[look]}`),
+  children: ({ variant, iconOnly }) => (iconOnly ? `<Icon /><span className="sr-only">${WORDS[variant]}</span>` : `<Icon />${WORDS[variant]}`),
 });
 
-/** Button's examples, one prop each, every variant's words its value. */
+/**
+ * Button's examples, one prop each, every variant's words its value. They draw only the variants, sizes and shapes
+ * the Toolbar uses, each at least once; the Playground draws the rest.
+ */
 export const BUTTON_EXAMPLES = [
-  <Example key="looks" title="Looks" note="The default look is `soft`. One per job: `primary` for the main action, `secondary` for a way out, `soft` for a quiet one, `select` for a change to the selection, `tool` for a bare glyph.">
+  <Example key="variants" title="Variants" note="The default variant is `soft`. One per job: `primary` for the main action, `secondary` for a way out, `soft` for a quiet one, `select` for a change to the selection, `tool` for a bare glyph.">
     <Variants>
       <Variant>
-        <Button look="primary">Primary</Button>
+        <Button variant="primary">Primary</Button>
       </Variant>
       <Variant>
-        <Button look="secondary">Secondary</Button>
+        <Button variant="secondary">Secondary</Button>
       </Variant>
       <Variant>
-        <Button>Soft</Button>
+        <Button variant="soft">Soft</Button>
       </Variant>
       <Variant>
-        <Button look="select">Select</Button>
+        <Button variant="select">Select</Button>
       </Variant>
       <Variant>
-        <Button look="tool" iconOnly title="Tool">
+        <Button variant="tool" iconOnly title="Tool">
           <Glyph />
           <span className="sr-only">Tool</span>
         </Button>
       </Variant>
     </Variants>
   </Example>,
-  <Example key="sizes" title="Sizes" note="The default size is `md`, and `lg` for primary and secondary. `md` is 28px, with `md` corners and Control words; `lg` is 36px, with `lg` corners and Body Strong words.">
+  <Example key="sizes" title="Sizes" note="The default size is `md`, and `lg` for primary and secondary. `md` is 28px, with `md` corners and Control words; `lg` is 36px, with `lg` corners and Body Strong words. Only primary is used at both: `lg` for the main action, `md` for a held record's Keep.">
     <Variants>
       <Variant>
-        <Button size="md">Medium</Button>
-      </Variant>
-      <Variant>
-        <Button size="lg">Large</Button>
-      </Variant>
-    </Variants>
-  </Example>,
-  <Example key="round" title="Round" note="Not round by default: the corners follow the size. `round` gives full corners at any width: Undo, the round copy button, a switch row's Reset.">
-    <Variants>
-      <Variant>
-        <Button size="lg">Corners</Button>
-      </Variant>
-      <Variant>
-        <Button round size="lg">
-          Round
+        <Button variant="primary" size="md">
+          Medium
         </Button>
       </Variant>
-    </Variants>
-  </Example>,
-  <Example key="icon-only" title="Icon only" note="Not by default. `iconOnly` makes it square at its height; it doesn't imply round, so pass `round` too for a circle. Name it with an `sr-only` span, and wrap it in a `Tooltip` with the same words, so they show on hover and on keyboard focus.">
-    <Variants>
       <Variant>
-        <Tooltip words="Medium">
-          <Button iconOnly>
-            <Glyph />
-            <span className="sr-only">Medium</span>
-          </Button>
-        </Tooltip>
-      </Variant>
-      <Variant>
-        <Tooltip words="Large">
-          <Button iconOnly size="lg">
-            <Glyph />
-            <span className="sr-only">Large</span>
-          </Button>
-        </Tooltip>
-      </Variant>
-      <Variant>
-        <Tooltip words="Round">
-          <Button iconOnly round size="lg">
-            <Glyph />
-            <span className="sr-only">Round</span>
-          </Button>
-        </Tooltip>
+        <Button variant="primary">Large</Button>
       </Variant>
     </Variants>
   </Example>,
-  <Example key="with-an-icon" title="With an icon" note="An icon goes before the words, as a child: the button spaces them, in every look.">
+  <Example key="icon-only" title="Icon only" note="Not by default. `iconOnly` makes it square at its height; the corners follow the size. The three in use: a tool, the header's Back and the copy button. Name it with an `sr-only` span, and wrap it in a `Tooltip` with the same words, so they show on hover and on keyboard focus.">
     <Variants>
       <Variant>
-        <Button look="primary">
+        <Tooltip words="Tool">
+          <Button variant="tool" iconOnly>
+            <Glyph />
+            <span className="sr-only">Tool</span>
+          </Button>
+        </Tooltip>
+      </Variant>
+      <Variant>
+        <Tooltip words="Secondary">
+          <Button variant="secondary" iconOnly>
+            <Glyph />
+            <span className="sr-only">Secondary</span>
+          </Button>
+        </Tooltip>
+      </Variant>
+      <Variant>
+        <Tooltip words="Primary">
+          <Button variant="primary" iconOnly>
+            <Glyph />
+            <span className="sr-only">Primary</span>
+          </Button>
+        </Tooltip>
+      </Variant>
+    </Variants>
+  </Example>,
+  <Example key="with-an-icon" title="With an icon" note="An icon goes before the words, as a child: the button spaces them, in every variant.">
+    <Variants>
+      <Variant>
+        <Button variant="primary">
           <Glyph />
           Primary
         </Button>
       </Variant>
       <Variant>
-        <Button look="secondary">
+        <Button variant="secondary">
           <Glyph />
           Secondary
         </Button>
@@ -136,22 +128,28 @@ export const BUTTON_EXAMPLES = [
         </Button>
       </Variant>
       <Variant>
-        <Button look="select">
+        <Button variant="select">
           <Glyph />
           Select
         </Button>
       </Variant>
+      <Variant>
+        <Button variant="tool">
+          <Glyph />
+          Tool
+        </Button>
+      </Variant>
     </Variants>
   </Example>,
-  <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws every look at 45%, natively disabled and out of the tab order. With `focusableWhenDisabled` it keeps the same look but stays a tab stop, marked `aria-disabled`, so focus stays on a button that disables itself while its work runs.">
+  <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws every variant at 45%, natively disabled and out of the tab order. With `focusableWhenDisabled` it keeps the same look but stays a tab stop, marked `aria-disabled`, so focus stays on a button that disables itself while its work runs.">
     <Variants>
       <Variant>
-        <Button look="primary" disabled>
+        <Button variant="primary" disabled>
           Primary
         </Button>
       </Variant>
       <Variant>
-        <Button look="secondary" disabled>
+        <Button variant="secondary" disabled>
           Secondary
         </Button>
       </Variant>
@@ -159,24 +157,24 @@ export const BUTTON_EXAMPLES = [
         <Button disabled>Soft</Button>
       </Variant>
       <Variant>
-        <Button look="select" disabled>
+        <Button variant="select" disabled>
           Select
         </Button>
       </Variant>
       <Variant>
-        <Button look="tool" iconOnly disabled title="Tool">
+        <Button variant="tool" iconOnly disabled title="Tool">
           <Glyph />
           <span className="sr-only">Tool</span>
         </Button>
       </Variant>
       <Variant>
-        <Button look="tool" disabled focusableWhenDisabled>
+        <Button variant="tool" disabled focusableWhenDisabled>
           <Glyph />
           Clear
         </Button>
       </Variant>
       <Variant>
-        <Button look="secondary" disabled focusableWhenDisabled>
+        <Button variant="secondary" disabled focusableWhenDisabled>
           Try again
         </Button>
       </Variant>

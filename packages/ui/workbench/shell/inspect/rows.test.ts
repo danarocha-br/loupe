@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Explained } from "./explain/index.js";
-import { formulaCss, GROUPS, pillTokens, type Reading, rowCovers, rowsOf, type TokenCell } from "./rows.js";
+import { formulaCss, GROUPS, type PillWords, pillTokens, type Reading, rowCovers, rowsOf, segmentsText, type TokenCell } from "./rows.js";
 import type { Formula, TracedValue } from "./trace.js";
 
 /** A traced value: tokens make it a token's, none a literal. */
@@ -35,6 +35,9 @@ function lines(light: Reading, dark: Reading = light, options?: { forced?: boole
     }),
   );
 }
+
+/** What a pill adds, its words in one line. */
+const pill = (tokens: PillWords | undefined) => tokens && { words: segmentsText(tokens.segments), literal: tokens.literal };
 
 describe("rowsOf()", () => {
   it("groups the values Size, Spacing, Type, Shape, Colour and Motion, in that order", () => {
@@ -149,7 +152,7 @@ describe("rowsOf()", () => {
     const inline: Explained = { property: "width", value: "420px", equals: [], source: null, unclear: "inline" };
     const sheet = reading([value("width", "420px")], [inline]);
     expect(lines(sheet)).toEqual(["Size width: 420 → literal inline style"]);
-    expect(pillTokens(sheet, ["width"])).toEqual({ words: "literal", literal: true });
+    expect(pill(pillTokens(sheet, ["width"]))).toEqual({ words: "literal", literal: true });
   });
 
   it("names a literal by design's home, its component's source at the line, in the row and on the pill", () => {
@@ -157,18 +160,18 @@ describe("rowsOf()", () => {
     const icon: Reading = { ...reading([value("stroke-width", "1.5px")], [stroke]), homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
     expect(lines(icon, icon, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal packages/ui/src/icon/icon.tsx:35"]);
     // Still a literal, dashed and muted: its words are its home's file instead of `literal`.
-    expect(pillTokens(icon, ["stroke-width"])).toEqual({ words: "icon.tsx", literal: true });
+    expect(pill(pillTokens(icon, ["stroke-width"]))).toEqual({ words: "icon.tsx", literal: true });
     // Not found in its source: a literal of unclear source, as before.
     const unfound = reading([value("stroke-width", "1.5px")], [stroke]);
     expect(lines(unfound, unfound, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal source unclear"]);
-    expect(pillTokens(unfound, ["stroke-width"])).toEqual({ words: "literal", literal: true });
+    expect(pill(pillTokens(unfound, ["stroke-width"]))).toEqual({ words: "literal", literal: true });
   });
 
   it("says a width a component's own style writes is a literal by design, not laid out", () => {
     const inline: Explained = { property: "width", value: "12px", equals: [], source: null, unclear: "inline" };
     const set: Reading = { ...reading([value("width", "12px")], [inline]), homes: { width: { file: "packages/patterns/src/bar/bar.tsx", line: 9 } } };
     expect(lines(set)).toEqual(["Size width: 12 → literal packages/patterns/src/bar/bar.tsx:9"]);
-    expect(pillTokens(set, ["width"])).toEqual({ words: "bar.tsx", literal: true });
+    expect(pill(pillTokens(set, ["width"]))).toEqual({ words: "bar.tsx", literal: true });
   });
 
   it("leaves out a stroke's width off an SVG, or where nothing is stroked, where it draws nothing", () => {
@@ -237,15 +240,20 @@ describe("rowCovers()", () => {
 describe("pillTokens()", () => {
   it("adds a pill's tokens: one word where its values agree, else each, by ×", () => {
     const square = reading([value("width", "28px", ["height-md"], one("height-md")), value("height", "28px", ["height-md"], one("height-md"))]);
-    expect(pillTokens(square, ["width", "height"])).toEqual({ words: "height-md", literal: false });
+    expect(pill(pillTokens(square, ["width", "height"]))).toEqual({ words: "height-md", literal: false });
     const button = reading([value("width", "79.9px", ["space-3xl"]), value("height", "36px", ["height-lg"], one("height-lg"))]);
-    expect(pillTokens(button, ["width", "height"])).toEqual({ words: "laid out × height-lg", literal: false });
+    expect(pill(pillTokens(button, ["width", "height"]))).toEqual({ words: "laid out × height-lg", literal: false });
   });
 
   it("writes a formula in full, and marks a pill whose every value is a literal", () => {
-    expect(pillTokens(reading([value("font-size", "13px", ["loupe-px"], one("loupe-px", 13))]), ["font-size"])).toEqual({ words: "size(13)", literal: false });
+    expect(pill(pillTokens(reading([value("font-size", "13px", ["loupe-px"], one("loupe-px", 13))]), ["font-size"]))).toEqual({ words: "size(13)", literal: false });
     const set = reading([value("width", "200px"), value("height", "20px")], [written("width", "200px", "a.css", 1), written("height", "20px", "a.css", 2)]);
-    expect(pillTokens(set, ["width", "height"])).toEqual({ words: "literal", literal: true });
+    expect(pill(pillTokens(set, ["width", "height"]))).toEqual({ words: "literal", literal: true });
+  });
+
+  it("gives each token a piece of its own, apart from the words round it", () => {
+    const button = reading([value("width", "79.9px", ["space-3xl"]), value("height", "36px", ["height-lg"], one("height-lg"))]);
+    expect(pillTokens(button, ["width", "height"])?.segments).toEqual([{ text: "laid out" }, { text: " × " }, { token: "height-lg", text: "height-lg" }]);
   });
 
   it("adds nothing where the trace read none of its properties", () => {

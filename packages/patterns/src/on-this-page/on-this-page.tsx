@@ -24,7 +24,7 @@ export type OnThisPageProps = {
 
 export function OnThisPage({ words, summary, children, headingRef }: OnThisPageProps) {
   return (
-    <Card look="list" data-on-this-page="">
+    <Card variant="list" data-on-this-page="">
       <CardHead glyph={<LayersIcon size={18} />}>
         {/* The list's heading, focusable from script: focus lands here as the list opens. */}
         <h2 tabIndex={-1} ref={headingRef} data-view-heading="">

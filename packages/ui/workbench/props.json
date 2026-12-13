@@ -67,7 +67,22 @@
               "from": "repo",
               "kind": "text"
             },
-            "look": {
+            "size": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "lg",
+                "md"
+              ],
+              "status": "type-only"
+            },
+            "value": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "secondary"
@@ -83,29 +98,14 @@
                 "tool"
               ],
               "status": "type-only"
-            },
-            "size": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                "lg",
-                "md"
-              ],
-              "status": "type-only"
-            },
-            "value": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
             }
           },
           "shape": "function"
         }
       },
       "files": {
-        "src/alert-dialog/alert-dialog.tsx": "sha256:5d9c3fc80ac9819a6a2cf0557c54926547f209fa5adc8a13882194206363ea39",
-        "src/button/button.tsx": "sha256:88c095d80903c2a22fcb4d15e1db1f9ebf574cb8364a47b454827b1699d47f67",
+        "src/alert-dialog/alert-dialog.tsx": "sha256:cfc61fe63bbaf1bbdd2d1bfecfcae8cb4f19c498bfa94d1f75be2dbe252527d0",
+        "src/button/button.tsx": "sha256:6b41a98e2098f04df9857394e4ad96ec7b879ab96178289e7fa51b5501b311d0",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -231,7 +231,7 @@
         }
       },
       "files": {
-        "src/bar/bar.tsx": "sha256:aab2383b35df5f3ccd0319ac18d0468cbf4532b4be35929c99f947253cc780ad",
+        "src/bar/bar.tsx": "sha256:adae932a2ff661f5a657ee84473c73300580e776619165ff34a3560cb7396c19",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -279,33 +279,10 @@
               ],
               "status": "type-only"
             },
-            "look": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                "primary",
-                "secondary",
-                "select",
-                "soft",
-                "tool"
-              ],
-              "status": "type-only"
-            },
             "onClick": {
               "editable": false,
               "from": "repo",
               "reason": "FUNCTION"
-            },
-            "round": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "status": "type-only"
             },
             "size": {
               "editable": true,
@@ -330,13 +307,26 @@
                 "submit"
               ],
               "status": "type-only"
+            },
+            "variant": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "primary",
+                "secondary",
+                "select",
+                "soft",
+                "tool"
+              ],
+              "status": "type-only"
             }
           },
           "shape": "function"
         }
       },
       "files": {
-        "src/button/button.tsx": "sha256:88c095d80903c2a22fcb4d15e1db1f9ebf574cb8364a47b454827b1699d47f67",
+        "src/button/button.tsx": "sha256:6b41a98e2098f04df9857394e4ad96ec7b879ab96178289e7fa51b5501b311d0",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -354,7 +344,7 @@
               "from": "repo",
               "reason": "OPEN TEXT"
             },
-            "look": {
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "plain"
@@ -408,7 +398,7 @@
         }
       },
       "files": {
-        "src/card/card.tsx": "sha256:349dfbc4247d14621c80a4b182b2e0988b8313ff3b73041a2c1ad5ad01631b2c",
+        "src/card/card.tsx": "sha256:52442b6b0aa216c1692d52eee68ee1199837a437a200e16b1c543e8d651c0a8c",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -584,7 +574,17 @@
               "from": "repo",
               "reason": "OPEN TEXT"
             },
-            "look": {
+            "onChoose": {
+              "editable": false,
+              "from": "repo",
+              "reason": "FUNCTION"
+            },
+            "value": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "chips"
@@ -597,23 +597,13 @@
                 "chips"
               ],
               "status": "type-only"
-            },
-            "onChoose": {
-              "editable": false,
-              "from": "repo",
-              "reason": "FUNCTION"
-            },
-            "value": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
             }
           },
           "shape": "function"
         }
       },
       "files": {
-        "src/chip-group/chip-group.tsx": "sha256:8079cfd15c274b9fe23e40b10cc452f1d21e1a3e9e89fd11de320dbd432fe16d",
+        "src/chip-group/chip-group.tsx": "sha256:2db10f4c3fee500ccfa86facf59bd3c9a10e90937e6880cd4683dffec51ed833",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -699,16 +689,6 @@
               ],
               "status": "type-only"
             },
-            "look": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                "field",
-                "well"
-              ],
-              "status": "type-only"
-            },
             "multiline": {
               "editable": false,
               "from": "repo",
@@ -729,6 +709,16 @@
               "from": "repo",
               "reason": "OPEN TEXT",
               "state": true
+            },
+            "variant": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "field",
+                "well"
+              ],
+              "status": "type-only"
             }
           },
           "shape": "function"
@@ -736,7 +726,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/field/field.tsx": "sha256:10c14aea2181236775d72e218159c7d248a1512fa19113edbad8d97503f1e501"
+        "src/field/field.tsx": "sha256:62c89e6a50e1811536e43385528ccf7fbd9d5aef7e93c7b04b844f9f86ac2f54"
       }
     },
     "src/fold/fold.tsx": {
@@ -1734,7 +1724,12 @@
               "from": "repo",
               "reason": "CONTENT"
             },
-            "look": {
+            "role": {
+              "editable": false,
+              "from": "repo",
+              "reason": "OPEN TEXT"
+            },
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "inset"
@@ -1749,11 +1744,6 @@
                 "ruled"
               ],
               "status": "type-only"
-            },
-            "role": {
-              "editable": false,
-              "from": "repo",
-              "reason": "OPEN TEXT"
             }
           },
           "shape": "function"
@@ -1856,7 +1846,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/row/row.tsx": "sha256:a2674775f9293227328b52dc9fd3e3187b9111bd660f7569f19b84f2a7c7a10d"
+        "src/row/row.tsx": "sha256:881bd10b15d5c2b721f40838b768877abf7d29c188c7be7a447d0d85dd7fd168"
       }
     },
     "src/swatch/swatch.tsx": {
@@ -1868,7 +1858,7 @@
               "from": "repo",
               "reason": "OPEN TEXT"
             },
-            "look": {
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "fill"
@@ -1890,7 +1880,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/swatch/swatch.tsx": "sha256:dde61c2c86e8f895af729a30438faddb9db0ce4a0eaaa50cb37096b35143869e"
+        "src/swatch/swatch.tsx": "sha256:b53ca59f1668d05aeb9047878912dfb52e63f2585df560ab584f5ee30fc39a1e"
       }
     },
     "src/switch/switch.tsx": {
@@ -1966,7 +1956,7 @@
               "from": "repo",
               "reason": "CONTENT"
             },
-            "look": {
+            "variant": {
               "default": {
                 "source": "destructure",
                 "value": "plain"
@@ -1989,7 +1979,7 @@
       },
       "files": {
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/tag/tag.tsx": "sha256:6b742b3c152fa75389a51a6ddf0885ad3b6bf13037d49d2795a349b6a1d74168"
+        "src/tag/tag.tsx": "sha256:f3bdad142afabb96ca05dcdabaf18e04b0b9cecac849b0a0da867adfe32eac11"
       }
     },
     "src/toggle/toggle.tsx": {
@@ -2026,19 +2016,6 @@
               ],
               "status": "type-only"
             },
-            "look": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                "primary",
-                "secondary",
-                "select",
-                "soft",
-                "tool"
-              ],
-              "status": "type-only"
-            },
             "marksPressed": {
               "default": {
                 "source": "destructure",
@@ -2069,16 +2046,6 @@
               "state": true,
               "status": "type-only"
             },
-            "round": {
-              "editable": true,
-              "from": "repo",
-              "kind": "options",
-              "options": [
-                false,
-                true
-              ],
-              "status": "type-only"
-            },
             "size": {
               "editable": true,
               "from": "repo",
@@ -2097,15 +2064,28 @@
                 "changed"
               ],
               "status": "type-only"
+            },
+            "variant": {
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                "primary",
+                "secondary",
+                "select",
+                "soft",
+                "tool"
+              ],
+              "status": "type-only"
             }
           },
           "shape": "function"
         }
       },
       "files": {
-        "src/button/button.tsx": "sha256:88c095d80903c2a22fcb4d15e1db1f9ebf574cb8364a47b454827b1699d47f67",
+        "src/button/button.tsx": "sha256:6b41a98e2098f04df9857394e4ad96ec7b879ab96178289e7fa51b5501b311d0",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/toggle/toggle.tsx": "sha256:3089f8dea9479ef28119056d41765fd669f431fd24c14fccfa00925454b48eb5"
+        "src/toggle/toggle.tsx": "sha256:e752086a16aa376fccaa7df324fd5c81100161b5c7ba6b7435c0fa7c5915a6c8"
       }
     },
     "src/tooltip/tooltip.tsx": {

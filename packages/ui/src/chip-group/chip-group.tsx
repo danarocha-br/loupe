@@ -19,7 +19,7 @@ export type ChipGroupProps = {
    */
   onChoose(value: string): void;
   /** `chips` draws the option chips; `bare` leaves the look to the caller's class. */
-  look?: "chips" | "bare";
+  variant?: "chips" | "bare";
   /** A choice is on its way: said on the group, the chips stay usable. */
   busy?: boolean;
   className?: string;
@@ -72,7 +72,7 @@ export function focusChipGroup(group: Element | null): boolean {
   return true;
 }
 
-export function ChipGroup({ label, value, onChoose, look = "chips", busy, className, children, ...data }: ChipGroupProps) {
+export function ChipGroup({ label, value, onChoose, variant = "chips", busy, className, children, ...data }: ChipGroupProps) {
   const [controller] = useState(() => createRadioGroupController<string>());
   const register = useCallback((group: HTMLDivElement | null) => void (group && controllers.set(group, controller)), [controller]);
   return (
@@ -94,7 +94,7 @@ export function ChipGroup({ label, value, onChoose, look = "chips", busy, classN
         aria-label={label}
         aria-busy={busy || undefined}
         data-chip-group=""
-        data-look={look}
+        data-variant={variant}
         className={className}
       >
         {children}

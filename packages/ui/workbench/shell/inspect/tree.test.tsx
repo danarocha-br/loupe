@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The parts tree (tree.tsx), opened by its toggle in the isolated view, as a reader uses it: an
-// APG tree named Parts, its rows the component's parts with their level, kind and folder; one tab
+// APG tree named Parts, its rows the component's parts with their level and what tells each from
+// the others (`tells.test.tsx`, `tells.browser.test.tsx`); one tab
 // stop, roving with ↓ ↑ → ← Home End and type-ahead; Enter, Space or a click pins, and the pinned
 // row is selected. Its focus is the boards' cursor, both ways.
 
@@ -54,7 +55,8 @@ const draw = async () => {
 const dialog = () => document.querySelector("dialog") as HTMLDialogElement;
 const view = () => within(dialog());
 const tree = () => view().getByRole("tree", { name: "Parts" });
-const row = (name: string) => within(tree()).getByRole("treeitem", { name });
+/** A row by its part's Code Name, whatever tells it from the others after it. */
+const row = (name: string) => within(tree()).getAllByRole("treeitem").find((item) => item.querySelector(".wb-tree-name")?.textContent === name) as HTMLElement;
 /** Each row shown: its name, level, and whether it is open, `+`, closed, `-`, or neither. */
 const rows = () => within(tree()).getAllByRole("treeitem").map((item) => `${"  ".repeat(Number(item.getAttribute("aria-level")) - 1)}${item.querySelector(".wb-tree-name")?.textContent}${{ true: " +", false: " -" }[item.getAttribute("aria-expanded") ?? ""] ?? ""}`);
 const focused = () => (document.activeElement as HTMLElement).querySelector(".wb-tree-name")?.textContent;
@@ -100,12 +102,13 @@ describe("the parts tree", () => {
     expect(view().getByRole("button", { name: "Parts" }).getAttribute("aria-controls")).toBe(tree().closest(".wb-parts")?.id);
   });
 
-  it("names a row by its part's Code Name, and describes it by its kind and folder", async () => {
+  it("names a row by its part's Code Name and the words it draws", async () => {
     await draw();
     const glyph = row("glyph");
     expect(glyph.getAttribute("aria-setsize")).toBe("2");
     expect(glyph.getAttribute("aria-posinset")).toBe("1");
-    expect(document.getElementById(glyph.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Primitive ui/src/row");
+    expect(within(tree()).getByRole("treeitem", { name: "glyph" })).toBe(glyph);
+    expect(within(tree()).getByRole("treeitem", { name: "Button Go" })).toBe(row("Button"));
   });
 
   it("is one tab stop, on the cursor's row: the outermost part's as the view opens", async () => {

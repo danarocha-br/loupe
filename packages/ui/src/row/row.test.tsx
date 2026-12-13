@@ -12,12 +12,12 @@ import { Button } from "../button/button.js";
 import { Card } from "../card/card.js";
 import { Switch } from "../switch/switch.js";
 import { Tag } from "../tag/tag.js";
-import { Row, RowAction, RowLine, type RowLook, RowMeta, RowName, RowValue } from "./row.js";
+import { Row, RowAction, RowLine, type RowVariant, RowMeta, RowName, RowValue } from "./row.js";
 import CSS from "./row.css?inline";
 
 afterEach(cleanup);
 
-const LOOKS: RowLook[] = ["inset", "ruled", "pair", "item"];
+const VARIANTS: RowVariant[] = ["inset", "ruled", "pair", "item"];
 
 const Glyph = () => (
   <svg width="18" height="18" viewBox="0 0 18 18">
@@ -55,7 +55,7 @@ describe("Row", () => {
   it("is a list item in a list, and has no glyph column without a glyph", () => {
     const screen = renderInSurface(
       <ul aria-label="Changed modules">
-        <Row as="li" look="ruled">
+        <Row as="li" variant="ruled">
           <RowLine>
             <span>Button, Card</span>
             <RowMeta title="components/button.tsx">components/button.tsx</RowMeta>
@@ -101,10 +101,10 @@ describe("Row", () => {
 
   it("runs as the list items of a list card, each its words in order", () => {
     const screen = renderInSurface(
-      <Card look="list">
+      <Card variant="list">
         <ul aria-label="Seen, not mounted">
           {["Dialog", "Tooltip"].map((name) => (
-            <Row key={name} as="li" look="item">
+            <Row key={name} as="li" variant="item">
               {name}
               <span>Open it on the page to inspect it.</span>
             </Row>
@@ -119,36 +119,36 @@ describe("Row", () => {
     ]);
   });
 
-  it("draws its look through an attribute and passes class and data-* through", () => {
+  it("draws its variant through an attribute and passes class and data-* through", () => {
     const screen = renderInSurface(
       <>
-        {LOOKS.map((look) => (
-          <Row key={look} look={look} className={`${look}-row`} data-testid={look}>
+        {VARIANTS.map((variant) => (
+          <Row key={variant} variant={variant} className={`${variant}-row`} data-testid={variant}>
             <RowLine>
-              <RowName>{look}</RowName>
+              <RowName>{variant}</RowName>
               <RowValue>value</RowValue>
             </RowLine>
           </Row>
         ))}
       </>,
     );
-    for (const look of LOOKS) {
-      const row = screen.getByTestId(look);
-      expect([row.getAttribute("data-row"), row.className]).toEqual([look, `${look}-row`]);
+    for (const variant of VARIANTS) {
+      const row = screen.getByTestId(variant);
+      expect([row.getAttribute("data-row"), row.className]).toEqual([variant, `${variant}-row`]);
     }
   });
 
-  it("passes axe in every look, with and without a glyph", async () => {
+  it("passes axe in every variant, with and without a glyph", async () => {
     const screen = renderInSurface(
       <ul aria-label="Props">
-        {LOOKS.map((look) => (
-          <Row key={look} as="li" look={look} glyph={look === "inset" ? <Glyph /> : undefined}>
+        {VARIANTS.map((variant) => (
+          <Row key={variant} as="li" variant={variant} glyph={variant === "inset" ? <Glyph /> : undefined}>
             <RowLine>
               <RowName>size</RowName>
               <RowValue>"md"</RowValue>
               <RowMeta>Same on all 4</RowMeta>
               <RowAction>
-                <Switch label={`${look} on`} checked onCheckedChange={() => {}} />
+                <Switch label={`${variant} on`} checked onCheckedChange={() => {}} />
               </RowAction>
             </RowLine>
           </Row>
@@ -174,7 +174,7 @@ describe("Row's CSS", () => {
     expect(body).not.toMatch(/font(-size)?: *\d|#[0-9a-f]{3,8}\b|rgba?\(|border-radius|letter-spacing: *-|(padding|gap)[a-z-]*: *[^;]*\b\d+px/i);
     for (const step of ["code-name", "mono", "mono-small"]) expect(body).toContain(`var(--font-${step})`);
     expect(body).not.toContain("letter-spacing");
-    for (const look of LOOKS.filter((look) => look !== "inset")) expect(body).toContain(`[data-row="${look}"]`);
+    for (const variant of VARIANTS.filter((variant) => variant !== "inset")) expect(body).toContain(`[data-row="${variant}"]`);
   });
 
   it("runs an item edge to edge in a list card, its text 14px in, what is under its line 2px apart", () => {
@@ -189,10 +189,10 @@ describe("Row's CSS", () => {
   });
 
   it("keeps a tool on the line to the line's height, wraps it a step under, and sets one that ends the line on the row's edge", () => {
-    expect(body).toMatch(/\[data-row-line\] \[data-button\]\[data-look="tool"\] \{ margin-block: calc\(\(var\(--row-line\) - var\(--height-md\)\) \/ 2\); \}/);
-    expect(body).toMatch(/\[data-row-line\]:has\(\[data-button\]\[data-look="tool"\]\) \{ row-gap: var\(--space-xs\); \}/);
-    expect(body).toMatch(/\[data-row-line\] > \[data-button\]\[data-look="tool"\]:not\(\[data-icon-only\]\):last-child \{ margin-right: calc\(-1 \* var\(--space-lg\)\); \}/);
-    expect(body).toMatch(/\[data-row-line\] > :last-child:not\(\[data-row-action\]\) > \[data-button\]\[data-look="tool"\]\[data-icon-only\]:last-child \{ margin-right:/);
+    expect(body).toMatch(/\[data-row-line\] \[data-button\]\[data-variant="tool"\] \{ margin-block: calc\(\(var\(--row-line\) - var\(--height-md\)\) \/ 2\); \}/);
+    expect(body).toMatch(/\[data-row-line\]:has\(\[data-button\]\[data-variant="tool"\]\) \{ row-gap: var\(--space-xs\); \}/);
+    expect(body).toMatch(/\[data-row-line\] > \[data-button\]\[data-variant="tool"\]:not\(\[data-icon-only\]\):last-child \{ margin-right: calc\(-1 \* var\(--space-lg\)\); \}/);
+    expect(body).toMatch(/\[data-row-line\] > :last-child:not\(\[data-row-action\]\) > \[data-button\]\[data-variant="tool"\]\[data-icon-only\]:last-child \{ margin-right:/);
   });
 
   it("sets a name in code-name mono that breaks anywhere, a value in ink mono and a meta faint and small", () => {

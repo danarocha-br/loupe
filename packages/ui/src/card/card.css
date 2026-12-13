@@ -1,5 +1,5 @@
 /*
- * Card (ADR 0003): the sheet's surface, written against `[data-card]` (its look) and
+ * Card (ADR 0003): the sheet's surface, written against `[data-card]` (its variant) and
  * `[data-card-head]`. Values from the tokens. In the stylesheet's `primitives` layer.
  */
 

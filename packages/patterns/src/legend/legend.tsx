@@ -19,18 +19,18 @@ export function Legend({ words, marks }: LegendProps) {
   return (
     <div data-legend="" aria-hidden="true">
       <span>
-        <Swatch look="fill" data-legend-mark="shown" />
+        <Swatch variant="fill" data-legend-mark="shown" />
         {marks.several ? words.legend.shownAll : words.legend.shown}
       </span>
       {marks.some && (
         <span>
-          <Swatch look="outline" data-legend-mark="some" />
+          <Swatch variant="outline" data-legend-mark="some" />
           {words.legend.some}
         </span>
       )}
       {marks.app && (
         <span>
-          <Swatch look="dashed" data-legend-mark="app" />
+          <Swatch variant="dashed" data-legend-mark="app" />
           {words.legend.app}
         </span>
       )}

@@ -225,9 +225,9 @@ describe("ChipGroup", () => {
     for (const chip of chips) expect(["data-tagged", "data-dotted", "data-app-value", "data-default"].filter((name) => chip.hasAttribute(name))).toEqual([]);
   });
 
-  it("draws a bare group's chips as their caller's own: label contents, no option chip look", () => {
+  it("draws a bare group's chips as their caller's own: label contents, no option chip variant", () => {
     const screen = renderInSurface(
-      <ChipGroup look="bare" label="tool" value="one" onChoose={() => {}}>
+      <ChipGroup variant="bare" label="tool" value="one" onChoose={() => {}}>
         <Chip value="one" data-armed="">
           <span data-icon="">i</span>
         </Chip>
@@ -236,7 +236,7 @@ describe("ChipGroup", () => {
         </Chip>
       </ChipGroup>,
     );
-    expect(screen.getByRole("radiogroup", { name: "tool" }).getAttribute("data-look")).toBe("bare");
+    expect(screen.getByRole("radiogroup", { name: "tool" }).getAttribute("data-variant")).toBe("bare");
     const [one, two] = screen.getAllByRole("radio") as [HTMLElement, HTMLElement];
     expect(one.hasAttribute("data-checked")).toBe(true);
     expect(one.getAttribute("data-armed")).toBe("");
@@ -303,11 +303,11 @@ describe("ChipGroup's CSS", () => {
       .join(" ");
 
   it("draws a chip 28px at Small, and a chosen one in `chosen` at the same weight", () => {
-    const chip = body('[data-look="chips"] [data-chip]');
+    const chip = body('[data-variant="chips"] [data-chip]');
     expect(chip).toContain("min-height: var(--height-md)");
     expect(chip).toContain("border-radius: var(--radius-md)");
     expect(chip).toContain("font: var(--font-small)");
-    const chosen = body('[data-look="chips"] [data-chip][data-checked]');
+    const chosen = body('[data-variant="chips"] [data-chip][data-checked]');
     expect(chosen).toContain("background: var(--chosen)");
     expect(chosen).toContain("color: var(--on-chosen)");
     // One weight across its states: the state is the fill's, so nothing reflows.
@@ -318,33 +318,33 @@ describe("ChipGroup's CSS", () => {
   // jsdom lays nothing out, so the rules are read. A chip sized from nothing (flex: 1) let each squeeze to its
   // narrowest, breaking "Off" into "Of f"; the chip sits at its own width and the group wraps them.
   it("keeps a chip's words whole: it sits at its own width, never narrows past a word, and breaks a longer one in itself", () => {
-    const chip = body('[data-look="chips"] [data-chip]');
+    const chip = body('[data-variant="chips"] [data-chip]');
     expect(chip).toContain("flex: none");
     expect(chip).toContain("min-width: auto");
     expect(chip).toContain("max-width: 100%");
-    expect(body('[data-look="chips"] [data-part="label"]')).toContain("overflow-wrap: break-word");
+    expect(body('[data-variant="chips"] [data-part="label"]')).toContain("overflow-wrap: break-word");
   });
 
   it("rings the app's value dashed in `changed`, and puts the default's dot in `on-chosen-muted` once chosen", () => {
-    const app = body('[data-look="chips"] [data-chip][data-app-value]:not([data-checked])');
+    const app = body('[data-variant="chips"] [data-chip][data-app-value]:not([data-checked])');
     expect(app).toContain("border: 1px dashed var(--changed)");
     expect(app).toContain("color: var(--changed-text)");
-    expect(body('[data-look="chips"] [data-chip][data-default]::after')).toContain("background: var(--default)");
-    expect(body('[data-look="chips"] [data-chip][data-default][data-checked]::after')).toContain("background: var(--on-chosen-muted)");
+    expect(body('[data-variant="chips"] [data-chip][data-default]::after')).toContain("background: var(--default)");
+    expect(body('[data-variant="chips"] [data-chip][data-default][data-checked]::after')).toContain("background: var(--on-chosen-muted)");
   });
 
   it("draws `mixed` in its fill and ring at the plain weight, and a count in Mono Small", () => {
-    const mixed = body('[data-look="chips"] [data-chip][data-mixed]:not([data-checked])');
+    const mixed = body('[data-variant="chips"] [data-chip][data-mixed]:not([data-checked])');
     expect(mixed).toContain("background: var(--mixed)");
     expect(mixed).toContain("border-color: var(--mixed-edge)");
     // One weight in every state, mixed too: pressing it moves nothing.
     expect(mixed).not.toMatch(/font/);
-    expect(body('[data-look="chips"] [data-part="count"]')).toContain("font: var(--font-mono-small)");
-    expect(body('[data-look="chips"] [data-chip][data-checked] [data-part="count"]')).toContain("color: var(--on-chosen-muted)");
+    expect(body('[data-variant="chips"] [data-part="count"]')).toContain("font: var(--font-mono-small)");
+    expect(body('[data-variant="chips"] [data-chip][data-checked] [data-part="count"]')).toContain("color: var(--on-chosen-muted)");
   });
 
   it("lays a bare chip's label out as the chip's own children", () => {
-    expect(body('[data-look="bare"] [data-part="label"]')).toContain("display: contents");
+    expect(body('[data-variant="bare"] [data-part="label"]')).toContain("display: contents");
   });
 
   it("names none of the retired colours or the old radius, and no annotation type", () => {
@@ -359,7 +359,7 @@ describe("ChipGroup's CSS", () => {
     expect(forced).toMatch(/\[data-mixed\]:not\(\[data-checked\]\) \{ border: 1px dotted ButtonText; \}/);
     expect(forced).toMatch(/\[data-chip\]\[data-checked\] \{ forced-color-adjust: none; background: Highlight; color: HighlightText;/);
     expect(forced).toMatch(/\[data-chip\]\[data-checked\] \[data-part="count"\] \{ color: inherit; \}/);
-    expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-checked\] \{ outline: 2px solid ButtonText; outline-offset: -2px; \}/);
-    expect(forced).toMatch(/\[data-look="bare"\] \[data-chip\]\[data-armed\] \{ outline-color: Highlight; \}/);
+    expect(forced).toMatch(/\[data-variant="bare"\] \[data-chip\]\[data-checked\] \{ outline: 2px solid ButtonText; outline-offset: -2px; \}/);
+    expect(forced).toMatch(/\[data-variant="bare"\] \[data-chip\]\[data-armed\] \{ outline-color: Highlight; \}/);
   });
 });

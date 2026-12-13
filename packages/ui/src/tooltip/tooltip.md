@@ -8,7 +8,7 @@ UI SDK's `@ui-sdk/react/tooltip`, shown in the browser's top layer, inside the s
 
 ```tsx
 <Tooltip words={marksHidden ? words.marks.show : words.marks.hide}>
-  <Toggle look="tool" iconOnly pressed={marksHidden} onPressedChange={onMarks}>
+  <Toggle variant="tool" iconOnly pressed={marksHidden} onPressedChange={onMarks}>
     <EyeIcon size={18} />
     <span className="sr-only">{words.marks.label}</span>
   </Toggle>

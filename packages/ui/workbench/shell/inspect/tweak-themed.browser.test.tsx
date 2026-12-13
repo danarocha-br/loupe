@@ -14,7 +14,7 @@ import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
 import { forgetTweaks, tweaksOf } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
-import { freshView, halfOf } from "./view.fixture.js";
+import { freshView, halfOf, panelRow } from "./view.fixture.js";
 
 const PAGE: Page = {
   id: "button",
@@ -22,10 +22,10 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
-      <Button look="secondary">Lift</Button>
+    <Example key="variants" title="Variants">
+      <Button variant="secondary">Lift</Button>
       <Button>Soft</Button>
-      <Button look="secondary">Lift too</Button>
+      <Button variant="secondary">Lift too</Button>
     </Example>,
   ],
 };
@@ -50,7 +50,7 @@ afterEach(() => {
 
 const boards = () => [...document.querySelectorAll<HTMLElement>("dialog[open] [data-wb-isolated-board]")];
 const hostOn = (board: HTMLElement) => board.querySelector("[data-loupe-surface]") as HTMLElement;
-const liftOn = (board: HTMLElement) => hostOn(board).shadowRoot?.querySelector('button[data-look="secondary"]') as HTMLElement;
+const liftOn = (board: HTMLElement) => hostOn(board).shadowRoot?.querySelector('button[data-variant="secondary"]') as HTMLElement;
 const [light, dark] = [() => boards()[0] as HTMLElement, () => boards()[1] as HTMLElement];
 
 /** A colour or a shadow as Chromium computes it, from a probe in the page. */
@@ -63,10 +63,10 @@ function computed(property: "backgroundColor" | "boxShadow" | "color", value: st
   return read;
 }
 
-/** The view of the Looks frame, its secondary Button pinned by a click on the light board, Tweak mode on. */
+/** The view of the Variants frame, its secondary Button pinned by a click on the light board, Tweak mode on. */
 async function tweaking(stylesheet = WORKBENCH_STYLESHEET, page = PAGE) {
   freshView();
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -81,14 +81,11 @@ async function tweaking(stylesheet = WORKBENCH_STYLESHEET, page = PAGE) {
     const named = [...panel().querySelectorAll<HTMLElement>('[role="radiogroup"]')].find((each) => document.getElementById(each.getAttribute("aria-labelledby") as string)?.textContent === group);
     return named?.querySelector<HTMLInputElement>(`input[aria-label="${step}"]`) as HTMLInputElement;
   };
+  // Each colour's and shadow's swatches open from its value.
+  await vi.waitFor(() => expect(panel().querySelector(".wb-tweak-open")).toBeTruthy());
+  for (const value of panel().querySelectorAll<HTMLElement>(".wb-tweak-open")) act(() => value.click());
   await vi.waitFor(() => expect(swatch("raised, dark", "grey[29]")).toBeTruthy());
   return { panel, swatch };
-}
-
-/** A row of the panel by its property: its value cells' words. */
-function values(panel: HTMLElement, property: string) {
-  const header = [...panel.querySelectorAll('th[scope="row"]')].find((cell) => cell.textContent?.replace(", tweaked", "") === property) as HTMLElement;
-  return [...(header.parentElement as HTMLElement).querySelectorAll("td")].slice(0, -1).map((cell) => cell.textContent?.trim());
 }
 
 describe("Tweak mode's colours on a primitive", () => {
@@ -108,7 +105,7 @@ describe("Tweak mode's colours on a primitive", () => {
     expect(color(dark())).toEqual(before.dark);
     expect(hostOn(light()).style.getPropertyValue("--ink")).toBe(RAMPS.grey[37]);
     expect(hostOn(dark()).getAttribute("style") ?? "").toBe("");
-    await vi.waitFor(() => expect(values(panel(), "color")).toEqual([RAMPS.grey[37], RAMPS.grey[96]]));
+    await vi.waitFor(() => expect(panelRow(panel(), "color")?.values).toEqual([RAMPS.grey[37], RAMPS.grey[96]]));
     // Only the light board says so.
     expect(boards().map((board) => halfOf(board).querySelector(".wb-isolated-tweaked")?.textContent ?? null)).toEqual(["Tweaked", null]);
 
@@ -152,15 +149,15 @@ describe("Tweak mode's colours on a primitive", () => {
     const page: Page = {
       ...PAGE,
       examples: [
-        <Example key="looks" title="Looks">
-          <Button look="secondary">Lift</Button>
+        <Example key="variants" title="Variants">
+          <Button variant="secondary">Lift</Button>
           <Button>Soft</Button>
-          <Button look="secondary">Lift too</Button>
-          <Button look="primary">Go</Button>
+          <Button variant="secondary">Lift too</Button>
+          <Button variant="primary">Go</Button>
         </Example>,
       ],
     };
-    const ring = ':host([data-loupe-theme="dark"]) [data-button][data-look="primary"] { outline: 1px solid var(--ink); }';
+    const ring = ':host([data-loupe-theme="dark"]) [data-button][data-variant="primary"] { outline: 1px solid var(--ink); }';
     const { swatch } = await tweaking(`${WORKBENCH_STYLESHEET}\n${ring}`, page);
     const said = (group: string) => swatch(group, "grey[37]").closest(".wb-tweak-edit")?.textContent;
     await vi.waitFor(() => expect(said("ink, dark, color")).toContain("also changes 3 parts"));
@@ -171,7 +168,7 @@ describe("Tweak mode's colours on a primitive", () => {
     expect(outlines(light())).toHaveLength(0);
     // Its tweak, as the copies read it, carries the dark board's count.
     await userEvent.click(swatch("ink, dark, color", "grey[37]"));
-    await vi.waitFor(() => expect(tweaksOf("button/looks").map(({ record }) => [record.target, record.theme, record.kind === "token-value" && record.alsoMoves])).toEqual([["ink", "dark", 3]]));
+    await vi.waitFor(() => expect(tweaksOf("button/variants").map(({ record }) => [record.target, record.theme, record.kind === "token-value" && record.alsoMoves])).toEqual([["ink", "dark", 3]]));
   });
 });
 

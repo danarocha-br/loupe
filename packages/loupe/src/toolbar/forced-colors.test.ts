@@ -74,9 +74,9 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   chosen: {
     what: "the chosen chip, a pressed toggle, a ticked box, a switch on: Highlight fill, HighlightText on it (its thumb)",
     draws: [
-      { selector: '[data-look="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
-      { selector: '[data-look="chips"] [data-chip][data-checked][data-default]::after', body: /background: HighlightText/, in: "forced" },
-      { selector: "[data-toggle][data-look][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-checked]', body: FILL, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-checked][data-default]::after', body: /background: HighlightText/, in: "forced" },
+      { selector: "[data-toggle][data-variant][data-pressed]:not([data-unmarked])", body: FILL, in: "forced" },
       // The `changed` toggle's lock, in the pressed fill's text.
       { selector: "[data-toggle][data-tone][data-pressed]:not([data-unmarked]) > [data-icon]:first-child", body: /color: inherit/, in: "forced" },
       { selector: "[data-checkbox-box][data-checked]", body: /forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText/, in: "forced" },
@@ -90,8 +90,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     draws: [
       { selector: ":focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: "[data-chip]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
-      { selector: '[data-look="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
-      { selector: '[data-look="bare"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
+      { selector: '[data-variant="bare"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
       { selector: "[data-field-control]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
       { selector: "[data-launcher]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
     ],
@@ -99,9 +99,9 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   "stroke, on controls": {
     what: "a chip's ring, dotted for one on some Instances, a field's edge, the switch's track and its thumb off",
     draws: [
-      { selector: '[data-look="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
-      { selector: '[data-look="chips"] [data-chip][data-mixed]:not([data-checked])', body: /border: 1px dotted ButtonText/, in: "forced" },
-      { selector: '[data-look="field"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip]', body: /border: 1px solid ButtonText/, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-mixed]:not([data-checked])', body: /border: 1px dotted ButtonText/, in: "forced" },
+      { selector: '[data-variant="field"] [data-field-control]', body: /border: 1px solid CanvasText/, in: "forced" },
       { selector: "[data-switch]", body: /forced-color-adjust: none;[^}]*background: Canvas;[^}]*box-shadow: inset 0 0 0 2px ButtonText/, in: "forced" },
       { selector: "[data-switch-thumb]", body: /forced-color-adjust: none;[^}]*background: ButtonText/, in: "forced" },
     ],
@@ -111,21 +111,21 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     draws: [
       { selector: '[data-dot="off"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-dot="current-ring"]', body: /border: [\d.]+px solid currentColor/, in: "always" },
-      { selector: '[data-look="chips"] [data-chip][data-app-value]:not([data-checked])', body: /border: 1px dashed ButtonText/, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-app-value]:not([data-checked])', body: /border: 1px dashed ButtonText/, in: "forced" },
     ],
   },
   "changed, error and ok marks": {
     what: "changed and failure marks, dots and glyphs: CanvasText; the words carry the meaning",
     draws: [
       ...["error", "changed", "current"].map((tone): Draws => ({ selector: `[data-dot="${tone}"]`, body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" })),
-      { selector: '[data-look="chips"] [data-chip][data-default]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
+      { selector: '[data-variant="chips"] [data-chip][data-default]::after', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: "[data-prop][data-overridden] [data-row-name]::after", body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="shown"]', body: /color: CanvasText/, in: "forced" },
       { selector: '[data-legend-mark="default"]', body: /forced-color-adjust: none;[^}]*background: CanvasText/, in: "forced" },
     ],
   },
   swatches: {
-    what: "a swatch keeps its look's shape: filled, a dashed border, a solid border, half filled, all in currentColor, which is CanvasText",
+    what: "a swatch keeps its variant's shape: filled, a dashed border, a solid border, half filled, all in currentColor, which is CanvasText",
     draws: [
       // The header's capsule colours its swatch with its component's hue, so it says CanvasText again.
       { selector: "[data-header-capsule] [data-swatch]", body: /(^|;)\s*color: CanvasText/, in: "forced" },
@@ -141,8 +141,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   "bare chips": {
     what: "a select tool or a start tile, drawn by its caller: the checked one keeps a ButtonText outline inside its edge once its fill goes, Highlight while armed",
     draws: [
-      { selector: '[data-look="bare"] [data-chip][data-checked]', body: /outline: 2px solid ButtonText;[^}]*outline-offset: -2px/, in: "forced" },
-      { selector: '[data-look="bare"] [data-chip][data-armed]', body: /outline-color: Highlight/, in: "forced" },
+      { selector: '[data-variant="bare"] [data-chip][data-checked]', body: /outline: 2px solid ButtonText;[^}]*outline-offset: -2px/, in: "forced" },
+      { selector: '[data-variant="bare"] [data-chip][data-armed]', body: /outline-color: Highlight/, in: "forced" },
     ],
   },
   "inverse slabs": {
@@ -171,14 +171,14 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   "tags and keys": {
     what: "a tag's pill and a key's box: an outline, drawn once the fill goes",
     draws: [
-      { selector: "[data-tag-look]", body: /outline: 1px solid transparent/, in: "always" },
+      { selector: "[data-tag-variant]", body: /outline: 1px solid transparent/, in: "always" },
       { selector: "[data-kbd]", body: /outline: 1px solid transparent/, in: "always" },
     ],
   },
   buttons: {
-    what: "a button with a fill or a ring (every look but the tool): a ButtonText border, once they go",
+    what: "a button with a fill or a ring (every variant but the tool): a ButtonText border, once they go",
     draws: ["primary", "secondary", "soft", "select"].map(
-      (look): Draws => ({ selector: `[data-button][data-look="${look}"]`, body: /border: 1px solid ButtonText/, in: "forced" }),
+      (variant): Draws => ({ selector: `[data-button][data-variant="${variant}"]`, body: /border: 1px solid ButtonText/, in: "forced" }),
     ),
   },
   surfaces: {
@@ -255,14 +255,14 @@ describe("the families under forced colours", () => {
 
 describe("focus under forced colours", () => {
   it("keeps an outline forced colours draw on every field that trades its outline for a ring", () => {
-    // Every text field is Field's (ui/field): it drops the outline once, and each look draws its own ring.
+    // Every text field is Field's (ui/field): it drops the outline once, and each variant draws its own ring.
     const fields = all.filter((rule) => /outline: none/.test(rule.body) && /(input|textarea|\.text|\[data-field-control\])\s*$/.test(rule.selector));
     expect(fields.map((rule) => rule.selector)).toEqual(["[data-field-control]"]);
-    for (const look of ["field", "well"]) {
-      const selector = `[data-look="${look}"] [data-field-control]`;
+    for (const variant of ["field", "well"]) {
+      const selector = `[data-variant="${variant}"] [data-field-control]`;
       const focus = all.find((rule) => rule.selector === `${selector}:focus` || rule.selector === `${selector}:focus-visible`);
-      expect(focus?.body, look).toMatch(/box-shadow:/);
-      expect(focus?.body, look).toMatch(/outline: 2px solid transparent/);
+      expect(focus?.body, variant).toMatch(/box-shadow:/);
+      expect(focus?.body, variant).toMatch(/outline: 2px solid transparent/);
     }
   });
 
@@ -280,7 +280,7 @@ describe("marks under forced colours (Dot, Swatch, Badge, Tag, Kbd)", () => {
   const of = (attribute: string) => all.filter((rule) => rule.selector.includes(attribute));
 
   it("draws no mark with a box-shadow, which forced colours drop", () => {
-    for (const element of ["[data-dot", "[data-swatch", "[data-badge", "[data-tag-look]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
+    for (const element of ["[data-dot", "[data-swatch", "[data-badge", "[data-tag-variant]", "[data-kbd]"]) expect(of(element).filter((rule) => /box-shadow/.test(rule.body)), element).toEqual([]);
   });
 
   it("leaves none of the views' old dot, tag or key classes, nor a delta's, behind", () => {

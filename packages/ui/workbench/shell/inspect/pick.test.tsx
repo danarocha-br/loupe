@@ -17,7 +17,7 @@ import { Button, Fold, FoldPanel, FoldTrigger, Tag } from "../../../src/index.js
 import { cleanup, renderInSurface } from "../../../src/surface/render.fixture.js";
 import { Example, type Page, Workbench } from "../index.js";
 import type { Part } from "./parts.js";
-import { chipProps } from "./pick.js";
+import { chipPlace, chipProps } from "./pick.js";
 import { chipName, freshView } from "./view.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,6 +39,9 @@ const page = (parts?: Page["parts"]): Page => ({
           <Button onClick={pressed}>Go</Button>
         </FoldPanel>
       </Fold>
+    </Example>,
+    <Example key="titled" title="Titled">
+      <Button title="Round">Go</Button>
     </Example>,
     <Example key="shifting" title="Shifting">
       <Shifting />
@@ -316,14 +319,69 @@ describe("Esc", () => {
   });
 });
 
+describe("the browser's tooltip", () => {
+  const titled = () => board("light").getByRole("button", { name: "Go" });
+
+  it("is held back while the pointer is over a part with a title, and given back as it leaves", async () => {
+    draw(undefined, "titled");
+    await userEvent.hover(titled());
+    expect(titled().hasAttribute("title")).toBe(false);
+    act(() => halves()[0]?.dispatchEvent(new Event("pointerleave")));
+    expect(titled().getAttribute("title")).toBe("Round");
+  });
+
+  it("is given back as the view closes", async () => {
+    draw(undefined, "titled");
+    const button = titled();
+    await userEvent.hover(button);
+    expect(button.hasAttribute("title")).toBe(false);
+    act(() => root?.unmount());
+    expect(button.getAttribute("title")).toBe("Round");
+  });
+
+  it("is the component's own with the tools off", async () => {
+    draw(undefined, "titled");
+    await userEvent.click(view().getByRole("button", { name: "Bounds" }));
+    await userEvent.hover(titled());
+    expect(titled().getAttribute("title")).toBe("Round");
+  });
+});
+
+describe("chipPlace", () => {
+  const ROOM = { width: 400, height: 300 };
+  const CHIP = { width: 160, height: 20 };
+  const box = { top: 100, left: 40, width: 80, height: 28 };
+
+  it("sits above its part, at its left edge", () => {
+    expect(chipPlace(box, CHIP, ROOM, [])).toEqual({ top: 76, left: 40 });
+  });
+
+  it("moves in from the board's edges, whole", () => {
+    expect(chipPlace({ ...box, left: 360, width: 28 }, CHIP, ROOM, [])).toEqual({ top: 76, left: 240 });
+    expect(chipPlace({ ...box, left: -30 }, CHIP, ROOM, [])).toEqual({ top: 76, left: 0 });
+  });
+
+  it("goes under a part at the board's top, and inside one taller than the board", () => {
+    expect(chipPlace({ ...box, top: 10 }, CHIP, ROOM, [])).toEqual({ top: 42, left: 40 });
+    expect(chipPlace({ ...box, top: -50, height: 500 }, CHIP, ROOM, [])).toEqual({ top: 4, left: 40 });
+  });
+
+  it("keeps clear of what is taken: under its part, then further out", () => {
+    const above = { top: 76, left: 0, width: 160, height: 20 };
+    const under = { top: 132, left: 0, width: 160, height: 18 };
+    expect(chipPlace(box, CHIP, ROOM, [above])).toEqual({ top: 132, left: 40 });
+    expect(chipPlace(box, CHIP, ROOM, [above, under])).toEqual({ top: 52, left: 40 });
+  });
+});
+
 describe("chipProps", () => {
   afterEach(cleanup);
 
   it("gives a component's own part the props it was given, and a child slot or a UI SDK part on the same box none", () => {
-    const screen = renderInSurface(<Button look="primary">Go</Button>);
+    const screen = renderInSurface(<Button variant="primary">Go</Button>);
     const element = screen.shadow.querySelector("button") as Element;
     const part = (kind: Part["kind"], name?: string): Part => ({ name: name ?? "button", kind, source: name === undefined ? undefined : { file: "packages/ui/src/button/button.tsx", name }, builtFrom: [], element, children: [] });
-    expect(chipProps(part("Primitive", "Button"))).toBe('look="primary"');
+    expect(chipProps(part("Primitive", "Button"))).toBe('variant="primary"');
     expect(chipProps(part("Primitive", "Button › label"))).toBe("");
     expect(chipProps(part("UI SDK"))).toBe("");
   });

@@ -46,7 +46,7 @@ function adopt(screen: Rendered, css: string): void {
 describe("a literal's rule", () => {
   it("is named with its file, the line of its declaration, and the token its value equals", () => {
     const screen = renderInSurface(
-      <ChipGroup label="Variant" value="a" onChoose={() => {}} look="chips">
+      <ChipGroup label="Variant" value="a" onChoose={() => {}} variant="chips">
         <Chip value="a" isDefault>
           Primary
         </Chip>
@@ -61,7 +61,7 @@ describe("a literal's rule", () => {
       equals: ["radius-2xs"],
       unclear: null,
       source: {
-        selector: '[data-look="chips"] [data-chip][data-default]::after',
+        selector: '[data-variant="chips"] [data-chip][data-default]::after',
         written: "2px",
         layer: "primitives",
         important: false,
@@ -112,7 +112,7 @@ describe("a literal's rule", () => {
 describe("the cascade the walk follows", () => {
   const chipGroup = () =>
     renderInSurface(
-      <ChipGroup label="Variant" value="a" onChoose={() => {}} look="chips">
+      <ChipGroup label="Variant" value="a" onChoose={() => {}} variant="chips">
         <Chip value="a">Primary</Chip>
       </ChipGroup>,
     );
@@ -130,7 +130,7 @@ describe("the cascade the walk follows", () => {
     const chip = screen.shadow.querySelector("[data-chip]") as Element;
     // After the primitives' sheet, in its layer, but with nothing of its specificity.
     adopt(screen, "@layer primitives { :where([data-chip]) { min-width: 6px } }");
-    expect(of(explained(chip), "min-width")).toMatchObject({ value: "auto", source: { selector: '[data-look="chips"] [data-chip]', written: "auto" } });
+    expect(of(explained(chip), "min-width")).toMatchObject({ value: "auto", source: { selector: '[data-variant="chips"] [data-chip]', written: "auto" } });
   });
 
   it("takes a value from the nearest ancestor that sets it", () => {

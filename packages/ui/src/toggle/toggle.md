@@ -2,12 +2,12 @@
 
 A button that stays pressed: Hide marks in the header, Hold open at a scope, light or dark in the footer.
 
-A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind Loupe's own interface. It draws with Button's looks at rest, and pressed in `chosen`, or in the changed wash with a lock.
+A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind Loupe's own interface. It draws with Button's variants at rest, and pressed in `chosen`, or in the changed wash with a lock.
 
 ## Usage
 
 ```tsx
-<Toggle look="tool" iconOnly pressed={marksHidden} onPressedChange={toggleMarks}>
+<Toggle variant="tool" iconOnly pressed={marksHidden} onPressedChange={toggleMarks}>
   {marksHidden ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
   <span className="sr-only">Hide marks</span>
 </Toggle>
@@ -19,7 +19,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 | --- | --- | --- | --- |
 | `pressed` | `boolean` | | Pressed now. The caller keeps it: nothing changes until the caller passes the new value. |
 | `onPressedChange` | `(pressed) => void` | | A press asks for the other state. |
-| `look`, `size`, `round`, `iconOnly` | | | Button's (`button.md`). They draw it at rest; pressed draws over them. |
+| `variant`, `size`, `iconOnly` | | | Button's (`button.md`). They draw it at rest; pressed draws over them. |
 | `marksPressed` | `boolean` | `true` | Whether the button itself shows it's pressed. The theme toggle passes `false`: the whole panel turning dark says it. |
 | `tone` | `changed` | | `changed` when what it holds is a change (Hold open). Pressed, it draws the changed wash in place of `chosen`, with a 12px lock before its children. |
 | `disabled`, `ref`, `title`, `aria-*`, `data-*` | | | Passed through, with the other button props. |
@@ -28,7 +28,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 
 | Attribute | Set by | Draws |
 | --- | --- | --- |
-| `data-pressed` | UI SDK | `chosen` with `on-chosen` words and glyph, no ring, whatever the look; the pointer over it changes nothing (Hide marks). |
+| `data-pressed` | UI SDK | `chosen` with `on-chosen` words and glyph, no ring, whatever the variant; the pointer over it changes nothing (Hide marks). |
 | `data-tone="changed"` | Toggle | Nothing at rest. Pressed: `changed-wash-strong` with `changed-text` words, and a 12px `LockIcon` in `changed` before them. |
 | `data-unmarked` | Toggle | Pressed draws nothing on the button, in either tone: no fill, no lock. |
 

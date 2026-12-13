@@ -54,7 +54,7 @@ export type FlagsCardProps = {
 
 export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, words, onCopy }: FlagsCardProps) {
   return (
-    <Card look="divided" data-flags="" ref={ref}>
+    <Card variant="divided" data-flags="" ref={ref}>
       <CardHead glyph={<FlagIcon size={18} />}>
         <h2>{flags.title}</h2>
         {flags.meta && <Meta mono>{flags.meta}</Meta>}
@@ -94,7 +94,7 @@ export function FlagsCard({ flags, busy, ref, onPreview, onClear, onClearAll, wo
           {flags.lasts && <div data-flags-muted="">{flags.lasts}</div>}
           {flags.clearAll && (
             <Button
-              look="secondary"
+              variant="secondary"
               size="lg"
               data-flags-clear-all=""
               disabled={busy || !flags.clearAll.enabled}
@@ -140,7 +140,7 @@ export function FlagRow({ row, busy, onPreview, onClear }: FlagRowProps) {
         <Dot tone={row.previewing ? "changed" : "off"} small />
         <RowMeta data-flag-state="">{row.state}</RowMeta>
         {row.clear && (
-          <Button look="tool" data-flag-clear="" disabled={busy} focusableWhenDisabled onClick={(event) => onClear(event.currentTarget)}>
+          <Button variant="tool" data-flag-clear="" disabled={busy} focusableWhenDisabled onClick={(event) => onClear(event.currentTarget)}>
             <ResetIcon size={14} />
             {row.clear}
           </Button>

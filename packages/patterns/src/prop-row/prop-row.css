@@ -56,7 +56,7 @@
 [data-prop-held] { font: var(--font-small); color: var(--muted); }
 [data-prop-held] code { font: var(--font-mono); color: var(--ink); }
 [data-prop-held] [data-prop-reset] { display: flex; margin: var(--space-xs) 0 0 calc(-1 * var(--space-lg)); }
-/* Beside a switch it is round and icon-only: its 14px glyph sits 7px into its box. */
+/* Beside a switch it is icon-only: its 14px glyph sits 7px into its box. */
 [data-prop-held] [data-prop-reset][data-icon-only] { margin-left: calc(-1 * (var(--space-sm) + var(--space-3xs))); }
 
 /* "1 of 4 keeps its own value": a link, in the selection's blue, that selects them. */

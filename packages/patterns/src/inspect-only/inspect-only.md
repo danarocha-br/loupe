@@ -3,7 +3,7 @@
 The props an Instance shows but can't change here, folded to one row at the foot of the Inspector's card (DESIGN.md "Inspect only"); open when nothing else on the Instance can change. Folded, the row names them; one cause for them all is said once, under the row, instead of a tag on every row. The props the library sets fold under the rest.
 
 ```tsx
-<InspectOnly key={body.id} inspect={body.inspect} row={(item) => <PropRowView item={item} look="pair" … />} />
+<InspectOnly key={body.id} inspect={body.inspect} row={(item) => <PropRowView item={item} variant="pair" … />} />
 ```
 
 The view keys it by the Instance, so another selection starts folded or open afresh.

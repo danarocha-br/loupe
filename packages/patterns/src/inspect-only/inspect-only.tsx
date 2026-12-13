@@ -54,7 +54,7 @@ export function InspectOnly({ inspect, row }: InspectOnlyProps) {
               </FoldTrigger>
               <FoldPanel>
                 {inspect.injected.rows.map((injected) => (
-                  <Row look="pair" key={injected.name}>
+                  <Row variant="pair" key={injected.name}>
                     <RowLine>
                       <RowName>{injected.name}</RowName>
                       <RowValue>{injected.value}</RowValue>

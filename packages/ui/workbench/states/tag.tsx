@@ -1,8 +1,8 @@
-import { CheckIcon, EyeIcon, Tag, type TagLook, WarningIcon } from "../../src/index.js";
+import { CheckIcon, EyeIcon, Tag, type TagVariant, WarningIcon } from "../../src/index.js";
 import { Example, playground, Variant, Variants } from "../shell/doc.js";
 
-/** The words each look has in the Toolbar. */
-const WORDS: Record<TagLook, string> = {
+/** The words each variant has in the Toolbar. */
+const WORDS: Record<TagVariant, string> = {
   plain: "State prop",
   ok: "Supported",
   idle: "Held for review",
@@ -10,41 +10,41 @@ const WORDS: Record<TagLook, string> = {
   empty: "empty",
 };
 
-const LOOKS: TagLook[] = ["plain", "ok", "idle", "dashed", "empty"];
+const VARIANTS: TagVariant[] = ["plain", "ok", "idle", "dashed", "empty"];
 
-/** A Tag whose look the reader presses, in the words that look has in the Toolbar. */
-export const TAG_PLAYGROUND = playground<{ look: TagLook }>({
+/** A Tag whose variant the reader presses, in the words that variant has in the Toolbar. */
+export const TAG_PLAYGROUND = playground<{ variant: TagVariant }>({
   name: "Tag",
-  controls: [{ prop: "look", values: LOOKS, default: "plain" }],
-  render: ({ look }) => <Tag look={look}>{WORDS[look]}</Tag>,
-  children: ({ look }) => WORDS[look],
+  controls: [{ prop: "variant", values: VARIANTS, default: "plain" }],
+  render: ({ variant }) => <Tag variant={variant}>{WORDS[variant]}</Tag>,
+  children: ({ variant }) => WORDS[variant],
 });
 
-/** Tag's examples: each look, then as a status chip, its mark before its words. */
+/** Tag's examples: each variant, then as a status chip, its mark before its words. */
 export const TAG_EXAMPLES = [
-  <Example key="looks" title="Looks" note="The default look is `plain`. One per thing a tag says: `plain` qualifies, `ok` went right, `idle` is set aside, `dashed` isn't there now, `empty` has nothing written. The words always say it too.">
+  <Example key="variants" title="Variants" note="The default variant is `plain`. One per thing a tag says: `plain` qualifies, `ok` went right, `idle` is set aside, `dashed` isn't there now, `empty` has nothing written. The words always say it too.">
     <Variants>
       <Variant>
-        <Tag>State prop</Tag>
+        <Tag variant="plain">State prop</Tag>
       </Variant>
       <Variant>
-        <Tag look="ok">Supported</Tag>
+        <Tag variant="ok">Supported</Tag>
       </Variant>
       <Variant>
-        <Tag look="idle">Held for review</Tag>
+        <Tag variant="idle">Held for review</Tag>
       </Variant>
       <Variant>
-        <Tag look="dashed">Not visible now</Tag>
+        <Tag variant="dashed">Not visible now</Tag>
       </Variant>
       <Variant>
-        <Tag look="empty">empty</Tag>
+        <Tag variant="empty">empty</Tag>
       </Variant>
     </Variants>
   </Example>,
   <Example key="with-a-mark" title="With a mark" note="No mark by default. `icon` sets a glyph at 12 or a Dot before the words, never read: the tag is then a status chip, its words in `label` and `ink-soft`. Supported with its tick, Not generated yet with its warning.">
     <Variants>
       <Variant>
-        <Tag look="ok" icon={<CheckIcon size={12} />}>
+        <Tag variant="ok" icon={<CheckIcon size={12} />}>
           Supported
         </Tag>
       </Variant>

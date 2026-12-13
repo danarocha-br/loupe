@@ -245,11 +245,11 @@ describe("PanelHeader's CSS", () => {
     for (const step of ["title", "mono", "body", "small"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 
-  it("draws the tools as md boxes that touch, none of them round, no divider between them", () => {
+  it("draws the tools as md boxes that touch, no divider between them", () => {
     const { screen } = draw();
     const tools = [...screen.shadow.querySelectorAll<HTMLElement>("[data-header-tools] [data-button]")];
-    expect(tools.map((tool) => [tool.getAttribute("data-look"), tool.getAttribute("data-size"), tool.hasAttribute("data-round"), tool.hasAttribute("data-icon-only")])).toEqual(
-      Array(5).fill(["tool", "md", false, true]),
+    expect(tools.map((tool) => [tool.getAttribute("data-variant"), tool.getAttribute("data-size"), tool.hasAttribute("data-icon-only")])).toEqual(
+      Array(5).fill(["tool", "md", true]),
     );
     // The select tools' group and the two toggles and Hide: nothing else sits among them.
     const row = [...screen.shadow.querySelector("[data-header-tools]")!.children];

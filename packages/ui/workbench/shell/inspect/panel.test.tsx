@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Part panel (panel.tsx), as a reader uses it: a region named for the pinned part, its kind and
-// file, and a table of its values, grouped, with Light and Dark only where they differ; Tab reaches
+// file, and a table of its values, in sections, each row its token first, with Light and Dark only where they differ; Tab reaches
 // the file, each token and each copy button in order; a token or a literal's rule opens where it is
 // written, a copy button copies the CSS that writes its row, and the status region says so. Then,
 // in the isolated view: the panel opens beside the boards as a part is pinned, and the top bar says
@@ -75,16 +75,16 @@ let root: Root | undefined;
 let said: string[] = [];
 
 /**
- * The panel of a Button pinned, read on both boards; `same` makes the dark board's text the light
- * one's, `dark` stands in for its reading; `name` is the part's name, as a page may rename it.
+ * The panel of a Button pinned, read on both boards; `light` and `dark` stand in for their
+ * readings; `name` is the part's name, as a page may rename it.
  */
-async function drawPanel({ same = false, dark: darkRead, name = "Button" }: { same?: boolean; dark?: Read; name?: string } = {}) {
+async function drawPanel({ light: lightRead, dark: darkRead, name = "Button" }: { light?: Read; dark?: Read; name?: string } = {}) {
   container = document.createElement("div");
   document.body.append(container);
   const element = document.createElement("button");
   const part: Part = { name, kind: "Primitive", source: { file: "packages/ui/src/button/button.tsx", name: "Button" }, builtFrom: [{ name: "button", kind: "UI SDK" }], element, children: [] };
-  const light = readOf("light", EXPLAINED);
-  const dark = darkRead ?? (same ? light : readOf("dark", EXPLAINED));
+  const light = lightRead ?? readOf("light", EXPLAINED);
+  const dark = darkRead ?? readOf("dark", EXPLAINED);
   said = [];
   root = createRoot(container);
   await act(async () => root?.render(<PartPanel part={part} light={light} dark={dark} sources={SOURCES} say={(words) => said.push(words)} />));
@@ -122,30 +122,47 @@ describe("the Part panel", () => {
     const panel = await drawPanel();
     const region = panel.getByRole("region", { name: "Button" });
     const facts = [...region.querySelectorAll("dt")].map((term) => `${term.textContent}: ${term.nextElementSibling?.textContent}`);
-    expect(facts).toEqual(["Kind: Primitive", "Built from: button (UI SDK)", "File: button.tsx:4"]);
+    expect(facts).toEqual(["Kind: Primitive", "Built on: button (UI SDK)", "File: button.tsx:4"]);
     expect(within(region).getByRole("button", { name: "Open button.tsx:4 in the editor" })).toBeTruthy();
   });
 
-  it("tables its values by group, Light and Dark split only in a row they differ in", async () => {
+  it("tables its values by section, token first, Light and Dark said only in a row they differ in", async () => {
     const panel = await drawPanel();
     const table = panel.getByRole("table", { name: "Values" });
-    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Property", "Light", "Dark", "Token"]);
-    expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(["Size", "height", "width", "min-height", "Spacing", "padding-top", "Shape", "border-radius", "Colour", "color"]);
+    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Property", "Token", "Value"]);
+    expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(["Layout", "height", "width", "min-height", "padding-top", "Shape", "radius", "Colour", "text"]);
     expect(cells(table)).toEqual([
-      "Property | Light | Dark | Token",
-      "Size",
-      "height | 36 | height-lg",
-      "width | 80 | laid out",
-      "min-height | 20 | literalsource unclear",
-      "Spacing",
-      "padding-top | 8 | space-md",
+      "Property | Token | Value",
+      "Layout",
+      "height | height-lg | 36",
+      "width | laid out | 80",
+      "min-height | literalsource unclear | 20",
+      "padding-top | space-md | 8",
       "Shape",
-      "border-radius | 2 | literal= radius-2xs, not the tokenchip-group.css:53",
+      "radius | literal= radius-2xs, not the tokenchip-group.css:53 | 2",
       "Colour",
-      "color | #FFFFFF | #141414 | on-primary",
+      "text | on-primary | Light #FFFFFFDark #141414",
     ]);
-    // A row both themes agree in is one cell over the two columns.
-    expect(within(table).getByRole("rowheader", { name: "height" }).nextElementSibling?.getAttribute("colspan")).toBe("2");
+    // A label is the property's short name: the whole of it is its title.
+    expect(within(table).getByRole("rowheader", { name: "radius" }).title).toBe("border-radius");
+  });
+
+  it("leads each row with a small picture of its value, said by no one", async () => {
+    const panel = await drawPanel();
+    const pictures = [...panel.getByRole("table", { name: "Values" }).querySelectorAll("th .wb-part-picture")];
+    expect(pictures).toHaveLength(6);
+    expect(pictures.every((picture) => picture.getAttribute("aria-hidden") === "true")).toBe(true);
+    // A colour's is one swatch, light and dark halves.
+    expect(pictures.at(-1)?.querySelector(".wb-part-swatch")).toBeTruthy();
+  });
+
+  it("writes a text style that comes whole of one role as its font, then its numbers on a line, a row each", async () => {
+    const role = (property: string, drawn: string) => value(property, drawn, ["font-body-strong"]);
+    const read: Read = { trace: { values: [role("font-family", "system-ui"), role("font-size", "13px"), role("font-weight", "500"), role("line-height", "18px")], tokens: {}, animating: false }, explained: [] };
+    const panel = await drawPanel({ light: read, dark: read });
+    const table = panel.getByRole("table", { name: "Values" });
+    expect(cells(table).slice(1)).toEqual(["Type", "Agfont | body-strong | system-ui", "size | body-strong | 13", "line | body-strong | 18", "weight | body-strong | 500"]);
+    expect(table.querySelectorAll(".wb-part-role > tr")).toHaveLength(3);
   });
 
   it("finds the line of a part a page renamed by its name in its file", async () => {
@@ -154,19 +171,14 @@ describe("the Part panel", () => {
     expect(await within(region).findByRole("button", { name: "Open button.tsx:4 in the editor" })).toBeTruthy();
   });
 
-  it("says which board the part isn't read on, and why, a dash in its column", async () => {
+  it("says which board the part isn't read on, and why, a dash in its place", async () => {
     const absent = await drawPanel({ dark: "absent" });
     expect(absent.getByText("Not on the dark board: its component drew no such part.")).toBeTruthy();
-    expect(cells(absent.getByRole("table", { name: "Values" }))).toContain("height | 36 | — | height-lg");
+    expect(cells(absent.getByRole("table", { name: "Values" }))).toContain("height | height-lg | Light 36Dark —");
     act(() => root?.unmount());
     container?.remove();
     const unreadable = await drawPanel({ dark: "unreadable" });
     expect(unreadable.getByText("Its values couldn't be read on the dark board.")).toBeTruthy();
-  });
-
-  it("has one Value column where no row differs", async () => {
-    const panel = await drawPanel({ same: true });
-    expect(within(panel.getByRole("table", { name: "Values" })).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Property", "Value", "Token"]);
   });
 
   it("is reached by Tab in order: the file, then each row's tokens and copy button, and a literal's rule", async () => {
@@ -235,7 +247,7 @@ describe("the Part panel", () => {
     root = createRoot(container);
     await act(async () => root?.render(<PartPanel part={part} light={read} dark={read} sources={SOURCES} say={() => {}} />));
     const table = within(container).getByRole("table", { name: "Values" });
-    expect(cells(table)).toEqual(["Property | Value | Token", "Shape", "stroke-width | 1.5 | literalicon.tsx:35"]);
+    expect(cells(table)).toEqual(["Property | Token | Value", "Shape", "stroke width | literalicon.tsx:35 | 1.5"]);
     await userEvent.click(within(table).getByRole("button", { name: "Open icon.tsx:35 in the editor" }));
     expect(fetched.map((url) => decodeURIComponent(url.slice(url.indexOf("=") + 1)))).toEqual(["packages/ui/src/icon/icon.tsx:35"]);
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
@@ -256,7 +268,7 @@ describe("the Part panel in the isolated view", () => {
     group: "Actions",
     doc: "# Button\n\nPresses.\n",
     examples: [
-      <Example key="looks" title="Looks">
+      <Example key="variants" title="Variants">
         <Button>Go</Button>
       </Example>,
     ],
@@ -279,7 +291,7 @@ describe("the Part panel in the isolated view", () => {
   });
 
   function drawView() {
-    location.hash = "#button/looks/inspect";
+    location.hash = "#button/variants/inspect";
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);

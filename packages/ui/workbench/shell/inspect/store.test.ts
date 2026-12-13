@@ -177,7 +177,7 @@ describe("the view's sources, read through the store", () => {
     const record: TokenValueTweak = { kind: "token-value", target: "space-lg", theme: null, from: 12, to: 14 };
     const copyOf = () => {
       const { tokens, css } = liveSources(resolveSources([UI_SOURCES]));
-      return copyChanges([record], { files: Object.fromEntries([...tokens, ...css].map(({ file, text }) => [file, text])), title: "Button, Looks" });
+      return copyChanges([record], { files: Object.fromEntries([...tokens, ...css].map(({ file, text }) => [file, text])), title: "Button, Variants" });
     };
     expect(copyOf()).toContain("-  lg: 10,");
     await refresh({ [UI_TOKENS]: SPACE_LG_12.text }, loading(SPACE_LG_12.values));

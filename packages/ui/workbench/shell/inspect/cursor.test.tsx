@@ -317,7 +317,7 @@ describe("letter keys", () => {
     expect(within(list).getByRole("row", { name: "P Show or hide the parts tree" })).toBeTruthy();
     // Its keys are its own: a digit zooms nothing behind it.
     await keys("2");
-    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["Fit"]);
+    expect(within(view().getByRole("group", { name: "Zoom" })).getAllByRole("button", { pressed: true }).map((step) => step.textContent)).toEqual(["1×"]);
     const cancel = new Event("cancel", { cancelable: true });
     act(() => list.dispatchEvent(cancel));
     expect(view().queryByRole("dialog", { name: "Keys" })).toBeNull();

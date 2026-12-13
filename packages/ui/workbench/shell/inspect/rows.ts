@@ -1,5 +1,5 @@
 // What the Part panel says of a pinned part (the inspect plan's slice 5b; its tickets 05, point 2,
-// 06, points 1 to 5, and 07, point 5), and the tokens a pinned part's pills add: plain data, from
+// 06, points 1 to 5, and 07, point 5), and the tokens a read part's pills add: plain data, from
 // the trace of the part on each board (`trace.ts`) and its literals explained (`explain/`).
 //
 // - A value reads as a label writes it, value first: CSS px with no unit (`13`, `17.5` at 20px), a
@@ -124,8 +124,40 @@ export function rowCovers(property: string): readonly string[] {
   return [property];
 }
 
+/** A property as its row is labelled, where its group already says the rest of it: `border-radius` in Shape is "radius". */
+const LABELS: Readonly<Record<string, string>> = {
+  "font-family": "font",
+  "font-size": "size",
+  "font-weight": "weight",
+  "line-height": "line height",
+  "letter-spacing": "spacing",
+  "box-shadow": "shadow",
+  "stroke-width": "stroke width",
+  "background-color": "background",
+  "outline-color": "outline",
+  "transition-duration": "duration",
+  "transition-timing-function": "curve",
+  "animation-duration": "animation duration",
+  "animation-timing-function": "animation curve",
+};
+
+/**
+ * What a row is labelled, in a reader's words: the property without what its group says,
+ * `radius`, `top left radius`, `border width`, `text` for an HTML part's `color`. A name a reader
+ * writes as it is, `padding-inline`, stays. The row's title has the property in full.
+ */
+export function rowLabel(property: string, svg = false): string {
+  if (property === "color") return svg ? "color" : "text";
+  const known = LABELS[property];
+  if (known) return known;
+  const border = /^border-(?:(top|right|bottom|left)-)?(?:(left|right)-)?(radius|width|color)$/.exec(property);
+  if (!border) return property;
+  const [, side, corner, what] = border;
+  return [side, corner, what === "radius" ? undefined : "border", what].filter(Boolean).join(" ");
+}
+
 /** The custom property `size(N)` is N of. */
-const TEXT_UNIT = "loupe-px";
+export const TEXT_UNIT = "loupe-px";
 
 /** A token as a label names it: bare, a type step by its role (`font-control` is `control`). */
 export const tokenName = (token: string): string => (token.startsWith("font-") ? token.slice("font-".length) : token);
@@ -198,28 +230,36 @@ function laidOut(value: TracedValue, reading: Reading): boolean {
   return !explained?.source && explained?.unclear !== "inline" && !reading.homes?.[value.property];
 }
 
-/** The words a pinned pill adds for one value: its formula, its tokens, `laid out`, `literal`, or a literal by design's home, `icon.tsx`. */
-function pillWord(value: TracedValue, reading: Reading): string {
-  if (laidOut(value, reading)) return "laid out";
+/** What a pill adds after its value: its words, each token a segment of its own, and whether all it measures are literals. */
+export type PillWords = { segments: readonly Segment[]; literal: boolean };
+
+/** Segments as one line of text. */
+export const segmentsText = (segments: readonly Segment[]): string => segments.map((segment) => segment.text).join("");
+
+/** The words a pill adds for one value: its formula, its tokens, `laid out`, `literal`, or a literal by design's home, `icon.tsx`. */
+function pillWord(value: TracedValue, reading: Reading): readonly Segment[] {
+  if (laidOut(value, reading)) return [{ text: "laid out" }];
   const home = value.literal ? reading.homes?.[value.property] : undefined;
-  if (home) return fileName(home.file);
-  if (value.literal) return "literal";
+  if (home) return [{ text: fileName(home.file) }];
+  if (value.literal) return [{ text: "literal" }];
   const cell = tokensCell(value, reading);
-  return cell.kind === "tokens" ? cell.segments.map((segment) => segment.text).join("") : "laid out";
+  return cell.kind === "tokens" ? cell.segments : [{ text: "laid out" }];
 }
 
 /**
- * What a pinned part's pill adds after its value, for the properties it measures: `height-md`,
+ * What a part's pill adds after its value, for the properties it measures: `height-md`,
  * `size(14)`, `laid out × height-md` for a width and a height (one word where they agree), and
  * whether every one is a literal, which draws the pill muted and dashed. Undefined where the trace
  * read none of them. Its reading's explanation tells a width the layout gave from one a rule wrote.
  */
-export function pillTokens(reading: Reading, properties: readonly string[]): { words: string; literal: boolean } | undefined {
+export function pillTokens(reading: Reading, properties: readonly string[]): PillWords | undefined {
   const values = properties.flatMap((property) => reading.trace.values.find((value) => value.property === property) ?? []);
   if (values.length === 0) return undefined;
   const words = values.map((value) => pillWord(value, reading));
   const literal = values.every((value) => value.literal && !laidOut(value, reading));
-  return { words: words.every((word) => word === words[0]) ? (words[0] as string) : words.join(" × "), literal };
+  const [first, ...rest] = words as [readonly Segment[], ...(readonly Segment[])[]];
+  const alike = rest.every((word) => segmentsText(word) === segmentsText(first));
+  return { segments: alike ? first : [...first, ...rest.flatMap((word) => [{ text: " × " }, ...word])], literal };
 }
 
 /** What a value is, in a theme, for the row: its cell and its token cell, with what it compares by. */

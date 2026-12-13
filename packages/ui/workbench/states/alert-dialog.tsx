@@ -43,7 +43,7 @@ export const ALERT_DIALOG_PLAYGROUND = playground<PlaygroundProps>({
     const actions = (
       <>
         <AlertDialogClose>Cancel</AlertDialogClose>
-        <AlertDialogClose look="primary" value="confirm">
+        <AlertDialogClose variant="primary" value="confirm">
           {answer}
         </AlertDialogClose>
       </>
@@ -98,7 +98,7 @@ export const ALERT_DIALOG_EXAMPLES = [
             actions={
               <>
                 <AlertDialogClose>Cancel</AlertDialogClose>
-                <AlertDialogClose look="primary" value="confirm">
+                <AlertDialogClose variant="primary" value="confirm">
                   Discard
                 </AlertDialogClose>
               </>
@@ -124,7 +124,7 @@ export const ALERT_DIALOG_EXAMPLES = [
         actions={
           <>
             <AlertDialogClose>Cancel</AlertDialogClose>
-            <AlertDialogClose look="primary" value="confirm">
+            <AlertDialogClose variant="primary" value="confirm">
               Discard
             </AlertDialogClose>
           </>
@@ -149,7 +149,7 @@ export const ALERT_DIALOG_EXAMPLES = [
         actions={
           <>
             <AlertDialogClose>Cancel</AlertDialogClose>
-            <AlertDialogClose look="primary" value="confirm">
+            <AlertDialogClose variant="primary" value="confirm">
               Discard
             </AlertDialogClose>
           </>

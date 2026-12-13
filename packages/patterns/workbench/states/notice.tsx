@@ -23,17 +23,17 @@ export function NoticeStates() {
         <Notice notice={OVERRIDES_OFF_NOTICE} words={WORDS.command} onCopy={onCopy} />
       </Frame>
       <Frame title="InstanceNote: why nothing on an Instance can change, in the Inspector's card">
-        <Card look="divided">
+        <Card variant="divided">
           <InstanceNote note={NOTE} />
         </Card>
       </Frame>
       <Frame title="InstanceNote on the server: the server's glyph">
-        <Card look="divided">
+        <Card variant="divided">
           <InstanceNote note={NOTE_SERVER} />
         </Card>
       </Frame>
       <Frame title="InstanceNote for a reason with no glyph of its own: the warning">
-        <Card look="divided">
+        <Card variant="divided">
           <InstanceNote note={NOTE_SPREADS} />
         </Card>
       </Frame>

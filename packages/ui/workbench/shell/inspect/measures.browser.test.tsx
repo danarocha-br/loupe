@@ -23,7 +23,7 @@ const PAGE: Page = {
   group: "Actions",
   doc: "# Button\n\nPresses.\n",
   examples: [
-    <Example key="looks" title="Looks">
+    <Example key="variants" title="Variants">
       <Button>Widen</Button>
     </Example>,
   ],
@@ -49,11 +49,11 @@ afterEach(async () => {
   await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "none" }] });
 });
 
-/** Opens the Looks frame's view at `textSize`, pins the light board's Button by a click, and turns `key`'s tool on there. */
+/** Opens the Variants frame's view at `textSize`, pins the light board's Button by a click, and turns `key`'s tool on there. */
 async function pinned(textSize: number, key: "t" | "r") {
   freshView();
   localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
-  location.hash = "#button/looks/inspect";
+  location.hash = "#button/variants/inspect";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -70,7 +70,7 @@ async function pinned(textSize: number, key: "t" | "r") {
 
 /** Clicks a zoom step, and waits for the Button to be magnified `scale` times. */
 async function zoom(step: "1×" | "2×" | "4×", scale: number, button: HTMLElement) {
-  act(() => (document.querySelector(`dialog[open] [aria-label="Zoom"] button:nth-child(${["Fit", "1×", "2×", "4×"].indexOf(step) + 1})`) as HTMLElement).click());
+  act(() => (document.querySelector(`dialog[open] [aria-label="Zoom"] button:nth-child(${["1×", "2×", "4×", "Fit"].indexOf(step) + 1})`) as HTMLElement).click());
   await vi.waitFor(() => expect(Math.abs(button.getBoundingClientRect().height - button.offsetHeight * scale)).toBeLessThan(0.5));
 }
 
@@ -117,7 +117,9 @@ describe.each([16, 20])("Text on a Button at %ipx", (textSize) => {
     const at1 = pill().getBoundingClientRect();
     await zoom("4×", 4, button);
     await vi.waitFor(() => expect(pill()?.textContent).toBe(words));
-    expect([pill().getBoundingClientRect().width, pill().getBoundingClientRect().height]).toEqual([at1.width, at1.height]);
+    // To a tenth of a px: the board may still be gliding, which draws it between whole ones.
+    expect(pill().getBoundingClientRect().width).toBeCloseTo(at1.width, 1);
+    expect(pill().getBoundingClientRect().height).toBeCloseTo(at1.height, 1);
     const style = getComputedStyle(pill());
     const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
     expect([style.color, style.backgroundColor]).toEqual([rgb(HUES.text.light.ink), rgb(HUES.text.light.tint)]);

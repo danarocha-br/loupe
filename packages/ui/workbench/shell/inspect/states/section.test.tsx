@@ -134,7 +134,7 @@ describe("the State section in the isolated view", () => {
     group: "Actions",
     doc: "# Button\n\nPresses.\n",
     examples: [
-      <Example key="looks" title="Looks">
+      <Example key="variants" title="Variants">
         <Button>Go</Button>
         <Button>Stay</Button>
       </Example>,
@@ -155,7 +155,7 @@ describe("the State section in the isolated view", () => {
   afterEach(() => history.replaceState(null, "", location.pathname));
 
   function drawView() {
-    location.hash = "#button/looks/inspect";
+    location.hash = "#button/variants/inspect";
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);

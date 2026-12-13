@@ -22,7 +22,7 @@ export type ChangeListProps = {
 export function ChangeList({ changes, words, onSelect, onHover }: ChangeListProps) {
   if (changes.length === 0) return null;
   return (
-    <Card look="list" data-change-list="">
+    <Card variant="list" data-change-list="">
       <CardHead>
         <h2>{words.changes.title}</h2>
         <Meta>{words.changes.meta}</Meta>

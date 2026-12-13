@@ -75,7 +75,7 @@ const lineOf = (file: string, text: string) => (FILES[file] as string).split("\n
 const SPEC = playground({
   name: "Button",
   controls: [
-    { prop: "look", values: ["primary", "secondary"], default: "primary" },
+    { prop: "variant", values: ["primary", "secondary"], default: "primary" },
     { prop: "size", values: ["md", "sm"], default: "md" },
   ],
   render: () => null,
@@ -112,10 +112,10 @@ describe("the diffs, against the real files", () => {
     swap(),
     { kind: "prop", target: "size", theme: null, from: "md", to: "sm" },
   ];
-  const copy = copyChanges(records, { files: FILES, playground: { spec: SPEC }, title: "Button, Looks" });
+  const copy = copyChanges(records, { files: FILES, playground: { spec: SPEC }, title: "Button, Variants" });
 
   it("applies to the real files with `git apply --check`, the header and the props line round it", () => {
-    expect(copy.startsWith("15 tweaks in Button, Looks\n")).toBe(true);
+    expect(copy.startsWith("15 tweaks in Button, Variants\n")).toBe(true);
     check(copy);
     expect(copy).toContain("diff --git a/packages/ui/src/tokens.ts b/packages/ui/src/tokens.ts");
     expect(copy).toContain(`diff --git a/${PATTERNS_TOKENS} b/${PATTERNS_TOKENS}`);
@@ -340,7 +340,7 @@ describe("the header", () => {
     expect(headerLine(value("font-body", 18, 20, { field: "lineHeight" }))).toBe("font-body line height 18 → 20");
     expect(headerLine({ kind: "token-swap", target: "ScopeMoveButton", theme: null, property: "padding-top", from: "var(--space-lg)", to: "var(--space-xl)" })).toBe("ScopeMoveButton: padding-top var(--space-lg) → var(--space-xl)");
     expect(headerLine({ kind: "prop", target: "size", theme: null, from: "md", to: "sm" }, { playground: { spec: SPEC } })).toBe("Button size md → sm");
-    expect(headerLine({ kind: "prop", target: "round", theme: null, from: false, to: true })).toBe("round false → true");
+    expect(headerLine({ kind: "prop", target: "iconOnly", theme: null, from: false, to: true })).toBe("iconOnly false → true");
   });
 
   it("leads the whole copy with every tweak, a count first, and is empty for none", () => {
@@ -361,7 +361,7 @@ describe("the props line", () => {
     const line = (records: TweakRecord[], base?: Record<string, string>) => copyChanges(records, { files: FILES, playground: { spec: SPEC, base } }).trimEnd().split("\n").pop();
     const size: TweakRecord = { kind: "prop", target: "size", theme: null, from: "md", to: "sm" };
     expect(line([size])).toBe('<Button size="sm">Save</Button>');
-    expect(line([size], { look: "secondary" })).toBe('<Button look="secondary" size="sm">Save</Button>');
+    expect(line([size], { variant: "secondary" })).toBe('<Button variant="secondary" size="sm">Save</Button>');
     // A prop the Playground doesn't declare is a line of its own.
     expect(line([size, { kind: "prop", target: "tone", theme: null, from: "a", to: "b" }])).toBe('<Button size="sm">Save</Button>');
     expect(copyChanges([size, { kind: "prop", target: "tone", theme: null, from: "a", to: "b" }], { files: FILES, playground: { spec: SPEC } })).toContain('\n\ntone="b"\n\n<Button size="sm">Save</Button>\n');
@@ -369,7 +369,7 @@ describe("the props line", () => {
 });
 
 describe("an instance's props", () => {
-  /** A prop changed on the example frame's second Button, written `<Button look="primary">Go</Button>`. */
+  /** A prop changed on the example frame's second Button, written `<Button variant="primary">Go</Button>`. */
   const prop = (target: string, from: Value | null, to: Value, more: Partial<PropTweak> = {}): PropTweak => ({
     kind: "prop",
     target,
@@ -378,64 +378,64 @@ describe("an instance's props", () => {
     to,
     component: "Button",
     instance: "0.1",
-    written: { look: "primary", children: "Go" },
+    written: { variant: "primary", children: "Go" },
     ...more,
   });
-  const context = { files: FILES, title: "Button, Looks", address: "button/looks" };
+  const context = { files: FILES, title: "Button, Variants", address: "button/variants" };
 
   it("are the instance as it was written, every prop of it changed, under the frame and page they came from", () => {
-    const copied = copyChanges([prop("size", null, "md"), prop("look", "primary", "secondary")], context);
+    const copied = copyChanges([prop("size", null, "md"), prop("variant", "primary", "secondary")], context);
     expect(copied).toBe(
-      ["2 tweaks in Button, Looks", "", "- Button size default → md", "- Button look primary → secondary", "", "Button, Looks (#button/looks):", '<Button look="secondary" size="md">Go</Button>', ""].join("\n"),
+      ["2 tweaks in Button, Variants", "", "- Button size default → md", "- Button variant primary → secondary", "", "Button, Variants (#button/variants):", '<Button variant="secondary" size="md">Go</Button>', ""].join("\n"),
     );
     // The words a child was written with change as a prop does.
-    expect(copyChanges([prop("children", "Go", "Ship it")], context).trimEnd().split("\n").pop()).toBe('<Button look="primary">Ship it</Button>');
+    expect(copyChanges([prop("children", "Go", "Ship it")], context).trimEnd().split("\n").pop()).toBe('<Button variant="primary">Ship it</Button>');
   });
 
   it("writes a string prop a quoted attribute can't hold, and children that aren't JSX text, as a JS string", () => {
     const line = (records: PropTweak[]) => copyChanges(records, context).trimEnd().split("\n").pop();
     expect(line([prop("value", null, "1. A line\n2. A line"), prop("label", null, 'Say "hi"')])).toBe(
-      '<Button look="primary" value={"1. A line\\n2. A line"} label={"Say \\"hi\\""}>Go</Button>',
+      '<Button variant="primary" value={"1. A line\\n2. A line"} label={"Say \\"hi\\""}>Go</Button>',
     );
-    expect(line([prop("children", "Go", "a < b {name}")])).toBe('<Button look="primary">{"a < b {name}"}</Button>');
-    expect(line([prop("children", "Go", "a > b }")])).toBe('<Button look="primary">{"a > b }"}</Button>');
-    expect(line([prop("label", null, "a &amp; b"), prop("children", "Go", "&lt;b&gt;")])).toBe('<Button look="primary" label={"a &amp; b"}>{"&lt;b&gt;"}</Button>');
+    expect(line([prop("children", "Go", "a < b {name}")])).toBe('<Button variant="primary">{"a < b {name}"}</Button>');
+    expect(line([prop("children", "Go", "a > b }")])).toBe('<Button variant="primary">{"a > b }"}</Button>');
+    expect(line([prop("label", null, "a &amp; b"), prop("children", "Go", "&lt;b&gt;")])).toBe('<Button variant="primary" label={"a &amp; b"}>{"&lt;b&gt;"}</Button>');
   });
 
   it("are each instance's line, in the order each was first changed; an element child leaves the tag open", () => {
-    const other = { instance: "0.0", written: { look: "soft", children: "Edit" } };
-    const copied = copyChanges([prop("size", null, "md"), prop("look", "soft", "tool", other), prop("round", null, true, { instance: "0.2", elements: true, written: { look: "primary" } })], context);
-    expect(copied.split("Button, Looks (#button/looks):\n")[1]).toBe('<Button look="primary" size="md">Go</Button>\n<Button look="tool">Edit</Button>\n<Button look="primary" round>\n');
+    const other = { instance: "0.0", written: { variant: "soft", children: "Edit" } };
+    const copied = copyChanges([prop("size", null, "md"), prop("variant", "soft", "tool", other), prop("iconOnly", null, true, { instance: "0.2", elements: true, written: { variant: "primary" } })], context);
+    expect(copied.split("Button, Variants (#button/variants):\n")[1]).toBe('<Button variant="primary" size="md">Go</Button>\n<Button variant="tool">Edit</Button>\n<Button variant="primary" iconOnly>\n');
   });
 
   it("on a Playground's frame, are its component's code line, with the props it presses: one line", () => {
     const size: TweakRecord = { kind: "prop", target: "size", theme: null, from: "md", to: "sm", component: "Button" };
-    const onIt = (target: string, from: Value | null, to: Value) => prop(target, from, to, { instance: "0", written: { look: "primary", size: "md", children: "Save" } });
+    const onIt = (target: string, from: Value | null, to: Value) => prop(target, from, to, { instance: "0", written: { variant: "primary", size: "md", children: "Save" } });
     const playgroundContext = { files: FILES, playground: { spec: SPEC }, title: "Button, Playground", address: "button/playground" };
     const last = (records: TweakRecord[]) => copyChanges(records, playgroundContext).trimEnd().split("\n").slice(-2);
-    expect(last([size, onIt("round", null, true), onIt("children", "Save", "Ship")])).toEqual(["Button, Playground (#button/playground):", '<Button size="sm" round>Ship</Button>']);
-    expect(last([onIt("round", null, true)])).toEqual(["Button, Playground (#button/playground):", "<Button round>Save</Button>"]);
-    const json = JSON.parse(copyJSON([size, onIt("round", null, true)], playgroundContext)) as Record<string, unknown>[];
-    expect(json.map(({ jsx }) => jsx)).toEqual(['<Button size="sm" round>Save</Button>', '<Button size="sm" round>Save</Button>']);
+    expect(last([size, onIt("iconOnly", null, true), onIt("children", "Save", "Ship")])).toEqual(["Button, Playground (#button/playground):", '<Button size="sm" iconOnly>Ship</Button>']);
+    expect(last([onIt("iconOnly", null, true)])).toEqual(["Button, Playground (#button/playground):", "<Button iconOnly>Save</Button>"]);
+    const json = JSON.parse(copyJSON([size, onIt("iconOnly", null, true)], playgroundContext)) as Record<string, unknown>[];
+    expect(json.map(({ jsx }) => jsx)).toEqual(['<Button size="sm" iconOnly>Save</Button>', '<Button size="sm" iconOnly>Save</Button>']);
   });
 
   it("are written down, never saved: Save leaves each to copy as a prop", () => {
-    const save = planSave([prop("look", "primary", "secondary")], { files: FILES });
+    const save = planSave([prop("variant", "primary", "secondary")], { files: FILES });
     expect(save.writes).toEqual([]);
     expect(save.tweaks.map((tweak) => (tweak.savable ? "saved" : tweak.reason))).toEqual(["a prop"]);
   });
 
   it("are listed as JSON with their instance's whole JSX, frame and address", () => {
-    const json = JSON.parse(copyJSON([prop("size", null, "md"), prop("look", "primary", "secondary")], context)) as Record<string, unknown>[];
+    const json = JSON.parse(copyJSON([prop("size", null, "md"), prop("variant", "primary", "secondary")], context)) as Record<string, unknown>[];
     expect(json.map(({ target, jsx, frame, address, instance }) => ({ target, jsx, frame, address, instance }))).toEqual([
-      { target: "size", jsx: '<Button look="secondary" size="md">Go</Button>', frame: "Button, Looks", address: "button/looks", instance: "0.1" },
-      { target: "look", jsx: '<Button look="secondary" size="md">Go</Button>', frame: "Button, Looks", address: "button/looks", instance: "0.1" },
+      { target: "size", jsx: '<Button variant="secondary" size="md">Go</Button>', frame: "Button, Variants", address: "button/variants", instance: "0.1" },
+      { target: "variant", jsx: '<Button variant="secondary" size="md">Go</Button>', frame: "Button, Variants", address: "button/variants", instance: "0.1" },
     ]);
   });
 
   it("are two tweaks on two instances of one prop, one where it came back", () => {
-    expect(settle([prop("look", "primary", "soft"), prop("look", "primary", "soft", { instance: "0.0" })])).toHaveLength(2);
-    expect(settle([prop("look", "primary", "soft"), prop("look", "soft", "primary")])).toEqual([]);
+    expect(settle([prop("variant", "primary", "soft"), prop("variant", "primary", "soft", { instance: "0.0" })])).toHaveLength(2);
+    expect(settle([prop("variant", "primary", "soft"), prop("variant", "soft", "primary")])).toEqual([]);
   });
 });
 

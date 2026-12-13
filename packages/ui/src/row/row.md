@@ -2,7 +2,7 @@
 
 A line inside a card: a prop in the Inspector, a prop or a value under Inspect only, a feature flag, a notice's module, an Instance's note, a row of a list card.
 
-An optional glyph in a column of its own, then a line of a name, what qualifies it, a value, its meta and an action, then whatever sits under the line (chips, a field, a notice). Presentational, with four looks, one for each card it stands in.
+An optional glyph in a column of its own, then a line of a name, what qualifies it, a value, its meta and an action, then whatever sits under the line (chips, a field, a notice). Presentational, with four variants, one for each card it stands in.
 
 ## Usage
 
@@ -28,7 +28,7 @@ An optional glyph in a column of its own, then a line of a name, what qualifies 
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `look` | `inset` `ruled` `pair` `item` | `inset` | How it is padded and ruled, for the card it stands in, each look below. |
+| `variant` | `inset` `ruled` `pair` `item` | `inset` | How it is padded and ruled, for the card it stands in, each variant below. |
 | `glyph` | `ReactNode` | | An icon of up to 18px, or a small mark such as a Swatch, in an 18px column of its own, 10px before the content, so the names line up 42px into an `inset` row whatever the glyph. It sits centred on the row's first line: a name that wraps grows the row below it, not around it. Hidden from assistive technology. |
 | `as` | `div` `li` | `div` | `li` in a list. |
 | `role` | `AriaRole` | | The view's, when the row is more than a line (an Instance's note is a `note`). |
@@ -84,7 +84,7 @@ A tool on the line (a Button `tool`: a prop's Reset, a flag's Clear) is 28px on 
 
 | Attribute | Draws |
 | --- | --- |
-| `data-row` | The look above. |
+| `data-row` | The variant above. |
 | `data-glyphed` | Set when a glyph is given: a grid of the 18px glyph column and the content. |
 | `data-row-glyph` | The glyph's cell, `--row-glyph` (18px) wide, centred on the first line (`--row-line` tall), in ink. |
 | `data-row-line` | The line, `--row-line` (20px) tall at least. |
@@ -105,4 +105,4 @@ Under forced colours the hairlines are borders and the glyph is ink, both drawn 
 
 ## Tests
 
-`row.test.tsx` draws each look inside a real shadow root, reads a line in order, finds the list item, the note and the action's switch by role, turns the switch from the keyboard, and runs axe.
+`row.test.tsx` draws each variant inside a real shadow root, reads a line in order, finds the list item, the note and the action's switch by role, turns the switch from the keyboard, and runs axe.

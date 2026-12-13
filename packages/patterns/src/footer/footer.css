@@ -2,7 +2,7 @@
  * PanelFooter (ADR 0003): written against `[data-footer-slot]`, the bar slot over the card, with
  * `[data-moving]` while its room moves, which holds the copied toast and `[data-footer-undo]`,
  * the undo bar (Bar's, ui/bar/), `[data-leaving]` as it goes, with `[data-footer-undo-button]`,
- * its round Undo (Button's `secondary` look at `lg`); and against
+ * its Undo (Button's `secondary` variant at `lg`); and against
  * `[data-footer]` and its parts:
  * - `[data-footer-row]`, with `[data-footer-theme]`, `[data-footer-reset]` and
  *   `[data-footer-count]`, whose parts are `[data-footer-changes]` and `[data-footer-held-open]`
@@ -12,7 +12,7 @@
  *   `[data-reset-item]` each, by kind: `[data-reset-component]`, `[data-reset-elsewhere]`, `[data-reset-mark]` and
  *   `[data-reset-text]`; and its answer that acts, `[data-reset-confirm-reset]`, which draws as AlertDialog's.
  * - `[data-asking]`, on the footer while the confirm stands.
- * The theme is Toggle's `tool` look at `md`, ↺ Button's `tool` look at `md`, both 28px boxes. Values from the tokens. In
+ * The theme is Toggle's `tool` variant at `md`, ↺ Button's `tool` variant at `md`, both 28px boxes. Values from the tokens. In
  * the stylesheet's `patterns` layer.
  */
 
@@ -58,7 +58,7 @@
 
 /*
  * The footer card: at the foot of the sheet, in its padding, in the window's corners. At least
- * 48 tall (`xl`), never fixed: at a larger text size, or as the count wraps, it grows. The round
+ * 48 tall (`xl`), never fixed: at a larger text size, or as the count wraps, it grows. The
  * copy button sits 6px from its end, top and foot; the theme 8px from its start.
  */
 [data-footer] {

@@ -1,12 +1,12 @@
 /* Tweak mode (tweak.tsx): page CSS, outside every shadow root, in the page's own colours. The
-   Tweak switch and "3 tweaks" under the Part panel's facts; the list of tweaks under them, each a
-   button that picks its part, then the copies and Reset all. In a row, a tweaked value is bold and
-   its property dotted in the tweak's amber; a value's field sits under its token, with "was 10",
-   Reset and its copy beside it, and what else its token changes under it. Each board says
-   "Tweaked" at its top right while anything is. */
+   Tweak switch at the end of the Part panel's name's line, "3 tweaks" before it; the list of
+   tweaks under the facts, each a button that picks its part, then the copies and Reset all. With
+   the switch on, a row keeps its place and its height: its token takes a chip's ground, pressed to
+   swap it, and its value a field's. Only a tweaked row grows, by a line in the tweak's amber:
+   "was 10", what else its token changes, Reset and its copy. Each board says "Tweaked" at its top
+   right while anything is. */
 .wb-tweak {
-  display: grid;
-  gap: 8px;
+  display: contents;
 }
 
 .wb-tweak-bar {
@@ -33,16 +33,18 @@
 }
 
 .wb-tweak-switch {
-  padding-inline-start: 4px;
+  margin-inline-end: -4px;
+  padding-inline: 4px;
+  background: none;
 }
 
 /* The switch's track and thumb: the thumb at the end and the track in the focus blue while on. */
 .wb-tweak-track {
   position: relative;
   flex: none;
-  width: 24px;
-  height: 14px;
-  border-radius: 7px;
+  width: 26px;
+  height: 16px;
+  border-radius: 8px;
   background: var(--faint);
 }
 
@@ -51,10 +53,16 @@
   position: absolute;
   inset-block-start: 2px;
   inset-inline-start: 2px;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--card);
+  background: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-tweak-track::after {
+    transition: translate 150ms ease-out;
+  }
 }
 
 .wb-tweak-switch[aria-checked="true"] .wb-tweak-track {
@@ -62,7 +70,7 @@
 }
 
 .wb-tweak-switch[aria-checked="true"] .wb-tweak-track::after {
-  inset-inline-start: 12px;
+  translate: 10px 0;
 }
 
 .wb-tweak-count {
@@ -96,6 +104,8 @@
 
 .wb-tweak-list {
   display: grid;
+  grid-column: 1 / -1;
+  margin-block-start: 8px;
   gap: 6px;
   padding: 6px;
   border-radius: 8px;
@@ -141,28 +151,31 @@
   gap: 6px;
 }
 
-/* A row's values to tweak, under its token. */
+/* A row's values to tweak, each where it is drawn. */
 .wb-part-value[data-tweaked] {
   font-weight: 700;
 }
 
-.wb-tweak-edits {
-  display: grid;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.wb-tweak-edit {
-  display: grid;
-  gap: 2px;
-}
-
-.wb-tweak-value {
+/* A number's field in its value's place; any other's on a line of its own. */
+.wb-tweak-slot {
   display: flex;
-  flex-wrap: wrap;
+  grid-column: 4;
+  grid-row: 1;
   align-items: center;
-  gap: 4px 6px;
-  font: 400 11px/16px var(--mono);
+  justify-content: end;
+  gap: 8px;
+  min-height: 28px;
+}
+
+/* Its number on the values' own edge: the field's ground reaches past it, as the row's does. */
+.wb-part-row .wb-tweak-field:not(:has(.wb-tweak-unit, [data-curve])) {
+  margin-inline-end: -6px;
+}
+
+.wb-tweak-slot[data-place="line"] {
+  grid-column: 2 / -1;
+  grid-row: auto;
+  justify-content: space-between;
 }
 
 .wb-tweak-field {
@@ -171,10 +184,15 @@
   gap: 4px;
 }
 
+.wb-tweak-field:has([data-curve]) {
+  flex: 1;
+}
+
 .wb-tweak-input {
   box-sizing: border-box;
-  width: 64px;
-  height: 24px;
+  width: 48px;
+  height: 22px;
+  margin-block: 3px;
   padding: 0 6px;
   border: 0;
   border-radius: 6px;
@@ -183,35 +201,133 @@
   color: var(--ink);
   font: inherit;
   font-variant-numeric: tabular-nums;
+  text-align: end;
+  /* Its step buttons would stand over the number in a field this narrow: arrow keys step it. */
+  appearance: textfield;
 }
 
-/* A token swap (T3): a select of the row's family, as the Props section's. */
+.wb-tweak-input::-webkit-inner-spin-button,
+.wb-tweak-input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.wb-tweak-input[data-curve] {
+  width: calc(100% + 12px);
+  margin-inline: -6px;
+  text-align: start;
+}
+
+.wb-part-role .wb-part-row .wb-tweak-field {
+  margin-inline-end: 0;
+}
+
+.wb-part-role .wb-tweak-input {
+  width: 38px;
+}
+
+/* A token to swap: its words on a chip, the select over them unseen, so the list is the platform's. */
+.wb-tweak-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  margin-block: -1px;
+  margin-inline-start: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
 .wb-tweak-select {
-  box-sizing: border-box;
-  max-width: 100%;
-  height: 24px;
-  padding: 0 4px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  font: 400 12px/16px var(--mono);
+  cursor: pointer;
+}
+
+/* A colour's or a shadow's value, which opens its swatches. */
+.wb-tweak-open {
+  min-height: 22px;
+  margin-block: 3px;
+  margin-inline-end: -6px;
+  padding: 1px 6px;
   border: 0;
   border-radius: 6px;
   background: var(--sunk);
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
   font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
-.wb-tweak-edit[data-tweaked] .wb-tweak-select,
+.wb-part-cell-value>.wb-tweak-open {
+  min-height: 22px;
+}
+
+.wb-tweak-chip[data-tweaked],
 .wb-tweak-edit[data-tweaked] .wb-tweak-input {
   box-shadow: inset 0 0 0 1px var(--tweak);
+}
+
+.wb-tweak-edit[data-tweaked] .wb-tweak-input {
   font-weight: 700;
 }
 
+@media (hover: hover) {
+  .wb-tweak-chip:hover,
+  .wb-tweak-open:hover {
+    background: var(--hover);
+  }
+}
+
+/* The line a tweaked row grows by, from its label's edge to the row's end. */
+.wb-tweak-note {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-width: 0;
+  padding-block: 0 4px;
+  font: 400 12px/22px var(--sans);
+}
+
+.wb-part-section .wb-tweak-note {
+  padding-inline-start: 22px;
+}
+
+.wb-tweak-after {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.wb-tweak-was+.wb-tweak-also::before {
+  content: "·";
+  margin-inline-end: 6px;
+}
+
+/* A role's numbers: the line under all three, naming which of them it is of. */
+.wb-part-role .wb-tweak-note {
+  flex: 0 0 100%;
+  order: 1;
+}
+
 .wb-tweak-unit,
-.wb-tweak-name,
-.wb-tweak-also {
+.wb-tweak-name {
   color: var(--muted);
 }
 
-.wb-tweak-was {
+.wb-tweak-was,
+.wb-tweak-was+.wb-tweak-also {
   color: var(--tweak);
 }
 
@@ -221,8 +337,23 @@
    by keys, so a checked swatch focused shows both. The step a token was has a dot. A shadow's swatch is a tile of its theme's `card` lifted by it. */
 .wb-tweak-steps {
   display: grid;
+  grid-column: 1 / -1;
   gap: 4px;
   min-width: 0;
+  padding-block: 2px 8px;
+}
+
+.wb-tweak-steps .wb-tweak-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font: 400 12px/16px var(--sans);
+}
+
+.wb-tweak-of {
+  color: var(--muted);
+  font: 400 11px/16px var(--mono);
 }
 
 .wb-tweak-swatches {
@@ -293,11 +424,7 @@
 .wb-tweak-reset {
   height: 22px;
   padding: 0 6px;
-  font-size: 11px;
-}
-
-.wb-tweak-also {
-  font: 11px/16px var(--sans);
+  background: none;
 }
 
 .wb-tweak-switch:focus-visible,
@@ -305,7 +432,8 @@
 .wb-tweak-action:focus-visible,
 .wb-tweak-reset:focus-visible,
 .wb-tweak-pick:focus-visible,
-.wb-tweak-select:focus-visible,
+.wb-tweak-open:focus-visible,
+.wb-tweak-chip:has(.wb-tweak-select:focus-visible),
 .wb-tweak-input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -315,7 +443,7 @@
 .wb-isolated-tweaked {
   position: absolute;
   inset-block-start: 12px;
-  inset-inline-end: 14px;
+  inset-inline-end: calc(14px + var(--held, 0px));
   z-index: 1;
   display: flex;
   align-items: center;
@@ -351,7 +479,9 @@
   .wb-tweak-count,
   .wb-tweak-action,
   .wb-tweak-reset,
-  .wb-tweak-select {
+  .wb-tweak-open,
+  .wb-tweak-chip,
+  .wb-tweak-input {
     border: 1px solid ButtonText;
   }
 

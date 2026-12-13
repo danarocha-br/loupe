@@ -3,14 +3,15 @@
 // places, in order (Bounds' pill under the part's box, else over it); the layer puts it at the
 // first place where it collides with nothing drawn before it, sliding it along that place's
 // edge first; a label with nowhere left collapses to a numbered dot, whose number marks its row
-// in the Part panel (`onDots`). A label may name the point it marks (Spacing's, a band's middle):
+// in the Part panel (`onDots`). A label may name the band it marks (Spacing's):
 // placed away from it, a short leader joins the two.
 //
-// A label names the CSS properties it measures. A pinned part's labels add the tokens those are
-// written in, after the value (`value · token`, formulas in full: `28 · height-md`,
+// A label names the CSS properties it measures. A part's labels add the tokens those are
+// written in, after the value and heavier than it (`value · token`, formulas in full: `28 · height-md`,
 // `13 · space-2xl − space-3xs`), from the part's trace (`rows.ts`'s `pillTokens`); a label whose
-// values no token gives is drawn muted and dashed, `2 · literal`. A part pointed at, not pinned,
-// shows its values alone. So a tool only names its properties: the layer writes their tokens.
+// values no token gives is drawn dashed, `2 · literal`. A pinned part is read as it is pinned; one
+// pointed at shows its values alone until the pointer has rested on it (`pointed.ts`). So a tool
+// only names its properties: the layer writes their tokens.
 //
 // Labels are page DOM over the board, outside the magnified component, so they keep their size
 // at every zoom: only where they sit follows it. They are hidden from assistive technology with
@@ -22,9 +23,9 @@
 // them as custom properties (`hueProperties`), which `labels.css` and `pick.css` read. Under
 // forced colours, labels are the system's Canvas and CanvasText, with a border.
 
-import { type CSSProperties, Fragment, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { createContext, type CSSProperties, useContext, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Theme } from "../../../src/surface/index.js";
-import { pillTokens, type Reading } from "./rows.js";
+import { type PillWords, pillTokens, type Reading, type Segment, segmentsText } from "./rows.js";
 
 /** A tool's hue, or a hue one of its bands draws in (Spacing's margin, border, padding and gap). */
 export type Hue = "bounds" | "margin" | "border" | "padding" | "gap" | "text" | "radius";
@@ -94,6 +95,17 @@ export const under = (box: Rect, size: Size): Place => ({
   from: box.left - size.width + 1,
   to: box.left + box.width - 1,
 });
+
+/**
+ * Under `box`, or over it where `row` is negative, centred on it and held there: `row` 0 the first
+ * line under it, 1 the next, and -1 the first over it. For labels that stack, rather than slide
+ * beside one another.
+ */
+export const stacked = (box: Rect, size: Size, row: number): Place => {
+  const place = under(box, size);
+  const top = row < 0 ? box.top + row * (size.height + GAP) : place.top + row * (size.height + GAP);
+  return { ...place, top, from: place.left, to: place.left };
+};
 
 /** Over `box`, centred on it, sliding along its top edge. */
 export const over = (box: Rect, size: Size): Place => ({ ...under(box, size), top: box.top - GAP - size.height });
@@ -205,21 +217,32 @@ export type Label = {
   places(size: Size): readonly Place[];
   /**
    * The CSS properties its value measures, as `getComputedStyle` names them, in its value's order:
-   * `["width", "height"]` for Bounds' `W × H`. Pinned, the pill adds the tokens they are written in.
+   * `["width", "height"]` for Bounds' `W × H`. Once read, the pill adds the tokens they are written in.
    */
   properties?: readonly string[];
   /**
-   * What a pinned part's pill adds, where it isn't the tokens of its properties: Text's type role
+   * What a read part's pill adds, where it isn't the tokens of its properties: Text's type role
    * (`control`), not each of its values' formulas. Undefined adds nothing. Its `properties` still
    * name what it measures.
    */
-  tokens?(reading: Reading): { words: string; literal: boolean } | undefined;
-  /** The point it marks, over the board: drawn at a place away from it, a leader joins them (a band too thin for its pill). */
-  anchor?: { top: number; left: number };
+  tokens?(reading: Reading): PillWords | undefined;
+  /** The band it marks, over the board: drawn at a place away from it, a leader joins them (a band too thin for its pill). */
+  anchor?: Rect;
 };
 
 /** A label collapsed to a dot: its number, and the properties its label measures, which name its row in the Part panel. */
 export type Dot = { number: number; properties: readonly string[] };
+
+/**
+ * Where in `band` a leader to `rect` starts: in the middle of its thickness, and along it as near
+ * the rect's own middle as it goes, so a leader runs straight wherever it can.
+ */
+export function leaderStart(band: Rect, rect: Rect): { top: number; left: number } {
+  const along = (start: number, length: number, middle: number) => Math.min(Math.max(middle, start), start + length);
+  return band.width >= band.height
+    ? { top: band.top + band.height / 2, left: along(band.left, band.width, rect.left + rect.width / 2) }
+    : { top: along(band.top, band.height, rect.top + rect.height / 2), left: band.left + band.width / 2 };
+}
 
 /**
  * The leader from `anchor` to the nearest point of `rect`: where it starts, how long it is and its
@@ -232,11 +255,15 @@ export function leaderOf(anchor: { top: number; left: number }, rect: Rect): { t
   return length < 2 ? undefined : { top: anchor.top, left: anchor.left, length, angle: Math.atan2(y - anchor.top, x - anchor.left) };
 }
 
-/** A label's words as drawn: its value, and for a pinned part, the tokens of the properties it names, and whether they are all literals. */
-export function labelWords(label: Label, reading: Reading | undefined): { text: string; literal: boolean } {
+/** A label's words as drawn: its value, and for a part that is read, the tokens of the properties it names, in pieces and as one line, and whether they are all literals. */
+export function labelWords(label: Label, reading: Reading | undefined): { text: string; segments: readonly Segment[]; literal: boolean } {
   const tokens = !reading ? undefined : label.tokens ? label.tokens(reading) : label.properties ? pillTokens(reading, label.properties) : undefined;
-  return tokens ? { text: `${label.text} · ${tokens.words}`, literal: tokens.literal } : { text: label.text, literal: false };
+  const segments = tokens ? [{ text: `${label.text} · ` }, ...tokens.segments] : [{ text: label.text }];
+  return { text: segmentsText(segments), segments, literal: tokens?.literal ?? false };
 }
+
+/** Hears where the labels drawn inside it sit, as that changes, and none as they go: another part's chip keeps clear of them (`pick.tsx`). */
+export const LabelsPlaced = createContext<((rects: readonly Rect[]) => void) | undefined>(undefined);
 
 /** A pill's size before it is measured: its mono's advance at 11px, its padding and its border. */
 export const estimate = (text: string): Size => ({ width: Math.ceil(text.length * 6.6) + 14, height: 18 });
@@ -244,7 +271,7 @@ export const estimate = (text: string): Size => ({ width: Math.ceil(text.length 
 /**
  * A tool's labels over a board, in `room`, the drawing layer's size, clear of `avoid`. Each is
  * placed by its estimated size, then by its own once drawn: measured before the page paints.
- * With `reading`, the pinned part's, each label adds the tokens of the properties it names.
+ * With `reading`, its part's, each label adds the tokens of the properties it names.
  * `onDots` hears which labels are dots as that changes, and none as the labels go.
  */
 export function Labels({ labels, room, avoid, reading, onDots }: { labels: readonly Label[]; room: Size; avoid?: readonly Rect[]; reading?: Reading; onDots?(dots: readonly Dot[]): void }) {
@@ -285,34 +312,58 @@ export function Labels({ labels, room, avoid, reading, onDots }: { labels: reado
     sayDots();
     return () => onDots([]);
   }, [onDots, dotsKey]);
+  const onPlaced = useContext(LabelsPlaced);
+  const rectsKey = JSON.stringify(placed.map(({ rect }) => rect));
+  const sayPlaced = useEffectEvent(() => onPlaced?.(placed.map(({ rect }) => rect)));
+  useLayoutEffect(() => {
+    if (!onPlaced) return;
+    sayPlaced();
+    return () => onPlaced([]);
+  }, [onPlaced, rectsKey]);
+  // The leaders first, so none is drawn over a pill it passes.
   return (
     <>
       {labels.map((label, at) => {
         const where = placed[at] as Placed;
-        const leader = label.anchor && where.away && leaderOf(label.anchor, where.rect);
+        const leader = label.anchor && where.away && leaderOf(leaderStart(label.anchor, where.rect), where.rect);
         return (
-          <Fragment key={label.id}>
-            {leader && (
-              <span
-                className="wb-label-leader"
-                data-hue={label.hue}
-                style={{ top: leader.top, left: leader.left, width: leader.length, rotate: `${leader.angle}rad`, ...hueOf(label.hue) }}
-              />
-            )}
+          leader && (
             <span
-              ref={(element) => {
-                if (element) drawn.current.set(label.id, element);
-                else drawn.current.delete(label.id);
-              }}
-              className="wb-label"
+              key={label.id}
+              className="wb-label-leader"
               data-hue={label.hue}
-              data-dot={where.dot === undefined ? undefined : ""}
-              data-literal={words[at]?.literal ? "" : undefined}
-              style={{ top: where.rect.top, left: where.rect.left, ...hueOf(label.hue) }}
-            >
-              {where.dot ?? words[at]?.text}
-            </span>
-          </Fragment>
+              style={{ top: leader.top, left: leader.left, width: leader.length, rotate: `${leader.angle}rad`, ...hueOf(label.hue) }}
+            />
+          )
+        );
+      })}
+      {labels.map((label, at) => {
+        const where = placed[at] as Placed;
+        return (
+          <span
+            key={label.id}
+            ref={(element) => {
+              if (element) drawn.current.set(label.id, element);
+              else drawn.current.delete(label.id);
+            }}
+            className="wb-label"
+            data-hue={label.hue}
+            data-dot={where.dot === undefined ? undefined : ""}
+            data-literal={words[at]?.literal ? "" : undefined}
+            style={{ top: where.rect.top, left: where.rect.left, ...hueOf(label.hue) }}
+          >
+            {where.dot ??
+              words[at]?.segments.map((segment, index) =>
+                segment.token === undefined ? (
+                  segment.text
+                ) : (
+                  // A piece is where it is written: its index is its key.
+                  <span key={index} className="wb-label-token">
+                    {segment.text}
+                  </span>
+                ),
+              )}
+          </span>
         );
       })}
     </>
