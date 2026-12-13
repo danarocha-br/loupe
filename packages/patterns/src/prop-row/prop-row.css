@@ -6,7 +6,8 @@
 
 /* The head and the change line under it sit tight; the control sits 10px under them. */
 [data-prop][data-row="inset"] { --row-gap: var(--space-lg); }
-[data-prop-head] { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+/* `--badge-gap` is the line's gap after a change's number, for its slide as it pops (Badge). */
+[data-prop-head] { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; --badge-gap: var(--space-sm); }
 
 /* The glyph is an `icon` grey, so the name leads; a prop changed here is washed amber, its glyph amber. */
 [data-prop] [data-row-glyph] { color: var(--icon); }

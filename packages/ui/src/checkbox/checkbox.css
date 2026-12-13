@@ -1,8 +1,15 @@
 /*
- * Checkbox (ADR 0003). Written against UI SDK's `[data-checked]` and `[data-indeterminate]` on
- * the box and its tick, and the checkbox's own parts: `[data-checkbox]` (the label, the row
- * that is the target), `[data-checkbox-box]`, `[data-checkbox-tick]`, `[data-checkbox-dash]`
- * and `[data-checkbox-text]`. Values from the tokens. In the stylesheet's `primitives` layer.
+ * Checkbox (ADR 0003). Written against UI SDK's `[data-checked]`, `[data-indeterminate]` and
+ * `[data-unchecked]` on the box, and the checkbox's own parts: `[data-checkbox]` (the label,
+ * the row that is the target), `[data-checkbox-box]`, `[data-checkbox-tick]`,
+ * `[data-checkbox-mark]`, `[data-checkbox-text]`, and the goo's (`[data-checkbox-goo]` with
+ * `[data-checkbox-ring]`, `[data-checkbox-across]`, `[data-checkbox-down]` and
+ * `[data-checkbox-fill]`). Values from the tokens. In the stylesheet's `primitives` layer.
+ *
+ * At rest the box is its own border and background. The goo is drawn only while it moves, and
+ * only where motion is welcome. Forced colours take all of it away again, in a block of their
+ * own at the end: asked for as `(forced-colors: none)`, a browser without that query (Safari)
+ * would get no motion at all.
  */
 
 /* The label wraps the box and its words; the box sits on the first line, the words wrap beside it. */
@@ -16,7 +23,7 @@
 /* A 16px box, its corners `xs`: a `stroke` border unticked, a border so forced colours keep it. */
 [data-checkbox-box] {
   --checkbox-size: calc(var(--loupe-px) * 16);
-  flex: none; display: grid; place-items: center; width: var(--checkbox-size); height: var(--checkbox-size);
+  position: relative; flex: none; display: grid; place-items: center; width: var(--checkbox-size); height: var(--checkbox-size);
   margin-block: calc((1lh - var(--checkbox-size)) / 2); padding: 0;
   border: 1.5px solid var(--stroke); border-radius: var(--radius-xs); background: transparent; color: var(--on-chosen);
   cursor: inherit;
@@ -25,10 +32,65 @@
 
 /* Ticked or mixed: `chosen`, the tick or the dash in `on-chosen`. */
 [data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { border-color: var(--chosen); background: var(--chosen); }
-[data-checkbox-tick] { display: grid; place-items: center; }
-[data-checkbox-dash] { display: block; width: calc(var(--loupe-px) * 8); height: 1.5px; border-radius: var(--radius-2xs); background: currentColor; }
+/* The mark's indicator sits over the goo. */
+[data-checkbox-tick] { position: relative; display: grid; place-items: center; }
+[data-checkbox-mark] { display: block; width: calc(var(--loupe-px) * 12); height: calc(var(--loupe-px) * 12); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[data-checkbox-box][data-unchecked] [data-checkbox-mark] { opacity: 0; }
+[data-checkbox-goo] { display: none; }
 
-/* Forced colours drop backgrounds: ticked and mixed draw in Highlight, the tick and the dash in HighlightText. */
+/*
+ * The motion. Each state's rule carries the timing of the way into it: ticking is the drop's,
+ * on the spring; unticking eases out, so the fill lets go at once. All transitions, so a press in
+ * the middle of one turns it round from where it is.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Pressed, the box gives; let go, it springs back. */
+  [data-checkbox-box] { transition: scale var(--duration-check) var(--ease-elastic); }
+  /* The background takes over from the goo once the drop has settled. */
+  [data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { transition: scale var(--duration-check) var(--ease-elastic), background-color 0s linear var(--duration-check); }
+  [data-checkbox-box]:not([data-disabled]):active, [data-checkbox]:active [data-checkbox-box]:not([data-disabled]) { scale: 0.91; transition: scale var(--duration-hover) var(--ease-out); }
+  /* Ticked and pressed again before the drop has settled: the background still waits for it. */
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]):not([data-disabled]):active, [data-checkbox]:active [data-checkbox-box]:is([data-checked], [data-indeterminate]):not([data-disabled]) { transition: scale var(--duration-hover) var(--ease-out), background-color 0s linear var(--duration-check); }
+
+  /* 32 across on the box's 16, placed from its centre: a browser may draw the 1.5px border as 1. */
+  [data-checkbox-goo] {
+    position: absolute; display: block; overflow: visible; pointer-events: none;
+    left: calc(50% - var(--loupe-px) * 16); top: calc(50% - var(--loupe-px) * 16);
+    width: calc(var(--loupe-px) * 32); height: calc(var(--loupe-px) * 32);
+    visibility: hidden; transition: visibility 0s linear var(--duration-uncheck);
+  }
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-goo] { visibility: visible; opacity: 0; transition: opacity 0s linear var(--duration-check); }
+
+  /* The wall the fill runs into and pulls away from. It goes once the fill has let go. */
+  [data-checkbox-ring] { fill: none; stroke: var(--chosen); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity var(--duration-hover) linear calc(var(--duration-uncheck) - var(--duration-hover)); }
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-ring] { opacity: 1; transition: none; }
+
+  [data-checkbox-across], [data-checkbox-down], [data-checkbox-fill] { transform-origin: 8px 8px; }
+  [data-checkbox-across], [data-checkbox-down] { transition: transform var(--duration-uncheck) var(--ease-out); }
+  [data-checkbox-across] { transform: scaleX(0); }
+  [data-checkbox-down] { transform: scaleY(0); }
+  [data-checkbox-fill] { fill: var(--chosen); rx: var(--radius-md); transition: rx calc(var(--duration-uncheck) * 0.6) var(--ease-out); }
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) :is([data-checkbox-across], [data-checkbox-down]) { transform: none; transition: transform var(--duration-check) var(--ease-elastic); }
+  /* Down a little slower than across: the drop wobbles as it lands. */
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-down] { transition-duration: calc(var(--duration-check) * 1.15); }
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-fill] { rx: var(--radius-xs); transition: rx calc(var(--duration-check) * 0.6) var(--ease-land) calc(var(--duration-check) * 0.2); }
+
+  /* The mark is wiped on from the left once the drop is under it, and off quickly, ahead of the fill. */
+  [data-checkbox-box][data-unchecked] [data-checkbox-mark] { opacity: 1; clip-path: inset(0 100% 0 0); transition: clip-path calc(var(--duration-hover) * 0.75) var(--ease-in); }
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-mark] { clip-path: inset(0); transition: clip-path var(--duration-toast) var(--ease-land) calc(var(--duration-check) / 4); }
+  /* Tick to dash and back, where the browser transitions a path's `d`; elsewhere it swaps. */
+  [data-checkbox-box]:is([data-checked], [data-indeterminate]) [data-checkbox-mark] path { transition: d var(--duration-check) var(--ease-elastic); }
+}
+
+/* Reduced motion: nothing moves or grows; the fill and the mark fade. */
+@media (prefers-reduced-motion: reduce) {
+  [data-checkbox-box] { transition: background-color var(--duration-fade) var(--ease-out), border-color var(--duration-fade) var(--ease-out); }
+  [data-checkbox-mark] { transition: opacity var(--duration-fade) var(--ease-out); }
+}
+
+/* Forced colours drop backgrounds: ticked and mixed draw in Highlight, the tick and the dash in HighlightText. Nothing moves. */
 @media (forced-colors: active) {
   [data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  [data-checkbox] [data-checkbox-box], [data-checkbox] [data-checkbox-box] * { transition: none !important; scale: none !important; }
+  [data-checkbox] [data-checkbox-goo] { display: none !important; }
 }

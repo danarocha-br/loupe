@@ -29,7 +29,7 @@ describe("the values Tweak mode edits", () => {
 
   it("edits motion's tokens (T5): a duration's ms by its step, a curve as tokens.ts writes it", () => {
     expect(editableOf("duration-hover", "transition-duration")).toMatchObject({ kind: "number", token: "duration-hover", from: DURATION.hover, label: "duration-hover", unit: "ms", min: 0, step: 10 });
-    expect(editableOf("ease-thumb", "transition-timing-function")).toEqual({ kind: "curve", token: "ease-thumb", from: EASE.thumb, label: "ease-thumb" });
+    expect(editableOf("ease-drawer", "transition-timing-function")).toEqual({ kind: "curve", token: "ease-drawer", from: EASE.drawer, label: "ease-drawer" });
     expect(editableOf("ease-in-out", "transition-timing-function")).toMatchObject({ from: EASE["in-out"] });
     expect(editableOf("ease-nope", "transition-timing-function")).toBeUndefined();
     expect(hostValues([

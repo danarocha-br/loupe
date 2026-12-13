@@ -3,6 +3,7 @@
 // `aria-hidden`: those words, or that name, carry its meaning, so nobody needs the colour.
 // See dot.md.
 
+import type { CSSProperties } from "react";
 import type { DataAttributes } from "../data-attributes.js";
 
 /**
@@ -14,6 +15,12 @@ import type { DataAttributes } from "../data-attributes.js";
 export type DotTone = "error" | "changed" | "idle" | "off" | "dashed" | "current" | "current-ring";
 
 type DotCommon = {
+  /**
+   * The dot fills from its middle as it turns `current`, and empties into it, this many
+   * staggers after the change: how a run of dots changes in turn. Without it the dot changes at
+   * once.
+   */
+  step?: number;
   className?: string;
 } & DataAttributes;
 
@@ -28,6 +35,7 @@ export type DotProps = DotCommon &
     | { tone: "idle"; small?: never }
   );
 
-export function Dot({ tone, small, className, ...rest }: DotProps) {
-  return <span {...rest} aria-hidden="true" data-dot={tone} data-small={small ? "" : undefined} className={className} />;
+export function Dot({ tone, small, step, className, ...rest }: DotProps) {
+  const style = step === undefined ? undefined : ({ "--dot-step": step } as CSSProperties);
+  return <span {...rest} aria-hidden="true" data-dot={tone} data-small={small ? "" : undefined} data-fills={step === undefined ? undefined : ""} style={style} className={className} />;
 }

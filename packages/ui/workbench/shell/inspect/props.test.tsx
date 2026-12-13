@@ -440,7 +440,7 @@ describe("the Props section, from the package's props file", () => {
     expect(region.querySelector("code")?.textContent).toBe("<Badge>");
     // Badge writes no attribute for its props: its default is the generator's.
     // Those it was given can't change; the one that can, left at its default, has no row above it to fold under.
-    expect(rows(region)).toEqual([["disabled", "false default"]]);
+    expect(rows(region)).toEqual([["disabled", "false default"], ["pop", "false default"]]);
     expect(within(region).getByText("4 more")).toBeTruthy();
   });
 

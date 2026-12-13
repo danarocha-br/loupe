@@ -15,6 +15,18 @@
 /* Disabled: hollow, a `stroke` ring round a `faint` number, which still reads on the card. */
 [data-badge][data-disabled] { border-color: var(--stroke); background: transparent; color: var(--faint); }
 
+/*
+ * Popping (`pop`): the slab springs up from small as it is put in the page, and what follows it
+ * slides over to make room. `--badge-gap` is the caller's gap after the slab, so the slide starts
+ * with what follows where it stood.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-badge][data-pop] { transition: scale var(--duration-check) var(--ease-elastic), opacity var(--duration-hover) var(--ease-out), margin-inline-end var(--duration-fold) var(--ease-out); }
+  @starting-style {
+    [data-badge][data-pop] { scale: 0.4; opacity: 0; margin-inline-end: calc(-1 * (var(--height-sm) + var(--badge-gap, 0px))); }
+  }
+}
+
 /* Forced colours: the slab is Canvas with its number in CanvasText, and its transparent border is drawn round it; disabled, the ring and the number go GrayText. */
 @media (forced-colors: active) {
   [data-badge] { background: Canvas; color: CanvasText; border: 1px solid transparent; }

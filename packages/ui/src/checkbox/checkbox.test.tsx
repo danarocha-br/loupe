@@ -137,18 +137,53 @@ describe("Checkbox", () => {
         </Checkbox>
       </>,
     );
+    const mark = (box: Element) => box.querySelector("[data-checkbox-tick] [data-checkbox-mark]")?.getAttribute("data-checkbox-mark");
     const ticked = screen.getByRole("checkbox", { name: "Ticked" });
     expect(ticked.closest("label")?.getAttribute("data-member")).toBe("a");
     expect(ticked.hasAttribute("data-checked")).toBe(true);
-    expect(ticked.querySelector("[data-checkbox-tick] [data-icon]")).not.toBeNull();
+    expect(mark(ticked)).toBe("tick");
     const mixed = screen.getByRole("checkbox", { name: "Mixed" });
     expect(mixed.hasAttribute("data-indeterminate")).toBe(true);
-    expect(mixed.querySelector("[data-checkbox-tick] [data-checkbox-dash]")).not.toBeNull();
-    expect(mixed.querySelector("[data-icon]")).toBeNull();
+    expect(mark(mixed)).toBe("dash");
     const not = screen.getByRole("checkbox", { name: "Not" });
     expect(not.hasAttribute("data-unchecked")).toBe(true);
-    expect(not.querySelector("[data-checkbox-tick]")).toBeNull();
     expect(not.closest("label")?.hasAttribute("data-disabled")).toBe(true);
+  });
+
+  it("keeps the mark and the goo in every state, so each has somewhere to move from, the goo's filter its own", () => {
+    const screen = renderInSurface(
+      <>
+        {([true, false, "mixed"] as const).map((checked) => (
+          <Checkbox key={String(checked)} checked={checked} onCheckedChange={() => {}}>
+            {String(checked)}
+          </Checkbox>
+        ))}
+      </>,
+    );
+    const boxes = screen.getAllByRole("checkbox");
+    for (const box of boxes) {
+      expect(box.querySelector("[data-checkbox-mark] path")).not.toBeNull();
+      const goo = box.querySelector("[data-checkbox-goo]") as Element;
+      expect(goo.getAttribute("aria-hidden")).toBe("true");
+      expect(goo.querySelector("g")?.getAttribute("filter")).toBe(`url(#${goo.querySelector("filter")?.id})`);
+    }
+    expect(new Set(boxes.map((box) => box.querySelector("filter")?.id)).size).toBe(boxes.length);
+  });
+
+  it("keeps the dash's shape as it is unticked, so what leaves is what was there", () => {
+    const at = (checked: boolean | "mixed") => (
+      <Checkbox checked={checked} onCheckedChange={() => {}}>
+        Primary
+      </Checkbox>
+    );
+    const screen = renderInSurface(at("mixed"));
+    const mark = () => screen.getByRole("checkbox").querySelector("[data-checkbox-mark]")?.getAttribute("data-checkbox-mark");
+    screen.rerender(at(false));
+    expect(mark()).toBe("dash");
+    screen.rerender(at(true));
+    expect(mark()).toBe("tick");
+    screen.rerender(at(false));
+    expect(mark()).toBe("tick");
   });
 
   it("passes axe, ticked, not, mixed and disabled", async () => {
@@ -193,6 +228,20 @@ describe("Checkbox's CSS", () => {
     expect(body).not.toMatch(/box-shadow/);
     expect(body).toMatch(/\[data-checkbox-box\] \{[^}]*border: 1\.5px solid var\(--stroke\)[^}]*color: var\(--on-chosen\)/);
     expect(body).toMatch(/\[data-checkbox-box\]\[data-checked\], \[data-checkbox-box\]\[data-indeterminate\] \{ border-color: var\(--chosen\); background: var\(--chosen\); \}/);
+  });
+
+  it("moves only where motion is welcome, and not at all under forced colours, on the tokens' durations and curves", () => {
+    expect(body).not.toMatch(/\b[1-9]\d*m?s\b|cubic-bezier|linear\(/i);
+    expect(body.match(/transition/g)?.length).toBeGreaterThan(0);
+    const still = body.slice(0, body.indexOf("@media"));
+    expect(still).not.toMatch(/transition|animation|scale/);
+    expect(still).toContain("[data-checkbox-goo] { display: none; }");
+    // Asked for as `(forced-colors: none)`, a browser without the query would get no motion.
+    expect(body).not.toContain("forced-colors: none");
+    expect(body.slice(body.indexOf("@media (forced-colors: active)"))).toContain("transition: none !important");
+    const reduced = body.slice(body.indexOf("@media (prefers-reduced-motion: reduce)"), body.indexOf("@media (forced-colors: active)"));
+    expect(reduced).not.toMatch(/scale|transform|clip-path|[\s:]d /);
+    expect(reduced).toContain("var(--duration-fade)");
   });
 
   it("draws ticked and mixed in Highlight under forced colours", () => {

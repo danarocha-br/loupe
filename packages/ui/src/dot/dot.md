@@ -19,6 +19,7 @@ A `span`, always `aria-hidden`, on no UI SDK part: 8px filled or ringed in a ton
 | --- | --- | --- | --- |
 | `tone` | `error` `changed` `idle` `off` `dashed` `current` `current-ring` | | Required. `error`: a failure. `changed`: a change, or a warning about one. `idle`: held aside, a 10px ring in `idle`. `off`: off, an empty ring in `stroke`. `dashed`: there, but out of reach, an empty dashed ring in `stroke`. `current`: filled in the colour the caller sets. `current-ring`: a bare ring in it. |
 | `small` | `boolean` | `false` | 6px rather than 8px. An `idle` ring is always 10px and takes no `small`: the props are a union, so `<Dot tone="idle" small />` is a type error rather than a prop quietly dropped. |
+| `step` | `number` | | The dot fills from its middle as it turns `current`, this many staggers after the change (Motion, below). |
 | `className`, `data-*` | | | Passed through. |
 
 Where it sits (a margin to line it up with a first line of text) is the caller's. The colour of a `current` dot is too: a pattern sets `color` on the dot or its parent (a `[data-hue]` row, a token).
@@ -37,6 +38,10 @@ Where it sits (a margin to line it up with a first line of text) is the caller's
 | `data-small` | 6px (not `idle`). |
 
 Under forced colours a filled dot (`error`, `changed`, `current`) is `CanvasText`. The rings are borders, which forced colours keep: that is why they are borders and not an inset shadow, which forced colours drop. A `current-ring` is a border too, so it stays.
+
+## Motion
+
+A dot with `step` carries `data-fills`. As it turns `current`, a disc grows from its middle inside its ring (`check`, 320ms, `elastic`) while the ring takes `currentColor`; as it turns back, the disc shrinks (`uncheck`, `ease-out`). Each waits `step` × `stagger` (60ms), so a run of dots changes one after another. A dot drawn anew is just drawn. Under reduced motion it changes at once, and under forced colours it is the plain filled or ringed dot.
 
 ## ARIA and keys
 

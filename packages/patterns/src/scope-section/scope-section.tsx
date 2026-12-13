@@ -12,6 +12,7 @@
 // It draws `MembersView` in the Inspector's words, and builds none: a box, a chip, Widen and
 // Reset go out through its callbacks. See scope-section.md.
 
+import { useState } from "react";
 import type { InspectorWords, MemberItem, MembersView, Scope, ScopeMove, SiteItem } from "../view.js";
 import { ArrowsInIcon, ArrowsOutIcon, Button, Checkbox, ChevronIcon, Collapsible, CollapsiblePanel, CollapsibleTrigger, Dot, FileIcon, LayersIcon, ResetIcon, RowsIcon, ServerIcon, Toggle } from "@loupe/ui";
 import { Breakable, hovering, Meta, TagChip } from "../marks/marks.js";
@@ -77,6 +78,11 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
   const { reach } = members;
   // Open while one is left out, as Figma keeps layers out of the properties until asked.
   const leftOut = members.members.some((member) => member.out);
+  // The meter's dots change in turn, outwards from where the reach ended before: Widen fills the
+  // new ones one after another, and Narrow empties them from the far end.
+  const [meter, setMeter] = useState({ included: reach.included, from: reach.included });
+  if (meter.included !== reach.included) setMeter({ included: reach.included, from: meter.included });
+  const stepOf = (index: number) => Math.max(0, reach.included >= meter.from ? index - meter.from : meter.from - 1 - index);
   const name = (member: MemberItem) => member.name ?? member.label;
   const memberRow = (member: MemberItem) => {
     const picked = member.id === selected;
@@ -159,9 +165,10 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
             </h3>
           </div>
           {reach.page <= METER_MAX && (
-            <span data-scope-meter="" data-hue={members.hue ?? undefined} aria-hidden="true">
+            // Another component's meter is another one: its dots are drawn as they are, with nothing to change from.
+            <span key={members.hue} data-scope-meter="" data-hue={members.hue ?? undefined} aria-hidden="true">
               {Array.from({ length: reach.page }, (_, index) => (
-                <Dot key={index} small tone={reachTone(index, reach, members.server.length)} />
+                <Dot key={index} small tone={reachTone(index, reach, members.server.length)} step={stepOf(index)} />
               ))}
             </span>
           )}

@@ -278,6 +278,28 @@ describe("the Toolbar", () => {
     expect(clicked).toEqual(["dani"]);
   });
 
+  it("keeps its rows and reach for a scope move, and draws new ones for another selection, so only the first moves", async () => {
+    await mount();
+    await select(BIA);
+    await clickInPanel(selectTool("Select multiple"));
+    const meter = () => shadow().querySelector("[data-scope-meter]");
+    const kept = { row: row("variant"), meter: meter() };
+    await clickInPanel(scopeButton("page"));
+    expect(row("variant")).toBe(kept.row);
+    expect(meter()).toBe(kept.meter);
+
+    // Picked on the page, with the Inspector standing: nothing of the last selection is reused.
+    if (!armed()) await clickInPanel(selectTool("Select multiple"));
+    act(() => {
+      pageButton("caio").dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, composed: true }));
+      pageButton("caio").click();
+    });
+    await settle();
+    expect(member("app/members.tsx › Members › Button[1]#caio").closest("li")?.querySelector("[data-picked]")).not.toBeNull();
+    expect(row("variant")).not.toBe(kept.row);
+    expect(meter()).not.toBe(kept.meter);
+  });
+
   it("arms a select tool from a start tile: the mode is checked in both groups, armed is said by the status strip", async () => {
     await mount();
     expect(startTile("Select one").getAttribute("aria-checked")).toBe("true");

@@ -27,6 +27,7 @@ The group owns the keys, the tab stop and the ARIA. Each Chip's content is the c
 | `value` | `string` `null` | | The checked chip's value, or `null` to check none, for a group whose value is decided elsewhere (a flag while the app decides). |
 | `onChoose` | `(value) => void` | | A chip was chosen, by a click, Space or Enter, on any chip, the checked one included. The group is controlled: nothing is checked until the caller passes the new `value`. |
 | `variant` | `chips` `bare` | `chips` | `chips` draws the option chips; `bare` leaves the look to the caller's `className` and lays a chip's content out as its own children (the select tools, the start tiles). |
+| `travel` | `boolean` | `true` for `chips` | The chosen fill travels to the chip chosen (Motion, below). A `bare` group turns it on once its caller draws the fill, as the header's select tools do. |
 | `busy` | `boolean` | `false` | A choice is on its way. It is said on the group (`aria-busy`), and the chips stay usable, so focus is never dropped. |
 
 `Chip`, one value:
@@ -63,6 +64,16 @@ A chip is 28px (`md`) at Small, a `sunk` fill in a `hairline` ring; the ring is 
 A chip sits at its own width (`flex: none`, `min-width: auto`) and never narrows past its longest word, so a label breaks only between words. A word wider than the group still breaks, in its chip (`max-width: 100%`, `overflow-wrap: break-word`). The group wraps its chips onto lines of their own, and the caller places the group.
 
 Under forced colours every chip keeps a solid `ButtonText` border, the checked chip is `Highlight` on `HighlightText`, the app's value a dashed border and a mixed chip a dotted one, so each stands apart from a plain chip and from chosen; the dot is `CanvasText`, and focus a `Highlight` outline above everything else. A `bare` chip is the caller's to draw, and its fill goes: the checked one keeps a 2px `ButtonText` outline inside its edge, `Highlight` while it carries `data-armed`.
+
+## Motion
+
+With `travel` (on for `chips`) the chosen fill travels from the chip it was on to the one it is on now. Its leading edge springs ahead (`--ease-elastic`) and the other catches up (`--ease-out`), over `--duration-flip`, so it stretches on the way and settles. On the option chips it passes over them and under their words, and the chosen chip's words turn as it arrives. Choosing another chip mid-way turns it round from where it is.
+
+- The chips draw their own fill at rest. `travel.ts` adds a fill (`[data-chip-fill]`, `aria-hidden`) to the group only while it moves, with `data-filling` on the group, and takes it away as it lands.
+- On a `bare` group the fill runs under the chips and has no paint of its own: the caller paints `[data-chip-fill]` and, under `[data-filling]`, keeps its chips' own marks clear of it.
+- Nothing travels onto another line, from or to no chosen chip, without `travel`, under `prefers-reduced-motion: reduce` or under forced colours. There the chips' colours change as they always did: a `--duration-hover` fade, and none under forced colours.
+- Nothing moves as the group mounts.
+- There is no goo here, unlike the Checkbox and the Switch: one fill stretches, so it stays whole over any distance.
 
 ## ARIA
 

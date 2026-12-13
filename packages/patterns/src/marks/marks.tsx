@@ -29,9 +29,9 @@ export function Breakable({ text }: { text: string }) {
 }
 
 /** One change's number, the one the Proposal's change id shows: read as "Change 1", never a bare "1". `disabled`: what it numbers isn't mounted. */
-export function ChangeKey({ n, words, disabled }: { n: number; words: Pick<InspectorWords, "change">; disabled?: boolean }) {
+export function ChangeKey({ n, words, disabled, pop }: { n: number; words: Pick<InspectorWords, "change">; disabled?: boolean; pop?: boolean }) {
   const { label, title } = words.change(n);
-  return <Badge n={n} label={label} title={title} disabled={disabled} />;
+  return <Badge n={n} label={label} title={title} disabled={disabled} pop={pop} />;
 }
 
 /** An Instance's or a row's change numbers, side by side; nothing when none reach it. */
