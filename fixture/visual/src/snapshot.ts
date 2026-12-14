@@ -173,6 +173,17 @@ export function snapshot(within: Within = { surfaces: "[data-loupe-surface]", to
 }
 
 /**
+ * Whether an animation is still alive in the page or a Loupe root: running, or over and holding
+ * what it filled until whoever began it lets it go (the isolated view's board edges, until its
+ * glide's end is handled). CSS ones are off (`freeze`), so it is a script's own.
+ */
+export function animating(): boolean {
+  const roots: (Document | ShadowRoot)[] = [document];
+  document.querySelectorAll("[data-loupe-toolbar], [data-loupe-surface]").forEach((host) => host.shadowRoot && roots.push(host.shadowRoot));
+  return roots.some((root) => root.getAnimations().length > 0);
+}
+
+/**
  * Turns transitions, animations and the caret off in every Loupe root and in the page, so a
  * state is measured at rest. Run before every snapshot: a root can be new, or can have had
  * its sheets replaced (a theme switch).
