@@ -112,6 +112,6 @@ describe("the Foundations pages", () => {
     if (!Surfaces) throw new Error("No colour section.");
     const view = draw(Surfaces);
     expect(view.shadow.querySelector('[data-token="card"] th')?.textContent).toMatch(/Used by .*Card/);
-    expect(within(view.shadow as unknown as HTMLElement).getByRole("button", { name: "Copy var(--card)" })).toBeTruthy();
+    expect(within(view.shadow as unknown as HTMLElement).getByRole("button", { name: "--card: copy" })).toBeTruthy();
   });
 });

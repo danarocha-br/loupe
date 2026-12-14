@@ -31,7 +31,7 @@ function TokenName({ name }: { name: string }) {
   const { copied, copy } = useCopy(`var(--${name})`);
   return (
     <span className="wb-tok-head">
-      <button type="button" className="wb-tok-name" onClick={copy} aria-label={copied ? `Copied var(--${name})` : `Copy var(--${name})`}>
+      <button type="button" className="wb-tok-name" onClick={copy} aria-label={copied ? `--${name}: copied` : `--${name}: copy`}>
         --{name}
       </button>
       {copied && (
