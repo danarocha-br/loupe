@@ -80,8 +80,9 @@ export function snapshot(within: Within = { surfaces: "[data-loupe-surface]", to
     "fill", "stroke", "stroke-width", "list-style-type", "forced-color-adjust",
   ];
   const PSEUDO = ["content", "display", "position", "top", "left", "width", "height", "color", "background-color", "border-top-width", "border-top-color", "border-top-left-radius", "box-shadow", "transform", "opacity"];
-  // References to ids. A generated id shifts with a counter for no reason, so each is recorded
-  // as the snapshot key of the element it names (or `missing`, or `outside:<tag>`).
+  // References to ids, from these attributes and from a style's `url("#…")` (the switch's goo
+  // filter). A generated id shifts with a counter for no reason, so each is recorded as the
+  // snapshot key of the element it names (or `missing`, or `outside:<tag>`).
   const ID_REFS = new Set(["aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "aria-activedescendant", "aria-details", "aria-errormessage", "aria-flowto"]);
   const READER = ["tabindex", "disabled", "hidden", "inert", "title", "alt", "placeholder", "type", "lang", "dir"];
   const SECTIONS = new Set(["SECTION", "ARTICLE", "FIGURE", "FIELDSET"]);
@@ -114,16 +115,18 @@ export function snapshot(within: Within = { surfaces: "[data-loupe-surface]", to
   };
   /** Each element's key, for the id references, which are resolved once every root is walked. */
   const keys = new Map<Element, string>();
+  /** What `id`, as `el` reaches it, is recorded as (`ID_REFS`). */
+  const named = (el: Element, id: string) => {
+    const scope = el.getRootNode() as Document | ShadowRoot;
+    const target = scope.getElementById(id) ?? document.getElementById(id);
+    return target ? (keys.get(target) ?? `outside:${target.tagName.toLowerCase()}`) : "missing";
+  };
   const aria = (el: Element) => {
     const out: string[] = [];
     for (const attr of [...el.attributes].sort((a, b) => a.name.localeCompare(b.name))) {
       const name = attr.name;
       if (ID_REFS.has(name)) {
-        const scope = el.getRootNode() as Document | ShadowRoot;
-        const targets = attr.value.trim().split(/\s+/).filter(Boolean).map((id) => {
-          const target = scope.getElementById(id) ?? document.getElementById(id);
-          return target ? (keys.get(target) ?? `outside:${target.tagName.toLowerCase()}`) : "missing";
-        });
+        const targets = attr.value.trim().split(/\s+/).filter(Boolean).map((id) => named(el, id));
         out.push(`${name}=${targets.join(",")}`);
       } else if (name === "role" || name.startsWith("aria-") || READER.includes(name)) out.push(`${name}=${attr.value}`);
     }
@@ -166,10 +169,22 @@ export function snapshot(within: Within = { surfaces: "[data-loupe-surface]", to
     result.roots[name] = { host: hostRect ? [round(hostRect.width), round(hostRect.height)] : [innerWidth, innerHeight], index, entries };
   }
   for (const [entry, el] of pending) {
+    entry.css = entry.css.map((value) => value.replace(/url\("#([^"]+)"\)/g, (_, id: string) => `url(${named(el, id)})`));
     const a = aria(el);
     if (a) entry.aria = a;
   }
   return result;
+}
+
+/**
+ * Whether an animation is still alive in the page or a Loupe root: running, or over and holding
+ * what it filled until whoever began it lets it go (the isolated view's board edges, until its
+ * glide's end is handled). CSS ones are off (`freeze`), so it is a script's own.
+ */
+export function animating(): boolean {
+  const roots: (Document | ShadowRoot)[] = [document];
+  document.querySelectorAll("[data-loupe-toolbar], [data-loupe-surface]").forEach((host) => host.shadowRoot && roots.push(host.shadowRoot));
+  return roots.some((root) => root.getAnimations().length > 0);
 }
 
 /**
