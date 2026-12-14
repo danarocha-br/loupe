@@ -11,7 +11,7 @@
 // taller and its props under them. The page around the stages is plain HTML, `workbench.css`; inside
 // them, the package's stylesheet alone.
 
-import { Children, type ComponentType, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Children, type ComponentType, type CSSProperties, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
@@ -62,6 +62,9 @@ export type StageSettings = {
   workbench?: string;
 };
 
+/** The room, both sides together, an artboard keeps around what it draws before it goes beside the other. */
+const HALF_MARGINS = 32;
+
 /** The themes a stage draws, in order. */
 function themesOf(themes: StageThemes): Theme[] {
   return themes === "both" ? ["light", "dark"] : [themes];
@@ -96,7 +99,8 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
 }
 
 /**
- * The same thing in a surface of each theme, one artboard over the other: on a card's colour,
+ * The same thing in a surface of each theme, one artboard over the other, or side by side
+ * where what it draws has a width of its own and both fit: on a card's colour,
  * or the ground's when bare. What it draws is centred, at the width it names, else the
  * workbench's frame width; or, with `fill`, as wide as the stage (a page drawn in one frame,
  * whose frames size themselves). `tall` gives it more room around it: the Playground's, which the
@@ -104,8 +108,11 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
  */
 function Artboards({ label, bare, width, fill, tall, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; tall?: boolean; settings: StageSettings; children: ReactNode }) {
   const px = namedWidth({ width, fill }, settings.frameWidth);
+  // What has a width of its own shows its themes side by side where both fit, to be compared
+  // at a glance: each artboard at least that wide and its margins (`workbench.css`).
+  const half = px === undefined ? undefined : ({ "--wb-half": `${px + HALF_MARGINS}px` } as CSSProperties);
   return (
-    <div className="wb-stage-pair">
+    <div className="wb-stage-pair" data-beside={half ? "" : undefined} style={half}>
       {themesOf(settings.themes).map((theme) => (
         <div key={theme} className="wb-stage-half" data-theme={theme}>
           <span className="wb-stage-tag" aria-hidden="true">
@@ -146,7 +153,9 @@ function FrameFoot({ note, line, name }: { note?: string; line?: string; name: s
 
 /** A frame's name, as an artboard's: the page and the section, and how many variants it holds. */
 function frameName(page: string, title: string, children: ReactNode): string {
-  const variants = isValidElement<{ children?: ReactNode }>(children) && children.type === Variants ? Children.count(children.props.children) : 0;
+  // The row of variants may have a line of the workbench's beside it (the patterns' "Last: …").
+  const row = Children.toArray(children).find((child): child is ReactElement<{ children?: ReactNode }> => isValidElement(child) && child.type === Variants);
+  const variants = row ? Children.count(row.props.children) : 0;
   return `${page} / ${title}${variants > 1 ? ` · ${variants}` : ""}`;
 }
 

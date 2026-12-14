@@ -40,6 +40,11 @@ describe("an example's code", () => {
     expect(codeOf(source)).toBe('<Button iconOnly title="Reset">\n  <Glyph />\n  <span className="sr-only">Reset</span>\n</Button>');
   });
 
+  it("leaves out what a callback said, the workbench's own line", () => {
+    const source = `const x = <Example title="T"><Button onClick={() => say("copy")} /><Said /></Example>;`;
+    expect(codeOf(source)).toBe('<Button onClick={() => say("copy")} />');
+  });
+
   it("leaves out comments, and keeps an expression as written", () => {
     const source = `const x = <Example title="T">{/* a note */}{VARIANTS.map((l) => <Button variant={l} />)}</Example>;`;
     expect(codeOf(source)).toBe("{VARIANTS.map((l) => <Button variant={l} />)}");
@@ -55,6 +60,11 @@ describe("an example's code", () => {
       'export const EXAMPLES = [<Example key="k" title="T"><Seats /></Example>];',
     ].join("\n");
     expect(codeOf(source)).toBe('const SEATS = ["A1", "A2"];\n\nfunction Seats() {\n  return SEATS.map((seat) => <Switch key={seat} label={seat} />);\n}\n\n<Seats />');
+  });
+
+  it("leaves out what only the example's own props use", () => {
+    const source = ["const STAGE = 480;", 'export const EXAMPLES = [<Example key="k" title="T" width={STAGE}><Sheet /></Example>];'].join("\n");
+    expect(codeOf(source)).toBe("<Sheet />");
   });
 
   it("never replaces a code the example names itself, and leaves a file without examples as it was", () => {

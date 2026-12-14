@@ -932,7 +932,7 @@ const INSPECTED: Record<Workbench, Inspected> = {
   },
   patterns: {
     page: "legend",
-    frame: ["Every state"],
+    frame: ["Marks", "Every state"],
     part: "[data-legend]",
     text: "[data-legend]",
     radius: '[data-legend-mark="shown"]',

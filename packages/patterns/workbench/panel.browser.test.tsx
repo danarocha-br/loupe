@@ -63,10 +63,10 @@ async function open(hash: string, target: string) {
   return panel() as HTMLElement;
 }
 
-/** Opens the isolated view of Legend's states at `textSize`, and pins the light board's first "on some" mark by a click. */
+/** Opens the isolated view of Legend's marks at `textSize`, and pins the light board's first "on some" mark by a click. */
 function pin(textSize: number) {
   localStorage.setItem(`${STORAGE}:text-size`, String(textSize));
-  return open("#legend/states-drawn/inspect", '[data-legend-mark="some"]');
+  return open("#legend/marks/inspect", '[data-legend-mark="some"]');
 }
 
 /** A row of the panel by its property: the values it draws and its token's words. */
@@ -111,7 +111,7 @@ describe("a literal by design", () => {
     // (parts.ts): the pages the tests before this one drew can use them up, and Icon has no file then.
     await new Promise((done) => setTimeout(done, 1100));
     // A glyph in a card, not in a button: a click on a control can reach the component before the board takes it.
-    const panel = await open("#notice/states-drawn/inspect", "[data-icon]");
+    const panel = await open("#notice/amber/inspect", "[data-icon]");
     expect(panel.querySelector("h3")?.textContent).toMatch(/Icon$/);
     // The reading is said at once, its home once `icon.tsx` is read, which may be the first time Vite serves it.
     await vi.waitFor(() => expect(row(panel, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });

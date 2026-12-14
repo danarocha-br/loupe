@@ -80,6 +80,18 @@ const PAGES = [
       </Variant>
     </Variants>,
   ),
+  // A row of variants with a line of the workbench's beside it, as the patterns' "Last: …" is.
+  page("Aside", [
+    <Variants key="row">
+      <Variant>
+        <Button>One</Button>
+      </Variant>
+      <Variant>
+        <Button>Two</Button>
+      </Variant>
+    </Variants>,
+    <p key="said">Last: copy</p>,
+  ]),
 ];
 
 function Glyphed() {
@@ -114,6 +126,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
   container.remove();
   history.replaceState(null, "", location.pathname);
+});
+
+describe("a frame's name", () => {
+  it("counts its variants with a line beside them", () => {
+    draw("#aside");
+    expect(container.querySelector(".wb-frame-name")?.textContent).toBe("Aside / One · 2");
+  });
 });
 
 describe("a variant's label", () => {
