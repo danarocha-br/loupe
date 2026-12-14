@@ -62,6 +62,11 @@ describe("an example's code", () => {
     expect(codeOf(source)).toBe('const SEATS = ["A1", "A2"];\n\nfunction Seats() {\n  return SEATS.map((seat) => <Switch key={seat} label={seat} />);\n}\n\n<Seats />');
   });
 
+  it("leaves out what only the example's own props use", () => {
+    const source = ["const STAGE = 480;", 'export const EXAMPLES = [<Example key="k" title="T" width={STAGE}><Sheet /></Example>];'].join("\n");
+    expect(codeOf(source)).toBe("<Sheet />");
+  });
+
   it("never replaces a code the example names itself, and leaves a file without examples as it was", () => {
     const named = `const x = <Example code="mine" title="T"><Button /></Example>;`;
     expect(withExampleCode(named)).toBe(named);

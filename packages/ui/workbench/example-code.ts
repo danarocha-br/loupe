@@ -121,7 +121,8 @@ export function withExampleCode(source: string, file = "states.tsx"): string {
   }
   const edits: { at: number; text: string }[] = [];
   for (const example of examples) {
-    const helpers = helpersOf(source, declarations, namesIn(identifiers, example.start, example.end));
+    // What its children use: a constant its own props use, a width say, is the stage's, not the code's.
+    const helpers = helpersOf(source, declarations, namesIn(identifiers, example.openingElement.end, example.end));
     const code = [...helpers, exampleSnippet(source, example)].join("\n\n");
     edits.push({ at: example.openingElement.name.end, text: ` code={${JSON.stringify(code)}}` });
   }

@@ -99,7 +99,8 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
 }
 
 /**
- * The same thing in a surface of each theme, one artboard over the other: on a card's colour,
+ * The same thing in a surface of each theme, one artboard over the other, or side by side
+ * where what it draws has a width of its own and both fit: on a card's colour,
  * or the ground's when bare. What it draws is centred, at the width it names, else the
  * workbench's frame width; or, with `fill`, as wide as the stage (a page drawn in one frame,
  * whose frames size themselves). `tall` gives it more room around it: the Playground's, which the
@@ -152,7 +153,9 @@ function FrameFoot({ note, line, name }: { note?: string; line?: string; name: s
 
 /** A frame's name, as an artboard's: the page and the section, and how many variants it holds. */
 function frameName(page: string, title: string, children: ReactNode): string {
-  const variants = isValidElement<{ children?: ReactNode }>(children) && children.type === Variants ? Children.count(children.props.children) : 0;
+  // The row of variants may have a line of the workbench's beside it (the patterns' "Last: …").
+  const row = Children.toArray(children).find((child): child is ReactElement<{ children?: ReactNode }> => isValidElement(child) && child.type === Variants);
+  const variants = row ? Children.count(row.props.children) : 0;
   return `${page} / ${title}${variants > 1 ? ` · ${variants}` : ""}`;
 }
 

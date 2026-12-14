@@ -978,8 +978,8 @@ pre {
   line-height: 18px;
 }
 
-/* Tables: a first column of code is 132px wide and kept on one line, so the second column
-   starts on one edge down the page, as in Properties. A code in a cell is set in mono without
+/* Tables: a first column of code is 132px wide, each name in it kept whole and a list of them
+   wrapping between names, so the second column has room, as in Properties. A code in a cell is set in mono without
    a chip, so a row reads as a line; a table keyed by one attribute is captioned with it.
    Tables stand twice their rows' space apart. */
 .wb-prose .md-table {

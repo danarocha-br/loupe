@@ -1,13 +1,7 @@
 import { Example } from "@loupe/ui/workbench";
 import { CommandLine } from "../../src/index.js";
 import { COMMAND, SECRET_LINE, WORDS } from "../../src/samples.js";
-import { Said, say, sayCopy } from "./said.js";
-
-/** A copy the clipboard refuses. */
-const refused = () => {
-  say("copy refused");
-  return Promise.reject(new Error("refused"));
-};
+import { refuseCopy, Said, sayCopy } from "./said.js";
 
 /** CommandLine's examples. */
 export const COMMAND_EXAMPLES = [
@@ -20,7 +14,7 @@ export const COMMAND_EXAMPLES = [
     <Said />
   </Example>,
   <Example key="copy-refused" title="Copy refused" note="The clipboard refuses the copy. Press Copy to see it.">
-    <CommandLine text={COMMAND} words={WORDS.command} onCopy={refused} />
+    <CommandLine text={COMMAND} words={WORDS.command} onCopy={refuseCopy} />
     <Said />
   </Example>,
 ];

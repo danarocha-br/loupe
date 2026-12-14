@@ -1,8 +1,8 @@
 /* The frames' layout inside a surface, every workbench's (`FRAMES_CSS`): the stage a page's
    examples stand on, a card's or the ground's (`page.tsx`), an example's variants in a row,
    each inspected on hover (`doc.tsx`), the card or bare section of a page drawn in one frame,
-   each state's frame and its title (`frame.tsx`), and the lists, lines, notes and pairs the states of both
-   packages draw in.
+   each state's frame and its title (`frame.tsx`), and the lists, lines, notes and pairs the examples of
+   both packages draw in.
    A package's workbench puts these in its stylesheet's top layer, before its own frame rules.
    Values from the tokens. */
 /* The preview fills its artboard: a card's colour, as a primitive sits in the Toolbar, or the ground's for what is a card itself. Its tag (light, dark) is the page's, over its corner. */
