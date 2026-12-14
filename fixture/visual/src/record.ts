@@ -20,7 +20,7 @@
 // strict: a scene it can't drive stops the check (exit 2).
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type ElementHandle, type Locator, type Page } from "playwright";
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type ElementHandle, type Locator, type Page, type Request } from "playwright";
 import { type Audit, audit } from "./audit.ts";
 import { manifestFile, mayselect, sceneFile, selects, shotFile, skippedFile } from "./files.ts";
 import { cannedSave, SAVE_PATH } from "./save.ts";
@@ -100,23 +100,44 @@ async function load(page: Page, url: string): Promise<void> {
   await rest(page);
 }
 
+/** Each page's requests still out, which `still` waits for. */
+const loading = new WeakMap<Page, Set<Request>>();
+
+function track(page: Page): void {
+  const out = new Set<Request>();
+  loading.set(page, out);
+  page.on("request", (request) => out.add(request));
+  page.on("requestfinished", (request) => out.delete(request));
+  page.on("requestfailed", (request) => out.delete(request));
+}
+
 /**
- * Waits until nothing animates (`animating`). The isolated view's boards glide to a part as it
+ * Waits until nothing animates (`animating`) and no request is out, two polls in a row, the
+ * second giving the page the time to draw what the last answer brought.
+ *
+ * The isolated view's boards glide to a part as it
  * is pinned (`element.animate`, which `freeze` can't turn off and the page's stopped clock
  * doesn't hold), and keep their old width, and their room to it, until the glide's end is
  * handled: the same on every snapshot until then. Acting on the page on the way is noise too:
  * Playwright retries a click on what moves, and every fourth try scrolls it to the top of what
  * holds it, which left the Part panel 3px down in some runs alone.
+ *
+ * The Part panel imports a component's source to say its line (`legend.tsx:18`). The panel is in
+ * no Loupe root, so two snapshots match before it has, and only the screenshot would tell.
  */
 async function still(page: Page): Promise<void> {
+  const out = loading.get(page)!;
+  let quiet = 0;
   for (let i = 0; i < 240; i++) {
-    if (!(await page.evaluate(animating))) return;
+    quiet = out.size === 0 && !(await page.evaluate(animating)) ? quiet + 1 : 0;
+    if (quiet === 2) return;
     await page.waitForTimeout(25);
   }
-  throw new Unsettled(`${page.url()} was still animating after 6s`);
+  const waiting = out.size ? `waiting on ${[...out].map((request) => request.url()).join(", ")}` : "animating";
+  throw new Unsettled(`${page.url()} was still ${waiting} after 6s`);
 }
 
-/** `advance`, then waits until nothing moves (`still`) and two snapshots in a row match, of the roots `within` names. */
+/** `advance`, then waits until nothing moves or loads (`still`) and two snapshots in a row match, of the roots `within` names. */
 async function settle(page: Page, within: Within): Promise<Recording> {
   await advance(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -189,6 +210,7 @@ export class Recorder {
 
   async context(options: BrowserContextOptions = {}, storage: Record<string, string> = {}): Promise<BrowserContext> {
     const context = await this.browser.newContext({ ...CONTEXT, ...options });
+    context.on("page", track);
     await context.clock.install({ time: CLOCK_TIME });
     // A workbench's Save is answered here, never by its server, so no run writes the checkout (`save.ts`).
     await context.route(`**${SAVE_PATH}`, (route) => {
