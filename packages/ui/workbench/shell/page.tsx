@@ -528,13 +528,11 @@ function useCurrentSection(ids: string[]): string | undefined {
       if (!frame) frame = requestAnimationFrame(read);
     };
     read();
+    // Again next frame: a surface draws after the page does, and pushes the sections below it down with no scroll to say so.
+    schedule();
     addEventListener("scroll", schedule, { passive: true });
     addEventListener("resize", schedule);
-    // A surface draws after the page does, and pushes the sections below it down with no scroll to say so.
-    const grown = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
-    grown?.observe(document.body);
     return () => {
-      grown?.disconnect();
       cancelAnimationFrame(frame);
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);
