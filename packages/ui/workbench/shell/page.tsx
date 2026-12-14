@@ -44,6 +44,10 @@ export type Page = {
   bare?: boolean;
   /** In its frames' isolated views, a part hidden or renamed, by name: what the parts read from React's tree isn't enough. */
   parts?: PartsCuration;
+  /** Sections the page draws itself, numbered before the `.md`'s: a Foundations page's. */
+  sections?: readonly { title: string; Content: ComponentType<{ settings: StageSettings }> }[];
+  /** The one file a page with no folder of its own draws from, shown where the folder is. */
+  path?: string;
 };
 
 /** Which themes a stage draws: both side by side, or one. */
@@ -491,8 +495,9 @@ export function framesOf(page: Page): string[] {
 type Part = { id: string; title: string; draw(): ReactNode };
 
 /** Every numbered section of a page: its stages, then its `.md`'s sections. */
-function partsOf(stages: Stage[], doc: DocParts, settings: StageSettings, onInspect: (frame: string) => void): Part[] {
+function partsOf(stages: Stage[], own: NonNullable<Page["sections"]>, doc: DocParts, settings: StageSettings, onInspect: (frame: string) => void): Part[] {
   const parts: Part[] = stages.map(({ id, title, draw }) => ({ id, title, draw: () => draw(settings, onInspect) }));
+  for (const { title, Content } of own) parts.push({ id: slug(title), title, draw: () => <Content settings={settings} /> });
   for (const section of doc.sections) {
     const table = section.id === "properties" ? propertiesTable : undefined;
     parts.push({ id: section.id, title: section.heading, draw: () => <Markdown source={section.body} table={table} codeTitle={section.heading} /> });
@@ -525,7 +530,11 @@ function useCurrentSection(ids: string[]): string | undefined {
     read();
     addEventListener("scroll", schedule, { passive: true });
     addEventListener("resize", schedule);
+    // A surface draws after the page does, and pushes the sections below it down with no scroll to say so.
+    const grown = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    grown?.observe(document.body);
     return () => {
+      grown?.disconnect();
       cancelAnimationFrame(frame);
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);
@@ -545,7 +554,7 @@ export type Inspecting = {
 export function PageView({ page, prev, next, folder, settings, inspecting }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings; inspecting: Inspecting }) {
   const doc = parseDoc(page.doc);
   const stages = stagesOf(page);
-  const parts = partsOf(stages, doc, settings, inspecting.open);
+  const parts = partsOf(stages, page.sections ?? [], doc, settings, inspecting.open);
   // The frame the address names: the workbench has checked it opens a view (`framesOf`).
   const focused = inspecting.frame === undefined ? undefined : stages.find((stage) => stage.id === inspecting.frame);
   const anchor = (part: Part) => sectionId(page.id, part.id);
@@ -555,10 +564,7 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
       <article className="wb-article" aria-labelledby={`${page.id}-name`}>
         <header className="wb-head">
           <p className="wb-path">
-            <code>
-              {folder}
-              {page.id}/
-            </code>
+            <code>{page.path ?? `${folder}${page.id}/`}</code>
           </p>
           <h1 id={`${page.id}-name`}>{page.name}</h1>
           {doc.lead && <p className="wb-lead">{inline(doc.lead)}</p>}

@@ -18,6 +18,7 @@ import { Surface, type Theme } from "../../src/surface/index.js";
 import { Switch } from "../../src/switch/switch.js";
 import FRAMES_CSS from "./frames.css?inline";
 import { SAVED_EVENT, type SavedUpdate, STYLESHEET_EVENT, type StylesheetUpdate } from "./hot.js";
+import { PageThemeContext } from "./foundations/sheet.js";
 import FOCUS_CSS from "./inspect/focus.css?inline";
 import { INSPECT_SEGMENT, inspectHash } from "./inspect/focus.js";
 import { noteStylesheet } from "./inspect/tweaks/held.js";
@@ -329,7 +330,9 @@ export function Workbench(options: WorkbenchOptions) {
     const target = shownId && route.section && document.getElementById(sectionId(shownId, route.section));
     if (target) target.scrollIntoView({ block: "start" });
     else document.scrollingElement?.scrollTo?.(0, 0);
-  }, [shownId, route.section, inspected]);
+    // A page of its own sections has no height until their surfaces draw, just after this: scrolled to again then.
+    if (target && one?.sections) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+  }, [shownId, route.section, inspected, one]);
   // A frame's isolated view: opened as a step in the history, so Back closes it. Closed, it goes
   // back off that step; opened by a link or a reload, with no step of its own to go back off, it
   // puts the frame's own address in its place, where the page scrolls to the frame.
@@ -394,11 +397,13 @@ export function Workbench(options: WorkbenchOptions) {
         </div>
       </aside>
       <main className="wb-main">
-        {one ? (
-          <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} inspecting={inspecting} />
-        ) : (
-          <Overview title={title} intro={intro} groups={groups} folder={folder} />
-        )}
+        <PageThemeContext value={pageTheme}>
+          {one ? (
+            <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} inspecting={inspecting} />
+          ) : (
+            <Overview title={title} intro={intro} groups={groups} folder={folder} />
+          )}
+        </PageThemeContext>
       </main>
     </div>
   );

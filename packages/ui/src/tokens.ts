@@ -42,68 +42,130 @@ const alpha = (step: string, opacity: number) =>
 
 /** Colour by role, light. Each key is its custom property's name: `ink` is `--ink`. */
 const LIGHT_COLOR = {
+  /** Read-only text to copy: the command, the Proposal box, the identity's not-generated block. */
   well: stone[98],
+  /** A content card: the Inspector, the list, notices, flags, the page map, the hint. */
   card: grey[100],
+  /** A control set into a card: an option chip, a soft button, a tag, a thumbnail's well. */
   sunk: stone[96],
+  /** Whatever the pointer is on, a row or a control. */
   hover: stone[94],
+  /** Names and values: everything read first. */
   ink: grey[14],
+  /** Secondary text: labels, an option at rest, explanations. */
   muted: grey[49],
+  /** The quietest text: counts, file:line, notes, the legend. Still at text's 4.5:1 on every ground it sits on. */
   faint: grey[52],
+  /** A quiet glyph: a file icon, a row's chevron, the hidden eye. */
   "icon-faint": grey[62],
+  /** A 1px line between rows or sections. */
   rule: alpha(pine[24], 0.08),
+  /** The window's ground, behind the cards. */
   ground: stone[98],
+  /** The connectors and elbows of the identity's "Inside" tree. */
   tree: stone[81],
+  /** The outline of what stands off the page or the panel: the Proposal's well, the page's tags, a secondary button in dark. */
   edge: alpha(pine[24], 0.08),
+  /** The soft ring of a chip, a well, a tag or a thumbnail block. */
   hairline: alpha(pine[24], 0.08),
+  /** The fill of the main action: the copy button, a popover's main button. */
   primary: pine[24],
+  /** Words and glyphs on a `primary` fill. */
   "on-primary": grey[100],
+  /** What is in hand: an armed tile's outline, the picking hint's dot. */
   select: blue[57],
+  /** A key cap's ground. */
   kbd: stone[94],
+  /** On the split copy button: its separator, and its chevron half under the pointer. */
   "on-primary-rule": alpha(grey[100], 0.18),
+  /** On the split copy button: its chevron half at rest, and its main half under the pointer. */
   "on-primary-wash": alpha(grey[100], 0.22),
   // The roles new with the redesign. Above are the names kept from before, on ramp steps.
+  /** A chrome tile: the header's tiles, the footer, start tiles, popovers and dialogs. */
   tile: grey[100],
+  /** A surface standing on a card: a call-site card, a secondary button. */
   raised: grey[100],
+  /** A block nested inside a card: the "Inside" tree, a scope's members. */
   nest: stone[98],
+  /** A text field's ground. */
   field: grey[100],
+  /** "On some": a value some of the Instances in view hold and others don't, other than the one that shows now. */
   mixed: stone[92],
+  /** The ring of a `mixed` chip, and the legend's "On some" mark. */
   "mixed-edge": alpha(pine[24], 0.16),
+  /** The empty part of a meter. */
   track: stone[92],
+  /** The drawn page inside a start tile's thumbnail. */
   sketch: stone[92],
+  /** A switch's thumb while it is off. */
   thumb: grey[100],
+  /** The page map's blocks that aren't lit. Their `stroke` ring is what finds them. */
   unlit: stone[92],
+  /** Titles, headings and status words: quieter than `ink`, louder than `muted`. */
   "ink-soft": grey[37],
+  /** A part's glyph: section and prop icons, the back chevron, a status chip's icon. */
   icon: grey[41],
+  /** A control drawn as a bare glyph: close, theme, undo, a group's chevron. */
   tool: grey[49],
+  /** The dot that marks the code's default value. */
   default: grey[57],
+  /** The line or fill a part is found by: a field's ring, an unticked box, a switch's off track, a dashed tag. */
   stroke: stone[61],
+  /** The page map's dotted grid. */
   grid: alpha(pine[24], 0.16),
+  /** An action that moves the selection: Widen, Narrow, "keep their own values". */
   "select-text": blue[53],
+  /** The selection's ground: the Widen chip, and selected text. */
   "select-wash": alpha(blue[78], 0.1),
+  /** The selection's ring round the Widen chip, and the underline of "keep their own values". */
   "select-edge": alpha(blue[78], 0.45),
+  /** The keyboard's focus ring and a focused field's edge. Holds 3:1 on every ground it sits on. */
   focus: blue[57],
+  /** The glow round a focused field, in light only: transparent in dark. */
   "focus-wash": alpha(blue[57], 0.15),
+  /** The fill of the value that shows now, or of a control that is on: a chosen chip, a ticked box, a switch on. */
   chosen: pine[24],
+  /** Words, ticks and a switch's thumb on a `chosen` fill. */
   "on-chosen": grey[100],
+  /** Quieter words and marks on a `chosen` fill: the count in a chosen chip. */
   "on-chosen-muted": pine[73],
+  /** Ink turned over, speaking over the panel: the toast, the undo bar, a tooltip, a change's number badge. */
   inverse: pine[24],
+  /** Words and glyphs on an `inverse` fill. */
   "on-inverse": grey[100],
+  /** Quieter words on an `inverse` fill: a bar's detail line, the peek's hint. */
   "on-inverse-muted": pine[73],
+  /** The tile behind the Loupe mark in the header. */
   logo: pine[24],
+  /** The lens on the `logo` tile. */
   "on-logo": grey[100],
+  /** The collapsed pill, dark in both themes. */
   handle: pine[24],
+  /** The lens on the collapsed pill. */
   "on-handle": grey[100],
+  /** The collapsed pill under the pointer, a step lighter than `handle`. */
   "handle-hover": pine[33],
+  /** The mark of a change: a prop's dot, the warn and reset glyphs, a pause glyph, the App's-value dashes. */
   changed: amber[59],
+  /** The words that say what changed: was "ghost", "1 Instance changed", "Previewing". */
   "changed-text": amber[49],
+  /** The ground of what a change holds: a changed row, a held record, a previewing flag. */
   "changed-wash": alpha(amber[77], 0.06),
+  /** A pressed toggle that marks a change, such as a chip on a `changed-wash` row. */
   "changed-wash-strong": alpha(amber[77], 0.16),
+  /** A failure's mark: its dot, glyph or ring. Never set as words. */
   error: red[56],
+  /** The ground of a failure's row or notice. */
   "error-wash": alpha(red[64], 0.08),
+  /** The badge of the toast's check: teal in light, near-black in dark. */
   ok: teal[59],
+  /** The check on the `ok` badge. */
   "on-ok": grey[96],
+  /** The words and icon of the "Supported" chip. */
   "ok-text": teal[53],
+  /** The ground of the "Supported" chip. */
   "ok-wash": alpha(teal[86], 0.12),
+  /** An Override that isn't applying now: the idle ring, the ring tag. */
   idle: grey[57],
 } as const;
 
@@ -185,20 +247,17 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
 const LIGHT_SHADOW = {
   // The lifts. A lift may carry a faint ring of its own; a part's ring without a lift (a chip's,
   // a well's, a tag's) is drawn by `edge` or `hairline`. Keys, hovers and the armed tile take none.
-  /**
-   * What stands in the window: cards, header tiles, the footer, start tiles, call-site cards,
-   * a secondary button and the hint. In light only, since dark separates parts by fill.
-   */
+  /** What stands in the window: cards, header tiles, the footer, start tiles, call-site cards, a secondary button, the hint. Light only, since dark separates parts by fill. */
   "lift-card": `0 0 0 1px ${alpha(pine[24], 0.06)}, 0 1px 2px ${alpha(pine[24], 0.05)}`,
-  /** A popover, standing on the footer. */
+  /** A popover or a dialog, standing over the footer. In dark, a ring inside and one deep drop downward. */
   "lift-popover": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.18)}, 0 2px 6px ${alpha(pine[24], 0.08)}`,
-  /** What stands off the page: the sheet, docked or floating. */
+  /** The sheet, docked or floating, standing off the page. */
   "lift-window": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 16px 40px ${alpha(pine[24], 0.12)}, 0 2px 6px ${alpha(pine[24], 0.05)}`,
   /** The collapsed pill, standing off the page: a ring and one drop. */
   "lift-handle": `0 0 0 1px ${alpha(pine[24], 0.08)}, 0 8px 24px ${alpha(pine[24], 0.12)}`,
-  /** The inverted bars: the toast and the undo bar. */
+  /** The inverted bars and tooltips. Light only. */
   "lift-bar": `0 8px 24px ${alpha(pine[24], 0.28)}`,
-  /** The switch's thumb. */
+  /** A switch's thumb. Light only. */
   "lift-thumb": `0 1px 2px ${alpha(pine[24], 0.25)}`,
 } as const;
 
@@ -259,23 +318,23 @@ export interface TypeStyle {
  * nothing under 11px.
  */
 export const TYPE = {
-  /** The selected Instance's visible name, in full. Balanced. */
+  /** The selected Instance's visible name, in full, balanced. */
   headline: { family: "sans", weight: 600, size: 17, lineHeight: 22 },
   /** Card and section titles, the scope's name, "Inspect only · 6". */
   title: { family: "sans", weight: 500, size: 14, lineHeight: 18 },
   /** The base text: hints, checkbox rows, a text field's value. */
   body: { family: "sans", weight: 400, size: 13, lineHeight: 18 },
-  /** Buttons 36px high (Copy Proposal, the primary button), a toast's title. */
+  /** 36px buttons (Copy Proposal, the primary button) and a toast's title. */
   bodyStrong: { family: "sans", weight: 500, size: 13, lineHeight: 18 },
-  /** Buttons 28px high, Widen, the count toggle. */
+  /** 28px buttons: Widen, the count toggle. */
   control: { family: "sans", weight: 500, size: 12, lineHeight: 17 },
-  /** Option chips, a field's hint or error, a refused copy's reason, every explanatory paragraph. */
+  /** Option chips, a field's hint or error, a refused copy's reason, tooltips and every explanatory paragraph. */
   small: { family: "sans", weight: 400, size: 12, lineHeight: 17 },
-  /** Field labels, status chips. */
+  /** Field labels and status chips. */
   label: { family: "sans", weight: 500, size: 11, lineHeight: 16 },
   /** Counts beside titles, legend labels, the "Inside" label, a tag's words. */
   meta: { family: "sans", weight: 400, size: 11, lineHeight: 16 },
-  /** A text field on a touch screen: 16px or more, so the browser doesn't zoom in on focus. */
+  /** A text field on a touch screen: 16px, so the browser doesn't zoom in on focus. No part reads this token: Field's `.css` sets the same size by hand. */
   fieldTouch: { family: "sans", weight: 400, size: 16, lineHeight: 22 },
   /** Prop, flag and call-site names, in mono. */
   codeName: { family: "mono", weight: 500, size: 13, lineHeight: 18 },
@@ -295,17 +354,23 @@ export const font = (style: TypeStyle) => `${style.weight} ${size(style.size)}/$
 
 /** Space steps in px, per DESIGN.md's `spacing`: 1, 2, 4, 6, 8, 10, 12, 14 and 16. */
 export const SPACE = {
+  /** The smallest step: two lines of text that read as one. */
   "3xs": 1,
+  /** Between the lines of one item. */
   "2xs": 2,
+  /** Between a glyph and its words, and between parts that read as one. */
   xs: 4,
-  /** Between the sheet's cards, and from its edges. */
+  /** Between a card's parts, and between parts in a row. */
   sm: 6,
+  /** Between the sheet's cards and from its edges, a large button's gap, a field's top and bottom padding, between a row and its action. */
   md: 8,
+  /** A button's and a chip's side padding, and the gap after a row's glyph. */
   lg: 10,
-  /** A card's text from its top. */
+  /** A card's padding at its foot, and a field's side padding. */
   xl: 12,
-  /** A card's text from its left edge. */
+  /** A card's text from its top and left edges, and a dialog's padding. */
   "2xl": 14,
+  /** A large button's side padding. */
   "3xl": 16,
 } as const;
 
@@ -318,17 +383,17 @@ export const RADIUS = {
   "2xs": 2,
   /** The checkbox, the page map's blocks, thumbnail blocks. */
   xs: 4,
-  /** h20 parts: tags, status chips, keys, the logo tile, the change badge. */
+  /** 20px parts: tags, status chips, keys, the logo tile, the change badge, tooltips. */
   sm: 6,
-  /** h28 parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline and its tags. */
+  /** 28px parts: option chips, md buttons (Widen, Keep, Discard, a tool), the page's outline and its tags. */
   md: 8,
-  /** h36 parts: text fields, wells, lg buttons (the primary, secondary, Undo, the copy button). */
+  /** 36px parts: text fields, wells, lg buttons (the primary, secondary, Undo, the copy button). */
   lg: 10,
-  /** Parts nested in a card: the pointed list row, call-site cards. */
+  /** Parts nested in a card: call-site cards. */
   xl: 12,
   /** Everything in the window's corners: cards, header tiles, the footer, the bars, start tiles. */
   "2xl": 14,
-  /** The window, the popovers, the peek's glass. */
+  /** The window, popovers and dialogs, the peek's glass. */
   "3xl": 22,
   /** Round things only: dots, the switch, the launcher pill. */
   full: 999,
@@ -339,13 +404,13 @@ export const RADIUS = {
  * `md`, h36 `lg`; the h48 bars sit in the window's corners, so they take `2xl`.
  */
 export const HEIGHT = {
-  /** Tags, status chips, keys, the logo tile, the change badge. */
+  /** Tags, status chips, keys, the logo tile, the change badge. Takes `radius-sm`. */
   sm: 20,
-  /** Option chips, md buttons (Widen, Held open, Keep, Discard, a tool), the split's chevron. */
+  /** Option chips, md buttons (Widen, Held open, Keep, Discard, a tool), which take `radius-md`, and the split button's chevron, which takes `radius-sm`. */
   md: 28,
-  /** Header tiles, text fields, the command well, lg buttons (the primary, secondary, Undo, the copy button). */
+  /** Header tiles, which take `radius-2xl`, and text fields, the command well and lg buttons (the primary, secondary, Undo, the copy button), which take `radius-lg`. */
   lg: 36,
-  /** The footer, the toast, the undo bar. */
+  /** The footer, the toast, the undo bar. Takes `radius-2xl`. */
   xl: 48,
 } as const;
 
@@ -393,13 +458,15 @@ export const DURATION = {
 
 /** Easing curves, by how a thing moves. */
 export const EASE = {
+  /** The default: a colour or surface change, and most things arriving. */
   out: "ease-out",
+  /** Something leaving: a tick wiped off, the page's marks going quiet. */
   in: "ease-in",
   /** The drawer: fast out of the edge, a long settle; and the sheet's height when its mode switches. */
   drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
-  /** Quick out and a soft landing: the pill travelling, tucking, the drawer closing, a checkbox's tick. */
+  /** Quick out and a soft landing: the pill travelling and tucking, the drawer closing, a checkbox's tick. */
   land: "cubic-bezier(0.23, 1, 0.32, 1)",
-  /** Slow at first, then fast: the neck thins, pinches, and its stubs pull back. */
+  /** Slow at first, then fast: the pill's neck thins, pinches, and its stubs pull back. */
   "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
   /** A spring: a twentieth past its place, then back (damping 0.7). A checkbox's drop and its box let go, a switch's thumb, a chip group's leading edge, a reach dot's fill, a change number's pop. */
   elastic: "linear(0, 0.063, 0.208, 0.383, 0.556, 0.707, 0.829, 0.919, 0.981, 1.019, 1.039, 1.046, 1.044, 1.039, 1.031, 1.023, 1.015, 1.009, 1.005, 1.002, 1, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 1)",
