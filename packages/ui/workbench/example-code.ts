@@ -12,6 +12,9 @@ import { type ESTree, parseSync, Visitor } from "vite";
 /** The workbench's wrappers, taken off the code shown. */
 const WRAPPERS = new Set(["Variants", "Variant"]);
 
+/** The workbench's own lines beside what is drawn, left out of the code shown: what a callback said. */
+const ASIDES = new Set(["Said"]);
+
 type Node = ESTree.JSXElement["children"][number];
 
 /** An element's name, as a plain identifier: `Button`, or none for `Foo.Bar` and fragments. */
@@ -38,6 +41,8 @@ function snippets(source: string, children: readonly Node[]): string[] {
     if (child.type === "JSXText") {
       const text = child.value.trim();
       if (text) out.push(text);
+    } else if (child.type === "JSXElement" && ASIDES.has(nameOf(child) ?? "")) {
+      // `<Said />`: the workbench's, nothing a caller writes.
     } else if (child.type === "JSXElement" && WRAPPERS.has(nameOf(child) ?? "")) {
       out.push(...snippets(source, child.children));
     } else if (child.type === "JSXExpressionContainer" && child.expression.type === "JSXEmptyExpression") {

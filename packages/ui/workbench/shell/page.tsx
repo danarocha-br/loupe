@@ -11,7 +11,7 @@
 // taller and its props under them. The page around the stages is plain HTML, `workbench.css`; inside
 // them, the package's stylesheet alone.
 
-import { Children, type ComponentType, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Children, type ComponentType, type CSSProperties, isValidElement, type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Card } from "../../src/index.js";
 import { Surface, type Theme } from "../../src/surface/index.js";
@@ -62,6 +62,9 @@ export type StageSettings = {
   workbench?: string;
 };
 
+/** The room, both sides together, an artboard keeps around what it draws before it goes beside the other. */
+const HALF_MARGINS = 32;
+
 /** The themes a stage draws, in order. */
 function themesOf(themes: StageThemes): Theme[] {
   return themes === "both" ? ["light", "dark"] : [themes];
@@ -104,8 +107,11 @@ function FrameCard({ tools, foot, onInspect, children }: { tools?: ReactNode; fo
  */
 function Artboards({ label, bare, width, fill, tall, settings, children }: { label: string; bare?: boolean; width?: FrameWidthValue; fill?: boolean; tall?: boolean; settings: StageSettings; children: ReactNode }) {
   const px = namedWidth({ width, fill }, settings.frameWidth);
+  // What has a width of its own shows its themes side by side where both fit, to be compared
+  // at a glance: each artboard at least that wide and its margins (`workbench.css`).
+  const half = px === undefined ? undefined : ({ "--wb-half": `${px + HALF_MARGINS}px` } as CSSProperties);
   return (
-    <div className="wb-stage-pair">
+    <div className="wb-stage-pair" data-beside={half ? "" : undefined} style={half}>
       {themesOf(settings.themes).map((theme) => (
         <div key={theme} className="wb-stage-half" data-theme={theme}>
           <span className="wb-stage-tag" aria-hidden="true">

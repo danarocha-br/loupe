@@ -36,6 +36,9 @@
 .wb-list { list-style: none; margin: 0; padding: 0; }
 .wb-pairs { padding: 0 var(--space-2xl) var(--space-md) 42px; }
 .wb-note { font: var(--font-meta); color: var(--faint); }
+/* An example's "Last: …" (the patterns'), at its artboard's foot, moving nothing it stands under. */
+.wb-preview:has(.wb-said) { position: relative; }
+.wb-said { position: absolute; inset-inline: 0; bottom: var(--space-md); text-align: center; }
 .wb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* The sidebar's "Both themes" (index.tsx): its name, then the system's Switch at the row's end, the whole row a label. */
 .wb-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--font-small); color: var(--faint); cursor: pointer; }

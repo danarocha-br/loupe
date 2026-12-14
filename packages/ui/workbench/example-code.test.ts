@@ -40,6 +40,11 @@ describe("an example's code", () => {
     expect(codeOf(source)).toBe('<Button iconOnly title="Reset">\n  <Glyph />\n  <span className="sr-only">Reset</span>\n</Button>');
   });
 
+  it("leaves out what a callback said, the workbench's own line", () => {
+    const source = `const x = <Example title="T"><Button onClick={() => say("copy")} /><Said /></Example>;`;
+    expect(codeOf(source)).toBe('<Button onClick={() => say("copy")} />');
+  });
+
   it("leaves out comments, and keeps an expression as written", () => {
     const source = `const x = <Example title="T">{/* a note */}{VARIANTS.map((l) => <Button variant={l} />)}</Example>;`;
     expect(codeOf(source)).toBe("{VARIANTS.map((l) => <Button variant={l} />)}");

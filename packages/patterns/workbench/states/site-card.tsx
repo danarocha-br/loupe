@@ -1,23 +1,24 @@
-import { Frame, States } from "@loupe/ui/workbench";
+import { Example } from "@loupe/ui/workbench";
 import { SiteCard } from "../../src/index.js";
 import { BUTTON_GROUP, MENU_ITEM_GROUP } from "../../src/samples.js";
-import { useSaid } from "./said.js";
+import { Said, say } from "./said.js";
 
-/** SiteCard: a call site and its Instances, as an open row draws them, on the list card's own white, in their component's hue. */
-export function SiteCardStates() {
-  const { say, Said } = useSaid();
+/** A component's call sites on the list card's own white, in its hue. */
+function Sites({ group }: { group: typeof BUTTON_GROUP }) {
   return (
-    <States>
-      {[BUTTON_GROUP, MENU_ITEM_GROUP].map((group) => (
-        <Frame key={group.component} title={`SiteCard: ${group.component}'s call sites, open on the card's white`}>
-          <div className="wb-site" data-hue={group.hue}>
-            {group.sites.map((site) => (
-              <SiteCard key={site.anchor} site={site} onSite={(picked) => say(`select ${picked.label}`)} onInstance={(id) => say(`select ${id}`)} onHover={() => {}} />
-            ))}
-          </div>
-        </Frame>
+    <div className="wb-site" data-hue={group.hue}>
+      {group.sites.map((site) => (
+        <SiteCard key={site.anchor} site={site} onSite={(picked) => say(`select ${picked.label}`)} onInstance={(id) => say(`select ${id}`)} onHover={() => {}} />
       ))}
-      <Said />
-    </States>
+    </div>
   );
 }
+
+/** SiteCard's examples: a call site and its Instances, as an open row draws them. */
+export const SITE_CARD_EXAMPLES = [
+  <Example key="call-sites" title="Call sites" note="Two components' call sites, as their open rows draw them, each in its component's hue.">
+    <Sites group={BUTTON_GROUP} />
+    <Sites group={MENU_ITEM_GROUP} />
+    <Said />
+  </Example>,
+];

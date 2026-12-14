@@ -7,14 +7,17 @@ import { cleanup, renderInSurface } from "@loupe/ui/testing";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { STYLESHEET } from "../../src/stylesheet.js";
-import { SheetStates } from "./sheet.js";
+import { SHEET_EXAMPLES } from "./sheet.js";
 
 afterEach(cleanup);
 
 describe("the Sheet's workbench page", () => {
   it("moves focus to Open as the sheet closes, and back to Hide as it opens", async () => {
     const user = userEvent.setup();
-    const screen = renderInSurface(<SheetStates />, { stylesheet: STYLESHEET });
+    const screen = renderInSurface(
+      SHEET_EXAMPLES.map((example) => <div key={example.key}>{example.props.children}</div>),
+      { stylesheet: STYLESHEET },
+    );
     const region = screen.getByRole("region", { name: "Loupe, light" });
     for (const name of ["over the page", "floating", "hidden"]) expect(screen.getByRole("region", { name: `Loupe, ${name}, light` })).not.toBeNull();
     const hide = () => screen.getAllByRole("button", { name: "Hide panel" })[0];

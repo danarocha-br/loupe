@@ -420,9 +420,13 @@ pre {
 }
 
 .wb-intro {
-  max-width: 62ch;
   margin-top: 12px;
   color: var(--muted);
+}
+
+/* The intro's text keeps the lead's measure; its code and tables take the column's width. */
+.wb-head .wb-intro :is(p, ul, ol) {
+  max-width: 62ch;
 }
 
 /* A section: its heading a link to it. Its number is on the rail alone. */
@@ -524,6 +528,15 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Light beside dark where both fit at their width, else one over the other (page.tsx). */
+.wb-stage-pair[data-beside] {
+  flex-flow: row wrap;
+}
+
+.wb-stage-pair[data-beside]>.wb-stage-half {
+  flex: 1 1 var(--wb-half);
 }
 
 .wb-stage-half {
@@ -1031,9 +1044,9 @@ pre {
   vertical-align: top;
 }
 
+/* Narrow, so what it says has the room: a name stays whole (below), a list of them wraps between names. */
 .wb-prose [data-code-lead] td:first-child {
   width: 132px;
-  white-space: nowrap;
 }
 
 .wb-prose td>code:not(.wb-code-line) {
