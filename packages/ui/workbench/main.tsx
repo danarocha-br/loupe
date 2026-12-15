@@ -6,15 +6,17 @@
 
 // First, before React DOM loads: the hook Tweak mode changes an instance's props through.
 import "./shell/inspect/tweaks/renderer.js";
+import { FOUNDATIONS } from "./foundations.js";
 import { PRIMITIVES } from "./primitives.js";
 import { mountWorkbench, UI_SOURCES } from "./shell/index.js";
 import { WORKBENCH_STYLESHEET } from "./stylesheet.js";
 
 const draw = mountWorkbench({
   title: "@loupe/ui",
-  intro: "Every primitive in each of its states, light and dark, inside the real surface.",
+  intro: "The tokens, then every primitive in each of its states, light and dark, inside the real surface.",
   nav: "Primitives",
-  pages: PRIMITIVES,
+  // The tokens' pages, then the primitives'.
+  pages: [...FOUNDATIONS, ...PRIMITIVES],
   // The system's stylesheet with the workbench's frame layout as its top layer, where a consumer's patterns go.
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/ui/src/",
@@ -24,7 +26,17 @@ const draw = mountWorkbench({
   inspect: [UI_SOURCES, { from: "packages/ui/workbench/", css: import.meta.glob<string>("./frame.css", { query: "?raw", import: "default", eager: true }) }],
 });
 
-// An edit of a primitive's states draws them again in place, the reader's settings and the page's state kept.
+// An edit of a primitive's states, or of a Foundations page, draws them again in place, the reader's settings and the page's state kept.
+let foundations = FOUNDATIONS;
+let primitives = PRIMITIVES;
+const redraw = () => draw({ pages: [...foundations, ...primitives] });
+import.meta.hot?.accept("./foundations.js", (next) => {
+  if (!next) return;
+  foundations = next.FOUNDATIONS as typeof FOUNDATIONS;
+  redraw();
+});
 import.meta.hot?.accept("./primitives.js", (next) => {
-  if (next) draw({ pages: next.PRIMITIVES as typeof PRIMITIVES });
+  if (!next) return;
+  primitives = next.PRIMITIVES as typeof PRIMITIVES;
+  redraw();
 });

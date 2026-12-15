@@ -1,0 +1,50 @@
+/* A Foundations page's token table (table.tsx), inside a surface: the stylesheet's top layer,
+   after the frames' layout. Values from the tokens. */
+.wb-tok { padding: var(--space-xl) var(--space-3xl) var(--space-sm); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--lift-card), 0 0 0 1px var(--hairline); color: var(--ink); font: var(--font-small); overflow-x: auto; }
+.wb-tok table { width: 100%; border-collapse: collapse; }
+.wb-tok th, .wb-tok td { padding: var(--space-lg) var(--space-lg) var(--space-lg) 0; text-align: start; vertical-align: top; }
+.wb-tok :is(th, td):last-child { padding-inline-end: 0; }
+.wb-tok thead th { padding-block: 0 var(--space-md); font: var(--font-label); color: var(--muted); }
+.wb-tok tbody :is(th, td) { border-top: 1px solid var(--rule); }
+.wb-tok tbody th { min-width: 200px; font-weight: inherit; }
+.wb-tok p { margin: var(--space-2xs) 0 0; }
+.wb-tok-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-md); }
+.wb-tok-name { padding: 0; border: 0; border-radius: var(--radius-2xs); background: none; color: var(--ink); font: var(--font-code-name); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.wb-tok-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wb-tok-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wb-tok-copied { font: var(--font-meta); color: var(--muted); }
+.wb-tok-about { color: var(--muted); }
+.wb-tok-meta { font: var(--font-meta); color: var(--faint); }
+.wb-tok code { font: var(--font-mono-small); color: var(--ink); }
+.wb-tok-value { font: var(--font-mono-small); color: var(--ink); overflow-wrap: break-word; }
+
+/* Samples show their values as they are, under forced colours too. */
+.wb-tok-swatch, .wb-tok-ground, .wb-tok-space, .wb-tok-box, .wb-tok-opacity, .wb-tok-dot, .wb-tok-curve { forced-color-adjust: none; }
+
+.wb-tok-color { display: flex; flex-direction: column; gap: var(--space-xs); width: 132px; }
+.wb-tok-swatch { display: flex; height: 40px; margin: 1px; overflow: hidden; border-radius: var(--radius-md); }
+.wb-tok-swatch > span { flex: 1; }
+.wb-tok-ground { display: flex; align-items: center; justify-content: center; height: 88px; border-radius: var(--radius-md); }
+.wb-tok-ground > span { width: 72px; height: 40px; border-radius: var(--radius-lg); }
+
+.wb-tok-type { margin: 0; color: var(--ink); white-space: nowrap; }
+.wb-tok-space { display: block; height: 16px; background: var(--select); }
+.wb-tok-box { display: block; width: 72px; height: 44px; border: 1px solid var(--stroke); background: var(--sunk); }
+.wb-tok-opacity { display: block; width: 72px; height: 44px; border-radius: var(--radius-md); background: var(--ink); }
+
+/* The dot's run: across its track once, `--wb-duration` on `--wb-easing`, and it stays there. The track keeps room past the end for a spring's overshoot. */
+.wb-tok-motion { display: flex; align-items: center; gap: var(--space-xl); min-width: 220px; }
+.wb-tok-track { position: relative; flex: 1; height: 12px; border-radius: var(--radius-full); background: var(--track); container-type: inline-size; }
+.wb-tok-dot { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--ink); --wb-end: calc(100cqw - 24px); }
+.wb-tok-dot[data-run] { animation: wb-tok-travel var(--wb-duration) var(--wb-easing) both; }
+@keyframes wb-tok-travel { from { translate: 0 0; } to { translate: var(--wb-end) 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .wb-tok-dot[data-run] { animation-name: wb-tok-fade; animation-timing-function: linear; }
+}
+@keyframes wb-tok-fade { 0% { opacity: 1; translate: 0 0; } 49.9% { opacity: 0; translate: 0 0; } 50% { opacity: 0; translate: var(--wb-end) 0; } 100% { opacity: 1; translate: var(--wb-end) 0; } }
+
+.wb-tok-curve { display: block; width: 96px; height: 110px; margin-bottom: var(--space-md); overflow: visible; fill: none; }
+.wb-tok-curve path { vector-effect: non-scaling-stroke; }
+.wb-tok-curve-axes { stroke: var(--stroke); }
+.wb-tok-curve-end { stroke: var(--rule); stroke-dasharray: 3 3; }
+.wb-tok-curve-line { stroke: var(--select); stroke-width: 2px; }
