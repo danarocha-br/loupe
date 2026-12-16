@@ -99,7 +99,7 @@ describe("loupe locate, the command", () => {
     expect(code).toBe(0);
     expect(out).toEqual([
       "c1 · Apply · <DropdownMenuItem>, every Instance",
-      `  ${MENU}:43:11 · 2nd of 2 in MemberRowMenu`,
+      `  ${MENU}:72:11 · 2nd of 2 in MemberRowMenu`,
       '    `variant` → "default" · to do: written "destructive"',
       "Not code changes: 1 Flag preview (Context).",
       "Apply: 0 of 1 in the code. Ask first: 0.",
@@ -135,7 +135,7 @@ describe("loupe locate, the command", () => {
     const { code, out } = await locate([], copied("default", 3));
     expect(code).toBe(1);
     expect(out[1]).toBe(
-      `  ${MENU}:43:11 · 2nd of 2 in MemberRowMenu · Code changed here, review: this call site had 3 uses and now has 2. Stop and ask the designer.`,
+      `  ${MENU}:72:11 · 2nd of 2 in MemberRowMenu · Code changed here, review: this call site had 3 uses and now has 2. Stop and ask the designer.`,
     );
   });
 

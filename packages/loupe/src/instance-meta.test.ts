@@ -26,8 +26,8 @@ describe("createMetaLookup", () => {
   });
 
   it("finds a product component through the app's `@/` path", () => {
-    const [menu] = lookup([{ path: "fixture/app/app/page.tsx", component: "MemberRowMenu" }]);
-    expect(menu).not.toBeNull();
+    const [header] = lookup([{ path: "fixture/app/app/page.tsx", component: "OrganizationHeader" }]);
+    expect(header).not.toBeNull();
   });
 
   it("answers each request in order, null where nothing is known", () => {

@@ -75,7 +75,7 @@ describe("loupe locate", () => {
   it("finds a call site by its anchor and says a literal edit is still to do", () => {
     const report = locate(proposalOf(toDefault));
     const [site] = report.changes[0]?.sites ?? [];
-    expect(site).toMatchObject({ status: "found", path: MENU, line: 43, column: 11, total: 2 });
+    expect(site).toMatchObject({ status: "found", path: MENU, line: 72, column: 11, total: 2 });
     expect(site?.props).toEqual([{ name: "variant", proposed: '"default"', status: { kind: "to-do", written: '"destructive"' } }]);
     expect(report.changes.map(applied)).toEqual([false]);
   });
@@ -89,8 +89,8 @@ describe("loupe locate", () => {
 
   it("says the code changed when the call site's component has another use, and reads nothing there", () => {
     const edited = menu().replace(
-      "<DropdownMenuItem disabled={isSoleAdmin}>Change role</DropdownMenuItem>",
-      "<DropdownMenuItem>Copy email</DropdownMenuItem>\n          <DropdownMenuItem disabled={isSoleAdmin}>Change role</DropdownMenuItem>",
+      "<DropdownMenuItem\n            disabled",
+      "<DropdownMenuItem>Copy email</DropdownMenuItem>\n          <DropdownMenuItem\n            disabled",
     );
     const [site] = locate(proposalOf(toDefault), { [MENU]: edited }).changes[0]?.sites ?? [];
     expect(site).toMatchObject({ status: "code-changed", total: 3, props: [] });
@@ -125,8 +125,8 @@ describe("loupe locate", () => {
       props: [{ name: "variant", proposed: "outline", writtenAs: "expression" }],
     });
     const [site] = locate(proposalOf(badge)).changes[0]?.sites ?? [];
-    expect(site).toMatchObject({ status: "found", line: 28 });
-    expect(site?.props[0]?.status).toEqual({ kind: "expression", expression: 'member.role === "admin" ? "default" : "muted"' });
+    expect(site).toMatchObject({ status: "found", line: 80 });
+    expect(site?.props[0]?.status).toEqual({ kind: "expression", expression: 'invitation.status === "expired" ? "muted" : "warning"' });
   });
 
   it("reads label text as React renders it", () => {

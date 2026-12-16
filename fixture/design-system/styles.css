@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 @source "./components";
+@source "./lib";
+
+/* The one focus ring. It stands off what it is around, so it shows beside a solid fill too. */
+@utility focus-ring {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -16,6 +23,84 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+}
+
+/* Compasso's palette (compasso-mf, `packages/tokens`), which the invoice page draws in. */
+@theme {
+  --color-neutral-50: hsl(60 9% 98%);
+  --color-neutral-100: hsl(60 10% 96%);
+  --color-neutral-200: hsl(120 2% 88%);
+  --color-neutral-300: hsl(207 8% 77%);
+  --color-neutral-400: hsl(201 8% 58%);
+  --color-neutral-500: hsl(201 9% 44%);
+  --color-neutral-600: hsl(201 10% 33%);
+  --color-neutral-700: hsl(201 15% 20%);
+  --color-neutral-800: hsl(194 17% 12%);
+  --color-royal-50: hsl(212 100% 97%);
+  --color-royal-100: hsl(211 96% 91%);
+  --color-royal-200: hsl(218 95% 85%);
+  --color-royal-300: hsl(222 87% 72%);
+  --color-royal-400: hsl(229 83% 59%);
+  --color-royal-500: hsl(238 79% 57%);
+  --color-royal-600: hsl(243 75% 47%);
+  --color-forest-100: hsl(104 52% 87%);
+  --color-forest-400: hsl(119 54% 45%);
+  --color-forest-600: hsl(119 74% 26%);
+  --color-macaroni-50: hsl(30 60% 98%);
+  --color-macaroni-100: hsl(30 100% 96%);
+  --color-macaroni-200: hsl(33 100% 91%);
+  --color-macaroni-400: hsl(32 84% 81%);
+  --color-macaroni-700: hsl(32 96% 64%);
+  --color-froly-100: hsl(0 37% 90%);
+  --color-froly-700: hsl(7 68% 50%);
+  --color-froly-800: hsl(9 78% 43%);
+  --shadow-document: 0 -3px 2px 0 #00000005, 0 6px 10px 0 #00000014;
+}
+
+/* The members page's ramps. A step is the scheme's own number times 100 (its 1.5 is 150), and only
+   the steps a role below takes are here. Brick is not the scheme's: it has no red for a danger. */
+@theme {
+  --color-sand-50: #f6f6f3;
+  --color-sand-100: #eeece8;
+  --color-sand-150: #e5e3dc;
+  --color-sand-300: #cbc7b9;
+  --color-sand-700: #676454;
+  --color-sand-850: #37352c;
+  --color-ink-500: #2b2a2c;
+  --color-lilac-1000: #230a62;
+  --color-fern-100: #d6e7e1;
+  --color-fern-700: #275646;
+  --color-saffron-200: #fbe4b3;
+  --color-saffron-800: #6a501a;
+  --color-blush-500: #f0b4c6;
+  --color-blush-1000: #67152e;
+  --color-ice-500: #abe0e8;
+  --color-ice-1000: #174c54;
+  --color-pear-600: #d7deb2;
+  --color-brick-600: oklch(0.52 0.19 25);
+
+  /* Under a dialog, the highest thing on the page: further off it than a menu. */
+  --shadow-dialog: 0 24px 48px -12px rgb(43 42 44 / 0.22), 0 4px 12px -4px rgb(43 42 44 / 0.08);
+
+  /* The tints that tell people apart. Pear has no step dark enough to read on itself. */
+  --color-identity-pear: var(--color-pear-600);
+  --color-identity-pear-foreground: var(--color-sand-850);
+  --color-identity-blush: var(--color-blush-500);
+  --color-identity-blush-foreground: var(--color-blush-1000);
+  --color-identity-ice: var(--color-ice-500);
+  --color-identity-ice-foreground: var(--color-ice-1000);
+  --color-identity-sand: var(--color-sand-300);
+  --color-identity-sand-foreground: var(--color-sand-850);
 }
 
 :root {
@@ -32,6 +117,46 @@
   --popover-foreground: oklch(0.21 0 0);
   --border: oklch(0.92 0 0);
   --ring: oklch(0.7 0 0);
+  --card: oklch(1 0 0);
+  --accent: oklch(0.21 0 0);
+  --success: oklch(0.45 0.09 160);
+  --success-subtle: oklch(0.95 0.03 160);
+  --warning: oklch(0.5 0.11 70);
+  --warning-subtle: oklch(0.96 0.035 85);
+  --brand: oklch(0.21 0 0);
+  --brand-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.96 0 0);
+  --sidebar-accent-foreground: oklch(0.21 0 0);
+}
+
+/* The members page's theme: ink for what you act on and where you are, sand for everything at rest,
+   the organization included. Colour is left for people, and for a status: fern for what is fine,
+   saffron for what waits on someone. Lilac is the focus ring's alone.
+   On the root, not the shell, so a menu or a dialog in its portal takes it too. */
+:root:has([data-theme="pastel"]) {
+  --background: var(--color-sand-50);
+  --foreground: var(--color-ink-500);
+  --primary: var(--color-ink-500);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-sand-100);
+  --secondary-foreground: var(--color-ink-500);
+  --muted: var(--color-sand-100);
+  --muted-foreground: var(--color-sand-700);
+  --destructive: var(--color-brick-600);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-ink-500);
+  --border: var(--color-sand-150);
+  --ring: var(--color-lilac-1000);
+  --card: var(--color-white);
+  --accent: var(--color-ink-500);
+  --brand: var(--color-sand-300);
+  --brand-foreground: var(--color-sand-850);
+  --success: var(--color-fern-700);
+  --success-subtle: var(--color-fern-100);
+  --warning: var(--color-saffron-800);
+  --warning-subtle: var(--color-saffron-200);
+  --sidebar-accent: var(--color-sand-150);
+  --sidebar-accent-foreground: var(--color-ink-500);
 }
 
 body {

@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // Cache Components: dynamic by default, `use cache` to opt in. Loupe's toolbar and
   // its Server Actions work under it (they read cookies and headers per call).
   cacheComponents: true,
+  // Next's badge sits on the members page's account menu. Build errors still show.
+  devIndicators: false,
 };
 
 // The loader runs under `next dev` only; every other phase gets nextConfig as is.
