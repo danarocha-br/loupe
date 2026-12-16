@@ -57,17 +57,6 @@ export const CHIP_GROUP_EXAMPLES = [
           )}
         </KeptValue>
       </Variant>
-      <Variant>
-        <KeptValue initial={null}>
-          {(value, setValue) => (
-            <ChipGroup label="plan" value={value} onChoose={setValue}>
-              <Chip value="free">Free</Chip>
-              <Chip value="pro">Pro</Chip>
-              <Chip value="team">Team</Chip>
-            </ChipGroup>
-          )}
-        </KeptValue>
-      </Variant>
     </Variants>
   </Example>,
   <Example key="variants" title="Variants" note="The default variant is `chips`, a prop's options. `bare` leaves the look to the caller, who draws each chip: the select tools here, in Button's `tool` variant.">
