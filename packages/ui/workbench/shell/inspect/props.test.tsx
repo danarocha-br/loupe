@@ -422,8 +422,8 @@ describe("the Props section, from the package's props file", () => {
       ["size", "lg, the default, one of lg, md"],
       // Not given: the generator's default.
       ["type", "button, the default, one of button, submit"],
-      // Not given, and Button writes its attribute only when it is on.
-      ["wrap", "default"],
+      // Not given: the generator's default, from Button's own destructure.
+      ["wrap", "false default"],
       ["className", "open text"],
       ["onClick", "function"],
     ]);

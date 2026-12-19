@@ -21,13 +21,13 @@
 [data-button][data-icon-only][data-size="md"] { width: var(--height-md); }
 [data-button][data-icon-only][data-size="lg"] { width: var(--height-lg); }
 
-/* Wrapping words: free to narrow to its slot, it grows from its height, padded to it round the first line, an icon centred on that line. The icon keeps its own box and moves, so it is drawn where a one-line button draws it, not snapped with a line-high box. */
-[data-button][data-wrap] {
+/* Wrapping words: free to narrow to its slot, it grows from its height, padded to it round the first line, an icon centred on that line. The icon keeps its own box and moves, so it is drawn where a one-line button draws it, not snapped with a line-high box. An icon-only button has no words to wrap: it stays square. */
+[data-button][data-wrap]:not([data-icon-only]) {
   flex-shrink: 1; min-width: 0; max-width: 100%; height: auto; min-height: var(--height-md);
   padding-block: max(0px, calc((var(--height-md) - 1lh) / 2)); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
 }
-[data-button][data-wrap][data-size="lg"] { min-height: var(--height-lg); padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2)); }
-[data-button][data-wrap] > svg { flex: none; translate: 0 calc((1lh - 100%) / 2); }
+[data-button][data-wrap]:not([data-icon-only])[data-size="lg"] { min-height: var(--height-lg); padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2)); }
+[data-button][data-wrap]:not([data-icon-only]) > svg { flex: none; translate: 0 calc((1lh - 100%) / 2); }
 
 /* Primary: the ink fill. Hover brightens it in light and dims it in dark. */
 [data-button][data-variant="primary"] { background: var(--primary); color: var(--on-primary); }

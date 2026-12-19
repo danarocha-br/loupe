@@ -183,9 +183,9 @@ describe("Button", () => {
     const wraps = (name: RegExp) => screen.getByRole("button", { name }).hasAttribute("data-wrap");
     expect([wraps(/^Narrow/), wraps(/^Widen/)]).toEqual([true, false]);
     // It grows from its height, padded round its first line, its icon on that line, free to narrow to its slot.
-    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] \{[^}]*flex-shrink: 1;[^}]*height: auto; min-height: var\(--height-md\);[^}]*white-space: normal;/);
-    expect(CSS).toMatch(/\[data-button\]\[data-wrap\]\[data-size="lg"\] \{ min-height: var\(--height-lg\);/);
-    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] > svg \{ flex: none; translate: 0 calc\(\(1lh - 100%\) \/ 2\); \}/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) \{[^}]*flex-shrink: 1;[^}]*height: auto; min-height: var\(--height-md\);[^}]*white-space: normal;/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\)\[data-size="lg"\] \{ min-height: var\(--height-lg\);/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) > svg \{ flex: none; translate: 0 calc\(\(1lh - 100%\) \/ 2\); \}/);
   });
 
   it("takes only the two heights", () => {

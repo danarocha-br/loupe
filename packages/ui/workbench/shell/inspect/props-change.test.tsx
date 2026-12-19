@@ -197,6 +197,17 @@ describe("a pinned component's props, on an example's frame", () => {
     expect(writeText.mock.lastCall?.[0]).toMatch(/\nButton, Variants \(#button\/variants\):\n<Button variant="soft" iconOnly>\n$/);
   });
 
+  it("leaves no tweak once a checkbox it wasn't given is pressed on and off again", async () => {
+    draw();
+    await tweakButton();
+    const wrap = props().getByRole("checkbox", { name: "wrap" });
+    await userEvent.click(wrap);
+    expect(tweaksOf(FRAME).map(({ record }) => [record.target, record.from, record.to])).toEqual([["wrap", false, true]]);
+    await userEvent.click(wrap);
+    expect(tweaksOf(FRAME)).toEqual([]);
+    expect(boards()).toEqual([WRITTEN, WRITTEN]);
+  });
+
   it("copies each change as the instance's JSX under its frame, tagged copy only, and never saves it", async () => {
     draw();
     await tweakButton();

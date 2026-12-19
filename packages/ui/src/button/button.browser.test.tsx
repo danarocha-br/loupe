@@ -39,6 +39,25 @@ it("wraps inside its slot, growing from its height, its icon centred on the firs
   }
 });
 
+it("keeps an icon-only button square, its glyph centred, with it", () => {
+  for (const [size, side] of [["md", 28], ["lg", 36]] as const) {
+    const screen = renderInSurface(
+      <Button variant="tool" size={size} iconOnly wrap>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+          <rect width="18" height="18" />
+        </svg>
+        <span className="sr-only">Hide the panel</span>
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Hide the panel" });
+    const box = button.getBoundingClientRect();
+    const icon = (button.querySelector("svg") as SVGElement).getBoundingClientRect();
+    expect([box.width, box.height]).toEqual([side, side]);
+    expect(icon.top + icon.height / 2).toBeCloseTo(box.top + side / 2, 1);
+    cleanup();
+  }
+});
+
 it("keeps one line at its height without it", () => {
   const { button } = draw(false);
   expect(button.height).toBe(28);
