@@ -185,7 +185,7 @@ describe("Button", () => {
     // It grows from its height, padded round its first line, its icon on that line, free to narrow to its slot.
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\] \{[^}]*flex-shrink: 1;[^}]*height: auto; min-height: var\(--height-md\);[^}]*white-space: normal;/);
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\]\[data-size="lg"\] \{ min-height: var\(--height-lg\);/);
-    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] > svg \{ flex: none; height: 1lh; \}/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] > svg \{ flex: none; translate: 0 calc\(\(1lh - 100%\) \/ 2\); \}/);
   });
 
   it("takes only the two heights", () => {
