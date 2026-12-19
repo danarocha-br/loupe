@@ -141,6 +141,26 @@ export const BUTTON_EXAMPLES = [
       </Variant>
     </Variants>
   </Example>,
+  <Example key="wrap" title="Wrap" note="Not by default. `wrap` lets long words wrap inside a narrow slot: it grows from its height, its first line where a one-line button's is, its icon on that line. Used where a label can be long: Widen or Narrow naming a scope, and a prop's way back.">
+    <Variants>
+      <Variant>
+        <div style={{ display: "flex", width: 180 }}>
+          <Button variant="select" wrap>
+            <Glyph />
+            Narrow to the call site at src/app/settings/page.tsx:42
+          </Button>
+        </div>
+      </Variant>
+      <Variant>
+        <div style={{ display: "flex", width: 180 }}>
+          <Button variant="tool" wrap>
+            <Glyph />
+            Reset to "a value long enough to wrap"
+          </Button>
+        </div>
+      </Variant>
+    </Variants>
+  </Example>,
   <Example key="disabled" title="Disabled" note="Not by default. `disabled` draws every variant at 45%, natively disabled and out of the tab order. With `focusableWhenDisabled` it keeps the same look but stays a tab stop, marked `aria-disabled`, so focus stays on a button that disables itself while its work runs.">
     <Variants>
       <Variant>

@@ -36,7 +36,7 @@ One prop of the Inspector, as `panelView()` decided it (DESIGN.md "Property rows
 | `data-prop` | The prop's name: the row, for the view's and the tests' queries. |
 | `data-overridden` | Overridden at this scope: the row is washed `changed-wash`, its glyph `changed`, and a 6px `changed` dot follows its name (drawn in the name's padding; `CanvasText` under forced colours). |
 | `data-prop-head`, `data-prop-line-reset` | The head, and Reset's glyph at its line's end where the change line says what it was. |
-| `data-prop-back` | The way back under the name: Reset's glyph and "Reset to false", `changed-text`, the glyph on the name's edge. |
+| `data-prop-back` | The way back under the name: Reset's glyph and "Reset to false", `changed-text`, the glyph on the name's edge; Button's `wrap`, so a long value wraps. |
 | `data-prop-from` | What it was beside a wider scope's source, where no way back is here: Mono Small, `changed-text`. |
 | `data-prop-change`, `data-prop-arrow`, `data-prop-to` | The change line: mono 11px in `changed-text`, the arrow faint, the new value in ink at 500. |
 | `data-prop-counts` | A scope's counts, on their own line under the line, in Mono Small `faint`, tabular. |

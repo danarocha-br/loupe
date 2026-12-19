@@ -170,6 +170,24 @@ describe("Button", () => {
     expect(variant("Hide panel")).toEqual(["tool", "md", true]);
   });
 
+  it("wraps its words only when asked, as an attribute", () => {
+    const screen = renderInSurface(
+      <>
+        <Button variant="select" wrap>
+          <svg aria-hidden="true" />
+          Narrow to the call site at src/app/settings/billing/page.tsx:42
+        </Button>
+        <Button variant="select">Widen</Button>
+      </>,
+    );
+    const wraps = (name: RegExp) => screen.getByRole("button", { name }).hasAttribute("data-wrap");
+    expect([wraps(/^Narrow/), wraps(/^Widen/)]).toEqual([true, false]);
+    // It grows from its height, padded round its first line, its icon on that line, free to narrow to its slot.
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] \{[^}]*flex-shrink: 1;[^}]*height: auto; min-height: var\(--height-md\);[^}]*white-space: normal;/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\]\[data-size="lg"\] \{ min-height: var\(--height-lg\);/);
+    expect(CSS).toMatch(/\[data-button\]\[data-wrap\] > svg \{ flex: none; height: 1lh; \}/);
+  });
+
   it("takes only the two heights", () => {
     renderInSurface(
       <>
@@ -188,6 +206,10 @@ describe("Button", () => {
         <Button variant="primary">Copy</Button>
         <Button variant="secondary">Cancel</Button>
         <Button variant="select">Widen</Button>
+        <Button variant="tool" wrap>
+          <svg aria-hidden="true" />
+          Reset to "ghost"
+        </Button>
         <Button size="lg">Undo</Button>
         <Button variant="tool" iconOnly>
           <svg aria-hidden="true" />

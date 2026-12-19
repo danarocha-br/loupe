@@ -410,7 +410,7 @@ describe("the Props section, from the package's props file", () => {
     // A name breaks only where a word of it begins.
     const name = [...region.querySelectorAll("dt")].find((each) => each.textContent === "focusableWhenDisabled") as HTMLElement;
     expect(name.querySelectorAll("wbr")).toHaveLength(2);
-    const more = within(region).getByText("7 more");
+    const more = within(region).getByText("8 more");
     expect(more.closest("details")?.open).toBe(false);
     await userEvent.click(more);
     expect(read(region, "details .wb-part-props-read > div")).toEqual([
@@ -422,6 +422,8 @@ describe("the Props section, from the package's props file", () => {
       ["size", "lg, the default, one of lg, md"],
       // Not given: the generator's default.
       ["type", "button, the default, one of button, submit"],
+      // Not given, and Button writes its attribute only when it is on.
+      ["wrap", "default"],
       ["className", "open text"],
       ["onClick", "function"],
     ]);
@@ -457,7 +459,7 @@ describe("the Props section, from the package's props file", () => {
   it("has nothing axe objects to, Tweak off and the inspect-only props open", async () => {
     draw("#button/variants/inspect", [UI_SOURCES]);
     const panel = await pinByTree(/^Button/);
-    await userEvent.click(within(panel.getByRole("region", { name: /^Props/ })).getByText("7 more"));
+    await userEvent.click(within(panel.getByRole("region", { name: /^Props/ })).getByText("8 more"));
     const results = await axe.run(dialog().querySelector(".wb-part-panel") as HTMLElement, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);
   });

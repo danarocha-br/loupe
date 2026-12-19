@@ -152,7 +152,7 @@ describe("a pinned component's props, on an example's frame", () => {
     await tweakButton();
     expect(panel().getByRole("region", { name: /^Props/ }).querySelector("h4")?.textContent).toBe("Props<Button>");
     expect(props().getAllByRole("radiogroup").map((field) => field.getAttribute("aria-label"))).toEqual(["variant", "size", "type"]);
-    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly"]);
+    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly", "wrap"]);
     expect((props().getByRole("textbox", { name: "children" }) as HTMLInputElement).value).toBe("Go");
     // A value the props file can't name is no option: the select says so, and can't choose it.
     expect(chosen(props(), "variant")).toBe("primary");

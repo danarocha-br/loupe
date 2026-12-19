@@ -1,7 +1,7 @@
 /*
  * Button (ADR 0003), and the variant Toggle shares. Written against attributes: the variant's
- * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]`,
- * and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
+ * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]`, Button's
+ * `[data-wrap]`, and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
  * the stylesheet's `primitives` layer.
  */
 
@@ -20,6 +20,14 @@
 [data-button][data-icon-only] { padding: 0; }
 [data-button][data-icon-only][data-size="md"] { width: var(--height-md); }
 [data-button][data-icon-only][data-size="lg"] { width: var(--height-lg); }
+
+/* Wrapping words: free to narrow to its slot, it grows from its height, padded to it round the first line, an icon on that line. */
+[data-button][data-wrap] {
+  flex-shrink: 1; min-width: 0; max-width: 100%; height: auto; min-height: var(--height-md);
+  padding-block: max(0px, calc((var(--height-md) - 1lh) / 2)); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
+}
+[data-button][data-wrap][data-size="lg"] { min-height: var(--height-lg); padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2)); }
+[data-button][data-wrap] > svg { flex: none; height: 1lh; }
 
 /* Primary: the ink fill. Hover brightens it in light and dims it in dark. */
 [data-button][data-variant="primary"] { background: var(--primary); color: var(--on-primary); }

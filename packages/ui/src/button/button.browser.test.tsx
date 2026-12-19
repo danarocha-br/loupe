@@ -1,0 +1,46 @@
+// Button's `wrap` as Chromium lays it out: long words wrap inside a narrow slot, the button
+// grows from its height, its first line padded as a one-line button's, its icon on that line.
+// jsdom lays nothing out.
+
+import { afterEach, expect, it } from "vitest";
+import { cleanup, renderInSurface } from "../surface/render.fixture.js";
+import { Button } from "./button.js";
+
+afterEach(cleanup);
+
+const WORDS = "Narrow to the call site at src/app/settings/billing/page.tsx:42";
+
+function draw(wrap: boolean, size?: "md" | "lg") {
+  const screen = renderInSurface(
+    <div style={{ display: "flex", width: "160px" }}>
+      <Button variant="select" size={size} wrap={wrap}>
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
+          <rect width="12" height="12" />
+        </svg>
+        {WORDS}
+      </Button>
+    </div>,
+  );
+  const button = screen.getByRole("button", { name: WORDS });
+  const icon = button.querySelector("svg") as SVGElement;
+  const style = getComputedStyle(button);
+  return { button: button.getBoundingClientRect(), icon: icon.getBoundingClientRect(), line: parseFloat(style.lineHeight), paddingTop: parseFloat(style.paddingTop) };
+}
+
+it("wraps inside its slot, growing from its height, its icon centred on the first line", () => {
+  for (const [size, height] of [["md", 28], ["lg", 36]] as const) {
+    const { button, icon, line, paddingTop } = draw(true, size);
+    expect(button.width).toBeLessThanOrEqual(160);
+    expect(button.height).toBeGreaterThan(2 * line);
+    // The first line sits where a one-line button's does: padded to its height.
+    expect(paddingTop).toBeCloseTo((height - line) / 2, 1);
+    expect(icon.top + icon.height / 2).toBeCloseTo(button.top + paddingTop + line / 2, 1);
+    cleanup();
+  }
+});
+
+it("keeps one line at its height without it", () => {
+  const { button } = draw(false);
+  expect(button.height).toBe(28);
+  expect(button.width).toBeGreaterThan(160);
+});

@@ -32,6 +32,11 @@ type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "c
 export type ButtonProps = NativeProps &
   VariantProps & {
     type?: "button" | "submit";
+    /**
+     * Its words wrap rather than run past its slot: a label that can be long (a scope's name, what a
+     * prop goes back to). It grows from its height, which pads its first line, its icon on that line.
+     */
+    wrap?: boolean;
     /** Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. */
     disabled?: boolean;
     /**
@@ -57,11 +62,12 @@ export function variantAttributes({ variant = "soft", size, iconOnly }: VariantP
   };
 }
 
-export function Button({ variant, size, iconOnly, type = "button", disabled, focusableWhenDisabled, onClick, className, children, ...rest }: ButtonProps) {
+export function Button({ variant, size, iconOnly, wrap, type = "button", disabled, focusableWhenDisabled, onClick, className, children, ...rest }: ButtonProps) {
   return (
     <SdkButton
       {...rest}
       {...variantAttributes({ variant, size, iconOnly })}
+      data-wrap={wrap ? "" : undefined}
       type={type}
       disabled={disabled}
       focusableWhenDisabled={focusableWhenDisabled}
