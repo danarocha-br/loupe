@@ -45,7 +45,7 @@ import { LEGEND_EXAMPLES } from "./states/legend.js";
 import { MARKS_EXAMPLES } from "./states/marks.js";
 import { NO_GROUP_EXAMPLES } from "./states/no-group.js";
 import { NOTICE_EXAMPLES } from "./states/notice.js";
-import { ON_THIS_PAGE_EXAMPLES } from "./states/on-this-page.js";
+import { ON_THIS_PAGE_EXAMPLES, OnThisPagePreview } from "./states/on-this-page.js";
 import { PAGE_MAP_EXAMPLES } from "./states/page-map.js";
 import { PAGE_MARKS_EXAMPLES } from "./states/page-marks.js";
 import { PROP_ROW_EXAMPLES } from "./states/prop-row.js";
@@ -65,7 +65,7 @@ export const PATTERNS: Page[] = [
   { id: "start-card", group: "List", name: "StartCard", doc: START_CARD_MD, examples: START_CARD_EXAMPLES, bare: true },
   { id: "held-for-review", group: "List", name: "HeldForReview", doc: HELD_FOR_REVIEW_MD, examples: HELD_FOR_REVIEW_EXAMPLES, bare: true },
   { id: "change-list", group: "List", name: "ChangeList", doc: CHANGE_LIST_MD, examples: CHANGE_LIST_EXAMPLES, bare: true },
-  { id: "on-this-page", group: "List", name: "OnThisPage", doc: ON_THIS_PAGE_MD, examples: ON_THIS_PAGE_EXAMPLES, bare: true },
+  { id: "on-this-page", group: "List", name: "OnThisPage", doc: ON_THIS_PAGE_MD, examples: ON_THIS_PAGE_EXAMPLES, bare: true, preview: OnThisPagePreview },
   { id: "page-map", group: "List", name: "PageMap", doc: PAGE_MAP_MD, examples: PAGE_MAP_EXAMPLES, bare: true },
   { id: "group-row", group: "List", name: "GroupRow", doc: GROUP_ROW_MD, examples: GROUP_ROW_EXAMPLES, bare: true },
   { id: "site-card", group: "List", name: "SiteCard", doc: SITE_CARD_MD, examples: SITE_CARD_EXAMPLES, bare: true },

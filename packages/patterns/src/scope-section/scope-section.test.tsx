@@ -136,8 +136,8 @@ describe("ScopeSection", () => {
     // Dani is left out, so the list is open.
     expect(screen.getByRole("button", { name: "6 Instances" }).getAttribute("aria-expanded")).toBe("true");
     const sites = screen.getAllByRole("group");
-    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37 · 4", "invite-form.tsx:12 · 2"]);
-    const invite = screen.getByRole("checkbox", { name: "invite-form.tsx:12 · 2" });
+    expect(sites.map((site) => site.querySelector("legend")?.textContent)).toEqual(["member-row-menu.tsx:37\u00a0·\u00a04", "invite-form.tsx:12\u00a0·\u00a02"]);
+    const invite = screen.getByRole("checkbox", { name: /^invite-form\.tsx:12\s·\s2$/ });
     expect(invite.getAttribute("aria-checked")).toBe("true");
     // The box stands after its words.
     const words = screen.getByText("invite-form.tsx:12").closest("[data-checkbox-text]") as Node;
@@ -182,7 +182,7 @@ describe("ScopeSection", () => {
   it("marks a call site with some Instances left out as mixed, and its box brings them back", async () => {
     const user = userEvent.setup({ document });
     const { screen, onToggle, onHover } = draw(PAGE_MEMBERS);
-    const menu = screen.getByRole("checkbox", { name: "member-row-menu.tsx:37 · 4" });
+    const menu = screen.getByRole("checkbox", { name: /^member-row-menu\.tsx:37\s·\s4$/ });
     expect(menu.getAttribute("aria-checked")).toBe("mixed");
     // The row's words are the target, as the box is.
     await user.click(screen.getByText("member-row-menu.tsx:37"));

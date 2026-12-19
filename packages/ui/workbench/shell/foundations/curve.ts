@@ -34,3 +34,33 @@ export function curvePath(easing: string): string | null {
   if (kind === "linear" && at.length > 1) return `M ${at.map((y, index) => point(index / (at.length - 1), y)).join(" L ")}`;
   return null;
 }
+
+/** One coordinate of a cubic Bézier from 0 to 1 through `one` and `other`, at `s`. */
+const bezier = (one: number, other: number, s: number) => 3 * one * s * (1 - s) ** 2 + 3 * other * s ** 2 * (1 - s) + s ** 3;
+
+/**
+ * How far along `easing` is at `time`, both from 0 to 1 (a spring goes past 1), or null for a
+ * form `curvePath` doesn't draw either. A `cubic-bezier`'s time is solved for by halving.
+ */
+export function easeAt(easing: string, time: number): number | null {
+  const value = KEYWORDS[easing.trim()] ?? easing.trim();
+  const [, kind, args = ""] = /^(cubic-bezier|linear)\(([^)]*)\)$/.exec(value) ?? [];
+  const at = numbers(args);
+  if (!at) return null;
+  if (kind === "cubic-bezier" && at.length === 4) {
+    const [x1, y1, x2, y2] = at as [number, number, number, number];
+    let [low, high] = [0, 1];
+    for (let step = 0; step < 32; step++) {
+      const middle = (low + high) / 2;
+      if (bezier(x1, x2, middle) < time) low = middle;
+      else high = middle;
+    }
+    return bezier(y1, y2, (low + high) / 2);
+  }
+  if (kind === "linear" && at.length > 1) {
+    const place = Math.min(Math.max(time, 0), 1) * (at.length - 1);
+    const index = Math.min(Math.floor(place), at.length - 2);
+    return at[index]! + (at[index + 1]! - at[index]!) * (place - index);
+  }
+  return null;
+}

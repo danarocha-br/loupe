@@ -129,6 +129,10 @@ describe("the package boundary", () => {
       else if (entry === "./workbench/props") expect(target).toBe("./workbench/props.ts");
       // And the hook Tweak mode changes an instance's props through, which `@loupe/patterns`' workbench imports before React DOM loads.
       else if (entry === "./workbench/renderer") expect(target).toBe("./workbench/shell/inspect/tweaks/renderer.ts");
+      // And the workbenches' ports, which `@loupe/patterns`' dev server serves on, and the family
+      // its workbench links to `@loupe/ui`'s through: the switch and its pages' primitives.
+      else if (entry === "./workbench/ports") expect(target).toBe("./workbench/ports.ts");
+      else if (entry === "./workbench/family") expect(target).toBe("./workbench/family.ts");
       else expect(target, entry).toMatch(/^\.\/src\//);
     }
   });

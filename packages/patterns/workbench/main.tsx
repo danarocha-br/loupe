@@ -7,6 +7,7 @@
 // First, before React DOM loads: the hook Tweak mode changes an instance's props through.
 import "@loupe/ui/workbench/renderer";
 import { mountWorkbench, UI_SOURCES } from "@loupe/ui/workbench";
+import { FAMILY, PATTERNS_RELATED } from "@loupe/ui/workbench/family";
 import { SHEET_WIDTH } from "../src/samples.js";
 import { PATTERNS } from "./patterns.js";
 import { PATTERNS_SOURCES } from "./sources.js";
@@ -20,6 +21,9 @@ const draw = mountWorkbench({
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/patterns/src/",
   storage: "loupe-patterns-workbench",
+  // The primitives' workbench beside it: the switch to it, and on each pattern's page the primitives it draws.
+  family: FAMILY,
+  related: PATTERNS_RELATED,
   // A pattern's frame is as wide as what stands in the sheet, so it draws as it does in the Toolbar; a stage that stands in for the window names its own.
   frameWidth: SHEET_WIDTH,
   // What the isolated view's Part panel points into: the primitives' files and the patterns', since

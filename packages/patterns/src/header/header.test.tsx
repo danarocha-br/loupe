@@ -245,7 +245,7 @@ describe("PanelHeader's CSS", () => {
     for (const step of ["title", "mono", "body", "small"]) expect(CSS).toContain(`var(--font-${step})`);
   });
 
-  it("draws the tools as md boxes that touch, no divider between them", () => {
+  it("draws the tools as md boxes 4px apart, no divider between them", () => {
     const { screen } = draw();
     const tools = [...screen.shadow.querySelectorAll<HTMLElement>("[data-header-tools] [data-button]")];
     expect(tools.map((tool) => [tool.getAttribute("data-variant"), tool.getAttribute("data-size"), tool.hasAttribute("data-icon-only")])).toEqual(
@@ -254,16 +254,16 @@ describe("PanelHeader's CSS", () => {
     // The select tools' group and the two toggles and Hide: nothing else sits among them.
     const row = [...screen.shadow.querySelector("[data-header-tools]")!.children];
     expect(row.map((child) => child.hasAttribute("data-select-tools") || child.hasAttribute("data-button"))).toEqual([true, true, true, true]);
-    expect(declared("[data-header-tools]").gap).toBeUndefined();
-    expect(declared("[data-select-tools]").gap).toMatch(/^0(px)?$/);
+    expect(declared("[data-header-tools]").gap).toBe("var(--space-xs)");
+    expect(declared("[data-select-tools]").gap).toBe("var(--space-xs)");
     expect(declared("[data-select-tools]")["flex-wrap"]).toBe("nowrap");
     expect(declared("[data-select-tools]").background).toBeUndefined();
   });
 
-  it("lifts a focused tool over the box it touches, so no neighbour paints over its ring", () => {
+  it("draws a focused tool's ring inside its box, so it never meets the next tool", () => {
     const { screen } = draw();
     const rule = declared("[data-header-tools] [data-button]:focus-visible");
-    expect([rule.position, rule["z-index"]]).toEqual(["relative", "1"]);
+    expect([rule["outline-offset"], rule["box-shadow"], rule["z-index"]]).toEqual(["-1px", "inset 0 0 0 4px var(--focus-halo)", undefined]);
     expect(screen.shadow.querySelectorAll("[data-header-tools] [data-button]")).toHaveLength(5);
   });
 
@@ -315,11 +315,38 @@ describe("PanelHeader's CSS", () => {
     ]);
   });
 
-  it("keeps a border forced colours draw on the capsules, and the mode's and armed rings", () => {
+  it("draws a box on the armed tool alone, never on the mode at rest", () => {
+    const rules = styleRules(CSS).filter((rule) => !rule.forced && /\[data-select-tool\]/.test(rule.selector));
+    // Nothing keyed to the mode alone fills, inks or rings a tool.
+    expect(rules.filter((rule) => rule.selector.includes("[data-checked]"))).toEqual([]);
+    const armed = rules.find((rule) => rule.selector === "[data-select-tool][data-armed]");
+    expect([armed?.declares.background, armed?.declares.color]).toEqual(["var(--select-wash)", "var(--select)"]);
+    expect(rules.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]).toBe("var(--select)");
+  });
+
+  it("travels the box only from one armed tool to the other, never from rest", async () => {
+    const { screen, header } = draw();
+    const group = screen.host.shadowRoot!.querySelector<HTMLElement>("[data-select-tools]")!;
+    const moves: string[] = [];
+    const watch = new MutationObserver((records) => {
+      // The fill is set and taken away in one go where nothing animates (jsdom): each time it was set counts.
+      for (const record of records) if (record.oldValue === null) moves.push("travel");
+    });
+    watch.observe(group, { attributes: true, attributeOldValue: true, attributeFilter: ["data-filling"] });
+    // From rest, Select multiple pressed: the box appears on it.
+    await act(async () => screen.rerender(header({ mode: "many", armed: true })));
+    expect(moves).toEqual([]);
+    // Armed, the other tool chosen: the box travels.
+    await act(async () => screen.rerender(header({ mode: "one", armed: true })));
+    expect(moves).toEqual(["travel"]);
+    watch.disconnect();
+  });
+
+  it("keeps a border forced colours draw on the capsules, the armed ring, and no outline on the mode at rest", () => {
     const forced = forcedColorRules(CSS);
     const border = forced.find((rule) => rule.selector === "[data-header-capsule]");
     expect(border?.declares.border).toContain("solid transparent");
-    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]::after")?.declares["border-color"]?.toLowerCase()).toBe("buttontext");
+    expect(forced.find((rule) => rule.selector === "[data-select-tool][data-checked]:not([data-armed]):not(:focus-visible)")?.declares.outline).toBe("none");
     expect(forced.find((rule) => rule.selector === "[data-select-tool][data-armed]::after")?.declares["border-color"]?.toLowerCase()).toBe("highlight");
   });
 });

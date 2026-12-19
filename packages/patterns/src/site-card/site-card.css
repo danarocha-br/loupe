@@ -14,7 +14,8 @@
 
 /* The card's button lies under its words, the whole card its target: pointed, the card takes `hover`, and nothing lifts. */
 [data-site-open] { position: absolute; inset: 0; border-radius: inherit; }
-[data-site-open]:focus-visible { outline-offset: -2px; }
+/* Focused, a button's focus inside the card, as the rows draw it: the ring 4px in, its halo out to the card's edge. */
+[data-site-open]:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
 @media (hover: hover) { [data-site-card]:has(> [data-site-open]:hover) { background: var(--hover); } }
 
 /* Its file and line in 13px mono at 500, ink; 2px under it what its Instances show, 12px, muted, on one line. */

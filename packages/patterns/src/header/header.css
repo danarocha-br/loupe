@@ -3,8 +3,8 @@
  * (`[data-header-lead]` with `[data-header-back]` and the `[data-header-capsule]`, page or
  * instance, holding `[data-header-mark]` with Loupe's lens (`[data-lens]`) and
  * `[data-header-words]` with `[data-header-name]` and `[data-header-route]`;
- * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]`, its
- * `[data-checked]` and `[data-armed]`), and `[data-strip-region]` with `[data-strip]` (its
+ * `[data-header-tools]`, `[data-select-tools]` with each `[data-select-tool]` and its
+ * `[data-armed]`), and `[data-strip-region]` with `[data-strip]` (its
  * kind) and its `[data-strip-glyph]`, `[data-strip-text]`, `[data-strip-aside]` and
  * `[data-strip-detail]`. The tools are Button's and Toggle's `tool` variant (ui/button/,
  * ui/toggle/); Back is Button's `secondary`. `--hue` is Marks' `[data-hue]`. Values from the
@@ -54,40 +54,43 @@
 }
 :host([data-loupe-theme="dark"]) [data-header-back] { box-shadow: var(--lift-card); }
 @media (hover: hover) { [data-header-back]:hover { background: var(--hover); color: var(--ink); } }
+:host([data-loupe-theme="dark"]) [data-header-back]:focus-visible { box-shadow: 0 0 0 4px var(--focus-halo); }
 
 /*
- * The tools: bare glyphs in `md` boxes that touch, the select tools, Hide marks, Float panel and
+ * The tools: bare glyphs in `md` boxes 4px apart, the select tools, Hide marks, Float panel and
  * Hide. They never shrink or wrap, and keep their 28px width at any text size: only their
  * height follows it.
  */
-[data-header-tools] { flex: none; display: flex; align-items: center; }
+[data-header-tools] { flex: none; display: flex; align-items: center; gap: var(--space-xs); }
 [data-header-tools] [data-button] { height: max(var(--height-md), calc(var(--loupe-px) * 28)); }
-/* The boxes touch, so a focused one stands over its neighbours: its ring is outside it, where a checked or pressed tool's
-   fill would paint over it. */
-[data-header-tools] [data-button]:focus-visible { position: relative; z-index: 1; }
-[data-select-tools] { display: flex; flex-wrap: nowrap; gap: 0; }
+/* Focus draws its ring and halo inside the box, as the rows do: 4px apart, a ring outside would meet the next tool's
+   box, its fill or the armed ring. */
+[data-header-tools] [data-button]:focus-visible { outline-offset: -1px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
+/* The armed tool's own ring sits on its edge, where the focus ring would vanish into it: focused, the ring goes 1px
+   outside it, a double ring in the 4px gap, with no halo out there to meet the next tool. */
+[data-header-tools] [data-select-tool][data-armed]:focus-visible { outline-offset: 1px; }
+[data-select-tools] { display: flex; flex-wrap: nowrap; gap: var(--space-xs); }
 /*
- * The mode and the armed tool, as the start's tiles draw them: checked is a `tile` box with a 1px
- * `stroke` ring; armed, waiting for a click on the page, a 1.5px `select` ring with its glyph in
- * `select`. The ring is the `::after`'s border, so forced colours keep it.
+ * The armed tool, waiting for a click on the page, is the one with a box: a `select-wash` fill in a
+ * 1.5px `select` ring (the start's tiles' armed ring), its glyph in `select`. The mode alone draws
+ * nothing: at rest, both tools are bare glyphs, since either one arms its own mode, and the start's
+ * tile says the mode. The ring is the `::after`'s border, so forced colours keep it.
  */
 [data-select-tool] { position: relative; }
 [data-select-tool]::after {
   content: ""; position: absolute; inset: 0; border: 1px solid transparent; border-radius: inherit; pointer-events: none;
 }
-[data-select-tool][data-checked] { background: var(--tile); color: var(--ink); }
-[data-select-tool][data-checked]::after { border-color: var(--stroke); }
-[data-select-tool][data-armed] { color: var(--select); }
+[data-select-tool][data-armed] { background: var(--select-wash); color: var(--select); }
 [data-select-tool][data-armed]::after { border-width: 1.5px; border-color: var(--select); }
 /*
- * Choosing the other tool carries the mode's box to it (ChipGroup's travelling fill), ring and all,
- * under both glyphs. While it moves, the tools draw no box of their own.
+ * Choosing the other tool while picking carries the box to it (ChipGroup's travelling fill, which
+ * travels only while a tool is armed), under both glyphs. While it moves, the tools draw no box of
+ * their own.
  */
-[data-select-tools] [data-chip-fill] { border: 1px solid var(--stroke); border-radius: var(--radius-md); background: var(--tile); }
-[data-select-tools]:has([data-armed]) [data-chip-fill] { border-width: 1.5px; border-color: var(--select); }
+[data-select-tools] [data-chip-fill] { border: 1.5px solid var(--select); border-radius: var(--radius-md); background: var(--select-wash); }
 @media (prefers-reduced-motion: no-preference) {
   [data-select-tools][data-filling] [data-select-tool] { transition: color var(--duration-fold) var(--ease-out) calc(var(--duration-hover) / 2); }
-  [data-select-tools][data-filling] [data-select-tool][data-checked] { background: transparent; }
+  [data-select-tools][data-filling] [data-select-tool][data-armed] { background: transparent; }
   [data-select-tools][data-filling] [data-select-tool]::after { border-color: transparent; }
 }
 
@@ -116,11 +119,12 @@
 /*
  * Forced colours drop the shadow that edges the capsules: each keeps a border they draw. The
  * swatch draws in `CanvasText`, as Swatch has it: its hue would sit unchecked on the reader's
- * own canvas. The mode's ring is ButtonText and twice as thick, the armed one's Highlight.
+ * own canvas. The armed tool's ring is Highlight and 2px; the mode alone draws nothing, not
+ * even ChipGroup's outline for a bare chip checked, unless it has focus.
  */
 @media (forced-colors: active) {
   [data-header-capsule] { border: 1px solid transparent; }
   [data-header-capsule] [data-swatch] { color: CanvasText; }
-  [data-select-tool][data-checked]::after { forced-color-adjust: none; border-width: 2px; border-color: ButtonText; }
+  [data-select-tool][data-checked]:not([data-armed]):not(:focus-visible) { outline: none; }
   [data-select-tool][data-armed]::after { forced-color-adjust: none; border-width: 2px; border-color: Highlight; }
 }

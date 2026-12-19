@@ -10,8 +10,10 @@
 export type Theme = "light" | "dark";
 
 /**
- * The ramps: the panel's palette, as steps named by hue and step, where a step's number is
- * its OKLCH lightness in percent (`grey[52]` is L 0.52). The redesign's roles point at them,
+ * The ramps: the panel's palette in OKLCH, as steps named by hue and step, where a step's
+ * number is about its lightness in percent, within a point (`grey[52]` is `oklch(0.5173 0 0)`);
+ * the value says it exactly. Each converts to the same 8-bit sRGB its hex did (2026-12-19), so
+ * nothing draws differently. The redesign's roles point at them,
  * the names kept from before among them. Only roles reach the host, so no component can
  * write a ramp step. Exported for the token tests alone (hue separation, and that no step is
  * declared on the host).
@@ -21,24 +23,23 @@ export type Theme = "light" | "dark";
  */
 export const RAMPS = {
   grey: {
-    100: "#FFFFFF", 96: "#F2F2F2", 84: "#C8C8C8", 74: "#A8A8A8", 69: "#989898", 62: "#878787", 57: "#7A7A7A",
-    52: "#686868", 49: "#5E5E5E", 41: "#4A4A4A", 37: "#3F3F3F", 35: "#3A3A3A", 32: "#333333", 31: "#303030",
-    29: "#2B2B2B", 27: "#262626", 26: "#232323", 24: "#202020", 23: "#1C1C1C", 20: "#161616", 19: "#141414",
-    14: "#0A0A0A",
+    100: "oklch(1 0 0)", 96: "oklch(0.9612 0 0)", 84: "oklch(0.8328 0 0)", 74: "oklch(0.7316 0 0)", 69: "oklch(0.6797 0 0)", 62: "oklch(0.6234 0 0)", 57: "oklch(0.5795 0 0)",
+    52: "oklch(0.5173 0 0)", 49: "oklch(0.4819 0 0)", 41: "oklch(0.4091 0 0)", 37: "oklch(0.3677 0 0)", 35: "oklch(0.3485 0 0)", 32: "oklch(0.3211 0 0)", 31: "oklch(0.3092 0 0)",
+    29: "oklch(0.2891 0 0)", 27: "oklch(0.2686 0 0)", 26: "oklch(0.2562 0 0)", 24: "oklch(0.2435 0 0)", 23: "oklch(0.2264 0 0)", 20: "oklch(0.2002 0 0)", 19: "oklch(0.1913 0 0)",
+    14: "oklch(0.1448 0 0)",
   },
-  stone: { 98: "#F7F7F5", 96: "#F3F3F0", 94: "#ECECE9", 92: "#E6E5E1", 81: "#C4C2BD", 61: "#88837C" },
-  pine: { 73: "#A3AAA7", 33: "#2E3835", 24: "#1B2220" },
-  blue: { 78: "#6CC5EE", 62: "#2A8BD0", 57: "#1F7AC7", 53: "#1F6FB5" },
-  amber: { 77: "#E7A660", 59: "#B26B12", 49: "#8A5300" },
-  red: { 64: "#E5534B", 56: "#C9372C" },
-  teal: { 86: "#46EDD5", 59: "#27917E", 53: "#0E7C6B" },
+  stone: { 98: "oklch(0.9756 0.0026 106.45)", 96: "oklch(0.9633 0.004 106.47)", 94: "oklch(0.9422 0.004 106.48)", 92: "oklch(0.9216 0.0055 95.1)", 81: "oklch(0.8142 0.0073 88.65)", 61: "oklch(0.6122 0.012 76.55)" },
+  pine: { 73: "oklch(0.7315 0.009 168.65)", 33: "oklch(0.3304 0.0144 175.32)", 24: "oklch(0.2442 0.0108 176.21)" },
+  blue: { 78: "oklch(0.7835 0.1035 229.89)", 62: "oklch(0.6146 0.136 244.76)", 57: "oklch(0.5676 0.1441 249.49)", 53: "oklch(0.5309 0.1328 249.79)" },
+  amber: { 77: "oklch(0.7731 0.116 66.67)", 59: "oklch(0.5933 0.1285 64.13)", 49: "oklch(0.494 0.1093 66.91)" },
+  red: { 64: "oklch(0.6374 0.1829 26.71)", 56: "oklch(0.557 0.1847 28.8)" },
+  teal: { 86: "oklch(0.8563 0.1384 181.09)", 59: "oklch(0.5931 0.098 177.91)", 53: "oklch(0.5262 0.0935 178.34)" },
 } as const;
 
 const { grey, stone, pine, blue, amber, red, teal } = RAMPS;
 
-/** A ramp step at an alpha, as `#RRGGBBAA`: `alpha(pine[24], 0.08)` is `#1B222014`. */
-const alpha = (step: string, opacity: number) =>
-  `${step}${Math.round(opacity * 255).toString(16).padStart(2, "0").toUpperCase()}`;
+/** A ramp step at an alpha: `alpha(pine[24], 0.08)` is `oklch(0.2442 0.0108 176.21 / 0.08)`. */
+const alpha = (step: string, opacity: number) => step.replace(/\)$/, ` / ${opacity})`);
 
 /** Colour by role, light. Each key is its custom property's name: `ink` is `--ink`. */
 const LIGHT_COLOR = {
@@ -99,7 +100,7 @@ const LIGHT_COLOR = {
   sketch: stone[92],
   /** A switch's thumb while it is off. */
   thumb: grey[100],
-  /** The page map's blocks that aren't lit. Their `stroke` ring is what finds them. */
+  /** The page map's blocks that aren't lit, parted by the card's colour. The smallest are drawn in `stroke`. */
   unlit: stone[92],
   /** Titles, headings and status words: quieter than `ink`, louder than `muted`. */
   "ink-soft": grey[37],
@@ -123,6 +124,8 @@ const LIGHT_COLOR = {
   focus: blue[57],
   /** The glow round a focused field, in light only: transparent in dark. */
   "focus-wash": alpha(blue[57], 0.15),
+  /** The soft wash 4px round a focused part, under its 1px `focus` ring (surface/ground.ts). */
+  "focus-halo": alpha(blue[57], 0.15),
   /** The fill of the value that shows now, or of a control that is on: a chosen chip, a ticked box, a switch on. */
   chosen: pine[24],
   /** Words, ticks and a switch's thumb on a `chosen` fill. */
@@ -216,6 +219,8 @@ export const COLOR: Record<Theme, Record<ColorRole, string>> = {
     focus: blue[62],
     /** No glow in dark, as the boards draw it. */
     "focus-wash": "transparent",
+    /** Stronger in dark, where 15% of the ring's blue barely shows on the grounds. */
+    "focus-halo": alpha(blue[62], 0.28),
     chosen: grey[96],
     "on-chosen": grey[19],
     "on-chosen-muted": grey[49],
@@ -268,10 +273,10 @@ export const SHADOW: Record<Theme, Record<ShadowRole, string>> = {
   dark: {
     "lift-card": "none",
     /** Always downward, a ring inside and one deep drop. */
-    "lift-popover": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 16px 40px #0000008C`,
-    "lift-window": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 24px 60px #00000073`,
+    "lift-popover": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 16px 40px oklch(0 0 0 / 0.55)`,
+    "lift-window": `inset 0 0 0 1px ${alpha(grey[100], 0.07)}, 0 24px 60px oklch(0 0 0 / 0.45)`,
     /** A ring of white inside, and one deep drop. */
-    "lift-handle": `inset 0 0 0 1px ${alpha(grey[100], 0.08)}, 0 12px 32px #00000073`,
+    "lift-handle": `inset 0 0 0 1px ${alpha(grey[100], 0.08)}, 0 12px 32px oklch(0 0 0 / 0.45)`,
     "lift-bar": "none",
     "lift-thumb": "none",
   },
@@ -319,7 +324,7 @@ export interface TypeStyle {
  */
 export const TYPE = {
   /** The selected Instance's visible name, in full, balanced. */
-  headline: { family: "sans", weight: 600, size: 17, lineHeight: 22 },
+  headline: { family: "sans", weight: 600, size: 15, lineHeight: 22 },
   /** Card and section titles, the scope's name, "Inspect only · 6". */
   title: { family: "sans", weight: 500, size: 14, lineHeight: 18 },
   /** The base text: hints, checkbox rows, a text field's value. */
@@ -379,7 +384,7 @@ export const SPACE = {
  * touches a corner takes its parent's radius less the padding between them.
  */
 export const RADIUS = {
-  /** The usage bar, square swatches, the legend's dot for the default. */
+  /** The usage bar, square swatches, the legend's dot for the default, the page map's small blocks. */
   "2xs": 2,
   /** The checkbox, the page map's blocks, thumbnail blocks. */
   xs: 4,
@@ -472,7 +477,7 @@ export const EASE = {
   elastic: "linear(0, 0.063, 0.208, 0.383, 0.556, 0.707, 0.829, 0.919, 0.981, 1.019, 1.039, 1.046, 1.044, 1.039, 1.031, 1.023, 1.015, 1.009, 1.005, 1.002, 1, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 1)",
 } as const;
 
-/** Custom properties as declarations: `{ ink: "#0A0A0A" }` → `--ink: #0A0A0A;`, one space between. */
+/** Custom properties as declarations: `{ ink: "oklch(0.1448 0 0)" }` → `--ink: oklch(0.1448 0 0);`, one space between. */
 export const declare = (properties: Readonly<Record<string, string>>): string =>
   Object.entries(properties)
     .map(([name, value]) => `--${name}: ${value};`)

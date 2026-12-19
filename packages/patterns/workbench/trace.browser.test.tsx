@@ -49,7 +49,7 @@ describe.each([16, 20])("a pattern's values at %ipx", (textSize) => {
   it("traces a colour through the pattern's alias to the Toolbar's token", () => {
     const { part } = draw(textSize);
     // `color: var(--hue, var(--ink))`, with `[data-hue="0"] { --hue: var(--map-hue-0) }` above it.
-    expect(read(trace(part("[data-scope-meter]")), "color")).toEqual(["rgb(213, 80, 124)", ["map-hue-0"], undefined]);
+    expect(read(trace(part("[data-scope-meter]")), "color")).toEqual(["oklch(0.6198 0.1711 3.03)", ["map-hue-0"], undefined]);
   });
 
   it("reads a hand-written size(18) in a sum of tokens", () => {

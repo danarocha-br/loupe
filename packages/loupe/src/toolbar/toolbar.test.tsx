@@ -14,7 +14,7 @@ import { debugOf, type LoupeDebug } from "../runtime/debug.js";
 import { disableOverrides, onRegistryChange } from "../runtime/registry.js";
 import { resetLoupe } from "../runtime/slot.js";
 import { VIEW_HEADING } from "./focus-return.js";
-import { LINGER, tagPlace } from "./highlight.js";
+import { LINGER, sizePlace, tagPlace } from "./highlight.js";
 import Toolbar from "./index.js";
 import { DOCK_KEY } from "./dock.js";
 import { OPEN_KEY } from "./launcher-place.js";
@@ -555,12 +555,12 @@ describe("the Toolbar", () => {
     await clickInPanel(selectTool("Select multiple"));
     await escape();
     await fromPage(member(ANA).closest("li") as HTMLElement);
-    expect(ringKinds()).toEqual(["member"]);
+    expect(ringKinds()).toEqual(["ring", "hover"]);
     await leave(member(ANA).closest("li") as HTMLElement);
     await clickInPanel(scopeButton("page"));
     const menuSite = siteBox(MENU).closest("label") as HTMLElement;
     await fromPage(menuSite);
-    expect(ringKinds()).toEqual(["member"]);
+    expect(ringKinds()).toEqual(["ring", "hover"]);
   });
 
   it("adds its methods to __loupe as it mounts, and again after resetLoupe()", async () => {
@@ -610,12 +610,26 @@ describe("controls at This instance", () => {
     expect(pageButton("bia").dataset.variant).toBe("default");
     // Only this Instance: the other rows keep the app's value.
     expect(pageButton("ana").dataset.variant).toBe("ghost");
-    // The chosen chip shows the Override's value; the row says what the app's was.
-    expect(row("variant").querySelector("[data-testid=was]")?.textContent).toBe('was "ghost"');
+    // The chosen chip shows the Override's value; the way back under the name says what the app's was.
+    expect(row("variant").querySelector("[data-prop-back]")?.textContent).toBe('Reset to "ghost"');
 
-    await clickInPanel(inRow("variant", "Reset variant"));
+    await clickInPanel(inRow("variant", 'Reset to "ghost"'));
     expect(loupe.props(BIA).overrides).toEqual({});
     expect(pageButton("bia").dataset.variant).toBe("ghost");
+  });
+
+  it("drops the change when its chip goes back to the app's own value, as Reset would", async () => {
+    await mount();
+    await select(BIA);
+    await clickInPanel(pill("variant", '"default"'));
+    expect(row("variant").querySelector("[data-prop-back]")?.textContent).toBe('Reset to "ghost"');
+    expect(row("variant").querySelector("[data-badge]")).not.toBeNull();
+    await clickInPanel(pill("variant", '"ghost"'));
+    expect(loupe.records()).toEqual([]);
+    // Nothing is left to say it changed: no way back, no change number.
+    expect(row("variant").querySelector("[data-prop-reset]")).toBeNull();
+    expect(row("variant").querySelector("[data-badge]")).toBeNull();
+    expect(pill("variant", '"ghost"').getAttribute("aria-checked")).toBe("true");
   });
 
   it("edits label text in a field and resets the whole Instance", async () => {
@@ -671,7 +685,7 @@ describe("controls at This instance", () => {
     // Bia's Override takes another value: still one change, the same reset target, so
     // the footer's data is the last view's own (panel-view/share.ts). The offer ends
     // all the same: putting Ana's back now would no longer be undoing the last drop.
-    act(() => loupe.set(BIA, "variant", "ghost"));
+    act(() => loupe.set(BIA, "variant", "outline"));
     await settle();
     await settle();
     expect(shadow().querySelector("[data-footer-undo]")).toBeNull();
@@ -736,9 +750,9 @@ describe("group and page scopes", () => {
     expect(loupe.records().map((record) => record.target)).toEqual([{ scope: "group", anchor: members("Button", 1) }]);
     expect(loupe.props(MENU).overrides).toEqual({});
 
-    // Hovering one row of the Instances list outlines only that one.
+    // Hovering one row of the Instances list outlines that one as pointed at, beside the selected one; the others step aside.
     await hover(member(ANA).closest("li") as HTMLElement);
-    expect(ringKinds()).toEqual(["member"]);
+    expect(ringKinds()).toEqual(["ring", "hover"]);
 
     // The select tool is kept: the next selection opens at its call site too.
     await backToList();
@@ -798,14 +812,14 @@ describe("group and page scopes", () => {
     await select(ANA);
     await clickInPanel(pill("variant", '"default"'));
     await type(textField(), "Ana");
-    // Each is a bare glyph with "Reset" in its tooltip; each is named apart.
-    expect(tooltipWords(screen().getByRole("button", { name: "Reset variant" }))).toBe("Reset");
-    expect(tooltipWords(screen().getByRole("button", { name: "Reset children" }))).toBe("Reset");
-    await clickInPanel(screen().getByRole("button", { name: "Reset variant" }));
+    // Each says what it goes back to, and is named apart by its prop after that.
+    expect(screen().getByRole("button", { name: 'Reset to "ghost" for variant' }).textContent).toBe('Reset to "ghost"');
+    expect(screen().getByRole("button", { name: 'Reset to "ana" for children' }).textContent).toBe('Reset to "ana"');
+    await clickInPanel(screen().getByRole("button", { name: 'Reset to "ghost" for variant' }));
     expect(loupe.props(ANA).overrides).toEqual({ children: "Ana" });
   });
 
-  it("leaves one Instance out with its box, rings it dashed, and resetting the group keeps an Instance Override", async () => {
+  it("leaves one Instance out with its box, rings it dotted, and resetting the group keeps an Instance Override", async () => {
     await mount();
     await select(BIA);
     await clickInPanel(selectTool("Select multiple"));
@@ -814,16 +828,17 @@ describe("group and page scopes", () => {
     expect(member(BIA).getAttribute("aria-checked")).toBe("false");
     expect(variants()).toEqual(["default", "ghost", "default", "default"]);
     expect(ringKinds().filter((kind) => kind === "out")).toHaveLength(1);
-    // Hovering the left-out row rings it alone, still dashed.
+    // Hovering its row, the selected one's, rings it as the selection.
     await hover(member(BIA).closest("li") as HTMLElement);
-    expect(ringKinds()).toEqual(["out"]);
+    expect(ringKinds()).toEqual(["ring"]);
 
     // Ana gets her own value on top of the group's, with Select one.
     await backToList();
     await select(ANA);
     await clickInPanel(selectTool("Select one"));
     await clickInPanel(pill("variant", '"ghost"'));
-    expect(tooltipWords(inRow("variant", "Reset to group value for variant"))).toBe("Reset to group value");
+    // Its way back is to the group's value, not the app's: it says so.
+    expect(inRow("variant", "Reset to group value").getAttribute("aria-label")).toBe("Reset to group value for variant");
 
     await clickInPanel(selectTool("Select multiple"));
     // The row at the card's foot says what it drops: the call site's one prop, on the three it reaches (Bia is left out).
@@ -907,23 +922,33 @@ describe("hovering the page while a select tool is armed", () => {
     await settle();
   };
   const tag = () => shadow().querySelector<HTMLElement>("[data-pick-tag]");
+  const sizePill = () => shadow().querySelector<HTMLElement>("[data-pick-size]");
   /** The pick tag's words as it draws them: the component's name, then what goes with it. */
   const tagParts = () => [...(tag()?.querySelectorAll("[data-tag-name], [data-tag-detail]") ?? [])].map((part) => part.textContent);
   const CAIO = "app/members.tsx › Members › Button[1]#caio";
 
-  it("outlines and tags the Instance under the pointer, in place of the selection, until the pointer leaves the page", async () => {
+  it("outlines, tags and measures the Instance under the pointer, beside the selected one, until the pointer leaves the page", async () => {
     await mount();
     await select(BIA);
     expect(ringKinds()).toEqual(["ring"]);
     await clickInPanel(selectTool("Select one"));
 
     await pointTo(pageButton("caio"));
-    expect(ringKinds()).toEqual(["pick"]);
+    expect(ringKinds()).toEqual(["ring", "pick"]);
     expect(tag()?.textContent).toBe("Button");
     expect(tag()?.dataset.pickTag).toBe(CAIO);
+    expect(sizePill()?.textContent).toBe("80 × 24");
+    // The pointer's line is on the box itself, the selection's stands off it, without its size tag meanwhile.
+    expect([...shadow().querySelectorAll<HTMLElement>("[data-ring]")].map((ring) => ring.style.top)).toEqual(["7px", "10px"]);
+    expect(shadow().querySelector("[data-ring-label]")).toBeNull();
     // Marks on the page are for the eye: the panel and its status strip say what they show.
     expect(tag()?.getAttribute("aria-hidden")).toBe("true");
-    expect([...shadow().querySelectorAll("[data-ring]")].map((ring) => ring.getAttribute("aria-hidden"))).toEqual(["true"]);
+    expect([...shadow().querySelectorAll("[data-ring]")].map((ring) => ring.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+
+    // On the selected one, its own outline is the one tagged.
+    await pointTo(pageButton("bia"));
+    expect(ringKinds()).toEqual(["ring"]);
+    expect(tag()?.dataset.pickTag).toBe(BIA);
 
     // Onto another one, then onto the panel: nothing on the page is hovered there.
     await pointTo(pageButton("Menu"));
@@ -931,6 +956,8 @@ describe("hovering the page while a select tool is armed", () => {
     await pointTo(selectTool("Select one"));
     expect(ringKinds()).toEqual(["ring"]);
     expect(tag()).toBeNull();
+    expect(sizePill()).toBeNull();
+    expect(shadow().querySelector("[data-ring-label]")).not.toBeNull();
 
     // Out of the window, and Esc: the selection's outline is back, untagged.
     await pointTo(pageButton("dani"));
@@ -970,7 +997,7 @@ describe("hovering the page while a select tool is armed", () => {
     expect(tag()).toBeNull();
   });
 
-  it("dashes an Instance left out of the call site's group, as the click will", async () => {
+  it("dots an Instance left out of the call site's group, as the click will", async () => {
     await mount();
     await select(BIA);
     await clickInPanel(selectTool("Select multiple"));
@@ -1133,7 +1160,7 @@ describe("leaving a selection, and hiding the marks", () => {
 
     // What follows the pointer still shows: a hovered row of the Instances list, and a pick's preview.
     await hover(member(ANA).closest("li") as HTMLElement);
-    expect(ringKinds()).toEqual(["member"]);
+    expect(ringKinds()).toEqual(["hover"]);
     act(() => member(ANA).closest("li")?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, composed: true })));
     await settle();
     expect(ringKinds()).toEqual([]);
@@ -1189,8 +1216,9 @@ describe("a change landing on the page", () => {
     expect(ringKinds()).toEqual(["member", "ring", "member", "member"]);
     expect(quiet()).toEqual([true, true, true, true]);
 
-    // Another value lands again, under the same number.
-    await clickInPanel(pill("variant", '"ghost"'));
+    // Another value lands again, under the same number (one no pill offers: the other pill, ghost, is the app's own, and drops the change).
+    act(() => loupe.set(BIA, "variant", "outline", "group"));
+    await settle();
     expect(quiet()).toEqual([false, false, false, false]);
     await linger();
     expect(quiet()).toEqual([true, true, true, true]);
@@ -1207,11 +1235,11 @@ describe("a change landing on the page", () => {
     expect(shadow().querySelectorAll("[data-mark]").length).toBe(4);
     expect(quiet()).toEqual([true, true, true, true]);
 
-    // Its own dashed outline, not a grey hover one; and pointed at straight from the app's page.
+    // Outlined as what the pointer is on, its change's outline stepping aside; and pointed at straight from the app's page.
     act(() => changeRow().dispatchEvent(new MouseEvent("mouseover", { bubbles: true, composed: true, relatedTarget: pageButton("ana") })));
     await settle();
     expect(quiet()).toEqual([false, false, false, false]);
-    expect(ringKinds()).toEqual([]);
+    expect(ringKinds()).toEqual(["hover", "hover", "hover", "hover"]);
     await leave(changeRow());
     expect(quiet()).toEqual([true, true, true, true]);
 
@@ -1228,6 +1256,32 @@ describe("a change landing on the page", () => {
     expect(quiet()).toEqual([false, false, false, false]);
     await linger();
     expect(quiet()).toEqual([true, true, true, true]);
+  });
+});
+
+describe("sizePlace", () => {
+  const page = { width: 1000, height: 800 };
+  const size = { width: 50, height: 20 };
+  const chipOver = (ring: { top: number; left: number }) => ({ top: ring.top - 24, left: ring.left, width: 60, height: 20 });
+
+  it("goes centred under the ring, and on the page", () => {
+    const ring = { top: 100, left: 40, width: 200, height: 30 };
+    expect(sizePlace(ring, size, page, chipOver(ring))).toEqual({ top: 134, left: 115 });
+    const edge = { top: 100, left: 0, width: 20, height: 30 };
+    expect(sizePlace(edge, size, page, chipOver(edge)).left).toBe(6);
+  });
+
+  it("goes over the ring at the page's foot, beside the chip where they would meet", () => {
+    const wide = { top: 760, left: 40, width: 400, height: 30 };
+    expect(sizePlace(wide, size, page, chipOver(wide))).toEqual({ top: 736, left: 215 });
+    const narrow = { top: 760, left: 40, width: 40, height: 30 };
+    expect(sizePlace(narrow, size, page, chipOver(narrow))).toEqual({ top: 736, left: 104 });
+  });
+
+  it("keeps clear of a chip that is under the ring itself, and goes inside a ring taller than the page", () => {
+    const top = { top: 4, left: 40, width: 40, height: 30 };
+    expect(sizePlace(top, size, page, { top: 38, left: 40, width: 60, height: 20 })).toEqual({ top: 38, left: 104 });
+    expect(sizePlace({ top: -50, left: 0, width: 1000, height: 900 }, size, page, { top: 6, left: 6, width: 60, height: 20 })).toEqual({ top: 774, left: 475 });
   });
 });
 
@@ -1284,7 +1338,7 @@ describe("the Text row", () => {
     expect(loupe.props(BIA).overrides).toEqual({ children: "" });
     expect(row("children").querySelector("[data-testid=empty]")?.textContent).toBe("empty");
 
-    await clickInPanel(inRow("children", "Reset children"));
+    await clickInPanel(inRow("children", 'Reset to "bia"'));
     expect(loupe.props(BIA).overrides).toEqual({});
     expect(textField().value).toBe("bia");
     expect(row("children").querySelector("[data-testid=empty]")).toBeNull();
@@ -1301,7 +1355,8 @@ describe("the Text row", () => {
       [{ scope: "group", anchor: members("Button", 1) }, { children: "Membro" }],
     ]);
     expect([...container.querySelectorAll("li button")].map((button) => button.textContent)).toEqual(["Membro", "Membro", "Membro", "Membro"]);
-    await clickInPanel(inRow("children", "Reset children"));
+    // The members' own labels differ: Reset gives each its own back.
+    await clickInPanel(inRow("children", "Reset to the app\u2019s values"));
     expect(loupe.records()).toEqual([]);
     expect(pageButton("ana")).toBeTruthy();
   });

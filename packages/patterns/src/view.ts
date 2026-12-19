@@ -617,8 +617,11 @@ export type PropItem = {
    * Reset: `label`, where it resets to, its tooltip on the row's line and its words in the
    * held notice (a switch row's is the glyph alone there too); its name, the prop it resets after that ("Reset variant"), so a row's Reset
    * tells apart from the next. `inNotice`: it sits in the held notice, not on the line.
+   * `back`: the same Reset as one action under the name, where a control shows the new value,
+   * saying what it goes back to: "Reset to false" (to the scope underneath, "Reset to group
+   * value"), named after it by the prop, "Reset to false for focusableWhenDisabled".
    */
-  reset: { label: string; name: string; write: Write; inNotice: boolean } | null;
+  reset: { label: string; name: string; back: { label: string; name: string }; write: Write; inNotice: boolean } | null;
   /** The members a narrower scope keeps at their own value; `select` is the one the note selects. */
   keeping: { text: string; ids: string[]; select: string } | null;
 };

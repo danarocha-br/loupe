@@ -22,13 +22,24 @@
   border-radius: var(--radius-2xl);
 }
 [data-group-row] [data-collapsible-trigger][data-open] { grid-template-areas: "mark name bar n go" ". sub sub sub sub"; }
-[data-group-row] [data-collapsible-trigger]:focus-visible { outline-offset: -2px; }
+/*
+ * Focused, a button's focus drawn inside the row, which runs to the card's clipped edges: the 1px ring 4px in, its
+ * 4px halo outside it, out to the row's edge.
+ */
+[data-group-row] [data-collapsible-trigger]:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
 /*
  * Pointed, or lit from the map: the hover wash, in 12px corners 2px inside the row, the card's
  * ground ringing it, so the whole row stays the target. Open, the row lies on the card's white.
  */
 @media (hover: hover) { [data-group-row] [data-collapsible-trigger]:hover { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); } }
 [data-group-row][data-lit] [data-collapsible-trigger] { background: var(--hover); box-shadow: inset 0 0 0 var(--space-2xs) var(--card); }
+/*
+ * Focused, a row draws that focus lit or not: focus lights its component, and the light comes and goes while focus
+ * stays, so the wash would flip the row between two looks and drop the halo. The wash only under the pointer, inside
+ * the ring, as on a button.
+ */
+[data-group-row][data-lit] [data-collapsible-trigger]:focus-visible { background: transparent; box-shadow: inset 0 0 0 4px var(--focus-halo); }
+@media (hover: hover) { [data-group-row] [data-collapsible-trigger]:focus-visible:hover { background: var(--hover); box-shadow: inset 0 0 0 4px var(--focus-halo), inset 0 0 0 4px var(--card); } }
 
 /* Its hue's square, centred on the name's first line. */
 [data-group-row] [data-collapsible-trigger] > [data-swatch] { grid-area: mark; justify-self: center; margin-top: calc((var(--loupe-px) * 18 - 10px) / 2); color: var(--hue); }

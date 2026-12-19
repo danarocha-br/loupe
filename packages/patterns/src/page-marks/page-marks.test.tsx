@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 // The page's marks, inside a real shadow root (ADR 0003): outlines of each kind, the
 // selected Instance's size tag and where it goes, a change's outline with its numbers, and
-// the pick tag with its detail. Marks for the eye only: hidden from assistive technology,
+// the pick tag with its detail and the size under it. Marks for the eye only: hidden from assistive technology,
 // where the panel says what is selected and what a change reached.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { PAGE } from "../tokens.js";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, forcedColorRules, selectorsOf } from "../css.fixture.js";
-import { CHANGE_OUTLINE, HOVER_OUTLINE, OUTLINES, PICK_OUTLINE, PICK_TAG, PICK_TAG_INSPECT_ONLY } from "../samples.js";
-import { ChangeOutline, PageOutline, PickTag } from "./page-marks.js";
+import { CHANGE_OUTLINE, HOVER_OUTLINE, OUTLINES, PICK_OUTLINE, PICK_SIZE, PICK_TAG, PICK_TAG_INSPECT_ONLY } from "../samples.js";
+import { ChangeOutline, PageOutline, PickSize, PickTag } from "./page-marks.js";
 import CSS from "./page-marks.css?inline";
 
 afterEach(cleanup);
@@ -24,6 +24,7 @@ const drawOutlines = () =>
       <PageOutline {...PICK_OUTLINE} />
       <ChangeOutline {...CHANGE_OUTLINE} quiet={false} />
       <PickTag {...PICK_TAG} />
+      <PickSize {...PICK_SIZE} />
     </>,
   );
 
@@ -38,21 +39,21 @@ describe("the page's marks", () => {
     );
   });
 
-  it("tags the selected Instance with its size, and places the tag as the view decided", () => {
+  it("tags the selected Instance with its name and size, and places the tag as the view decided", () => {
     const screen = drawOutlines();
     const tag = screen.shadow.querySelector<HTMLElement>("[data-ring-label]");
     if (!tag) throw new Error("no size tag");
     expect(tag.textContent).toBe("Button32 × 32");
-    // The name and the size are two parts: the name in Control, the size muted, in tabular figures.
+    // The name and the size are two parts, as on the pick tag: the name in Label, the size in Meta, in tabular figures.
     expect([...tag.querySelectorAll("[data-tag-name], [data-tag-detail]")].map((part) => part.textContent)).toEqual(["Button", "32 × 32"]);
     expect(tag.closest("[data-ring]")?.getAttribute("data-ring")).toBe("ring");
-    expect([tag.hasAttribute("data-below"), tag.hasAttribute("data-at-start")]).toEqual([false, true]);
+    expect([tag.hasAttribute("data-below"), tag.hasAttribute("data-at-end")]).toEqual([false, false]);
     // No other outline carries one.
     expect(screen.shadow.querySelectorAll("[data-ring-label]").length).toBe(1);
-    screen.rerender(<PageOutline kind="ring" box={OUTLINES[0]?.box ?? { top: 0, left: 0, width: 0, height: 0 }} quiet={false} tag={{ name: "Button", size: "32 × 32", below: true, start: false }} />);
+    screen.rerender(<PageOutline kind="ring" box={OUTLINES[0]?.box ?? { top: 0, left: 0, width: 0, height: 0 }} quiet={false} tag={{ name: "Button", size: "32 × 32", below: true, end: true }} />);
     const moved = screen.shadow.querySelector<HTMLElement>("[data-ring-label]");
     if (!moved) throw new Error("no size tag");
-    expect([moved.hasAttribute("data-below"), moved.hasAttribute("data-at-start")]).toEqual([true, false]);
+    expect([moved.hasAttribute("data-below"), moved.hasAttribute("data-at-end")]).toEqual([true, true]);
   });
 
   it("outlines what a change reached with its numbers, and steps back once it has landed", () => {
@@ -78,10 +79,16 @@ describe("the page's marks", () => {
     expect(tag?.querySelector("[data-tag-detail]")).toBeNull();
   });
 
+  it("measures the Instance under the pointer, where the view put it", () => {
+    const pill = renderInSurface(<PickSize {...PICK_SIZE} />).shadow.querySelector<HTMLElement>("[data-pick-size]");
+    expect(pill?.textContent).toBe("90 × 38");
+    expect([pill?.style.top, pill?.style.left]).toEqual(["82px", "40px"]);
+  });
+
   it("is for the eye alone: every mark hidden from assistive technology, and no axe violations", async () => {
     const screen = drawOutlines();
-    const marks = screen.shadow.querySelectorAll("[data-ring], [data-mark], [data-pick-tag]");
-    expect(marks.length).toBe(8);
+    const marks = screen.shadow.querySelectorAll("[data-ring], [data-mark], [data-pick-tag], [data-pick-size]");
+    expect(marks.length).toBe(9);
     for (const mark of marks) expect(mark.getAttribute("aria-hidden")).toBe("true");
     expect(await axeViolations(screen.host)).toEqual([]);
   });
@@ -96,30 +103,40 @@ describe("the page's marks' CSS", () => {
     const screen = drawOutlines();
     const forced = forcedColorRules(CSS);
     expect(forced).toEqual([
-      { selector: "[data-ring-label], [data-pick-tag]", declares: { border: "1px solid transparent" } },
-      { selector: '[data-ring="out"], [data-ring="hover"]', declares: { "border-color": "GrayText" } },
+      { selector: "[data-ring-label], [data-pick-tag], [data-pick-size]", declares: { border: "1px solid transparent" } },
+      { selector: '[data-ring="out"]', declares: { "border-color": "GrayText" } },
     ]);
     for (const rule of forced) {
       for (const selector of selectorsOf(rule.selector)) expect(screen.shadow.querySelector(selector), selector).not.toBeNull();
     }
   });
 
-  it("draws the marks in the page's pair, the tags in the system's roles, and the stroke says the meaning", () => {
-    for (const name of ["ink", "halo"]) expect(CSS, name).toContain(`var(--page-${name})`);
-    expect(CSS).toContain("var(--page-pick-shadow)");
-    // The tags are words: the tile, the edge and ink and muted words, never a page token of their own.
-    for (const role of ["tile", "edge", "ink", "muted"]) expect(CSS, role).toContain(`var(--${role})`);
+  it("draws the marks and both tags in the page's fixed colours, and the stroke says the meaning", () => {
+    for (const name of ["select", "select-text", "select-wash", "ink", "halo"]) expect(CSS, name).toContain(`var(--page-${name})`);
+    // The selection's tag is the pick tag's chip, so it no longer follows the panel's theme: no tile, edge or lift.
+    expect(CSS).not.toMatch(/var\(--(tile|edge|ink|muted|page-pick-shadow)\)/);
+    expect(CSS).toMatch(/\[data-ring-label\], \[data-pick-tag\] \{ background: var\(--page-select-text\); color: var\(--page-halo\); \}/);
+    // The panel's own select is pale in dark, so nothing on the page draws in it.
+    expect(CSS).not.toMatch(/var\(--(on-)?select/);
     expect(CSS).not.toMatch(/--page-(line|fill|hover|band|on-ink|on-band|tag-shadow)|--radius-page-tag|--page-pick-font/);
-    // 2px solid for the one in hand and a pick, 1.5px dashed for what it reaches, 1.5px dotted for left out and hovered.
-    expect(CSS).toMatch(/\[data-ring\] \{ border: 2px solid var\(--page-ink\); \}/);
-    expect(CSS).toMatch(/\[data-ring="member"\], \[data-mark\] \{ border: 1\.5px dashed var\(--page-ink\); \}/);
-    expect(CSS).toMatch(/\[data-ring="out"\], \[data-ring="hover"\] \{ border: 1\.5px dotted var\(--page-ink\); \}/);
-    // No wash: a pick is the selection's own outline.
-    expect(CSS).not.toMatch(/\[data-ring="pick"\]/);
+    // 2px solid for the one in hand, 1.5px dashed for what it reaches, 1.5px dotted for left out, 1px on the box's own edge for the pointer.
+    expect(CSS).toMatch(/\[data-ring\] \{ border: 2px solid var\(--page-select\); \}/);
+    expect(CSS).toMatch(/\[data-ring="member"\] \{ border: 1\.5px dashed var\(--page-select\); \}/);
+    expect(CSS).toMatch(/\[data-ring="out"\] \{ border: 1\.5px dotted var\(--page-select\); \}/);
+    expect(CSS).toMatch(/\[data-ring="hover"\], \[data-ring="pick"\] \{ border: 1px solid var\(--page-select\); border-radius: 0; \}/);
+    // The one in hand and what it reaches also take thin corner marks 2px outside their line, round its curve alone: a detail.
+    expect(CSS).toMatch(/\[data-ring="ring"\]::before, \[data-ring="member"\]::before \{[^}]*border: var\(--corner-stroke\) solid var\(--page-select\);[^}]*mask: conic-gradient\(/);
+    expect(CSS).toMatch(/\[data-ring="ring"\] \{ --corner-line: 2px; --corner-stroke: 1\.5px; --corner-arm: 10px; \}/);
+    expect(CSS).toMatch(/\[data-ring="member"\] \{ --corner-line: 1\.5px; --corner-stroke: 1px; --corner-arm: 9px; \}/);
+    // Blue is the selection, so a change's outline stays ink.
+    // Ink alone takes the white keyline, which carries it on a dark page; the blue holds there without one.
+    expect(CSS).toMatch(/\[data-mark\] \{ border: 1\.5px dashed var\(--page-ink\); box-shadow: 0 0 0 1px var\(--page-halo\); \}/);
+    expect(CSS.match(/box-shadow:[^;]*--page-halo/g)).toHaveLength(1);
     // Declared once on the host, in the block both themes share.
     const screen = renderInSurface(<span />, { theme: "dark" });
     const style = screen.shadow.querySelector("style")?.textContent ?? "";
     const dark = style.slice(style.indexOf(':host([data-loupe-theme="dark"])'));
+    expect(style).toContain(`--page-select: ${PAGE.select};`);
     expect(style).toContain(`--page-ink: ${PAGE.ink};`);
     expect(style).toContain(`--page-halo: ${PAGE.halo};`);
     expect(dark.slice(0, dark.indexOf("}"))).not.toContain("--page-");

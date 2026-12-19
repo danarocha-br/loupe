@@ -6,6 +6,7 @@
 
 // First, before React DOM loads: the hook Tweak mode changes an instance's props through.
 import "./shell/inspect/tweaks/renderer.js";
+import { FAMILY, UI_RELATED } from "./family.js";
 import { FOUNDATIONS } from "./foundations.js";
 import { PRIMITIVES } from "./primitives.js";
 import { mountWorkbench, UI_SOURCES } from "./shell/index.js";
@@ -21,6 +22,9 @@ const draw = mountWorkbench({
   stylesheet: WORKBENCH_STYLESHEET,
   folder: "packages/ui/src/",
   storage: "loupe-ui-workbench",
+  // The patterns' workbench beside it: the switch to it, and on each primitive's page the patterns that draw it.
+  family: FAMILY,
+  related: UI_RELATED,
   // What the isolated view's Part panel points into: a literal's rule, a token's line, a part's
   // file. The primitives', and this workbench's frames, which its surfaces adopt.
   inspect: [UI_SOURCES, { from: "packages/ui/workbench/", css: import.meta.glob<string>("./frame.css", { query: "?raw", import: "default", eager: true }) }],

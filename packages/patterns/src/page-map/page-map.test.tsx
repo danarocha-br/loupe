@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { GroupItem } from "../view.js";
 import { axeViolations, cleanup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { atRest, expectPatternCss, forcedColorRules, selectorsOf, styleRules } from "../css.fixture.js";
-import { MAP_BOXES, MAP_GROUPS, WORDS } from "../samples.js";
+import { MAP_BOXES, MAP_GROUPS, PAGE_BOXES, PAGE_GROUPS, WORDS } from "../samples.js";
 import { type MapBox, PageMap } from "./page-map.js";
 import CSS from "./page-map.css?inline";
 
@@ -151,6 +151,24 @@ describe("PageMap", () => {
     const screen = renderInSurface(<Sheet boxes={boxes} />);
     act(() => screen.getByRole("button", { name: /Card 1 of 1/ }).focus());
     expect(screen.getByRole("button", { name: /Button 3 of 3/ }).hasAttribute("data-over-lit")).toBe(true);
+  });
+
+  it("draws what is small and holds nothing as a mark, and what holds it, a large or a long block as a shape", () => {
+    const screen = renderInSurface(<PageMap groups={PAGE_GROUPS} boxes={PAGE_BOXES} lit={null} words={WORDS.list} onPoint={() => {}} onSelect={() => {}} />);
+    const marks = (value: string) => new Set([...screen.shadow.querySelectorAll(`[data-map-mark="${value}"]`)].map((block) => block.getAttribute("data-map-block")?.split("-")[0]));
+    // A row's Button holds an icon, but is too small to show it: the Button is the mark, the icon inside it isn't drawn.
+    expect(marks("")).toEqual(new Set(["Button", "Icon", "Avatar", "Badge"]));
+    expect([...screen.shadow.querySelectorAll('[data-map-mark="inside"]')].map((block) => block.getAttribute("data-map-block")).sort()).toEqual(["Icon-1", "Icon-2", "Icon-3", "Icon-4"]);
+    const small = (id: string) => screen.shadow.querySelector(`[data-map-block="${id}"]`)?.hasAttribute("data-map-small");
+    expect(["Shell-1", "Header-1", "Row-1", "NavItem-1", "Badge-1"].map(small)).toEqual([false, false, true, true, true]);
+  });
+
+  it("draws a wrapper and the child that fills it as the same mark", () => {
+    // The card renders the button's element, measured a hair larger.
+    const boxes = new Map([["card-1", { left: 0, top: 0, width: 40.2, height: 20.1 }], ["btn-1", { left: 0, top: 0, width: 40, height: 20 }], ["btn-3", { left: 0, top: 0, width: 800, height: 600 }]]);
+    const screen = renderInSurface(<Sheet boxes={boxes} />);
+    const mark = (name: RegExp) => screen.getByRole("button", { name }).getAttribute("data-map-mark");
+    expect([mark(/Card 1 of 1/), mark(/Button 1 of 3/), mark(/Button 3 of 3/)]).toEqual(["", "", null]);
   });
 
   it("names each block's Instance in data-map-block, for a view to find it again whatever its words", () => {
@@ -306,15 +324,19 @@ describe("PageMap's CSS", () => {
     expectPatternCss(CSS);
   });
 
-  it("draws a block unlit, found by its stroke ring, and gives it its hue only while lit", () => {
-    const blocks = styleRules(CSS).filter((rule) => !rule.forced && rule.selector.startsWith("[data-map-block]"));
+  it("draws an unlit block as a soft shape with no line, a mark in stroke, and gives either its hue only while lit", () => {
+    const blocks = styleRules(CSS).filter((rule) => !rule.forced && rule.selector.startsWith("[data-map-"));
     const drawn = (selector: string) => JSON.stringify(blocks.find((rule) => rule.selector === selector)?.declares);
     expect(drawn("[data-map-block]")).toContain("var(--unlit)");
-    expect(drawn("[data-map-block]")).toContain("inset 0 0 0 1.5px var(--stroke)");
-    expect(drawn("[data-map-block]")).not.toContain("--hue");
-    expect(drawn("[data-map-block][data-lit]")).toContain("var(--hue)");
-    expect(drawn("[data-map-block][data-over-lit]")).toBe(JSON.stringify({ background: "transparent" }));
-    // No block is faded: one faded would lose the ring it is found by.
+    // The gap that parts it from what it sits on is the card's colour: no ring of its own.
+    expect(drawn("[data-map-block]")).toContain("0 0 0 1px var(--card)");
+    expect(drawn("[data-map-block]")).not.toMatch(/--hue|--stroke/);
+    expect(drawn("[data-map-block][data-map-mark]")).toBe(JSON.stringify({ background: "var(--stroke)" }));
+    expect(drawn('[data-map-block][data-map-mark="inside"]')).toContain("transparent");
+    expect(drawn("[data-map-block][data-lit]")).toContain("inset 0 0 0 1px var(--hue)");
+    expect(drawn("[data-map-mark][data-lit]")).toContain("var(--hue)");
+    expect(drawn("[data-map-block][data-over-lit]")).toContain("transparent");
+    // No block is faded: the unlit ones keep their contrast while another component is lit.
     expect(styleRules(CSS).filter((rule) => "opacity" in rule.declares)).toEqual([]);
   });
 

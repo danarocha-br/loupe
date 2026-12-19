@@ -40,17 +40,17 @@ export type Shades = { ink: string; tint: string; line: string };
  * Chrome's purple; Text and Radius one hue each.
  */
 export const HUES: Readonly<Record<Hue, Readonly<Record<Theme, Shades>>>> = {
-  bounds: { light: { ink: "#0a4f9e", tint: "#e6f0fb", line: "#0b63c4" }, dark: { ink: "#9cc8f5", tint: "#10253d", line: "#3d95ea" } },
-  margin: { light: { ink: "#8a4500", tint: "#fdefe0", line: "#c25e00" }, dark: { ink: "#f5b26b", tint: "#3a2410", line: "#e8913a" } },
-  border: { light: { ink: "#6b5300", tint: "#fbf3d3", line: "#9a7600" }, dark: { ink: "#e8cf5f", tint: "#332b0c", line: "#d4b33a" } },
-  padding: { light: { ink: "#1d6a2c", tint: "#e4f3e7", line: "#2c8a44" }, dark: { ink: "#84d295", tint: "#13301a", line: "#4fb569" } },
-  gap: { light: { ink: "#6638b0", tint: "#efe8fb", line: "#7b4fd0" }, dark: { ink: "#c4a8f5", tint: "#281a40", line: "#a582ee" } },
-  text: { light: { ink: "#a1245f", tint: "#fbe7f0", line: "#c2337e" }, dark: { ink: "#f29cc6", tint: "#3a1528", line: "#e2649f" } },
-  radius: { light: { ink: "#0b6565", tint: "#dff2f2", line: "#10807f" }, dark: { ink: "#6fd3d3", tint: "#0f2f2f", line: "#35b0b0" } },
+  bounds: { light: { ink: "oklch(0.4366 0.1433 256.31)", tint: "oklch(0.9509 0.0183 250.59)", line: "oklch(0.5105 0.1692 256.16)" }, dark: { ink: "oklch(0.8174 0.0791 249.39)", tint: "oklch(0.2606 0.0529 253.19)", line: "oklch(0.6571 0.152 250.67)" } },
+  margin: { light: { ink: "oklch(0.4683 0.1158 55.08)", tint: "oklch(0.9592 0.025 69.44)", line: "oklch(0.593 0.1524 52.02)" }, dark: { ink: "oklch(0.812 0.1177 66.45)", tint: "oklch(0.2831 0.0462 61.43)", line: "oklch(0.7321 0.1441 61.66)" } },
+  border: { light: { ink: "oklch(0.4543 0.0928 89.28)", tint: "oklch(0.9622 0.0426 95.49)", line: "oklch(0.5849 0.1196 87.22)" }, dark: { ink: "oklch(0.854 0.1342 96.83)", tint: "oklch(0.2905 0.0479 94.72)", line: "oklch(0.7749 0.1392 93.24)" } },
+  padding: { light: { ink: "oklch(0.463 0.1208 146.6)", tint: "oklch(0.9497 0.0225 151.65)", line: "oklch(0.5616 0.1367 148.39)" }, dark: { ink: "oklch(0.7972 0.116 150.06)", tint: "oklch(0.2796 0.0535 149.65)", line: "oklch(0.6937 0.1459 149.47)" } },
+  gap: { light: { ink: "oklch(0.4649 0.1804 296.23)", tint: "oklch(0.942 0.0264 302.58)", line: "oklch(0.5437 0.19 295.02)" }, dark: { ink: "oklch(0.7837 0.1111 300.56)", tint: "oklch(0.2569 0.07 298.34)", line: "oklch(0.6851 0.1571 297.01)" } },
+  text: { light: { ink: "oklch(0.481 0.1674 357.09)", tint: "oklch(0.9465 0.0247 348.51)", line: "oklch(0.5606 0.1908 353.09)" }, dark: { ink: "oklch(0.7908 0.1144 349.31)", tint: "oklch(0.2598 0.0641 350.46)", line: "oklch(0.6746 0.1684 353.29)" } },
+  radius: { light: { ink: "oklch(0.4602 0.0757 194.84)", tint: "oklch(0.9471 0.02 196.82)", line: "oklch(0.5443 0.0899 193.84)" }, dark: { ink: "oklch(0.8067 0.094 195.45)", tint: "oklch(0.2817 0.0372 195.25)", line: "oklch(0.6921 0.1046 195.01)" } },
 };
 
 /** The name chip (`pick.tsx`): white on the light board's blue, on both boards. */
-export const CHIP = { ink: "#ffffff", ground: HUES.bounds.light.line } as const;
+export const CHIP = { ink: "oklch(1 0 0)", ground: HUES.bounds.light.line } as const;
 
 /** The custom properties a board's drawings read their colours from: `--hue-bounds-ink`, …, `--chip-ground`. */
 export function hueProperties(theme: Theme): CSSProperties {

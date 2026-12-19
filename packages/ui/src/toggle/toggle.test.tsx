@@ -155,11 +155,13 @@ describe("Toggle's CSS", () => {
     expect(unforced.map((rule) => rule.selector).filter((selector) => !selector.includes("[data-pressed]:not([data-unmarked])"))).toEqual([]);
     expect(unforced.map((rule) => rule.declarations)).toEqual([
       "background: var(--chosen); color: var(--on-chosen); box-shadow: none; filter: none;",
+      // Focused, the halo its `box-shadow: none` would drop.
+      "box-shadow: 0 0 0 4px var(--focus-halo);",
       "filter: none;",
       "background: var(--changed-wash-strong); color: var(--changed-text);",
       "color: var(--changed);",
     ]);
-    const [chosen, , changed] = unforced as [(typeof unforced)[number], (typeof unforced)[number], (typeof unforced)[number]];
+    const [chosen, , , changed] = unforced as [(typeof unforced)[number], (typeof unforced)[number], (typeof unforced)[number], (typeof unforced)[number]];
     // The tone's wash draws over `chosen`.
     expect(changed.selector).toContain('[data-tone="changed"]');
     expect(weight(changed.selector)).toBeGreaterThanOrEqual(weight(chosen.selector));

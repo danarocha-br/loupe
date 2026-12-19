@@ -30,13 +30,13 @@ The records Suspended for review (DESIGN.md "On this page"): a call site's total
 | `data-held-target` | What it names in Code Name, breaking anywhere. |
 | `data-held-why` | Why it is held, 12px muted (`--font-small`). |
 | Marks' `HeldValues` | Under it, what it would set, 12px mono in ink, a line each. |
-| `data-held-actions` | The record's foot: Keep (`primary`, `md`), where it can be kept, then Discard (`soft`, `md`), 8px apart, wrapping where both don't fit. |
+| `data-held-actions` | The record's foot, at its right: Discard (`soft`, `md`), then Keep (`primary`, `md`) where it can be kept, the primary last, 8px apart, wrapping to the right where both don't fit (DESIGN.md "Buttons", Where the answers sit). |
 
 Forced colours drop the wash and keep the hairlines.
 
 ## ARIA and keys
 
-The title is a level-2 heading, as every list card's is; the records are a list. Keep and Discard are `md` Buttons, `primary` and `soft`, that show "Keep" and "Discard" and are each named by the record they answer, in full, its file's path included (`item.full`: "Keep All from app/billing/invite-form.tsx › InviteForm › Button[1]"), since two records' short names can be the same, so a list of them doesn't read as one name repeated; Tab reaches each, Keep before Discard, and Enter or Space presses it.
+The title is a level-2 heading, as every list card's is; the records are a list. Keep and Discard are `md` Buttons, `primary` and `soft`, that show "Keep" and "Discard" and are each named by the record they answer, in full, its file's path included (`item.full`: "Keep All from app/billing/invite-form.tsx › InviteForm › Button[1]"), since two records' short names can be the same, so a list of them doesn't read as one name repeated; Tab reaches each, Discard before Keep, and Enter or Space presses it.
 
 ## Tests
 

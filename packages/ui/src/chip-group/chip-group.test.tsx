@@ -298,7 +298,8 @@ describe("ChipGroup's CSS", () => {
       expect(selector, selector).not.toMatch(/aria-/);
     }
     expect(CSS).toContain("[data-checked]");
-    expect(CSS).toMatch(/\[data-chip\]:focus-visible/);
+    // Focus is the surface's ring and halo: no ring of its own but under forced colours.
+    expect(CSS.replace(/@media \(forced-colors: active\)[\s\S]*$/, "")).not.toMatch(/\[data-chip\]:focus-visible/);
   });
 
   it("takes its values from the tokens: no px font sizes, no literal colours", () => {

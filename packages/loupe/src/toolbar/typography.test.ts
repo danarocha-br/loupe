@@ -20,9 +20,9 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
   it("gives each size one line height, the headline alone 600, and nothing under 11px", () => {
     const lines = new Map<number, Set<number>>();
     for (const [, style] of steps) lines.set(style.size, (lines.get(style.size) ?? new Set()).add(style.lineHeight));
-    // 16px is the touch field's alone, on the same 22 as the headline's 17.
+    // 16px is the touch field's alone, on the same 22 as the headline's 15.
     expect(Object.fromEntries([...lines].map(([px, heights]) => [px, [...heights]]))).toEqual({
-      11: [16], 12: [17], 13: [18], 14: [18], 16: [22], 17: [22],
+      11: [16], 12: [17], 13: [18], 14: [18], 15: [22], 16: [22],
     });
     expect(steps.filter(([, style]) => style.weight === 600).map(([role]) => role)).toEqual(["headline"]);
     expect(steps.every(([, style]) => style.weight === 400 || style.weight === 500 || style.weight === 600)).toBe(true);
@@ -52,9 +52,9 @@ describe("the toolbar's type (typography review 2026-11-20)", () => {
     expect(rules.match(/font-variant(-caps)?\s*:[^;}]*(caps|unicase)|font-feature-settings\s*:[^;}]*\b(smcp|c2sc|pcap|c2pc|unic)\b|font\s*:[^;}]*(small|petite)-caps/gi) ?? []).toEqual([]);
   });
 
-  it("sets the page's tags in the system's steps: the name in Control, what goes with it in Small", () => {
-    expect(CSS).toMatch(/\[data-tag-name\] \{[^}]*font: var\(--font-control\);/);
-    expect(CSS).toMatch(/\[data-tag-detail\] \{[^}]*font: var\(--font-small\);[^}]*font-variant-numeric: tabular-nums;/);
+  it("sets the page's tags in the system's steps: the name in Label, what goes with it in Meta", () => {
+    expect(CSS).toMatch(/\[data-tag-name\] \{[^}]*font: var\(--font-label\);/);
+    expect(CSS).toMatch(/\[data-tag-detail\] \{[^}]*font: var\(--font-meta\);[^}]*font-variant-numeric: tabular-nums;/);
     // The page has no type of its own any more: no step's custom property is the page's.
     expect(CSS).not.toContain("--page-pick-font");
   });

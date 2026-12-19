@@ -14,7 +14,9 @@
   min-height: 44px; padding: var(--space-xl) var(--space-2xl);
 }
 @media (hover: hover) { [data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:hover { background: var(--hover); } }
-[data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:focus-visible { outline-offset: -2px; }
+/* Focused, a button's focus inside the row: the ring 4px in, its halo out to the edge, the wash inside the ring. */
+[data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
+@media (hover: hover) { [data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger]:focus-visible:hover { background: var(--hover); box-shadow: inset 0 0 0 4px var(--focus-halo), inset 0 0 0 4px var(--card); } }
 [data-inspect-fold-glyph] { color: var(--icon); }
 [data-inspect-fold] > [data-collapsible] > [data-collapsible-trigger] > [data-chevron] { color: var(--tool); }
 
@@ -23,9 +25,13 @@
 /* Its line height the title's, as it sits on the title's line, a 10px gap (`lg`) after the count, no dot. */
 [data-inspect-fold-names] { margin-inline-start: var(--space-lg); font: var(--font-mono-small); line-height: inherit; color: var(--muted); }
 
-/* Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. */
+/*
+ * Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. The pairs'
+ * rules start there and run out to the card's right edge, as its dividers do: each pair pads its own right instead.
+ */
 [data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-small); color: var(--muted); }
-[data-inspect-fold-rows] { display: flex; flex-direction: column; padding: 0 var(--space-2xl) var(--space-md) 42px; }
+[data-inspect-fold-rows] { display: flex; flex-direction: column; padding: 0 0 var(--space-md) 42px; }
+[data-inspect-fold-rows] > [data-row="pair"], [data-inspect-fold-injected] [data-row="pair"], [data-inspect-fold-empty] { padding-right: var(--space-2xl); }
 [data-inspect-fold-empty] { color: var(--muted); }
-[data-inspect-fold-injected] { padding: 0 var(--space-2xl) var(--space-xl) 42px; }
+[data-inspect-fold-injected] { padding: 0 0 var(--space-xl) 42px; }
 [data-inspect-fold-injected] > [data-collapsible-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-small); line-height: inherit; color: var(--muted); }

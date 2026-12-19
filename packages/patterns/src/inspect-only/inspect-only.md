@@ -18,11 +18,11 @@ The view keys it by the Instance, so another selection starts folded or open afr
 | Attribute | Draws |
 | --- | --- |
 | `data-inspect-fold` | The fold, clipped to the card. |
-| Its trigger | A row 44px at least, padded 12px by 14px: the eye (`icon`) in the 18px glyph column, the title, Marks' `Meta`, the chevron (`tool`); the hover wash under the pointer; its focus ring 2px inside. |
+| Its trigger | A row 44px at least, padded 12px by 14px: the eye (`icon`) in the 18px glyph column, the title, Marks' `Meta`, the chevron (`tool`); the hover wash under the pointer; its focus ring 4px inside its edge, its halo outside the ring out to the edge, as a button's. |
 | `data-inspect-fold-title`, `data-inspect-fold-names` | The title in `--font-title`, `ink-soft`, its count in tabular figures, on one line, ellipsed; the names after it in mono-small, muted, a 10px gap (`lg`) after the count. |
 | `data-inspect-fold-why` | The shared reason in Marks' `Meta` `mono`, then what it means, 12px muted, 42px in. |
-| `data-inspect-fold-rows` | The rows, 42px in. `data-inspect-fold-empty`: "None", muted. |
-| `data-inspect-fold-injected` | The library's props, a Collapsible of its own, 42px in: "2 set by the library" in 12px muted, then a Row `pair` each. |
+| `data-inspect-fold-rows` | The rows, 42px in, in `panelView()`'s order: the props the Instance sets first, then those left unset or to the library; none with a line under it, what one would explain is in its name's tooltip. Their hairlines run on to the card's right edge, as its dividers do, and each row pads its own right 16px instead. `data-inspect-fold-empty`: "None", muted. |
+| `data-inspect-fold-injected` | The library's props, a Collapsible of its own, 42px in, its rows' hairlines to the right edge too: "2 set by the library" in 12px muted, then a Row `pair` each. |
 
 ## ARIA and keys
 

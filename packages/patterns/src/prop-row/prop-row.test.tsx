@@ -26,7 +26,7 @@ import {
 import type { PropGlyph, PropItem } from "../view.js";
 import { axeViolations, cleanup, glyphMarkup, renderInSurface, tooltipWords } from "../testing.fixture.js";
 import { expectPatternCss } from "../css.fixture.js";
-import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
+import { CHILDREN, DISABLED, GLYPH_ITEMS, OPEN, PROP_ITEMS, SIZE, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, ICON_AT_SCOPE, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, VARIANT, WORDS } from "../samples.js";
 import { PropRow, type PropRowProps } from "./prop-row.js";
 import CSS from "./prop-row.css?inline";
 
@@ -71,23 +71,26 @@ describe("PropRow", () => {
     expect(new Set(drawn.map(([, glyph]) => glyph)).size).toBe(items.length);
   });
 
-  it("reads its line in order: the change's number, the name, what it was, then Reset; its glyph hidden", () => {
+  it("reads its line in order: the change's number, then the name; under it, the way back to what it was; its glyph hidden", () => {
     const { screen } = draw(VARIANT);
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=variant]") as HTMLElement;
     expect([row.getAttribute("data-row"), row.hasAttribute("data-overridden")]).toEqual(["inset", true]);
     expect(row.querySelector("[data-row-glyph]")?.getAttribute("aria-hidden")).toBe("true");
     const badge = screen.getByRole("img", { name: "Change 2" });
     expect([badge.hasAttribute("data-badge"), row.querySelector("[data-row-line]")?.firstElementChild === badge]).toEqual([true, true]);
-    // A bare glyph, what it does in its tooltip, named by the prop it resets, so the rows' Resets tell apart.
-    const reset = screen.getByRole("button", { name: "Reset variant" });
-    expect([reset.hasAttribute("data-icon-only"), tooltipWords(reset), reset.querySelector(".sr-only")?.textContent]).toEqual([true, "Reset", "Reset variant"]);
-    // What the prop was, as Row's meta, just before Reset; the chips show what it is, so no change line.
-    const was = screen.getByTestId("was");
-    expect([was.textContent, was.hasAttribute("data-row-meta"), was.nextElementSibling === reset]).toEqual(['was "ghost"', true, true]);
-    expect(screen.queryByTestId("change")).toBeNull();
+    // What it was and the way back are one action under the name, saying the value, named by the prop after it.
+    const reset = screen.getByRole("button", { name: 'Reset to "ghost" for variant' });
+    expect([reset.hasAttribute("data-icon-only"), reset.textContent, reset.hasAttribute("data-prop-back")]).toEqual([false, 'Reset to "ghost"', true]);
+    expect(row.querySelector("[data-row-line]")?.contains(reset)).toBe(false);
+    // The chips show what it is, so no change line, and no "was" on its own.
+    expect([screen.queryByTestId("change"), screen.queryByTestId("was")]).toEqual([null, null]);
   });
 
-  it("reads both values on the change line where no control shows the new one", () => {
+  it("reads both values on the change line where no control shows the new one, Reset a glyph at the line's end", () => {
+    const refused = draw({ ...VARIANT, control: null }).screen;
+    const glyph = refused.getByRole("button", { name: "Reset variant" });
+    expect([glyph.hasAttribute("data-icon-only"), tooltipWords(glyph), refused.shadow.querySelector("[data-row-line]")?.contains(glyph)]).toEqual([true, "Reset", true]);
+    cleanup();
     const suspended: PropItem = { ...VARIANT, control: null, reset: null };
     const { screen } = draw(suspended);
     expect(screen.getByTestId("change").textContent).toBe('"ghost" → "outline"');
@@ -102,25 +105,26 @@ describe("PropRow", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("puts what a true/false prop was and Reset before its switch", () => {
+  it("leaves a changed true/false prop's line to its name and switch, the way back under the name", () => {
     const { screen } = draw(SWITCH_CHANGED);
     const line = screen.shadow.querySelector("[data-row-line]")!;
-    expect(screen.getByTestId("was").textContent).toBe("was false");
-    const reset = screen.getByRole("button", { name: "Reset focusableWhenDisabled" });
-    expect([reset.hasAttribute("data-icon-only"), tooltipWords(reset)]).toEqual([true, "Reset"]);
+    const reset = screen.getByRole("button", { name: "Reset to false for focusableWhenDisabled" });
+    expect([reset.textContent, line.contains(reset)]).toEqual(["Reset to false", false]);
     expect(line.lastElementChild?.contains(screen.getByRole("switch"))).toBe(true);
+    expect([line.querySelector("[data-prop-reset]"), line.querySelector("[data-row-meta]")]).toEqual([null, null]);
   });
 
-  it("puts a changed, differing switch's counts under the line, which holds what it was whole before the switch", () => {
+  it("puts a changed, differing switch's counts under the way back, both under the line", () => {
     const { screen } = draw(SWITCH_AT_SCOPE);
-    expect(screen.getByTestId("counts").textContent).toBe("true 3 · false 1");
-    const action = screen.shadow.querySelector("[data-row-action]")!;
-    expect([screen.getByTestId("was"), screen.getByRole("switch")].every((part) => action.contains(part))).toBe(true);
-    expect(screen.shadow.querySelector("[data-row-line]")!.contains(screen.getByTestId("counts"))).toBe(false);
+    const counts = screen.getByTestId("counts");
+    expect(counts.textContent).toBe("true\u00a03\u00a0· false\u00a01");
+    const reset = screen.getByRole("button", { name: "Reset to false for focusableWhenDisabled" });
+    expect(reset.compareDocumentPosition(counts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.shadow.querySelector("[data-row-line]")!.contains(counts)).toBe(false);
     cleanup();
-    // Unchanged, they stay beside the name.
+    // Unchanged, they go under it too: a scope's counts always do.
     const unchanged = draw({ ...SWITCH_AT_SCOPE, change: null, overridden: false, key: null, reset: null }).screen;
-    expect(unchanged.shadow.querySelector("[data-row-line]")!.contains(unchanged.getByTestId("counts"))).toBe(true);
+    expect(unchanged.shadow.querySelector("[data-row-line]")!.contains(unchanged.getByTestId("counts"))).toBe(false);
   });
 
   it("leaves a held switch's Reset a glyph alone in its notice", () => {
@@ -138,8 +142,9 @@ describe("PropRow", () => {
     expect([screen.getByText("State prop"), screen.getByTestId("held")].every((said) => said.isConnected)).toBe(true);
   });
 
-  it("names where a value comes from only when it comes from a wider scope", () => {
-    expect(draw(SIZE).screen.getByTestId("source").textContent).toBe("from All in MemberRowMenu");
+  it("names where a value comes from only when it comes from a wider scope, with what it was where no way back is here", () => {
+    const wider = draw(SIZE).screen;
+    expect([wider.getByTestId("source").textContent, wider.getByTestId("was").textContent]).toEqual(['from All in MemberRowMenu · was "md"', 'was "md"']);
     cleanup();
     expect(draw(VARIANT).screen.queryByTestId("source")).toBeNull();
   });
@@ -163,7 +168,7 @@ describe("PropRow", () => {
   it("resets through its callback, and hands focus to the row's own control", async () => {
     const user = setup();
     const { screen, onReset } = draw(VARIANT);
-    await user.click(screen.getByRole("button", { name: "Reset variant" }));
+    await user.click(screen.getByRole("button", { name: 'Reset to "ghost" for variant' }));
     expect(onReset).toHaveBeenCalledWith(VARIANT.reset?.write);
     expect(screen.shadow.activeElement).toBe(screen.getByRole("radio", { checked: true }));
   });
@@ -171,7 +176,7 @@ describe("PropRow", () => {
   it("hands focus to a row's field when it has no chips", async () => {
     const user = setup();
     const { screen } = draw(CHILDREN);
-    await user.click(screen.getByRole("button", { name: "Reset children" }));
+    await user.click(screen.getByRole("button", { name: 'Reset to "Remove" for children' }));
     expect(screen.shadow.activeElement).toBe(screen.getByRole("textbox", { name: "children" }));
   });
 
@@ -191,7 +196,7 @@ describe("PropRow", () => {
     // Named as the row shows the prop, and described by its label, which the row keeps in its tooltip.
     const field = screen.getByRole("textbox", { name: "children", description: "Text" });
     expect(screen.getByTitle("Text").textContent).toBe("children");
-    expect([screen.getByTestId("was").textContent, tooltipWords(screen.getByRole("button", { name: "Reset children" }))]).toEqual(['was "Remove"', "Reset"]);
+    expect(screen.getByRole("button", { name: 'Reset to "Remove" for children' }).textContent).toBe('Reset to "Remove"');
     expect(screen.getByTestId("empty").textContent).toBe("empty");
     await user.click(field);
     await user.keyboard("Hi{Enter}");
@@ -227,10 +232,17 @@ describe("PropRow", () => {
     expect(screen.getByTestId("current").textContent).toBe("App value: false");
   });
 
-  it("counts a scope's members on its line, and selects the one that keeps its own value", async () => {
+  it("counts a scope's values no chip counts under its line, each held to its count", () => {
+    const { screen } = draw(ICON_AT_SCOPE);
+    expect(screen.getByTestId("counts").textContent).toBe('"bot"\u00a01\u00a0· "messages"\u00a01\u00a0· "bookOpen"\u00a01\u00a0· "lifeBuoy"\u00a01\u00a0· "send"\u00a01');
+    expect(screen.getByTestId("counts").matches("[data-prop-counts]")).toBe(true);
+    expect(screen.shadow.querySelector("[data-row-line]")!.contains(screen.getByTestId("counts"))).toBe(false);
+  });
+
+  it("leaves the counts to chips that count every member, and selects the one that keeps its own value", async () => {
     const user = setup();
     const { screen, onSelect, onHover } = draw(TONE_AT_SCOPE);
-    expect(screen.getByTestId("counts").textContent).toBe("2 neutral · 2 danger");
+    expect(screen.queryByTestId("counts")).toBeNull();
     const keeping = screen.getByRole("button", { name: "1 of 4 keeps its own value" });
     await user.hover(keeping);
     expect(onHover).toHaveBeenLastCalledWith(["dani"]);
@@ -245,8 +257,7 @@ describe("PropRow", () => {
     const some = screen.getByRole("radio", { name: /^lg\s*1\s*, on some$/ });
     expect([some.hasAttribute("data-mixed"), some.getAttribute("title")]).toEqual([true, '"lg": on some']);
     expect(screen.getByRole("radio", { checked: true }).hasAttribute("data-mixed")).toBe(false);
-    expect([screen.getByTestId("was").textContent, screen.queryByTestId("counts")]).toEqual(['was "md"', null]);
-    expect(tooltipWords(screen.getByRole("button", { name: "Reset size" }))).toBe("Reset");
+    expect([screen.getByRole("button", { name: 'Reset to "md" for size' }).textContent, screen.queryByTestId("counts")]).toEqual(['Reset to "md"', null]);
   });
 
   it("sets an Inspect only prop as a pair, with no glyph, its value and why", () => {
@@ -254,9 +265,11 @@ describe("PropRow", () => {
     const row = screen.shadow.querySelector<HTMLElement>("[data-prop=type]") as HTMLElement;
     expect([row.getAttribute("data-row"), row.querySelector("[data-row-glyph]")]).toEqual(["pair", null]);
     expect(screen.getByTitle(WORDS.inspector.defaultTitle).textContent).toBe('"button"');
-    // The reason is Row's faint meta with no tooltip; what it means is the row's tooltip, on its name.
+    // The reason sits under the name, in its column, with no tooltip of its own: what it means is the name's tooltip, over both.
     const why = screen.getByText("set by the library");
-    expect([why.hasAttribute("data-row-meta"), why.hasAttribute("title"), why.hasAttribute("data-tag-variant")]).toEqual([true, false, false]);
+    expect([why.hasAttribute("data-prop-reason"), why.hasAttribute("title"), why.hasAttribute("data-tag-variant")]).toEqual([true, false, false]);
+    expect(why.parentElement?.hasAttribute("data-row-name")).toBe(true);
+    expect(row.querySelector("[data-row-meta]")).toBeNull();
     expect(row.querySelector("[data-row-name]")?.getAttribute("title")).toBe("The library sets it on every Button.");
   });
 
@@ -277,8 +290,9 @@ describe("PropRow", () => {
 describe("PropRow's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
-    // What a prop was is `changed-text`, as the change line's old value is.
-    expect(CSS).toContain("[data-prop-was] [data-row-meta] { color: var(--changed-text); }");
+    // Reset, and what a prop was, are `changed-text`, as the change line's old value is.
+    expect(CSS).toContain("[data-prop-reset] { color: var(--changed-text); }");
+    expect(CSS).toContain("[data-prop-from] { font: var(--font-mono-small); color: var(--changed-text); }");
     // A prop changed here is washed amber, and carries the changed dot; its field's edge stays Field's.
     expect(CSS).toContain("[data-prop][data-overridden] { background: var(--changed-wash); }");
     expect(CSS).toContain("[data-prop][data-overridden] [data-row-name]::after");

@@ -188,8 +188,8 @@ describe("the diffs, against the real files", () => {
       }
     }
     const own = patternTokens(FILES[PATTERNS_TOKENS] as string);
-    // The page's marks, the shadow, the peek's five, seven hues and the map's duration.
-    expect(own).toHaveLength(2 + 1 + 5 + 7 + 1);
+    // The page's five marks, the shadow, the peek's five, seven hues and the map's duration.
+    expect(own).toHaveLength(5 + 1 + 5 + 7 + 1);
     for (const { name, value: to } of own) all.push(value(name, 0, to));
     expect(all.length).toBeGreaterThan(Object.keys(TYPE).length * 3 + 100);
     const made = copyChanges(all, { files: FILES });

@@ -44,15 +44,15 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
     // The value is what is drawn, the formula what is written: 12 at 16px, 15 at 20px, size(12) at both.
     expect(read(result, "font-size")).toEqual([`${12 * scale}px`, ["font-control", "loupe-px"].sort(byHostOrder(screen.shadow)), "size(12)"]);
     expect(read(result, "font-weight")).toEqual(["500", ["font-control"], undefined]);
-    expect(read(result, "color")).toEqual(["rgb(10, 10, 10)", ["ink"], undefined]);
+    expect(read(result, "color")).toEqual(["oklch(0.1448 0 0)", ["ink"], undefined]);
     // Its width hugs its words and padding: it moves with their tokens, and isn't written in them.
     expect(read(result, "width")[1]).toEqual(expect.arrayContaining(["loupe-px", "space-lg", "font-control"]));
     expect(read(result, "width")[2]).toBeUndefined();
     // The soft variant eases its fill: read with transitions off, the fill is the token's, not a transition's start.
-    expect(read(result, "background-color")).toEqual(["rgb(243, 243, 240)", ["sunk"], undefined]);
+    expect(read(result, "background-color")).toEqual(["oklch(0.9633 0.004 106.47)", ["sunk"], undefined]);
     expect(result.animating).toBe(false);
     // Each token's value, as tokens.ts writes it: the size step as the surface resolves it at this text size.
-    expect(result.tokens).toMatchObject({ sunk: "#F3F3F0", "space-lg": "10px", "loupe-px": `${scale}px` });
+    expect(result.tokens).toMatchObject({ sunk: "oklch(0.9633 0.004 106.47)", "space-lg": "10px", "loupe-px": `${scale}px` });
   });
 
   it("works out a sum of tokens, and a glyph's size(N)", () => {
@@ -118,7 +118,7 @@ describe("each board its own values", () => {
     const screen = renderInSurface(<Button>Widen</Button>);
     // A part with no ::after still answers, with nothing traced to a token but what it inherits.
     const result = trace(screen.getByRole("button"), { pseudo: "::after", properties: ["color"] });
-    expect(result.values).toEqual([{ property: "color", value: "rgb(10, 10, 10)", tokens: ["ink"], literal: false, formula: undefined }]);
+    expect(result.values).toEqual([{ property: "color", value: "oklch(0.1448 0 0)", tokens: ["ink"], literal: false, formula: undefined }]);
   });
 });
 

@@ -133,6 +133,11 @@ function childrenRow(meta: PropMeta, writes: CallSiteWrites | null): Pick<PropRo
   }
 }
 
+/** What an unset prop shows, where the metadata knows its default for sure; undefined otherwise: we never guess. */
+export function knownDefault(known: DefaultValue | undefined): unknown {
+  return known && (known.source === "destructure" || known.source === "defaultVariants") ? (known.value ?? undefined) : undefined;
+}
+
 export function inspect(input: InspectInput): Inspection {
   const { current, meta, writes } = input;
   const written = new Map((writes?.attributes ?? []).map((attribute) => [attribute.name, attribute]));

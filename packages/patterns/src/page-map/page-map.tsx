@@ -43,6 +43,18 @@ function holds(outer: MapBox, inner: MapBox): boolean {
 }
 
 /**
+ * How a block is drawn follows its size on the map, in shares of the page's height: the map is at
+ * most 92px tall inside its card, so these are at most 6.4px, 3.5px and 23px there. A small block
+ * (its shorter side) takes the smaller corner; a tiny one (its longer side) is drawn at about its
+ * 3px minimum, too small to show what it holds; a long one (its longer side) is never a mark.
+ */
+const SMALL = 0.07;
+const TINY = 0.038;
+const LONG = 0.25;
+/** A block whose child covers this much of it is that child's wrapper: they are drawn as one, not as one holding the other. */
+const WRAPS = 0.98;
+
+/**
  * The blocks are one Tab stop (a roving tabindex, ADR 0006), not one each: the list below is
  * what Tab goes through, and the map is a shortcut into it. They are a RovingGroup's buttons,
  * drawn in the order a page reads, so the arrow keys move between them in that order, Home
@@ -72,8 +84,18 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
   const isLit = (b: (typeof blocks)[number]) => b.group.component === lit;
   const area = (b: (typeof blocks)[number]) => b.box.width * b.box.height;
   const stack = new Map([...blocks].sort((a, b) => area(b) - area(a) || Number(isLit(a)) - Number(isLit(b))).map((b, at) => [b.id, at + 1]));
-  // A smaller block inside a lit one is stacked over it, so unlit it draws its ring alone: its fill
-  // would hide the hue of a wrapper its children nearly fill, or of a block drawn at the 5px minimum.
+  // What a page is made of reads from two tones: a mark, small, short and holding nothing (an icon, a
+  // badge, a button), is drawn dark; whatever holds it, and a large or a long block of its own, soft. A
+  // tiny one is a mark whatever it holds, and what it holds is drawn only while lit.
+  const short = ({ box }: (typeof blocks)[number]) => Math.min(box.width, box.height) / pageHeight;
+  const long = ({ box }: (typeof blocks)[number]) => Math.max(box.width, box.height) / pageHeight;
+  const within = (inner: (typeof blocks)[number], outer: (typeof blocks)[number]) => area(inner) < area(outer) * WRAPS && holds(outer.box, inner.box);
+  const brief = blocks.filter((b) => short(b) <= SMALL && long(b) <= LONG);
+  const tiny = brief.filter((b) => long(b) <= TINY);
+  const marks = new Set(brief.filter((b) => long(b) <= TINY || !brief.some((inner) => within(inner, b))).map((b) => b.id));
+  const markOf = (b: (typeof blocks)[number]) => (!marks.has(b.id) ? undefined : tiny.some((outer) => within(b, outer)) ? "inside" : "");
+  // A smaller block inside a lit one is stacked over it, so unlit it lets the hue under it show: its
+  // fill would hide the hue of a wrapper its children nearly fill.
   const litBlocks = blocks.filter(isLit);
   const overLit = (b: (typeof blocks)[number]) => !isLit(b) && litBlocks.some((outer) => area(b) < area(outer) && holds(outer.box, b.box));
   // Drawn in the order a page reads, as the arrow keys go: a screen reader's virtual cursor
@@ -93,6 +115,8 @@ export function PageMap({ groups, boxes, lit, words, nameLang, onPoint, onSelect
               data-hue={b.group.hue}
               data-lit={isLit(b) ? "" : undefined}
               data-over-lit={overLit(b) ? "" : undefined}
+              data-map-small={short(b) <= SMALL ? "" : undefined}
+              data-map-mark={markOf(b)}
               style={{ left: `${(b.box.left / pageWidth) * 100}%`, top: `${(b.box.top / pageHeight) * 100}%`, width: `${(b.box.width / pageWidth) * 100}%`, height: `${(b.box.height / pageHeight) * 100}%`, zIndex: stack.get(b.id) }}
               onMouseOver={() => onPoint(b.group)}
               onFocus={() => onPoint(b.group)}

@@ -20,7 +20,7 @@ import Toolbar from "./index.js";
 import { OPEN_KEY } from "./launcher-place.js";
 import { Button, members, site } from "./members.fixture.js";
 import { pageWidth } from "./dock.js";
-import { scrolledBy, tagPlace } from "./highlight.js";
+import { scrolledBy, sizePlace, tagPlace } from "./highlight.js";
 import { SCROLL_SETTLE } from "./page-signal.js";
 import { loadPanel } from "./start.js";
 import { HOST_ATTRIBUTE } from "./styles.js";
@@ -315,30 +315,38 @@ describe("the outlines through a scroll", () => {
     expect(below()).toBe(true);
   });
 
-  it("place the pick tag again from its moved outline, below it once there is no room above", async () => {
+  it("place the pick tag and the size again from their moved outline, below it once there is no room above", async () => {
     await mount();
     await selectTool("Select one");
     act(() => (container.querySelector("button") as HTMLButtonElement).dispatchEvent(new MouseEvent("pointermove", { bubbles: true, composed: true })));
     await settle();
     const tag = () => shadow().querySelector<HTMLElement>("[data-pick-tag]") as HTMLElement;
     expect(tag().dataset.pickTag).toBe(idOf("ana"));
-    const tagAt = () => {
-      const [x = "0", y = "0"] = tag().style.translate === "" ? [] : tag().style.translate.split(" ");
-      return { top: Number.parseFloat(tag().style.top) + Number.parseFloat(y), left: Number.parseFloat(tag().style.left) + Number.parseFloat(x) };
+    const size = () => shadow().querySelector<HTMLElement>("[data-pick-size]") as HTMLElement;
+    const at = ({ style }: HTMLElement) => {
+      const [x = "0", y = "0"] = style.translate === "" ? [] : style.translate.split(" ");
+      return { top: Number.parseFloat(style.top) + Number.parseFloat(y), left: Number.parseFloat(style.left) + Number.parseFloat(x) };
     };
-    const expected = () =>
-      tagPlace({ top: (TOPS.ana?.() ?? 0) - GAP, left: 20 - GAP, width: 80 + GAP * 2, height: 24 + GAP * 2 }, { width: 0, height: 0 }, { width: pageWidth() || window.innerWidth, height: window.innerHeight });
+    const tagAt = () => at(tag());
+    // What the pointer is on is outlined on its own box.
+    const box = () => ({ top: TOPS.ana?.() ?? 0, left: 20, width: 80, height: 24 });
+    const none = { width: 0, height: 0 };
+    const room = () => ({ width: pageWidth() || window.innerWidth, height: window.innerHeight });
+    const expected = () => tagPlace(box(), none, room());
+    const expectedSize = () => sizePlace(box(), none, room(), { ...expected(), ...none });
     for (const to of [40, 120, 180, 196, 230]) {
       await scroll("page", to);
-      expect(drawnTops()).toEqual(landed("ana"));
+      expect(drawnTops()).toEqual([box().top]);
       expect(tagAt()).toEqual(expected());
+      expect(at(size())).toEqual(expectedSize());
     }
     // Followed, not read: and past the window's top, the tag went under the outline.
     expect(drawn()[0]?.shifted).toBe(true);
-    expect(tagAt().top).toBeGreaterThan(landed("ana")[0] ?? 0);
+    expect(tagAt().top).toBeGreaterThan(box().top);
     await scrollEnd("page");
-    expect(tag().style.translate).toBe("");
+    expect([tag().style.translate, size().style.translate]).toEqual(["", ""]);
     expect(tagAt()).toEqual(expected());
+    expect(at(size())).toEqual(expectedSize());
   });
 });
 

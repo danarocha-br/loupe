@@ -303,7 +303,7 @@ The same is on the console:
 ```js
 __loupe.list()                         // adapted Instances; client ones with no Adapter and server-rendered ones (inspect-only)
 __loupe.props(id)                      // Current value, injected props, Overrides, rendered props, sources, State props
-__loupe.set(id, "variant", "outline")  // an Instance Override
+__loupe.set(id, "variant", "outline")  // an Instance Override; the value it would show anyway drops it
 __loupe.reset(id)                      // back to the Current value
 __loupe.pick($0)                       // the Instance that rendered a DOM node
 __loupe.inspect(id)                    // the inspector's rows: Editable or inspect-only with a reason, Coverage

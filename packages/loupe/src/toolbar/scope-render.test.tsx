@@ -94,8 +94,8 @@ it("re-renders only the rows a scope switch changes, not every row", async () =>
 
   await click(selectTool("Select multiple"));
   expect(selectTool("Select multiple").getAttribute("aria-checked")).toBe("true");
-  // At the call site's scope the Editable rows count its four members: they change.
-  expect(shadow().querySelector("[data-prop=variant]")?.textContent).toContain("Same on all 4");
+  // At the call site's scope the Editable rows count its four members, on their chips: they change.
+  expect(shadow().querySelector("[data-prop=variant]")?.textContent).toContain("ghost4");
   // `onClick`'s source ("from the app") is decided at This instance only; `render`, read
   // the same at either scope, is the last view's own row and skips its render.
   expect(counted()).toEqual({ children: 1, variant: 1, onClick: 1 });

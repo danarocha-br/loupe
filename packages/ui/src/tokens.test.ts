@@ -13,18 +13,16 @@ const ROLES = Object.keys(COLOR.light) as ColorRole[];
 /**
  * One row of the pair table: a role, the grounds it is checked on, and its floor, held in
  * both themes. 4.5:1 for text; 3:1 for marks, controls and focus. A role's rows land with
- * the value that meets them, never before. A row may name what its role rings (`round`): a
- * fill too close to the ground to be found by, so the ring is held on that ground instead.
+ * the value that meets them, never before.
  */
 interface Pair {
   role: string;
-  round?: string;
   on: readonly string[];
   floor: 4.5 | 3;
 }
 
-/** Every role a row names: its role, what that rings, and its grounds. */
-const named = (pair: Pair) => [pair.role, ...(pair.round ? [pair.round] : []), ...pair.on];
+/** Every role a row names: its role, and its grounds. */
+const named = (pair: Pair) => [pair.role, ...pair.on];
 
 /** The pairs: the palette's roles, the names kept from before among them, on the grounds each is drawn on. */
 const PAIRS: readonly Pair[] = [
@@ -56,10 +54,8 @@ const PAIRS: readonly Pair[] = [
   { role: "icon-faint", on: ["ground", "card", "tile", "raised", "sunk", "hover"], floor: 3 },
   { role: "tool", on: ["ground", "card", "tile", "hover"], floor: 3 },
   { role: "default", on: ["sunk", "card", "hover"], floor: 3 },
-  // What a part is found by: a field's ring, an unticked box, a switch's off track.
+  // What a part is found by: a field's ring, an unticked box, a switch's off track, the page map's marks on the gap of `card` round each.
   { role: "stroke", on: ["ground", "card", "tile", "sunk", "raised", "hover", "field", "nest", "changed-wash"], floor: 3 },
-  // The page map's unlit block on the map's card, found by its ring.
-  { role: "stroke", round: "unlit", on: ["card"], floor: 3 },
   { role: "thumb", on: ["stroke"], floor: 3 },
   // What is in hand: an armed tile's outline, the preview outlines.
   { role: "select", on: ["ground", "card", "tile", "sunk", "select-wash"], floor: 3 },
@@ -81,7 +77,8 @@ const PAIRS: readonly Pair[] = [
 /**
  * Roles held to no floor here: lines and washes that separate or tint, never found on their
  * own, and two grounds no role in this table is drawn on. `track` is a ground for the map's
- * hues alone, held in `@loupe/patterns`' tokens test; `sketch` carries nothing.
+ * hues alone, held in `@loupe/patterns`' tokens test; `sketch` carries nothing, nor does
+ * `unlit`, the page map's larger shapes: its marks are `stroke`.
  */
 const DECORATION: readonly string[] = [
   "rule",
@@ -93,9 +90,11 @@ const DECORATION: readonly string[] = [
   "mixed-edge",
   "track",
   "sketch",
+  "unlit",
   "grid",
   "select-edge",
   "focus-wash",
+  "focus-halo",
 ];
 
 describe("the contrast floors", () => {
@@ -105,16 +104,16 @@ describe("the contrast floors", () => {
   });
 
   it.each(THEMES)("holds every pair to its floor, %s", (theme) => {
-    const failing = PAIRS.flatMap(({ role, round, on, floor }) =>
+    const failing = PAIRS.flatMap(({ role, on, floor }) =>
       on
         .map((ground) => ({ ground, ratio: contrast((COLOR[theme] as Readonly<Record<string, string>>)[role] as string, solid(theme, ground)) }))
         .filter(({ ratio }) => ratio < floor)
-        .map(({ ground, ratio }) => `${role}${round ? ` round ${round}` : ""} on ${ground}: ${ratio.toFixed(2)} < ${floor}`),
+        .map(({ ground, ratio }) => `${role} on ${ground}: ${ratio.toFixed(2)} < ${floor}`),
     );
     expect(failing).toEqual([]);
   });
 
-  it("covers every role: in the pair table (as a role, what one rings or a ground), or among the decoration", () => {
+  it("covers every role: in the pair table (as a role or a ground), or among the decoration", () => {
     const paired = new Set(PAIRS.flatMap(named));
     expect(ROLES.filter((role) => !paired.has(role) && !DECORATION.includes(role))).toEqual([]);
   });
@@ -144,7 +143,7 @@ describe("the tokens' names", () => {
 });
 
 /**
- * The ramps: by hue, each step its hex. `tokens.ts` exports `RAMPS` for these tests, and keeps
+ * The ramps: by hue, each step its `oklch()`. `tokens.ts` exports `RAMPS` for these tests, and keeps
  * it off the host: only roles become custom properties, so no component can write a ramp step.
  */
 const ramps: Readonly<Record<string, Readonly<Record<string, string>>>> = RAMPS;

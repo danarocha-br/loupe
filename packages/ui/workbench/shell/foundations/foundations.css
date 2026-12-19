@@ -48,3 +48,21 @@
 .wb-tok-curve-axes { stroke: var(--stroke); }
 .wb-tok-curve-end { stroke: var(--rule); stroke-dasharray: 3 3; }
 .wb-tok-curve-line { stroke: var(--select); stroke-width: 2px; }
+
+/* The front page's cards (foundations.tsx's previews): a hint of each family, drawn from the tokens. */
+/* Colour: a pill a role, its light value over its dark one. */
+.wb-tok-card-colours { display: flex; gap: var(--space-md); forced-color-adjust: none; }
+.wb-tok-card-colours > span { display: flex; flex-direction: column; width: 22px; height: 64px; overflow: hidden; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--hairline); }
+.wb-tok-card-colours > span > span { flex: 1; }
+/* Typography: a block set left, as text is. */
+.wb-tok-card-type { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.wb-tok-card-type > p { margin: 0; white-space: nowrap; }
+.wb-tok-card-type > p:last-child { margin-top: var(--space-sm); }
+/* Shape: a card, a row in it, a mark in that, each inset by its padding and rounded by the rule. */
+.wb-tok-card-nest { display: flex; width: 136px; height: 84px; padding: var(--space-md); border-radius: var(--radius-2xl); box-shadow: inset 0 0 0 1px var(--stroke); forced-color-adjust: none; }
+.wb-tok-card-nest > span { display: flex; flex: 1; padding: var(--space-xs); border-radius: var(--radius-sm); background: var(--sunk); box-shadow: inset 0 0 0 1px var(--hairline); }
+.wb-tok-card-nest > span > span { flex: 1; border-radius: var(--radius-2xs); background: var(--select-wash); box-shadow: inset 0 0 0 1px var(--select-edge); }
+/* Motion: a Switch turned on, drawn out, its thumb caught as it springs across: faint, then at rest with its lift. */
+.wb-tok-card-switch { --card-inset: var(--space-2xs); --card-thumb: 24px; --card-travel: calc(96px - var(--card-thumb) - 2 * var(--card-inset)); position: relative; display: block; width: 96px; height: calc(var(--card-thumb) + 2 * var(--card-inset)); border-radius: var(--radius-full); background: var(--chosen); forced-color-adjust: none; }
+.wb-tok-card-switch > span { position: absolute; top: var(--card-inset); width: var(--card-thumb); height: var(--card-thumb); border-radius: var(--radius-full); background: var(--on-chosen); }
+.wb-tok-card-switch > [data-rest] { box-shadow: var(--lift-thumb); }

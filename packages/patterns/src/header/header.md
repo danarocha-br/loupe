@@ -25,7 +25,7 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
   - `view`: `panelView()`'s `HeaderView`:
     - `{ kind: "page", name, route }` while nothing is selected;
     - `{ kind: "instance", component, hue, title }` with an Instance selected, also once it is gone: `hue` is its component's place among the map's hues, the list's (kept from the last view once the list no longer has it), null when nothing ever gave it one; `title` its full name.
-  - `mode`: the select tool checked; `armed`: picking on the page with it.
+  - `mode`: the select tool checked, read by assistive tech and not drawn; `armed`: picking on the page with it, the one tool drawn with a box.
   - `marksHidden`: Hide marks pressed.
   - `dock`: Float panel, `{ floating }` pressed while the sheet floats over the page; null where the window is too narrow to dock (under 720px, the view's call), and the tool isn't drawn.
   - `words`: `panelView()`'s `HeaderWords`: Back's name and tooltip, each tool's name and tooltip (the list's `ListWords.tools`), the group's name, Hide marks', Float panel's and Hide's.
@@ -48,11 +48,11 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 | `data-header-mark` | Loupe's mark: a 20px `logo` tile, `--radius-sm`, holding Loupe's lens (`LoupeLens`, lens/, the pill's brand mark) 14px wide in `on-logo`, centred, as on the pill. Both grow with the reader's text size. |
 | `data-header-name`, `data-header-route` | The name in Title, `ink`; the route in mono, `faint`. One line, cut short from its end with an ellipsis, so the route goes first, then the name. |
 | `data-header-back` | Back: a 36px square header tile (Button's `secondary`, at `--radius-2xl` on `tile`), a 14px left chevron in `icon`; hover fills `hover`. |
-| `data-header-tools` | The tools at the right: 28px `md` boxes that touch, each an 18px glyph, hover filling `hover` and inking it. They never shrink or wrap. A focused one stands over its neighbours, so its ring shows whole. |
-| `data-select-tools` | The select tools, two boxes of the row, with no wash or divider of their own. |
-| `data-select-tool` with `data-checked` | The mode: a `tile` box, an `ink` icon, a 1px `stroke` ring (its `::after`'s border). |
-| `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a 1.5px `select` ring, the icon in `select`. |
-| `data-chip-fill` with `data-filling` on the group | Only while the mode moves to the other tool (ChipGroup's `travel`): the `tile` box and its ring, armed or not, stretching across under both glyphs, while the tools draw none. Not under reduced motion or forced colours, where each tool's box changes where it is. |
+| `data-header-tools` | The tools at the right: 28px `md` boxes 4px apart, each an 18px glyph, hover filling `hover` and inking it. They never shrink or wrap. A focused one draws its ring and halo inside its box (`-1px`, its `focus-halo` inset), as the rows do, so it never meets the next tool. The armed tool, whose own ring is on its edge, takes its focus ring 1px outside it instead: a double ring. |
+| `data-select-tools` | The select tools, two boxes of the row, 4px apart as the rest, with no wash or divider of their own. |
+| `data-select-tool` with `data-checked` | The mode: nothing drawn. At rest both tools are bare glyphs, since either one arms its own mode; the start's tile says the mode. |
+| `data-select-tool` with `data-armed` | Armed, waiting for a click on the page: a `select-wash` box in a 1.5px `select` ring (its `::after`'s border), the icon in `select`. |
+| `data-chip-fill` with `data-filling` on the group | Only while the other tool is chosen during picking (ChipGroup's `travel`, on only while armed): the armed box stretching across under both glyphs, while the tools draw none. From rest the box appears on the tool pressed. Not under reduced motion or forced colours, where it changes where it is. |
 | `data-dock` | Float panel: a tool with `PaneIcon`, the same glyph in both states; pressed (`data-pressed`), Toggle's `chosen`. |
 | `data-strip-region`, `data-strip` | The strip 8px under the header: a Card (`@loupe/ui`'s, `plain`), padded 12px by 14px; `data-strip` is its kind. Glyph, line and aside on one row, 10px apart. |
 | `data-strip-glyph` | The kind's glyph: `WindowsIcon` for `covered` and `EyeOffIcon` for `marks-hidden`, in an 18px box, in `icon`; Dot `current` for `pick`, in `select`, in a column its own 8px wide, 12px before the line. |
@@ -61,7 +61,7 @@ The panel's pinned header (DESIGN.md "Layout", "Select tools" and "Hide marks").
 
 The tiles (the capsules, Back and the mark) and the tool boxes are minimum heights that follow the reader's text size, never under their token; the tool boxes keep their 28px width.
 
-Under forced colours the capsules keep a transparent border, which they draw, the swatch draws in `CanvasText` in place of its hue, and the strip keeps Card's outline; the mode's ring is 2px `ButtonText`, the armed one's `Highlight`; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
+Under forced colours the capsules keep a transparent border, which they draw, the swatch draws in `CanvasText` in place of its hue, and the strip keeps Card's outline; the armed tool's ring is 2px `Highlight`, and the mode at rest draws nothing, not even ChipGroup's outline for a bare chip checked, unless it has focus; Back keeps the secondary button's `ButtonText` edge; a pressed toggle is `Highlight`.
 
 ## ARIA and keys
 
@@ -76,4 +76,4 @@ Under forced colours the capsules keep a transparent border, which they draw, th
 
 ## Tests
 
-`header.test.tsx`: Loupe's lens in the page's tile (its three filled arcs, hidden, none of the pill's parts), the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe. In the CSS: the lens 14px wide, its height from its box, the tools as `md` boxes that touch, a focused one lifted over its neighbours, the tiles' and boxes' heights following the text size, the capsule's words cut short from their end, the strip on Card, each tile's and box's scaled height held to its `HEIGHT` step, and what forced colours keep.
+`header.test.tsx`: Loupe's lens in the page's tile (its three filled arcs, hidden, none of the pill's parts), the page's capsule (its words, its route as the tooltip, static, the mark hidden, no image), an Instance's Back and capsule in its hue, no swatch without a hue, the Tab order, the radio group and a pick, checked and armed, Hide marks' pressed state and tooltips, Float panel's pressed state, glyph and tooltips, left out at `dock={null}`, focus on it moving to Hide marks as it goes (and nowhere when it hadn't focus), Hide, the strip in each kind (its glyph hidden, its line, its aside with its key, the marks' second line) and empty, and axe. In the CSS: the lens 14px wide, its height from its box, the tools as `md` boxes 4px apart, a focused one's ring inside its box, the tiles' and boxes' heights following the text size, the capsule's words cut short from their end, the strip on Card, each tile's and box's scaled height held to its `HEIGHT` step, and what forced colours keep.

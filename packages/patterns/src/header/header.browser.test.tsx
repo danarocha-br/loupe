@@ -1,6 +1,7 @@
-// The select tools' motion as Chromium draws it: the mode's box, ring and all, travelling to the
-// other tool under both glyphs, then each tool drawing its own again; and nothing travelling
-// under reduced motion. jsdom lays nothing out and runs no transitions.
+// The select tools' motion as Chromium draws it: no box at rest, the armed box appearing on the
+// tool pressed, then, armed, travelling ring and all to the other tool under both glyphs, and
+// each tool drawing its own again; and nothing travelling under reduced motion. jsdom lays
+// nothing out and runs no transitions.
 
 import { afterEach, expect, it } from "vitest";
 import { cdp } from "vitest/browser";
@@ -41,20 +42,41 @@ function draw() {
   const fill = () => group.querySelector<HTMLElement>("[data-chip-fill]");
   const running = () => group.getAnimations({ subtree: true }) as CSSTransition[];
   const ring = (mode: SelectMode) => getComputedStyle(tool(mode), "::after").borderTopColor;
-  return { group, tool, choose, fill, running, ring };
+  /** Every transition run to its end: the tool's fill fades in as Button's does. */
+  const settle = async () => {
+    for (const animation of running()) animation.finish();
+    await frame();
+  };
+  return { group, tool, choose, fill, running, ring, settle };
 }
 
-it("carries the box and its ring to the other tool, under the glyphs, and hands it back", async () => {
-  const { tool, choose, fill, running, ring } = draw();
+const CLEAR = "rgba(0, 0, 0, 0)";
+
+it("draws no box at rest, and the armed box on the tool pressed, without travelling", async () => {
+  const { tool, choose, fill, group, ring, settle } = draw();
+  expect([getComputedStyle(tool("one")).backgroundColor, ring("one")]).toEqual([CLEAR, CLEAR]);
+  await choose("many");
+  expect(fill()).toBeNull();
+  expect(group.hasAttribute("data-filling")).toBe(false);
+  await settle();
+  expect(getComputedStyle(tool("many")).backgroundColor).not.toBe(CLEAR);
+  expect(ring("many")).not.toBe(CLEAR);
+  expect([getComputedStyle(tool("one")).backgroundColor, ring("one")]).toEqual([CLEAR, CLEAR]);
+});
+
+it("carries the armed box and its ring to the other tool, under the glyphs, and hands it back", async () => {
+  const { tool, choose, fill, running, ring, settle } = draw();
+  await choose("one");
+  await settle();
   const from = tool("one").getBoundingClientRect();
-  const checkedBackground = getComputedStyle(tool("one")).backgroundColor;
+  const armedBackground = getComputedStyle(tool("one")).backgroundColor;
   await choose("many");
   const to = tool("many").getBoundingClientRect();
   const box = fill()!;
   expect(getComputedStyle(box).zIndex).toBe("-1");
-  expect(getComputedStyle(box).backgroundColor).toBe(checkedBackground);
-  expect(getComputedStyle(tool("many")).backgroundColor).toBe("rgba(0, 0, 0, 0)");
-  expect(ring("many")).toBe("rgba(0, 0, 0, 0)");
+  expect(getComputedStyle(box).backgroundColor).toBe(armedBackground);
+  expect(getComputedStyle(tool("many")).backgroundColor).toBe(CLEAR);
+  expect(ring("many")).toBe(CLEAR);
   for (const animation of running()) {
     animation.pause();
     animation.currentTime = 90;
@@ -66,15 +88,16 @@ it("carries the box and its ring to the other tool, under the glyphs, and hands 
   await frame();
   await frame();
   expect(fill()).toBeNull();
-  expect(getComputedStyle(tool("many")).backgroundColor).toBe(checkedBackground);
-  expect(ring("many")).not.toBe("rgba(0, 0, 0, 0)");
+  expect(getComputedStyle(tool("many")).backgroundColor).toBe(armedBackground);
+  expect(ring("many")).not.toBe(CLEAR);
 });
 
 it("travels nowhere under reduced motion", async () => {
   await motion("reduce");
   const { group, choose, fill, ring } = draw();
+  await choose("one");
   await choose("many");
   expect(fill()).toBeNull();
   expect(group.hasAttribute("data-filling")).toBe(false);
-  expect(ring("many")).not.toBe("rgba(0, 0, 0, 0)");
+  expect(ring("many")).not.toBe(CLEAR);
 });

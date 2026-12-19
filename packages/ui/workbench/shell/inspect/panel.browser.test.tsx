@@ -79,7 +79,7 @@ describe.each([16, 20])("the Part panel on a primitive at %ipx", (textSize) => {
     expect(panelRow(panel, "font-size")).toEqual({ values: [px((12 * textSize) / 16)], token: "size(12) · control" });
     expect(panelRow(panel, "border-radius")).toEqual({ values: ["8"], token: "radius-md" });
     // A colour as tokens.ts writes it, light and dark apart, and each theme's token where they differ: `hover` light, `sunk` dark.
-    expect(panelRow(panel, "background-color")).toEqual({ values: ["#ECECE9", "#2B2B2B"], token: "hoversunk" });
+    expect(panelRow(panel, "background-color")).toEqual({ values: ["0.94 0.004 106", "0.29 0 0"], token: "hoversunk" });
   });
 
   it("reads the part again as the component changes it, its pill too", async () => {

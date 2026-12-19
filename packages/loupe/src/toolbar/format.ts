@@ -1,6 +1,7 @@
 // How a Current value reads in the inspector: one line, never a guess.
 
 import type { DefaultValue } from "../meta/types.js";
+import { knownDefault } from "../runtime/inspect.js";
 
 const MAX = 120;
 
@@ -41,10 +42,7 @@ export function formatDefault(value: DefaultValue): string {
  * `conflict` or `unknown` default is no value at all: we never guess.
  */
 export function appValue(row: { set: boolean; value: unknown; default?: DefaultValue }): unknown {
-  if (row.set) return row.value;
-  const known = row.default;
-  if (known && (known.source === "destructure" || known.source === "defaultVariants")) return known.value ?? undefined;
-  return undefined;
+  return row.set ? row.value : knownDefault(row.default);
 }
 
 /** "1 change", "3 changes". */

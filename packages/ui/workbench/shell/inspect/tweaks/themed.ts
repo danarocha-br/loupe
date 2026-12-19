@@ -22,7 +22,7 @@ const filesNow = (): Files => ({ [UI_TOKENS]: fileText(UI_TOKENS) ?? "" });
 export type Step = {
   /** As its theme's block would write it: `grey[24]`, `alpha(grey[84], 0.07)`, a lift's template literal. */
   source: string;
-  /** What it draws, as the host's custom property: `#202020`, a `box-shadow`. */
+  /** What it draws, as the host's custom property: `oklch(0.2435 0 0)`, a `box-shadow`. */
   value: string;
   /** Its name, as its swatch is named: `grey[24]`, `lift-popover`, `none`. */
   name: string;
@@ -44,7 +44,7 @@ export type ThemedEditable = {
 type Ramp = keyof typeof RAMPS;
 
 /** A ramp step at an alpha, as `tokens.ts`'s own `alpha()` writes it. */
-const alpha = (step: string, opacity: number) => `${step}${Math.round(opacity * 255).toString(16).padStart(2, "0").toUpperCase()}`;
+const alpha = (step: string, opacity: number) => step.replace(/\)$/, ` / ${opacity})`);
 
 const isRamp = (name: string): name is Ramp => Object.hasOwn(tokenValues().RAMPS, name);
 
@@ -60,9 +60,9 @@ function rampOf(source: string): { ramp: Ramp; step: string; opacity?: string } 
 /** A ramp's steps as a colour at `opacity` writes and draws them, lightest first. */
 function rampSteps(ramp: Ramp, opacity: string | undefined): Step[] {
   const steps = Object.entries(tokenValues().RAMPS[ramp] as Readonly<Record<string, string>>).sort(([a], [b]) => Number(b) - Number(a));
-  return steps.map(([step, hex]) => {
+  return steps.map(([step, colour]) => {
     const name = `${ramp}[${step}]`;
-    return opacity === undefined ? { source: name, value: hex, name } : { source: `alpha(${name}, ${opacity})`, value: alpha(hex, Number(opacity)), name };
+    return opacity === undefined ? { source: name, value: colour, name } : { source: `alpha(${name}, ${opacity})`, value: alpha(colour, Number(opacity)), name };
   });
 }
 

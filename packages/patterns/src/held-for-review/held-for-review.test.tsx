@@ -34,7 +34,7 @@ describe("HeldForReview", () => {
     const { screen } = draw();
     const rows = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-row"));
     expect(rows.map((row) => row.getAttribute("data-row"))).toEqual(["item", "item"]);
-    expect(rows[0]?.textContent).toBe(`${HELD[0]?.label}${HELD[0]?.why}variant "outline"KeepDiscard`);
+    expect(rows[0]?.textContent).toBe(`${HELD[0]?.label}${HELD[0]?.why}variant "outline"DiscardKeep`);
     expect(screen.getAllByTestId("held-values").map((values) => values.children.length)).toEqual([1, 2]);
     expect(screen.getAllByRole("list").map((list) => list.getAttribute("role"))).toEqual(["list", "list", "list"]);
   });
@@ -46,15 +46,15 @@ describe("HeldForReview", () => {
     expect(onDiscard).toHaveBeenCalledWith(HELD[1]?.target);
   });
 
-  it("offers Keep, the primary button before Discard, only on a record that can be kept", () => {
+  it("offers Keep, the primary button after Discard, only on a record that can be kept", () => {
     const { screen } = draw();
     const rows = screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-row"));
     const buttons = rows.map((row) => [...row.querySelectorAll("button")].map((button) => [button.textContent, button.dataset.variant, button.dataset.size]));
     expect(HELD.map((item) => item.keepable)).toEqual([true, false]);
     expect(buttons).toEqual([
       [
-        ["Keep", "primary", "md"],
         ["Discard", "soft", "md"],
+        ["Keep", "primary", "md"],
       ],
       [["Discard", "soft", "md"]],
     ]);

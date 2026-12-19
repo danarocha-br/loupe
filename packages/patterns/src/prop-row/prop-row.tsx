@@ -148,6 +148,13 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
   const toggle = switchOf(item.control);
   // On the line Reset is its glyph alone, what it does in the tooltip; the held notice words it, except on a switch row.
   const glyphOnly = toggle !== null || reset?.inNotice === false;
+  // Reset goes once there is nothing to reset: focus moves to the row's own control, not out of the panel.
+  const resetting = (event: { currentTarget: HTMLElement }) => {
+    if (reset === null) return;
+    const control = event.currentTarget.closest("[data-row]")?.querySelector<HTMLElement>('[data-chip-group], [role="switch"], textarea') ?? null;
+    onReset(reset.write);
+    if (!focusChipGroup(control)) control?.focus();
+  };
   const resetButton = reset && (
     <Button
       variant="tool"
@@ -155,12 +162,7 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
       // Named by the prop it resets, after the tooltip's words: every row's Reset would read the same.
       aria-label={glyphOnly ? undefined : reset.name}
       data-prop-reset=""
-      onClick={(event) => {
-        // Reset goes once there is nothing to reset: focus moves to the row's own control, not out of the panel.
-        const control = event.currentTarget.closest("[data-row]")?.querySelector<HTMLElement>('[data-chip-group], [role="switch"], textarea') ?? null;
-        onReset(reset.write);
-        if (!focusChipGroup(control)) control?.focus();
-      }}
+      onClick={resetting}
     >
       <ResetIcon size={14} />
       {glyphOnly ? <span className="sr-only">{reset.name}</span> : reset.label}
@@ -172,19 +174,12 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
   const differ = toggle !== null && toggle.options.filter((option) => (option.count ?? 0) > 0).length > 1;
   // The chips show the chosen option and the field shows the text: the line keeps the value only for a row without either.
   const shown = item.control === null || item.control.kind === "refused";
-  // A changed row whose control shows the new value says only what it was; without one, the change line says both.
+  // A changed row whose control shows the new value says what it was; without one, the change line says both.
   const was = item.change && !shown ? words.was(item.change.from) : null;
   const lineReset = reset !== null && !reset.inNotice;
+  // Where a control shows the new value, what it was and the way back are one action under the name: "Reset to false".
+  const back = was !== null && lineReset ? reset.back : null;
   const counts = !toggle || differ ? item.counts : null;
-  // A changed switch's line has no room for its counts beside what it was: they go under it.
-  const countsUnder = toggle !== null && was !== null;
-  // What the prop was and the way back to it, kept together at the line's end.
-  const wasAndReset = (was !== null || lineReset) && (
-    <span data-prop-was="">
-      {was !== null && <RowMeta data-testid="was">{was}</RowMeta>}
-      {lineReset && resetDrawn}
-    </span>
-  );
   return (
     <Row
       variant={variant}
@@ -198,36 +193,48 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
           {/* The prop's name as written in code, its label and its reason's meaning in the tooltip; the name breaks at a camelCase join, or anywhere if it must. */}
           <RowName title={item.title}>
             <Breakable text={item.name} />
+            {/* A pair's reason sits under its name, in the name's column and under its tooltip, so the value's column stays clean whatever its length. */}
+            {item.reason && variant === "pair" && <span data-prop-reason="">{item.reason}</span>}
           </RowName>
-          {/* Label text left empty sits beside the name at This instance, and after the counts at a scope. */}
-          {item.empty && item.counts === null && <EmptyTag words={words} />}
+          {/* Label text left empty sits beside the name. */}
+          {item.empty && <EmptyTag words={words} />}
           {item.state && <Tag>{words.state}</Tag>}
           {!item.change && shown && item.value && (
             <RowValue>
               <ValueView value={item.value} words={words} />
             </RowValue>
           )}
-          {!countsUnder && counts !== null && <RowMeta data-testid="counts">{counts}</RowMeta>}
-          {item.empty && item.counts !== null && <EmptyTag words={words} />}
-          {item.reason && <RowMeta>{item.reason}</RowMeta>}
-          {!toggle && wasAndReset}
-          {/* The switch shows true or false itself; no word repeats it. What it was stands beside it, whole: the name gives way. */}
+          {item.reason && variant !== "pair" && <RowMeta>{item.reason}</RowMeta>}
+          {/* Reset at the line's end, its glyph alone, where the change line under it says what it was. */}
+          {lineReset && back === null && <span data-prop-line-reset="">{resetDrawn}</span>}
+          {/* The switch shows true or false itself; no word repeats it. */}
           {toggle && (
             <RowAction>
-              {wasAndReset}
               <Switch label={item.name} checked={toggle.on} onCheckedChange={(on) => set(toggle.write, on)} />
             </RowAction>
           )}
         </RowLine>
-        {countsUnder && counts !== null && (
+        {/* The way back, under the name: what it goes back to in its words, named by the prop. */}
+        {back !== null && (
+          <Button variant="tool" aria-label={back.name} data-prop-reset="" data-prop-back="" onClick={resetting}>
+            <ResetIcon size={14} />
+            {back.label}
+          </Button>
+        )}
+        {/* A scope's counts, one per value, go under the line and read from the name's edge, however many there are. */}
+        {counts !== null && (
           <div data-prop-counts="" data-testid="counts">
             {counts}
           </div>
         )}
-        {/* A value from a wider scope than the one in view says so under the head. */}
-        {was !== null && item.wider && (
+        {/* A value from a wider scope than the one in view says so under the head, and, with no way back here, what it was. */}
+        {was !== null && back === null && (
           <div data-prop-source="" data-testid="source">
-            {item.source}
+            {item.wider && item.source}
+            {item.wider && " · "}
+            <span data-prop-from="" data-testid="was">
+              {was}
+            </span>
           </div>
         )}
         {item.change && was === null && (

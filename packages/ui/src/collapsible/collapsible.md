@@ -58,7 +58,7 @@ Every state is an attribute, and `collapsible.css` styles the attributes:
 | `data-inline` | the trigger | Collapsible | At its own width. |
 | `[data-chevron]` | a `ChevronIcon` in the trigger | Icon | Pointing `right`, turns 90° open, over `--duration-fold`; at once under reduced motion. |
 
-Focus is the stylesheet's `:focus-visible` ring; a view may draw it inside its row (`outline-offset: -2px`). Under forced colours the chevron is `currentColor` and the ring the system's.
+Focus is the stylesheet's `:focus-visible` ring; a view may draw it inside its row, a button's focus 4px in (`outline-offset: -5px`, its `focus-halo` inset). Under forced colours the chevron is `currentColor` and the ring the system's.
 
 ## ARIA
 

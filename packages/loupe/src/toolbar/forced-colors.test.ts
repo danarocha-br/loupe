@@ -86,10 +86,11 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   focus: {
-    what: "every focus ring: a `focus` outline, which forced colours redraw; Highlight where a part sets its own",
+    what: "every focus ring: a 1px `focus` outline, which forced colours redraw 2px with no halo; Highlight where a part sets its own",
     draws: [
-      { selector: ":focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
-      { selector: "[data-chip]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
+      { selector: ":focus-visible", body: /outline: 1px solid var\(--focus\)/, in: "always" },
+      { selector: ":focus-visible", body: /outline-width: 2px/, in: "forced" },
+      { selector: "[data-launcher]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: '[data-variant="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
       { selector: '[data-variant="bare"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
       { selector: "[data-field-control]:focus-visible", body: /outline-color: Highlight/, in: "forced" },
@@ -157,11 +158,10 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "idle and left-out rows": {
-    what: "the idle ring of a held Override, a left-out Instance in the scope's list, a left-out or hovered Instance on the page: GrayText, or a border they keep",
+    what: "the idle ring of a held Override, a left-out Instance in the scope's list or on the page: GrayText, or a border they keep",
     draws: [
       { selector: '[data-dot="idle"]', body: /border: [\d.]+px solid/, in: "always" },
       { selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" },
-      { selector: '[data-ring="hover"]', body: /border-color: GrayText/, in: "forced" },
       { selector: "[data-scope-who][data-out]", body: /color: GrayText/, in: "forced" },
       { selector: "[data-scope-out]", body: /color: GrayText/, in: "forced" },
       { selector: "[data-scope-chip][data-out]", body: /color: GrayText/, in: "forced" },
@@ -184,25 +184,25 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
   surfaces: {
     what: "the sheet, the header's capsules, footer, popover and the page's tags: a transparent border forced colours draw; a card, the status strip among them, a transparent outline",
     draws: [
-      ...["[data-sheet]", "[data-header-capsule]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]"].map(
+      ...["[data-sheet]", "[data-header-capsule]", "[data-footer]", "[data-popover]", "[data-ring-label]", "[data-pick-tag]", "[data-pick-size]"].map(
         (selector): Draws => ({ selector, body: /border: 1px solid transparent/, in: "forced" }),
       ),
       { selector: "[data-card]", body: /outline: 1px solid transparent/, in: "always" },
     ],
   },
   "start tiles": {
-    what: "a start tile's edge, a transparent border forced colours draw; the mode's twice as thick in ButtonText, the armed one's in Highlight",
+    what: "a start tile's edge, a transparent border forced colours draw; the armed one's twice as thick in Highlight, the mode's none",
     draws: [
       { selector: "[data-start-tool]::after", body: /border: 1px solid transparent/, in: "always" },
-      { selector: "[data-start-tool][data-checked]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: ButtonText/, in: "forced" },
+      { selector: "[data-start-tool][data-checked]:not([data-armed]):not(:focus-visible)", body: /outline: none/, in: "forced" },
       { selector: "[data-start-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
     ],
   },
   "select tools": {
-    what: "the header's select tools, as the start's tiles: a transparent border forced colours draw; the mode's twice as thick in ButtonText, the armed one's in Highlight",
+    what: "the header's select tools: a transparent border forced colours draw; no box on the mode at rest, as in colour, and the armed one's twice as thick in Highlight",
     draws: [
       { selector: "[data-select-tool]::after", body: /border: 1px solid transparent/, in: "always" },
-      { selector: "[data-select-tool][data-checked]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: ButtonText/, in: "forced" },
+      { selector: "[data-select-tool][data-checked]:not([data-armed]):not(:focus-visible)", body: /outline: none/, in: "forced" },
       { selector: "[data-select-tool][data-armed]::after", body: /forced-color-adjust: none;[^}]*border-width: 2px;[^}]*border-color: Highlight/, in: "forced" },
     ],
   },
@@ -222,8 +222,8 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   "the dotted marks": {
-    what: "a left-out or hovered Instance's outline on the page: GrayText, so the dots stay apart from the members' dashes",
-    draws: ['[data-ring="out"]', '[data-ring="hover"]'].map((selector): Draws => ({ selector, body: /border-color: GrayText/, in: "forced" })),
+    what: "a left-out Instance's outline on the page: GrayText, so the dots stay apart from the members' dashes",
+    draws: [{ selector: '[data-ring="out"]', body: /border-color: GrayText/, in: "forced" }],
   },
   "the peek": {
     what: "the glass: forced colours would make it opaque, so the sheet fades as it did, with no ghost and no hint",
@@ -272,7 +272,7 @@ describe("focus under forced colours", () => {
     // The view's heading, On this page's in the list, draws the ground's ring, as every heading focus lands on does:
     // forced colours draw its outline.
     expect(all.filter((rule) => /(h2|\[data-view-heading\]|\[data-on-this-page\][^,]*):focus/.test(rule.selector))).toEqual([]);
-    expect(all.find((rule) => rule.selector === ":focus-visible")?.body).toMatch(/outline: 2px solid/);
+    expect(all.find((rule) => rule.selector === ":focus-visible")?.body).toMatch(/outline: 1px solid/);
   });
 });
 

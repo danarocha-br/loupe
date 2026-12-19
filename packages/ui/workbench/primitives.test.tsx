@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { stylesheet } from "../src/surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../src/surface/render.fixture.js";
 import { PRIMITIVES } from "./primitives.js";
-import { previewsOf } from "./shell/page.js";
+import { previewOf, previewsOf } from "./shell/page.js";
 import { WORKBENCH_CSS, WORKBENCH_STYLESHEET } from "./stylesheet.js";
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
@@ -41,9 +41,11 @@ describe("the workbench", () => {
     expect(WORKBENCH_STYLESHEET.endsWith(`@layer patterns {\n${WORKBENCH_CSS}\n}`)).toBe(true);
   });
 
-  it("gives every primitive's page something to draw, and a .md with a title and a lead", () => {
+  it("gives every primitive's page something to draw, a card's preview on the front page, and a .md with a title and a lead", () => {
     for (const primitive of PRIMITIVES) {
       expect(previewsOf(primitive).length, primitive.id).toBeGreaterThan(0);
+      // A preview names one of its examples by its title: a renamed example fails here, not as an empty card.
+      expect(previewOf(primitive), primitive.id).toBeDefined();
       expect(primitive.doc.startsWith(`# ${primitive.name}\n\n`), primitive.id).toBe(true);
     }
   });

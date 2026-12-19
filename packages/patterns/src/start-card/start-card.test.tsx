@@ -72,4 +72,10 @@ describe("StartCard's CSS", () => {
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });
+
+  it("steps a pointed tile and its well half a shade each, only where the pointer can hover", () => {
+    const hover = CSS.slice(CSS.indexOf("@media (hover: hover)"));
+    expect(hover).toContain("[data-start-tool]:hover { background: color-mix(in srgb, var(--sunk) 50%, var(--tile)); }");
+    expect(hover).toContain("[data-start-tool]:hover [data-tool-preview] { background: color-mix(in srgb, var(--hover) 50%, var(--sunk)); }");
+  });
 });

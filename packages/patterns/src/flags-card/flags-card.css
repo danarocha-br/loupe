@@ -46,7 +46,7 @@
 }
 [data-flags-error] [data-dot] { margin: calc((var(--row-glyph) - 8px) / 2); }
 
-/* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button as wide as the text's column. */
+/* How long a preview lasts: the clock in the glyph column, in `muted`, then the words and Clear flag previews under them, 10px apart, the button at its own width at the column's right. */
 [data-flags-lasts] { --row-gap: var(--space-lg); }
-[data-flags-clear-all] { justify-self: stretch; }
+[data-flags-clear-all] { justify-self: end; }
 [data-flags-lasts] [data-row-glyph] { color: var(--muted); }

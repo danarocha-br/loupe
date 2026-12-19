@@ -22,5 +22,5 @@
 [data-held-why] { font: var(--font-small); color: var(--muted); overflow-wrap: break-word; }
 /* What it would set: 12px mono in ink, a line each. */
 [data-held-item] [data-held-values] { padding: 0; font: var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
-/* Its answers close the record, Keep before Discard, wrapping where both don't fit. */
-[data-held-actions] { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+/* Its answers close the record at its right, Discard then Keep, the primary last, wrapping to the right where both don't fit. */
+[data-held-actions] { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-md); }

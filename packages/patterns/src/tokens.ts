@@ -8,20 +8,26 @@
 // front matter names their colours too, and Loupe's design-md.test.ts holds it to this module (`@loupe/patterns/tokens`).
 
 /**
- * The page's marks don't follow the panel's theme: they sit on the app, in whatever light it has. One fixed pair, ink
- * and an opaque 1px white keyline outside it: whichever of the two the page doesn't swallow carries the line, on any
- * opaque ground. The stroke says the meaning (2px solid, 1.5px dashed, 1.5px dotted), never a hue.
+ * The page's marks: the selection's blue, the ink a change's outlines draw in, and the keyline outside those. They
+ * are fixed, since they sit on the app and not on the panel: the blues are the system's light `select` roles in either panel
+ * theme (tokens.test.ts holds them equal), because dark's pale `select` is lost on a light page.
  */
 export const PAGE = {
-  /** Every outline's line. */
-  ink: "#1C1C1C",
-  /** The keyline outside it: opaque, so the pair holds on a dark page. */
-  halo: "#FFFFFF",
+  /** The line of the selection's outlines and of what the pointer is on: light's `select`. */
+  select: "oklch(0.5676 0.1441 249.49)",
+  /** The fill of the chip that names what the pointer is on, whose words are `halo`'s white, and the words of its size: light's `select-text`. */
+  selectText: "oklch(0.5309 0.1328 249.79)",
+  /** The ground of the size of what the pointer is on: light's `select-wash` over white, opaque. */
+  selectWash: "oklch(0.9765 0.011 225.98)",
+  /** The line of a change's outlines. */
+  ink: "oklch(0.2264 0 0)",
+  /** The keyline outside a change's ink outlines, opaque, so they hold on a dark page (the blue holds there alone); and the words on the chip. */
+  halo: "oklch(1 0 0)",
 } as const;
 
 /** The page's tags' lift, fixed like the marks: a tag in the page's own tone has too little to stand off it, so the lift and its edge carry it. */
 export const PAGE_SHADOW = {
-  pick: "0 1px 2px rgba(27, 34, 32, 0.24)",
+  pick: "0 1px 2px oklch(0.2442 0.0108 176.21 / 0.24)",
 } as const;
 
 /**
@@ -30,11 +36,11 @@ export const PAGE_SHADOW = {
  * a light app and a dark one. The hint pill's words are the system's `inverse` roles.
  */
 export const PEEK = {
-  glass: "#1C1C1C0D",
-  glassEdge: "#1C1C1C2E",
-  glassLine: "#FFFFFF2E",
-  ghostEdge: "#1C1C1C0F",
-  ghostLine: "#FFFFFF0F",
+  glass: "oklch(0.2264 0 0 / 0.05)",
+  glassEdge: "oklch(0.2264 0 0 / 0.18)",
+  glassLine: "oklch(1 0 0 / 0.18)",
+  ghostEdge: "oklch(0.2264 0 0 / 0.06)",
+  ghostLine: "oklch(1 0 0 / 0.06)",
 } as const;
 
 /**
@@ -43,7 +49,7 @@ export const PEEK = {
  * equal-lightness set, at OKLCH hues 3°, 118°, 148°, 205°, 283°, 310° and 338°: each a
  * boundary on the panel's grounds and apart from every state hue (tokens.test.ts).
  */
-export const MAP_HUES = ["#D5507C", "#78872A", "#2F9146", "#2F8B95", "#7870E4", "#A462D0", "#C456A9"] as const;
+export const MAP_HUES = ["oklch(0.6198 0.1711 3.03)", "oklch(0.5925 0.1177 118.04)", "oklch(0.582 0.1433 147.86)", "oklch(0.5877 0.0854 205.43)", "oklch(0.6092 0.1703 283.22)", "oklch(0.6155 0.1706 310.01)", "oklch(0.619 0.1707 337.97)"] as const;
 
 /** How long the page map's blocks take to light as their component is pointed at, in ms. */
 export const MAP_DURATION = 140;

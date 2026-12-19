@@ -5,7 +5,7 @@
  * `[data-copy-details]`; the details' `[data-copy-form]`, `[data-copy-part]` with its `[data-copy-glyph]` and `[data-copy-field]`, and `[data-copy-submit]`; a refused
  * copy's card, `[data-not-copied]` (`[data-not-copied-head]`, `[data-not-copied-badge]`,
  * `[data-not-copied-why]`, `[data-not-copied-tag]`, `[data-not-copied-text]`,
- * `[data-copy-actions]` with `[data-alone]`, `[data-not-copied-close]`); and `[data-copy-toast]`,
+ * `[data-copy-actions]`, `[data-not-copied-close]`); and `[data-copy-toast]`,
  * a Bar (ui/bar/) with `[data-toast-title]` in its title. The copy button's state
  * (`[data-state]`) changes its glyph alone, which the markup draws. The details' popover is
  * Popover's (ui/popover/), the card Card's (ui/card/), the tag Tag's (ui/tag/), the fields
@@ -15,9 +15,9 @@
 /*
  * The copy button, one drawing that eases between closed and split: a 36px ink button (`height-lg`,
  * `lg`) in three lanes, the main half, a rule and the chevron. Split, the main half is its glyph
- * and its words in Body Strong, 12px in and 10px before the rule, the glyph 6px from them; the
- * rule is 1px, 18 high; the chevron a 28px `tool` (`height-md`) 4px (`xs`) from the button's
- * end, concentric with it (10 less 4 is `sm`), in a wash. Its words and the chevron's lane run on 0 wide when it is
+ * and its words in Body Strong, 12px in and 6px before the rule, the glyph 6px from them; the
+ * rule is 1px, 18 high; the chevron a 28px `tool` (`height-md`) 4px (`xs`) after the rule, so the
+ * halves' washes stand apart, and 4px from the button's end, concentric with it (10 less 4 is `sm`), in a wash. Its words and the chevron's lane run on 0 wide when it is
  * closed (below), so its width eases between the two as its lanes do: over `land`'s 220ms as it
  * opens, over the drawer's 300ms as it closes, and the count's lane moves with it. Clipped, not
  * hidden: the chevron stays in the Tab order at rest, and `overflow: clip` is no scroll box, so
@@ -26,14 +26,14 @@
 [data-copy-split] {
   --copy-glyph: calc(var(--loupe-px) * 16);
   position: relative; flex: none; min-width: 0; display: grid; align-items: center;
-  grid-template-columns: auto 1px calc(var(--height-md) + var(--space-xs));
+  grid-template-columns: auto 1px calc(var(--height-md) + var(--space-xs) * 2);
   height: var(--height-lg); overflow: clip;
   border-radius: var(--radius-lg); background: var(--primary); color: var(--on-primary);
   transition: grid-template-columns var(--duration-close) var(--ease-land);
 }
 [data-copy-split] [data-copy] {
   display: grid; grid-template-columns: var(--copy-glyph) 1fr; column-gap: var(--space-sm); justify-content: start;
-  width: auto; min-width: 0; height: var(--height-lg); padding: 0 var(--space-lg) 0 var(--space-xl);
+  width: auto; min-width: 0; height: var(--height-lg); padding: 0 var(--space-sm) 0 var(--space-xl);
   border-radius: var(--radius-lg); background: none; color: inherit; filter: none; font: var(--font-body-strong);
   transition:
     background-color var(--duration-hover) var(--ease-out), grid-template-columns var(--duration-close) var(--ease-land),
@@ -46,7 +46,7 @@
 [data-copy-words] { min-width: 0; overflow: clip; transition: visibility var(--duration-close) var(--ease-land); }
 [data-copy-rule] { width: 1px; height: calc(var(--loupe-px) * 18); background: var(--on-primary-rule); }
 [data-copy-split] [data-copy-details] {
-  display: grid; place-items: center; width: var(--height-md); height: var(--height-md);
+  display: grid; place-items: center; margin-inline-start: var(--space-xs); width: var(--height-md); height: var(--height-md);
   border-radius: var(--radius-sm); background: var(--on-primary-wash); color: inherit;
 }
 @media (hover: hover) {
@@ -114,8 +114,8 @@
 /* Off, the button fades as one: its halves keep their own opacity. */
 [data-copy-split][data-off] { opacity: 0.45; }
 [data-copy-split][data-off] button { opacity: 1; cursor: default; }
-/* Each half's ring inside its own edge, which the button would clip: the chevron's round it, 1px out, in its 4px. */
-[data-copy-split] [data-copy]:focus-visible { outline-offset: -3px; }
+/* Each half's ring inside its own edge, which the button would clip, its halo inside it too: the chevron's round it, 1px out, in its 4px. */
+[data-copy-split] [data-copy]:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
 [data-copy-split] [data-copy-details]:focus-visible { outline-offset: 1px; }
 /*
  * Forced colours: the button keeps one edge in the system's button colour, closed or split, and its main half none of
@@ -139,7 +139,8 @@
 [data-copy-part] + [data-copy-part] { border-block: 1px solid var(--rule); }
 [data-copy-glyph] { flex: none; display: grid; place-items: center; width: calc(var(--loupe-px) * 18); height: calc(var(--loupe-px) * 18); color: var(--icon); }
 [data-copy-field] { flex: 1 1 0; min-width: 0; }
-[data-copy-submit] { margin: var(--space-xl); }
+/* At the form's foot, at its own width at the right: its corner concentric with the popover's there. */
+[data-copy-submit] { align-self: flex-end; margin: var(--space-xl); }
 
 /*
  * A refused copy, Paper's: a card in parts on hairlines (Card's `divided`), its × (a 28px tool,
@@ -174,8 +175,8 @@
 }
 [data-not-copied-text] h4 { margin: 0; font: var(--font-title); color: var(--ink); }
 [data-not-copied] [data-not-copied-close] { position: absolute; top: var(--not-copied-close); inset-inline-end: var(--not-copied-close); }
-[data-copy-actions] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); padding: var(--space-lg); }
-[data-copy-actions][data-alone] { grid-template-columns: minmax(0, 1fr); }
+/* Its answers at the card's right, at their own widths, Try again then Select all, the primary last. */
+[data-copy-actions] { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-md); padding: var(--space-lg); }
 
 /*
  * The toast is Bar's (ui/bar/), in the footer's bar slot: it rises into place. Leaving

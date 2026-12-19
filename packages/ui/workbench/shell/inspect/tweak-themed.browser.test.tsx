@@ -106,7 +106,7 @@ describe("Tweak mode's colours on a primitive", () => {
     expect(color(dark())).toEqual(before.dark);
     expect(hostOn(light()).style.getPropertyValue("--ink")).toBe(RAMPS.grey[37]);
     expect(hostOn(dark()).getAttribute("style") ?? "").toBe("");
-    await vi.waitFor(() => expect(panelRow(panel(), "color")?.values).toEqual([RAMPS.grey[37], RAMPS.grey[96]]));
+    await vi.waitFor(() => expect(panelRow(panel(), "color")?.values).toEqual(["0.37 0 0", "0.96 0 0"]));
     // Only the light board says so.
     expect(boards().map((board) => halfOf(board).querySelector(".wb-isolated-tweaked")?.textContent ?? null)).toEqual(["Tweaked", null]);
 
@@ -187,7 +187,7 @@ describe("Tweak mode's shadows on a primitive", () => {
     await vi.waitFor(() => expect(swatch("edge, dark", "grey[100]").closest(".wb-tweak-edit")?.textContent).toContain("also changes 1 part"));
     // At 7%: its step keeps the alpha.
     await userEvent.click(swatch("edge, dark", "grey[84]"));
-    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(computed("boxShadow", `inset 0 0 0 1px ${RAMPS.grey[84]}12`)));
+    await vi.waitFor(() => expect(getComputedStyle(liftOn(dark())).boxShadow).toBe(computed("boxShadow", `inset 0 0 0 1px ${RAMPS.grey[84].replace(/\)$/, " / 0.07)")}`)));
     expect(getComputedStyle(liftOn(light())).boxShadow).toBe(computed("boxShadow", SHADOW.light["lift-popover"]));
   });
 });

@@ -6,6 +6,8 @@
 
 /* Pressed is on: `chosen`, whatever the variant (Hide marks). As specific as the variants' hovers, and later, so it holds under the pointer. */
 [data-toggle][data-variant][data-pressed]:not([data-unmarked]) { background: var(--chosen); color: var(--on-chosen); box-shadow: none; filter: none; }
+/* Focused, pressed keeps the focus halo its `box-shadow: none` would drop. */
+[data-toggle][data-variant][data-pressed]:not([data-unmarked]):focus-visible { box-shadow: 0 0 0 4px var(--focus-halo); }
 /* Dark's primary dims on hover through `:host()`, which weighs more. */
 :host([data-loupe-theme="dark"]) [data-toggle][data-variant][data-pressed]:not([data-unmarked]) { filter: none; }
 

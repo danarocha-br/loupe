@@ -32,9 +32,11 @@ Nothing is drawn while no Instance has a box: no map, and no empty card where it
 | --- | --- |
 | `data-page-map` | The map's card: 108px tall, `2xl` corners, `card` with a dotted grid every 12px in `grid`, the card's lift (light only) and a transparent outline that forced colours draw. A card in the middle like the others, 8px in from its sides as they are. A stacking context of its own (`isolation: isolate`), so the blocks' ranks stay inside it. |
 | `data-map-fit` | The page's own shape (`--ratio`), as large as the card allows 8px in, centred. |
-| `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 5px: `unlit` with a 1.5px `stroke` ring, which is what it is found by. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. Among blocks of one size the lit ones are on top: components that render one element share its box, and an opaque unlit block would hide the lit one. |
-| `data-map-block[data-lit]` | A component pointed at: its blocks take its hue (`--hue`), a 35% fill and a solid 1.5px ring, over `MAP_DURATION` (140ms, `@loupe/patterns/tokens`). The rest stay unlit. The toolbar says `data-lit` too, while any is lit. |
-| `data-map-block[data-over-lit]` | An unlit block inside a lit, larger one, and so stacked over it: its ring and no fill, so the hue under it shows through a wrapper its children nearly fill, or a block drawn at the 5px minimum. |
+| `data-map-block` (its Instance's id), `data-hue` | A block at its place, `xs` corners, at least 3px: a soft `unlit` shape with no line of its own, parted from what it sits on and beside by a 1px gap in `card`, so nested blocks' edges never add up. It is pointed at from 1px around it too. Drawn in reading order, each stacked (`z-index`) over every block larger than it, so a small block inside a large one stays on top to be pointed at. Among blocks of one size the lit ones are on top: components that render one element share its box, and an opaque unlit block would hide the lit one. |
+| `data-map-block[data-map-small]` | A block whose shorter side is at most 7% of the page's height (6.4px on the map): `2xs` corners. |
+| `data-map-block[data-map-mark]` | A mark: a small block that holds no other and whose longer side is at most 25% of the page's height (an icon, a badge, a button), filled in `stroke`. The marks are what the page is recognised by, at 3:1 on the gap round them; what holds them, and a large or a long block of its own, stays soft. One whose longer side is under 3.8% (3.5px) is a mark whatever it holds, and what it holds is `inside`: drawn only while lit. |
+| `data-map-block[data-lit]` | A component pointed at: its blocks take its hue (`--hue`), a 35% fill on the card and a solid 1px ring, or a solid fill on a mark, over `MAP_DURATION` (140ms, `@loupe/patterns/tokens`). The rest stay unlit. The toolbar says `data-lit` too, while any is lit. |
+| `data-map-block[data-over-lit]` | An unlit block inside a lit, larger one, and so stacked over it: no fill and no gap, or half of a mark's fill, so the hue under it shows through a wrapper its children nearly fill, or of a block drawn at the 3px minimum. |
 | `data-map-name` | The block's name, visually hidden. |
 
 ## ARIA and keys
@@ -47,8 +49,8 @@ Nothing is drawn while no Instance has a box: no map, and no empty card where it
 
 ## Forced colours
 
-Every block takes a 1px `CanvasText` border, once the fills and rings go; a lit one is filled and bordered `Highlight`, and so is its focus ring. The card keeps its edge, its transparent outline drawn.
+Every block takes a 1px `CanvasText` border, once the fills and gaps go; a lit one is filled and bordered `Highlight`, and so is its focus ring. The card keeps its edge, its transparent outline drawn.
 
 ## Tests
 
-`page-map.test.tsx` draws the map from sample boxes inside a real shadow root: the toolbar and its names, the app's language, where a block sits, the one Tab stop, every key, lighting from focus and the pointer, Enter and Space, nothing without a box, which block lies on top and which unlit ones draw no fill, how a block draws unlit and lit, with and without forced colours, and axe.
+`page-map.test.tsx` draws the map from sample boxes inside a real shadow root: the toolbar and its names, the app's language, where a block sits, the one Tab stop, every key, lighting from focus and the pointer, Enter and Space, nothing without a box, which block lies on top and which unlit ones draw no fill, which are marks, how a block draws unlit and lit, with and without forced colours, and axe.

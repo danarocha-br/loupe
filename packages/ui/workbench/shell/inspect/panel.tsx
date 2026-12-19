@@ -163,7 +163,7 @@ function Token({ token, row, options, table }: { token: TokenCell; row: Row; opt
 function Words({ cell, row, tweaked, hidden }: { cell: Cell; row: Row; tweaked: boolean; hidden: boolean }) {
   const text = row.property === "font-family" ? cell.text.replace(/^__loupe-/, "") : cell.text;
   return (
-    <span className={hidden ? "wb-part-value sr-only" : "wb-part-value"} data-kind={cell.swatch === undefined ? undefined : "colour"} data-tweaked={tweaked ? "" : undefined}>
+    <span className={hidden ? "wb-part-value sr-only" : "wb-part-value"} data-kind={cell.swatch === undefined ? undefined : "colour"} data-tweaked={tweaked ? "" : undefined} title={cell.exact}>
       {text}
     </span>
   );

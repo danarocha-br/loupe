@@ -130,7 +130,14 @@ describe("Bounds' pill", () => {
     // Pointed at with the light board's cursor: the dark board draws its outline alone.
     expect(dark.querySelector(".wb-label")).toBeNull();
     const style = getComputedStyle(light.querySelector(".wb-label") as HTMLElement);
-    const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
+    // A colour as the browser computes it: the hue's own notation, `oklch(…)`, read back the way the label's is.
+    const rgb = (value: string) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = value;
+      const computed = getComputedStyle(probe).color;
+      probe.remove();
+      return computed;
+    };
     expect([style.color, style.backgroundColor, style.fontSize]).toEqual([rgb(HUES.bounds.light.ink), rgb(HUES.bounds.light.tint), "11px"]);
   });
 });
