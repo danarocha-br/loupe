@@ -253,14 +253,22 @@ function ShapePreview() {
 const SWITCH_TICKS = [0, 0.07, 0.14, 0.21, 0.29, 0.39, 1];
 
 /**
+ * Where the Switch's thumb is at each tick of `easing`, from 0 to 1 of its travel. An easing
+ * `easeAt` can't sample (`steps()`, a `linear()` with stops placed) still shows the thumb, at rest.
+ */
+export function switchFrames(easing: string | undefined): number[] {
+  const sampled = easing === undefined ? [] : SWITCH_TICKS.map((time) => easeAt(easing, time));
+  return sampled.length > 0 && sampled.every((at) => at !== null) ? (sampled as number[]) : [1];
+}
+
+/**
  * Loupe's own motion, on the control that has it: a Switch turned on, its thumb caught at each
  * tick as it springs across on `elastic`, faint until it settles. Drawn in the Switch's own
  * colours, the track drawn out so the travel shows, at about the height of a control.
  */
 function MotionPreview() {
   const { values } = useTokens();
-  const spring = (values.EASE as Record<string, string>).elastic;
-  const frames = spring === undefined ? [] : SWITCH_TICKS.flatMap((time) => easeAt(spring, time) ?? []);
+  const frames = switchFrames((values.EASE as Record<string, string>).elastic);
   return (
     <span className="wb-tok-card-switch">
       {frames.map((at, index) => (

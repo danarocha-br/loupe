@@ -32,6 +32,8 @@ export function InvoiceScreen({ invoice: stored }: { invoice: Invoice }) {
 
   const change = (changes: Partial<Invoice>) =>
     setInvoice((current) => ({ ...current, ...changes }));
+  // ISO days compare as text. One due before it is issued can't be sent: the Dates step says why.
+  const datesInOrder = invoice.dueDate >= invoice.issuedDate;
 
   return (
     <div className="@container flex min-h-screen flex-col bg-neutral-50 tracking-wide text-neutral-800 print:bg-white">
@@ -76,7 +78,7 @@ export function InvoiceScreen({ invoice: stored }: { invoice: Invoice }) {
             Save draft
           </Button>
           {invoice.status === "draft" ? (
-            <Button size="lg" onClick={() => change({ status: "invoiced" })}>
+            <Button size="lg" disabled={!datesInOrder} onClick={() => change({ status: "invoiced" })}>
               <Icon name="send" />
               Send now
             </Button>

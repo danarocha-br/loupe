@@ -49,6 +49,11 @@ export type ScopeView = {
   /** Left-out Instances that aren't mounted now: still on the record. */
   outUnmounted: string[];
   record: RecordRow | null;
+  /**
+   * Per prop, the narrowest wider scope whose record also holds it for this Instance: what a
+   * Reset here falls back to instead of the app's value. Absent where none does.
+   */
+  under?: Record<string, Scope>;
 };
 
 type Labelled = Pick<InstanceRow, "anchor" | "hint" | "component">;
@@ -85,6 +90,11 @@ export function scopeView(rows: readonly InstanceRow[], records: readonly Record
   const client = atScope.filter((other) => other.rendered === "client" && other.adapted);
   const server = scope === "page" ? atScope.filter((other) => other.rendered === "server") : [];
   const mounted = new Set(client.map((other) => other.id));
+  const under: Record<string, Scope> = {};
+  for (const { record: wider, reach } of recordsFor(records, identity).reverse()) {
+    if (reach !== "applies" || PRECEDENCE.indexOf(wider.target.scope) <= PRECEDENCE.indexOf(scope)) continue;
+    for (const prop of Object.keys(wider.values)) under[prop] = wider.target.scope;
+  }
   return {
     scope,
     target,
@@ -97,6 +107,7 @@ export function scopeView(rows: readonly InstanceRow[], records: readonly Record
     server,
     outUnmounted: (record?.excluded ?? []).filter((id) => !mounted.has(id)),
     record,
+    under,
   };
 }
 

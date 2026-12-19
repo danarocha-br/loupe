@@ -16,7 +16,7 @@ const selectVariants = cva(
         field:
           "h-11 w-full rounded-full border border-neutral-200 bg-neutral-100 text-[0.95rem] hover:border-royal-600 hover:bg-white focus-visible:border-royal-600 data-popup-open:border-royal-600",
         // A quiet choice in a bar.
-        menu: "h-9 gap-2 rounded-sm px-2 text-[0.885rem] hover:bg-neutral-200/30 focus-visible:ring-3 focus-visible:ring-royal-300",
+        menu: "h-9 gap-2 rounded-sm px-2 text-[0.885rem] hover:bg-neutral-200/30 focus-visible:ring-3 focus-visible:ring-royal-300 focus-visible:outline-hidden",
       },
     },
     defaultVariants: {

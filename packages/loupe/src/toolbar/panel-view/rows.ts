@@ -3,7 +3,7 @@
 // scope's record, with its members' Current values counted on the pills.
 
 import type { InstanceProps } from "../../runtime/debug.js";
-import type { PropRow } from "../../runtime/inspect.js";
+import { knownDefault, type PropRow } from "../../runtime/inspect.js";
 import { textScopeRefusal } from "../../runtime/label-text.js";
 import { STATE_SCOPE_REASON } from "../../runtime/state.js";
 import type { Scope, Source } from "../../runtime/store.js";
@@ -86,10 +86,9 @@ function scopeName(source: Source, labels: ScopeLabels): string {
 }
 
 /** The design system's default for an unset prop, when the metadata reads one from the code; never a guess. */
-function knownDefault(row: PropRow): { value: unknown } | null {
-  const known = row.default;
-  if (!known || (known.source !== "destructure" && known.source !== "defaultVariants") || known.value == null) return null;
-  return { value: known.value };
+function defaultOf(row: PropRow): { value: unknown } | null {
+  const value = knownDefault(row.default);
+  return value === undefined ? null : { value };
 }
 
 /** Two options, true and false: drawn as a switch, not as chips. */
@@ -105,7 +104,7 @@ export function isSwitchControl(control: Control | null): boolean {
  */
 function control(row: PropRow, value: unknown, write: Write, key: string, scoped: { counts: Map<string, Counted>; inScope: number } | null): Control {
   if (row.options) {
-    const fallback = knownDefault(row);
+    const fallback = defaultOf(row);
     return {
       kind: "options",
       key,
@@ -228,7 +227,7 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
         }
       : null,
     held: null,
-    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.name), back: resetBack("instance", appFrom, row.name), write, inNotice: false } : null,
+    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.name), back: resetBack(view.under?.[row.name] ?? "instance", appFrom, row.name), write, inNotice: false } : null,
     keeping: nearest === undefined ? null : { text: keepingText(keeping.length, inScope), ids: keeping, select: nearest },
   };
 }

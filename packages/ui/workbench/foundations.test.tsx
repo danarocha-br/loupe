@@ -9,7 +9,7 @@ import { within } from "@testing-library/dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../src/surface/render.fixture.js";
 import { COLOR, hostDeclarations } from "../src/tokens.js";
-import { FOUNDATIONS, stepWords } from "./foundations.js";
+import { FOUNDATIONS, stepWords, switchFrames } from "./foundations.js";
 import { curvePath, easeAt } from "./shell/foundations/curve.js";
 import { FrameTheme } from "./shell/frame.js";
 import { tokenDocs } from "./shell/foundations/docs.js";
@@ -146,6 +146,15 @@ describe("the Foundations pages", () => {
     expect(pills.length).toBeGreaterThan(2);
     // No two pills of one hue: each says a colour of its own.
     expect(new Set(pills.map(([light]) => light)).size).toBe(pills.length);
+  });
+
+  it("catches the Motion card's thumb at each tick of the spring, and at rest for an easing it can't sample", () => {
+    const frames = switchFrames("cubic-bezier(0.2, 0, 0, 1)");
+    expect(frames).toHaveLength(7);
+    expect(frames.at(-1)).toBeCloseTo(1);
+    expect(switchFrames("steps(4)")).toEqual([1]);
+    expect(switchFrames("linear(0, 0.5 30%, 1)")).toEqual([1]);
+    expect(switchFrames(undefined)).toEqual([1]);
   });
 
   it("says which primitives draw a token", () => {

@@ -333,6 +333,8 @@ describe("PageMap's CSS", () => {
     expect(drawn("[data-map-block]")).not.toMatch(/--hue|--stroke/);
     expect(drawn("[data-map-block][data-map-mark]")).toBe(JSON.stringify({ background: "var(--stroke)" }));
     expect(drawn('[data-map-block][data-map-mark="inside"]')).toContain("transparent");
+    // Drawing nothing, it lets the pointer through to the mark it sits in, which shows.
+    expect(drawn('[data-map-block][data-map-mark="inside"]')).toContain('"pointer-events":"none"');
     expect(drawn("[data-map-block][data-lit]")).toContain("inset 0 0 0 1px var(--hue)");
     expect(drawn("[data-map-mark][data-lit]")).toContain("var(--hue)");
     expect(drawn("[data-map-block][data-over-lit]")).toContain("transparent");

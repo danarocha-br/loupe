@@ -215,11 +215,13 @@ function createDebug(): LoupeDebug {
    * knows, unless a record at another scope wins (one held at a narrower scope shows the same
    * either way). A write back to that changes nothing, so it drops the change rather than keep
    * one ("was not set", and a Proposal line that writes the value the app already shows). A
-   * State prop is held against the app, so it is never dropped.
+   * State prop is held against the app, so it is never dropped, nor is a suspended record's:
+   * the write goes on to `store.set`, which refuses it until it is reapplied or discarded.
    */
   const showsAnyway = (target: ScopeTarget, prop: string, value: unknown): boolean => {
     const records = reg.store.records();
     const own = records.find((record) => record.target.scope === target.scope && keyOf(record.target) === keyOf(target));
+    if (own?.suspended) return false;
     const members = [...reg.instances.values()].filter(
       (member) => reachOf({ target, excluded: own?.excluded ?? [], suspended: null }, identityOf(member)) === "applies",
     );
@@ -230,8 +232,15 @@ function createDebug(): LoupeDebug {
       );
       // A narrower scope's value wins over this one either way: the member shows the same with it or without it.
       if (other && PRECEDENCE.indexOf(other.record.target.scope) < PRECEDENCE.indexOf(target.scope)) return true;
-      const { current } = member.live();
-      const shown = other ? other.record.values[prop] : prop in current ? current[prop] : knownDefault(member.meta?.[prop]?.default);
+      // What the adapter renders underneath: the app's props over the ones injected into it.
+      const { current, injected } = member.live();
+      const shown = other
+        ? other.record.values[prop]
+        : prop in current
+          ? current[prop]
+          : prop in injected
+            ? injected[prop]
+            : knownDefault(member.meta?.[prop]?.default);
       return Object.is(shown, value);
     });
   };

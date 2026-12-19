@@ -27,11 +27,11 @@
 
 /*
  * Opened: the one cause, then the props in pairs, then the library's, each 42px in, under the title. The pairs'
- * rules start there and run out to the card's right edge, as its dividers do: each pair pads its own right instead.
+ * rules start there and run out to the card's right edge, as its dividers do: Row pads each pair's right by
+ * `--row-end`, which the two lists set, and the empty line pads its own.
  */
 [data-inspect-fold-why] { padding: 0 var(--space-2xl) var(--space-md) 42px; font: var(--font-small); color: var(--muted); }
-[data-inspect-fold-rows] { display: flex; flex-direction: column; padding: 0 0 var(--space-md) 42px; }
-[data-inspect-fold-rows] > [data-row="pair"], [data-inspect-fold-injected] [data-row="pair"], [data-inspect-fold-empty] { padding-right: var(--space-2xl); }
-[data-inspect-fold-empty] { color: var(--muted); }
-[data-inspect-fold-injected] { padding: 0 0 var(--space-xl) 42px; }
+[data-inspect-fold-rows] { --row-end: var(--space-2xl); display: flex; flex-direction: column; padding: 0 0 var(--space-md) 42px; }
+[data-inspect-fold-empty] { padding-right: var(--space-2xl); color: var(--muted); }
+[data-inspect-fold-injected] { --row-end: var(--space-2xl); padding: 0 0 var(--space-xl) 42px; }
 [data-inspect-fold-injected] > [data-collapsible-trigger] { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; font: var(--font-small); line-height: inherit; color: var(--muted); }

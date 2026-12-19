@@ -731,6 +731,14 @@ describe("group and page scopes", () => {
     expect(inspector(view(ANA)).chips).toEqual([GROUP]);
   });
 
+  it("names a group row's Reset after the page value it falls back to, not the app's", () => {
+    render();
+    act(() => loupe.set(BIA, "variant", "default", "group"));
+    expect(prop(inspector(view(BIA, "group")), "variant").reset?.back).toEqual({ label: 'Reset to "ghost"', name: 'Reset to "ghost" for variant' });
+    act(() => loupe.set(BIA, "variant", "outline", "page"));
+    expect(prop(inspector(view(BIA, "group")), "variant").reset?.back).toEqual({ label: "Reset to page value", name: "Reset to page value for variant" });
+  });
+
   it("says Reset this scope drops who a record leaves out, when it holds no change", () => {
     render();
     act(() => loupe.exclude(BIA, "group"));

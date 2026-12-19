@@ -89,7 +89,7 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     what: "every focus ring: a 1px `focus` outline, which forced colours redraw 2px with no halo; Highlight where a part sets its own",
     draws: [
       { selector: ":focus-visible", body: /outline: 1px solid var\(--focus\)/, in: "always" },
-      { selector: ":focus-visible", body: /outline-width: 2px/, in: "forced" },
+      { selector: ":focus-visible", body: /outline-width: 2px; --focus-halo: transparent/, in: "forced" },
       { selector: "[data-launcher]:focus-visible", body: /outline: 2px solid var\(--focus\)/, in: "always" },
       { selector: '[data-variant="chips"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },
       { selector: '[data-variant="bare"] [data-chip][data-chip]:focus-visible', body: /outline: 2px solid Highlight/, in: "forced" },

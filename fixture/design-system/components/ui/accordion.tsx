@@ -31,7 +31,7 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "group/accordion flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-full border border-neutral-200 bg-white py-1.5 pr-2 pl-4 text-left transition-colors outline-none hover:border-neutral-300 focus-visible:ring-3 focus-visible:ring-royal-300 data-panel-open:bg-transparent",
+          "group/accordion flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-full border border-neutral-200 bg-white py-1.5 pr-2 pl-4 text-left transition-colors outline-none hover:border-neutral-300 focus-visible:ring-3 focus-visible:ring-royal-300 focus-visible:outline-hidden data-panel-open:bg-transparent",
           className,
         )}
         {...props}

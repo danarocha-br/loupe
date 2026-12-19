@@ -515,6 +515,9 @@ describe("createAdapter", () => {
         suspended: { reason: "code-changed", anchor: anchor(2), was: 2, now: 3 },
       });
       expect(() => loupe.set(anchor(2), "size", "sm")).toThrow(/suspended/);
+      // Writing the app's own value is refused too, rather than dropping the held change.
+      expect(() => loupe.set(anchor(2), "variant", "default")).toThrow(/suspended/);
+      expect(loupe.records()[0]?.values).toEqual({ variant: "destructive" });
 
       act(() => {
         loupe.reapply(confirm);

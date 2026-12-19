@@ -46,7 +46,7 @@ export function InvoiceSection({
           type="button"
           aria-pressed={isActive}
           className={cn(
-            "block cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-royal-300",
+            "block cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-royal-300 focus-visible:outline-hidden",
             headingClassName,
           )}
         >
