@@ -22,7 +22,7 @@
 // strict: a scene it can't drive stops the check (exit 2).
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type ElementHandle, type Locator, type Page, type Request } from "playwright";
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type ElementHandle, errors, type Locator, type Page, type Request } from "playwright";
 import { type Audit, audit } from "./audit.ts";
 import { manifestFile, mayselect, sceneFile, selects, shotFile, skippedFile } from "./files.ts";
 import { cannedSave, SAVE_PATH } from "./save.ts";
@@ -827,8 +827,11 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
 /**
  * Waits until the page has drawn a frame: an IntersectionObserver's first callback comes after
  * one. Not `requestAnimationFrame`, which is the clock's, and never fires while it is stopped.
+ *
+ * Only the wait running out is `Unsettled`. Anything else it fails with (the browser closed,
+ * the page crashed) stands as Playwright said it, so the run's last line names what happened.
  */
-async function drawn(page: Page): Promise<void> {
+export async function drawn(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as { __visualDrawn?: boolean };
     w.__visualDrawn = false;
@@ -838,8 +841,8 @@ async function drawn(page: Page): Promise<void> {
     });
     watch.observe(document.documentElement);
   });
-  await page.waitForFunction(() => (window as unknown as { __visualDrawn?: boolean }).__visualDrawn === true, undefined, { polling: 25, timeout: 6000 }).catch(() => {
-    throw new Unsettled(`${page.url()} drew no frame in 6s`);
+  await page.waitForFunction(() => (window as unknown as { __visualDrawn?: boolean }).__visualDrawn === true, undefined, { polling: 25, timeout: 6000 }).catch((error: unknown) => {
+    throw error instanceof errors.TimeoutError ? new Unsettled(`${page.url()} drew no frame in 6s`) : error;
   });
 }
 
