@@ -10,22 +10,34 @@ concurrency:
 
 jobs:
   droid-review:
-    if: github.event.pull_request.draft == false
+    # Only a pull request from a branch of this repository starts a review:
+    # pushing that branch takes write access. One from a fork gets no secrets
+    # and no OIDC token on this event, so its job could only fail. For a fork,
+    # a maintainer comments `@droid review` instead, which `droid.yml` runs.
+    # The author isn't checked here: the pull requests Droid opens itself are
+    # reviewed too (`allowed_bots`), and a bot has no association.
+    if: |
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # The workflow's own token only checks the code out, and reads the pull
+    # request and its CI runs. Droid writes with the Factory app's token, which
+    # the action gets in exchange for the job's OIDC token: `id-token: write`.
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      id-token: write
+      contents: read
+      pull-requests: read
       actions: read
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 1
       - name: Run Droid Auto Review
-        uses: Factory-AI/droid-action@main
+        # `main` on 2026-12-17: v15.0.1 and the release merged after it (#375),
+        # which has no tag yet. A tag or `main` can move; a commit can't.
+        uses: Factory-AI/droid-action@c91d6276068e7f9bd8c2404829b05e54975ebf28
         with:
           factory_api_key: ${{ secrets.FACTORY_API_KEY }}
           automatic_review: true
