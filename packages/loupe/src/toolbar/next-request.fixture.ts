@@ -21,9 +21,15 @@ export const nextHeaders = {
   cookies: async () => cookies,
 };
 
-/** A call as a browser on `host` makes it: Next fills `x-forwarded-host` from `Host` when no proxy set one. */
-export function callFrom(host: string, headers: Record<string, string> = {}): void {
-  request.headers = new Headers({ host, "x-forwarded-host": host, origin: `http://${host}`, ...headers });
+/**
+ * A call as a browser on `host` makes it: Next fills `x-forwarded-host` from `Host` when
+ * no proxy set one. `headers` replaces any of the three, or with null leaves one out.
+ */
+export function callFrom(host: string, headers: Record<string, string | null> = {}): void {
+  request.headers = new Headers();
+  for (const [name, value] of Object.entries({ host, "x-forwarded-host": host, origin: `http://${host}`, ...headers })) {
+    if (value !== null) request.headers.set(name, value);
+  }
   request.jar.clear();
 }
 

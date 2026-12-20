@@ -53,6 +53,9 @@ const actions = [
   ["readProjectContext", () => readProjectContext(), UNKNOWN_PROJECT, () => work.gitCalls],
 ] as const;
 
+/** The rule that turned a call away, by the words it is refused in. */
+const RULE = { host: /only answer a page on localhost, or on a host /, origin: /this call's Origin names another host/ };
+
 /** Whatever any action read, fetched, ran or wrote. */
 const allWork = () => work.lookups + work.layerReads + work.gitCalls + work.fetches + request.jar.size;
 
@@ -99,21 +102,25 @@ describe.each(actions)("%s", (_name, call, refused, did) => {
   });
 
   it.each([
-    ["a page that rebinds its own name to the dev server", "rebound.example:3100", {}],
-    // A page on the same origin sets what headers it likes, but never Host or Origin.
-    ["a rebound page that forwards for localhost itself", "rebound.example:3100", { "x-forwarded-host": "localhost:3100" }],
-    ["a page on the network the app doesn't list", "192.168.1.20:3100", {}],
-    ["a request that names no host", "", {}],
-    ["another site's page", "localhost:3100", { origin: "http://other.example" }],
-    ["another port's page", "localhost:3100", { origin: "http://localhost:4000" }],
-    ["a sandboxed frame, whose Origin is null", "localhost:3100", { origin: "null" }],
-  ])("does nothing for %s, and says nothing of the caller or the server", async (_who, host, headers) => {
+    ["a page that rebinds its own name to the dev server", "rebound.example:3100", {}, "host"],
+    // A page on the same origin sets what headers it likes, but never Host or Origin: its
+    // Origin gives it away, and Host does in a browser that sends no Origin.
+    ["a rebound page that forwards for localhost itself", "rebound.example:3100", { "x-forwarded-host": "localhost:3100" }, "origin"],
+    ["the same page, in a browser that sends no Origin", "rebound.example:3100", { "x-forwarded-host": "localhost:3100", origin: null }, "host"],
+    ["a page on the network the app doesn't list", "192.168.1.20:3100", {}, "host"],
+    ["a request that names no host", "", {}, "host"],
+    ["another site's page", "localhost:3100", { origin: "http://other.example" }, "origin"],
+    ["another port's page", "localhost:3100", { origin: "http://localhost:4000" }, "origin"],
+    ["a sandboxed frame, whose Origin is null", "localhost:3100", { origin: "null" }, "origin"],
+  ] as const)("does nothing for %s, and says nothing of the caller or the server", async (_who, host, headers, rule) => {
     callFrom(host, headers);
     const answer = await call();
     expect(answer).toEqual(refused);
     expect(allWork()).toBe(0);
-    // Fixed words, to the page and to the terminal alike.
+    // Fixed words, to the page and to the terminal alike, and the rule's own.
     expect(work.said).toEqual([expect.stringMatching(/^\[loupe\] Loupe's Server Actions only /)]);
+    expect(work.said[0]).toMatch(RULE[rule]);
+    if (answer !== null && "reason" in answer) expect(answer.reason).toMatch(RULE[rule]);
     for (const said of [JSON.stringify(answer), ...work.said]) {
       expect(said).not.toMatch(/example|192\.168|4000/);
       expect(said).not.toContain(SECRET);
@@ -174,6 +181,16 @@ describe("the page the actions answer", () => {
     [["**.tunnel.example.com"], "a.b.tunnel.example.com", true],
     [["**.tunnel.example.com"], "tunnel.example.com", false],
     [["staging.example.com", "*.tunnel.example.com"], "abc.tunnel.example.com", true],
+    // A name written out is that name and no other, its root dot included; a wildcard
+    // never reaches past one, and an entry's port matches nothing: all as in Next.
+    [["preview.example.com."], "preview.example.com.:3100", true],
+    [["preview.example.com."], "preview.example.com:3100", false],
+    [["preview.example.com"], "preview.example.com.:3100", false],
+    [["*.tunnel.example.com."], "abc.tunnel.example.com.:3100", false],
+    [["*.tunnel.example.com"], "abc.tunnel.example.com.:3100", false],
+    [["192.168.1.20:3100"], "192.168.1.20:3100", false],
+    // Only A to Z fold, as Next folds them: the Kelvin sign is no k.
+    [["example.\u212Aom"], "example.kom", false],
     // Neither wildcard alone stands for a whole name, as in Next.
     [["*"], "rebound", false],
     [["**"], "rebound.example", false],
@@ -190,6 +207,20 @@ describe("the page the actions answer", () => {
   it("is the one a proxy forwards for, as Next reads it", async () => {
     callFrom("localhost:3100", { "x-forwarded-host": "app.localhost", origin: "https://app.localhost" });
     expect(await answered()).toBe(true);
+  });
+
+  // A proxy that calls the dev server by a name of its own (nginx's default) changes Host,
+  // not the page: the Origin, which no page sets, says where the call came from.
+  it("is the listed one a proxy forwards for, whatever the proxy calls the dev server", async () => {
+    vi.stubEnv("LOUPE_DEV_HOSTS", '["app.tunnel.example"]');
+    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin: "https://app.tunnel.example" });
+    expect(await answered()).toBe(true);
+  });
+
+  it("is not one only a forwarded host vouches for: with no Origin, Host answers for itself", async () => {
+    vi.stubEnv("LOUPE_DEV_HOSTS", '["app.tunnel.example"]');
+    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin: null });
+    expect(await answered()).toBe(false);
   });
 
   it("is not a local one when what withLoupe handed over isn't a list", async () => {
@@ -211,8 +242,7 @@ describe("the page the actions answer", () => {
 
   // A program, not a page: no rule here can tell it from the developer's own (server-guard.ts).
   it("may send no Origin at all", async () => {
-    callFrom("localhost:3100");
-    request.headers.delete("origin");
+    callFrom("localhost:3100", { origin: null });
     expect(await answered()).toBe(true);
   });
 });

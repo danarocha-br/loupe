@@ -10,17 +10,22 @@
 //   because Next inlines `process.env.X` only where it is written, and the mount's copy
 //   has to sit inside its own condition for a build to fold the Toolbar out.
 //   `server-guard.test.ts` holds the two equal.
-// - The host the request came to is a local one (`localhost`, `127.0.0.1`, `[::1]`,
-//   `*.localhost`), or one the app lists in `next.config`'s `allowedDevOrigins`, which
-//   `withLoupe` hands over. Next lets a page under any name call an action as long as
-//   its Origin agrees with it, so a page that rebinds its own name to this server
-//   could. A phone on the network or a tunnel already needs its host in that list for
-//   Next's own dev resources, so the Toolbar follows the one declaration. Both names
-//   are held to it: `Host`, which a page can't set, and the `x-forwarded-host` a proxy
-//   sets, which a page on the same origin can.
+// - The page's host is a local one (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`),
+//   or one the app lists in `next.config`'s `allowedDevOrigins`, which `withLoupe`
+//   hands over. Next lets a page under any name call an action as long as its Origin
+//   agrees with it, so a page that rebinds its own name to this server could. A phone
+//   on the network or a tunnel already needs its host in that list for Next's own dev
+//   resources, so the Toolbar follows the one declaration. The page's host is the one
+//   Next reads: the `x-forwarded-host` a proxy sets, else `Host`.
 // - The call's Origin, when it sends one, names that host. Next makes the same
 //   comparison before it runs any action; this one doesn't widen with the app's
-//   `serverActions.allowedOrigins`, which the app lists for its own actions.
+//   `serverActions.allowedOrigins`, which the app lists for its own actions. A page
+//   on the same origin can send an `x-forwarded-host` of its own, but never its Origin,
+//   so a rebound page that forwards for `localhost` is turned away here.
+// - A call with no Origin has nothing to hold a forwarded host to, so `Host`, which no
+//   page sets either, is held to the first rule itself. With an Origin it isn't: a
+//   proxy may call the dev server by a name of its own (nginx's default), and the
+//   listed page behind it still gets through.
 //
 // What it can't check: whether the caller is a browser. A program that reaches the
 // port sends whatever headers it likes, a local Host among them, so only the address
@@ -52,11 +57,12 @@ export async function refusal(): Promise<string | null> {
     const name = header ? parseHost(header)?.name : undefined;
     return name !== undefined && (isLocal(name) || isListed(name, listed));
   };
-  if (!answered(incoming.get("host")) || !answered(host)) return refuse(OTHER_HOST);
+  if (!answered(host)) return refuse(OTHER_HOST);
   const origin = incoming.get("origin");
-  // No Origin: not a page's call. A browser sends one with every POST, an action's included.
-  if (origin !== null && originHost(origin) !== host) return refuse(OTHER_ORIGIN);
-  return null;
+  // No Origin: not a page's call, since a browser sends one with every POST, an action's
+  // included; or a browser too old to. Then only Host says where the call came to.
+  if (origin === null) return answered(incoming.get("host")) ? null : refuse(OTHER_HOST);
+  return originHost(origin) === host ? null : refuse(OTHER_ORIGIN);
 }
 
 /**
@@ -79,13 +85,16 @@ function devHosts(handed: string | undefined): string[] {
 
 /**
  * Whether `allowedDevOrigins` lists this name. Each of its hostnames is matched as Next
- * matches it: `*` stands for one label, a leading `**` for one or more, and neither
- * alone for a whole name.
+ * matches it (`isCsrfOriginAllowed`): the name written out, a root dot included, or a
+ * pattern, where `*` stands for one label, a leading `**` for one or more, and neither
+ * alone for a whole name. Only A to Z fold, as there.
  */
 function isListed(name: string, list: string[]): boolean {
   const labels = name.split(".");
   return list.some((listed) => {
-    const pattern = listed.toLowerCase().split(".");
+    const entry = listed.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+    if (entry === name) return true;
+    const pattern = entry.split(".");
     if (pattern.includes("")) return false;
     if (pattern.length === 1 && (pattern[0] === "*" || pattern[0] === "**")) return false;
     if (pattern[0] === "**") {

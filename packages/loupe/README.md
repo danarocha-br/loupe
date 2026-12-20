@@ -375,6 +375,9 @@ const nextConfig: NextConfig = {
 };
 ```
 
+The host to list is the one in the page's address. A reverse proxy in front may
+call the dev server by a name of its own, and that name needs no entry.
+
 Flag previews also need the page's address to carry the dev server's port, as
 `192.168.1.20:3000` does: behind a tunnel that hides it, the Feature flags card
 can't reach the discovery endpoint.
