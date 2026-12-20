@@ -24,8 +24,8 @@
 //   so a rebound page that forwards for `localhost` is turned away here.
 // - A call with no Origin has nothing to hold a forwarded host to, so `Host`, which no
 //   page sets either, is held to the first rule itself. With an Origin it isn't: a
-//   proxy may call the dev server by a name of its own (nginx's default), and the
-//   listed page behind it still gets through.
+//   proxy that forwards the page's host may call the dev server by a name of its own
+//   (`proxy_pass http://app:3100`), and the listed page behind it still gets through.
 //
 // What it can't check: whether the caller is a browser. A program that reaches the
 // port sends whatever headers it likes, a local Host among them, so only the address
@@ -38,6 +38,8 @@ import { warnOnce } from "./warn-once.js";
 const NOT_RUNNING = "Loupe's Server Actions only run under `next dev`, with Loupe on.";
 const OTHER_HOST =
   "Loupe's Server Actions only answer a page on localhost, or on a host next.config's `allowedDevOrigins` lists, and this page's host is neither.";
+const NO_ORIGIN =
+  "Loupe's Server Actions only answer a call that names no Origin when it came to localhost, or to a host next.config's `allowedDevOrigins` lists.";
 const OTHER_ORIGIN =
   "Loupe's Server Actions only answer the page they were loaded from, and this call's Origin names another host.";
 
@@ -51,7 +53,7 @@ export async function refusal(): Promise<string | null> {
   const runs = process.env.NODE_ENV === "development" && process.env.LOUPE_SWITCH === "on";
   if (!runs) return NOT_RUNNING;
   const incoming = await (await import("next/headers")).headers();
-  const host = requestHost(incoming);
+  const host = pageHost(incoming);
   const listed = devHosts(process.env.LOUPE_DEV_HOSTS);
   const answered = (header: string | null | undefined) => {
     const name = header ? parseHost(header)?.name : undefined;
@@ -61,7 +63,7 @@ export async function refusal(): Promise<string | null> {
   const origin = incoming.get("origin");
   // No Origin: not a page's call, since a browser sends one with every POST, an action's
   // included; or a browser too old to. Then only Host says where the call came to.
-  if (origin === null) return answered(incoming.get("host")) ? null : refuse(OTHER_HOST);
+  if (origin === null) return answered(incoming.get("host")) ? null : refuse(NO_ORIGIN);
   return originHost(origin) === host ? null : refuse(OTHER_ORIGIN);
 }
 
@@ -126,10 +128,10 @@ function originHost(origin: string): string | null {
 }
 
 /**
- * The host the request came to, as Next reads it for its own Origin check: the first
+ * The page's host, as Next reads it for its own Origin check: the first
  * `x-forwarded-host` where a proxy set one (Next fills it from `Host` otherwise), else `Host`.
  */
-function requestHost(incoming: Pick<Headers, "get">): string | undefined {
+function pageHost(incoming: Pick<Headers, "get">): string | undefined {
   const forwarded = incoming.get("x-forwarded-host")?.split(",")[0]?.trim();
   return (forwarded || incoming.get("host") || undefined)?.toLowerCase();
 }

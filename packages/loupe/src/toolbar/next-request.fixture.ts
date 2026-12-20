@@ -23,7 +23,8 @@ export const nextHeaders = {
 
 /**
  * A call as a browser on `host` makes it: Next fills `x-forwarded-host` from `Host` when
- * no proxy set one. `headers` replaces any of the three, or with null leaves one out.
+ * no proxy set one. `headers` replaces any of the three or adds another, and with null
+ * leaves one out.
  */
 export function callFrom(host: string, headers: Record<string, string | null> = {}): void {
   request.headers = new Headers();

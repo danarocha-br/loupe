@@ -66,7 +66,7 @@ export type ProposalProject = {
 };
 
 /** The project when nothing of it could be read: the Proposal then says "unknown commit". */
-export const UNKNOWN_PROJECT: ProposalProject = { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
+export const UNKNOWN_PROJECT: Readonly<ProposalProject> = { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
 
 export type ProposalCallSite = {
   /** POSIX path from the repo root. */

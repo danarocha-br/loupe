@@ -33,11 +33,11 @@ vi.mock("node:child_process", () => ({
   },
 }));
 
+import { UNKNOWN_PROJECT } from "../proposal/types.js";
 import { readFlags, writeFlagOverrides } from "./flags-server.js";
 import { readProductLayerStatus } from "./layer-server.js";
 import { readInstanceMeta } from "./meta-server.js";
 import { callFrom, devPage, request } from "./next-request.fixture.js";
-import { UNKNOWN_PROJECT } from "../proposal/types.js";
 import { readProjectContext } from "./project-server.js";
 
 const toolbar = path.dirname(fileURLToPath(import.meta.url));
@@ -54,7 +54,11 @@ const actions = [
 ] as const;
 
 /** The rule that turned a call away, by the words it is refused in. */
-const RULE = { host: /only answer a page on localhost, or on a host /, origin: /this call's Origin names another host/ };
+const RULE = {
+  host: /only answer a page on localhost, or on a host /,
+  origin: /this call's Origin names another host/,
+  hostAlone: /only answer a call that names no Origin when it came to localhost, or to a host /,
+};
 
 /** Whatever any action read, fetched, ran or wrote. */
 const allWork = () => work.lookups + work.layerReads + work.gitCalls + work.fetches + request.jar.size;
@@ -106,7 +110,7 @@ describe.each(actions)("%s", (_name, call, refused, did) => {
     // A page on the same origin sets what headers it likes, but never Host or Origin: its
     // Origin gives it away, and Host does in a browser that sends no Origin.
     ["a rebound page that forwards for localhost itself", "rebound.example:3100", { "x-forwarded-host": "localhost:3100" }, "origin"],
-    ["the same page, in a browser that sends no Origin", "rebound.example:3100", { "x-forwarded-host": "localhost:3100", origin: null }, "host"],
+    ["the same page, in a browser that sends no Origin", "rebound.example:3100", { "x-forwarded-host": "localhost:3100", origin: null }, "hostAlone"],
     ["a page on the network the app doesn't list", "192.168.1.20:3100", {}, "host"],
     ["a request that names no host", "", {}, "host"],
     ["another site's page", "localhost:3100", { origin: "http://other.example" }, "origin"],
@@ -137,6 +141,12 @@ describe("every Server Action of the Toolbar", () => {
         (match) => ({ name: match[1] as string, opens: match[2] as string }),
       ),
     );
+
+  // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too.
+  it("answers a refused Proposal context with the Proposal's own unknown project, not a copy of it", async () => {
+    callFrom("rebound.example:3100");
+    expect(await readProjectContext()).toBe(UNKNOWN_PROJECT);
+  });
 
   it("is one this file calls", () => {
     expect(exported.map((action) => action.name).sort()).toEqual(actions.map(([name]) => name).sort());
@@ -209,18 +219,16 @@ describe("the page the actions answer", () => {
     expect(await answered()).toBe(true);
   });
 
-  // A proxy that calls the dev server by a name of its own (nginx's default) changes Host,
-  // not the page: the Origin, which no page sets, says where the call came from.
-  it("is the listed one a proxy forwards for, whatever the proxy calls the dev server", async () => {
+  // A proxy that forwards the page's host and calls the dev server by a name of its own
+  // changes Host, not the page: the Origin, which no page sets, says where the call came
+  // from. With no Origin only a forwarded host vouches for it, so Host answers for itself.
+  it.each([
+    ["is the listed one a proxy forwards for, whatever the proxy calls the dev server", "https://app.tunnel.example", true],
+    ["is not one only a forwarded host vouches for", null, false],
+  ])("%s", async (_what, origin, expected) => {
     vi.stubEnv("LOUPE_DEV_HOSTS", '["app.tunnel.example"]');
-    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin: "https://app.tunnel.example" });
-    expect(await answered()).toBe(true);
-  });
-
-  it("is not one only a forwarded host vouches for: with no Origin, Host answers for itself", async () => {
-    vi.stubEnv("LOUPE_DEV_HOSTS", '["app.tunnel.example"]');
-    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin: null });
-    expect(await answered()).toBe(false);
+    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin });
+    expect(await answered()).toBe(expected);
   });
 
   it("is not a local one when what withLoupe handed over isn't a list", async () => {
