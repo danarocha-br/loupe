@@ -296,7 +296,6 @@ describe("NotCopied", () => {
     expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
     expect(screen.getAllByRole("button").map(buttonName)).toEqual(["Try again", WORDS.copy.closeCard]);
     expect(screen.getByRole("button", { name: "Try again" }).getAttribute("aria-disabled")).toBe("true");
-    expect(screen.shadow.querySelector("[data-copy-actions]")?.hasAttribute("data-alone")).toBe(true);
     expect(await axeViolations(screen.host)).toEqual([]);
   });
 });

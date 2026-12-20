@@ -67,13 +67,13 @@ function Live() {
   );
 }
 
-/** PanelHeader's examples, with its StatusStrip: the page's capsule and an Instance's, the tools checked and armed, Hide marks, Float panel, the strip's words. */
+/** PanelHeader's examples, with its StatusStrip: the page's capsule and an Instance's, the tools at rest and armed, Hide marks, Float panel, the strip's words. */
 export const HEADER_EXAMPLES = [
-  <Example key="working" title="Working header" note="Pick a tool, press it again to arm it, hide the marks, float the panel.">
+  <Example key="working" title="Working header" note="Press a tool to pick with it and again to stop, hide the marks, float the panel.">
     <Live />
     <Said />
   </Example>,
-  <Example key="page" title="Page" note="Loupe's mark, the page and its route, with Select one checked.">
+  <Example key="page" title="Page" note="Loupe's mark, the page and its route, the tools at rest: bare glyphs.">
     <Still view={HEADER_PAGE} />
   </Example>,
   <Example key="instance" title="Instance" note="Back, and its component's capsule in its hue.">
@@ -85,10 +85,7 @@ export const HEADER_EXAMPLES = [
       <Identity identity={GONE} words={WORDS.inspector} />
     </Card>
   </Example>,
-  <Example key="select-multiple" title="Select multiple" note="Its tool checked.">
-    <Still view={HEADER_PAGE} mode="many" />
-  </Example>,
-  <Example key="picking" title="Picking one" note="Select one armed: the strip's dot, its line, Esc cancels.">
+  <Example key="picking" title="Picking one" note="Select one armed, the one tool in a box: the strip's dot, its line, Esc cancels.">
     <Still view={HEADER_PAGE} armed />
     <StatusStrip view={STRIP_PICK_ONE} />
   </Example>,

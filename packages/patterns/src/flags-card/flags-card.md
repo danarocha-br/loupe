@@ -37,7 +37,7 @@ It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to prev
 | `data-flags-muted` | What says more: Small, muted at 400. |
 | `data-flags-off`, `data-flags-why`, `data-flags-reason` | A part of its own: the lock in the glyph column, "Flag previews are off · why" in Title, the chevron; opened, why (Small, `muted`) and the fix, 8px apart, in the text's column, past a Row's glyph column (`--row-glyph`) and 10px. |
 | `data-flags-error` | A part on `error-wash`: an 8px `error` dot centred in a Row's glyph column (`--row-glyph`), the words in Body Strong and `ink`. |
-| `data-flags-lasts`, `data-flags-clear-all` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, as wide as the text's column. |
+| `data-flags-lasts`, `data-flags-clear-all` | A Row with the clock (`muted`) in its glyph column: how long a preview lasts, 12px muted, and Clear flag previews under it, Button `secondary` at `lg`, at its own width at the column's right. |
 
 A flag's options (`data-flag-options`) sit 10px under what precedes them. Their widths and wrapping are ChipGroup's: each chip at its own width, 6px apart, onto lines of their own, none narrowing past its longest word.
 

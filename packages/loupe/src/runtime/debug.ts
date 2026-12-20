@@ -8,7 +8,9 @@
 //                                          "group" (the Instance's call site) or "page"
 //                                          (its component on this route). A State prop is
 //                                          Instance scope only. Label text
-//                                          (`children`) is never page scope.
+//                                          (`children`) is never page scope. A value every
+//                                          Instance in the scope would show anyway drops
+//                                          that scope's Override instead.
 //   __loupe.reset(id, prop?, scope?)       undoes that scope's Override only
 //   __loupe.exclude(id, scope)             keeps a group or page Override off one Instance
 //   __loupe.include(id, scope)             undoes `exclude`
@@ -29,7 +31,7 @@
 import { type Authorship, splitAuthored } from "./authored.js";
 import { type Discovery, discover, type FoundInstance } from "./discovery.js";
 import { identityOf, type LastSeen, type MountedInstance, registry } from "./registry.js";
-import { type Inspection, inspect } from "./inspect.js";
+import { type Inspection, inspect, knownDefault } from "./inspect.js";
 import { perPage } from "./slot.js";
 import { loadedMeta } from "./instance-meta.js";
 import { textScopeRefusal } from "./label-text.js";
@@ -37,8 +39,12 @@ import { describeStates, type StateProp, stateScopeRefusal } from "./state.js";
 import { writesOf } from "./authored.js";
 import {
   assertOverridesOn,
+  keyOf,
   type OverrideRecord,
   namesInstance,
+  PRECEDENCE,
+  reachOf,
+  recordsFor,
   type Props,
   type Scope,
   type ScopeTarget,
@@ -203,6 +209,42 @@ function createDebug(): LoupeDebug {
     return target;
   };
 
+  /**
+   * Whether every mounted Instance the target reaches would show `value` for `prop` with the
+   * target's own Override of it dropped: what the app passes, else a default the metadata
+   * knows, unless a record at another scope wins (one held at a narrower scope shows the same
+   * either way). A write back to that changes nothing, so it drops the change rather than keep
+   * one ("was not set", and a Proposal line that writes the value the app already shows). A
+   * State prop is held against the app, so it is never dropped, nor is a suspended record's:
+   * the write goes on to `store.set`, which refuses it until it is reapplied or discarded.
+   */
+  const showsAnyway = (target: ScopeTarget, prop: string, value: unknown): boolean => {
+    const records = reg.store.records();
+    const own = records.find((record) => record.target.scope === target.scope && keyOf(record.target) === keyOf(target));
+    if (own?.suspended) return false;
+    const members = [...reg.instances.values()].filter(
+      (member) => reachOf({ target, excluded: own?.excluded ?? [], suspended: null }, identityOf(member)) === "applies",
+    );
+    if (members.length === 0 || members.some((member) => member.stateProps.includes(prop))) return false;
+    return members.every((member) => {
+      const other = recordsFor(records, identityOf(member)).find(
+        ({ record, reach }) => reach === "applies" && record !== own && prop in record.values,
+      );
+      // A narrower scope's value wins over this one either way: the member shows the same with it or without it.
+      if (other && PRECEDENCE.indexOf(other.record.target.scope) < PRECEDENCE.indexOf(target.scope)) return true;
+      // What the adapter renders underneath: the app's props over the ones injected into it.
+      const { current, injected } = member.live();
+      const shown = other
+        ? other.record.values[prop]
+        : prop in current
+          ? current[prop]
+          : prop in injected
+            ? injected[prop]
+            : knownDefault(member.meta?.[prop]?.default);
+      return Object.is(shown, value);
+    });
+  };
+
   /** Checked before any other refusal, so with Overrides off that is what a write says. */
   const assertEditable = (): void => assertOverridesOn(reg.store.status);
 
@@ -332,7 +374,9 @@ function createDebug(): LoupeDebug {
       // A page-wide text would rename every Instance of the component at once.
       const textRefusal = textScopeRefusal(scope, prop);
       if (textRefusal) throw new Error(`[loupe] ${prop} is label text: ${textRefusal}`);
-      reg.store.set(targetOf(instance, scope), prop, value);
+      const target = targetOf(instance, scope);
+      if (showsAnyway(target, prop, value)) reg.store.reset(target, prop);
+      else reg.store.set(target, prop, value);
       return describe(instance);
     },
 

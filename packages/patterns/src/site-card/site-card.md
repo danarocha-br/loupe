@@ -23,7 +23,7 @@ A call site of a component, in an opened row of "On this page" (DESIGN.md "On th
 | Attribute | Draws |
 | --- | --- |
 | `data-site-card` | The card: `raised`, padded 12px, 12px (`xl`) corners, the card's lift (none in dark), a chevron pointing right at its end; `hover` while its button is under the pointer. |
-| `data-site-open` | The card's button, lying under its words over the whole card; its focus ring 2px inside. |
+| `data-site-open` | The card's button, lying under its words over the whole card; its focus ring 4px inside its edge, its halo outside the ring out to the edge, as a button's. |
 | `data-site-where`, `data-site-file`, `data-site-names` | The file and line in Code Name (13px mono at 500), ink; 2px under it what its Instances show in 12px muted on one line, the eye after it when no Override can reach them. |
 | `data-site-dots` | A button per Instance holding a filled 6px Dot (`current`, `small`) in the row's `--hue`, 4px apart, seven to a line. |
 

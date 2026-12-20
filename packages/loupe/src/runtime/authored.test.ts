@@ -110,6 +110,20 @@ describe("authored vs library props", () => {
     expect(button?.id).toBe("base-ui-_R_abc_");
   });
 
+  it("counts an injected prop as what the Instance shows: unsetting it is a change, not a write back to nothing", () => {
+    renderTrigger(authored);
+    act(() => {
+      loupe.set(triggerAnchor, "aria-haspopup", undefined);
+    });
+    expect(loupe.records()).toHaveLength(1);
+    expect(container.querySelector("button")?.hasAttribute("aria-haspopup")).toBe(false);
+    // And writing back the injected value leaves no change.
+    act(() => {
+      loupe.set(triggerAnchor, "aria-haspopup", "menu");
+    });
+    expect(loupe.records()).toEqual([]);
+  });
+
   it("keeps the loader's record out of both halves", () => {
     renderTrigger(authored);
     const described = loupe.props(triggerAnchor);

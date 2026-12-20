@@ -121,7 +121,14 @@ describe.each([16, 20])("Text on a Button at %ipx", (textSize) => {
     expect(pill().getBoundingClientRect().width).toBeCloseTo(at1.width, 1);
     expect(pill().getBoundingClientRect().height).toBeCloseTo(at1.height, 1);
     const style = getComputedStyle(pill());
-    const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
+    // A colour as the browser computes it: the hue's own notation, `oklch(…)`, read back the way the label's is.
+    const rgb = (value: string) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = value;
+      const computed = getComputedStyle(probe).color;
+      probe.remove();
+      return computed;
+    };
     expect([style.color, style.backgroundColor]).toEqual([rgb(HUES.text.light.ink), rgb(HUES.text.light.tint)]);
   });
 });

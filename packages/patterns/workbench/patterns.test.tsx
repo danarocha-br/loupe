@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { axeViolations, cleanup, renderInSurface } from "@loupe/ui/testing";
-import { FRAMES_CSS, previewsOf, WorkbenchLens } from "@loupe/ui/workbench";
+import { FRAMES_CSS, previewOf, previewsOf, WorkbenchLens } from "@loupe/ui/workbench";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoupeLens } from "../src/lens/lens.js";
@@ -66,7 +66,11 @@ describe("the workbench", () => {
     it(`draws ${id}'s examples, or its states, in a surface, light and dark, with nothing axe objects to`, async () => {
       const failed = vi.spyOn(console, "error");
       expect(previewsOf(pattern).length, id).toBeGreaterThan(0);
-      for (const { name, node } of previewsOf(pattern)) {
+      // Its card on the front page: one of its examples, by its title, or one it draws there itself, drawn with them.
+      const preview = previewOf(pattern);
+      expect(preview, id).toBeDefined();
+      const card = typeof pattern.preview === "function" && preview ? [{ name: "front page card", node: preview.node }] : [];
+      for (const { name, node } of [...previewsOf(pattern), ...card]) {
         for (const theme of ["light", "dark"] as const) {
           const screen = renderInSurface(<div className="wb-preview">{node}</div>, { theme, stylesheet: WORKBENCH_STYLESHEET });
           expect(screen.shadow.querySelector(".wb-preview")?.childElementCount, `${id}, ${name}, ${theme}`).toBeGreaterThan(0);

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,8 @@ import { metaPath, stableJson, writeMeta } from "./write.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const designSystem = path.resolve(here, "../../../../fixture/design-system/tsconfig.json");
+/** The fixture's design-system modules, as they are on disk. */
+const designSystemModules = readdirSync(path.resolve(designSystem, "../components/ui")).sort();
 const edgeShapes = path.resolve(here, "../../test/fixtures/edge-shapes/tsconfig.json");
 const REASONS: InspectReason[] = ["FUNCTION", "CONTENT", "OPEN TEXT", "OBJECT", "STRUCTURAL", "LINKED PROPS", "UNVERIFIED"];
 
@@ -114,7 +116,7 @@ describe("ts-morph engine on the fixture design system", () => {
 
   it("writes inspect-only components too (Badge renders on the server)", () => {
     const badge = component(modules, "components/ui/badge.tsx", "Badge");
-    expect(prop(badge, "variant")).toMatchObject({ status: "verified", options: ["default", "secondary", "muted", "outline"] });
+    expect(prop(badge, "variant")).toMatchObject({ status: "verified", options: ["default", "secondary", "muted", "outline", "success", "warning"] });
     expect(prop(badge, "render")).toMatchObject({ reason: "STRUCTURAL" });
   });
 });
@@ -258,12 +260,9 @@ describe("writing meta files", () => {
 
   it("writes meta/<source path>.json, then nothing when nothing changed", () => {
     const first = writeMeta(out, modules);
-    expect(first.map((f) => path.relative(out, f).split(path.sep).join("/")).sort()).toEqual([
-      "components/ui/alert-dialog.tsx.json",
-      "components/ui/badge.tsx.json",
-      "components/ui/button.tsx.json",
-      "components/ui/dropdown-menu.tsx.json",
-    ]);
+    expect(first.map((f) => path.relative(out, f).split(path.sep).join("/")).sort()).toEqual(
+      designSystemModules.map((file) => `components/ui/${file}.json`),
+    );
     expect(writeMeta(out, modules)).toEqual([]);
   });
 
@@ -290,8 +289,9 @@ describe("loupe meta", () => {
     try {
       const result = await capture(["meta", "--tsconfig", designSystem, "--include", "components", "--out", out]);
       expect(result.code).toBe(0);
-      expect(result.out[0]).toMatch(/^4 modules · \d+ components · \d+ editable props · \d+ inspect only$/);
-      expect(result.out[1]).toMatch(/^4 files written · ts-morph · \d+\.\d\d s$/);
+      const modules = designSystemModules.length;
+      expect(result.out[0]).toMatch(new RegExp(`^${modules} modules · \\d+ components · \\d+ editable props · \\d+ inspect only$`));
+      expect(result.out[1]).toMatch(new RegExp(`^${modules} files written · ts-morph · \\d+\\.\\d\\d s$`));
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

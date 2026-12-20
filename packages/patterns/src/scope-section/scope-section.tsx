@@ -144,7 +144,10 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
           </span>
           <Checkbox data-site={item.anchor} checked={item.allIn} disabled={members.suspended} boxAt="end" onCheckedChange={() => onToggle(item.toggle.action, item.toggle.ids)}>
             <span data-scope-who="" title={item.anchor}>
-              {item.label} <span data-scope-count-of="">· {item.count}</span>
+              {/* No-break spaces hold the count to the file's line, so a long call site never leaves "· 1" alone on a line. */}
+              {item.label}
+              {"\u00a0"}
+              <span data-scope-count-of="">{`·\u00a0${item.count}`}</span>
             </span>
           </Checkbox>
         </legend>

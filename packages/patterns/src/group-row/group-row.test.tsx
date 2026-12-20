@@ -142,6 +142,19 @@ describe("GroupRow's CSS", () => {
     expect(amber.map((rule) => rule.selector)).toEqual(['[data-note="overrides"]']);
   });
 
+  it("draws a focused row as a button's focus inside it, lit or not: the ring 4px in, its halo out to the edge, the wash only under the pointer", () => {
+    const rules = styleRules(CSS);
+    const of = (selector: string) => rules.find((rule) => rule.selector === selector)?.declares;
+    const halo = "inset 0 0 0 4px var(--focus-halo)";
+    expect(of("[data-group-row] [data-collapsible-trigger]:focus-visible")).toMatchObject({ "outline-offset": "-5px", "box-shadow": halo });
+    expect(of("[data-group-row][data-lit] [data-collapsible-trigger]:focus-visible")).toMatchObject({ background: "transparent", "box-shadow": halo });
+    // Under the pointer the wash fills inside the ring alone, the card's ground under the halo, as a button's fill.
+    expect(of("[data-group-row] [data-collapsible-trigger]:focus-visible:hover")).toMatchObject({ "box-shadow": `${halo}, inset 0 0 0 4px var(--card)` });
+    // The lit rule weighs as much as the plain focus rule and comes later: the lit focus rule outweighs it.
+    const at = (selector: string) => rules.findIndex((rule) => rule.selector === selector);
+    expect(at("[data-group-row][data-lit] [data-collapsible-trigger]:focus-visible")).toBeGreaterThan(at("[data-group-row][data-lit] [data-collapsible-trigger]"));
+  });
+
   it("sits in the patterns layer, written against attributes, its values the tokens'", () => {
     expectPatternCss(CSS);
   });

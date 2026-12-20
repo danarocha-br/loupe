@@ -160,8 +160,8 @@ describe("the colours", () => {
   });
 
   it("gives a board its own theme's shades, the pick's outline among them, and the one chip", () => {
-    expect(hueProperties("light")).toMatchObject({ "--hue-bounds-line": "#0b63c4", "--hue-text-ink": HUES.text.light.ink, "--chip-ground": "#0b63c4", "--chip-ink": "#ffffff" });
-    expect(hueProperties("dark")).toMatchObject({ "--hue-bounds-line": "#3d95ea", "--hue-text-ink": HUES.text.dark.ink, "--chip-ground": "#0b63c4" });
+    expect(hueProperties("light")).toMatchObject({ "--hue-bounds-line": "oklch(0.5105 0.1692 256.16)", "--hue-text-ink": HUES.text.light.ink, "--chip-ground": "oklch(0.5105 0.1692 256.16)", "--chip-ink": "oklch(1 0 0)" });
+    expect(hueProperties("dark")).toMatchObject({ "--hue-bounds-line": "oklch(0.6571 0.152 250.67)", "--hue-text-ink": HUES.text.dark.ink, "--chip-ground": "oklch(0.5105 0.1692 256.16)" });
   });
 });
 

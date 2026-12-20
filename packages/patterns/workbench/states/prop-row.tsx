@@ -1,7 +1,7 @@
 import { Card } from "@loupe/ui";
 import { Example } from "@loupe/ui/workbench";
 import { Legend, PropRow } from "../../src/index.js";
-import { GLYPH_ITEMS, PROP_ITEMS, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, WORDS } from "../../src/samples.js";
+import { GLYPH_ITEMS, ICON_AT_SCOPE, PROP_ITEMS, SIZE_AT_SCOPE, SWITCH_AT_SCOPE, SWITCH_CHANGED, TONE_AT_SCOPE, TYPE_INSPECT_ONLY, WORDS } from "../../src/samples.js";
 import { Said, say } from "./said.js";
 
 /** A row's callbacks, each said and not made. */
@@ -39,9 +39,10 @@ export const PROP_ROW_EXAMPLES = [
     </Card>
     <Said />
   </Example>,
-  <Example key="at-a-scope" title="At a scope" note="Its counts per option and a value only some hold, changed and not; then a pair, as Inspect only lists it.">
+  <Example key="at-a-scope" title="At a scope" note="Chips that count every member, and no counts line; values no chip offers, counted under the line from the name's edge; a value only some hold, changed and not; then a pair, as Inspect only lists it.">
     <Card variant="divided">
       <PropRow item={TONE_AT_SCOPE} words={WORDS.inspector} {...CALLS} />
+      <PropRow item={ICON_AT_SCOPE} words={WORDS.inspector} {...CALLS} />
       <PropRow item={SIZE_AT_SCOPE} words={WORDS.inspector} {...CALLS} />
       <div className="wb-pairs">
         <PropRow item={TYPE_INSPECT_ONLY} variant="pair" words={WORDS.inspector} {...CALLS} />

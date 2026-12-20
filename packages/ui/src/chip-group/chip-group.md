@@ -57,7 +57,7 @@ Every state is an attribute on the chip, and `chip-group.css` styles the attribu
 | `data-default` | Chip | The design system's default: a 4px `default` dot after the label, `on-chosen-muted` once chosen. |
 | `data-mixed` | Chip | On some Instances: `mixed` fill, `mixed-edge` ring, `ink` words. Chosen wins. |
 | `[data-part="count"]` | Chip | The count in Mono Small: `faint`, `muted` on a mixed chip, `on-chosen-muted` once chosen. |
-| `:focus-visible` | the browser | A 2px `focus` outline, 1px off (UI SDK's radio has no focus attribute). |
+| `:focus-visible` | the browser | The surface's focus ring: a 1px `focus` outline and its `focus-halo` (UI SDK's radio has no focus attribute). |
 
 A chip is 28px (`md`) at Small, a `sunk` fill in a `hairline` ring; the ring is a border, so a dashed one can replace it.
 

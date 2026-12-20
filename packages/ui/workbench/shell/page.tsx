@@ -48,6 +48,12 @@ export type Page = {
   sections?: readonly { title: string; Content: ComponentType<{ settings: StageSettings }> }[];
   /** The one file a page with no folder of its own draws from, shown where the folder is. */
   path?: string;
+  /**
+   * What its card on the front page draws: the title of one of its examples (`"Variants"`), or
+   * what it draws there itself (a Foundations page's, from the tokens). Without one, its first
+   * example, or its states.
+   */
+  preview?: string | ComponentType;
 };
 
 /** Which themes a stage draws: both side by side, or one. */
@@ -493,6 +499,15 @@ export function previewsOf(page: Page): { name: string; node: ReactNode }[] {
   return stagesOf(page).map(({ title, node }) => ({ name: title, node }));
 }
 
+/** What a page's card on the front page draws (`Page.preview`), on a card's colour or the ground's, at its width; none where it names an example it doesn't have. */
+export function previewOf(page: Page): { node: ReactNode; bare?: boolean; width?: FrameWidthValue } | undefined {
+  const { preview: Drawn } = page;
+  if (typeof Drawn === "function") return { node: <Drawn />, bare: page.bare };
+  const stages = stagesOf(page);
+  const stage = Drawn === undefined ? stages[0] : stages.find((one) => one.title === Drawn);
+  return stage && { node: stage.node, bare: stage.focus?.bare ?? page.bare, width: stage.focus?.width };
+}
+
 /** The ids of a page's frames that open an isolated view, in the order it draws them: each its address on the page. */
 export function framesOf(page: Page): string[] {
   return stagesOf(page)
@@ -563,7 +578,7 @@ export type Inspecting = {
   close(frame: string): void;
 };
 
-export function PageView({ page, prev, next, folder, settings, inspecting }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings; inspecting: Inspecting }) {
+export function PageView({ page, prev, next, folder, settings, inspecting, related }: { page: Page; prev?: Page; next?: Page; folder: string; settings: StageSettings; inspecting: Inspecting; /** Its pages in another workbench, last in its head. */ related?: ReactNode }) {
   const doc = parseDoc(page.doc);
   const stages = stagesOf(page);
   const parts = partsOf(stages, page.sections ?? [], doc, settings, inspecting.open);
@@ -580,6 +595,7 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
           </p>
           <h1 id={`${page.id}-name`}>{page.name}</h1>
           {doc.lead && <p className="wb-lead">{inline(doc.lead)}</p>}
+          {related}
           {doc.intro && (
             <div className="wb-prose wb-intro">
               <Markdown source={doc.intro} />
@@ -640,37 +656,5 @@ export function PageView({ page, prev, next, folder, settings, inspecting }: { p
         />
       )}
     </div>
-  );
-}
-
-/** Every page, by group, with what each is for: the workbench's front page. */
-export function Overview({ title, intro, groups, folder }: { title: string; intro: string; groups: [string, Page[]][]; folder: string }) {
-  return (
-    <article className="wb-article wb-overview" aria-labelledby="wb-overview-name">
-      <header className="wb-head">
-        <p className="wb-path">
-          <code>{folder}</code>
-        </p>
-        <h1 id="wb-overview-name">{title}</h1>
-        <p className="wb-lead">{intro}</p>
-      </header>
-      {groups.map(([group, pages]) => (
-        <section key={group} className="wb-section" aria-labelledby={`wb-group-${slug(group)}`}>
-          <h2 className="wb-group-heading" id={`wb-group-${slug(group)}`}>
-            {group}
-          </h2>
-          <ul className="wb-tiles">
-            {pages.map((page) => (
-              <li key={page.id}>
-                <a href={`#${page.id}`}>
-                  <strong>{page.name}</strong>
-                  <span>{inline(parseDoc(page.doc).lead)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </article>
   );
 }

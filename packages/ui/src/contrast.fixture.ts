@@ -15,9 +15,31 @@ export interface Rgba {
   a: number;
 }
 
-/** `#RRGGBB`, `#RRGGBBAA`, `rgb(…)`, `rgba(…)` or `transparent`, as the tokens write them. */
+const gamma = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+
+/** `oklch(L C H)` or `oklch(L C H / a)`, L 0 … 1, as sRGB channels, each clamped to 0 … 1 (Björn Ottosson's OKLab). */
+function fromOklch(L: number, C: number, H: number, a: number): Rgba {
+  const [A, B] = [C * Math.cos((H * Math.PI) / 180), C * Math.sin((H * Math.PI) / 180)];
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const channel = (v: number) => gamma(Math.min(1, Math.max(0, v)));
+  return {
+    r: channel(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    g: channel(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    b: channel(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    a,
+  };
+}
+
+/** `oklch(…)` as the tokens write them, `#RRGGBB`, `#RRGGBBAA`, `rgb(…)`, `rgba(…)` or `transparent`. */
 export function parse(value: string): Rgba {
   if (value === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+  const perceptual = /^oklch\(\s*(\d*\.?\d+)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s*(?:\/\s*(\d*\.?\d+)\s*)?\)$/.exec(value);
+  if (perceptual) {
+    const [, L = "0", C = "0", H = "0", a = "1"] = perceptual;
+    return fromOklch(Number(L), Number(C), Number(H), Number(a));
+  }
   const functional = /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*(?:,\s*(\d*\.?\d+)\s*)?\)$/.exec(value);
   if (functional) {
     const [, r = "0", g = "0", b = "0", a = "1"] = functional;

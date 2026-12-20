@@ -9,6 +9,9 @@ describe("contrast()", () => {
     expect(contrast("#000000", "#FFFFFF")).toBe(21);
     expect(contrast("#FFFFFF", "#000000")).toBe(21);
     expect(contrast("#686868", "#ECECE9")).toBeCloseTo(4.71, 1);
+    // The tokens write OKLCH; each step converts to the same 8-bit sRGB its hex did.
+    expect(contrast("oklch(0.5173 0 0)", "oklch(0.9422 0.004 106.48)")).toBeCloseTo(contrast("#686868", "#ECECE9"), 2);
+    expect(contrast("oklch(0.2442 0.0108 176.21 / 0.08)", "#FFFFFF")).toBeCloseTo(contrast("#1B222014", "#FFFFFF"), 2);
   });
 
   it("lays a translucent foreground over its ground before it measures", () => {

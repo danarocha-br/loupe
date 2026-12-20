@@ -543,6 +543,19 @@ export const RESET_NAME: Record<Scope, (prop: string) => string> = {
   page: (prop) => `Reset to page value for ${prop}`,
 };
 
+/**
+ * A changed row's way back, under its name where a control shows the new value: what it goes
+ * back to, the app's value by name ("Reset to false"), else the scope underneath ("Reset to
+ * group value"); named by the prop after it, as `RESET_NAME`'s scopes are.
+ */
+export function resetBack(to: Scope, from: string, prop: string): { label: string; name: string } {
+  const label =
+    to !== "instance" ? RESET_TO[to] : from === NOT_SET ? "Reset to unset" : from === MIXED ? "Reset to the app\u2019s values" : `Reset to ${from}`;
+  return { label, name: `${label} for ${prop}` };
+}
+/** What a scope's change was from, while its members' own values differ. */
+export const MIXED = "mixed";
+
 /** One line under a label-text row the call site writes in a way no field can change. */
 export const EXPLAIN: Partial<Record<string, string>> = {
   "FROM CODE": "Written as an expression here, so it changes in code.",
@@ -564,7 +577,8 @@ export const REASON_TITLES: Partial<Record<string, string>> = {
 };
 
 export const sameOnAll = (count: number) => `Same on all ${count}`;
-export const countsText = (counts: Map<string, number>) => [...counts].map(([key, count]) => `${key} ${count}`).join(" · ");
+/** Each value beside its count, and the dot after it, held together by no-break spaces, so the line wraps only between them. */
+export const countsText = (counts: Map<string, number>) => [...counts].map(([key, count]) => `${key}\u00a0${count}`).join("\u00a0· ");
 
 export function keepingText(keeping: number, inScope: number): string {
   return `${keeping} of ${inScope} ${keeping === 1 ? "keeps its own value" : "keep their own values"}`;

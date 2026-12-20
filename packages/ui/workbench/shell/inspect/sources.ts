@@ -114,8 +114,6 @@ function candidates(token: string): { block: string; key?: string }[] {
   if (token === "loupe-px") return [{ block: "size" }];
   if (token === "duration-map") return [{ block: "MAP_DURATION" }];
   if (/^map-hue-\d+$/.test(token)) return [{ block: "MAP_HUES" }];
-  const shadow = /^page-(.+)-shadow$/.exec(token);
-  if (shadow) return [{ block: "PAGE_SHADOW", key: shadow[1] as string }];
   if (token.startsWith("duration-")) return [{ block: "DURATION", key: token.slice("duration-".length) }];
   if (token.startsWith("page-")) return [{ block: "PAGE", key: token.slice("page-".length) }];
   const scale = scales.find(([prefix]) => token.startsWith(prefix));

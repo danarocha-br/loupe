@@ -35,6 +35,17 @@ function List({ lit: first = null }: { lit?: string | null }) {
   );
 }
 
+/** What OnThisPage's card on the front page draws: its card alone, since each example draws the whole list, which starts with the start card. */
+export function OnThisPagePreview() {
+  return (
+    <OnThisPage words={WORDS.list} summary={LIST_SUMMARY}>
+      {LIST_GROUPS.map((group) => (
+        <GroupRow key={group.component} group={group} lit={false} words={WORDS.inspector} onPoint={() => {}} onSite={() => {}} onInstance={() => {}} onHover={() => {}} />
+      ))}
+    </OnThisPage>
+  );
+}
+
 /** OnThisPage's examples, under the page map, which is always shown in the list's flow. */
 export const ON_THIS_PAGE_EXAMPLES = [
   <Example key="nothing-pointed-at" title="Nothing pointed at" note="Point at a row to light its blocks on the map, or at a block to light its row.">

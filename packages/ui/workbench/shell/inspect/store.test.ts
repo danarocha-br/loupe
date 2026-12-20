@@ -47,14 +47,14 @@ const SPACE_LG_12 = {
   values: { ...TOKENS, SPACE: { ...TOKENS.SPACE, lg: 12 } } as unknown as TokenValues,
 };
 
-/** The dark `well` at `grey[24]`, and `grey[24]` itself `#212121`, in the file and the module: every value drawn from it with it. */
+/** The dark `well` at `grey[24]`, and `grey[24]` itself `oklch(0.2478 0 0)`, in the file and the module: every value drawn from it with it. */
 function greyMoved(): { text: string; values: TokenValues } {
-  const text = within(within(SERVED, "export const RAMPS", '24: "#202020"', '24: "#212121"'), "export const COLOR", "    well: grey[20],", "    well: grey[24],");
-  const moved = (block: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(block).map(([name, value]) => [name, value.replace("#202020", "#212121")]));
+  const text = within(within(SERVED, "export const RAMPS", '24: "oklch(0.2435 0 0)"', '24: "oklch(0.2478 0 0)"'), "export const COLOR", "    well: grey[20],", "    well: grey[24],");
+  const moved = (block: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(block).map(([name, value]) => [name, value.replace("oklch(0.2435 0 0)", "oklch(0.2478 0 0)")]));
   const values = {
     ...TOKENS,
-    RAMPS: { ...TOKENS.RAMPS, grey: { ...TOKENS.RAMPS.grey, 24: "#212121" } },
-    COLOR: { light: moved(TOKENS.COLOR.light), dark: { ...moved(TOKENS.COLOR.dark), well: "#212121" } },
+    RAMPS: { ...TOKENS.RAMPS, grey: { ...TOKENS.RAMPS.grey, 24: "oklch(0.2478 0 0)" } },
+    COLOR: { light: moved(TOKENS.COLOR.light), dark: { ...moved(TOKENS.COLOR.dark), well: "oklch(0.2478 0 0)" } },
     SHADOW: { light: moved(TOKENS.SHADOW.light), dark: moved(TOKENS.SHADOW.dark) },
   } as unknown as TokenValues;
   return { text, values };
@@ -82,13 +82,13 @@ describe("the shell's store, refreshed", () => {
   it("gives a colour its new steps and source text together, and keeps a token the text keeps editable", async () => {
     const before = themedOf("well", "dark");
     expect(before).toMatchObject({ from: "grey[20]" });
-    expect(before?.steps.find((step) => step.name === "grey[24]")?.value).toBe("#202020");
+    expect(before?.steps.find((step) => step.name === "grey[24]")?.value).toBe("oklch(0.2435 0 0)");
     const { text, values } = greyMoved();
     await refresh({ [UI_TOKENS]: text }, loading(values));
     const after = themedOf("well", "dark");
     expect(after).toMatchObject({ kind: "colour", from: "grey[24]" });
-    expect(after?.steps.find((step) => step.name === "grey[24]")?.value).toBe("#212121");
-    expect(hostValues([{ token: "well", theme: "dark", to: "grey[24]" }], "dark")).toEqual({ "--well": "#212121" });
+    expect(after?.steps.find((step) => step.name === "grey[24]")?.value).toBe("oklch(0.2478 0 0)");
+    expect(hostValues([{ token: "well", theme: "dark", to: "grey[24]" }], "dark")).toEqual({ "--well": "oklch(0.2478 0 0)" });
     for (const token of ["well", "ink", "card", "lift-card"]) expect(isThemedEditable(token), token).toBe(true);
   });
 

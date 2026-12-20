@@ -248,6 +248,9 @@ const options = (prop: string, values: string[], pressed: string, extra: { isDef
   })),
 });
 
+/** A changed row's way back under its name, as panel-view's `resetBack` says it to the app's value: "Reset to false", named by the prop after it. */
+const back = (value: string, prop: string) => ({ label: `Reset to ${value}`, name: `Reset to ${value} for ${prop}` });
+
 /** Overridden here: change 2, from "ghost" to "outline", with the app's value ringed and the default dotted. */
 export const VARIANT: PropItem = {
   ...base("variant", "variant"),
@@ -258,7 +261,7 @@ export const VARIANT: PropItem = {
   source: "from This instance",
   control: options("variant", ["solid", "ghost", "outline", "link"], "outline", { isDefault: "solid" }),
   current: null,
-  reset: { label: "Reset", name: "Reset variant", write: write("variant"), inNotice: false },
+  reset: { label: "Reset", name: "Reset variant", back: back('"ghost"', "variant"), write: write("variant"), inNotice: false },
 };
 
 /** The app's own value, from a group Override: the row names where it comes from. */
@@ -296,7 +299,7 @@ export const CHILDREN: PropItem = {
   change: { from: '"Remove"', to: '""' },
   source: "from This instance",
   control: { kind: "text", key: "instance", write: write("children"), value: "" },
-  reset: { label: "Reset", name: "Reset children", write: write("children"), inNotice: false },
+  reset: { label: "Reset", name: "Reset children", back: back('"Remove"', "children"), write: write("children"), inNotice: false },
 };
 
 /** A State prop the app tried to close while an Override holds it open: the notice carries Reset. */
@@ -314,13 +317,12 @@ export const OPEN: PropItem = {
     after: ".",
     text: "Your Override holds this at true; the app tried to set false.",
   },
-  reset: { label: "Reset", name: "Reset open", write: write("open"), inNotice: true },
+  reset: { label: "Reset", name: "Reset open", back: back("false", "open"), write: write("open"), inNotice: true },
 };
 
-/** At a scope: the members differ, and one keeps its own value. */
+/** At a scope: the members differ, and one keeps its own value. Its chips count all four, so no counts line. */
 export const TONE_AT_SCOPE: PropItem = {
   ...base("tone", "colour"),
-  counts: "2 neutral · 2 danger",
   source: "from the app",
   control: options("tone", ["neutral", "danger"], "", { scope: "group", counts: { neutral: 2, danger: 2 }, mixed: ["neutral", "danger"] }),
   keeping: { text: "1 of 4 keeps its own value", ids: ["dani"], select: "dani" },
@@ -334,8 +336,16 @@ export const SIZE_AT_SCOPE: PropItem = {
   change: { from: '"md"', to: '"sm"' },
   source: "from All in MemberRowMenu",
   control: options("size", ["sm", "md", "lg"], "sm", { scope: "group", counts: { sm: 3, lg: 1 }, mixed: ["lg"] }),
-  reset: { label: "Reset", name: "Reset size", write: write("size", "group"), inNotice: false },
+  reset: { label: "Reset", name: "Reset size", back: back('"md"', "size"), write: write("size", "group"), inNotice: false },
   keeping: { text: "1 of 4 keeps its own value", ids: ["dani"], select: "dani" },
+};
+
+/** At a scope whose members differ over many values, most of them no chip offers: the counts line says them all, under the line, wrapping from the name's edge. */
+export const ICON_AT_SCOPE: PropItem = {
+  ...base("icon", "other"),
+  counts: ['"bot"', '"messages"', '"bookOpen"', '"lifeBuoy"', '"send"'].map((value) => `${value}\u00a01`).join("\u00a0· "),
+  source: "from the app",
+  control: options("icon", ["bookOpen", "bot", "check"], "", { scope: "page", counts: { bookOpen: 1, bot: 1 }, mixed: ["bookOpen", "bot"] }),
 };
 
 /** A true/false prop changed here, under a long name: what it was and Reset beside the switch. */
@@ -354,13 +364,13 @@ export const SWITCH_CHANGED: PropItem = {
       { value: false, label: "false", pressed: false, count: null, mixed: false, isDefault: true },
     ],
   },
-  reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled"), inNotice: false },
+  reset: { label: "Reset", name: "Reset focusableWhenDisabled", back: back("false", "focusableWhenDisabled"), write: write("focusableWhenDisabled"), inNotice: false },
 };
 
 /** A true/false prop changed at group scope, one of four keeping its own value: its counts stay, as a switch counts nothing itself. */
 export const SWITCH_AT_SCOPE: PropItem = {
   ...SWITCH_CHANGED,
-  counts: "true 3 · false 1",
+  counts: "true\u00a03\u00a0· false\u00a01",
   source: "from All in MemberRowMenu",
   control: {
     kind: "options",
@@ -371,7 +381,7 @@ export const SWITCH_AT_SCOPE: PropItem = {
       { value: false, label: "false", pressed: false, count: 1, mixed: true, isDefault: true },
     ],
   },
-  reset: { label: "Reset", name: "Reset focusableWhenDisabled", write: write("focusableWhenDisabled", "group"), inNotice: false },
+  reset: { label: "Reset", name: "Reset focusableWhenDisabled", back: back("false", "focusableWhenDisabled"), write: write("focusableWhenDisabled", "group"), inNotice: false },
   keeping: { text: "1 of 4 keeps its own value", ids: ["4"], select: "4" },
 };
 
@@ -549,6 +559,45 @@ export const PAGE_MEMBERS: MembersView = {
   reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true, meta: "1 left out" },
 };
 
+/**
+ * All on page for a component under a long name, at long call sites, its Instances long-named too: Narrow, the sites and
+ * the chips wrap inside the card. Bia is left out, so it opens on its sites, and its counts are its own three's.
+ */
+export const PAGE_MEMBERS_LONG: MembersView = {
+  ...PAGE_MEMBERS,
+  instancesText: "3 Instances",
+  countText: "2 of 3 previewed",
+  pickedText: "2 of 3 picked",
+  reach: { lead: "Reaches", included: 2, total: 3, page: 3, moreText: null, serverText: null, countText: "2 of 3" },
+  widen: {
+    scope: "group",
+    text: "Narrow to All in WorkspaceMembersSettingsTableRow · WorkspaceMemberRowActionsMenu 1 of 5",
+    title: "All in WorkspaceMembersSettingsTableRow · WorkspaceMemberRowActionsMenu 1 of 5",
+  },
+  members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia", true), member("eva", "Resend the invitation to eva@example.com")],
+  sites: [
+    {
+      anchor: "app/settings/workspace/members/workspace-member-row-actions-menu.tsx:137",
+      label: "workspace-member-row-actions-menu.tsx:137",
+      count: 2,
+      allIn: "mixed",
+      members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia", true)],
+      toggle: { action: "include", ids: ["bia"] },
+    },
+    {
+      anchor: "app/settings/workspace/members/pending-invitations-table.tsx:58",
+      label: "pending-invitations-table.tsx:58",
+      count: 1,
+      allIn: true,
+      members: [member("eva", "Resend the invitation to eva@example.com")],
+      toggle: { action: "exclude", ids: ["eva"] },
+    },
+  ],
+  server: [],
+  // Bia left out at the page is its record, holding no change, so it can be reset.
+  reset: { target: { scope: "page", route: "/settings/workspace", component: "Button" }, enabled: true, meta: "1 left out" },
+};
+
 // ── The list ───────────────────────────────────────────────────────────────
 
 /** A mounted Instance as the list holds it: its block on the map named "Inspect Button 2 of 3, Ana Souza". */
@@ -709,6 +758,34 @@ export const MAP_BOXES: ReadonlyMap<string, MapBox> = new Map([
   ["btn-3", { left: 0, top: 40, width: 100, height: 30 }],
   ["card-1", { left: 0, top: 90, width: 200, height: 100 }],
 ]);
+
+/** The Instances of one component on the sample page, each with its box. */
+const placed = (component: string, hue: number, boxes: [left: number, top: number, width: number, height: number][]) => ({
+  group: {
+    ...BUTTON_GROUP,
+    component,
+    hue,
+    count: `×${boxes.length}`,
+    mapTitle: `${component} ×${boxes.length}`,
+    instances: boxes.map((_, at) => mounted(component, `${component}-${at + 1}`, `page.tsx:${component}-${at + 1}`, null, at + 1, boxes.length)),
+  },
+  boxes: boxes.map(([left, top, width, height], at): [string, MapBox] => [`${component}-${at + 1}`, { left, top, width, height }]),
+});
+const ROWS = [360, 420, 480, 540];
+const PAGE = [
+  placed("Button", 0, [[1020, 250, 140, 36], ...ROWS.map((top): [number, number, number, number] => [1120, top + 16, 28, 28])]),
+  placed("Icon", 1, [...ROWS.map((top): [number, number, number, number] => [1126, top + 22, 16, 16]), ...[90, 130, 170].map((top): [number, number, number, number] => [20, top + 8, 16, 16])]),
+  placed("Row", 2, ROWS.map((top) => [280, top, 880, 60])),
+  placed("Avatar", 3, ROWS.map((top) => [296, top + 14, 32, 32])),
+  placed("Badge", 4, ROWS.map((top) => [900, top + 18, 90, 24])),
+  placed("NavItem", 5, [90, 130, 170].map((top) => [10, top, 220, 32])),
+  placed("Header", 6, [[240, 0, 960, 180]]),
+  placed("Shell", 0, [[0, 0, 1200, 900]]),
+];
+
+/** A page as an app draws one, 1200 × 900: a shell that holds it, a header, rows with their icons, badges and buttons. */
+export const PAGE_GROUPS: readonly GroupItem[] = PAGE.map((one) => one.group);
+export const PAGE_BOXES: ReadonlyMap<string, MapBox> = new Map(PAGE.flatMap((one) => one.boxes));
 
 /** Records Suspended for review: a call site whose total changed, and an id that names two Instances. */
 export const HELD: HeldItem[] = [
@@ -1146,17 +1223,17 @@ export const SHEET_OUTER_WIDTH = SHEET_WIDTH + 16;
 const box = (top: number, left = 24, width = 38, height = 38): OutlineBox => ({ top, left, width, height });
 
 /**
- * Select multiple on a MemberRowMenu Button at its call site: the one picked, solid and
- * tagged with its size; two more it reaches, dashed; one left out, dotted.
+ * Select multiple on a MemberRowMenu Button at its call site: the one picked, solid with
+ * corner marks and tagged; two more it reaches, dashed with corners; one left out, dotted.
  */
 export const OUTLINES: readonly (PageOutlineProps & { key: string })[] = [
-  { key: "caio", kind: "ring", box: box(40), quiet: false, tag: { name: "Button", size: "32 × 32", below: false, start: true } },
+  { key: "caio", kind: "ring", box: box(40), quiet: false, tag: { name: "Button", size: "32 × 32", below: false, end: false } },
   { key: "ana", kind: "member", box: box(92), quiet: false, tag: null },
   { key: "bruno", kind: "member", box: box(144), quiet: false, tag: null },
   { key: "dora", kind: "out", box: box(196), quiet: false, tag: null },
 ];
 
-/** A row of the panel pointed at (dotted), and picking: what a click would select (solid). */
+/** A row of the panel pointed at, and picking: what a click would select. Both a thin line. */
 export const HOVER_OUTLINE: PageOutlineProps = { kind: "hover", box: box(40, 24, 90, 38), quiet: false, tag: null };
 export const PICK_OUTLINE: PageOutlineProps = { kind: "pick", box: box(40, 24, 90, 38), quiet: false, tag: null };
 
@@ -1166,3 +1243,6 @@ export const CHANGE_OUTLINE = { keys: "1 2", box: box(40, 24, 64, 38) } as const
 /** The pick tag on the Instance under the pointer in Select multiple, and in Select one where no Override reaches. */
 export const PICK_TAG = { id: ID, name: "Button", detail: "4 from this call site", place: { top: 14, left: 24 } } as const;
 export const PICK_TAG_INSPECT_ONLY = { id: ID, name: "Badge", detail: "Inspect only", place: { top: 14, left: 24 } } as const;
+
+/** The size of the Instance under the pointer, on its pill. */
+export const PICK_SIZE = { size: "90 × 38", place: { top: 82, left: 40 } } as const;

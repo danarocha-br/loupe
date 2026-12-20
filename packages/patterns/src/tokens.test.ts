@@ -24,12 +24,23 @@ describe("the page's tags", () => {
 });
 
 describe("the page's marks", () => {
-  it("are one fixed pair: ink and an opaque white keyline", () => {
-    expect(PAGE).toEqual({ ink: "#1C1C1C", halo: "#FFFFFF" });
+  it("are fixed: light's select blues, ink and an opaque white keyline for it", () => {
+    expect(PAGE).toEqual({ select: COLOR.light.select, selectText: COLOR.light["select-text"], selectWash: "oklch(0.9765 0.011 225.98)", ink: "oklch(0.2264 0 0)", halo: "oklch(1 0 0)" });
   });
 
-  it("keep the pair 3:1 against each other, so whichever the page doesn't swallow carries the line", () => {
+  // The blue has no keyline: it holds 3:1 on a white page and on a black one, and on the dark greys between.
+  it("keep the blue line 3:1 on a light page and a dark one, with no keyline", () => {
+    for (const page of ["oklch(1 0 0)", "oklch(0 0 0)", "oklch(0.1448 0 0)", "oklch(0.2264 0 0)"]) expect(contrast(PAGE.select, page), page).toBeGreaterThanOrEqual(3);
+  });
+
+  // Ink is lost on a dark page: its keyline carries it there.
+  it("keep the ink line 3:1 against its keyline", () => {
     expect(contrast(PAGE.ink, PAGE.halo)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keep the words of what the pointer is on at 4.5:1, on the chip and on its size", () => {
+    expect(contrast(PAGE.halo, PAGE.selectText)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(PAGE.selectText, PAGE.selectWash)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import type * as React from "react";
 
+import { MENU_POPUP } from "@fixture/design-system/lib/overlay";
 import { cn } from "@fixture/design-system/lib/utils";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -30,10 +32,7 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn(
-            "z-50 min-w-32 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none",
-            className,
-          )}
+          className={cn(MENU_POPUP, "min-w-32", className)}
           {...props}
         />
       </MenuPrimitive.Positioner>
@@ -44,19 +43,48 @@ function DropdownMenuContent({
 function DropdownMenuItem({
   className,
   variant = "default",
+  description,
+  children,
   ...props
-}: MenuPrimitive.Item.Props & { variant?: "default" | "destructive" }) {
+}: MenuPrimitive.Item.Props & {
+  variant?: "default" | "destructive";
+  /** A line under the item's text, about what choosing it does. */
+  description?: string;
+}) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 data-[variant=destructive]:text-destructive",
+        "relative flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm select-none focus-visible:outline-hidden data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 data-[variant=destructive]:text-destructive",
+        description && "max-w-56 flex-col items-start gap-0",
         className,
       )}
+      {...props}
+    >
+      {children}
+      {description && (
+        <span className="text-xs text-pretty text-muted-foreground">{description}</span>
+      )}
+    </MenuPrimitive.Item>
+  );
+}
+
+/** A line about the menu, such as why its items are off. Name it in the content's aria-describedby. */
+function DropdownMenuNote({ className, ...props }: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="dropdown-menu-note"
+      className={cn("max-w-56 px-2 py-1.5 text-xs text-pretty text-muted-foreground", className)}
       {...props}
     />
   );
 }
 
-export { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger };
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuNote,
+  DropdownMenuTrigger,
+};

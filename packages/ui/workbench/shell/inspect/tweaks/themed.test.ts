@@ -47,7 +47,7 @@ describe("the colours Tweak mode edits", () => {
   it("keeps a faded role's alpha on every step it offers", () => {
     const edge = themedOf("edge", "dark");
     expect(edge?.from).toBe("alpha(grey[100], 0.07)");
-    expect(stepOf(edge as NonNullable<typeof edge>, "alpha(grey[84], 0.07)")).toEqual({ source: "alpha(grey[84], 0.07)", value: "#C8C8C812", name: "grey[84]" });
+    expect(stepOf(edge as NonNullable<typeof edge>, "alpha(grey[84], 0.07)")).toEqual({ source: "alpha(grey[84], 0.07)", value: "oklch(0.8328 0 0 / 0.07)", name: "grey[84]" });
   });
 
   it("offers every colour role written as a ramp step, its step drawing what the module draws; none written otherwise", () => {

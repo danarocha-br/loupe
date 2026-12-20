@@ -821,6 +821,16 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
   await context.close();
 }
 
+/** Brings each of the front page's cards into view until its stage has drawn its surface, then scrolls back to the top. A page from before the cards has none, and draws as it is. */
+async function drawCards(page: Page): Promise<void> {
+  const stages = page.locator(".wb-tile-stage");
+  for (const stage of await stages.all()) {
+    await stage.scrollIntoViewIfNeeded();
+    await stage.locator("[data-loupe-surface]").waitFor({ timeout: 5000 });
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+}
+
 /** What tells one package's workbench from another's: its nav's name, and the key the page keeps the reader's settings under. */
 const WORKBENCHES: Record<Workbench, { nav: string; storage: string; what: string }> = {
   ui: { nav: "Primitives", storage: "loupe-ui-workbench", what: "primitive" },
@@ -829,7 +839,7 @@ const WORKBENCHES: Record<Workbench, { nav: string; storage: string; what: strin
 
 /**
  * Each page of a package's workbench (`ui/<primitive>`, `patterns/<pattern>`), by its folder
- * (`#<folder>`): at 16px, at 20px and under forced colours. Both are drawn by `@loupe/ui`'s
+ * (`#<folder>`), and its front page of cards (`ui/all`, `patterns/all`): at 16px, at 20px and under forced colours. Both are drawn by `@loupe/ui`'s
  * workbench shell, so one recorder reads either. The 16px page is also audited, on its
  * surfaces; the `@20px` and `@forced` recordings aren't.
  */
@@ -851,6 +861,16 @@ async function workbench(r: Recorder, url: string, name: Workbench): Promise<voi
     const ids = await links.evaluateAll((all) => all.map((a) => (a.getAttribute("href") ?? "").slice(1)).filter((id) => id && id !== "all"));
     if (ids.length === 0) throw new Error(`the ${name} workbench at ${url} lists no ${what}`);
     await index.close();
+    // The front page (`<workbench>/all`): a card a page, each drawing its preview as it nears the window, so each is brought into view first, then the page goes back to its top.
+    if (r.wanted(`${name}/all${variant}`)) {
+      const front = await context.newPage();
+      await front.goto(`${url}#all`);
+      await front.locator("main h1").waitFor();
+      await drawCards(front);
+      await rest(front);
+      await r.capture(front, `${name}/all${variant}`, audited);
+      await front.close();
+    }
     for (const id of ids) {
       const scene = `${name}/${id}${variant}`;
       if (!r.wanted(scene)) continue;

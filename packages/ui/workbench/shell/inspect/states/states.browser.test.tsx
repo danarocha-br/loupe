@@ -123,7 +123,7 @@ describe("forced states on a primitive", () => {
     await userEvent.click(toggle("Hover"));
     for (const board of [light, dark]) {
       await vi.waitFor(() => expect(getComputedStyle(keep(board)).outlineStyle).toBe("solid"));
-      expect(getComputedStyle(keep(board)).outlineWidth).toBe("2px");
+      expect(getComputedStyle(keep(board)).outlineWidth).toBe("1px");
       for (const attribute of ["data-wb-focus-visible", "data-wb-focus", "data-wb-focus-within", "data-wb-hover"]) expect(keep(board).hasAttribute(attribute)).toBe(true);
     }
     // The soft variant's hover fill, once its transition has run.

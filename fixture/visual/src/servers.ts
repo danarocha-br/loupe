@@ -11,7 +11,11 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { describe, groupOf, listeners } from "./processes.ts";
 
-/** Each package's workbench, by its folder in `packages/`, on a port of the check's own. */
+/**
+ * Each package's workbench, by its folder in `packages/`, on a port of the check's own. Every server
+ * it starts is told them (`VITE_LOUPE_WORKBENCH_PORTS`), so each workbench links to the other
+ * where this run serves it (`packages/ui/workbench/ports.ts`), not to a dev server of the reader's.
+ */
 const WORKBENCH_PORTS = { ui: 3300, patterns: 3320 } as const;
 export type Workbench = keyof typeof WORKBENCH_PORTS;
 const FIXTURE_PORT = 3310;
@@ -132,7 +136,7 @@ export async function start(command: string, args: string[], cwd: string, port: 
     const who = pids.length ? `by ${describe(pids)}` : "by a process this user can't see";
     throw new Error(`port ${port} is taken ${who}. The visual check serves each tree on ${PORTS}: stop whatever listens there (a run of the check from before its lock, or a server left by a run that was killed?).`);
   }
-  const child = spawn(command, args, { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } });
+  const child = spawn(command, args, { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", VITE_LOUPE_WORKBENCH_PORTS: JSON.stringify(WORKBENCH_PORTS) } });
   let output = "";
   const keep = (chunk: Buffer) => {
     output = (output + chunk.toString()).slice(-8000);

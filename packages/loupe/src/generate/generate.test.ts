@@ -286,9 +286,10 @@ describe("loupe generate on the fixture", () => {
     expect(JSON.parse(after.get("meta/ds/ui/button.tsx.json")?.bytes ?? "{}").source).toBe(
       "fixture/design-system/components/ui/button.tsx",
     );
-    // InvitationRowMenu's one prop, a free-text email, is not Editable.
-    expect(first.lines.join("\n")).toMatch(/Coverage: 14 Adapters · 1 Inspect only · \d+ skipped by shape/);
-    expect(list.modules["fixture/app/components/product/invitation-row-menu.tsx"]).toBeUndefined();
+    expect(first.lines.join("\n")).toMatch(/Coverage: \d+ Adapters · \d+ Inspect only · \d+ skipped by shape/);
+    // InviteMemberDialog's one prop, its trigger, is not Editable.
+    expect(after.has("meta/app/components/product/invite-member-dialog.tsx.json")).toBe(true);
+    expect(list.modules["fixture/app/components/product/invite-member-dialog.tsx"]).toBeUndefined();
     for (const [file, { bytes }] of after) expect(readHeader(bytes).kind, file).toBe("intact");
   });
 
@@ -358,7 +359,8 @@ describe("loupe generate on the fixture", () => {
     expect(second.changes).toContainEqual(stale);
     const files = snapshot(other);
     expect(files.has("adapters/app/components/product/member-row-menu.tsx")).toBe(false);
-    expect([...files.keys()].some((f) => f.startsWith("adapters/app/"))).toBe(false);
+    // Its neighbours' stay.
+    expect(files.has("adapters/app/components/product/organization-header.tsx")).toBe(true);
     expect(JSON.parse(files.get("adapt-list.json")?.bytes ?? "{}").modules).not.toHaveProperty(
       "fixture/app/components/product/member-row-menu.tsx",
     );

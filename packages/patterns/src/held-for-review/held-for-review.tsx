@@ -40,14 +40,15 @@ export function HeldForReview({ items, meta, words, onKeep, onDiscard }: HeldFor
             <HeldValues values={item.values} />
             {/* Each named by the record it answers, in full: every record's buttons would read the same. */}
             <div data-held-actions="">
+              {/* At the line's end, the primary last (DESIGN.md "Buttons", Where the answers sit). */}
+              <Button aria-label={words.held.discardName(item.full)} onClick={() => onDiscard(item.target)}>
+                {words.held.discard}
+              </Button>
               {item.keepable && (
                 <Button variant="primary" size="md" aria-label={words.held.keepName(item.full)} onClick={() => onKeep(item.target)}>
                   {words.held.keep}
                 </Button>
               )}
-              <Button aria-label={words.held.discardName(item.full)} onClick={() => onDiscard(item.target)}>
-                {words.held.discard}
-              </Button>
             </div>
           </Row>
         ))}

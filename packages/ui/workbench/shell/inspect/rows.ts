@@ -3,7 +3,8 @@
 // the trace of the part on each board (`trace.ts`) and its literals explained (`explain/`).
 //
 // - A value reads as a label writes it, value first: CSS px with no unit (`13`, `17.5` at 20px), a
-//   colour as `tokens.ts` writes it (`#1B222014`) where a token gives it. Its token by its bare name
+//   colour as `tokens.ts` writes it where a token gives it, an `oklch()` read as its rounded numbers
+//   (`oklch(0.2442 0.0108 176.21 / 0.08)` as `0.24 0.011 176 / 8%`, `readout()`). Its token by its bare name
 //   (`space-lg`), a type step by its role (`control`), a length's formula in full
 //   (`space-2xl − space-3xs`, `size(14)`): the value is what is drawn, the formula what is written.
 // - Rows are grouped Size, Spacing, Type, Shape and Colour. A box's four sides, or a gap's two,
@@ -43,8 +44,11 @@ export const GROUPS: readonly Group[] = ["Size", "Spacing", "Type", "Shape", "Co
  */
 export type Reading = { trace: Trace; explained: readonly Explained[]; homes?: Readonly<Record<string, Location>> };
 
-/** A value in one theme, as its cell says it, and the colour its swatch draws, for a colour. */
-export type Cell = { text: string; swatch?: string };
+/**
+ * A value in one theme, as its cell says it, and the colour its swatch draws, for a colour; and,
+ * where the words round what is written (an `oklch()`'s numbers), the value in full, its title.
+ */
+export type Cell = { text: string; swatch?: string; exact?: string };
 
 /** One piece of a row's token words: a token, which opens where it is written, or the words between. */
 export type Segment = { token: string; text: string } | { text: string; token?: undefined };
@@ -303,7 +307,28 @@ function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boo
   const written = !value.literal && value.tokens.length === 1 && (colour || (property === "box-shadow" && !piece(value, reading))) ? reading.trace.tokens[value.tokens[0] as string] : undefined;
   const length = pxOf(value.value);
   const text = written ?? (MOTION.test(property) ? motionText(value.value) : length === undefined ? firstFamily(property, value.value) : px(length));
-  return { cell: colour ? { text, swatch: value.value } : { text }, token, same: `${text}\n${JSON.stringify(token)}`, drawsNothing };
+  const shown = colour ? readout(text) : text;
+  // Light and dark compare by what is written, not by its rounding: two values that read alike stay two.
+  const cell: Cell = colour ? { text: shown, swatch: value.value, ...(shown === text ? {} : { exact: text }) } : { text };
+  return { cell, token, same: `${text}\n${JSON.stringify(token)}`, drawsNothing };
+}
+
+/**
+ * A colour as its cell reads it (2026-12-19): an `oklch()` as its three numbers, rounded to what a
+ * reader tells apart, L to 2 places, C to 3 and the hue whole, and an alpha under 1 as a percentage:
+ * `oklch(0.2442 0.0108 176.21 / 0.08)` reads `0.24 0.011 176 / 8%`, which fits the row beside its
+ * token where the value in full doesn't. The swatch says it is a colour, and the value in full is
+ * the cell's title. Any other colour (`rgb(…)`, a keyword) reads as it is written.
+ */
+export function readout(colour: string): string {
+  const match = /^oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+|none)\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/.exec(colour);
+  if (!match) return colour;
+  const [, l = "0", lPercent, c = "0", h = "0", a, aPercent] = match;
+  const places = (n: number, digits: number) => String(Number(n.toFixed(digits)));
+  const lightness = Number(l) / (lPercent ? 100 : 1);
+  const alpha = a === undefined ? 1 : Number(a) / (aPercent ? 100 : 1);
+  const hue = h === "none" ? "0" : places(Number(h), 0);
+  return `${places(lightness, 2)} ${places(Number(c), 3)} ${hue}${alpha < 1 ? ` / ${Math.round(alpha * 100)}%` : ""}`;
 }
 
 /** Whether a list of durations is all `0s`: nothing moves. */

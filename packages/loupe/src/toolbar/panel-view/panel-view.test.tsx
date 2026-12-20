@@ -456,9 +456,9 @@ describe("the Inspector", () => {
       note: null,
       held: null,
     });
-    // Inspect only, folded: two props, for two reasons, so each row keeps its own.
-    expect(body.inspectFold).toMatchObject({ title: "Inspect only · 2", names: "render, onClick", meta: null, open: false, shared: null });
-    expect(body.inspectFold.rows.map((row) => row.reason)).toEqual(["STRUCTURAL", "FUNCTION"]);
+    // Inspect only, folded: two props, for two reasons, so each row keeps its own; the one the Instance sets (onClick) leads.
+    expect(body.inspectFold).toMatchObject({ title: "Inspect only · 2", names: "onClick, render", meta: null, open: false, shared: null });
+    expect(body.inspectFold.rows.map((row) => row.reason)).toEqual(["FUNCTION", "STRUCTURAL"]);
   });
 
   it("goes inspect-only as a whole while the React self-check fails, and says so once, in the banner", () => {
@@ -602,7 +602,8 @@ describe("the Inspector", () => {
       value: null,
       current: { kind: "set", text: '"ghost"' },
       source: "from This instance",
-      reset: { label: "Reset", write: { id: BIA, prop: "variant", scope: "instance" } },
+      // Back to the app's value, said by name, and named by the prop after it.
+      reset: { label: "Reset", back: { label: 'Reset to "ghost"', name: 'Reset to "ghost" for variant' }, write: { id: BIA, prop: "variant", scope: "instance" } },
       control: { kind: "options", key: BIA, write: { id: BIA, prop: "variant", scope: "instance" } },
     });
     expect(pressed(variant)).toEqual(['"default"']);
@@ -672,6 +673,17 @@ describe("the Inspector", () => {
     // The line under the row says what the reason means, so the tooltip keeps only the label.
     expect(body.inspectOnly.find((item) => item.name === "children")).toMatchObject({ label: "Text", title: "Text", reason, explanation, control: null });
     expect(body.editable.some((item) => item.name === "children")).toBe(false);
+    // In Inspect only's table no row has a line under it: what the reason means goes to its tooltip.
+    expect(body.inspectFold.rows.find((item) => item.name === "children")).toMatchObject({ explanation: null, title: `Text\n${explanation}` });
+  });
+
+  it("leads Inspect only's table with what the Instance holds, each row a name and a value, what a line would explain in its tooltip", () => {
+    act(() => root.render(<Button {...(site(1, [], "from-code") as object)} onClick={() => {}}>{"Remover"}</Button>));
+    const body = inspector(view(loupe.list()[0]?.id as string));
+    const rows = body.inspectFold.rows;
+    expect(rows.findIndex((item) => item.value?.kind !== "set")).toBeGreaterThan(rows.findIndex((item) => item.value?.kind === "set"));
+    expect(rows.every((item) => item.explanation === null)).toBe(true);
+    expect(rows.find((item) => item.name === "children")?.title).toBe("Text\nWritten as an expression here, so it changes in code.");
   });
 });
 
@@ -693,7 +705,8 @@ describe("group and page scopes", () => {
     expect(shown.scope).toBe("group");
     expect(shown.outline.members).toEqual(["ana", "bia", "caio", "dani"].map((name) => ({ id: row(name), out: false })));
     let variant = prop(inspector(shown), "variant");
-    expect(variant).toMatchObject({ counts: "Same on all 4", source: "from the app", reset: null, control: { key: "group" } });
+    // A row of chips has no counts line: each chip counts.
+    expect(variant).toMatchObject({ counts: null, source: "from the app", reset: null, control: { key: "group" } });
     expect(pressed(variant)).toEqual(['"ghost"']);
 
     act(() => {
@@ -716,6 +729,14 @@ describe("group and page scopes", () => {
     expect(shown.header.kind === "instance" && shown.header.hue).not.toBeNull();
     expect(inspector(shown).members?.hue).toBe(shown.header.kind === "instance" ? shown.header.hue : undefined);
     expect(inspector(view(ANA)).chips).toEqual([GROUP]);
+  });
+
+  it("names a group row's Reset after the page value it falls back to, not the app's", () => {
+    render();
+    act(() => loupe.set(BIA, "variant", "default", "group"));
+    expect(prop(inspector(view(BIA, "group")), "variant").reset?.back).toEqual({ label: 'Reset to "ghost"', name: 'Reset to "ghost" for variant' });
+    act(() => loupe.set(BIA, "variant", "outline", "page"));
+    expect(prop(inspector(view(BIA, "group")), "variant").reset?.back).toEqual({ label: "Reset to page value", name: "Reset to page value for variant" });
   });
 
   it("says Reset this scope drops who a record leaves out, when it holds no change", () => {
@@ -759,7 +780,7 @@ describe("group and page scopes", () => {
     act(() => {
       loupe.set(ANA, "variant", "ghost");
     });
-    expect(prop(inspector(view(ANA)), "variant")).toMatchObject({ source: "from This instance", reset: { label: "Reset to group value" } });
+    expect(prop(inspector(view(ANA)), "variant")).toMatchObject({ source: "from This instance", reset: { label: "Reset to group value", back: { label: "Reset to group value", name: "Reset to group value for variant" } } });
     shown = view(BIA, "group");
     expect(prop(inspector(shown), "variant").keeping).toEqual({ text: "1 of 3 keeps its own value", ids: [ANA], select: ANA });
     // Her value is on some of the scope's Instances; the one that shows now is not marked so.
@@ -777,7 +798,7 @@ describe("group and page scopes", () => {
     const children = prop(inspector(view(BIA, "group")), "children");
     expect(children.control?.kind).toBe("text");
     expect(children.change).not.toBeNull();
-    expect(children.counts).toBe('"Ana" 1 · "Edit" 3');
+    expect(children.counts).toBe('"Ana"\u00a01\u00a0· "Edit"\u00a03');
     const modal = prop(inspector(view(DIALOG, "group")), "modal");
     expect(modal.change).not.toBeNull();
     expect(modal.counts).toBe("Same on all 1");
@@ -833,8 +854,8 @@ describe("group and page scopes", () => {
     });
     const variant = prop(inspector(view(BIA, "group")), "variant");
     expect(variant.keeping).toBeNull();
-    // The table says what shows: Ana's own value too, so it never claims all four agree (critique 2026-11-20).
-    expect(variant.counts).toBe('"default" 1 · "ghost" 3');
+    // The chips say what shows: Ana's own value too, so they never claim all four agree (critique 2026-11-20).
+    expect(variant.counts).toBeNull();
     expect(pressed(variant)).toEqual([]);
     expect(mixed(variant)).toEqual(['"default"', '"ghost"']);
   });
@@ -852,7 +873,8 @@ describe("group and page scopes", () => {
     render();
     let shown = view(BIA, "page");
     expect(shown.outline.members).toHaveLength(5);
-    expect(prop(inspector(shown), "variant").counts).toBe('"ghost" 4 · not set 1');
+    // One of the five has no value, which no chip counts: the line stays to say so.
+    expect(prop(inspector(shown), "variant").counts).toBe('"ghost"\u00a04\u00a0· not set\u00a01');
     expect(inspector(shown).members?.sites?.map((entry) => [entry.anchor, entry.label, entry.count, entry.allIn, entry.toggle])).toEqual([
       [members("Button", 1), "Members › Button[1]", 4, true, { action: "exclude", ids: [row("ana"), row("bia"), row("caio"), row("dani")] }],
       [MENU, "Members › Button[2]", 1, true, { action: "exclude", ids: [MENU] }],
@@ -893,7 +915,7 @@ describe("group and page scopes", () => {
     const body = inspector(view(BIA, "page"));
     expect(prop(body, "children")).toMatchObject({
       control: { kind: "refused", refusal: "per-call-site", text: "Change it per call site." },
-      counts: '"ana" 1 · "bia" 1 · "caio" 1 · "dani" 1 · "Menu" 1',
+      counts: '"ana"\u00a01\u00a0· "bia"\u00a01\u00a0· "caio"\u00a01\u00a0· "dani"\u00a01\u00a0· "Menu"\u00a01',
     });
     expect(prop(body, "variant").control?.kind).toBe("options");
   });
@@ -1008,7 +1030,7 @@ describe("the plot key and on-screen names (critique 2026-11-19)", () => {
     // Made again with other values, a change is a new one.
     act(() => {
       loupe.reset(row("caio"), "variant");
-      loupe.set(row("caio"), "variant", "ghost");
+      loupe.set(row("caio"), "variant", "default");
     });
     expect(listOf(view()).changes.map(({ n }) => n)).toEqual([2, 4]);
   });
@@ -1087,7 +1109,7 @@ describe("structural sharing across calls", () => {
     render();
     const first = view();
     act(() => {
-      loupe.set(ANA, "variant", "ghost");
+      loupe.set(ANA, "variant", "default");
     });
     const next = after(first);
     const [before, now] = [listOf(first), listOf(next)];

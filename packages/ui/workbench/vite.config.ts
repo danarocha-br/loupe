@@ -7,6 +7,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { reactCompiler } from "../vite.config.js";
+import { WORKBENCH_PORTS } from "./ports.js";
 import { workbenchConfig } from "./vite.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -15,7 +16,6 @@ export default defineConfig(
   workbenchConfig({
     root,
     compiler: reactCompiler(),
-    // Off the fixture's 3100 and the other worktrees' 3101.
-    port: 3200,
+    port: WORKBENCH_PORTS.ui,
   }),
 );

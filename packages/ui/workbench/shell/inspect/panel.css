@@ -19,7 +19,7 @@
   --wb-part-inset: 16px;
   /* A row's picture and its label: where its token starts. */
   --wb-part-lead: 106px;
-  --wb-part-link: light-dark(#1f6fb5, #6cc5ee);
+  --wb-part-link: light-dark(oklch(0.5309 0.1328 249.79), oklch(0.7835 0.1035 229.89));
   min-width: 0;
   min-height: 0;
   overflow: auto;

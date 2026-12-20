@@ -30,6 +30,12 @@
 
 /* Widen, and at the right the count that opens the Instances: "4 Instances ›". */
 [data-scope-actions] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-left: var(--scope-indent); }
+/* Widen or Narrow names a scope, and a scope's name can be long: the button wraps its words rather than run past the card, padded to 28px round its first line, its arrows on that line. */
+[data-scope-move] {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: var(--height-md);
+  padding-block: max(0px, calc((var(--height-md) - 1lh) / 2)); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
+}
+[data-scope-move] > svg { flex: none; height: 1lh; }
 [data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--height-md); margin-left: auto; font: var(--font-control); color: var(--ink-soft); }
 [data-scope-count] [data-chevron] { color: var(--faint); }
 
@@ -88,7 +94,9 @@
   font: var(--font-body-strong); color: var(--ink-soft); text-align: start; cursor: pointer;
 }
 @media (hover: hover) { [data-scope-reset]:hover { background: var(--hover); } }
-[data-scope-reset]:focus-visible { outline-offset: -2px; }
+/* Focused, a button's focus inside the row: the ring 4px in, its halo out to the edge, the wash inside the ring. */
+[data-scope-reset]:focus-visible { outline-offset: -5px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
+@media (hover: hover) { [data-scope-reset]:focus-visible:hover { background: var(--hover); box-shadow: inset 0 0 0 4px var(--focus-halo), inset 0 0 0 4px var(--card); } }
 [data-scope-reset-glyph] { display: flex; color: var(--faint); }
 
 /* Every count here stands in tabular figures. After the `font` shorthands above, which would reset it. */

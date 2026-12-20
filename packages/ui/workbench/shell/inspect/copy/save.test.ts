@@ -52,7 +52,7 @@ function applied(patch: string, files: Files): Record<string, string> {
 
 const value = (target: string, from: number | string, to: number | string, more: Partial<TokenValueTweak> = {}): TokenValueTweak => ({ kind: "token-value", target, theme: null, from, to, ...more });
 const lineOf = (file: string, text: string) => (FILES[file] as string).split("\n").findIndex((line) => line.includes(text)) + 1;
-/** A Toolbar token's string as its file writes it: `page-ink`'s `#1C1C1C`. */
+/** A Toolbar token's string as its file writes it: `page-ink`'s `oklch(0.2264 0 0)`. */
 const patternsValue = (key: string) => new RegExp(`^ {2}${key}: "([^"]+)",$`, "m").exec(FILES[PATTERNS_TOKENS] as string)?.[1] as string;
 const FOOTER_CSS = "packages/patterns/src/footer/footer.css";
 /** A swap both boards place alike, its line as the file holds it now (`written`). */
@@ -72,8 +72,8 @@ const TOKENS: TokenValueTweak[] = [
   value("font-body", TYPE.body.size, TYPE.body.size + 1, { field: "size" }),
   value("font-body", TYPE.body.weight, TYPE.body.weight + 100, { field: "weight" }),
   value("ease-out", EASE.out, "cubic-bezier(0.3, 0, 0, 1)"),
-  value("page-ink", patternsValue("ink"), "#000000"),
-  value("peek-glass-edge", patternsValue("glassEdge"), "#1C1C1C40"),
+  value("page-ink", patternsValue("ink"), "oklch(0 0 0)"),
+  value("peek-glass-edge", patternsValue("glassEdge"), "oklch(0.2264 0 0 / 0.25)"),
 ];
 
 describe("applyEdits", () => {
@@ -161,8 +161,8 @@ describe("planSave", () => {
       [
         value("font-body", TYPE.body.size + 7, 30, { field: "size" }),
         value("well", "grey[1]", "grey[24]", { theme: "dark" }),
-        value("page-ink", "#123456", "#000000"),
-        value("map-hue-2", "#000000", "#1F8136"),
+        value("page-ink", "oklch(0.3192 0.0725 251.17)", "oklch(0 0 0)"),
+        value("map-hue-2", "oklch(0 0 0)", "oklch(0.531 0.1421 147.08)"),
       ],
       { files: FILES },
     );
@@ -171,7 +171,7 @@ describe("planSave", () => {
       ["font-body size", String(TYPE.body.size)],
       ["well", valueSource(FILES, "well", "dark")],
       ["page-ink", patternsValue("ink")],
-      ["map-hue-2", "#2F9146"],
+      ["map-hue-2", "oklch(0.582 0.1433 147.86)"],
     ]);
   });
 
@@ -211,7 +211,7 @@ describe("planSave", () => {
 
   it("refuses a token in a `tokens.ts` the files don't hold, as the other workbench's page lacks it", () => {
     const { [PATTERNS_TOKENS]: _, ...ui } = FILES;
-    const save = planSave([value("page-ink", patternsValue("ink"), "#000000")], { files: ui });
+    const save = planSave([value("page-ink", patternsValue("ink"), "oklch(0 0 0)")], { files: ui });
     expect(save.refusals.map((refusal) => refusal.kind)).toEqual(["unplaced"]);
   });
 

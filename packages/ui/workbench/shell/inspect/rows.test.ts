@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Explained } from "./explain/index.js";
-import { formulaCss, GROUPS, type PillWords, pillTokens, type Reading, rowCovers, rowsOf, segmentsText, type TokenCell } from "./rows.js";
+import { formulaCss, GROUPS, type PillWords, pillTokens, type Reading, readout, rowCovers, rowsOf, segmentsText, type TokenCell } from "./rows.js";
 import type { Formula, TracedValue } from "./trace.js";
 
 /** A traced value: tokens make it a token's, none a literal. */
@@ -258,5 +258,16 @@ describe("pillTokens()", () => {
 
   it("adds nothing where the trace read none of its properties", () => {
     expect(pillTokens(reading([]), ["width", "height"])).toBeUndefined();
+  });
+});
+
+describe("a colour's readout", () => {
+  it("reads an oklch() as its rounded numbers, an alpha as a percentage, and any other colour as written", () => {
+    expect(readout("oklch(0.2442 0.0108 176.21)")).toBe("0.24 0.011 176");
+    expect(readout("oklch(0.2442 0.0108 176.21 / 0.08)")).toBe("0.24 0.011 176 / 8%");
+    expect(readout("oklch(1 0 0)")).toBe("1 0 0");
+    expect(readout("oklch(14.48% 0 none / 50%)")).toBe("0.14 0 0 / 50%");
+    expect(readout("rgb(10, 10, 10)")).toBe("rgb(10, 10, 10)");
+    expect(readout("transparent")).toBe("transparent");
   });
 });

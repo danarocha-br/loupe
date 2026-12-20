@@ -25,9 +25,13 @@
   [data-prop][data-overridden] [data-row-name]::after { forced-color-adjust: none; background: CanvasText; }
 }
 
-/* What the prop was, in `changed-text`, and Reset after it, at the line's end: together they wrap under a long name. Beside a switch they stand in its action, whole. */
-[data-prop-was] { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--space-3xs); min-width: 0; margin-left: auto; }
-[data-prop-was] [data-row-meta] { color: var(--changed-text); }
+/* Reset's glyph at the line's end, where the change line under it says what it was. */
+[data-prop-line-reset] { display: inline-flex; flex: none; margin-left: auto; }
+
+/* Where a control shows the new value, the way back stands under the name, saying what it goes back to ("Reset to false"): its glyph on the name's edge, so the line keeps only the name and the control. */
+[data-prop-back] { align-self: flex-start; margin-left: calc(-1 * var(--space-lg)); max-width: calc(100% + var(--space-lg)); white-space: normal; text-align: left; }
+/* What it was, beside a wider scope's source, where no way back is here: `changed-text`, as a change's from. */
+[data-prop-from] { font: var(--font-mono-small); color: var(--changed-text); }
 
 /* Reset: the amber glyph, and in the held notice, except on a switch row, its word too. On the line it is a Row's tool: it takes no more height than the line has, and at the line's end its glyph ends on the row's 14px edge. */
 [data-prop-reset] { color: var(--changed-text); }
@@ -38,13 +42,17 @@
 [data-value] { color: var(--muted); font-weight: 400; }
 [data-value="default"] { font: var(--font-small); }
 [data-row-value] [data-value] { font: inherit; }
+/* In a pair's table, "not set" and "library default" are words about the value, not code: Small, muted, so a value the Instance holds stands out in mono. */
+[data-row="pair"] [data-row-value] [data-value] { font: var(--font-small); }
 
 /* The change line, where no control shows the new value: `"ghost" → "outline"`, the value it changed from in amber, the arrow faint, the new value in ink at 500, then where it comes from. */
 [data-prop-change] { font: var(--font-mono-small); color: var(--changed-text); overflow-wrap: anywhere; }
 [data-prop-arrow] { font: var(--font-meta); color: var(--faint); }
 [data-prop-to] { color: var(--ink); font-weight: 500; }
 [data-prop-source] { font: var(--font-meta); color: var(--muted); }
-/* A changed switch's counts, under its line, written as the line writes them. */
+/* A pair's reason, under its name in its column, in faint Mono Small: a word that says why it can't change here, always in the same place. */
+[data-prop-reason] { display: block; font: var(--font-mono-small); color: var(--faint); }
+/* A scope's counts, under its line from the name's edge, so a long run of them wraps as a sentence rather than a ragged block at the right. */
 [data-prop-counts] { font: var(--font-mono-small); color: var(--faint); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Under the control: the app's own value, why the prop can change no further here, and the lock on a refused one. */

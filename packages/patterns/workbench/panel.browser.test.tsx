@@ -83,8 +83,8 @@ describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize)
     const panel = await pin(textSize);
     expect(panel.querySelector("h3")?.textContent).toBe("Swatch");
     // `[data-legend-mark="some"]` in legend.css: the colours of a value on some Instances.
-    expect(row(panel, "color")).toEqual({ values: ["#1B222029", "#FFFFFF24"], token: "mixed-edge" });
-    expect(row(panel, "background-color")).toEqual({ values: ["#E6E5E1", "#3A3A3A"], token: "mixed" });
+    expect(row(panel, "color")).toEqual({ values: ["0.24 0.011 176 / 16%", "1 0 0 / 14%"], token: "mixed-edge" });
+    expect(row(panel, "background-color")).toEqual({ values: ["0.92 0.005 95", "0.35 0 0"], token: "mixed" });
     // The Legend's `font: var(--font-meta)`, inherited, in the text unit that grows with the text size.
     expect(row(panel, "font-size")).toEqual({ values: [px((11 * textSize) / 16)], token: "size(11) · meta" });
   });

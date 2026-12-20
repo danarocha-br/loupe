@@ -52,7 +52,7 @@ export type TracedValue = {
 /** A part's values, traced. */
 export type Trace = {
   values: readonly TracedValue[];
-  /** The value of each token a value moves with, as the surface declares it in this board's theme: `#1B222014`, `10px`. */
+  /** The value of each token a value moves with, as the surface declares it in this board's theme: `oklch(0.2442 0.0108 176.21 / 0.08)`, `10px`. */
   tokens: Readonly<Record<string, string>>;
   /** An animation ran on the part while it was read, so a value may be one of its frames. */
   animating: boolean;

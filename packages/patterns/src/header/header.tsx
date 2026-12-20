@@ -120,8 +120,9 @@ export function PanelHeader({ view, mode, armed, marksHidden, dock, words, onToo
         )}
       </div>
       <div data-header-tools="">
-        {/* The mode, as a radio group: armed is the page's state, said by the status strip below. */}
-        <ChipGroup variant="bare" travel data-select-tools="" label={words.select} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
+        {/* The mode, as a radio group, drawn only while armed: the box is the page's state, picking, said
+            by the status strip below. It travels only from one armed tool to the other: from rest it appears. */}
+        <ChipGroup variant="bare" travel={armed} data-select-tools="" label={words.select} value={mode} onChoose={(next) => onTool(next as SelectMode)}>
           {SELECT_TOOLS.map((tool) => (
             <Tooltip key={tool.mode} words={words.tools[tool.mode].title}>
               <Chip value={tool.mode} {...TOOL_VARIANT} data-select-tool="" data-scope={tool.scope} data-armed={armed && mode === tool.mode ? "" : undefined}>

@@ -8,6 +8,7 @@
 
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { WORKBENCH_PORTS } from "@loupe/ui/workbench/ports";
 import { workbenchConfig } from "@loupe/ui/workbench/vite";
 import { defineConfig } from "vite";
 import { reactCompiler } from "../vite.config.js";
@@ -18,7 +19,6 @@ export default defineConfig(
   workbenchConfig({
     root,
     compiler: reactCompiler(),
-    // Beside @loupe/ui's 3200; off the fixture's 3100, the other worktrees' 3101 and the visual check's 3300, 3310 and 3320.
-    port: 3201,
+    port: WORKBENCH_PORTS.patterns,
   }),
 );

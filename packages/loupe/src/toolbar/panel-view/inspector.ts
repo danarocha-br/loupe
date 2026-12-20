@@ -233,7 +233,9 @@ function legendOf(editable: readonly PropItem[], several: boolean): InspectorBod
  * names its props; one cause for them all is said once, under the row, instead of a tag
  * on every row.
  */
-function inspectOnlyView(items: PropItem[], rest: Pick<InspectOnlyView, "open" | "meta" | "injected">): InspectOnlyView {
+function inspectOnlyView(listed: PropItem[], rest: Pick<InspectOnlyView, "open" | "meta" | "injected">): InspectOnlyView {
+  // What the Instance holds leads the table; what it leaves unset or to the library follows. Otherwise in order.
+  const items = [...listed.filter((item) => item.value?.kind === "set"), ...listed.filter((item) => item.value?.kind !== "set")].map(asPair);
   const reasons = new Set(items.map((item) => item.reason));
   const [only] = reasons.size === 1 ? [...reasons] : [];
   return {
@@ -245,6 +247,15 @@ function inspectOnlyView(items: PropItem[], rest: Pick<InspectOnlyView, "open" |
     empty: TEXT.none,
     ...rest,
   };
+}
+
+/**
+ * A prop as a row of Inspect only's table: what a line under it would explain goes to its
+ * tooltip, as every other reason's meaning does, so each row is a name and a value alone.
+ */
+function asPair(item: PropItem): PropItem {
+  if (item.explanation === null) return item;
+  return { ...item, explanation: null, title: item.label === item.name ? item.explanation : `${item.label}\n${item.explanation}` };
 }
 
 /** Where it is written, without the component the title line names, its line set apart: "member-row-menu.tsx" and ":37". */

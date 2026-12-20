@@ -35,7 +35,7 @@ export type TokenValueTweak = Where & {
   /**
    * What the token was and is now. Numbers for a scale (`10` → `12`, px or ms as the scale holds them);
    * for a colour or a shadow of `@loupe/ui`, the source text of its value: a ramp step, `grey[20]` → `grey[24]`.
-   * A token of `@loupe/patterns` holds a hex string or a number.
+   * A token of `@loupe/patterns` holds a colour string (`oklch(…)`, as its file writes it) or a number.
    */
   from: number | string;
   to: number | string;

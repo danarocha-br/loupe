@@ -52,8 +52,15 @@ h2, h3 { font: var(--font-title); color: var(--ink); }
 /* A button is bare until a primitive or a pattern draws it, and takes its text from where it sits. */
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; opacity: 0.45; }
-/* Focus shows the same ring everywhere; a part that draws its own keeps an outline forced colours draw (forced-colors.test.ts). */
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/*
+ * Focus shows the same ring everywhere: a 1px \`focus\` outline on the part's edge, and a soft wash 4px round it under
+ * the ring (\`focus-halo\`). A part that draws a box-shadow of its own lays the halo beside it in its own focus rule; one
+ * whose ring is inside its edge offsets it -1px and draws the halo inset. Forced colours drop the wash and draw
+ * the outline 2px, in the system's colour: the halo goes transparent, since a part that keeps its own colours
+ * (\`forced-color-adjust: none\`) keeps its box-shadow too (forced-colors.test.ts).
+ */
+:focus-visible { outline: 1px solid var(--focus); outline-offset: 0; box-shadow: 0 0 0 4px var(--focus-halo); }
+@media (forced-colors: active) { :focus-visible { outline-width: 2px; --focus-halo: transparent; } }
 `;
 };
 

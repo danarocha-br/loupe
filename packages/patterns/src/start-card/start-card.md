@@ -19,8 +19,8 @@ The list's start, with nothing selected (DESIGN.md "Start"): the two select tool
 | --- | --- |
 | `data-start` | A plain Card holding the tiles. |
 | `data-start-tools` | Two tiles in two equal columns, 8px apart. |
-| `data-start-tool` | A tile: `tile`, `2xl` corners, the card's lift, padded 4px, its name 6px below the thumbnail, its hint 2px under the name and 4px above the padding. Nothing is drawn under the pointer, and it never lifts. |
-| `data-checked` | The mode, in every theme: a 1px `stroke` ring (`::after`'s border). Under forced colours, 2px in `ButtonText`. |
+| `data-start-tool` | A tile: `tile`, `2xl` corners, the card's lift, padded 4px, its name 6px below the thumbnail, its hint 2px under the name and 4px above the padding. Pointed, the tile and its well each step half a shade on, the tile halfway to `sunk` and the well halfway to `hover` (`duration-hover`, `ease-out`), so the well stays a step off the tile in both themes (2026-12-18); it never lifts. |
+| `data-checked` | The mode: nothing drawn (2026-12-17). A ring at rest read as focus; the radio says which tool is the mode, and the header's tools likewise draw a box only while picking. Under forced colours it takes off ChipGroup's `ButtonText` outline for a checked bare chip, as they do. |
 | `data-armed` | Waiting for a click: a 1.5px `select` ring, no lift. Under forced colours, 2px in `Highlight`. |
 | `data-tool-preview`, `data-preview-chip`, `data-preview-pointer` | A 56px `sunk` well, `lg` corners: three 28 × 16px `sketch` blocks (`xs` corners, a `hairline` ring) and a filled pointer; the middle block ringed in `select` 3px off (`ringed`), and for Select multiple the other two dashed (`dashed`). |
 | `data-tool-name`, `data-tool-hint` | The tool's name, Body Strong; its hint, Meta, faint. |

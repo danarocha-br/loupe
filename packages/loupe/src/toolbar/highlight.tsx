@@ -1,8 +1,9 @@
 // Outlines on the page (2026-11-20, after the designer's reference: an element
 // picker's plain outlines in place of the revision clouds, so the page reads clean).
-// The selected Instance gets a solid outline, tagged with its component and size
-// ("Button · 32 × 32"); at a group or page scope every other Instance it reaches is
-// dashed, and one left out is dotted. The boxes are read again when
+// The selected Instance gets a solid outline with thin corner marks just outside it, tagged with its
+// component and size ("Button 32 × 32") on the blue chip that named it while picking; at a
+// group or page scope every other Instance it reaches is dashed, with corners of its own
+// (2026-12-17), and one left out is dotted. The boxes are read again when
 // the page signal says one may have moved (`page-signal.ts`): a resize, a new version,
 // every frame of a menu's or a dialog's animation, and a scroll once it has settled,
 // never on a still page. While a scroll runs, the marks move with it: read once as it
@@ -20,10 +21,12 @@
 // reaches, or pointing at the change or the Instance in the panel, outlines it again.
 // The numbers stay in the panel and the Proposal.
 //
-// While a select tool is armed (2026-11-20, after the Claude Browser's element
-// picker), the Instance under the pointer is outlined and tagged with its
-// component, and in Select multiple so is every Instance a click would select:
-// that preview stands in for the selection's outline until the pointer leaves.
+// What the pointer is on is drawn as the workbench's inspect view draws a part: a thin
+// line on its own edge. A row of the panel outlines the Instances it names. While a select
+// tool is armed, the Instance under the pointer is outlined, named on a chip and measured
+// on a pill, and in Select multiple every Instance a click would select is outlined with it.
+// The selected Instance keeps its outline meanwhile, without its tag while picking; the
+// others its scope reaches step aside.
 //
 // Hide marks (2026-11-20) takes off what stays on the page, the selection's
 // outlines and the changes', even before they fade; what follows the pointer, a
@@ -36,7 +39,7 @@ import { pageWidth } from "./dock.js";
 import { type Member, OUTLINE_WORDS, sameMembers } from "./panel-view/index.js";
 import { inView, type PageSignal } from "./page-signal.js";
 import { type Hovered, NOT_PICKING, type PickPreview, pickPreview, type SelectMode, useHovered } from "./picker.js";
-import { ChangeOutline, type OutlineKind, PageOutline, PickTag } from "@loupe/patterns";
+import { ChangeOutline, type OutlineKind, PageOutline, PickSize, PickTag } from "@loupe/patterns";
 import { HOST_ATTRIBUTE } from "./styles.js";
 import { useToolbar } from "./toolbar-store.js";
 
@@ -50,16 +53,18 @@ type Mark = Box & { key: string; id: string; text: string; node: Element };
 /** How long a change's outlines stay after it lands, before they fade. Tests shorten it. */
 export const LINGER = { ms: 2000 };
 
-/** How far an outline stands off its Instance's box. */
+/** How far an outline stands off its Instance's box; what the pointer is on is outlined on the box itself. */
 const RING_GAP = 3;
-/** Under this far from the top of the window, the selection's tag goes under its outline: its 24px and the gap it keeps above the outline. */
+/** Under this far from the top of the window, the selection's tag goes under its outline: its 20px, the corners 3.5px outside the outline and the 2px it keeps off them, and 2px spare. */
 const TAG_ROOM = 28;
-/** The pick tag's distance from its ring, and from the edges of the page it stays inside. */
+/** How far the selection's corner marks stand outside its outline, which its tag lines up with. */
+const CORNER_OUT = 3.5;
+/** The pick tag's and its size's distance from their ring, and from the edges of the page it stays inside. */
 const TAG_GAP = 4;
 const TAG_EDGE = 6;
-/** The size tag is 12px sans: about this wide a character, plus its padding and the gap between its name and its size. */
-const LABEL_CHAR = 6.7;
-const LABEL_PAD = 26;
+/** The tag is 11px sans: about this wide a character, plus its padding and the gap between its name and its size. */
+const LABEL_CHAR = 6.2;
+const LABEL_PAD = 18;
 
 /** "32 × 32": the selected Instance's rendered size, in panel-view's words; its name stands before it in the tag. */
 export function labelSize(ring: Box): string {
@@ -67,13 +72,13 @@ export function labelSize(ring: Box): string {
 }
 
 /**
- * The size tag sits on the outline's top right, under it near the window's top, and
- * from the outline's left where ending at its right would run it off the left edge
- * (a small Instance at the page's left, or in an RTL layout).
+ * The selection's tag sits where the pick tag stood as it was picked, over the outline's top left corner;
+ * under it near the window's top, and ending at the outline's right where starting at its left
+ * would run it off the page's right edge (a small Instance at the page's right, or beside the docked panel).
  */
-export function labelPlace(ring: Box & { label: string | null }): { below: boolean; start: boolean } {
-  const right = ring.left + ring.width + RING_GAP + 2;
-  return { below: ring.top - RING_GAP < TAG_ROOM, start: right < ((ring.label ?? "").length + labelSize(ring).length) * LABEL_CHAR + LABEL_PAD };
+export function labelPlace(ring: Box & { label: string | null }, pageWidth: number): { below: boolean; end: boolean } {
+  const width = ((ring.label ?? "").length + labelSize(ring).length) * LABEL_CHAR + LABEL_PAD;
+  return { below: ring.top - RING_GAP < TAG_ROOM, end: ring.left - RING_GAP - CORNER_OUT + width > pageWidth - TAG_EDGE };
 }
 
 /**
@@ -92,29 +97,60 @@ export function tagPlace(ring: Box, tag: { width: number; height: number }, page
   return { top, left };
 }
 
-/** Where an outline goes: the Instance's box, stood off it. */
-const outline = (box: Box) => ({
-  top: box.top - RING_GAP,
-  left: box.left - RING_GAP,
-  width: box.width + RING_GAP * 2,
-  height: box.height + RING_GAP * 2,
-});
+/**
+ * Where the size of the Instance under the pointer goes: centred under its ring; over it
+ * when there is no room under; inside its foot when there is none over either. Slid
+ * sideways to stay on the page, and past the chip's right or left side where the two would meet.
+ */
+export function sizePlace(ring: Box, size: { width: number; height: number }, page: { width: number; height: number }, chip: Box) {
+  const inside = Math.min(ring.top + ring.height - TAG_GAP, page.height - TAG_EDGE) - size.height;
+  const slid = (left: number) => Math.max(TAG_EDGE, Math.min(left, page.width - TAG_EDGE - size.width));
+  const centred = slid(ring.left + (ring.width - size.width) / 2);
+  const meets = (top: number, left: number) =>
+    top < chip.top + chip.height + TAG_GAP && chip.top < top + size.height + TAG_GAP && left < chip.left + chip.width + TAG_GAP && chip.left < left + size.width + TAG_GAP;
+  for (const top of [ring.top + ring.height + TAG_GAP, ring.top - TAG_GAP - size.height, inside]) {
+    if (top < TAG_EDGE || top + size.height > page.height - TAG_EDGE) continue;
+    for (const left of [centred, slid(chip.left + chip.width + TAG_GAP), slid(chip.left - TAG_GAP - size.width)]) if (!meets(top, left)) return { top, left };
+  }
+  return { top: inside, left: centred };
+}
+
+/** Where an outline goes: the Instance's box, stood off it; what the pointer is on, the box itself. */
+const outline = ({ top, left, width, height }: Box, kind?: OutlineKind): Box => {
+  const gap = kind === "hover" || kind === "pick" ? 0 : RING_GAP;
+  return { top: top - gap, left: left - gap, width: width + gap * 2, height: height + gap * 2 };
+};
+
+type Size = { width: number; height: number };
+const NO_SIZE: Size = { width: 0, height: 0 };
+
+/** Where the pick tag and the size go for the ring they name, from their own sizes. */
+function tagPlaces(ring: Ring, tag: Size, size: Size) {
+  const box = outline(ring, ring.kind);
+  const room = pageRoom();
+  const chip = tagPlace(box, tag, room);
+  return { tag: chip, size: sizePlace(box, size, room, { ...chip, ...tag }) };
+}
+
+/** Moves a tag by a scroll, from where it was rendered to where it goes now. */
+function nudge(tag: HTMLElement | null, place: { top: number; left: number } | null) {
+  if (!tag) return;
+  const dx = place === null ? 0 : place.left - Number.parseFloat(tag.style.left);
+  const dy = place === null ? 0 : place.top - Number.parseFloat(tag.style.top);
+  tag.style.translate = dx === 0 && dy === 0 ? "" : `${dx}px ${dy}px`;
+}
+
+/** A tag's size as it is drawn now, the same object while it stays. */
+const readSize = (tag: HTMLElement | null, previous: Size): Size =>
+  !tag || (previous.width === tag.offsetWidth && previous.height === tag.offsetHeight) ? previous : { width: tag.offsetWidth, height: tag.offsetHeight };
 
 /** The page the pick tag stays inside: the window, less the docked panel's column. */
 const pageRoom = () => ({ width: pageWidth() || window.innerWidth, height: window.innerHeight });
 
-/**
- * The marks drawn of those read: a row pointed at outlines a changed Instance as its
- * change does, not grey, and where the selection outlines an Instance, its change
- * needs no outline of its own.
- */
-function painted(rings: readonly Ring[], pins: readonly Mark[]): { rings: Ring[]; pins: Mark[] } {
-  const changed = new Set(pins.map((pin) => pin.id));
-  const selectionOutlined = new Set(rings.filter((ring) => ring.kind !== "hover").map((ring) => ring.id));
-  return {
-    rings: rings.filter((ring) => !(ring.kind === "hover" && changed.has(ring.id))),
-    pins: pins.filter((pin) => !selectionOutlined.has(pin.id)),
-  };
+/** The changes' outlines drawn of those read: where the selection or the pointer outlines an Instance, its change needs none of its own. */
+function unringed(rings: readonly Ring[], pins: readonly Mark[]): Mark[] {
+  const outlined = new Set(rings.map((ring) => ring.id));
+  return pins.filter((pin) => !outlined.has(pin.id));
 }
 
 /** An element's parent as it is laid out: across a slot, and out of a shadow root to its host. */
@@ -249,9 +285,10 @@ export function Highlight({
       drawn.current.delete(node);
     };
   }, []);
-  // The pick tag, which a scroll places again from its moved outline, and its size.
+  // The pick tag and the size, which a scroll places again from their moved outline, and how large each is.
   const tagRef = useRef<HTMLDivElement>(null);
-  const sizeOfTag = useRef({ width: 0, height: 0 });
+  const sizeRef = useRef<HTMLDivElement>(null);
+  const drawnSizes = useRef({ tag: NO_SIZE, size: NO_SIZE });
   const picked = useHovered(pick?.hovered ?? NOT_PICKING);
   const mode = pick?.mode ?? "one";
   // `version` is the trigger: the call site's Instances change with the page.
@@ -270,23 +307,23 @@ export function Highlight({
     const scoped = membersKey === null ? null : membersKey.split("\n").filter((entry) => entry !== "");
     const target = (id: string, kind: OutlineKind, label: string | null, tag: Tag | null = null): Target => ({ id, label, kind, tag });
     const reached = (id: string, out: boolean): OutlineKind => (out ? "out" : id === selected ? "ring" : "member");
+    // The selected Instance keeps its outline while the pointer is on another one, unless the marks are hidden.
+    const held = marksHidden ? null : selected;
     let targets: Target[];
     if (preview !== null) {
-      // Picking, over an Instance: what a click would select stands in for the selection.
-      // The tag goes on the one under the pointer.
-      targets = preview.members.map((member) =>
-        target(member.id, member.out ? "out" : "pick", null, member.id === preview.id ? { name: preview.name, detail: preview.detail } : null),
-      );
-    } else if (scoped !== null && hoveredIds.length > 0) {
-      // Hovering a row of the scope's Instances list outlines only that one, dotted if it is left out.
-      // Picking again, an Instance outside the scope is a hover, as at This instance.
-      const out = new Set(scoped.filter((entry) => entry.startsWith("-")).map((entry) => entry.slice(1)));
-      const member = new Set(scoped.map((entry) => entry.slice(1)));
-      targets = hoveredIds.map((id) =>
-        target(id, member.has(id) ? reached(id, out.has(id)) : "hover", id === selected ? selectedLabel : null),
-      );
-    } else if (marksHidden) {
-      targets = hoveredIds.map((id) => target(id, "hover", null));
+      // Picking, over an Instance: what a click would select, beside the selected one. The tag
+      // goes on the one under the pointer, which its own outline already rings if it is selected.
+      const tagOf = (id: string): Tag | null => (id === preview.id ? { name: preview.name, detail: preview.detail } : null);
+      targets = [
+        ...(held === null ? [] : [target(held, "ring", null, tagOf(held))]),
+        ...preview.members.filter((member) => member.id !== held).map((member) => target(member.id, member.out ? "out" : "pick", null, tagOf(member.id))),
+      ];
+    } else if (marksHidden || (scoped !== null && hoveredIds.length > 0)) {
+      // A row pointed at outlines what it names, and the scope's other Instances step aside.
+      targets = [
+        ...(held === null ? [] : [target(held, "ring", selectedLabel)]),
+        ...hoveredIds.filter((id) => id !== held).map((id) => target(id, "hover", null)),
+      ];
     } else if (scoped !== null) {
       targets = scoped.map((entry) => {
         const id = entry.slice(1);
@@ -318,34 +355,29 @@ export function Highlight({
     let labelled: Ring[] = [];
     let tagged: Ring | null = null;
     let follow: Follow | "read" | null = null;
-    /** Moves every mark by the scroll, and the pick tag to where it goes from its moved outline. */
+    /** Moves every mark by the scroll, and the pick tag and the size to where they go from their moved outline. */
     const shift = (x: number, y: number) => {
       const by = x === 0 && y === 0 ? "" : `${x}px ${y}px`;
       for (const mark of drawn.current) mark.style.translate = by;
-      const tag = tagRef.current;
-      if (!tag) return;
-      if (by === "" || tagged === null) {
-        tag.style.translate = "";
-        return;
-      }
-      const place = tagPlace(outline({ ...tagged, top: tagged.top + y, left: tagged.left + x }), sizeOfTag.current, pageRoom());
-      const dx = place.left - Number.parseFloat(tag.style.left);
-      const dy = place.top - Number.parseFloat(tag.style.top);
-      tag.style.translate = dx === 0 && dy === 0 ? "" : `${dx}px ${dy}px`;
+      const places = by === "" || tagged === null ? null : tagPlaces({ ...tagged, top: tagged.top + y, left: tagged.left + x }, drawnSizes.current.tag, drawnSizes.current.size);
+      nudge(tagRef.current, places && places.tag);
+      nudge(sizeRef.current, places && places.size);
     };
-    /** Whether a size tag would change sides with the outline moved by the scroll. */
+    /** Whether the selection's tag would change sides with the outline moved by the scroll. */
     const turns = (x: number, y: number) =>
       labelled.some((ring) => {
-        const was = labelPlace(ring);
-        const now = labelPlace({ ...ring, top: ring.top + y, left: ring.left + x });
-        return was.below !== now.below || was.start !== now.start;
+        const width = pageRoom().width;
+        const was = labelPlace(ring, width);
+        const now = labelPlace({ ...ring, top: ring.top + y, left: ring.left + x }, width);
+        return was.below !== now.below || was.end !== now.end;
       });
     /** Reads the boxes; `now` draws them before the frame is painted, where they are, unshifted. */
     const measure = (now = false) => {
       const next = targets.flatMap((one, index): Ring[] => {
         const boxes = signal.boxes(one.id);
-        // The selection's outline isn't drawn over an app's menu or dialog that covers it.
-        if (one.kind !== "pick" && one.kind !== "hover" && boxes[0] && !inView(boxes[0], HOST_ATTRIBUTE)) return [];
+        // The selection's outline isn't drawn over an app's menu or dialog that covers it, unless the
+        // pointer is on it, picking: then it carries the pick tag, which the pointer reaching it proves in view.
+        if (one.kind !== "pick" && one.kind !== "hover" && one.tag === null && boxes[0] && !inView(boxes[0], HOST_ATTRIBUTE)) return [];
         // The label goes on the largest box, the one a designer reads as the Instance.
         return boxes.map((box, nth) => ({
           ...box,
@@ -361,10 +393,9 @@ export function Highlight({
         if (!box || !inView(box, HOST_ATTRIBUTE)) return [];
         return [{ ...box, key: one.id, id: one.id, text: one.text }];
       });
-      const shown = painted(next, nextPins);
-      nodes = [...shown.rings, ...shown.pins].map((mark) => mark.node);
-      labelled = shown.rings.filter((ring) => ring.label !== null);
-      tagged = shown.rings.find((ring) => ring.tag !== null) ?? null;
+      nodes = [...next, ...unringed(next, nextPins)].map((mark) => mark.node);
+      labelled = next.filter((ring) => ring.label !== null);
+      tagged = next.find((ring) => ring.tag !== null) ?? null;
       const commit = () => {
         // The same rings can change hands: in Select multiple, the tag moves between members.
         setRings((previous) =>
@@ -423,51 +454,47 @@ export function Highlight({
     };
   }, [signal, selected, selectedLabel, hoveredKey, membersKey, marksKey, version, preview, marksHidden]);
 
-  // The pick tag is placed from its own size, read once its text has rendered.
-  const [tagSize, setTagSize] = useState({ width: 0, height: 0 });
+  // The pick tag and the size are placed from how large each is, read once its text has rendered.
+  const [tagSize, setTagSize] = useState(NO_SIZE);
+  const [pillSize, setPillSize] = useState(NO_SIZE);
   const tagged = rings.find((ring) => ring.tag !== null);
   useLayoutEffect(() => {
-    const tag = tagRef.current;
-    if (!tag) return;
-    const width = tag.offsetWidth;
-    const height = tag.offsetHeight;
-    setTagSize((previous) => (previous.width === width && previous.height === height ? previous : { width, height }));
+    setTagSize((previous) => readSize(tagRef.current, previous));
+    setPillSize((previous) => readSize(sizeRef.current, previous));
   });
-  // For the scroll, which places the tag without a render.
+  // For the scroll, which places them without a render.
   useLayoutEffect(() => {
-    sizeOfTag.current = tagSize;
-  }, [tagSize]);
+    drawnSizes.current = { tag: tagSize, size: pillSize };
+  }, [tagSize, pillSize]);
+  const places = tagged && tagPlaces(tagged, tagSize, pillSize);
 
   const pointed = new Set(hovered);
   const changed = new Set(pins.map((pin) => pin.id));
   // An Instance a change reaches has stepped back once the change has landed, unless the panel points at it.
   const quiet = (id: string) => changed.has(id) && !landed.has(id) && !pointed.has(id);
-  const shown = painted(rings, pins);
   return (
     <>
-      {shown.rings.map((ring) => {
-        const steps = (ring.kind === "ring" || ring.kind === "member") && quiet(ring.id);
+      {rings.map((ring) => {
+        // Nor does the selected one while the pointer is on it, picking: its outline is what its tag names.
+        const steps = (ring.kind === "ring" || ring.kind === "member") && ring.tag === null && quiet(ring.id);
         return (
           <PageOutline
             key={ring.key}
             ref={draw}
             kind={ring.kind}
-            box={outline(ring)}
+            box={outline(ring, ring.kind)}
             quiet={steps}
-            tag={ring.label ? { name: ring.label, size: labelSize(ring), ...labelPlace(ring) } : null}
+            tag={ring.label ? { name: ring.label, size: labelSize(ring), ...labelPlace(ring, pageRoom().width) } : null}
           />
         );
       })}
-      {tagged?.tag && (
-        <PickTag
-          ref={tagRef}
-          id={tagged.id}
-          name={tagged.tag.name}
-          detail={tagged.tag.detail}
-          place={tagPlace(outline(tagged), tagSize, pageRoom())}
-        />
+      {tagged?.tag && places && (
+        <>
+          <PickTag ref={tagRef} id={tagged.id} name={tagged.tag.name} detail={tagged.tag.detail} place={places.tag} />
+          <PickSize ref={sizeRef} size={labelSize(tagged)} place={places.size} />
+        </>
       )}
-      {shown.pins.map((pin) => (
+      {unringed(rings, pins).map((pin) => (
         <ChangeOutline key={pin.key} ref={draw} keys={pin.text} box={outline(pin)} quiet={quiet(pin.id)} />
       ))}
     </>

@@ -1,41 +1,65 @@
 /*
  * The page's marks (ADR 0003): written against `[data-ring]` (its kind as its value) with
- * `[data-quiet]` and its `[data-ring-label]` (`[data-below]`, `[data-at-start]`), `[data-mark]`,
- * and `[data-pick-tag]`, the two tags' parts `[data-tag-name]` and `[data-tag-detail]`. The marks
- * sit on the app, not on the panel: their ink and keyline are the page's fixed tokens
- * (`--page-*`), the same in either panel theme, and the stroke says the meaning. The tags are
- * words, so they draw in the system's roles and follow the panel's theme. In the stylesheet's
+ * `[data-quiet]` and its `[data-ring-label]` (`[data-below]`, `[data-at-end]`), `[data-mark]`,
+ * `[data-pick-tag]` and `[data-pick-size]`, the tags' parts `[data-tag-name]` and `[data-tag-detail]`.
+ * The marks sit on the app, not on the panel, so their colours are the page's fixed tokens
+ * (`--page-*`), the same in either panel theme: the selection, its tag and the pointer in light's
+ * select blues, which hold on a light page and a dark one alike, and a change's outlines in ink,
+ * with a white keyline beside them, which carries them on a dark page. In the stylesheet's
  * `patterns` layer.
  */
 
-/* On the page: one fixed pair, ink with a 1px white keyline beside it, so it holds on any app. The selected Instance 2px solid and
-   tagged with its size; the others it reaches 1.5px dashed; left-out and hovered ones 1.5px dotted; a change's outlines fade once it
-   has landed. There is no wash and no hue. CSS can't put the keyline under a dashed border, so it stands outside the stroke. */
-[data-ring], [data-mark] { position: fixed; pointer-events: none; z-index: 2147483646; border-radius: var(--radius-md); box-shadow: 0 0 0 1px var(--page-halo); transition: opacity var(--duration-fold) var(--ease-out); }
-[data-ring] { border: 2px solid var(--page-ink); }
-[data-ring="member"], [data-mark] { border: 1.5px dashed var(--page-ink); }
-[data-ring="out"], [data-ring="hover"] { border: 1.5px dotted var(--page-ink); }
-/* The tags, the size tag on the selection and the pick tag, are one: a 24px tile with its edge and the soft lift, the component's name
-   in Control and what goes with it in Small, muted. They are words, so they follow the panel's theme, unlike the marks they name. */
-[data-ring-label], [data-pick-tag] {
-  box-sizing: border-box; display: flex; align-items: center; gap: var(--space-sm); height: calc(var(--loupe-px) * 24); padding: 0 var(--space-lg);
-  border-radius: var(--radius-md); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge), var(--page-pick-shadow); white-space: nowrap;
+/* On the page: a line. The selected Instance 2px solid, stood off its box and tagged; the others
+   it reaches 1.5px dashed; left-out ones 1.5px dotted. The selection and what it reaches also take thin corner marks a little outside their
+   line, a detail that says they are picked. What the pointer is on, on the page or by a row of the panel, is a 1px
+   line on the box's own edge, as the workbench's inspect view draws it. A change's outlines are ink, since blue is the selection, and
+   fade once it has landed; ink is lost on a dark page, so they alone take a 1px white keyline, outside the stroke, since CSS can't
+   put it under a dashed border. The blue needs none: it holds 3:1 on white and on black, and a keyline only weighs it down on a
+   dark page. There is no wash. */
+[data-ring], [data-mark] { position: fixed; pointer-events: none; z-index: 2147483646; border-radius: var(--radius-md); transition: opacity var(--duration-fold) var(--ease-out); }
+[data-ring] { border: 2px solid var(--page-select); }
+[data-ring="member"] { border: 1.5px dashed var(--page-select); }
+[data-ring="out"] { border: 1.5px dotted var(--page-select); }
+[data-ring="hover"], [data-ring="pick"] { border: 1px solid var(--page-select); border-radius: 0; }
+[data-mark] { border: 1.5px dashed var(--page-ink); box-shadow: 0 0 0 1px var(--page-halo); }
+/* The corners, a detail: a thinner line 2px outside the outline, round its curve alone, so they cost the mark 3.5px
+   (3px on what it reaches). A layer of their own, its border masked to a square at each corner, so the mask leaves the tag standing
+   outside the box; concentric with the line. */
+[data-ring="ring"]::before, [data-ring="member"]::before {
+  content: ""; position: absolute; inset: calc(-1 * (var(--corner-line) + 2px + var(--corner-stroke)));
+  border-radius: calc(var(--radius-md) + 2px + var(--corner-stroke));
+  border: var(--corner-stroke) solid var(--page-select);
+  mask: conic-gradient(at var(--corner-arm) var(--corner-arm), transparent 75%, black 0) 0 0 / calc(100% - var(--corner-arm)) calc(100% - var(--corner-arm));
 }
-[data-tag-name] { font: var(--font-control); color: var(--ink); }
-[data-tag-detail] { font: var(--font-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-/* The size tag: on the outline's top right. */
-[data-ring-label] { position: absolute; bottom: calc(100% + 2px); right: -2px; }
-[data-ring-label][data-below] { bottom: auto; top: calc(100% + 2px); }
-[data-ring-label][data-at-start] { right: auto; left: -2px; }
+[data-ring="ring"] { --corner-line: 2px; --corner-stroke: 1.5px; --corner-arm: 10px; }
+[data-ring="member"] { --corner-line: 1.5px; --corner-stroke: 1px; --corner-arm: 9px; }
+/* The tags, the selection's and the pointer's, are one: a 20px chip filled a step deeper than the line, so it carries the words, the
+   component's name in Label and what goes with it in Meta, in white. The
+   selection keeps the chip it had while picking: its name and its size, over its top left corner. The pointer's size goes on a pill. */
+[data-ring-label], [data-pick-tag], [data-pick-size] {
+  box-sizing: border-box; display: flex; align-items: center; gap: var(--space-sm);
+  height: calc(var(--loupe-px) * 20); padding: 0 var(--space-sm); border-radius: var(--radius-sm); white-space: nowrap;
+}
+[data-ring-label], [data-pick-tag] { background: var(--page-select-text); color: var(--page-halo); }
+[data-tag-name] { font: var(--font-label); }
+[data-tag-detail] { font: var(--font-meta); font-variant-numeric: tabular-nums; }
+/* 2px off the corners, which stand 3.5px outside the outline's 2px line, and flush with their outer edge. */
+[data-ring-label] { position: absolute; bottom: calc(100% + 7.5px); left: -5.5px; }
+[data-ring-label][data-below] { bottom: auto; top: calc(100% + 7.5px); }
+[data-ring-label][data-at-end] { left: auto; right: -5.5px; }
 [data-mark] { animation: loupe-mark-in var(--duration-fold) var(--ease-out); }
 [data-ring][data-quiet], [data-mark][data-quiet] { opacity: 0; transition: opacity var(--duration-quiet) var(--ease-in); }
-/* Picking: what a click would select wears the selection's solid outline; its tag names it. */
-[data-pick-tag] { position: fixed; pointer-events: none; z-index: 2147483646; }
-/* Forced colours draw every outline in CanvasText and drop the shadows, the keyline and the tags' fills:
-   the tags keep a border they draw, and the dotted marks turn GrayText so they stay apart from the members'. */
+[data-pick-tag], [data-pick-size] { position: fixed; pointer-events: none; z-index: 2147483646; }
+[data-pick-size] {
+  border: 1px solid var(--page-select); background: var(--page-select-wash);
+  font: var(--font-mono-small); color: var(--page-select-text); font-variant-numeric: tabular-nums;
+}
+/* Forced colours draw every outline in CanvasText and drop the shadows, the ink outlines' keyline and the tags' fills:
+   the tags keep a border they draw, and the dotted marks turn GrayText so they stay apart from the members' dashes.
+   The pointer's line is told from the selection's by its width. */
 @media (forced-colors: active) {
-  [data-ring-label], [data-pick-tag] { border: 1px solid transparent; }
-  [data-ring="out"], [data-ring="hover"] { border-color: GrayText; }
+  [data-ring-label], [data-pick-tag], [data-pick-size] { border: 1px solid transparent; }
+  [data-ring="out"] { border-color: GrayText; }
 }
 @keyframes loupe-mark-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-ring], [data-mark], [data-ring][data-quiet], [data-mark][data-quiet] { animation: none; transition: none; } }

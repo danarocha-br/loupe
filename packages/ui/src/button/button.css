@@ -38,6 +38,11 @@
 /* Select: the selection's wash, ring and words. */
 [data-button][data-variant="select"] { background: var(--select-wash); color: var(--select-text); box-shadow: inset 0 0 0 1px var(--select-edge); }
 
+/* Focused, a variant with a shadow of its own keeps it beside the focus halo (surface/ground.ts). */
+[data-button][data-variant="secondary"]:focus-visible { box-shadow: 0 0 0 4px var(--focus-halo), var(--lift-card); }
+:host([data-loupe-theme="dark"]) [data-button][data-variant="secondary"]:focus-visible { box-shadow: 0 0 0 4px var(--focus-halo), inset 0 0 0 1px var(--edge); }
+[data-button][data-variant="select"]:focus-visible { box-shadow: 0 0 0 4px var(--focus-halo), inset 0 0 0 1px var(--select-edge); }
+
 /* Tool: a bare glyph in its box, `tool` at rest. */
 [data-button][data-variant="tool"] { color: var(--tool); }
 

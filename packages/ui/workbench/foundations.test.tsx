@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 import { within } from "@testing-library/dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../src/surface/render.fixture.js";
-import { hostDeclarations } from "../src/tokens.js";
-import { FOUNDATIONS, stepWords } from "./foundations.js";
-import { curvePath } from "./shell/foundations/curve.js";
+import { COLOR, hostDeclarations } from "../src/tokens.js";
+import { FOUNDATIONS, stepWords, switchFrames } from "./foundations.js";
+import { curvePath, easeAt } from "./shell/foundations/curve.js";
+import { FrameTheme } from "./shell/frame.js";
 import { tokenDocs } from "./shell/foundations/docs.js";
 import { tokenUsage } from "./shell/foundations/usage.js";
 import type { StageSettings } from "./shell/page.js";
@@ -88,6 +89,18 @@ describe("an easing's curve", () => {
     expect(curvePath("steps(4)")).toBeNull();
     expect(curvePath("linear(0, 0.5 40%, 1)")).toBeNull();
   });
+
+  it("says how far along an easing is at a time", () => {
+    expect(easeAt("linear(0, 1)", 0.25)).toBeCloseTo(0.25);
+    expect(easeAt("cubic-bezier(0, 0, 1, 1)", 0.3)).toBeCloseTo(0.3);
+    expect(easeAt("ease-out", 0)).toBeCloseTo(0);
+    expect(easeAt("ease-out", 1)).toBeCloseTo(1);
+    // Out is ahead of the clock at its middle, in behind it.
+    expect(easeAt("ease-out", 0.5)!).toBeGreaterThan(0.6);
+    expect(easeAt("ease-in", 0.5)!).toBeLessThan(0.4);
+    expect(easeAt("linear(0, 1.05, 1)", 0.5)).toBeCloseTo(1.05);
+    expect(easeAt("steps(4)", 0.5)).toBeNull();
+  });
 });
 
 describe("the Foundations pages", () => {
@@ -104,6 +117,44 @@ describe("the Foundations pages", () => {
       }
     }
     expect(found.sort()).toEqual(TOKENS);
+  });
+
+  it("draws each page's card on the front page from the tokens, in each theme", async () => {
+    for (const page of FOUNDATIONS) {
+      const Preview = page.preview;
+      if (typeof Preview !== "function") throw new Error(`${page.name} draws no card of its own.`);
+      for (const theme of ["light", "dark"] as const) {
+        const view = renderInSurface(
+          <FrameTheme value={theme}>
+            <Preview />
+          </FrameTheme>,
+          { theme, stylesheet: WORKBENCH_STYLESHEET },
+        );
+        expect(view.shadow.querySelector("[class*='wb-tok-card']"), `${page.name}, ${theme}`).not.toBeNull();
+        expect(await axeViolations(view.host), `${page.name}, ${theme}`).toEqual([]);
+        cleanup();
+      }
+    }
+  });
+
+  it("draws the colour card's pills light over dark, the ink first, then a vivid role a hue", () => {
+    const Preview = FOUNDATIONS[0]?.preview;
+    if (typeof Preview !== "function") throw new Error("No colour card.");
+    const view = renderInSurface(<Preview />, { stylesheet: WORKBENCH_STYLESHEET });
+    const pills = [...view.shadow.querySelectorAll(".wb-tok-card-colours > span")].map((pill) => [...pill.querySelectorAll("span")].map((half) => half.style.background));
+    expect(pills[0]).toEqual([COLOR.light.ink, COLOR.dark.ink]);
+    expect(pills.length).toBeGreaterThan(2);
+    // No two pills of one hue: each says a colour of its own.
+    expect(new Set(pills.map(([light]) => light)).size).toBe(pills.length);
+  });
+
+  it("catches the Motion card's thumb at each tick of the spring, and at rest for an easing it can't sample", () => {
+    const frames = switchFrames("cubic-bezier(0.2, 0, 0, 1)");
+    expect(frames).toHaveLength(7);
+    expect(frames.at(-1)).toBeCloseTo(1);
+    expect(switchFrames("steps(4)")).toEqual([1]);
+    expect(switchFrames("linear(0, 0.5 30%, 1)")).toEqual([1]);
+    expect(switchFrames(undefined)).toEqual([1]);
   });
 
   it("says which primitives draw a token", () => {

@@ -3,7 +3,7 @@
 // scope's record, with its members' Current values counted on the pills.
 
 import type { InstanceProps } from "../../runtime/debug.js";
-import type { PropRow } from "../../runtime/inspect.js";
+import { knownDefault, type PropRow } from "../../runtime/inspect.js";
 import { textScopeRefusal } from "../../runtime/label-text.js";
 import { STATE_SCOPE_REASON } from "../../runtime/state.js";
 import type { Scope, Source } from "../../runtime/store.js";
@@ -11,7 +11,7 @@ import { appValue, formatCurrent, isOnOff } from "../format.js";
 import type { Reads } from "./reads.js";
 import { type Counted, isSuspended, keepingOwn, type ScopeLabels, type ScopeView, valueCounts } from "./scopes.js";
 import type { Control, PropGlyph, PropItem, Write } from "@loupe/patterns";
-import { countsText, EXPLAIN, heldNotice, keepingText, NOT_SET, REASON_TITLES, RESET, RESET_NAME, RESET_TO, sameOnAll, sourceText, THE_APP, THIS_CALL_SITE, valueText } from "./words.js";
+import { countsText, EXPLAIN, heldNotice, keepingText, MIXED, NOT_SET, REASON_TITLES, RESET, RESET_NAME, RESET_TO, resetBack, sameOnAll, sourceText, THE_APP, THIS_CALL_SITE, valueText } from "./words.js";
 
 /** A mounted, browser-rendered, adapted Instance while Overrides are on: what its rows can edit. */
 export type Editing = {
@@ -86,10 +86,9 @@ function scopeName(source: Source, labels: ScopeLabels): string {
 }
 
 /** The design system's default for an unset prop, when the metadata reads one from the code; never a guess. */
-function knownDefault(row: PropRow): { value: unknown } | null {
-  const known = row.default;
-  if (!known || (known.source !== "destructure" && known.source !== "defaultVariants") || known.value == null) return null;
-  return { value: known.value };
+function defaultOf(row: PropRow): { value: unknown } | null {
+  const value = knownDefault(row.default);
+  return value === undefined ? null : { value };
 }
 
 /** Two options, true and false: drawn as a switch, not as chips. */
@@ -105,7 +104,7 @@ export function isSwitchControl(control: Control | null): boolean {
  */
 function control(row: PropRow, value: unknown, write: Write, key: string, scoped: { counts: Map<string, Counted>; inScope: number } | null): Control {
   if (row.options) {
-    const fallback = knownDefault(row);
+    const fallback = defaultOf(row);
     return {
       kind: "options",
       key,
@@ -159,14 +158,14 @@ export function instanceProp(row: PropRow, editing: Editing | null): PropItem {
     key: editing && source && source !== "app" ? (editing.keyAt[source] ?? null) : null,
     change: fromOverride ? { from: valueText(row).text, to: formatCurrent(value) } : null,
     held: tried ? heldNotice(held.value, held.appTried) : null,
-    reset: editing && overridden && write ? resetOf(editing.fallback[row.name] ?? "instance", row.name, write, tried) : null,
+    reset: editing && overridden && write ? resetOf(editing.fallback[row.name] ?? "instance", row.name, valueText(row).text, write, tried) : null,
     keeping: null,
   };
 }
 
-/** A row's Reset at This instance: back to the scope's value underneath, or the app's, named by its prop. */
-function resetOf(to: Scope, prop: string, write: Write, inNotice: boolean): PropItem["reset"] {
-  return { label: RESET_TO[to], name: RESET_NAME[to](prop), write, inNotice };
+/** A row's Reset at This instance: back to the scope's value underneath, or the app's (`from`), named by its prop. */
+function resetOf(to: Scope, prop: string, from: string, write: Write, inNotice: boolean): PropItem["reset"] {
+  return { label: RESET_TO[to], name: RESET_NAME[to](prop), back: resetBack(to, from, prop), write, inNotice };
 }
 
 /**
@@ -185,6 +184,8 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
   const counts = valueCounts(view, row.name, reads, "shown");
   const appCounts = valueCounts(view, row.name, reads, "app");
   const [only] = counts.size === 1 && inScope > 0 ? [...counts.values()] : [];
+  // The app's value when every member shares one, else how they differ: what a change here is from, and what Reset goes back to.
+  const appFrom = appCounts.size === 1 ? ([...appCounts.keys()][0] ?? NOT_SET) : appCounts.size === 0 ? NOT_SET : MIXED;
   const keeping = keepingOwn(view, row.name, reads);
   const [nearest] = keeping;
   // Instance scope only for a State prop (a group `open` would open every dialog at that
@@ -201,8 +202,12 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
         ? // Keyed by scope, not by whether it holds an Override: the first keystroke sets this scope's value.
           control(row, value, write, scope, { counts, inScope })
         : null;
-  // On a changed row of chips, what it was stands where the counts did: each chip counts. A switch and a field have nothing else that does.
-  const countedByChips = overridden && scopeControl?.kind === "options" && !isSwitchControl(scopeControl);
+  // A row of chips has no counts line while its chips count every Instance in the scope: each chip says its own. It stays
+  // only for what no chip counts (a value outside the options, or none set). On a changed row, what it was stands there
+  // instead. A switch and a field have nothing else that counts.
+  const chips = scopeControl?.kind === "options" && !isSwitchControl(scopeControl) ? scopeControl : null;
+  const chipsCount = chips?.options.reduce((total, option) => total + (option.count ?? 0), 0) ?? 0;
+  const countedByChips = chips !== null && (overridden || chipsCount >= inScope);
   // Text with no control here still shows what it says, not only that it matches.
   const said = only && !textRefusal ? sameOnAll(inScope) : countsText(new Map([...counts].map(([label, entry]) => [label, entry.count])));
   return {
@@ -215,15 +220,14 @@ export function scopeProp(row: PropRow, id: string, view: ScopeView, reads: Read
     control: scopeControl,
     current: null,
     key: overridden ? key : null,
-    // The app's value when every member shares one, else how they differ.
     change: overridden
       ? {
-          from: appCounts.size === 1 ? ([...appCounts.keys()][0] ?? NOT_SET) : appCounts.size === 0 ? NOT_SET : "mixed",
+          from: appFrom,
           to: formatCurrent(values[row.name]),
         }
       : null,
     held: null,
-    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.name), write, inNotice: false } : null,
+    reset: overridden && !suspended ? { label: RESET, name: RESET_NAME.instance(row.name), back: resetBack(view.under?.[row.name] ?? "instance", appFrom, row.name), write, inNotice: false } : null,
     keeping: nearest === undefined ? null : { text: keepingText(keeping.length, inScope), ids: keeping, select: nearest },
   };
 }

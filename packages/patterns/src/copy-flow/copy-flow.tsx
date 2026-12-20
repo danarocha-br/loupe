@@ -207,7 +207,7 @@ export function NotCopied({ said, text, busy, words, ref, headingRef, onRetry, o
           <Field ref={field} label={words.proposal} labelHidden variant="well" multiline readOnly spellCheck={false} value={text} />
         </div>
       )}
-      <div data-copy-actions="" data-alone={hasText ? undefined : ""}>
+      <div data-copy-actions="">
         <Button variant="secondary" disabled={busy} focusableWhenDisabled onClick={onRetry}>
           <ResetIcon size={14} />
           {words.retry}

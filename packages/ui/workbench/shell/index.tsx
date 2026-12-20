@@ -38,14 +38,18 @@ import TREE_CSS from "./inspect/tree.css?inline";
 import TWEAK_CSS from "./inspect/tweak.css?inline";
 import STATES_CSS from "./inspect/states/states.css?inline";
 import type { Files } from "./inspect/copy/index.js";
+import { type Family, FamilySwitch, type Related, RelatedLine } from "./family.js";
 import { useMedia } from "./media.js";
-import { framesOf, type Inspecting, Overview, type Page, PageView, type StageThemes } from "./page.js";
+import { Overview } from "./overview.js";
+import { framesOf, type Inspecting, type Page, PageView, type StageThemes } from "./page.js";
 import { sectionId } from "./sections.js";
 import PAGE_CSS from "./workbench.css?inline";
 
 export { Example, type ExampleProps, playground, propsLine, Variant, Variants, VariantsOf } from "./doc.js";
 export { Frame, type FrameWidthValue, Glyph, States, useFrameTheme } from "./frame.js";
-export { type Page, previewsOf, type StageThemes } from "./page.js";
+export { type Page, previewOf, previewsOf, type StageThemes } from "./page.js";
+export { cardLine } from "./overview.js";
+export type { Family, FamilyMember, Related, RelatedPage } from "./family.js";
 /** The parts module, for a package's own test of its parts (the patterns'): what a board's component is made of. */
 export { builtFromLine, type Kind, liveComponent, type Part, type PartsCuration, readParts, type Rendered } from "./inspect/parts.js";
 /** The Props section's rows, for a package's own test of them on its components (the patterns'): each prop's value, its default and its options, from the package's props file. */
@@ -92,6 +96,10 @@ export type WorkbenchOptions = {
    * a workbench adds its own after them.
    */
   inspect?: readonly InspectSources[];
+  /** The workbenches this one is one of, this one among them by its title: the switch between them first in the side, and the brand names the family. */
+  family?: Family;
+  /** Each page's pages in another workbench of the family, under its lead: a pattern's primitives, a primitive's patterns. */
+  related?: Related;
 };
 
 /** The page around the frames, light or dark: the system's, or the reader's choice. The stages draw their own themes whatever it is. */
@@ -373,7 +381,7 @@ export function Workbench(options: WorkbenchOptions) {
             <span className="wb-mark" aria-hidden="true">
               <WorkbenchLens />
             </span>
-            <bdi>{title}</bdi>
+            <bdi>{options.family?.name ?? title}</bdi>
           </a>
           {narrow && (
             <button type="button" className="wb-side-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((now) => !now)}>
@@ -385,7 +393,8 @@ export function Workbench(options: WorkbenchOptions) {
           )}
         </div>
         <div id={bodyId} className="wb-side-body" hidden={folded}>
-          <nav ref={navRef} aria-label={nav}>
+          {options.family && <FamilySwitch family={options.family} current={title} />}
+          <nav ref={navRef} className="wb-pages" aria-label={nav}>
             {groups.map(([group, listed]) => (
               <NavGroup key={group} group={group} pages={listed} current={one} />
             ))}
@@ -399,9 +408,9 @@ export function Workbench(options: WorkbenchOptions) {
       <main className="wb-main">
         <PageThemeContext value={pageTheme}>
           {one ? (
-            <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} inspecting={inspecting} />
+            <PageView key={one.id} page={one} prev={pages[at - 1]} next={pages[at + 1]} folder={folder} settings={settings} inspecting={inspecting} related={options.related && <RelatedLine related={options.related} family={options.family} page={one.id} />} />
           ) : (
-            <Overview title={title} intro={intro} groups={groups} folder={folder} />
+            <Overview title={title} intro={intro} groups={groups} folder={folder} settings={settings} theme={pageTheme} />
           )}
         </PageThemeContext>
       </main>

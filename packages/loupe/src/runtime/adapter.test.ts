@@ -248,6 +248,64 @@ describe("createAdapter", () => {
       expect(variants()).toEqual(["secondary", "secondary", "secondary", "secondary"]);
     });
 
+    it("a write back to what every Instance in the scope shows anyway drops that scope's Override", () => {
+      render(rows(["m1", "m2"]));
+      const m1 = instanceId(anchor(1), "m1");
+      // At This instance: ghost → outline → ghost leaves no change.
+      act(() => loupe.set(m1, "variant", "outline"));
+      expect(loupe.records()).toHaveLength(1);
+      act(() => loupe.set(m1, "variant", "ghost"));
+      expect(loupe.records()).toEqual([]);
+      expect(variants()).toEqual(["ghost", "ghost", "ghost"]);
+      // Writing the app's own value makes no change in the first place.
+      act(() => loupe.set(m1, "variant", "ghost", "group"));
+      expect(loupe.records()).toEqual([]);
+
+      // At a group, only when every member would show it: m1 holds its own value, so the
+      // group's ghost still changes nothing m2 shows, and goes; m1's own stays.
+      act(() => {
+        loupe.set(m1, "variant", "secondary");
+        loupe.set(m1, "variant", "outline", "group");
+      });
+      act(() => loupe.set(m1, "variant", "ghost", "group"));
+      expect(loupe.records().map((record) => record.target.scope)).toEqual(["instance"]);
+      expect(variants()).toEqual(["secondary", "ghost", "ghost"]);
+
+      // A narrower scope written back to what the wider one shows drops too: the page's value wins again.
+      act(() => {
+        loupe.reset(m1, "variant");
+        loupe.set(m1, "variant", "outline", "page");
+        loupe.set(m1, "variant", "secondary");
+      });
+      act(() => loupe.set(m1, "variant", "outline"));
+      expect(loupe.records().map((record) => record.target.scope)).toEqual(["page"]);
+      expect(variants()).toEqual(["outline", "outline", "outline"]);
+    });
+
+    it("counts an unset prop as its default only where the metadata knows it", () => {
+      const Known = createAdapter("Known", DsButton, {
+        props: {
+          variant: {
+            editable: true,
+            from: "repo",
+            kind: "options",
+            status: "verified",
+            options: ["default", "outline"],
+            default: { source: "destructure", value: "default" },
+          },
+        },
+      });
+      const site = callSiteId({ path: "app/page.tsx", enclosing: "Page", component: "Known", ordinal: 1 });
+      render(h("div", null, h(Known, { [ANCHOR_ATTRIBUTE]: site } as ButtonProps), h(Button, { [ANCHOR_ATTRIBUTE]: anchor(1) } as ButtonProps)));
+      // Not set, its default known: outline, then default again, is no change.
+      act(() => loupe.set(site, "variant", "outline"));
+      act(() => loupe.set(site, "variant", "default"));
+      expect(loupe.records()).toEqual([]);
+      // Not set and no default known: "default" is a value written, so it stays a change.
+      act(() => loupe.set(anchor(1), "variant", "default"));
+      expect(loupe.records()).toHaveLength(1);
+    });
+
     it("an Instance that mounts later joins its group and page on its first frame", () => {
       render(rows(["m1"]));
       act(() => {
@@ -457,6 +515,9 @@ describe("createAdapter", () => {
         suspended: { reason: "code-changed", anchor: anchor(2), was: 2, now: 3 },
       });
       expect(() => loupe.set(anchor(2), "size", "sm")).toThrow(/suspended/);
+      // Writing the app's own value is refused too, rather than dropping the held change.
+      expect(() => loupe.set(anchor(2), "variant", "default")).toThrow(/suspended/);
+      expect(loupe.records()[0]?.values).toEqual({ variant: "destructive" });
 
       act(() => {
         loupe.reapply(confirm);

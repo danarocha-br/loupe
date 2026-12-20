@@ -1,7 +1,7 @@
 import { Card } from "@loupe/ui";
 import { Example } from "@loupe/ui/workbench";
 import { ScopeReset, ScopeSection } from "../../src/index.js";
-import { MEMBERS, PAGE_MEMBERS, WORDS } from "../../src/samples.js";
+import { MEMBERS, PAGE_MEMBERS, PAGE_MEMBERS_LONG, WORDS } from "../../src/samples.js";
 import { Said, say } from "./said.js";
 
 const SELECTED = MEMBERS.members[2]?.id ?? "";
@@ -38,6 +38,10 @@ export const SCOPE_SECTION_EXAMPLES = [
   </Example>,
   <Example key="all-on-page" title="All on page" note="By call site, one partly left out and one on the server.">
     <Scope members={PAGE_MEMBERS} />
+    <Said />
+  </Example>,
+  <Example key="long-names" title="Long names" note="All on page under a long scope name, at long call sites with long-named Instances: Narrow, the sites and the chips wrap inside the card.">
+    <Scope members={PAGE_MEMBERS_LONG} />
     <Said />
   </Example>,
 ];

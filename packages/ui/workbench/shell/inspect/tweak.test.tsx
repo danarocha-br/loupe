@@ -46,7 +46,7 @@ const READ: Read = {
       value("font-size", "12px", ["loupe-px", "font-control"], one("loupe-px", 12)),
       value("color", "rgb(255, 255, 255)", ["on-primary"]),
     ],
-    tokens: { "on-primary": "#FFFFFF" },
+    tokens: { "on-primary": "oklch(1 0 0)" },
     animating: false,
   },
   explained: [],
@@ -289,7 +289,7 @@ describe("Tweak mode's colours and shadows", () => {
   const THEMED: Read = {
     trace: {
       values: [value("background-color", "rgb(22, 22, 22)", ["well"]), value("box-shadow", SHADOW.light["lift-card"], ["lift-card"])],
-      tokens: { well: "#161616", "lift-card": SHADOW.light["lift-card"] },
+      tokens: { well: "oklch(0.2002 0 0)", "lift-card": SHADOW.light["lift-card"] },
       animating: false,
     },
     explained: [],
@@ -529,7 +529,7 @@ describe("Tweak mode in the isolated view", () => {
   it("draws a colour's tweak on its own theme's board alone, and says so on that board", () => {
     drawView();
     act(() => setTweak(FRAME, { token: "well", theme: "dark", from: "grey[20]", to: "grey[24]", part: { name: "Button", theme: "dark", path: [0] } }));
-    expect(hosts().map((host) => host.style.getPropertyValue("--well"))).toEqual(["", "#202020"]);
+    expect(hosts().map((host) => host.style.getPropertyValue("--well"))).toEqual(["", "oklch(0.2435 0 0)"]);
     expect(view().getByRole("group", { name: "Light board" })).toBeTruthy();
     expect(view().getByRole("group", { name: "Dark board, tweaked" })).toBeTruthy();
     act(() => resetAll(FRAME));

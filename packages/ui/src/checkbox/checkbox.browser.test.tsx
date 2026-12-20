@@ -9,6 +9,9 @@ import { cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { DURATION } from "../tokens.js";
 import { Checkbox, type CheckboxChecked } from "./checkbox.js";
 
+/** Whether a computed colour draws nothing: `transparent`, or, mid-transition to an `oklch()` fill, `oklab(0 0 0 / 0)`. */
+const clear = (value: string) => value === "rgba(0, 0, 0, 0)" || /\/ 0\)$/.test(value);
+
 const media = (name: string, value: string) => cdp().send("Emulation.setEmulatedMedia", { features: [{ name, value }] });
 const motion = (value: "reduce" | "no-preference") => media("prefers-reduced-motion", value);
 
@@ -84,14 +87,14 @@ it("spreads the drop to the walls as it ticks, then hands over to the box's own 
   await finish();
   expect(scaleAcross()).toBe(1);
   expect(getComputedStyle(part("goo")).opacity).toBe("0");
-  expect(getComputedStyle(box).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  expect(clear(getComputedStyle(box).backgroundColor)).toBe(false);
 });
 
 it("lets go of the walls as it unticks, and the goo goes once it has", async () => {
   const { box, part, press, on, finish, scaleAcross } = draw(true);
   await press();
   expect(on(part("across"), "transform")?.effect?.getTiming().duration).toBe(DURATION.uncheck);
-  expect(getComputedStyle(box).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(clear(getComputedStyle(box).backgroundColor)).toBe(true);
   expect(getComputedStyle(part("goo")).visibility).toBe("visible");
   expect(getComputedStyle(part("goo")).opacity).toBe("1");
   await finish();
@@ -128,7 +131,7 @@ it("keeps waiting for the drop when pressed again before it has settled", async 
   await frame();
   expect(box.matches(":active")).toBe(true);
   expect(on(box, "background-color")).toBeDefined();
-  expect(getComputedStyle(box).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(clear(getComputedStyle(box).backgroundColor)).toBe(true);
   await act(async () => userEvent.keyboard("{/ }"));
 });
 

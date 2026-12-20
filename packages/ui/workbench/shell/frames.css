@@ -12,6 +12,12 @@
 .wb-preview[data-tall] { min-height: 240px; }
 .wb-preview[data-fill] { align-items: stretch; padding: 40px 6px 6px; }
 .wb-preview[data-fill] > .wb-preview-content { flex: 1; }
+/* A front page card's (overview.tsx): the stage's height, what it draws centred while it fits and from its top where it doesn't, cropped, and faded into the stage's foot. */
+.wb-preview[data-tile] { position: relative; min-height: 0; overflow: hidden; align-items: safe center; padding: 24px; }
+.wb-preview[data-tile]::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--card)); }
+.wb-preview[data-tile][data-bare]::after { background: linear-gradient(transparent, var(--ground)); }
+/* The words an example says beside what it draws ("Last pressed: none") are the page's: the card shows the drawing alone. */
+.wb-preview[data-tile] :is(.wb-note, .wb-said) { display: none; }
 .wb-preview-content { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
 /* An example's variants in one row, each read by its own words. */
 .wb-variants { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; }

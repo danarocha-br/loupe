@@ -27,6 +27,7 @@ One component on the page, a row of "On this page" (DESIGN.md "On this page", Ro
 | --- | --- |
 | `data-group-row`, `data-hue` | The list item, its `--hue` one of the map's: the Swatch's, the bar's share's and the call sites' dots'. |
 | `data-lit`, a pointer over the trigger | The `hover` wash in `xl` corners, 2px inside the row, the card's ground ringing it; the whole row stays the target. |
+| `:focus-visible` | A button's focus drawn inside the row, lit or not, since the row runs to the card's clipped edges: the 1px `focus` ring 4px in, its `focus-halo` outside it out to the row's edge, with no wash; under the pointer the wash fills inside the ring. Focus lights the component, and the light can go while focus stays, so the lit wash would flip the row between two looks. |
 | Collapsible's `data-open` | The chevron, in `tool`, pointing down after the count. No wash and no edge: the opened row lies on the card's white. Closed, no chevron. |
 | `data-inspect-only` | The name in `muted`, the swatch and the bar's share at `--opacity-hidden`; an eye in `icon-faint` after the name, and "inspect only" for assistive technology. |
 | `data-group-name` | Title, breaking between its words, and within one only where its column is narrower than the word. |

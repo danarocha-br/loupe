@@ -49,6 +49,8 @@ export {
   type OutlineKind,
   PageOutline,
   type PageOutlineProps,
+  PickSize,
+  type PickSizeProps,
   PickTag,
   type PickTagProps,
   type SizeTag,

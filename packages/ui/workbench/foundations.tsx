@@ -5,6 +5,7 @@
 // grouped as Loupe's DESIGN.md groups them in "Colors"; a role no group names lands in Other.
 
 import type { ComponentType } from "react";
+import { easeAt } from "./shell/foundations/curve.js";
 import { kebab, tokenDocs } from "./shell/foundations/docs.js";
 import { Sheet } from "./shell/foundations/sheet.js";
 import { ColorSample, Curve, Motion, ShadowSample, type TokenInfo, type TokenRow, TokenTable, Value } from "./shell/foundations/table.js";
@@ -59,7 +60,7 @@ const COLOR_GROUPS: readonly (readonly [title: string, roles: readonly string[]]
   ["Text", ["ink", "ink-soft", "muted", "faint"]],
   ["Icons and small marks", ["icon", "icon-faint", "tool", "default"]],
   ["Lines and edges", ["rule", "hairline", "edge", "stroke", "tree", "grid"]],
-  ["Selection and focus", ["select", "select-text", "select-wash", "select-edge", "focus", "focus-wash"]],
+  ["Selection and focus", ["select", "select-text", "select-wash", "select-edge", "focus", "focus-wash", "focus-halo"]],
   ["Ink fills", ["chosen", "on-chosen", "on-chosen-muted", "primary", "on-primary", "on-primary-rule", "on-primary-wash", "inverse", "on-inverse", "on-inverse-muted", "logo", "on-logo", "handle", "on-handle", "handle-hover"]],
   ["Changed and status", ["changed", "changed-text", "changed-wash", "changed-wash-strong", "error", "error-wash", "ok", "on-ok", "ok-text", "ok-wash", "idle"]],
 ];
@@ -167,10 +168,121 @@ function Easings() {
 /** Roles no group above names, so a new one is never left off the page. */
 const ungrouped = Object.keys(tokenValues().COLOR.light).filter((role) => !COLOR_GROUPS.some(([, roles]) => roles.includes(role)));
 
+// What each page's card on the front page draws, from the tokens as the store has them, so it
+// follows a Save as the page does: a hint of the family, not its table, each the family's own idea.
+
+/** `oklch(L C H)`'s lightness, chroma and hue, solid: all zero for a colour written another way, or seen through (`/ a`), so it is never picked. */
+function chromaOf(value: string): { lightness: number; chroma: number; hue: number } {
+  const [, lightness = "0", chroma = "0", hue = "0"] = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value) ?? [];
+  return { lightness: Number(lightness), chroma: Number(chroma), hue: Number(hue) };
+}
+
+/** How far apart two hues are around the wheel, in degrees. */
+const hueGap = (one: number, other: number) => Math.min(Math.abs(one - other), 360 - Math.abs(one - other));
+
+/**
+ * The palette's own colours, light over dark in each pill, as the Colour page sets the two
+ * themes side by side: the ink, then the most vivid solid role of each hue the palette has, round
+ * the wheel; a wash or a tint, pale on the card, is left to the page. Read from the values, so a
+ * new hue shows here with no list to keep.
+ */
+function ColourPreview() {
+  const { values } = useTokens();
+  const { light, dark } = values.COLOR as Record<"light" | "dark", Record<string, string>>;
+  const vivid: { role: string; hue: number }[] = [];
+  for (const [role, value] of Object.entries(light).sort(([, one], [, other]) => chromaOf(other).chroma - chromaOf(one).chroma)) {
+    const { lightness, chroma, hue } = chromaOf(value);
+    if (chroma < 0.05 || lightness < 0.35 || lightness > 0.75 || vivid.some((one) => hueGap(one.hue, hue) < 30)) continue;
+    vivid.push({ role, hue });
+    if (vivid.length === 5) break;
+  }
+  const roles = ["ink", ...vivid.sort((one, other) => one.hue - other.hue).map(({ role }) => role)].filter((role) => role in light);
+  return (
+    <div className="wb-tok-card-colours">
+      {roles.map((role) => (
+        <span key={role}>
+          <span style={{ background: light[role] }} />
+          <span style={{ background: dark[role] }} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The lines of the type card: a step, what it says, and the role it is drawn in, as the Toolbar sets them together. */
+const TYPE_LINES = [
+  ["headline", "Copy Proposal", "ink"],
+  ["body", "6 changes across 3 files", "ink"],
+  ["meta", "Last copied 2 minutes ago", "faint"],
+  ["mono", 'size="md" ×4', "muted"],
+] as const;
+
+/** A short block of the Toolbar's words, each line at its own step of the scale: a hierarchy, not a list of sizes. */
+function TypographyPreview() {
+  const { values } = useTokens();
+  return (
+    <div className="wb-tok-card-type">
+      {TYPE_LINES.filter(([role]) => role in values.TYPE).map(([role, words, color]) => (
+        <p key={role} style={{ font: `var(--font-${kebab(role)})`, color: `var(--${color})` }}>
+          {words}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The corners' rule, drawn: a card, a row in it and a mark in that, each corner its parent's
+ * radius less the padding between them (14 less 8 is 6, 6 less 4 is 2).
+ */
+function ShapePreview() {
+  return (
+    <div className="wb-tok-card-nest">
+      <span>
+        <span />
+      </span>
+    </div>
+  );
+}
+
+/**
+ * When the motion card catches the thumb, as parts of its travel: close together while it leaves
+ * fast, the moment it runs furthest past its place (about 0.39 of the `elastic` spring's time),
+ * then at rest.
+ */
+const SWITCH_TICKS = [0, 0.07, 0.14, 0.21, 0.29, 0.39, 1];
+
+/**
+ * Where the Switch's thumb is at each tick of `easing`, from 0 to 1 of its travel. An easing
+ * `easeAt` can't sample (`steps()`, a `linear()` with stops placed) still shows the thumb, at rest.
+ */
+export function switchFrames(easing: string | undefined): number[] {
+  const sampled = easing === undefined ? [] : SWITCH_TICKS.map((time) => easeAt(easing, time));
+  return sampled.length > 0 && sampled.every((at) => at !== null) ? (sampled as number[]) : [1];
+}
+
+/**
+ * Loupe's own motion, on the control that has it: a Switch turned on, its thumb caught at each
+ * tick as it springs across on `elastic`, faint until it settles. Drawn in the Switch's own
+ * colours, the track drawn out so the travel shows, at about the height of a control.
+ */
+function MotionPreview() {
+  const { values } = useTokens();
+  const frames = switchFrames((values.EASE as Record<string, string>).elastic);
+  return (
+    <span className="wb-tok-card-switch">
+      {frames.map((at, index) => (
+        <span key={index} data-rest={index === frames.length - 1 ? "" : undefined} style={{ insetInlineStart: `calc(var(--card-inset) + ${at} * var(--card-travel))`, opacity: index === frames.length - 1 ? undefined : 0.12 + (0.3 * index) / (frames.length - 2) }} />
+      ))}
+    </span>
+  );
+}
+
 /** One page: each section in a surface of its own. */
-const page = (id: string, name: string, lead: string, sections: readonly { title: string; Table: ComponentType }[]): Page => ({
+const page = (id: string, name: string, lead: string, preview: ComponentType, sections: readonly { title: string; Table: ComponentType }[]): Page => ({
   id,
   name,
+  preview,
   group: "Foundations",
   doc: `# ${name}\n\n${lead}`,
   path: UI_TOKENS,
@@ -190,17 +302,18 @@ export const FOUNDATIONS: Page[] = [
     "colour",
     "Colour",
     "Every colour role, light beside dark, each with the ramp step it takes. Press a name to copy its `var()`.",
+    ColourPreview,
     [...COLOR_GROUPS, ...(ungrouped.length > 0 ? [["Other", ungrouped] as const] : [])].map(([title, roles]) => ({ title, Table: () => <Colors roles={roles} /> })),
   ),
-  page("typography", "Typography", "The type scale: each step is one `font` shorthand, and follows the reader's default text size.", [{ title: "Type scale", Table: TypeScale }]),
-  page("shape", "Shape", "Space, corners, control heights, lifts and fades, each drawn at its real value.", [
+  page("typography", "Typography", "The type scale: each step is one `font` shorthand, and follows the reader's default text size.", TypographyPreview, [{ title: "Type scale", Table: TypeScale }]),
+  page("shape", "Shape", "Space, corners, control heights, lifts and fades, each drawn at its real value.", ShapePreview, [
     { title: "Space", Table: () => <Scale prefix="space" /> },
     { title: "Radius", Table: () => <Scale prefix="radius" /> },
     { title: "Height", Table: () => <Scale prefix="height" /> },
     { title: "Shadow", Table: Lifts },
     { title: "Opacity", Table: () => <Scale prefix="opacity" /> },
   ]),
-  page("motion", "Motion", "How long things take and how they move. Play runs a dot across its track; under reduced motion it fades from one end to the other.", [
+  page("motion", "Motion", "How long things take and how they move. Play runs a dot across its track; under reduced motion it fades from one end to the other.", MotionPreview, [
     { title: "Duration", Table: Durations },
     { title: "Easing", Table: Easings },
   ]),

@@ -1,3 +1,14 @@
 @import "../../design-system/styles.css";
 
 @source "../";
+
+/* The glow behind the invoice, Compasso's BackgroundGradient: four lights, blurred. */
+@layer components {
+  .invoice-glow {
+    background:
+      radial-gradient(circle farthest-side at 0 100%, #00ccb1, transparent),
+      radial-gradient(circle farthest-side at 50% 0, #7b61ff, transparent),
+      radial-gradient(circle farthest-side at 50% 50%, #ffc414, transparent),
+      radial-gradient(circle farthest-side at 0 0, #1ca0fb, #5f5f5f2a);
+  }
+}

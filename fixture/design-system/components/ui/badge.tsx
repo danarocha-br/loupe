@@ -13,6 +13,10 @@ const badgeVariants = cva(
         secondary: "bg-secondary text-secondary-foreground",
         muted: "bg-muted text-muted-foreground",
         outline: "border-border text-foreground",
+        // All is well.
+        success: "bg-success-subtle text-success",
+        // Something waits on someone.
+        warning: "bg-warning-subtle text-warning",
       },
     },
     defaultVariants: {

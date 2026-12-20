@@ -41,7 +41,7 @@
  * under it, and a caller may run it to the box's edges, where the box's scrolling clips.
  */
 [data-alert-dialog-body] { order: 2; flex: 1 1 auto; min-height: 0; overflow: auto; }
-[data-alert-dialog-body]:focus-visible { outline-offset: -2px; }
+[data-alert-dialog-body]:focus-visible { outline-offset: -1px; box-shadow: inset 0 0 0 4px var(--focus-halo); }
 
 /*
  * The answers, at the box's end, the least destructive first, 4px further from what is over
