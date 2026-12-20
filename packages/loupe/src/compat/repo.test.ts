@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { devCommand, readWorkspace, workspacePackages } from "./repo.js";
+import { devCommand, findRepoRoot, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
 import { makeRepo } from "./repo.fixture.js";
 
 describe("reading pnpm-workspace.yaml", () => {
@@ -32,5 +32,30 @@ describe("finding next dev in the dev script", () => {
 
   it("does not read --webpack-something as --webpack", () => {
     expect(devCommand({ dev: "next dev --webpack-stats" })?.webpack).toBe(false);
+  });
+});
+
+describe("the root a command takes", () => {
+  it("is findRepoRoot's, and the folder itself where that would throw", () => {
+    const root = makeRepo({ "app/page.tsx": "", "package.json": { name: "shop" } }, {});
+    expect(() => findRepoRoot(`${root}/app`)).toThrow(/No git repository above/);
+    expect(repoRootOrHere(`${root}/app`)).toBe(`${root}/app`);
+  });
+
+  it("is where .git is for one app with no workspace, from any folder of it", () => {
+    const root = makeRepo({ ".git/HEAD": "ref: refs/heads/main\n", "app/page.tsx": "", "package.json": { name: "shop" } }, {});
+    expect(repoRootOrHere(`${root}/app`)).toBe(root);
+  });
+
+  it("is the pnpm root from an app whose own package.json declares workspaces", () => {
+    const root = makeRepo(
+      {
+        "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+        "apps/web/package.json": { name: "web", workspaces: ["local/*"] },
+        "apps/web/app/page.tsx": "",
+      },
+      {},
+    );
+    for (const from of ["apps/web", "apps/web/app"]) expect(repoRootOrHere(`${root}/${from}`)).toBe(root);
   });
 });

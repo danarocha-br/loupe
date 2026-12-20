@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   cli as loupe,
   commit,
+  committedRepo,
   editLedger,
   type Files,
   git,
@@ -13,6 +14,7 @@ import {
   LEDGER,
   makeRepo,
   nextConfig,
+  rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
 
@@ -366,5 +368,37 @@ describe("when a hand edit moved things, each undo takes out only Loupe's lines"
     expect((await cli(root, ["remove"])).code).toBe(0);
     expect(read(root, LAYOUT)).toBe(layout.replace("        )}\n      </body>", "        )}\n        <footer />\n      </body>"));
     expect(git(root, "diff", start, "--name-only").trim()).toBe(LAYOUT);
+  });
+});
+
+describe("an app remove can't detect as init did", () => {
+  it("is undone at the workspace root, whose paths the ledger once wrote with ./", async () => {
+    for (const dotted of [false, true]) {
+      const root = committedRepo(rootAppRepo);
+      const start = git(root, "rev-parse", "HEAD").trim();
+      // Stops at generate, which can't adapt an app at the root yet, with the rest written.
+      expect((await cli(root, ["init"])).code).toBe(1);
+      if (dotted) {
+        editLedger(root, (ledger) => {
+          for (const entry of ledger.touchPoints) if (entry.id !== "biome-config") entry.file = `./${entry.file}`;
+        });
+      }
+      commit(root, "init");
+      expect((await cli(root, ["remove"])).code).toBe(0);
+      expect(diff(root, start)).toBe("");
+    }
+  });
+
+  it("is undone once it no longer lists next", async () => {
+    const { root } = await installed();
+    const file = "apps/web/package.json";
+    const pkg = JSON.parse(read(root, file));
+    delete pkg.dependencies.next;
+    writeFileSync(path.join(root, file), `${JSON.stringify(pkg, null, 2)}\n`);
+    commit(root);
+    expect((await cli(root, ["remove"])).code).toBe(0);
+    expect(read(root, LAYOUT)).toBe(layout);
+    expect(read(root, "apps/web/next.config.ts")).toBe(nextConfig);
+    expect(read(root, file)).not.toContain("loupe");
   });
 });

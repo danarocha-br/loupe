@@ -260,6 +260,25 @@ export const noWorkspaceRepo: Files = {
   "node_modules/next/package.json": { name: "next", version: "16.3.6" },
 };
 
+/** A pnpm workspace whose one app is the repo root itself, beside the design system in `packages/`. */
+export const rootAppRepo: Files = {
+  ...installable,
+  "pnpm-workspace.yaml": "packages:\n  - .\n  - packages/*\n",
+  "package.json": installable["apps/web/package.json"] ?? null,
+  "tsconfig.json": installable["apps/web/tsconfig.json"] ?? null,
+  "next.config.ts": nextConfig,
+  "app/layout.tsx": layout,
+  "app/page.tsx": supportedRepo["apps/web/app/page.tsx"] ?? null,
+  "node_modules/next/package.json": { name: "next", version: "16.3.6" },
+  "apps/web/package.json": null,
+  "apps/web/tsconfig.json": null,
+  "apps/web/next.config.ts": null,
+  "apps/web/app/layout.tsx": null,
+  "apps/web/app/page.tsx": null,
+  "apps/web/node_modules/next/package.json": null,
+  "apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js": null,
+};
+
 /** An app in a pnpm workspace whose only components are its own `components/ui`: it depends on no design system. */
 export const ownComponentsRepo: Files = {
   ...installable,

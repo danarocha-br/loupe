@@ -22,9 +22,9 @@ own copy once it is installed, `pnpm dlx` of that exact version before.
 2. Run `git status --short`. `loupe init` refuses to run while the app's `package.json`, `next.config.ts`,
    root `layout.tsx`, the root Biome config, `pnpm-lock.yaml` or `packages/loupe/` have uncommitted changes. If
    any of them do, list them and ask the designer to commit or stash first. Stop. Never pass `--allow-dirty`
-   unless the designer asks for it by name. The one exception to offer: when the only such change is
+   unless the designer asks for it by name. Two exceptions to offer: when the only such change is
    `packages/loupe/` left by an earlier attempt that didn't finish, say so and ask whether to continue with
-   `--allow-dirty`.
+   `--allow-dirty`; and step 4's, after `loupe generate failed.`
 
 ## 2. The compatibility check, and the Untested question
 
@@ -84,6 +84,13 @@ Give it a 10-minute timeout; `generate` reads every component. Then by exit code
   `packages/loupe`). Then run `LOUPE --pinned init --adopt --app <app> </dev/null` and go to step 5.
 - **1**: something was refused or needs attention. Relay the ✗ lines and what it says to do, word for word,
   and stop. If files had uncommitted changes, it wrote nothing.
+  - **`loupe generate failed.`** is the one exit 1 that leaves work to finish: `init` wrote the files it lists
+    there, nothing is lost, and Loupe isn't installed yet, whatever the ledger says. Relay what `generate`
+    reported and that list word for word, and help fix what it names, outside `packages/loupe`. Then run
+    `git status --short`: what is uncommitted should be the files listed and nothing of the designer's. Ask
+    "Run `loupe init` again? It needs `--allow-dirty`, since what it wrote isn't committed." On yes, run the
+    command above again with `--allow-dirty` added, the same answers piped: it picks up where it stopped. A
+    manual step it also named comes after (the exit 2 bullet).
 
 ## 5. `pnpm install`, and what it did to the lockfile
 

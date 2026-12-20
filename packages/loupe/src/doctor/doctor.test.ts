@@ -13,6 +13,7 @@ import {
   installedRepo,
   link,
   makeRepo,
+  rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
 import { missingLayerAdvice } from "../format-notice.js";
@@ -253,6 +254,17 @@ describe("loupe doctor reporting drift", () => {
     expect(text).toMatch(/Result: healthy, with 1 warning/);
     expect(code).toBe(0);
     expect(snapshot(root)).toEqual(before);
+  });
+});
+
+describe("loupe doctor on an app at the workspace root", () => {
+  it("checks the app the ledger records as .", async () => {
+    const root = committedRepo(rootAppRepo);
+    await cli(root, ["init"]);
+    const { text } = await doctor(root);
+    expect(text).toContain("Loupe doctor — .");
+    expect(text).not.toContain("is not a Next.js app");
+    for (const id of ["next-config", "root-layout"]) expect(text).toMatch(new RegExp(`✓ ${id} `));
   });
 });
 

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { setupFiles } from "../compat/setup.js";
 import { stampModule } from "../generate/header.js";
 import {
   claimOf,
@@ -49,7 +50,8 @@ function write(root: string, file: string, text: string): void {
 const packageJson = (dev: Record<string, string>) => `${JSON.stringify({ name: "web", devDependencies: dev }, null, 2)}\n`;
 
 function packageJsonPoint(root: string): TouchPoint {
-  const tp = touchPoints({ root, app: APP, version: "0.0.4", workspaceProtocol: "workspace:*" }).find((t) => t.id === "package-json");
+  const files = setupFiles(root, APP);
+  const tp = touchPoints({ ...files, version: "0.0.4", workspaceProtocol: "workspace:*" }).find((t) => t.id === "package-json");
   if (!tp) throw new Error("no package-json touch point");
   return tp;
 }

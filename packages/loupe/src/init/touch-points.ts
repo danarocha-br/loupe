@@ -58,9 +58,10 @@ export type TouchPoint = {
 };
 
 export type TouchPointContext = {
-  root: string;
-  /** The app's directory, relative to the root; without it, only the touch points at the root are listed. */
-  app?: string;
+  /** The Setup's formatter config and, of its app, the files a touch point is drawn from. */
+  formatterConfig: string | null;
+  /** Without it, only the touch points at the root are listed. */
+  app?: { dir: string; nextConfig: string | null; rootLayout: string | null };
   version: string;
   /** How the app's package.json names workspace packages ("workspace:*"). */
   workspaceProtocol: string;

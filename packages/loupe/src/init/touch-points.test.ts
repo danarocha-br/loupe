@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeRepo } from "../compat/repo.fixture.js";
+import { setupFiles } from "../compat/setup.js";
 import { judgeTouchPoint } from "./ledger.js";
 import { insertImport, parse, sha256 } from "./syntax.js";
 import type { Applied, TouchPoint, TouchPointId } from "./touch-points.js";
@@ -12,7 +13,7 @@ const withBiome = () => makeRepo({ "biome.jsonc": "{}\n" }, {});
 
 /** The touch points of an app at apps/app. */
 function list(root: string): TouchPoint[] {
-  return touchPoints({ root, app: "apps/app", version: "0.0.1", workspaceProtocol: "workspace:*" });
+  return touchPoints({ ...setupFiles(root, "apps/app"), version: "0.0.1", workspaceProtocol: "workspace:*" });
 }
 
 const points = list(withBiome());
@@ -220,8 +221,10 @@ const biomeJsonc = `{
 describe("biome.jsonc", () => {
   const biome = () => point("biome-config");
 
+  const stamp = { version: "0", workspaceProtocol: "" };
+
   it("is only listed when a Biome config exists", () => {
-    expect(touchPoints({ root: "/nowhere", app: "a", version: "0", workspaceProtocol: "" }).map((t) => t.id)).toEqual([
+    expect(touchPoints({ ...setupFiles("/nowhere", "a"), ...stamp }).map((t) => t.id)).toEqual([
       "package-json",
       "next-config",
       "root-layout",
@@ -229,8 +232,17 @@ describe("biome.jsonc", () => {
   });
 
   it("is the only one listed before the app is known, as it sits at the root", () => {
-    expect(touchPoints({ root: withBiome(), version: "0", workspaceProtocol: "" }).map((t) => t.file)).toEqual(["biome.jsonc"]);
-    expect(touchPoints({ root: "/nowhere", version: "0", workspaceProtocol: "" })).toEqual([]);
+    expect(touchPoints({ ...setupFiles(withBiome()), ...stamp }).map((t) => t.file)).toEqual(["biome.jsonc"]);
+    expect(touchPoints({ ...setupFiles("/nowhere"), ...stamp })).toEqual([]);
+  });
+
+  it("names the usual place of a next.config or a layout the app doesn't have", () => {
+    const app = { dir: "apps/app", nextConfig: null, rootLayout: null };
+    expect(touchPoints({ formatterConfig: null, app, ...stamp }).map((t) => t.file)).toEqual([
+      "apps/app/package.json",
+      "apps/app/next.config.ts",
+      "apps/app/app/layout.tsx",
+    ]);
   });
 
   it("appends the exclusion with its comments intact", () => {
@@ -313,7 +325,7 @@ describe("apply, then revert, gives back the original bytes", () => {
 
   // remove's touch points: built with the Loupe that runs remove, which may be newer than init's, and no
   // workspace protocol. A revert must not depend on what this Loupe would write.
-  const removing = touchPoints({ root, app: "apps/app", version: "9.9.9", workspaceProtocol: "" });
+  const removing = touchPoints({ ...setupFiles(root, "apps/app"), version: "9.9.9", workspaceProtocol: "" });
 
   it("has originals for every touch point", () => {
     for (const tp of list(root)) expect(Object.keys(originals[tp.id]).length, tp.id).toBeGreaterThan(0);
