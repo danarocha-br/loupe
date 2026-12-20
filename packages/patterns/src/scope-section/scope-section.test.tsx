@@ -168,7 +168,7 @@ describe("ScopeSection", () => {
     expect(Object.keys(chip).filter((property) => /height|white-space|overflow-wrap|text-align|padding|align-items/.test(property))).toEqual([]);
     // Its edge is Button's `--button-edge`, so a one-line chip pads inside it and stays 28px.
     expect([chip["--button-edge"], chip["border-style"], chip["border-color"]]).toEqual(["1px", "solid", "var(--hairline)"]);
-    expect(Object.keys(chip).filter((property) => /^border(-width)?$/.test(property))).toEqual([]);
+    expect(Object.keys(chip).filter((property) => property.startsWith("border"))).toEqual(["border-style", "border-color"]);
     const dani = screen.getByRole("button", { name: "Remove Dani", pressed: false });
     await user.click(dani);
     expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);
