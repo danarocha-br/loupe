@@ -82,7 +82,7 @@ describe("rowsOf()", () => {
 
   it("writes a length in px with no unit, its token by its bare name and a type step by its role", () => {
     const at20 = reading([value("font-size", "16.25px", ["loupe-px", "font-control"], one("loupe-px", 13)), value("padding-top", "17.5px", ["space-xl"], one("space-xl"))]);
-    expect(lines(at20)).toEqual(["Spacing padding-top: 17.5 → space-xl", "Type font-size: 16.3 → size(13) · control"]);
+    expect(lines(at20)).toEqual(["Spacing padding-top: 17.5 → space-xl", "Type font-size: 16.25 → size(13) · control"]);
   });
 
   it("reads four sides that agree as one row, opposite sides that agree as their logical shorthand, else a row each", () => {
@@ -156,14 +156,14 @@ describe("rowsOf()", () => {
   });
 
   it("names a literal by design's home, its component's source at the line, in the row and on the pill", () => {
-    const stroke: Explained = { property: "stroke-width", value: "1.5px", equals: [], source: null, unclear: "attribute" };
-    const icon: Reading = { ...reading([value("stroke-width", "1.5px")], [stroke]), homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
-    expect(lines(icon, icon, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal packages/ui/src/icon/icon.tsx:35"]);
+    const stroke: Explained = { property: "stroke-width", value: "1.25px", equals: [], source: null, unclear: "attribute" };
+    const icon: Reading = { ...reading([value("stroke-width", "1.25px")], [stroke]), homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
+    expect(lines(icon, icon, { svg: true })).toEqual(["Shape stroke-width: 1.25 → literal packages/ui/src/icon/icon.tsx:35"]);
     // Still a literal, dashed and muted: its words are its home's file instead of `literal`.
     expect(pill(pillTokens(icon, ["stroke-width"]))).toEqual({ words: "icon.tsx", literal: true });
     // Not found in its source: a literal of unclear source, as before.
-    const unfound = reading([value("stroke-width", "1.5px")], [stroke]);
-    expect(lines(unfound, unfound, { svg: true })).toEqual(["Shape stroke-width: 1.5 → literal source unclear"]);
+    const unfound = reading([value("stroke-width", "1.25px")], [stroke]);
+    expect(lines(unfound, unfound, { svg: true })).toEqual(["Shape stroke-width: 1.25 → literal source unclear"]);
     expect(pill(pillTokens(unfound, ["stroke-width"]))).toEqual({ words: "literal", literal: true });
   });
 

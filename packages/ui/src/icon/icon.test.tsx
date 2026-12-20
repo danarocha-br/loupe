@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Icon, inside a real shadow root (ADR 0003): every glyph is drawn to one rule (a 16 viewBox,
-// a 1.5 stroke that never scales, `currentColor`), at one of four steps in `size()`, and is
+// a 1.25 stroke that never scales, `currentColor`), at one of four steps in `size()`, and is
 // decoration, hidden from assistive technology.
 
 import { readFileSync } from "node:fs";
@@ -86,16 +86,16 @@ describe("Icon", () => {
     expect("PROP_ICONS" in icons).toBe(false);
   });
 
-  it("draws every glyph on a 16 viewBox, at 1.5 in currentColor, with every stroked shape non-scaling", () => {
+  it("draws every glyph on a 16 viewBox, at 1.25 in currentColor, with every stroked shape non-scaling", () => {
     const screen = drawAll();
     const svgs = [...screen.shadow.querySelectorAll("svg")];
     expect(svgs.length).toBe(SET.length);
     for (const svg of svgs) {
-      expect([svg.getAttribute("viewBox"), svg.getAttribute("stroke-width"), svg.getAttribute("stroke"), svg.getAttribute("fill")]).toEqual(["0 0 16 16", "1.5", "currentColor", "none"]);
+      expect([svg.getAttribute("viewBox"), svg.getAttribute("stroke-width"), svg.getAttribute("stroke"), svg.getAttribute("fill")]).toEqual(["0 0 16 16", "1.25", "currentColor", "none"]);
       const shapes = [...svg.querySelectorAll(SHAPES)];
       expect(shapes.length).toBeGreaterThan(0);
       for (const shape of shapes) {
-        // No weight of its own: the root's 1.5 is the only one.
+        // No weight of its own: the root's 1.25 is the only one.
         expect(shape.hasAttribute("stroke-width"), shape.outerHTML).toBe(false);
         if (shape.getAttribute("stroke") === "none") {
           // A fill inside a drawing, in the colour it sits in.

@@ -242,12 +242,12 @@ describe("the Part panel", () => {
     document.body.append(container);
     const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const part: Part = { name: "PointerIcon", kind: "Primitive", source: { file: "packages/ui/src/icon/icon.tsx", name: "PointerIcon" }, builtFrom: [], element, children: [] };
-    const stroke: Explained = { property: "stroke-width", value: "1.5px", equals: [], source: null, unclear: "attribute" };
-    const read: Read = { trace: { values: [value("stroke-width", "1.5px")], tokens: {}, animating: false }, explained: [stroke], homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
+    const stroke: Explained = { property: "stroke-width", value: "1.25px", equals: [], source: null, unclear: "attribute" };
+    const read: Read = { trace: { values: [value("stroke-width", "1.25px")], tokens: {}, animating: false }, explained: [stroke], homes: { "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: 35 } } };
     root = createRoot(container);
     await act(async () => root?.render(<PartPanel part={part} light={read} dark={read} sources={SOURCES} say={() => {}} />));
     const table = within(container).getByRole("table", { name: "Values" });
-    expect(cells(table)).toEqual(["Property | Token | Value", "Shape", "stroke width | literalicon.tsx:35 | 1.5"]);
+    expect(cells(table)).toEqual(["Property | Token | Value", "Shape", "stroke width | literalicon.tsx:35 | 1.25"]);
     await userEvent.click(within(table).getByRole("button", { name: "Open icon.tsx:35 in the editor" }));
     expect(fetched.map((url) => decodeURIComponent(url.slice(url.indexOf("=") + 1)))).toEqual(["packages/ui/src/icon/icon.tsx:35"]);
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });

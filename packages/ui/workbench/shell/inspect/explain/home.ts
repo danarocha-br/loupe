@@ -1,7 +1,7 @@
 // A literal by design (the inspect plan's slice 8b; its tickets 01 and 06, point 5): a value no
 // rule of the stylesheet writes, set in a component's own source instead, its home. The icon's
-// stroke is one: `strokeWidth={1.5}` on the `<svg>` `icon.tsx` draws, which the label names as
-// `1.5 · icon.tsx` rather than `1.5 · literal`.
+// stroke is one: `strokeWidth={1.25}` on the `<svg>` `icon.tsx` draws, which the label names as
+// `1.25 · icon.tsx` rather than `1.25 · literal`.
 //
 // The explain layer says which element carries such a value and how (`Written`: an SVG
 // presentation attribute, or the element's own `style`), and the parts module which Loupe file

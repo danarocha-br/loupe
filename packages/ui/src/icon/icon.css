@@ -4,7 +4,7 @@
  */
 [data-icon] { display: block; flex: none; }
 
-/* Each step in `size()` (tokens.ts): it grows with the reader's text size, its stroke staying 1.5. */
+/* Each step in `size()` (tokens.ts): it grows with the reader's text size, its stroke staying 1.25. */
 [data-icon][data-size="12"] { width: calc(var(--loupe-px) * 12); height: calc(var(--loupe-px) * 12); }
 [data-icon][data-size="14"] { width: calc(var(--loupe-px) * 14); height: calc(var(--loupe-px) * 14); }
 [data-icon][data-size="16"] { width: calc(var(--loupe-px) * 16); height: calc(var(--loupe-px) * 16); }

@@ -22,8 +22,8 @@ const SOURCES = resolveSources([UI_SOURCES]);
 /** The line of `icon.tsx` that writes the glyphs' stroke, from 1. */
 const STROKE_LINE = (() => {
   const text = Object.values(import.meta.glob<string>("../../../src/icon/icon.tsx", { query: "?raw", import: "default", eager: true }))[0] ?? "";
-  const at = text.split("\n").findIndex((line) => line.includes("strokeWidth={1.5}"));
-  if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.5}.");
+  const at = text.split("\n").findIndex((line) => line.includes("strokeWidth={1.25}"));
+  if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.25}.");
   return at + 1;
 })();
 
@@ -53,7 +53,7 @@ const readingOf = (element: Element, via: "attribute" | "style", property: strin
 describe("withHomes()", () => {
   it("finds a literal's home in the component's own source: the icon's stroke in icon.tsx", async () => {
     const svg = rendered(<PointerIcon />, "svg");
-    const found = await withHomes(readingOf(svg, "attribute", "stroke-width", "1.5", "1.5px"), SOURCES);
+    const found = await withHomes(readingOf(svg, "attribute", "stroke-width", "1.25", "1.25px"), SOURCES);
     expect(found?.homes).toEqual({ "stroke-width": { file: "packages/ui/src/icon/icon.tsx", line: STROKE_LINE } });
   });
 
@@ -70,7 +70,7 @@ describe("withHomes()", () => {
 
   it("looks for nothing without the workbench's sources", () => {
     const svg = rendered(<PointerIcon />, "svg");
-    expect(withHomes(readingOf(svg, "attribute", "stroke-width", "1.5", "1.5px"), undefined)).toBeUndefined();
+    expect(withHomes(readingOf(svg, "attribute", "stroke-width", "1.25", "1.25px"), undefined)).toBeUndefined();
   });
 });
 
@@ -80,16 +80,16 @@ describe("carryHomes()", () => {
 
   it("keeps the homes of the literals a new reading still has written as they were", () => {
     const element = svg();
-    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), homes: { "stroke-width": home, width: home } };
-    expect(carryHomes(readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), earlier).homes).toEqual({ "stroke-width": home });
+    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.25", "1.25px"), homes: { "stroke-width": home, width: home } };
+    expect(carryHomes(readingOf(element, "attribute", "stroke-width", "1.25", "1.25px"), earlier).homes).toEqual({ "stroke-width": home });
   });
 
   it("keeps none where a literal is written anew: another text, another element", () => {
     const element = svg();
-    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.5", "1.5px"), homes: { "stroke-width": home } };
+    const earlier: Reading = { ...readingOf(element, "attribute", "stroke-width", "1.25", "1.25px"), homes: { "stroke-width": home } };
     const changed = readingOf(element, "attribute", "stroke-width", "2", "2px");
     expect(carryHomes(changed, earlier)).toBe(changed);
-    const moved = readingOf(svg(), "attribute", "stroke-width", "1.5", "1.5px");
+    const moved = readingOf(svg(), "attribute", "stroke-width", "1.25", "1.25px");
     expect(carryHomes(moved, earlier)).toBe(moved);
     expect(carryHomes(moved, undefined)).toBe(moved);
   });

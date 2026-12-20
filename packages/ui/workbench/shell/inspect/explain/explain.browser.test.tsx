@@ -225,10 +225,10 @@ describe("where it says source unclear", () => {
     // The `<svg>` it inherits from carries it: the reading looks for it in `icon.tsx` (`home.ts`).
     const svg = screen.shadow.querySelector("[data-icon]");
     expect(explain(shape, trace(shape, { properties: ["stroke-width"] }), { sources: SOURCES })).toMatchObject([
-      { property: "stroke-width", value: "1.5px", source: null, unclear: "attribute", written: { element: svg, via: "attribute", name: "stroke-width", text: "1.5" } },
+      { property: "stroke-width", value: "1.25px", source: null, unclear: "attribute", written: { element: svg, via: "attribute", name: "stroke-width", text: "1.25" } },
     ]);
     // On the `<svg>` itself, the part the parts tree names, alike; and now in a whole trace.
-    expect(of(explained(svg as Element), "stroke-width")).toMatchObject({ value: "1.5px", unclear: "attribute", written: { element: svg, text: "1.5" } });
+    expect(of(explained(svg as Element), "stroke-width")).toMatchObject({ value: "1.25px", unclear: "attribute", written: { element: svg, text: "1.25" } });
     const row = screen.shadow.querySelector("[data-row]") as Element;
     expect(of(explained(row), "opacity")).toMatchObject({ value: "1", source: null, unclear: "none" });
   });

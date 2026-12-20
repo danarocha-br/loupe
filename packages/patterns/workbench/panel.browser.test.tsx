@@ -76,7 +76,8 @@ function row(panel: HTMLElement, property: string) {
   return { values: [...found.querySelectorAll(".wb-part-value")].map((value) => value.textContent?.trim()), token: found.querySelector(".wb-part-cell-token")?.textContent?.trim() };
 }
 
-const px = (value: number) => String(Math.round(value * 10) / 10);
+/** A length as the panel's cell says it: two decimals at most (`rows.ts`, `cellPx`). */
+const px = (value: number) => String(Number(value.toFixed(2)));
 
 describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize) => {
   it("traces a value to the token the pattern's own rule names, and the type step it sets, in full", async () => {
@@ -99,8 +100,8 @@ describe.each([16, 20])("the Part panel on a pattern's page at %ipx", (textSize)
 /** The line of `icon.tsx` that writes the glyphs' stroke, from 1, read as the panel reads it: through `UI_SOURCES`. */
 async function strokeLine(): Promise<number> {
   const read = Object.entries(UI_SOURCES.code ?? {}).find(([path]) => path.endsWith("/src/icon/icon.tsx"))?.[1];
-  const at = String((await read?.()) ?? "").split("\n").findIndex((line) => line.includes("strokeWidth={1.5}"));
-  if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.5}.");
+  const at = String((await read?.()) ?? "").split("\n").findIndex((line) => line.includes("strokeWidth={1.25}"));
+  if (at < 0) throw new Error("icon.tsx writes no strokeWidth={1.25}.");
   return at + 1;
 }
 
@@ -114,7 +115,7 @@ describe("a literal by design", () => {
     const panel = await open("#notice/amber/inspect", "[data-icon]");
     expect(panel.querySelector("h3")?.textContent).toMatch(/Icon$/);
     // The reading is said at once, its home once `icon.tsx` is read, which may be the first time Vite serves it.
-    await vi.waitFor(() => expect(row(panel, "stroke-width")).toEqual({ values: ["1.5"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });
+    await vi.waitFor(() => expect(row(panel, "stroke-width")).toEqual({ values: ["1.25"], token: `literalicon.tsx:${line}` }), { timeout: 5000 });
     expect(within(panel).getByRole("button", { name: `Open icon.tsx:${line} in the editor` })).toBeTruthy();
   });
 });

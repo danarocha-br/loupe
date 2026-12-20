@@ -34,7 +34,7 @@
 [data-checkbox-box][data-checked], [data-checkbox-box][data-indeterminate] { border-color: var(--chosen); background: var(--chosen); }
 /* The mark's indicator sits over the goo. */
 [data-checkbox-tick] { position: relative; display: grid; place-items: center; }
-[data-checkbox-mark] { display: block; width: calc(var(--loupe-px) * 12); height: calc(var(--loupe-px) * 12); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[data-checkbox-mark] { display: block; width: calc(var(--loupe-px) * 12); height: calc(var(--loupe-px) * 12); fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
 [data-checkbox-box][data-unchecked] [data-checkbox-mark] { opacity: 0; }
 [data-checkbox-goo] { display: none; }
 

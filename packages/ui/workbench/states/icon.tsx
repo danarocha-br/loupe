@@ -50,7 +50,7 @@ export const ICON_EXAMPLES = [
       ))}
     </div>
   </Example>,
-  <Example key="sizes" title="Sizes" note="The default size is 16. Four steps, written in `size()`, so at a 20px text size they draw 15, 17.5, 20 and 22.5, the stroke still 1.5.">
+  <Example key="sizes" title="Sizes" note="The default size is 16. Four steps, written in `size()`, so at a 20px text size they draw 15, 17.5, 20 and 22.5, the stroke still 1.25.">
     <Variants>
       <Variant>
         <ResetIcon size={12} />

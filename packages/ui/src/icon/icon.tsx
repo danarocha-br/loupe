@@ -1,8 +1,9 @@
 // Icon (ADR 0003): the Toolbar's glyphs, redrawn from Paper's two pages ("Light" and "Dark
-// direction · Every flow") to one rule: a 16 viewBox, a 1.5 stroke that never scales,
+// direction · Every flow") to one rule: a 16 viewBox, a 1.25 stroke that never scales,
 // round caps and joins, in `currentColor`, so each takes its colour from what it sits in, in
 // light, dark and forced colours. Drawn at 12, 14, 16 or 18, through `size()`, so a glyph
-// grows with the reader's text size and its stroke stays 1.5.
+// grows with the reader's text size and its stroke stays 1.25: as heavy as the Medium text
+// beside it, where Paper's 1.5 stood heavier than the words.
 //
 // Always decoration: hidden from assistive technology, the words beside it say what it means.
 // Each is named for what it draws, never for a Loupe word (the lookups that need one, a prop's
@@ -32,7 +33,7 @@ function Icon({ size = 16, chevron, children }: IconProps & { chevron?: ChevronD
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
+      strokeWidth={1.25}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -43,7 +44,7 @@ function Icon({ size = 16, chevron, children }: IconProps & { chevron?: ChevronD
   );
 }
 
-// Every shape keeps its 1.5 at any step: `vector-effect` isn't inherited, so each shape says it.
+// Every shape keeps its 1.25 at any step: `vector-effect` isn't inherited, so each shape says it.
 const STROKE = "non-scaling-stroke";
 type Shape<T> = Omit<SVGProps<T>, "vectorEffect" | "strokeWidth" | "stroke">;
 const Path = (props: Shape<SVGPathElement>) => <path vectorEffect={STROKE} {...props} />;
