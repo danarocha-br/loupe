@@ -176,9 +176,9 @@ const FAMILIES: Record<string, { what: string; draws: Draws[] }> = {
     ],
   },
   buttons: {
-    what: "a button with a fill or a ring (every variant but the tool): a ButtonText border, once they go",
+    what: "a button with a fill or a ring (every variant but the tool): a 1px ButtonText border, its width Button's `--button-edge`, once they go",
     draws: ["primary", "secondary", "soft", "select"].map(
-      (variant): Draws => ({ selector: `[data-button][data-variant="${variant}"]`, body: /border: 1px solid ButtonText/, in: "forced" }),
+      (variant): Draws => ({ selector: `[data-button][data-variant="${variant}"]`, body: /--button-edge: 1px; border-style: solid; border-color: ButtonText/, in: "forced" }),
     ),
   },
   surfaces: {
