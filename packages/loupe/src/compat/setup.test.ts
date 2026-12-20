@@ -363,6 +363,17 @@ describe("the components folder", () => {
     ).toBe(`${ds}/src/components`);
   });
 
+  it("reads no exports pattern shorter than the one Node serves the import from", () => {
+    const exports = (served: string | null) => ({ "./components/*": served, "./*": "./src/*.tsx" });
+    const files = (served: string | null): Files => ({
+      ...moved("src/components/ui"),
+      [`${ds}/package.json`]: { name: "@repo/design-system", exports: exports(served) },
+    });
+    // Node blocks the subpath, or serves it from a folder with no source: "./*" is never asked.
+    expect(components(files(null))).toBeNull();
+    expect(components(files("./dist/components/*.js"))).toBeNull();
+  });
+
   it("follows an exports pattern that ends in an extension when no other leads to source", () => {
     expect(
       components({
@@ -420,8 +431,25 @@ describe("the components folder", () => {
         [`${ds}/tsconfig.json`]: paths("./src/primitives/index"),
       }),
     ).toBe(`${ds}/src/primitives`);
-    // One that leads nowhere is still the whole answer, as a pattern is.
-    expect(components({ ...alias, [`${ds}/tsconfig.json`]: paths("./src/nowhere") })).toBe(`${ds}/components`);
+    // Or a file named as it is built: `index.js` for `index.ts`.
+    expect(
+      components({
+        ...moved("src/primitives"),
+        ...alias,
+        [`${ds}/src/primitives/index.ts`]: 'export * from "./button";\n',
+        [`${ds}/tsconfig.json`]: paths("./src/primitives/index.js"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
+  });
+
+  it("stops at a paths entry for the alias itself, though a pattern would lead to source", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@/components/ui": ["./src/nowhere"], "@/*": ["./src/*"] } } },
+      }),
+    ).toBeNull();
   });
 
   it("follows paths a tsconfig extends, from the config that declares them", () => {

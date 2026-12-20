@@ -299,13 +299,18 @@ function throughExports(exports: unknown, subpath: string): string[] {
   // An entry of its own, such as "./components": "./src/components/index.ts", is served from that file's folder.
   const own = targets(entries[subpath]);
   if (own.length > 0) return own.map((file) => posix.dirname(file));
-  // A key that ends in an extension ("./components/*.js") serves imports written with it, so it is read
-  // too, after the keys the probe matches as it is.
-  return patternsFor(Object.keys(entries), `${subpath}/${PROBE}`).flatMap((pattern) =>
-    targets(entries[pattern.key])
-      .filter((to) => to.includes("*"))
-      .map((to) => posix.dirname(beforeStar(to) + pattern.star)),
-  );
+  const patterns = patternsFor(Object.keys(entries), `${subpath}/${PROBE}`);
+  // Node serves an import from one pattern, the first here. A longer one that ends in an extension
+  // ("./components/*.js") serves the imports written with it, so it is read after; a shorter one serves none.
+  const best = patterns.find((p) => p.whole);
+  const longer = (p: Pattern) => !best || beforeStar(p.key).length > beforeStar(best.key).length;
+  return patterns
+    .filter((p) => p === best || (!p.whole && longer(p)))
+    .flatMap((pattern) =>
+      targets(entries[pattern.key])
+        .filter((to) => to.includes("*"))
+        .map((to) => posix.dirname(beforeStar(to) + pattern.star)),
+    );
 }
 
 /** Every file an `exports` entry may resolve to: a string, a list of fallbacks, or conditions, nested. */
@@ -318,6 +323,8 @@ function targets(entry: unknown): string[] {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 /** Reads a tsconfig as TypeScript does, `extends` and comments included, without listing its files. */
 const CONFIG_HOST: ts.ParseConfigHost = {
@@ -350,7 +357,9 @@ function throughTsconfig(tsconfig: string, specifier: string): string[] {
     return listed(specifier).flatMap((to) => {
       const abs = resolve(base, to);
       if (isDir(abs)) return [abs];
-      return ["", ".ts", ".tsx", ".js", ".jsx"].some((ext) => existsSync(abs + ext)) ? [dirname(abs)] : [];
+      // A file may be named without its extension, or with the one it is built to (`index.js` for `index.ts`).
+      const stem = abs.replace(/\.[cm]?jsx?$/, "");
+      return [abs, ...SOURCE_EXTENSIONS.map((ext) => stem + ext)].some((file) => existsSync(file)) ? [dirname(abs)] : [];
     });
   }
   const pattern = patternsFor(Object.keys(paths), `${specifier}/${PROBE}`).find((p) => p.whole);
