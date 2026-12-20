@@ -188,6 +188,18 @@ describe("Button", () => {
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) > svg \{ flex: none; translate: 0 calc\(\(1lh - 100%\) \/ 2\); \}/);
   });
 
+  it("takes its edge's width from `--button-edge`, and pads a wrapping first line inside it", () => {
+    const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+    // None unless a slot sets it, so a bare button computes as it did; nothing else gives it a width.
+    expect(rules).toMatch(/\[data-button\] \{[^}]*border-width: var\(--button-edge, 0px\);/);
+    expect(rules.match(/border(-width)?:/g)).toEqual(["border-width:"]);
+    expect(rules).toContain("padding-block: max(0px, calc((var(--height-md) - 1lh) / 2 - var(--button-edge, 0px)));");
+    expect(rules).toContain("padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2 - var(--button-edge, 0px)));");
+    // Forced colours give their edge the same way.
+    const forced = rules.slice(rules.indexOf("@media (forced-colors: active)"));
+    expect(forced).toMatch(/\{ --button-edge: 1px; border-style: solid; border-color: ButtonText; \}/);
+  });
+
   it("writes `data-wrap` only when given `wrap`, so a part that spreads its attributes keeps its own", () => {
     expect("data-wrap" in variantAttributes({ variant: "secondary" })).toBe(false);
     expect([variantAttributes({ wrap: true })["data-wrap"], variantAttributes({ wrap: false })["data-wrap"]]).toEqual(["", undefined]);

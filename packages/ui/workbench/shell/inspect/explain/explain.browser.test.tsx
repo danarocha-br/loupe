@@ -88,9 +88,17 @@ describe("a literal's rule", () => {
   });
 
   it("is named in the ground's layer, with no file, where TypeScript wrote the rule", () => {
-    const screen = renderInSurface(<Button>Widen</Button>);
+    // A bare button: Button gives its own edge's width (`--button-edge`), below.
+    const screen = renderInSurface(<button type="button">Widen</button>);
     // `button { border: 0 }` is in `ground.ts`: a selector and a layer, and no file the sources hold.
     expect(of(explained(screen.getByRole("button")), "border-top-width")).toMatchObject({ unclear: null, source: { selector: "button", layer: "tokens", written: "0px", file: null, line: null } });
+  });
+
+  it("is read through a custom property's fallback where nothing sets it: Button's edge", () => {
+    const screen = renderInSurface(<Button>Widen</Button>);
+    const edge = of(explained(screen.getByRole("button")), "border-top-width");
+    expect(edge.value).toBe("0px");
+    expect(edge.source).toMatchObject({ selector: "[data-button]", written: "var(--button-edge, 0px)", layer: "primitives", file: "src/button/button.css", line: lineOf("button.css", "border-width: var(--button-edge, 0px)") });
   });
 
   it("is read through a local custom property, which equals a token and isn't it", () => {

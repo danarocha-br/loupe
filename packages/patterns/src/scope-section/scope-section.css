@@ -62,9 +62,9 @@
 [data-scope-site] legend [data-scope-who] { font: var(--font-code-name); }
 [data-scope-count-of] { font: var(--font-mono-small); color: var(--faint); }
 
-/* The chips: Toggles on Button's soft variant, their words wrapping (Toggle's `wrap`), edged here, 6px apart, wrapping, on `sunk` in a `hairline` edge, 12px `ink-soft`, no wider than the card; pressed out, no fill, a dashed `stroke` edge, the name `faint`. */
+/* The chips: Toggles on Button's soft variant, their words wrapping (Toggle's `wrap`), edged here, 6px apart, wrapping, on `sunk` in a 1px `hairline` edge (Button's `--button-edge`, so a one-line chip stays 28px), 12px `ink-soft`, no wider than the card; pressed out, no fill, a dashed `stroke` edge, the name `faint`. */
 [data-scope-chips] { display: flex; flex-wrap: wrap; gap: var(--space-sm); list-style: none; margin: 0; padding: var(--space-lg) var(--space-2xl) var(--space-2xl) var(--scope-inset); }
-[data-scope-chip] { max-width: 100%; border: 1px solid var(--hairline); font: var(--font-small); color: var(--ink-soft); }
+[data-scope-chip] { --button-edge: 1px; max-width: 100%; border-style: solid; border-color: var(--hairline); font: var(--font-small); color: var(--ink-soft); }
 [data-scope-chip][data-picked] { font-weight: 500; color: var(--ink); }
 [data-scope-chip][data-out] { border-style: dashed; border-color: var(--stroke); background: transparent; color: var(--faint); }
 /* After the out look, so the pointer fills an out chip too. */

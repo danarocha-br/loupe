@@ -2,6 +2,7 @@
 // grows from its height, its first line padded as a one-line button's, its icon on that line.
 // jsdom lays nothing out.
 
+import type { CSSProperties } from "react";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, renderInSurface } from "../surface/render.fixture.js";
 import { Button } from "./button.js";
@@ -36,6 +37,28 @@ it("wraps inside its slot, growing from its height, its icon centred on the firs
     expect(paddingTop).toBeCloseTo((height - line) / 2, 1);
     expect(icon.top + icon.height / 2).toBeCloseTo(button.top + paddingTop + line / 2, 1);
     cleanup();
+  }
+});
+
+it("stays its height with an edge, its first line padded inside it", () => {
+  for (const [size, height] of [["md", 28], ["lg", 36]] as const) {
+    for (const words of ["Widen", WORDS]) {
+      const screen = renderInSurface(
+        <div style={{ display: "flex", width: "160px" }}>
+          <Button variant="select" size={size} wrap style={{ "--button-edge": "1px", borderStyle: "solid" } as CSSProperties}>
+            {words}
+          </Button>
+        </div>,
+      );
+      const button = screen.getByRole("button", { name: words });
+      const style = getComputedStyle(button);
+      const [line, edge, paddingTop] = [parseFloat(style.lineHeight), parseFloat(style.borderTopWidth), parseFloat(style.paddingTop)];
+      expect(edge).toBe(1);
+      expect(edge + paddingTop).toBeCloseTo((height - line) / 2, 1);
+      if (words === "Widen") expect(button.getBoundingClientRect().height).toBe(height);
+      else expect(button.getBoundingClientRect().height).toBeGreaterThan(2 * line);
+      cleanup();
+    }
   }
 });
 
