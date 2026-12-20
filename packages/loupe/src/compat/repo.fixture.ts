@@ -41,6 +41,7 @@ export const supportedRepo: Files = {
   "packages/design-system/components.json": {
     aliases: { ui: "@repo/design-system/components/ui" },
   },
+  "packages/design-system/tsconfig.json": {},
   "packages/design-system/components/ui/button.tsx": "export function Button() {}\n",
 };
 

@@ -212,6 +212,7 @@ describe("several apps", () => {
       root,
       several: {
         of: "app",
+        router: "app",
         candidates: [
           { dir: "apps/admin", designSystems: ["@repo/design-system"], importing: 0 },
           { dir: "apps/web", designSystems: ["@repo/design-system"], importing: 1 },
@@ -259,6 +260,20 @@ describe("several apps", () => {
     expect(setupOf(installable, pages).app.dir).toBe("apps/web");
     expect(detectSetup(makeRepo(pages, installable), { app: "apps/docs" })).toMatchObject({
       setup: { app: { dir: "apps/docs", routers: { app: false, pages: true } } },
+    });
+  });
+
+  it("says they are Pages Router apps when none has the App Router", () => {
+    const pages = {
+      "apps/web/app/page.tsx": null,
+      "apps/web/app/layout.tsx": null,
+      "apps/web/pages/index.tsx": "",
+      "apps/docs/package.json": { name: "docs", dependencies: { next: "16.3.6" } },
+      "apps/docs/pages/index.tsx": "",
+    };
+    expect(detectSetup(makeRepo(pages, installable))).toMatchObject({
+      refused: "Several Pages Router apps; pass the app to check.",
+      several: { of: "app", router: "pages", candidates: [{ dir: "apps/docs" }, { dir: "apps/web" }] },
     });
   });
 
@@ -323,6 +338,31 @@ describe("the components folder", () => {
   const moved = (to: string): Files => ({
     [`${ds}/components/ui/button.tsx`]: null,
     [`${ds}/${to}/button.tsx`]: "export function Button() {}\n",
+  });
+
+  // `generate` reads no stories, tests or specs, so a folder holding only those has no components for it.
+  it.each(["button.stories.tsx", "button.test.tsx", "button.spec.tsx"])("is none for a folder that holds only %s", (file) => {
+    const only: Files = {
+      [`${ds}/components.json`]: {},
+      [`${ds}/components/ui/button.tsx`]: null,
+      [`${ds}/components/${file}`]: "export function Button() {}\n",
+    };
+    expect(components(only)).toBeNull();
+  });
+
+  it("goes on to the next folder when the first holds only stories", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: {},
+        [`${ds}/components/ui/button.tsx`]: null,
+        [`${ds}/components/button.stories.tsx`]: "export function Button() {}\n",
+        [`${ds}/src/components/button.tsx`]: "export function Button() {}\n",
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("is the folder when a story sits beside a component", () => {
+    expect(components({ [`${ds}/components/ui/button.stories.tsx`]: "export const story = {};\n" })).toBe(`${ds}/components`);
   });
 
   it("follows the exports condition that leads to source", () => {

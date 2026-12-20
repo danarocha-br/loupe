@@ -1,9 +1,9 @@
-import { join, relative, resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade } from "./grade.js";
 import { isAccepted, LEDGER_PATH, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
-import { findRoot, type PackageJson, type Pkg, readJson } from "./repo.js";
-import { detectSetup, type Setup, type SetupChoice, type Several } from "./setup.js";
+import { findRoot } from "./repo.js";
+import { detectSetup, ROUTER_NAME, type Setup, type SetupChoice, type Several } from "./setup.js";
 import { type Item, STATEMENT } from "./statement.js";
 
 export type CheckIo = {
@@ -55,11 +55,11 @@ function pickByNumberOrName<T>(answer: string, options: T[], name: (t: T) => str
 /** Lists the candidates detection found, asks, and resolves to the folder of the one picked, if one was. */
 async function askWhich(io: CheckIo, several: Several, app: string | undefined): Promise<string | undefined> {
   if (several.of === "app") {
-    const { candidates } = several;
+    const { candidates, router } = several;
     // Mark the app that uses its design system in the most files, then ask.
     const most = Math.max(...candidates.map((a) => a.importing));
     const marked = most > 0 ? candidates.findIndex((a) => a.importing === most) : -1;
-    io.out("This workspace has several App Router apps. Loupe covers one per install:");
+    io.out(`This workspace has several ${ROUTER_NAME[router]} apps. Loupe covers one per install:`);
     candidates.forEach((a, i) => {
       const note = i === marked ? `  (imports ${a.designSystems.join(", ")} most)` : "";
       io.out(`  ${i + 1}. ${a.dir}${note}`);
@@ -75,12 +75,6 @@ async function askWhich(io: CheckIo, several: Several, app: string | undefined):
 }
 
 const NOT_CHOSEN = { app: "No app was chosen.", designSystem: "No design system was chosen." } as const;
-
-/** `grade()` still reads the disk, from the package: the app's, or the design system's. */
-function packageAt(root: string, dir: string): Pkg {
-  const abs = join(root, dir);
-  return { dir, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} };
-}
 
 function render(items: Item[], react: string | undefined, accepted: (i: Item) => boolean): string[] {
   // Next.js, its router and its bundler share one line when all three are supported.
@@ -169,13 +163,7 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ok: false, root, app: appDir, setup };
   }
 
-  const { items, react } = grade({
-    app: packageAt(root, appDir),
-    workspace: setup.workspace,
-    designSystem: setup.designSystem ? { pkg: packageAt(root, setup.designSystem.dir), kind: setup.designSystem.kind } : undefined,
-    nodeVersion: opts.nodeVersion,
-    mode: opts.mode === "versions" ? "versions" : "full",
-  });
+  const { items, react } = grade({ setup, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
   const accepted = (i: Item) => isAccepted(ledger, { app: appDir, item: i.key, seen: i.seen });
 
   io.out(`Compatibility check — ${appDir}`);

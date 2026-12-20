@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { makeRepo, snapshot } from "./repo.fixture.js";
+import { cvaRepo, makeRepo, shadcnTemplateRepo, snapshot, supportedRepo } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -112,6 +112,8 @@ describe("loupe check refusing", () => {
       },
       "packages/design-system/components.json": null,
       "libs/design-system/components.json": { aliases: { ui: "@repo/design-system/components/ui" } },
+      "packages/design-system/tsconfig.json": null,
+      "libs/design-system/tsconfig.json": {},
       "packages/design-system/components/ui/button.tsx": null,
       "libs/design-system/components/ui/button.tsx": "export function Button() {}\n",
     });
@@ -126,6 +128,76 @@ describe("loupe check refusing", () => {
     const { code, text } = await check(root);
     expect(code).toBe(1);
     expect(text).toMatch(/✗ No tsconfig\.json in apps\/web +not supported/);
+  });
+
+  // `generate` reads `<design system>/components` through the package's tsconfig, so anything else is refused.
+  const button = "export function Button() {}\n";
+  it.each([
+    [
+      "components outside components/, as in shadcn's monorepo template",
+      {},
+      shadcnTemplateRepo,
+      /✗ Design system @workspace\/ui keeps its components in src\/components +not supported/,
+      "Loupe reads the components' source from packages/ui/components; they are in packages/ui/src/components.",
+    ],
+    [
+      "an alias that leads to the package root",
+      { "packages/design-system/components.json": { aliases: { ui: "@repo/design-system" } } },
+      supportedRepo,
+      /✗ Design system @repo\/design-system keeps its components in the package root +not supported/,
+      "Loupe reads the components' source from packages/design-system/components; they are in packages/design-system.",
+    ],
+    [
+      "a shadcn design system with no .tsx where its alias points",
+      { "packages/design-system/components/ui/button.tsx": null },
+      supportedRepo,
+      /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
+      "Loupe reads the components' source; it found no component .tsx file in packages/design-system (stories, tests and specs aren't read) where its components.json's `ui` alias points (components or src/components when it names none).",
+    ],
+    [
+      "a cva design system with its .tsx elsewhere",
+      {
+        "packages/design-system/components.json": null,
+        "packages/design-system/components/ui/button.tsx": null,
+        "packages/design-system/src/button.tsx": button,
+      },
+      cvaRepo,
+      /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
+      "Loupe reads the components' source; packages/design-system has no component .tsx file in components or src/components (stories, tests and specs aren't read).",
+    ],
+    [
+      "a shadcn design system whose components folder holds only stories",
+      {
+        "packages/design-system/components/ui/button.tsx": null,
+        "packages/design-system/components/ui/button.stories.tsx": button,
+      },
+      supportedRepo,
+      /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
+      "Loupe reads the components' source; it found no component .tsx file in packages/design-system (stories, tests and specs aren't read) where its components.json's `ui` alias points (components or src/components when it names none).",
+    ],
+    [
+      "a design system without a tsconfig.json, before it says where its components are",
+      { "packages/ui/tsconfig.json": null },
+      shadcnTemplateRepo,
+      /✗ Design system @workspace\/ui has no tsconfig\.json +not supported/,
+      "Loupe needs TypeScript: it reads prop types through packages/ui/tsconfig.json.",
+    ],
+    [
+      "a design system without a tsconfig.json",
+      { "packages/design-system/tsconfig.json": null },
+      supportedRepo,
+      /✗ Design system @repo\/design-system has no tsconfig\.json +not supported/,
+      "Loupe needs TypeScript: it reads prop types through packages/design-system/tsconfig.json.",
+    ],
+  ])("refuses %s", async (_name, files, base, line, detail) => {
+    const root = makeRepo(files, base);
+    const before = snapshot(root);
+    const { code, text, questions } = await check(root, ["yes"]);
+    expect(code).toBe(1);
+    expect(text).toMatch(line);
+    expect(text).toContain(`    ${detail}`);
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("refuses when the app depends on no workspace design system", async () => {
@@ -270,6 +342,19 @@ describe("loupe check choosing", () => {
     expect(text).toContain("No app was chosen. Nothing was written.");
   });
 
+  it("calls them Pages Router apps when none of them has the App Router", async () => {
+    const root = makeRepo({
+      "apps/web/app/page.tsx": null,
+      "apps/web/pages/index.tsx": "",
+      "apps/admin/package.json": { name: "admin", dependencies: { next: "16.3.6" } },
+      "apps/admin/pages/index.tsx": "",
+    });
+    const { text, questions } = await check(root);
+    expect(text).toContain("This workspace has several Pages Router apps. Loupe covers one per install:");
+    expect(text).not.toContain("App Router");
+    expect(questions[0]).toMatch(/Which app/);
+  });
+
   it("takes the app from --app", async () => {
     const root = makeRepo(twoApps);
     const { code, text, questions } = await check(root, [], ["--app", "apps/admin"]);
@@ -287,6 +372,7 @@ describe("loupe check choosing", () => {
       },
       "packages/ui/package.json": { name: "@repo/ui", dependencies: { "@base-ui/react": "^1.6.0" } },
       "packages/ui/components.json": { aliases: { ui: "@repo/ui/components" } },
+      "packages/ui/tsconfig.json": {},
       "packages/ui/components/card.tsx": "export function Card() {}\n",
     });
     const { code, text, questions } = await check(root, ["2"]);
@@ -410,6 +496,7 @@ describe("report mode for doctor", () => {
     },
     "packages/ui/package.json": { name: "@repo/ui", dependencies: { "@base-ui/react": "^1.6.0" } },
     "packages/ui/components.json": { aliases: { ui: "@repo/ui/components" } },
+    "packages/ui/tsconfig.json": {},
     "packages/ui/components/card.tsx": "export function Card() {}\n",
   };
 
