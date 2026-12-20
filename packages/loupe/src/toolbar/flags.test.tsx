@@ -81,7 +81,7 @@ describe("readPreview", () => {
     "",
   ])("sends nothing anywhere for a Host whose port isn't digits in range: %j", async (host) => {
     const request = memoryRequest({ ...declared, headers: { host } });
-    expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("names no port") });
+    expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("isn't a name and a port") });
     expect(request.calls).toEqual([]);
   });
 

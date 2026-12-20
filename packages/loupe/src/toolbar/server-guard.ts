@@ -1,8 +1,9 @@
 // The guard in front of the Toolbar's Server Actions. A "use server" export is an
 // endpoint on the dev server: whoever reaches the port and learns its id can call it,
-// from any page or from no page at all. So every entry (`flags-server`, `layer-server`,
+// from any page or from no page at all. So every action (`flags-server`, `layer-server`,
 // `meta-server`, `project-server`) asks `refusal()` before anything else, and does
 // nothing for a caller that isn't the developer's own page on a development server.
+// `server-guard.test.ts` fails for an action that doesn't ask.
 //
 // What it checks:
 // - Loupe runs: `<LoupeMount />`'s own test (`mount.ts`). It is spelled out again here
@@ -14,7 +15,9 @@
 //   `withLoupe` hands over. Next lets a page under any name call an action as long as
 //   its Origin agrees with it, so a page that rebinds its own name to this server
 //   could. A phone on the network or a tunnel already needs its host in that list for
-//   Next's own dev resources, so the Toolbar follows the one declaration.
+//   Next's own dev resources, so the Toolbar follows the one declaration. Both names
+//   are held to it: `Host`, which a page can't set, and the `x-forwarded-host` a proxy
+//   sets, which a page on the same origin can.
 // - The call's Origin, when it sends one, names that host. Next makes the same
 //   comparison before it runs any action; this one doesn't widen with the app's
 //   `serverActions.allowedOrigins`, which the app lists for its own actions.
@@ -36,7 +39,7 @@ const OTHER_ORIGIN =
 /**
  * Why this call is refused, in words the Toolbar can show, or null when it comes from
  * the developer's own page on a development server. The words are fixed: nothing the
- * caller sent, and nothing the server holds, is in them. Asked first by every entry,
+ * caller sent, and nothing the server holds, is in them. Asked first by every action,
  * which then answers what it answers when it has nothing to read, and writes nothing.
  */
 export async function refusal(): Promise<string | null> {
@@ -44,29 +47,46 @@ export async function refusal(): Promise<string | null> {
   if (!runs) return NOT_RUNNING;
   const incoming = await (await import("next/headers")).headers();
   const host = requestHost(incoming);
-  const name = host === undefined ? undefined : parseHost(host)?.name;
-  if (name === undefined || !(isLocal(name) || isListed(name, process.env.LOUPE_DEV_HOSTS))) return said(OTHER_HOST);
+  const listed = devHosts(process.env.LOUPE_DEV_HOSTS);
+  const answered = (header: string | null | undefined) => {
+    const name = header ? parseHost(header)?.name : undefined;
+    return name !== undefined && (isLocal(name) || isListed(name, listed));
+  };
+  if (!answered(incoming.get("host")) || !answered(host)) return refuse(OTHER_HOST);
   const origin = incoming.get("origin");
   // No Origin: not a page's call. A browser sends one with every POST, an action's included.
-  if (origin !== null && originHost(origin) !== host) return said(OTHER_ORIGIN);
+  if (origin !== null && originHost(origin) !== host) return refuse(OTHER_ORIGIN);
   return null;
 }
 
-/** A name that only ever reaches this machine: no DNS answer points it anywhere else. */
+/**
+ * A name a browser only ever takes to this machine: loopback itself, and `localhost`
+ * with its subdomains, which it resolves without asking DNS (RFC 6761).
+ */
 function isLocal(name: string): boolean {
   return name === "localhost" || name.endsWith(".localhost") || name === "127.0.0.1" || name === "[::1]";
 }
 
+/** The app's `allowedDevOrigins`, as `withLoupe` hands it over: a JSON list of hostnames. None for anything else. */
+function devHosts(handed: string | undefined): string[] {
+  try {
+    const list: unknown = JSON.parse(handed ?? "[]");
+    return Array.isArray(list) ? list.filter((host): host is string => typeof host === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Whether `allowedDevOrigins` lists this name: `withLoupe` joins its entries with commas.
- * An entry is a hostname, as Next matches it: `*` stands for one label, a leading `**`
- * for one or more, and neither alone for a whole name.
+ * Whether `allowedDevOrigins` lists this name. Each of its hostnames is matched as Next
+ * matches it: `*` stands for one label, a leading `**` for one or more, and neither
+ * alone for a whole name.
  */
-function isListed(name: string, list: string | undefined): boolean {
-  const labels = name.replace(/^\[|\]$/g, "").split(".");
-  return (list ?? "").split(",").some((entry) => {
-    const pattern = entry.trim().toLowerCase().split(".");
-    if (entry.trim() === "" || pattern.includes("")) return false;
+function isListed(name: string, list: string[]): boolean {
+  const labels = name.split(".");
+  return list.some((listed) => {
+    const pattern = listed.toLowerCase().split(".");
+    if (pattern.includes("")) return false;
     if (pattern.length === 1 && (pattern[0] === "*" || pattern[0] === "**")) return false;
     if (pattern[0] === "**") {
       const rest = pattern.slice(1);
@@ -76,13 +96,13 @@ function isListed(name: string, list: string | undefined): boolean {
   });
 }
 
-/** One label against one part of an entry; `**` anywhere but in front matches nothing. */
+/** One label against one part of a listed hostname; `**` anywhere but in front matches nothing. */
 function matches(part: string, label: string | undefined): boolean {
   return label !== undefined && label !== "" && part !== "**" && (part === "*" || part === label);
 }
 
-/** Says a refusal once in the terminal, for the developer whose own setup it turned away. */
-function said(reason: string): string {
+/** The reason, said once in the terminal too, for the developer whose own setup it turned away. */
+function refuse(reason: string): string {
   warnOnce(`[loupe] ${reason}`);
   return reason;
 }

@@ -30,7 +30,7 @@ export const LOADER_RULE = "*.tsx";
 export const SWITCH_ENV = "LOUPE_SWITCH";
 /**
  * The `env` key that carries the app's `allowedDevOrigins` to the Toolbar's Server
- * Actions, joined with commas: the hosts beside localhost they answer a page on
+ * Actions, as JSON: the hosts beside localhost they answer a page on
  * (`toolbar/server-guard.ts`, which spells out `process.env.LOUPE_DEV_HOSTS`).
  */
 export const DEV_HOSTS_ENV = "LOUPE_DEV_HOSTS";
@@ -71,7 +71,8 @@ export function withLoupe<C extends Config>(
       LOUPE_ROOT: root,
       LOUPE_ADAPT_LIST: adaptList,
       LOUPE_APP: process.cwd(),
-      [DEV_HOSTS_ENV]: (base.allowedDevOrigins ?? []).join(","),
+      // Next rejects a config whose list isn't one; this just never throws before it does.
+      [DEV_HOSTS_ENV]: JSON.stringify(Array.isArray(base.allowedDevOrigins) ? base.allowedDevOrigins : []),
     };
 
     const { formatOf, generateCommand, writeAgainCommand } = await import("./layer-status.js");

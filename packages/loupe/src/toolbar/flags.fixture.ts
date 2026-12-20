@@ -35,13 +35,9 @@ export type MemorySeed = {
   secret?: string;
 };
 
-export function memoryRequest(seed: MemorySeed = {}): MemoryRequest {
-  const secret = seed.secret ?? randomBytes(32).toString("base64url");
-  const endpoint = { status: 200, body: { definitions: {} }, ...seed.endpoint };
-  const headers = new Headers(seed.headers ?? { host: "localhost:3131", cookie: "__session=abc" });
-  const jar: MemoryRequest["jar"] = new Map();
-  const calls: MemoryRequest["calls"] = [];
-  const cookies: CookieJar = {
+/** A cookie jar as Next's `cookies()` gives it, over a map a test can read. */
+export function memoryJar(jar: MemoryRequest["jar"]): CookieJar {
+  return {
     get: (name) => {
       const cookie = jar.get(name);
       return cookie && { value: cookie.value };
@@ -49,6 +45,15 @@ export function memoryRequest(seed: MemorySeed = {}): MemoryRequest {
     set: (name, value, options) => void jar.set(name, { value, options }),
     delete: (name) => void jar.delete(name),
   };
+}
+
+export function memoryRequest(seed: MemorySeed = {}): MemoryRequest {
+  const secret = seed.secret ?? randomBytes(32).toString("base64url");
+  const endpoint = { status: 200, body: { definitions: {} }, ...seed.endpoint };
+  const headers = new Headers(seed.headers ?? { host: "localhost:3131", cookie: "__session=abc" });
+  const jar: MemoryRequest["jar"] = new Map();
+  const calls: MemoryRequest["calls"] = [];
+  const cookies = memoryJar(jar);
   // Encrypting is async, so the seed lands on the first read and the factory stays synchronous.
   let seeded: Promise<void> | undefined;
   return {

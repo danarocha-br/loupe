@@ -17,9 +17,10 @@ const MARKER = "loupe-layer-status";
 
 /**
  * Null when `withLoupe` isn't active, so there is no Product layer to read, for a call
- * `server-guard.ts` refuses, and when the read fails for a reason the Toolbar can't act on. A Product layer that went
- * missing is a status of its own: the Toolbar says so, and this says it
- * once in the terminal, for the life of the dev server like every `warnOnce`.
+ * `server-guard.ts` refuses, and when the read fails for a reason the Toolbar can't
+ * act on. A Product layer that went missing is a status of its own: the Toolbar says
+ * so, and this says it once in the terminal, for the life of the dev server like
+ * every `warnOnce`.
  */
 export async function readProductLayerStatus(): Promise<LayerStatus | null> {
   if (await refusal()) return null;

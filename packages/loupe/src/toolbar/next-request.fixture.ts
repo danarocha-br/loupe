@@ -8,22 +8,12 @@
 // developer's own page, on a development server with Loupe on.
 
 import { vi } from "vitest";
-import type { CookieJar, CookieOptions } from "./flags-preview.js";
+import { type MemoryRequest, memoryJar } from "./flags.fixture.js";
 
 /** The request's headers, and each cookie with the options it was last set with. */
-export const request: { headers: Headers; jar: Map<string, { value: string; options?: CookieOptions }> } = {
-  headers: new Headers(),
-  jar: new Map(),
-};
+export const request: { headers: Headers; jar: MemoryRequest["jar"] } = { headers: new Headers(), jar: new Map() };
 
-const cookies: CookieJar = {
-  get: (name) => {
-    const cookie = request.jar.get(name);
-    return cookie && { value: cookie.value };
-  },
-  set: (name, value, options) => void request.jar.set(name, { value, options }),
-  delete: (name) => void request.jar.delete(name),
-};
+const cookies = memoryJar(request.jar);
 
 /** `next/headers`, over `request`. */
 export const nextHeaders = {

@@ -171,14 +171,14 @@ describe("withLoupe", () => {
       LOUPE_ROOT: dir,
       LOUPE_ADAPT_LIST: adaptList,
       LOUPE_APP: process.cwd(),
-      LOUPE_DEV_HOSTS: "",
+      LOUPE_DEV_HOSTS: "[]",
     });
   });
 
   it("hands the Server Actions the hosts the app lists in allowedDevOrigins, the ones beside localhost they answer", async () => {
     const listed = { ...config, allowedDevOrigins: ["192.168.1.20", "*.tunnel.example.com"] };
     const result = (await withLoupe(listed, options)(PHASE_DEVELOPMENT_SERVER)) as { env?: Record<string, string> };
-    expect(result.env?.LOUPE_DEV_HOSTS).toBe("192.168.1.20,*.tunnel.example.com");
+    expect(result.env?.LOUPE_DEV_HOSTS).toBe('["192.168.1.20","*.tunnel.example.com"]');
   });
 
   it("fails at startup when the loader can't read another formatVersion, naming the command", async () => {

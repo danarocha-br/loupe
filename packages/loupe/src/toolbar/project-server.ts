@@ -59,8 +59,8 @@ function install(): ProposalProject["install"] {
   return { app: paths.app, layer: paths.layer || "." };
 }
 
-/** Every field null, read from nothing, for a call `server-guard.ts` refuses: the Proposal then says "unknown commit". */
 export async function readProjectContext(): Promise<ProposalProject> {
+  // Nothing read for a call `server-guard.ts` refuses: the Proposal then says "unknown commit".
   if (await refusal()) return { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
   const [commit, status, remote, top] = await Promise.all([
     git(["rev-parse", "HEAD"]),

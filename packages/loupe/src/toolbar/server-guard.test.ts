@@ -1,15 +1,17 @@
 // The guard in front of the Toolbar's Server Actions, through the actions themselves:
-// each entry is called as Next calls it, with `next/headers` answering the request the
-// test set, and what it would read or write counted.
+// each is called as Next calls it, with `next/headers` answering the request the test
+// set, and what it would read or write counted.
 
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Everything an entry reads or writes once it lets a call through.
-const work = vi.hoisted(() => ({ lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0 }));
+// Everything an action reads or writes once it lets a call through, and every line it
+// says in the terminal: `warnOnce` itself would say each only once for the whole file.
+const work = vi.hoisted(() => ({ lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0, said: [] as string[] }));
+vi.mock("./warn-once.js", () => ({ warnOnce: (message: string) => void work.said.push(message) }));
 vi.mock("next/headers", async () => (await import("./next-request.fixture.js")).nextHeaders);
 vi.mock("../instance-meta.js", () => ({
   createMetaLookup: () => (requests: unknown[]) => {
@@ -42,8 +44,8 @@ const SECRET = randomBytes(32).toString("base64url");
 const UNKNOWN_PROJECT = { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
 const unavailable = { ok: false, reason: expect.stringMatching(/^Loupe's Server Actions only /) };
 
-/** Each entry: the call, what it answers a caller it refuses, and what it did for one it lets through. */
-const entries = [
+/** Each action: the call, what it answers a caller it refuses, and what it did for one it lets through. */
+const actions = [
   ["readFlags", () => readFlags(), unavailable, () => work.fetches],
   ["writeFlagOverrides", () => writeFlagOverrides({ beta: true }, []), unavailable, () => request.jar.size],
   ["readInstanceMeta", () => readInstanceMeta([{ path: "app/members.tsx", component: "Card" }]), null, () => work.lookups],
@@ -51,23 +53,20 @@ const entries = [
   ["readProjectContext", () => readProjectContext(), UNKNOWN_PROJECT, () => work.gitCalls],
 ] as const;
 
-/** Whatever any entry read, fetched, ran or wrote. */
+/** Whatever any action read, fetched, ran or wrote. */
 const allWork = () => work.lookups + work.layerReads + work.gitCalls + work.fetches + request.jar.size;
 
-let warn: ReturnType<typeof vi.spyOn>;
-
 beforeEach(() => {
-  Object.assign(work, { lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0 });
+  Object.assign(work, { lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0, said: [] });
   vi.stubEnv("FLAGS_SECRET", SECRET);
   vi.stubEnv("LOUPE_ROOT", "/repo");
   vi.stubEnv("LOUPE_ADAPT_LIST", "/repo/packages/loupe/adapt-list.json");
   vi.stubEnv("LOUPE_APP", "/repo/apps/web");
-  vi.stubEnv("LOUPE_DEV_HOSTS", "");
+  vi.stubEnv("LOUPE_DEV_HOSTS", "[]");
   vi.stubGlobal("fetch", async () => {
     work.fetches += 1;
     return new Response(JSON.stringify({ definitions: {} }));
   });
-  warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   devPage();
 });
 
@@ -77,7 +76,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each(entries)("%s", (_name, call, refused, did) => {
+describe.each(actions)("%s", (_name, call, refused, did) => {
   it("answers the developer's own page on a development server", async () => {
     expect(await call()).not.toEqual(refused);
     expect(did()).toBeGreaterThan(0);
@@ -96,10 +95,13 @@ describe.each(entries)("%s", (_name, call, refused, did) => {
     };
     expect(await call()).toEqual(refused);
     expect(allWork()).toBe(0);
+    expect(work.said).toEqual([]);
   });
 
   it.each([
     ["a page that rebinds its own name to the dev server", "rebound.example:3100", {}],
+    // A page on the same origin sets what headers it likes, but never Host or Origin.
+    ["a rebound page that forwards for localhost itself", "rebound.example:3100", { "x-forwarded-host": "localhost:3100" }],
     ["a page on the network the app doesn't list", "192.168.1.20:3100", {}],
     ["a request that names no host", "", {}],
     ["another site's page", "localhost:3100", { origin: "http://other.example" }],
@@ -111,15 +113,35 @@ describe.each(entries)("%s", (_name, call, refused, did) => {
     expect(answer).toEqual(refused);
     expect(allWork()).toBe(0);
     // Fixed words, to the page and to the terminal alike.
-    for (const said of [JSON.stringify(answer), ...warn.mock.calls.flat().map(String)]) {
+    expect(work.said).toEqual([expect.stringMatching(/^\[loupe\] Loupe's Server Actions only /)]);
+    for (const said of [JSON.stringify(answer), ...work.said]) {
       expect(said).not.toMatch(/example|192\.168|4000/);
       expect(said).not.toContain(SECRET);
     }
   });
 });
 
+describe("every Server Action of the Toolbar", () => {
+  /** Each `"use server"` module's exported functions, with the statement each one opens on. */
+  const exported = readdirSync(toolbar)
+    .filter((file) => /\.tsx?$/.test(file) && /^\s*"use server"/.test(readFileSync(path.join(toolbar, file), "utf8")))
+    .flatMap((file) =>
+      [...readFileSync(path.join(toolbar, file), "utf8").matchAll(/^export async function (\w+)\([^{]*\{\n(?:\s*\/\/[^\n]*\n)*\s*([^\n]*)/gm)].map(
+        (match) => ({ name: match[1] as string, opens: match[2] as string }),
+      ),
+    );
+
+  it("is one this file calls", () => {
+    expect(exported.map((action) => action.name).sort()).toEqual(actions.map(([name]) => name).sort());
+  });
+
+  it.each(exported)("asks the guard before anything else: $name", ({ opens }) => {
+    expect(opens).toMatch(/^(const reason = await refusal\(\);|if \(await refusal\(\)\) return )/);
+  });
+});
+
 describe("the page the actions answer", () => {
-  /** Whether an entry did its work for this call. */
+  /** Whether an action did its work for this call. */
   const answered = async () => {
     await readProductLayerStatus();
     return work.layerReads === 1;
@@ -142,20 +164,25 @@ describe("the page the actions answer", () => {
   );
 
   it.each([
-    ["192.168.1.20", "192.168.1.20:3100", true],
-    ["192.168.1.20", "192.168.1.21:3100", false],
-    ["*.tunnel.example.com", "abc.tunnel.example.com", true],
-    ["*.tunnel.example.com", "tunnel.example.com", false],
-    ["*.tunnel.example.com", "a.b.tunnel.example.com", false],
-    ["**.tunnel.example.com", "a.b.tunnel.example.com", true],
-    ["**.tunnel.example.com", "tunnel.example.com", false],
-    ["staging.example.com,*.tunnel.example.com", "abc.tunnel.example.com", true],
+    [["192.168.1.20"], "192.168.1.20:3100", true],
+    [["192.168.1.20"], "192.168.1.21:3100", false],
+    [["Staging.Example.com"], "staging.example.com", true],
+    [["[fe80::1]"], "[fe80::1]:3100", true],
+    [["*.tunnel.example.com"], "abc.tunnel.example.com", true],
+    [["*.tunnel.example.com"], "tunnel.example.com", false],
+    [["*.tunnel.example.com"], "a.b.tunnel.example.com", false],
+    [["**.tunnel.example.com"], "a.b.tunnel.example.com", true],
+    [["**.tunnel.example.com"], "tunnel.example.com", false],
+    [["staging.example.com", "*.tunnel.example.com"], "abc.tunnel.example.com", true],
     // Neither wildcard alone stands for a whole name, as in Next.
-    ["*", "rebound", false],
-    ["**", "rebound.example", false],
-    ["", "rebound.example", false],
+    [["*"], "rebound", false],
+    [["**"], "rebound.example", false],
+    // One hostname each, as Next reads them: no list inside one.
+    [["staging.example.com,rebound.example"], "rebound.example", false],
+    [[" rebound.example"], "rebound.example", false],
+    [[], "rebound.example", false],
   ])("or one allowedDevOrigins lists: %j, for a page on %s", async (list, host, expected) => {
-    vi.stubEnv("LOUPE_DEV_HOSTS", list);
+    vi.stubEnv("LOUPE_DEV_HOSTS", JSON.stringify(list));
     callFrom(host);
     expect(await answered()).toBe(expected);
   });
@@ -165,8 +192,19 @@ describe("the page the actions answer", () => {
     expect(await answered()).toBe(true);
   });
 
+  it("is not a local one when what withLoupe handed over isn't a list", async () => {
+    for (const handed of ["", "rebound.example", '"rebound.example"', '{"0":"rebound.example"}']) {
+      vi.stubEnv("LOUPE_DEV_HOSTS", handed);
+      callFrom("rebound.example");
+      expect(await answered()).toBe(false);
+      callFrom("localhost:3100");
+      expect(await answered()).toBe(true);
+      work.layerReads = 0;
+    }
+  });
+
   it("is not a listed host's page when the proxy in front forwards for another", async () => {
-    vi.stubEnv("LOUPE_DEV_HOSTS", "abc.tunnel.example.com");
+    vi.stubEnv("LOUPE_DEV_HOSTS", '["abc.tunnel.example.com"]');
     callFrom("abc.tunnel.example.com", { "x-forwarded-host": "rebound.example", origin: "https://rebound.example" });
     expect(await answered()).toBe(false);
   });
@@ -186,6 +224,6 @@ describe("the guard's test of whether Loupe runs", () => {
     const mount = readFileSync(path.join(toolbar, "..", "mount.ts"), "utf8");
     const test = /^\s*(process\.env\.[^?\n]+?)\s*\n?\s*\? devMount\(/m.exec(mount)?.[1];
     expect(test).toBe('process.env.NODE_ENV === "development" && process.env.LOUPE_SWITCH === "on"');
-    expect(readFileSync(path.join(toolbar, "server-guard.ts"), "utf8")).toContain(`const runs = ${test};`);
+    expect(readFileSync(path.join(toolbar, "server-guard.ts"), "utf8")).toContain(test);
   });
 });

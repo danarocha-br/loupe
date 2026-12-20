@@ -58,7 +58,7 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   try {
     const incoming = await request.headers();
     const port = portOf(incoming);
-    if (!port) return { ok: false, reason: "The request's Host names no port to reach the discovery endpoint on." };
+    if (!port) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
     // Loopback, never the Host header: a page that rebinds its own name to this
     // server would otherwise receive the access proof and the session cookie.
     const response = await request.fetch(`http://127.0.0.1:${port}${ENDPOINT}`, {
@@ -123,9 +123,10 @@ export async function writePreview(
 }
 
 /**
- * The port the dev server took this request on, from the Host header: its digits, 1 to
- * 65535, or 80 when it names none. Null for a Host that isn't a name and a port, since
- * what this answers goes into the URL the access proof is sent to.
+ * The port the request's Host header names: its digits, 1 to 65535, or 80 when it names
+ * none. That is the dev server's own where the page is opened on it directly; behind a
+ * proxy that hides the port, discovery finds no endpoint. Null for a Host that isn't a
+ * name and a port, since what this answers goes into the URL the access proof is sent to.
  */
 function portOf(incoming: Pick<Headers, "get">): string | null {
   const host = parseHost(incoming.get("host") ?? "");

@@ -375,6 +375,10 @@ const nextConfig: NextConfig = {
 };
 ```
 
+Flag previews also need the page's address to carry the dev server's port, as
+`192.168.1.20:3000` does: behind a tunnel that hides it, the Feature flags card
+can't reach the discovery endpoint.
+
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any
 host it likes: `next dev` listens on every interface unless you start it with
