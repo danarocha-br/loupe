@@ -28,8 +28,8 @@
 /* Reset's glyph at the line's end, where the change line under it says what it was. */
 [data-prop-line-reset] { display: inline-flex; flex: none; margin-left: auto; }
 
-/* Where a control shows the new value, the way back stands under the name, saying what it goes back to ("Reset to false"): its glyph on the name's edge, so the line keeps only the name and the control. */
-[data-prop-back] { align-self: flex-start; margin-left: calc(-1 * var(--space-lg)); max-width: calc(100% + var(--space-lg)); white-space: normal; text-align: left; }
+/* Where a control shows the new value, the way back stands under the name, saying what it goes back to ("Reset to false"): its glyph on the name's edge, so the line keeps only the name and the control. Its words wrap (Button's `wrap`), across the row it reaches into. */
+[data-prop-back] { align-self: flex-start; margin-left: calc(-1 * var(--space-lg)); max-width: calc(100% + var(--space-lg)); }
 /* What it was, beside a wider scope's source, where no way back is here: `changed-text`, as a change's from. */
 [data-prop-from] { font: var(--font-mono-small); color: var(--changed-text); }
 

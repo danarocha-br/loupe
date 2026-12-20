@@ -73,7 +73,10 @@ describe("ScopeSection", () => {
   it("widens through its callback, and leaves Reset this scope to the card's foot", async () => {
     const user = userEvent.setup({ document });
     const { screen, onScope } = draw(MEMBERS);
-    await user.click(screen.getByRole("button", { name: "Widen to All on page · 7" }));
+    const widen = screen.getByRole("button", { name: "Widen to All on page · 7" });
+    // A scope's name can be long: Button wraps its words.
+    expect(widen.hasAttribute("data-wrap")).toBe(true);
+    await user.click(widen);
     expect(onScope).toHaveBeenCalledWith("page");
     expect(screen.queryByRole("button", { name: /Reset this scope/ })).toBeNull();
   });

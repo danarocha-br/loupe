@@ -80,7 +80,7 @@ describe("PropRow", () => {
     expect([badge.hasAttribute("data-badge"), row.querySelector("[data-row-line]")?.firstElementChild === badge]).toEqual([true, true]);
     // What it was and the way back are one action under the name, saying the value, named by the prop after it.
     const reset = screen.getByRole("button", { name: 'Reset to "ghost" for variant' });
-    expect([reset.hasAttribute("data-icon-only"), reset.textContent, reset.hasAttribute("data-prop-back")]).toEqual([false, 'Reset to "ghost"', true]);
+    expect([reset.hasAttribute("data-icon-only"), reset.textContent, reset.hasAttribute("data-prop-back"), reset.hasAttribute("data-wrap")]).toEqual([false, 'Reset to "ghost"', true, true]);
     expect(row.querySelector("[data-row-line]")?.contains(reset)).toBe(false);
     // The chips show what it is, so no change line, and no "was" on its own.
     expect([screen.queryByTestId("change"), screen.queryByTestId("was")]).toEqual([null, null]);

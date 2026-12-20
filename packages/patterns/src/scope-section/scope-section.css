@@ -30,12 +30,6 @@
 
 /* Widen, and at the right the count that opens the Instances: "4 Instances ›". */
 [data-scope-actions] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-left: var(--scope-indent); }
-/* Widen or Narrow names a scope, and a scope's name can be long: the button wraps its words rather than run past the card, padded to 28px round its first line, its arrows on that line. */
-[data-scope-move] {
-  flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: var(--height-md);
-  padding-block: max(0px, calc((var(--height-md) - 1lh) / 2)); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
-}
-[data-scope-move] > svg { flex: none; height: 1lh; }
 [data-scope-count] { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--height-md); margin-left: auto; font: var(--font-control); color: var(--ink-soft); }
 [data-scope-count] [data-chevron] { color: var(--faint); }
 

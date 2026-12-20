@@ -45,10 +45,10 @@ export type ScopeSectionProps = {
   onHover(ids: string[]): void;
 };
 
-/** Moves the selection to another scope: "Widen to All on page · 7", in Button's `select` variant; its arrows out to the page, in to a call site. */
+/** Moves the selection to another scope: "Widen to All on page · 7", in Button's `select` variant, wrapping, since a scope's name can be long; its arrows out to the page, in to a call site. */
 export function ScopeMoveButton({ move, onScope }: { move: ScopeMove; onScope(scope: Scope): void }) {
   return (
-    <Button variant="select" data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
+    <Button variant="select" wrap data-scope-move="" data-scope={move.scope} title={move.title} onClick={() => onScope(move.scope)}>
       {/* Where it moves to says which way: a call site widens to the page, the page narrows back to a call site. */}
       {move.scope === "page" ? <ArrowsOutIcon size={12} /> : <ArrowsInIcon size={12} />}
       {move.text}

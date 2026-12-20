@@ -28,6 +28,7 @@ A native button on UI SDK's `@ui-sdk/react/button`, behind Loupe's own interface
 | `variant` | `primary` `secondary` `soft` `select` `tool` | `soft` | What the action is: the main one, a way out, a quiet one, a change to the selection, or a bare glyph. Each variant's fill and hover are under States. |
 | `size` | `md` `lg` | `lg` for primary and secondary, else `md` | Its height: `md` 28px, `lg` 36px. A corner and a type step follow it: `md` has `md` corners and Control words, `lg` has `lg` corners and Body Strong words. |
 | `iconOnly` | `boolean` | `false` | Square, its width its height, its corners its size's. Name it with an `sr-only` span or `aria-label`. |
+| `wrap` | `boolean` | `false` | Its words wrap rather than run past its slot, for a label that can be long: Widen or Narrow naming a scope, a prop's way back ("Reset to …"). It narrows to its slot, grows from its height, pads its first line as a one-line button's, and centres an icon, at its own size, on that line. Icon only, it stays square. |
 | `type` | `button` `submit` | `button` | |
 | `disabled` | `boolean` | `false` | Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. |
 | `focusableWhenDisabled` | `boolean` | `false` | Disabled, it stays focusable and in the tab order, `aria-disabled` instead of the native attribute (UI SDK's option). For a button that turns disabled as it is pressed: a flag's Clear while its write runs, Copy Proposal's Copy with these details and Try again while a copy is out. A natively disabled button that has focus drops it to the page; this one keeps it. |
@@ -56,6 +57,7 @@ Any variant, at either size, also takes:
 | Attribute | Draws |
 | --- | --- |
 | `data-icon-only` | A square at its height. |
+| `data-wrap` | Words that wrap, started at the edge: free to narrow to its slot (it shrinks in a flex row, to `max-width: 100%`), at least its height and growing past it, padded so its first line sits where a one-line button's does. Its icon keeps its own size and is centred on the first line. With `data-icon-only` it has no words to wrap, and stays a square. A pattern that holds one sizes its slot (a margin, a `max-width`) and lays out none of this. |
 | `data-disabled` | 45% opacity, and no hover. UI SDK's own, natively disabled or focusable. |
 | `data-pending` | Never shows: a press is never left pending. UI SDK's own. |
 | `:focus-visible` | The stylesheet's focus ring. |

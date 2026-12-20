@@ -216,7 +216,7 @@ export function PropRow({ item, words, variant = "inset", onSet, onText, oneLine
         </RowLine>
         {/* The way back, under the name: what it goes back to in its words, named by the prop. */}
         {back !== null && (
-          <Button variant="tool" aria-label={back.name} data-prop-reset="" data-prop-back="" onClick={resetting}>
+          <Button variant="tool" wrap aria-label={back.name} data-prop-reset="" data-prop-back="" onClick={resetting}>
             <ResetIcon size={14} />
             {back.label}
           </Button>

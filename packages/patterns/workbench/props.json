@@ -1345,7 +1345,7 @@
         }
       },
       "files": {
-        "src/prop-row/prop-row.tsx": "sha256:f45f92d55df9890cc041bb49a401522ca4887867b0c1c8fee191a0f0d13463c1",
+        "src/prop-row/prop-row.tsx": "sha256:cf01b7d4be16b919c1dabc96051509c86f0bb8be7597ce38d73109d678a7db74",
         "src/view.ts": "sha256:a84fc50cae43c8bc212a92d64e42107616c6da49b63f974579707b94187d98cd"
       }
     },
@@ -1428,7 +1428,7 @@
         }
       },
       "files": {
-        "src/scope-section/scope-section.tsx": "sha256:730ddae9b370d27a1bfa5bbc51bafd6fdb5a78934529527d9e1461499a23d183",
+        "src/scope-section/scope-section.tsx": "sha256:1da1b8c2070b08de67dbfdcfcda8ef5ddde3884e90a698d444c1d7d1e1ae46e7",
         "src/view.ts": "sha256:a84fc50cae43c8bc212a92d64e42107616c6da49b63f974579707b94187d98cd"
       }
     },

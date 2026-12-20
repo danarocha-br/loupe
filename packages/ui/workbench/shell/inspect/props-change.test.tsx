@@ -152,7 +152,7 @@ describe("a pinned component's props, on an example's frame", () => {
     await tweakButton();
     expect(panel().getByRole("region", { name: /^Props/ }).querySelector("h4")?.textContent).toBe("Props<Button>");
     expect(props().getAllByRole("radiogroup").map((field) => field.getAttribute("aria-label"))).toEqual(["variant", "size", "type"]);
-    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly"]);
+    expect(props().getAllByRole("checkbox").map((field) => field.getAttribute("aria-label"))).toEqual(["disabled", "focusableWhenDisabled", "iconOnly", "wrap"]);
     expect((props().getByRole("textbox", { name: "children" }) as HTMLInputElement).value).toBe("Go");
     // A value the props file can't name is no option: the select says so, and can't choose it.
     expect(chosen(props(), "variant")).toBe("primary");
@@ -195,6 +195,19 @@ describe("a pinned component's props, on an example's frame", () => {
     await userEvent.click(panel().getByRole("button", { name: "1 tweak" }));
     await userEvent.click(panel().getByRole("button", { name: "Copy changes" }));
     expect(writeText.mock.lastCall?.[0]).toMatch(/\nButton, Variants \(#button\/variants\):\n<Button variant="soft" iconOnly>\n$/);
+  });
+
+  it("leaves no tweak once a checkbox it wasn't given, with a default, is pressed on and off again", async () => {
+    draw();
+    await tweakButton();
+    for (const name of ["disabled", "focusableWhenDisabled", "iconOnly", "wrap"]) {
+      const field = props().getByRole("checkbox", { name });
+      await userEvent.click(field);
+      expect(tweaksOf(FRAME).map(({ record }) => [record.target, record.from, record.to])).toEqual([[name, false, true]]);
+      await userEvent.click(field);
+      expect(tweaksOf(FRAME)).toEqual([]);
+      expect(boards()).toEqual([WRITTEN, WRITTEN]);
+    }
   });
 
   it("copies each change as the instance's JSX under its frame, tagged copy only, and never saves it", async () => {
