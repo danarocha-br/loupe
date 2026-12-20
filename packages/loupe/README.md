@@ -376,8 +376,9 @@ const nextConfig: NextConfig = {
 ```
 
 The host to list is the one in the page's address. A reverse proxy in front has
-to pass it on, as `Host` or as `X-Forwarded-Host`, which Next's own Server
-Actions need of it too; the name it calls the dev server by needs no entry.
+to pass it on, as `Host` or as `X-Forwarded-Host`; the name it calls the dev
+server by needs no entry. Listing the host in `serverActions.allowedOrigins`
+instead lets the app's own actions through, not the Toolbar's.
 
 Flag previews also need the page's address to carry the dev server's port, as
 `192.168.1.20:3000` does: behind a tunnel that hides it, the Feature flags card

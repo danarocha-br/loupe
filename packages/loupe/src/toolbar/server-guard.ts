@@ -23,7 +23,7 @@
 //   on the same origin can send an `x-forwarded-host` of its own, but never its Origin,
 //   so a rebound page that forwards for `localhost` is turned away here.
 // - A call with no Origin has nothing to hold a forwarded host to, so `Host`, which no
-//   page sets either, is held to the first rule itself. With an Origin it isn't: a
+//   page sets either, has to be local or listed itself. With an Origin it needn't be: a
 //   proxy that forwards the page's host may call the dev server by a name of its own
 //   (`proxy_pass http://app:3100`), and the listed page behind it still gets through.
 //
@@ -38,8 +38,8 @@ import { warnOnce } from "./warn-once.js";
 const NOT_RUNNING = "Loupe's Server Actions only run under `next dev`, with Loupe on.";
 const OTHER_HOST =
   "Loupe's Server Actions only answer a page on localhost, or on a host next.config's `allowedDevOrigins` lists, and this page's host is neither.";
-const NO_ORIGIN =
-  "Loupe's Server Actions only answer a call that names no Origin when it came to localhost, or to a host next.config's `allowedDevOrigins` lists.";
+const HOST_ALONE =
+  "Loupe's Server Actions only answer a call that names no Origin when it came to localhost, or to a host next.config's `allowedDevOrigins` lists, and this one came to neither.";
 const OTHER_ORIGIN =
   "Loupe's Server Actions only answer the page they were loaded from, and this call's Origin names another host.";
 
@@ -63,7 +63,7 @@ export async function refusal(): Promise<string | null> {
   const origin = incoming.get("origin");
   // No Origin: not a page's call, since a browser sends one with every POST, an action's
   // included; or a browser too old to. Then only Host says where the call came to.
-  if (origin === null) return answered(incoming.get("host")) ? null : refuse(NO_ORIGIN);
+  if (origin === null) return answered(incoming.get("host")) ? null : refuse(HOST_ALONE);
   return originHost(origin) === host ? null : refuse(OTHER_ORIGIN);
 }
 

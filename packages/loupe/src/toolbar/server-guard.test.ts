@@ -142,12 +142,6 @@ describe("every Server Action of the Toolbar", () => {
       ),
     );
 
-  // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too.
-  it("answers a refused Proposal context with the Proposal's own unknown project, not a copy of it", async () => {
-    callFrom("rebound.example:3100");
-    expect(await readProjectContext()).toBe(UNKNOWN_PROJECT);
-  });
-
   it("is one this file calls", () => {
     expect(exported.map((action) => action.name).sort()).toEqual(actions.map(([name]) => name).sort());
   });
@@ -252,6 +246,15 @@ describe("the page the actions answer", () => {
   it("may send no Origin at all", async () => {
     callFrom("localhost:3100", { origin: null });
     expect(await answered()).toBe(true);
+  });
+});
+
+describe("the Proposal's context, for a call the guard refuses", () => {
+  // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too:
+  // a second all-null project written out in the action fails here.
+  it("is the Proposal's own unknown project, not a copy of it", async () => {
+    callFrom("rebound.example:3100");
+    expect(await readProjectContext()).toBe(UNKNOWN_PROJECT);
   });
 });
 
