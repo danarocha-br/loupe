@@ -44,7 +44,7 @@ export const TOGGLE_PLAYGROUND = playground<PlaygroundProps>({
   children: ({ iconOnly }) => (iconOnly ? `<Icon /><span className="sr-only">Hide marks</span>` : "Hold open"),
 });
 
-/** Toggle's examples: pressed and not, the changed tone, and one whose pressed shows elsewhere. */
+/** Toggle's examples: pressed and not, the changed tone, wrapping words, and one whose pressed shows elsewhere. */
 export const TOGGLE_EXAMPLES = [
   <Example key="pressed" title="Pressed" note="The caller keeps `pressed`: nothing changes until it passes the new value. Pressed draws `chosen` over any variant, with no ring, and the pointer over it changes nothing (Hide marks).">
     <Variants>
@@ -87,6 +87,24 @@ export const TOGGLE_EXAMPLES = [
         <Toggle tone="changed" pressed onPressedChange={() => {}}>
           Hold open
         </Toggle>
+      </Variant>
+    </Variants>
+  </Example>,
+  <Example key="wrap" title="Wrap" note="Not by default. `wrap` is Button's: long words wrap inside a narrow slot, the toggle grows from its height, its first line where a one-line toggle's is. Used where a label can be long: a scope's chip, an Instance's name.">
+    <Variants>
+      <Variant>
+        <div style={{ display: "flex", width: 180, maxWidth: "100%" }}>
+          <Toggle wrap pressed onPressedChange={() => {}}>
+            MemberRowMenu at src/app/settings/members/row.tsx:118
+          </Toggle>
+        </div>
+      </Variant>
+      <Variant>
+        <div style={{ display: "flex", width: 180, maxWidth: "100%" }}>
+          <Toggle wrap pressed={false} onPressedChange={() => {}}>
+            MemberRowMenu at src/app/settings/members/row.tsx:118
+          </Toggle>
+        </div>
       </Variant>
     </Variants>
   </Example>,

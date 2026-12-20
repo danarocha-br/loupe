@@ -1,6 +1,7 @@
 // Toggle: a button that stays pressed (ADR 0003). A native button with `aria-pressed`
 // on UI SDK's `toggle`, behind Loupe's own interface. It draws with Button's variants,
-// and marks the pressed state on top, in one of two tones. See toggle.md.
+// and marks the pressed state on top, in one of two tones; with `wrap`, Button's wrapping words.
+// See toggle.md.
 
 import { Toggle as SdkToggle } from "@ui-sdk/react/toggle";
 import type { ComponentPropsWithRef, ReactNode } from "react";
@@ -27,12 +28,18 @@ export type ToggleProps = NativeProps &
      * so it takes the strong changed wash, with a lock before its words (Hold open).
      */
     tone?: "changed";
+    /**
+     * Its words wrap rather than run past its slot, as Button's `wrap`: a label that can be long (an
+     * Instance's name on a chip). It grows from its height, which pads its first line, its icon on
+     * that line. An icon-only Toggle has no words to wrap, and stays square.
+     */
+    wrap?: boolean;
     disabled?: boolean;
     className?: string;
     children: ReactNode;
   } & DataAttributes;
 
-export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, marksPressed = true, tone, disabled, className, children, ...rest }: ToggleProps) {
+export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, marksPressed = true, tone, wrap = false, disabled, className, children, ...rest }: ToggleProps) {
   return (
     <SdkToggle
       {...rest}
@@ -40,6 +47,8 @@ export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, mark
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
       data-tone={tone}
+      // Button's own wrap, drawn by button.css on any `[data-button]`.
+      data-wrap={wrap ? "" : undefined}
       pressed={pressed}
       onPressedChange={(next) => onPressedChange(next)}
       disabled={disabled}

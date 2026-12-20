@@ -2169,6 +2169,20 @@
                 "tool"
               ],
               "status": "type-only"
+            },
+            "wrap": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
+              "editable": true,
+              "from": "repo",
+              "kind": "options",
+              "options": [
+                false,
+                true
+              ],
+              "status": "type-only"
             }
           },
           "shape": "function"
@@ -2177,7 +2191,7 @@
       "files": {
         "src/button/button.tsx": "sha256:beb9430434f315eb2d31a6c0c53433b7e80e95c5849249315b115c078fe53931",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
-        "src/toggle/toggle.tsx": "sha256:e752086a16aa376fccaa7df324fd5c81100161b5c7ba6b7435c0fa7c5915a6c8"
+        "src/toggle/toggle.tsx": "sha256:c1ab17c8ee41dfbc31cca786871d2f02d3b3af1ae0f7864b3b3829c5b5f3a2f2"
       }
     },
     "src/tooltip/tooltip.tsx": {

@@ -21,6 +21,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 | `onPressedChange` | `(pressed) => void` | | A press asks for the other state. |
 | `variant`, `size`, `iconOnly` | | | Button's (`button.md`). They draw it at rest; pressed draws over them. |
 | `marksPressed` | `boolean` | `true` | Whether the button itself shows it's pressed. The theme toggle passes `false`: the whole panel turning dark says it. |
+| `wrap` | `boolean` | `false` | Button's `wrap` (`button.md`): its words wrap rather than run past its slot, for a label that can be long, an Instance's name on a scope's chip. It narrows to its slot, grows from its height, pads its first line as a one-line toggle's, and centres an icon, at its own size, on that line. Icon only, it stays square. |
 | `tone` | `changed` | | `changed` when what it holds is a change (Hold open). Pressed, it draws the changed wash in place of `chosen`, with a 12px lock before its children. |
 | `disabled`, `ref`, `title`, `aria-*`, `data-*` | | | Passed through, with the other button props. |
 
@@ -31,6 +32,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 | `data-pressed` | UI SDK | `chosen` with `on-chosen` words and glyph, no ring, whatever the variant; the pointer over it changes nothing (Hide marks). |
 | `data-tone="changed"` | Toggle | Nothing at rest. Pressed: `changed-wash-strong` with `changed-text` words, and a 12px `LockIcon` in `changed` before them. |
 | `data-unmarked` | Toggle | Pressed draws nothing on the button, in either tone: no fill, no lock. |
+| `data-wrap` | Toggle | Button's: words that wrap, free to narrow to its slot, at least its height and growing past it, its first line padded as a one-line toggle's (`button.css`, which draws it on any `[data-button]`). With `data-icon-only` it stays a square. A pattern that holds one sizes its slot (a `max-width`) and edges it, and lays out none of this. |
 
 Under forced colours a marked pressed toggle is `Highlight` on `HighlightText`, its lock too, so pressed stays visible when the fills drop.
 

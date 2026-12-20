@@ -162,6 +162,10 @@ describe("ScopeSection", () => {
     expect(screen.queryAllByRole("checkbox", { name: /^Remove|^Invite|^Cancel/ })).toEqual([]);
     expect(screen.getAllByRole("button", { pressed: true }).map((chip) => chip.textContent)).toEqual(["Remove Ana", "Remove Bia", "Remove Caio", "Invite", "Cancel"]);
     expect(screen.getAllByRole("button", { pressed: false }).map((chip) => chip.textContent)).toEqual(["Remove Dani"]);
+    // An Instance's name can be long: Toggle wraps its words, and the chip lays out none of it.
+    expect([...screen.getAllByRole("button", { pressed: true }), ...screen.getAllByRole("button", { pressed: false })].every((each) => each.hasAttribute("data-wrap"))).toBe(true);
+    const chip = styleRules(CSS).find((rule) => rule.selector === "[data-scope-chip]")?.declares ?? {};
+    expect(Object.keys(chip).filter((property) => /height|white-space|overflow-wrap|text-align|padding|align-items/.test(property))).toEqual([]);
     const dani = screen.getByRole("button", { name: "Remove Dani", pressed: false });
     await user.click(dani);
     expect(onToggle).toHaveBeenCalledWith("include", ["dani"]);

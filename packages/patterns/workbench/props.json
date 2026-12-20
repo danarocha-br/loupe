@@ -1428,7 +1428,7 @@
         }
       },
       "files": {
-        "src/scope-section/scope-section.tsx": "sha256:1da1b8c2070b08de67dbfdcfcda8ef5ddde3884e90a698d444c1d7d1e1ae46e7",
+        "src/scope-section/scope-section.tsx": "sha256:910a27595fd16a467253611d22119f0f651b39a0e78ec3deba5690b88db645e2",
         "src/view.ts": "sha256:a84fc50cae43c8bc212a92d64e42107616c6da49b63f974579707b94187d98cd"
       }
     },

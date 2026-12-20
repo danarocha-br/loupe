@@ -1,6 +1,7 @@
 /*
  * Toggle (ADR 0003): Button's variants (button.css), and the pressed state on top, against
- * UI SDK's `[data-pressed]` and the toggle's own `[data-unmarked]` and `[data-tone]`. In the
+ * UI SDK's `[data-pressed]` and the toggle's own `[data-unmarked]` and `[data-tone]`. Its `wrap`
+ * sets Button's `[data-wrap]`, which button.css draws on any `[data-button]`: nothing here. In the
  * `primitives` layer.
  */
 
