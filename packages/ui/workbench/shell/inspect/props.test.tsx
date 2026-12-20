@@ -416,9 +416,7 @@ describe("the Props section, from the package's props file", () => {
     expect(read(region, "details .wb-part-props-read > div")).toEqual([
       // Not given: the generator's default, from Button's own destructure.
       ["disabled", "false default"],
-      // Not given, and Button writes no attribute for it: its default isn't known.
-      ["focusableWhenDisabled", "default"],
-      // Not given: the generator's default, from Button's own destructure.
+      ["focusableWhenDisabled", "false default"],
       ["iconOnly", "false default"],
       // Not given: the size its variant drew, from its state attribute.
       ["size", "lg, the default, one of lg, md"],

@@ -200,7 +200,7 @@ describe("a pinned component's props, on an example's frame", () => {
   it("leaves no tweak once a checkbox it wasn't given, with a default, is pressed on and off again", async () => {
     draw();
     await tweakButton();
-    for (const name of ["disabled", "iconOnly", "wrap"]) {
+    for (const name of ["disabled", "focusableWhenDisabled", "iconOnly", "wrap"]) {
       const field = props().getByRole("checkbox", { name });
       await userEvent.click(field);
       expect(tweaksOf(FRAME).map(({ record }) => [record.target, record.from, record.to])).toEqual([[name, false, true]]);

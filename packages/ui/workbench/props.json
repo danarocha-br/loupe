@@ -105,7 +105,7 @@
       },
       "files": {
         "src/alert-dialog/alert-dialog.tsx": "sha256:cfc61fe63bbaf1bbdd2d1bfecfcae8cb4f19c498bfa94d1f75be2dbe252527d0",
-        "src/button/button.tsx": "sha256:ae60d7e2b617d530dd9b206149fbef4031b7aab3f1a24ee000a0dc39ad568346",
+        "src/button/button.tsx": "sha256:beb9430434f315eb2d31a6c0c53433b7e80e95c5849249315b115c078fe53931",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -278,6 +278,10 @@
               "status": "type-only"
             },
             "focusableWhenDisabled": {
+              "default": {
+                "source": "destructure",
+                "value": false
+              },
               "editable": true,
               "from": "repo",
               "kind": "options",
@@ -362,7 +366,7 @@
         }
       },
       "files": {
-        "src/button/button.tsx": "sha256:ae60d7e2b617d530dd9b206149fbef4031b7aab3f1a24ee000a0dc39ad568346",
+        "src/button/button.tsx": "sha256:beb9430434f315eb2d31a6c0c53433b7e80e95c5849249315b115c078fe53931",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -2171,7 +2175,7 @@
         }
       },
       "files": {
-        "src/button/button.tsx": "sha256:ae60d7e2b617d530dd9b206149fbef4031b7aab3f1a24ee000a0dc39ad568346",
+        "src/button/button.tsx": "sha256:beb9430434f315eb2d31a6c0c53433b7e80e95c5849249315b115c078fe53931",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1",
         "src/toggle/toggle.tsx": "sha256:e752086a16aa376fccaa7df324fd5c81100161b5c7ba6b7435c0fa7c5915a6c8"
       }
