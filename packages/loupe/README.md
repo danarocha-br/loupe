@@ -358,3 +358,24 @@ projects. If another app already fails that way, delete the
 `vercel-flag-overrides` cookie for `localhost` in the browser (in Chrome,
 DevTools → Application → Cookies) and reload.
 
+
+### Away from localhost
+
+The Toolbar reads from the dev server through Server Actions: the flags above,
+the Product layer's status, an Instance's `meta/`, and the commit a Proposal
+names. They answer a page on `localhost`, `127.0.0.1`, `[::1]` or a `*.localhost`
+name. Under any other name they read and write nothing, and the Feature flags
+card says why. To use the Toolbar from a phone on your network or through a
+tunnel, list that host in `next.config`'s `allowedDevOrigins`, which Next asks
+for there too, for its own dev resources:
+
+```ts
+const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.1.20", "*.tunnel.example.com"],
+};
+```
+
+This keeps a web page that points a domain of its own at your machine from
+calling them. It doesn't keep out a program on your network, which can name any
+host it likes: `next dev` listens on every interface unless you start it with
+`-H 127.0.0.1`.

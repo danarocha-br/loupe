@@ -54,6 +54,37 @@ describe("readPreview", () => {
     expect(request.calls[0]?.url).toBe("http://127.0.0.1:3131/.well-known/vercel/flags");
   });
 
+  it.each([
+    ["localhost:3131", "3131"],
+    ["[::1]:3131", "3131"],
+    ["localhost:03131", "3131"],
+    // No port named: the scheme's own.
+    ["localhost", "80"],
+  ])("reads the port from a Host of %j", async (host, port) => {
+    const request = memoryRequest({ ...declared, headers: { host } });
+    await readPreview(request);
+    expect(request.calls.map((call) => call.url)).toEqual([`http://127.0.0.1:${port}/.well-known/vercel/flags`]);
+  });
+
+  // The port goes into the URL the access proof and the session cookie are sent to.
+  it.each([
+    "localhost:99999",
+    "localhost:0",
+    "localhost:65536",
+    "localhost:31a1",
+    "localhost:-3131",
+    "localhost:",
+    "localhost:3131/elsewhere",
+    "localhost:3131@other.example",
+    "user:3131@localhost",
+    "localhost :3131",
+    "",
+  ])("sends nothing anywhere for a Host whose port isn't digits in range: %j", async (host) => {
+    const request = memoryRequest({ ...declared, headers: { host } });
+    expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("names no port") });
+    expect(request.calls).toEqual([]);
+  });
+
   it("says why when there is no secret, no endpoint, or the endpoint refuses the proof", async () => {
     expect(await readPreview(memoryRequest({ endpoint: { status: 404, body: null } }))).toEqual({
       ok: false,

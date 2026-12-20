@@ -3,15 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // The dev server's disk, answered by the test.
 const layer = vi.hoisted(() => ({ read: (): unknown => null }));
 vi.mock("../layer-status.js", () => ({ readLayerStatus: () => layer.read() }));
+vi.mock("next/headers", async () => (await import("./next-request.fixture.js")).nextHeaders);
 
 import { missingLayerAdvice } from "../format-notice.js";
 import type { LayerStatus } from "../layer-status.js";
 import { readProductLayerStatus } from "./layer-server.js";
+import { devPage } from "./next-request.fixture.js";
 
 const ENV = ["LOUPE_ROOT", "LOUPE_ADAPT_LIST", "LOUPE_APP"] as const;
 const saved = Object.fromEntries(ENV.map((name) => [name, process.env[name]]));
 
 beforeEach(() => {
+  devPage();
   process.env.LOUPE_ROOT = "/repo";
   process.env.LOUPE_ADAPT_LIST = "/repo/packages/loupe/adapt-list.json";
   process.env.LOUPE_APP = "apps/web";
@@ -22,6 +25,7 @@ afterEach(() => {
     if (saved[name] === undefined) delete process.env[name];
     else process.env[name] = saved[name];
   }
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 

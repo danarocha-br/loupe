@@ -15,6 +15,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { commandPaths } from "../layer-status.js";
 import type { ProposalProject } from "../proposal/types.js";
+import { refusal } from "./server-guard.js";
 
 /** A string only this module holds: `loupe doctor --build` looks for it to prove the action stayed out. */
 const MARKER = "loupe-proposal-context";
@@ -58,7 +59,9 @@ function install(): ProposalProject["install"] {
   return { app: paths.app, layer: paths.layer || "." };
 }
 
+/** Every field null, read from nothing, for a call `server-guard.ts` refuses: the Proposal then says "unknown commit". */
 export async function readProjectContext(): Promise<ProposalProject> {
+  if (await refusal()) return { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
   const [commit, status, remote, top] = await Promise.all([
     git(["rev-parse", "HEAD"]),
     // No optional locks: a click must never collide with the user's own `git commit`.
