@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { DESIGN_SYSTEM_INCLUDE } from "../meta/sources.js";
 import { coversPackages } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
@@ -6,9 +7,9 @@ import type { Item } from "./statement.js";
 const NEEDS_PNPM =
   "Loupe needs a pnpm workspace: its Product layer is a workspace package, and a clean lockfile change has only been proven with pnpm.";
 
-/** A design system `generate` couldn't read: it reads `<dir>/components` through the package's tsconfig. */
+/** A design system `generate` couldn't read: it reads `<dir>/<DESIGN_SYSTEM_INCLUDE>` through the package's tsconfig. */
 function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
-  const needed = posix.join(dir, "components");
+  const needed = posix.join(dir, DESIGN_SYSTEM_INCLUDE);
   const refused = { key: "designSystem", grade: "unsupported" } as const;
   // First, because without it the components can't be read, whatever the folder.
   if (tsconfig === null) {
