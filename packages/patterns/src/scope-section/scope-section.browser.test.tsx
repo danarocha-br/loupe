@@ -1,10 +1,11 @@
 // The meter as Chromium draws it when the reach changes: the dots Widen adds fill one after
 // another, Narrow empties them from the far end, and nothing moves as the meter is first drawn.
+// And the page's chips, edged, at Button's height.
 
 import { afterEach, expect, it } from "vitest";
 import { act, useState } from "react";
 import { cleanup, renderInSurface } from "../testing.fixture.js";
-import { MEMBERS, WORDS } from "../samples.js";
+import { MEMBERS, PAGE_MEMBERS, WORDS } from "../samples.js";
 import { ScopeSection } from "./scope-section.js";
 
 afterEach(cleanup);
@@ -46,4 +47,11 @@ it("fills the dots Widen adds in turn, and empties them from the far end", async
   expect(dots().map((dot) => getComputedStyle(dot, "::before").scale)).toEqual(Array(7).fill("1"));
   await change(4);
   expect(delays()).toEqual([null, null, null, null, 120, 60, 0]);
+});
+
+it("draws a one-line chip at Button's height, its edge inside it", () => {
+  const screen = renderInSurface(<ScopeSection members={PAGE_MEMBERS} selected="" words={WORDS.inspector} onScope={nothing} onToggle={nothing} onHover={nothing} />);
+  const chip = screen.getByRole("button", { name: "Invite", pressed: true });
+  expect(getComputedStyle(chip).borderTopWidth).toBe("1px");
+  expect(chip.getBoundingClientRect().height).toBe(28);
 });

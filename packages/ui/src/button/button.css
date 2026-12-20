@@ -2,13 +2,16 @@
  * Button (ADR 0003), and the variant Toggle shares. Written against attributes: the variant's
  * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]` and
  * `[data-wrap]` (`variantAttributes`), and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
- * the stylesheet's `primitives` layer.
+ * the stylesheet's `primitives` layer. Its edge's width is `--button-edge` (none unless set on the button itself), which a
+ * slot that edges it sets, with the edge's style and colour, so a wrapping button pads its first line inside it.
  */
 
 [data-button] {
   display: inline-flex; align-items: center; justify-content: center; flex: none; white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
+  /* Every button starts with no edge: the property inherits, from a container or from the app's page through the host's `all: initial`, which leaves custom properties alone. */
+  --button-edge: initial; border-width: var(--button-edge, 0px);
 }
 [data-button][data-disabled] { cursor: default; opacity: 0.45; }
 
@@ -21,12 +24,12 @@
 [data-button][data-icon-only][data-size="md"] { width: var(--height-md); }
 [data-button][data-icon-only][data-size="lg"] { width: var(--height-lg); }
 
-/* Wrapping words: free to narrow to its slot, it grows from its height, padded to it round the first line, an icon centred on that line. The icon keeps its own box and moves, so it is drawn where a one-line button draws it, not snapped with a line-high box. An icon-only button has no words to wrap: it stays square. */
+/* Wrapping words: free to narrow to its slot, it grows from its height, padded to it round the first line inside its edge, an icon centred on that line. The icon keeps its own box and moves, so it is drawn where a one-line button draws it, not snapped with a line-high box. An icon-only button has no words to wrap: it stays square. */
 [data-button][data-wrap]:not([data-icon-only]) {
   flex-shrink: 1; min-width: 0; max-width: 100%; height: auto; min-height: var(--height-md);
-  padding-block: max(0px, calc((var(--height-md) - 1lh) / 2)); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
+  padding-block: max(0px, calc((var(--height-md) - 1lh) / 2 - var(--button-edge, 0px))); align-items: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start;
 }
-[data-button][data-wrap]:not([data-icon-only])[data-size="lg"] { min-height: var(--height-lg); padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2)); }
+[data-button][data-wrap]:not([data-icon-only])[data-size="lg"] { min-height: var(--height-lg); padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2 - var(--button-edge, 0px))); }
 [data-button][data-wrap]:not([data-icon-only]) > svg { flex: none; translate: 0 calc((1lh - 100%) / 2); }
 
 /* Primary: the ink fill. Hover brightens it in light and dims it in dark. */
@@ -61,7 +64,7 @@
   [data-button][data-variant="tool"]:not([data-disabled]):hover { background: var(--hover); color: var(--ink); }
 }
 
-/* Forced colours drop the fills and rings: a button with either keeps its edge in the system's button colour. */
+/* Forced colours drop the fills and rings: a button with either keeps a 1px edge in the system's button colour. */
 @media (forced-colors: active) {
-  [data-button][data-variant="primary"], [data-button][data-variant="secondary"], [data-button][data-variant="soft"], [data-button][data-variant="select"] { border: 1px solid ButtonText; }
+  [data-button][data-variant="primary"], [data-button][data-variant="secondary"], [data-button][data-variant="soft"], [data-button][data-variant="select"] { --button-edge: 1px; border-style: solid; border-color: ButtonText; }
 }

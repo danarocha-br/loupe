@@ -119,11 +119,11 @@
 [data-copy-split] [data-copy-details]:focus-visible { outline-offset: 1px; }
 /*
  * Forced colours: the button keeps one edge in the system's button colour, closed or split, and its main half none of
- * its own. An outline inside its edge, so the edge adds nothing to its size: 36px, closed or split.
+ * its own (Button's `--button-edge` at 0). An outline inside its edge, so the edge adds nothing to its size: 36px, closed or split.
  */
 @media (forced-colors: active) {
   [data-copy-split] { outline: 1px solid ButtonText; outline-offset: -1px; }
-  [data-copy-split] [data-copy] { border: 0; }
+  [data-copy-split] [data-copy] { --button-edge: 0px; border-style: none; }
 }
 
 /*
