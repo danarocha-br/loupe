@@ -28,12 +28,6 @@ export type ToggleProps = NativeProps &
      * so it takes the strong changed wash, with a lock before its words (Hold open).
      */
     tone?: "changed";
-    /**
-     * Its words wrap rather than run past its slot, as Button's `wrap`: a label that can be long (an
-     * Instance's name on a chip). It grows from its height, which pads its first line, its icon on
-     * that line. An icon-only Toggle has no words to wrap, and stays square.
-     */
-    wrap?: boolean;
     disabled?: boolean;
     className?: string;
     children: ReactNode;
@@ -43,12 +37,10 @@ export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, mark
   return (
     <SdkToggle
       {...rest}
-      {...variantAttributes({ variant, size, iconOnly })}
+      {...variantAttributes({ variant, size, iconOnly, wrap })}
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
       data-tone={tone}
-      // Button's own wrap, drawn by button.css on any `[data-button]`.
-      data-wrap={wrap ? "" : undefined}
       pressed={pressed}
       onPressedChange={(next) => onPressedChange(next)}
       disabled={disabled}

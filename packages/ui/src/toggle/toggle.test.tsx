@@ -139,9 +139,8 @@ describe("Toggle", () => {
     );
     const wraps = (name: RegExp) => screen.getByRole("button", { name }).hasAttribute("data-wrap");
     expect([wraps(/^MemberRowMenu/), wraps(/^Hold open/)]).toEqual([true, false]);
-    // Button's wrap rules draw it, on any `[data-button]`: Toggle's own sheet adds none.
+    // Button's wrap rules draw it, on any `[data-button]` (toggle.browser.test.tsx lays it out): Toggle's own sheet adds none.
     expect(screen.getByRole("button", { name: /^MemberRowMenu/ }).hasAttribute("data-button")).toBe(true);
-    expect(BUTTON_CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) \{/);
     expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\[data-wrap\]/);
     expect(await axeViolations(screen.host)).toEqual([]);
   });

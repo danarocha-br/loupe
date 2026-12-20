@@ -1,7 +1,7 @@
 /*
  * Button (ADR 0003), and the variant Toggle shares. Written against attributes: the variant's
- * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]`, the
- * `[data-wrap]` Button and Toggle set, and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
+ * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]` and
+ * `[data-wrap]` (`variantAttributes`), and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
  * the stylesheet's `primitives` layer.
  */
 
