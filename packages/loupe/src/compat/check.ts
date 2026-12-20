@@ -35,7 +35,7 @@ export type CheckResult = {
   app?: string;
   /** The design system package directory, relative to the root; `full` mode only. */
   designSystem?: string;
-  /** What was detected, once an app is settled; in `versions` mode, without its design system. */
+  /** What was detected, once the app and its design system are settled; in `versions` mode, the app alone. */
   setup?: Setup;
 };
 
@@ -132,6 +132,12 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   const { io } = opts;
   // `init`, `remove` and `doctor` find the root this way too, so the check does until they all move.
   const root = findRoot(resolve(opts.cwd));
+  // The check has never taken the root itself as a named app, and its lines stay as they were. The Setup
+  // module does take ".", the folder it reports for an app at the root, so this goes when the check may.
+  if (opts.app !== undefined && resolve(root, opts.app) === root) {
+    io.err(`${opts.app} is not a Next.js app in this workspace.`);
+    return refuse(io, root, undefined, opts.mode);
+  }
   const choice: SetupChoice = { root, app: opts.app, designSystem: opts.designSystem, appOnly: opts.mode === "versions" };
   let found = detectSetup(opts.cwd, choice);
   // Only `full` asks. Each answer settles one of the two choices, so this runs twice at most.

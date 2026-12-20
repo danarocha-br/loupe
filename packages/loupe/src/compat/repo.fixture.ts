@@ -145,7 +145,7 @@ export const installable: Files = {
 };
 
 // ── One repo per Setup: each a whole repo, for `makeRepo({}, <repo>)` ───────
-// `installable` is the first of them: the setup Loupe supports today.
+// `installable` is the first of them: the Setup Loupe supports today.
 
 /**
  * shadcn's own monorepo template (`shadcn init --monorepo`), as ui.shadcn.com/docs/monorepo shows it: the

@@ -220,7 +220,7 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
   return radix ? "radix" : "neither";
 }
 
-type ComponentsJson = { aliases?: { ui?: string } };
+type ComponentsJson = { aliases?: { ui?: unknown } };
 
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
@@ -229,9 +229,10 @@ type ComponentsJson = { aliases?: { ui?: string } };
  */
 function componentsFolder(ds: Pkg): string | null {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
-  const folders = ui === undefined ? ["components", "src/components"] : foldersOf(ds, ui).map(aboveUi);
+  // An alias that isn't a string names nothing, as a missing one does.
+  const folders = typeof ui === "string" ? foldersOf(ds, ui) : ["components", "src/components"];
   const found = folders.find((folder) => sourceFiles(join(ds.abs, folder), /\.tsx$/).length > 0);
-  return found === undefined ? null : posix.join(ds.dir, found);
+  return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
 }
 
 /** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
@@ -256,23 +257,33 @@ function foldersOf(ds: Pkg, specifier: string): string[] {
 /** A file name no package has: asking where it resolves says where a folder's files are served from. */
 const PROBE = "__loupe__";
 
+/**
+ * The `*` pattern among `keys` that `probe` matches, as Node and TypeScript pick one: the longest text
+ * before the `*`. `star` is what the `*` stands for.
+ */
+function longestPattern(keys: string[], probe: string): { key: string; star: string } | undefined {
+  const [key] = keys
+    .filter((k) => k.includes("*") && probe.startsWith(beforeStar(k)))
+    .sort((a, b) => beforeStar(b).length - beforeStar(a).length);
+  return key === undefined ? undefined : { key, star: probe.slice(beforeStar(key).length) };
+}
+
+function beforeStar(pattern: string): string {
+  return pattern.slice(0, pattern.indexOf("*"));
+}
+
 /** Where `exports` serves the files of `subpath` ("./components") from: one folder per target it names. */
 function throughExports(exports: unknown, subpath: string): string[] {
-  if (!isRecord(exports)) return [];
+  // Node's shorthand: `exports` with no "./…" key is the package's main entry, ".".
+  const entries = isRecord(exports) && Object.keys(exports).some((k) => k.startsWith(".")) ? exports : { ".": exports };
   // An entry of its own, such as "./components": "./src/components/index.ts", is served from that file's folder.
-  const own = targets(exports[subpath]);
+  const own = targets(entries[subpath]);
   if (own.length > 0) return own.map((file) => posix.dirname(file));
-  const probe = `${subpath}/${PROBE}`;
-  const prefix = (key: string) => key.slice(0, key.indexOf("*"));
-  // As Node picks among patterns: the longest match before the `*`.
-  const [key] = Object.keys(exports)
-    .filter((k) => k.includes("*") && probe.startsWith(prefix(k)))
-    .sort((a, b) => prefix(b).length - prefix(a).length);
-  if (key === undefined) return [];
-  const rest = probe.slice(prefix(key).length);
-  return targets(exports[key])
+  const pattern = longestPattern(Object.keys(entries), `${subpath}/${PROBE}`);
+  if (!pattern) return [];
+  return targets(entries[pattern.key])
     .filter((to) => to.includes("*"))
-    .map((to) => posix.dirname(prefix(to) + rest));
+    .map((to) => posix.dirname(beforeStar(to) + pattern.star));
 }
 
 /** Every file an `exports` entry may resolve to: a string, a list of fallbacks, or conditions, nested. */
@@ -294,22 +305,24 @@ const CONFIG_HOST: ts.ParseConfigHost = {
   readFile: ts.sys.readFile,
 };
 
-/** Where `tsconfig`'s `paths` send the files of `specifier` ("@/components/ui"): absolute folders. */
+/**
+ * Where `tsconfig` sends the files of `specifier` ("@/components/ui"), as absolute folders:
+ * through its `paths`, then from its `baseUrl`, which a bare specifier is read from.
+ */
 function throughPaths(tsconfig: string, specifier: string): string[] {
   if (!existsSync(tsconfig)) return [];
   const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
-  const paths = options.paths ?? {};
+  const paths: Record<string, unknown> = options.paths ?? {};
   // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
   const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
-  const probe = `${specifier}/${PROBE}`;
-  const prefix = (key: string) => key.slice(0, key.indexOf("*"));
-  const [key] = Object.keys(paths)
-    .filter((k) => k.includes("*") && probe.startsWith(prefix(k)))
-    .sort((a, b) => prefix(b).length - prefix(a).length);
-  if (key === undefined) return [];
-  const rest = probe.slice(prefix(key).length);
-  return (paths[key] ?? []).map((to) => dirname(resolve(base, to.replace("*", rest))));
+  const pattern = longestPattern(Object.keys(paths), `${specifier}/${PROBE}`);
+  // A tsconfig TypeScript would reject, such as a pattern with one target that isn't in a list, names nothing.
+  const listed: unknown = pattern ? paths[pattern.key] : [];
+  const sent = (Array.isArray(listed) ? listed : [])
+    .filter((to): to is string => typeof to === "string")
+    .map((to) => dirname(resolve(base, to.replace("*", pattern?.star ?? ""))));
+  return options.baseUrl === undefined ? sent : [...sent, resolve(options.baseUrl, specifier)];
 }
 
 function firstExisting(root: string, files: string[]): string | null {

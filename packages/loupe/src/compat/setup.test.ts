@@ -66,7 +66,7 @@ describe("the Setup of the repo Loupe supports today", () => {
 
   it("is plain data: it survives JSON", () => {
     const found = detectSetup(makeRepo({ "apps/web/next.config.ts": null, "biome.jsonc": null }, installable));
-    expect(JSON.parse(JSON.stringify(found))).toEqual(found);
+    expect(JSON.parse(JSON.stringify(found))).toStrictEqual(found);
   });
 
   it("names what the app's dev server runs with", () => {
@@ -345,6 +345,16 @@ describe("the components folder", () => {
     ).toBe(`${ds}/src`);
   });
 
+  it("follows the package's main entry, written as exports alone", () => {
+    expect(
+      components({
+        ...moved("src"),
+        [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } },
+        [`${ds}/package.json`]: { name: "@repo/design-system", exports: { types: "./dist/index.d.ts", default: "./src/index.ts" } },
+      }),
+    ).toBe(`${ds}/src`);
+  });
+
   it("follows the package's tsconfig paths, comments and all", () => {
     expect(
       components({
@@ -364,6 +374,25 @@ describe("the components folder", () => {
         "tsconfig.base.json": { compilerOptions: { paths: { "@ds/*": ["./packages/design-system/lib/*"] } } },
       }),
     ).toBe(`${ds}/lib/ui`);
+  });
+
+  it("reads a bare alias from the tsconfig's baseUrl", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "./src" } },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("reads the alias as a path when a tsconfig's paths name no list of folders", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@/*": "./src/*" } } },
+      }),
+    ).toBe(`${ds}/components`);
   });
 
   it("reads the alias as a path when exports lead to no source", () => {
@@ -388,6 +417,15 @@ describe("the components folder", () => {
     expect(components({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/src/ui" } } })).toBeNull();
   });
 
+  it("is none when components/ui holds no .tsx, though the folder above it does", () => {
+    expect(
+      components({
+        [`${ds}/components/ui/button.tsx`]: null,
+        [`${ds}/components/theme-provider.tsx`]: "export function ThemeProvider() {}\n",
+      }),
+    ).toBeNull();
+  });
+
   it("is none when the alias leads out of the design system", () => {
     expect(
       components({
@@ -400,6 +438,7 @@ describe("the components folder", () => {
 
   it("is components, else src/components, with no alias to follow", () => {
     expect(components({ [`${ds}/components.json`]: {} })).toBe(`${ds}/components`);
+    expect(components({ [`${ds}/components.json`]: { aliases: { ui: null } } })).toBe(`${ds}/components`);
     expect(setupOf(cvaRepo, moved("src/components/ui")).designSystem?.components).toBe(`${ds}/src/components`);
   });
 
@@ -439,5 +478,16 @@ describe("the compatibility check", () => {
 
     const versions = await checkCompatibility({ cwd: root, app: "apps/web", mode: "versions", nodeVersion: "22.22.2", io: quiet });
     expect(versions).toMatchObject({ ok: true, setup: { app: { dir: "apps/web" }, designSystem: null } });
+  });
+
+  it("still takes no app named as the root itself, though the Setup does", async () => {
+    const root = makeRepo({}, noWorkspaceRepo);
+    expect(detectSetup(root, { app: "." })).toMatchObject({ setup: { app: { dir: "." } } });
+
+    const errors: string[] = [];
+    const io = { ...quiet, err: (line: string) => errors.push(line) };
+    const result = await checkCompatibility({ cwd: root, app: ".", mode: "report", nodeVersion: "22.22.2", io });
+    expect(errors).toEqual([". is not a Next.js app in this workspace."]);
+    expect(result).toEqual({ ok: false, root, app: undefined });
   });
 });
