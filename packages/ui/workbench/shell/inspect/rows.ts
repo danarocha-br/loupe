@@ -318,10 +318,10 @@ function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boo
  * for no more; the table says the value as written, so the icon's 1.25 stroke, or a 13px font at
  * a 20px text size, doesn't read as 1.3 or 16.3.
  */
-export function cellPx(value: number): string {
-  const rounded = Number(value.toFixed(2));
-  return String(rounded === 0 ? 0 : rounded);
-}
+export const cellPx = (value: number): string => places(value, 2);
+
+/** A number to so many decimals at most, zeros left off: what a cell's length and a colour's figures share. */
+const places = (n: number, digits: number): string => String(Number(n.toFixed(digits)));
 
 /**
  * A colour as its cell reads it (2026-12-19): an `oklch()` as its three numbers, rounded to what a
@@ -334,7 +334,6 @@ export function readout(colour: string): string {
   const match = /^oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+|none)\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/.exec(colour);
   if (!match) return colour;
   const [, l = "0", lPercent, c = "0", h = "0", a, aPercent] = match;
-  const places = (n: number, digits: number) => String(Number(n.toFixed(digits)));
   const lightness = Number(l) / (lPercent ? 100 : 1);
   const alpha = a === undefined ? 1 : Number(a) / (aPercent ? 100 : 1);
   const hue = h === "none" ? "0" : places(Number(h), 0);
