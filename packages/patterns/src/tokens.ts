@@ -25,11 +25,6 @@ export const PAGE = {
   halo: "oklch(1 0 0)",
 } as const;
 
-/** The page's tags' lift, fixed like the marks: a tag in the page's own tone has too little to stand off it, so the lift and its edge carry it. */
-export const PAGE_SHADOW = {
-  pick: "0 1px 2px oklch(0.2442 0.0108 176.21 / 0.24)",
-} as const;
-
 /**
  * The Alt peek's marks, the window turned to glass over the app: the glass, its edge with a white line beside it, and the
  * ghost edges of the parts under it (the header, the list, the footer) with theirs. Ink and white at low alpha, the same on
@@ -60,12 +55,11 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.to
 /**
  * The custom properties these declare on the host, by name without the `--`, in the order the
  * stylesheet writes them: `--map-hue-0` … `--map-hue-6`, `--duration-map`, `--page-*`,
- * `--page-*-shadow`, then `--peek-*`.
+ * then `--peek-*`.
  */
 export const PATTERN_PROPERTIES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(MAP_HUES.map((hue, index) => [`map-hue-${index}`, hue])),
   "duration-map": `${MAP_DURATION}ms`,
   ...Object.fromEntries(Object.entries(PAGE).map(([name, value]) => [`page-${kebab(name)}`, value])),
-  ...Object.fromEntries(Object.entries(PAGE_SHADOW).map(([name, value]) => [`page-${name}-shadow`, value])),
   ...Object.fromEntries(Object.entries(PEEK).map(([name, value]) => [`peek-${kebab(name)}`, value])),
 };

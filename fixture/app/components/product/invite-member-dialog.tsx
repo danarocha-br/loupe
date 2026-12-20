@@ -44,7 +44,8 @@ export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
   const [refused, setRefused] = useState(false);
 
   const email = typed.trim().toLowerCase();
-  const whole = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // A name, then a domain of two labels or more, none empty: `name@company..com` is not one.
+  const whole = /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]+$/.test(email);
   const taken = (address: string) =>
     members.some((member) => member.email === address)
       ? "Already a member of this organization. Enter another email."

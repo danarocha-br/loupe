@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { builtWith, FAMILY, foldersByName, pageNames, PATTERNS_RELATED, UI_RELATED, uiImports, usedIn } from "./family.js";
 import { PRIMITIVES } from "./primitives.js";
+import LIST from "./primitives.ts?raw";
 
 const INDEX = `
 export { Button, type ButtonProps, variantAttributes } from "./button/button.js";
@@ -52,6 +53,11 @@ describe("the family's links", () => {
     );
     expect(built).toEqual({ held: [uiPages[0], uiPages[1], uiPages[2]] });
     expect(usedIn(built, [{ id: "held", name: "HeldForReview" }])).toEqual({ button: [{ id: "held", name: "HeldForReview" }], card: [{ id: "held", name: "HeldForReview" }], icon: [{ id: "held", name: "HeldForReview" }] });
+  });
+
+  it("reads every primitive's page from its list, by its id and name, in its order", () => {
+    // An entry the list writes another way (its name first, or computed) would drop out of the links: this says so.
+    expect(pageNames(LIST)).toEqual(PRIMITIVES.map((page) => ({ id: page.id, name: page.name })));
   });
 
   it("reads the primitives' pages as the workbench draws them", () => {

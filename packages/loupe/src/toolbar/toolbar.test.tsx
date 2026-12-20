@@ -1276,6 +1276,9 @@ describe("sizePlace", () => {
     expect(sizePlace(wide, size, page, chipOver(wide))).toEqual({ top: 736, left: 215 });
     const narrow = { top: 760, left: 40, width: 40, height: 30 };
     expect(sizePlace(narrow, size, page, chipOver(narrow))).toEqual({ top: 736, left: 104 });
+    // At the page's right edge there is no room past the chip's right: its left side, then.
+    const corner = { top: 760, left: 940, width: 40, height: 30 };
+    expect(sizePlace(corner, size, page, { top: 736, left: 934, width: 60, height: 20 })).toEqual({ top: 736, left: 880 });
   });
 
   it("keeps clear of a chip that is under the ring itself, and goes inside a ring taller than the page", () => {

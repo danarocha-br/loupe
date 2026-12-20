@@ -42,8 +42,6 @@ function slotsOf(target: string, theme: TweakTheme, field: TypeField | undefined
   const hue = /^map-hue-(\d+)$/.exec(target);
   if (hue) return own([open("MAP_HUES")], Number(hue[1]), "array");
   if (target === "duration-map") return own([open("MAP_DURATION")], undefined, "const");
-  const shadow = /^page-(.+)-shadow$/.exec(target);
-  if (shadow) return own([open("PAGE_SHADOW")], camel(shadow[1] as string));
   const page = /^page-(.+)$/.exec(target);
   if (page) return own([open("PAGE")], camel(page[1] as string));
   const peek = /^peek-(.+)$/.exec(target);

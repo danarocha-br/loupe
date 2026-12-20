@@ -133,13 +133,17 @@ export function TermsStep({ invoice, onChange }: StepProps) {
         value={invoice.issuedDate}
         onChange={(event) => onChange({ issuedDate: event.currentTarget.value })}
       />
-      <TextField
-        label="Due date"
-        type="date"
-        min={invoice.issuedDate}
-        value={invoice.dueDate}
-        onChange={(event) => onChange({ dueDate: event.currentTarget.value })}
-      />
+      <div>
+        <TextField
+          label="Due date"
+          type="date"
+          min={invoice.issuedDate}
+          value={invoice.dueDate}
+          aria-invalid={invoice.dueDate < invoice.issuedDate || undefined}
+          onChange={(event) => onChange({ dueDate: event.currentTarget.value })}
+        />
+        {invoice.dueDate < invoice.issuedDate && <FieldNote>Set a due date on or after the issued date to send it.</FieldNote>}
+      </div>
       <div className="mt-2">
         <div className="relative">
           <NumberField

@@ -100,7 +100,7 @@ export function tagPlace(ring: Box, tag: { width: number; height: number }, page
 /**
  * Where the size of the Instance under the pointer goes: centred under its ring; over it
  * when there is no room under; inside its foot when there is none over either. Slid
- * sideways to stay on the page, and to the chip's far side where the two would meet.
+ * sideways to stay on the page, and past the chip's right or left side where the two would meet.
  */
 export function sizePlace(ring: Box, size: { width: number; height: number }, page: { width: number; height: number }, chip: Box) {
   const inside = Math.min(ring.top + ring.height - TAG_GAP, page.height - TAG_EDGE) - size.height;
@@ -110,7 +110,7 @@ export function sizePlace(ring: Box, size: { width: number; height: number }, pa
     top < chip.top + chip.height + TAG_GAP && chip.top < top + size.height + TAG_GAP && left < chip.left + chip.width + TAG_GAP && chip.left < left + size.width + TAG_GAP;
   for (const top of [ring.top + ring.height + TAG_GAP, ring.top - TAG_GAP - size.height, inside]) {
     if (top < TAG_EDGE || top + size.height > page.height - TAG_EDGE) continue;
-    for (const left of [centred, slid(chip.left + chip.width + TAG_GAP)]) if (!meets(top, left)) return { top, left };
+    for (const left of [centred, slid(chip.left + chip.width + TAG_GAP), slid(chip.left - TAG_GAP - size.width)]) if (!meets(top, left)) return { top, left };
   }
   return { top: inside, left: centred };
 }
@@ -375,8 +375,9 @@ export function Highlight({
     const measure = (now = false) => {
       const next = targets.flatMap((one, index): Ring[] => {
         const boxes = signal.boxes(one.id);
-        // The selection's outline isn't drawn over an app's menu or dialog that covers it.
-        if (one.kind !== "pick" && one.kind !== "hover" && boxes[0] && !inView(boxes[0], HOST_ATTRIBUTE)) return [];
+        // The selection's outline isn't drawn over an app's menu or dialog that covers it, unless the
+        // pointer is on it, picking: then it carries the pick tag, which the pointer reaching it proves in view.
+        if (one.kind !== "pick" && one.kind !== "hover" && one.tag === null && boxes[0] && !inView(boxes[0], HOST_ATTRIBUTE)) return [];
         // The label goes on the largest box, the one a designer reads as the Instance.
         return boxes.map((box, nth) => ({
           ...box,

@@ -72,9 +72,13 @@ type NumberFieldProps = Omit<TextFieldProps, "value" | "onChange" | "type"> & {
   decimals?: number;
 };
 
-/** A figure: what is typed while it is typed, and the number it makes once it is left. */
+/**
+ * A figure: what is typed while it is typed, and the number it makes once it is left. It takes no
+ * more figures after the point than `decimals`, so what it shows, stores and bills is one number.
+ */
 function NumberField({ value, onValueChange, decimals = 0, ...props }: NumberFieldProps) {
   const [typed, setTyped] = React.useState<string | null>(null);
+  const figure = decimals === 0 ? /^\d*$/ : new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`);
 
   return (
     <TextField
@@ -83,7 +87,7 @@ function NumberField({ value, onValueChange, decimals = 0, ...props }: NumberFie
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => {
         const text = event.currentTarget.value.replace(",", ".");
-        if (!/^\d*\.?\d*$/.test(text)) return;
+        if (!figure.test(text)) return;
         setTyped(text);
         onValueChange?.(Number.parseFloat(text) || 0);
       }}

@@ -39,7 +39,7 @@ const FILES: Files = { ...ui, ...patterns };
 function patternTokens(text: string): { name: string; value: number | string }[] {
   const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
   const found: { name: string; value: number | string }[] = [];
-  const prefixes: Record<string, (key: string) => string> = { PAGE: (key) => `page-${kebab(key)}`, PAGE_SHADOW: (key) => `page-${key}-shadow`, PEEK: (key) => `peek-${kebab(key)}` };
+  const prefixes: Record<string, (key: string) => string> = { PAGE: (key) => `page-${kebab(key)}`, PEEK: (key) => `peek-${kebab(key)}` };
   for (const [object, name] of Object.entries(prefixes)) {
     const body = new RegExp(`^export const ${object} = \\{\\n([\\s\\S]*?)\\n\\} as const;`, "m").exec(text)?.[1] ?? "";
     for (const entry of body.matchAll(/^ {2}(\w+): "([^"]+)",$/gm)) found.push({ name: name(entry[1] as string), value: entry[2] as string });
@@ -188,8 +188,8 @@ describe("the diffs, against the real files", () => {
       }
     }
     const own = patternTokens(FILES[PATTERNS_TOKENS] as string);
-    // The page's five marks, the shadow, the peek's five, seven hues and the map's duration.
-    expect(own).toHaveLength(5 + 1 + 5 + 7 + 1);
+    // The page's five marks, the peek's five, seven hues and the map's duration.
+    expect(own).toHaveLength(5 + 5 + 7 + 1);
     for (const { name, value: to } of own) all.push(value(name, 0, to));
     expect(all.length).toBeGreaterThan(Object.keys(TYPE).length * 3 + 100);
     const made = copyChanges(all, { files: FILES });

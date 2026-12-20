@@ -38,9 +38,12 @@
 /* Pointed at from 1px around it too, over its gap: 5px at the least. */
 [data-map-block]::after { content: ""; position: absolute; inset: -1px; }
 [data-map-block][data-map-small] { border-radius: var(--radius-2xs); }
-/* A mark, what the page's shapes are found by: `stroke`, filled. One inside a mark too small to show it draws nothing until lit. */
+/*
+ * A mark, what the page's shapes are found by: `stroke`, filled. One inside a mark too small to show it draws nothing until
+ * lit, and lets the pointer through to the mark it sits in, the one that shows: still reached by the keyboard.
+ */
 [data-map-block][data-map-mark] { background: var(--stroke); }
-[data-map-block][data-map-mark="inside"] { background: transparent; box-shadow: none; }
+[data-map-block][data-map-mark="inside"] { background: transparent; box-shadow: none; pointer-events: none; }
 
 /* An unlit block over a lit one it sits inside lets the hue under it show: a shape draws nothing, a mark is half see-through. */
 [data-map-block][data-over-lit] { background: transparent; box-shadow: none; }

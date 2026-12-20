@@ -48,7 +48,8 @@ export function workbenchConfig({ root, compiler, port }: WorkbenchConfig): User
     root,
     plugins: [exampleCode(), react(), compiler, swapStylesheet(join(root, "stylesheet.ts"), shared), saveTweaks(shared, REPOSITORY), openFromRepository()],
     oxc: { include: /\.[cm]?tsx?$/, jsx: { runtime: "automatic" } },
-    server: { port },
+    // Strict: each links to the other by port (`ports.ts`), so one that moved to a free port would link the wrong way.
+    server: { port, strictPort: true },
   };
 }
 

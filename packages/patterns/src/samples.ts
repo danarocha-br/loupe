@@ -559,23 +559,30 @@ export const PAGE_MEMBERS: MembersView = {
   reset: { target: { scope: "page", route: "/billing", component: "Button" }, enabled: true, meta: "1 left out" },
 };
 
-/** All on page for a component under a long name, at long call sites, its Instances long-named too: Narrow, the sites and the chips wrap inside the card. */
+/**
+ * All on page for a component under a long name, at long call sites, its Instances long-named too: Narrow, the sites and
+ * the chips wrap inside the card. Bia is left out, so it opens on its sites, and its counts are its own three's.
+ */
 export const PAGE_MEMBERS_LONG: MembersView = {
   ...PAGE_MEMBERS,
+  instancesText: "3 Instances",
+  countText: "2 of 3 previewed",
+  pickedText: "2 of 3 picked",
+  reach: { lead: "Reaches", included: 2, total: 3, page: 3, moreText: null, serverText: null, countText: "2 of 3" },
   widen: {
     scope: "group",
     text: "Narrow to All in WorkspaceMembersSettingsTableRow · WorkspaceMemberRowActionsMenu 1 of 5",
     title: "All in WorkspaceMembersSettingsTableRow · WorkspaceMemberRowActionsMenu 1 of 5",
   },
-  members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia"), member("eva", "Resend the invitation to eva@example.com")],
+  members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia", true), member("eva", "Resend the invitation to eva@example.com")],
   sites: [
     {
       anchor: "app/settings/workspace/members/workspace-member-row-actions-menu.tsx:137",
       label: "workspace-member-row-actions-menu.tsx:137",
       count: 2,
-      allIn: true,
-      members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia")],
-      toggle: { action: "exclude", ids: ["ana", "bia"] },
+      allIn: "mixed",
+      members: [member("ana", "Remove Ana Souza from the workspace"), member("bia", "Remove Bia", true)],
+      toggle: { action: "include", ids: ["bia"] },
     },
     {
       anchor: "app/settings/workspace/members/pending-invitations-table.tsx:58",
@@ -587,6 +594,8 @@ export const PAGE_MEMBERS_LONG: MembersView = {
     },
   ],
   server: [],
+  // Bia left out at the page is its record, holding no change, so it can be reset.
+  reset: { target: { scope: "page", route: "/settings/workspace", component: "Button" }, enabled: true, meta: "1 left out" },
 };
 
 // ── The list ───────────────────────────────────────────────────────────────

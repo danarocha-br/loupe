@@ -15,7 +15,12 @@ import { type WorkbenchName, workbenchPorts } from "./ports.js";
 import type { Family, Related, RelatedPage } from "./shell/family.js";
 
 const ports = workbenchPorts(import.meta.env.VITE_LOUPE_WORKBENCH_PORTS as string | undefined);
-const TITLES: Record<WorkbenchName, string> = { ui: "@loupe/ui", patterns: "@loupe/patterns" };
+/**
+ * Each workbench's title, which its `mountWorkbench` is given and the family knows it by: the
+ * switch marks the one it is on, and a page's related line finds the other's port, by it.
+ */
+export const WORKBENCH_TITLES: Readonly<Record<WorkbenchName, string>> = { ui: "@loupe/ui", patterns: "@loupe/patterns" };
+const TITLES = WORKBENCH_TITLES;
 
 export const FAMILY: Family = {
   name: "Loupe",
