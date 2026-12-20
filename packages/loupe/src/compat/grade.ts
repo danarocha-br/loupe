@@ -33,11 +33,11 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
     };
   }
   if (components !== needed) {
-    const found = posix.relative(dir, components) || ".";
+    const found = posix.relative(dir, components);
     return {
       ...refused,
-      label: `Design system ${name} keeps its components in ${found}`,
-      seen: `${name} components ${found}`,
+      label: `Design system ${name} keeps its components in ${found || "the package root"}`,
+      seen: `${name} components ${found || "."}`,
       detail: `Loupe reads the components' source from ${needed}; they are in ${components}.`,
     };
   }

@@ -144,7 +144,7 @@ describe("loupe check refusing", () => {
       "an alias that leads to the package root",
       { "packages/design-system/components.json": { aliases: { ui: "@repo/design-system" } } },
       supportedRepo,
-      /✗ Design system @repo\/design-system keeps its components in \. +not supported/,
+      /✗ Design system @repo\/design-system keeps its components in the package root +not supported/,
       "Loupe reads the components' source from packages/design-system/components; they are in packages/design-system.",
     ],
     [
@@ -164,6 +164,13 @@ describe("loupe check refusing", () => {
       cvaRepo,
       /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
       "Loupe reads the components' source; packages/design-system has no .tsx file in components or src/components.",
+    ],
+    [
+      "a design system without a tsconfig.json, before it says where its components are",
+      { "packages/ui/tsconfig.json": null },
+      shadcnTemplateRepo,
+      /✗ Design system @workspace\/ui has no tsconfig\.json +not supported/,
+      "Loupe needs TypeScript: it reads prop types through packages/ui/tsconfig.json.",
     ],
     [
       "a design system without a tsconfig.json",
