@@ -13,17 +13,17 @@ on:
     types: [opened, edited]
 
 jobs:
+  # Only a maintainer starts this job. The repository is public: `issue_comment` and `issues`
+  # always run with its secrets, and the pull request events do on a pull request from one of its
+  # branches, whoever wrote the text. So each event is gated on the author of the text that holds
+  # `@droid`: the owner or a collaborator (`MEMBER` is there for the day an organization owns the
+  # repository).
+  # The action checks the actor's write access too, but only once the job holds the secret, and
+  # the actor is not always the author: assigning an issue, or editing a pull request, makes a
+  # maintainer the actor of someone else's text.
+  # The `pull_request` event must also come from a branch of this repository. From a fork it gets
+  # no secrets and no OIDC token, so its job could only fail.
   droid:
-    # Only a maintainer starts this job. The repository is public, and
-    # `issue_comment` and `issues` run with its secrets whoever wrote the text,
-    # so each event is gated on the author of the text that holds `@droid`: the
-    # owner or a collaborator (`MEMBER` is there for the day an organization
-    # owns the repository). The action checks the actor's write access too, but
-    # only once the job holds the secret, and the actor is not always the
-    # author: assigning an issue, or editing a pull request, makes a maintainer
-    # the actor of someone else's text.
-    # A pull request must also come from a branch of this repository. One from
-    # a fork gets no secrets and no OIDC token, so its job could only fail.
     if: |
       (
         github.event_name == 'issue_comment' &&
@@ -49,22 +49,23 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # The workflow's own token only checks the code out, and reads the pull
-    # request and its CI runs. Droid writes with the Factory app's token, which
-    # the action gets in exchange for the job's OIDC token: `id-token: write`.
+    # The workflow's own token, which Droid never writes with: see `id-token`.
     permissions:
-      contents: read
-      pull-requests: read
+      # A pull request's CI runs, which Droid reads.
       actions: read
+      # The checkout.
+      contents: read
+      # The action exchanges the job's OIDC token for the Factory app's token, and writes with that.
       id-token: write
+      # The pull request those CI runs belong to.
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 1
       - name: Run Droid Exec
-        # `main` on 2026-12-17: v15.0.1 and the release merged after it (#375),
-        # which has no tag yet. A tag or `main` can move; a commit can't.
-        uses: Factory-AI/droid-action@c91d6276068e7f9bd8c2404829b05e54975ebf28
+        # A commit, since a tag or `main` can move.
+        uses: Factory-AI/droid-action@c91d6276068e7f9bd8c2404829b05e54975ebf28 # main on 2026-12-17: the merge of release #375, ahead of the newest tag, v15.0.1
         with:
           factory_api_key: ${{ secrets.FACTORY_API_KEY }}
