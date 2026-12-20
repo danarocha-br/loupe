@@ -1,0 +1,627 @@
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { checkCompatibility } from "./check.js";
+import {
+  cvaRepo,
+  type Files,
+  installable,
+  makeRepo,
+  mjsConfigRepo,
+  noBiomeRepo,
+  noWorkspaceRepo,
+  ownComponentsRepo,
+  radixRepo,
+  severalAppsRepo,
+  shadcnTemplateRepo,
+  snapshot,
+  srcLayoutRepo,
+} from "./repo.fixture.js";
+import { detectSetup, type Setup } from "./setup.js";
+
+/** The Setup of a repo that needs no choice. */
+function setupOf(repo: Files, files: Files = {}): Setup {
+  const found = detectSetup(makeRepo(files, repo));
+  if (!("setup" in found)) throw new Error(found.refused);
+  return found.setup;
+}
+
+describe("the Setup of the repo Loupe supports today", () => {
+  it("names the root, the workspace, the formatter config, the app and the design system", () => {
+    const root = makeRepo({}, installable);
+    expect(detectSetup(root)).toEqual({
+      setup: {
+        root,
+        workspace: { kind: "pnpm", patterns: ["apps/*", "packages/*"] },
+        formatterConfig: "biome.jsonc",
+        app: {
+          dir: "apps/web",
+          next: { version: "16.3.6", react: "19.3.0-canary-cbb046ab-20260731" },
+          routers: { app: true, pages: false },
+          dev: { script: "dev", runtime: "node", webpack: false },
+          babelConfig: null,
+          reactCompiler: false,
+          tsconfig: "apps/web/tsconfig.json",
+          nextConfig: "apps/web/next.config.ts",
+          rootLayout: "apps/web/app/layout.tsx",
+        },
+        designSystem: {
+          dir: "packages/design-system",
+          name: "@repo/design-system",
+          kind: "shadcn",
+          builtOn: "base-ui",
+          tsconfig: "packages/design-system/tsconfig.json",
+          components: "packages/design-system/components",
+        },
+      },
+    });
+  });
+
+  it("is the same from any folder of the repo, and writes nothing", () => {
+    const root = makeRepo({}, installable);
+    const before = snapshot(root);
+    expect(detectSetup(join(root, "apps/web/app"))).toEqual(detectSetup(root));
+    expect(detectSetup(join(root, "packages/design-system"))).toEqual(detectSetup(root));
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("is plain data: it survives JSON", () => {
+    const found = detectSetup(makeRepo({ "apps/web/next.config.ts": null, "biome.jsonc": null }, installable));
+    expect(JSON.parse(JSON.stringify(found))).toStrictEqual(found);
+  });
+
+  it("names what the app's dev server runs with", () => {
+    const { app } = setupOf(installable, {
+      "apps/web/package.json": {
+        name: "web",
+        scripts: { dev: "pnpm dev:next", "dev:next": "bun --bun next dev --webpack" },
+        dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6" },
+      },
+      "apps/web/.babelrc": "{}\n",
+      "apps/web/next.config.ts": "export default { reactCompiler: true };\n",
+      "apps/web/pages/index.tsx": "",
+    });
+    expect(app).toMatchObject({
+      dev: { script: "dev:next", runtime: "bun", webpack: true },
+      babelConfig: "apps/web/.babelrc",
+      reactCompiler: true,
+      routers: { app: true, pages: true },
+    });
+  });
+
+  it("has no Next.js version for an app that isn't installed, and no React for a Next.js that bundles none", () => {
+    expect(setupOf(installable, { "apps/web/node_modules/next/package.json": null }).app.next).toBeNull();
+    const noReact = { "apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js": null };
+    expect(setupOf(installable, noReact).app.next).toEqual({ version: "16.3.6", react: null });
+  });
+});
+
+describe("the Setup of other repos", () => {
+  it("finds shadcn's monorepo template's components through the package's exports", () => {
+    expect(setupOf(shadcnTemplateRepo).designSystem).toEqual({
+      dir: "packages/ui",
+      name: "@workspace/ui",
+      kind: "shadcn",
+      builtOn: "base-ui",
+      tsconfig: "packages/ui/tsconfig.json",
+      components: "packages/ui/src/components",
+    });
+  });
+
+  it("finds a cva design system's components without a components.json", () => {
+    expect(setupOf(cvaRepo).designSystem).toMatchObject({
+      dir: "packages/design-system",
+      kind: "cva",
+      builtOn: "base-ui",
+      components: "packages/design-system/components",
+    });
+  });
+
+  it("says a shadcn design system is built on Radix", () => {
+    expect(setupOf(radixRepo).designSystem).toMatchObject({ kind: "shadcn", builtOn: "radix" });
+    const neither = { "packages/design-system/package.json": { name: "@repo/design-system" } };
+    expect(setupOf(installable, neither).designSystem?.builtOn).toBe("neither");
+  });
+
+  it("names a next.config.mjs", () => {
+    expect(setupOf(mjsConfigRepo).app.nextConfig).toBe("apps/web/next.config.mjs");
+  });
+
+  it("names a root layout under src/app", () => {
+    expect(setupOf(srcLayoutRepo).app).toMatchObject({
+      rootLayout: "apps/web/src/app/layout.tsx",
+      routers: { app: true, pages: false },
+    });
+  });
+
+  it("has no root layout when app is there without one, though src/app still holds the old one", () => {
+    // Next.js ignores `src/app` once there is an `app` at the app's root.
+    const moving = { "apps/web/app/layout.tsx": null, "apps/web/src/app/layout.tsx": "export default function Layout() {}\n" };
+    expect(setupOf(installable, moving).app.rootLayout).toBeNull();
+  });
+
+  it("has no formatter config without a Biome file, and biome.json when that is the one", () => {
+    expect(setupOf(noBiomeRepo).formatterConfig).toBeNull();
+    expect(setupOf(noBiomeRepo, { "biome.json": "{}\n" }).formatterConfig).toBe("biome.json");
+  });
+
+  it("names none of the files an app doesn't have", () => {
+    const bare = { "apps/web/next.config.ts": null, "apps/web/app/layout.tsx": null, "apps/web/tsconfig.json": null };
+    expect(setupOf(installable, bare).app).toMatchObject({ nextConfig: null, rootLayout: null, tsconfig: null });
+    expect(setupOf(installable, { "packages/design-system/tsconfig.json": null }).designSystem?.tsconfig).toBeNull();
+  });
+
+  it("takes one app with no workspace as the whole repo", () => {
+    const root = makeRepo({}, noWorkspaceRepo);
+    const found = detectSetup(join(root, "app"));
+    expect(found).toMatchObject({
+      setup: {
+        root,
+        workspace: { kind: "none", patterns: [] },
+        app: { dir: ".", tsconfig: "tsconfig.json", nextConfig: "next.config.ts", rootLayout: "app/layout.tsx" },
+        designSystem: null,
+      },
+    });
+    expect(detectSetup(root, { app: "." })).toEqual(found);
+  });
+
+  it("has no design system for an app whose only components are its own", () => {
+    expect(setupOf(ownComponentsRepo).designSystem).toBeNull();
+  });
+
+  it("reads an npm, yarn or bun workspace from the root package.json", () => {
+    const npm: Files = { "pnpm-workspace.yaml": null, "package.json": { name: "root", workspaces: ["apps/*", "packages/*"] } };
+    expect(setupOf(installable, npm).workspace).toEqual({ kind: "npm", patterns: ["apps/*", "packages/*"] });
+    expect(setupOf(installable, { ...npm, "yarn.lock": "" }).workspace.kind).toBe("yarn");
+    expect(setupOf(installable, { ...npm, "bun.lock": "" }).workspace.kind).toBe("bun");
+  });
+});
+
+describe("the root", () => {
+  it("is the pnpm workspace, even from an app whose own package.json declares workspaces", () => {
+    const root = makeRepo(
+      {
+        "apps/web/package.json": {
+          name: "web",
+          workspaces: ["tools/*"],
+          scripts: { dev: "next dev" },
+          dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6" },
+        },
+      },
+      installable,
+    );
+    expect(detectSetup(join(root, "apps/web"))).toMatchObject({ setup: { root, app: { dir: "apps/web" } } });
+  });
+
+  it("is the one the caller gives, read from the folder the command runs in", () => {
+    const root = makeRepo({}, installable);
+    expect(detectSetup(join(root, "apps/web"), { root: "../.." })).toEqual(detectSetup(root));
+  });
+
+  it("throws when there is none to find", () => {
+    const dir = makeRepo({ "package.json": { name: "shop", dependencies: { next: "16.3.6" } }, "app/page.tsx": "" }, {});
+    expect(() => detectSetup(dir)).toThrow(/No git repository above/);
+  });
+});
+
+describe("several apps", () => {
+  it("lists them with what each imports, and chooses none", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    expect(detectSetup(root)).toEqual({
+      refused: "Several App Router apps; pass the app to check.",
+      root,
+      several: {
+        of: "app",
+        candidates: [
+          { dir: "apps/admin", designSystems: ["@repo/design-system"], importing: 0 },
+          { dir: "apps/web", designSystems: ["@repo/design-system"], importing: 1 },
+        ],
+      },
+    });
+  });
+
+  it("lists them all the same when a source file of one can't be read", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    symlinkSync("nowhere.tsx", join(root, "apps/web/app/generated.tsx"));
+    expect(detectSetup(root)).toMatchObject({
+      refused: "Several App Router apps; pass the app to check.",
+      several: { candidates: [{ dir: "apps/admin" }, { dir: "apps/web", importing: 1 }] },
+    });
+  });
+
+  it("takes the app the caller names, by a path from the root or an absolute one", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    expect(detectSetup(root, { app: "apps/admin" })).toMatchObject({
+      setup: { app: { dir: "apps/admin", tsconfig: "apps/admin/tsconfig.json", nextConfig: null, rootLayout: null } },
+    });
+    expect(detectSetup(root, { app: "apps/admin/" })).toMatchObject({ setup: { app: { dir: "apps/admin" } } });
+    expect(detectSetup(root, { app: join(root, "apps/web") })).toMatchObject({ setup: { app: { dir: "apps/web" } } });
+  });
+
+  it("takes the app the command runs in", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    expect(detectSetup(join(root, "apps/admin/app"))).toMatchObject({ setup: { app: { dir: "apps/admin" } } });
+  });
+
+  it("refuses a folder that is no Next.js app, with no candidates to choose among", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    expect(detectSetup(root, { app: "packages/design-system" })).toEqual({
+      refused: "packages/design-system is not a Next.js app in this workspace.",
+      root,
+    });
+  });
+
+  it("leaves a Pages Router app out while there is an App Router one", () => {
+    const pages = {
+      "apps/docs/package.json": { name: "docs", dependencies: { next: "16.3.6" } },
+      "apps/docs/pages/index.tsx": "",
+    };
+    expect(setupOf(installable, pages).app.dir).toBe("apps/web");
+    expect(detectSetup(makeRepo(pages, installable), { app: "apps/docs" })).toMatchObject({
+      setup: { app: { dir: "apps/docs", routers: { app: false, pages: true } } },
+    });
+  });
+
+  it("refuses a repo with no Next.js app", () => {
+    const root = makeRepo({ "apps/web/package.json": { name: "web" } }, installable);
+    expect(detectSetup(root)).toEqual({ refused: "No Next.js app found in this workspace.", root });
+  });
+});
+
+describe("several design systems", () => {
+  const two: Files = {
+    "apps/web/package.json": {
+      name: "web",
+      scripts: { dev: "next dev" },
+      dependencies: { "@repo/design-system": "workspace:*", "@repo/kit": "workspace:*", next: "16.3.6" },
+    },
+    "packages/kit/package.json": { name: "@repo/kit", dependencies: { "class-variance-authority": "^0.7.1" } },
+    "packages/kit/src/components/badge.tsx": "export function Badge() {}\n",
+  };
+
+  it("lists them once the app is settled, and chooses none", () => {
+    const root = makeRepo(two, installable);
+    expect(detectSetup(root)).toEqual({
+      refused: "Several design systems; pass the one to check.",
+      root,
+      app: "apps/web",
+      several: {
+        of: "designSystem",
+        candidates: [
+          { dir: "packages/design-system", name: "@repo/design-system" },
+          { dir: "packages/kit", name: "@repo/kit" },
+        ],
+      },
+    });
+  });
+
+  it("takes the one the caller names", () => {
+    const root = makeRepo(two, installable);
+    expect(detectSetup(root, { designSystem: "packages/kit" })).toMatchObject({
+      setup: { designSystem: { dir: "packages/kit", name: "@repo/kit", kind: "cva", components: "packages/kit/src/components" } },
+    });
+  });
+
+  it("refuses a folder that is none of them", () => {
+    const root = makeRepo(two, installable);
+    expect(detectSetup(root, { designSystem: "packages/ui" })).toEqual({
+      refused: "packages/ui isn't a design system apps/web depends on.",
+      root,
+      app: "apps/web",
+    });
+  });
+
+  it("leaves them out when the caller asks for the app alone", () => {
+    const root = makeRepo(two, installable);
+    expect(detectSetup(root, { appOnly: true })).toMatchObject({ setup: { app: { dir: "apps/web" }, designSystem: null } });
+  });
+});
+
+describe("the components folder", () => {
+  const ds = "packages/design-system";
+  const components = (files: Files) => setupOf(installable, files).designSystem?.components;
+  const moved = (to: string): Files => ({
+    [`${ds}/components/ui/button.tsx`]: null,
+    [`${ds}/${to}/button.tsx`]: "export function Button() {}\n",
+  });
+
+  it("follows the exports condition that leads to source", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*": { types: "./dist/components/*.d.ts", default: "./src/components/*.tsx" } },
+        },
+        [`${ds}/dist/components/ui/button.d.ts`]: "export declare function Button(): void;\n",
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows the longest exports pattern, as Node does", () => {
+    expect(
+      components({
+        ...moved("primitives"),
+        [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/ui" } },
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./*": "./src/*.tsx", "./ui/*": "./primitives/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/primitives`);
+  });
+
+  it("passes over a longer exports pattern whose ending the import hasn't", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*.js": "./src/legacy/*.tsx", "./*": "./src/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("reads no exports pattern shorter than the one Node serves the import from", () => {
+    const exports = (served: string | null) => ({ "./components/*": served, "./*": "./src/*.tsx" });
+    const files = (served: string | null): Files => ({
+      ...moved("src/components/ui"),
+      [`${ds}/package.json`]: { name: "@repo/design-system", exports: exports(served) },
+    });
+    // Node blocks the subpath, or serves it from a folder with no source: "./*" is never asked.
+    expect(components(files(null))).toBeNull();
+    expect(components(files("./dist/components/*.js"))).toBeNull();
+  });
+
+  it("reads an exports pattern that ends in an extension beside one that begins the same", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*": "./dist/components/*.js", "./components/*.tsx": "./src/components/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows an exports pattern that ends in an extension when no other leads to source", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*.js": "./src/components/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows an exports entry of the folder's own", () => {
+    expect(
+      components({
+        ...moved("src"),
+        [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } },
+        [`${ds}/package.json`]: { name: "@repo/design-system", exports: { ".": "./src/index.ts" } },
+      }),
+    ).toBe(`${ds}/src`);
+  });
+
+  it("follows the package's main entry, written as exports alone", () => {
+    expect(
+      components({
+        ...moved("src"),
+        [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } },
+        [`${ds}/package.json`]: { name: "@repo/design-system", exports: { types: "./dist/index.d.ts", default: "./src/index.ts" } },
+      }),
+    ).toBe(`${ds}/src`);
+  });
+
+  it("follows the package's tsconfig paths, comments and all", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: '{\n  // Source is under src.\n  "compilerOptions": { "paths": { "@/*": ["./src/*"] }, },\n}\n',
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows a paths entry for the alias itself, before any pattern", () => {
+    const paths = (to: string) => ({ compilerOptions: { paths: { "@/components/ui": [to], "@/*": ["./*"] } } });
+    const alias = { [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } } };
+    // The entry names the folder, or a file in it.
+    expect(components({ ...moved("src/primitives"), ...alias, [`${ds}/tsconfig.json`]: paths("./src/primitives") })).toBe(
+      `${ds}/src/primitives`,
+    );
+    expect(
+      components({
+        ...moved("src/primitives"),
+        ...alias,
+        [`${ds}/src/primitives/index.ts`]: 'export * from "./button";\n',
+        [`${ds}/tsconfig.json`]: paths("./src/primitives/index"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
+    // It comes before the pattern, where both lead to source.
+    expect(
+      components({
+        ...alias,
+        [`${ds}/src/primitives/button.tsx`]: "export function Button() {}\n",
+        [`${ds}/tsconfig.json`]: paths("./src/primitives"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
+    // Or a file named as it is built: `index.js` for `index.ts`.
+    expect(
+      components({
+        ...moved("src/primitives"),
+        ...alias,
+        [`${ds}/src/primitives/index.ts`]: 'export * from "./button";\n',
+        [`${ds}/tsconfig.json`]: paths("./src/primitives/index.js"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
+  });
+
+  it("goes on to the pattern its files match when the entry for the alias leads to no source", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@/components/ui": ["./src/nowhere"], "@/*": ["./src/*"] } } },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows paths a tsconfig extends, from the config that declares them", () => {
+    expect(
+      components({
+        ...moved("lib/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "@ds/ui" } },
+        [`${ds}/tsconfig.json`]: { extends: "../../tsconfig.base.json" },
+        "tsconfig.base.json": { compilerOptions: { paths: { "@ds/*": ["./packages/design-system/lib/*"] } } },
+      }),
+    ).toBe(`${ds}/lib/ui`);
+  });
+
+  it("reads a bare alias from the tsconfig's baseUrl", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "./src" } },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("stops at a paths pattern that matches, as TypeScript does, without going on to baseUrl", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: { aliases: { ui: "components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: ".", paths: { "components/*": ["./dist/*"] } } },
+      }),
+    ).toBeNull();
+  });
+
+  it("reads a relative alias, or an empty one, from no tsconfig", () => {
+    const tsconfig = { compilerOptions: { baseUrl: ".", paths: { "*": ["./*"] } } };
+    for (const ui of ["./components/ui", "../design-system/components/ui", ""]) {
+      expect(components({ [`${ds}/components.json`]: { aliases: { ui } }, [`${ds}/tsconfig.json`]: tsconfig })).toBeNull();
+    }
+  });
+
+  it("reads the alias as a path when a tsconfig's paths name no list of folders", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@/*": "./src/*" } } },
+      }),
+    ).toBe(`${ds}/components`);
+  });
+
+  it("reads the alias as a path when exports lead to no source", () => {
+    expect(
+      components({
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*": "./dist/components/*.js" },
+        },
+        [`${ds}/dist/components/ui/button.js`]: "export function Button() {}\n",
+      }),
+    ).toBe(`${ds}/components`);
+  });
+
+  it("is the folder the alias names when that isn't components/ui", () => {
+    expect(
+      components({ ...moved("ui"), [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/ui" } } }),
+    ).toBe(`${ds}/ui`);
+  });
+
+  it("is none when the alias names a folder with no .tsx, even beside one that has", () => {
+    expect(components({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/src/ui" } } })).toBeNull();
+  });
+
+  it("is none when components/ui holds no .tsx, though the folder above it does", () => {
+    expect(
+      components({
+        [`${ds}/components/ui/button.tsx`]: null,
+        [`${ds}/components/theme-provider.tsx`]: "export function ThemeProvider() {}\n",
+      }),
+    ).toBeNull();
+  });
+
+  it("is none when the alias leads out of the design system", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: { aliases: { ui: "@shared/ui" } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@shared/*": ["../shared/*"] } } },
+        "packages/shared/ui/button.tsx": "export function Button() {}\n",
+      }),
+    ).toBeNull();
+  });
+
+  it("is none for a link that leads out of the design system, and the folder for one that stays in it", () => {
+    const alias = { [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/ui" } } };
+    const out = makeRepo({ ...alias, "packages/shared/ui/button.tsx": "export function Button() {}\n" }, installable);
+    symlinkSync(join(out, "packages/shared/ui"), join(out, ds, "ui"), "dir");
+    expect(detectSetup(out)).toMatchObject({ setup: { designSystem: { components: null } } });
+
+    const within = makeRepo(alias, installable);
+    symlinkSync(join(within, ds, "components/ui"), join(within, ds, "ui"), "dir");
+    expect(detectSetup(within)).toMatchObject({ setup: { designSystem: { components: `${ds}/ui` } } });
+  });
+
+  it("is components, else src/components, with no alias to follow", () => {
+    expect(components({ [`${ds}/components.json`]: {} })).toBe(`${ds}/components`);
+    expect(components({ [`${ds}/components.json`]: { aliases: { ui: null } } })).toBe(`${ds}/components`);
+    expect(setupOf(cvaRepo, moved("src/components/ui")).designSystem?.components).toBe(`${ds}/src/components`);
+  });
+
+  it("is none for a cva design system whose .tsx are in neither", () => {
+    expect(setupOf(cvaRepo, moved("src")).designSystem).toMatchObject({ kind: "cva", components: null });
+  });
+});
+
+describe("the compatibility check", () => {
+  const quiet = { out: () => {}, err: () => {}, ask: async () => "" };
+
+  it("returns the Setup it graded", async () => {
+    const root = makeRepo({}, installable);
+    const result = await checkCompatibility({ cwd: root, mode: "full", nodeVersion: "22.22.2", io: quiet });
+    expect(result).toEqual({
+      ok: true,
+      root,
+      app: "apps/web",
+      designSystem: "packages/design-system",
+      setup: (detectSetup(root) as { setup: Setup }).setup,
+    });
+  });
+
+  it("returns it with a refusal too, and with the app a person chose", async () => {
+    const refused = await checkCompatibility({ cwd: makeRepo({}, noWorkspaceRepo), mode: "full", nodeVersion: "22.22.2", io: quiet });
+    expect(refused).toMatchObject({ ok: false, setup: { app: { dir: "." }, workspace: { kind: "none" } } });
+
+    const io = { ...quiet, ask: async () => "1" };
+    const chosen = await checkCompatibility({ cwd: makeRepo({}, severalAppsRepo), mode: "full", nodeVersion: "22.22.2", io });
+    expect(chosen).toMatchObject({ ok: true, app: "apps/admin", setup: { app: { dir: "apps/admin" } } });
+  });
+
+  it("returns none when no app is settled, and no design system from the version recheck", async () => {
+    const root = makeRepo({}, severalAppsRepo);
+    const unsettled = await checkCompatibility({ cwd: root, mode: "report", nodeVersion: "22.22.2", io: quiet });
+    expect(unsettled).toEqual({ ok: false, root, app: undefined });
+
+    const versions = await checkCompatibility({ cwd: root, app: "apps/web", mode: "versions", nodeVersion: "22.22.2", io: quiet });
+    expect(versions).toMatchObject({ ok: true, setup: { app: { dir: "apps/web" }, designSystem: null } });
+  });
+
+  it("still takes no app named as the root itself, though the Setup does", async () => {
+    const root = makeRepo({}, noWorkspaceRepo);
+    expect(detectSetup(root, { app: "." })).toMatchObject({ setup: { app: { dir: "." } } });
+
+    const errors: string[] = [];
+    const io = { ...quiet, err: (line: string) => errors.push(line) };
+    const result = await checkCompatibility({ cwd: root, app: ".", mode: "report", nodeVersion: "22.22.2", io });
+    expect(errors).toEqual([". is not a Next.js app in this workspace."]);
+    expect(result).toEqual({ ok: false, root, app: undefined });
+  });
+});

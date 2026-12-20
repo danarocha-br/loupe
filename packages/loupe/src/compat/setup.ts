@@ -1,0 +1,382 @@
+// The Setup: what Loupe detected about a product's repo. A command detects it from disk, here,
+// each time it runs. Nothing records it: the ledger and adapt-list.json keep only what a person chose.
+
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
+import ts from "typescript";
+import {
+  babelConfig,
+  bundledReact,
+  dependencyNames,
+  devCommand,
+  filesImporting,
+  findRepoRoot,
+  isDir,
+  nextApps,
+  nextDir,
+  type PackageJson,
+  type Pkg,
+  readJson,
+  readWorkspace,
+  routers,
+  sourceFiles,
+  usesReactCompiler,
+  workspacePackages,
+} from "./repo.js";
+
+/**
+ * Plain data: it survives `JSON.stringify`, and "none" is `null`, never a missing key.
+ * `root` is absolute. Every other path is relative to it, with forward slashes; the root itself is ".".
+ */
+export type Setup = {
+  root: string;
+  workspace: { kind: "pnpm" | "npm" | "yarn" | "bun" | "none"; patterns: string[] };
+  /** The root's formatter config: `biome.jsonc`, else `biome.json`. */
+  formatterConfig: string | null;
+  app: SetupApp;
+  /** `null` when the app depends on none, and when the caller asked for the app alone (`appOnly`). */
+  designSystem: SetupDesignSystem | null;
+};
+
+export type SetupApp = {
+  dir: string;
+  /** The installed Next.js the app resolves, and the React it bundles: the one the App Router renders with. */
+  next: { version: string; react: string | null } | null;
+  routers: { app: boolean; pages: boolean };
+  /** The `next dev` call its `dev` script reaches: the script it is in, what runs it, and whether it asks for webpack. */
+  dev: { script: string; runtime: "bun" | "node"; webpack: boolean } | null;
+  babelConfig: string | null;
+  reactCompiler: boolean;
+  tsconfig: string | null;
+  /** `next.config.ts`, `.mts`, `.js` or `.mjs`, the first there is. */
+  nextConfig: string | null;
+  /** `app/layout.tsx`, or `src/app/layout.tsx` when the app has no `app` folder: Next.js reads one of the two. */
+  rootLayout: string | null;
+};
+
+export type SetupDesignSystem = {
+  dir: string;
+  /** Its package name, as the app imports it. */
+  name: string;
+  /** `shadcn`: it has a `components.json`. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
+  kind: "shadcn" | "cva";
+  builtOn: "base-ui" | "radix" | "neither";
+  tsconfig: string | null;
+  /**
+   * The components folder: the one that holds its `.tsx` components, which `generate` reads whole.
+   * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find.
+   */
+  components: string | null;
+};
+
+/** What only the caller knows. Detection never picks among several apps or several design systems. */
+export type SetupChoice = {
+  /** The repo's root, when the caller has it already; relative to `cwd`. Else found from `cwd`, as `findRepoRoot` does. */
+  root?: string;
+  /** The app's folder, absolute or relative to the root: `--app`, the ledger's app, or a person's answer. */
+  app?: string;
+  /** The design system's folder, relative to the root. Only read when the app depends on several. */
+  designSystem?: string;
+  /** Leaves the design system out: it is `null` in the Setup, and several of them refuse nothing. */
+  appOnly?: boolean;
+};
+
+export type Detection =
+  | { setup: Setup }
+  | {
+      /** Why there is no Setup: one sentence, the same whichever command prints it. */
+      refused: string;
+      root: string;
+      /** The app, once that much is settled: what is open is its design system. */
+      app?: string;
+      /** Present when a choice settles it: pass the folder chosen as `choice.app` or `choice.designSystem`. */
+      several?: Several;
+    };
+
+export type Several =
+  | { of: "app"; candidates: AppCandidate[] }
+  | { of: "designSystem"; candidates: DesignSystemCandidate[] };
+
+/** `importing`: how many of the app's files import one of `designSystems`, its design-system candidates' names. */
+export type AppCandidate = { dir: string; designSystems: string[]; importing: number };
+
+export type DesignSystemCandidate = { dir: string; name: string };
+
+/**
+ * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
+ * `cwd` is inside, else the only one (an App Router app before a Pages Router one). The design system is
+ * the only candidate, else `choice.designSystem`. Candidates are in folder order.
+ * Throws `findRepoRoot`'s error when no root is given and none is found.
+ */
+export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
+  const from = resolve(cwd);
+  const root = choice.root === undefined ? findRepoRoot(from) : resolve(from, choice.root);
+  const workspace = readWorkspace(root);
+  const pkgs = workspacePackages(root, workspace);
+
+  const app = chooseApp(root, from, pkgs, choice.app);
+  if ("refused" in app) return { ...app, root };
+  const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(app.chosen, pkgs, choice.designSystem);
+  if ("refused" in designSystem) return { ...designSystem, root, app: app.chosen.dir };
+
+  return {
+    setup: {
+      root,
+      workspace: { kind: workspace.kind, patterns: workspace.kind === "none" ? [] : workspace.patterns },
+      formatterConfig: firstExisting(root, ["biome.jsonc", "biome.json"]),
+      app: appFacts(root, app.chosen),
+      designSystem: designSystem.chosen ? designSystemFacts(root, designSystem.chosen) : null,
+    },
+  };
+}
+
+type Chosen<T> = { chosen: T } | { refused: string; several?: Several };
+
+function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | undefined): Chosen<Pkg> {
+  const apps = nextApps(pkgs);
+  if (named !== undefined) {
+    const dir = toPosix(relative(root, resolve(root, named)));
+    const found = apps.find((a) => a.dir === (dir || "."));
+    return found ? { chosen: found } : { refused: `${named} is not a Next.js app in this workspace.` };
+  }
+  const here = apps.find((a) => from === a.abs || from.startsWith(a.abs + sep));
+  if (here) return { chosen: here };
+  const appRouter = apps.filter((a) => routers(a.abs).app);
+  const candidates = appRouter.length > 0 ? appRouter : apps;
+  const [only] = candidates;
+  if (!only) return { refused: "No Next.js app found in this workspace." };
+  if (candidates.length === 1) return { chosen: only };
+  return {
+    refused: "Several App Router apps; pass the app to check.",
+    several: {
+      of: "app",
+      candidates: candidates.map((a) => {
+        const designSystems = designSystemCandidates(a, pkgs).map((d) => d.name);
+        return { dir: a.dir, designSystems, importing: filesImporting(a.abs, designSystems) };
+      }),
+    },
+  };
+}
+
+type Candidate = { pkg: Pkg; name: string; kind: SetupDesignSystem["kind"] };
+
+/** Workspace packages the app depends on that could be its design system. */
+function designSystemCandidates(app: Pkg, pkgs: Pkg[]): Candidate[] {
+  const deps = new Set(dependencyNames(app.json));
+  return pkgs.flatMap((pkg): Candidate[] => {
+    const { name } = pkg.json;
+    if (pkg === app || !name || !deps.has(name)) return [];
+    if (existsSync(join(pkg.abs, "components.json"))) return [{ pkg, name, kind: "shadcn" }];
+    const cva =
+      dependencyNames(pkg.json).includes("class-variance-authority") && sourceFiles(pkg.abs, /\.tsx$/).length > 0;
+    return cva ? [{ pkg, name, kind: "cva" }] : [];
+  });
+}
+
+function chooseDesignSystem(app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
+  const candidates = designSystemCandidates(app, pkgs);
+  if (candidates.length <= 1) return { chosen: candidates[0] };
+  const found = candidates.find((d) => d.pkg.dir === named);
+  if (found) return { chosen: found };
+  if (named !== undefined) return { refused: `${named} isn't a design system ${app.dir} depends on.` };
+  return {
+    refused: "Several design systems; pass the one to check.",
+    several: { of: "designSystem", candidates: candidates.map((d) => ({ dir: d.pkg.dir, name: d.name })) },
+  };
+}
+
+function appFacts(root: string, app: Pkg): SetupApp {
+  const installed = nextDir(app.abs);
+  const version = installed ? readJson<{ version?: string }>(join(installed, "package.json"))?.version : undefined;
+  const babel = babelConfig(app.abs);
+  const within = (file: string) => posix.join(app.dir, file);
+  // Next.js ignores `src/app` when there is an `app` at the app's root, with a layout or without.
+  const appFolder = isDir(join(app.abs, "app")) ? "app" : "src/app";
+  return {
+    dir: app.dir,
+    next: installed && version ? { version, react: bundledReact(installed) ?? null } : null,
+    routers: routers(app.abs),
+    dev: devCommand(app.json.scripts) ?? null,
+    babelConfig: babel ? within(babel) : null,
+    reactCompiler: usesReactCompiler(app.abs),
+    tsconfig: firstExisting(root, [within("tsconfig.json")]),
+    nextConfig: firstExisting(root, ["ts", "mts", "js", "mjs"].map((ext) => within(`next.config.${ext}`))),
+    rootLayout: firstExisting(root, [within(`${appFolder}/layout.tsx`)]),
+  };
+}
+
+function designSystemFacts(root: string, { pkg, name, kind }: Candidate): SetupDesignSystem {
+  return {
+    dir: pkg.dir,
+    name,
+    kind,
+    builtOn: builtOn(pkg.json),
+    tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]),
+    components: componentsFolder(pkg),
+  };
+}
+
+function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
+  const deps = dependencyNames(json);
+  if (deps.some((d) => d === "@base-ui/react" || d === "@base-ui-components/react")) return "base-ui";
+  const radix = deps.some((d) => d === "radix-ui" || (d.startsWith("@radix-ui/react-") && d !== "@radix-ui/react-icons"));
+  return radix ? "radix" : "neither";
+}
+
+type ComponentsJson = { aliases?: { ui?: unknown } };
+
+/**
+ * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
+ * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Without
+ * it, the folder is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
+ */
+function componentsFolder(ds: Pkg): string | null {
+  const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
+  // An alias that isn't a string names nothing, as a missing one does.
+  const folders = typeof ui === "string" ? foldersOf(ds, ui) : ["components", "src/components"];
+  const found = folders.find((folder) => holdsSource(ds, folder));
+  return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
+}
+
+/** Whether `folder` holds a `.tsx` and is the design system's own: a link that leads out of the package isn't. */
+function holdsSource(ds: Pkg, folder: string): boolean {
+  const abs = join(ds.abs, folder);
+  if (sourceFiles(abs, /\.tsx$/).length === 0) return false;
+  const home = realpathSync(ds.abs);
+  const real = realpathSync(abs);
+  return real === home || real.startsWith(home + sep);
+}
+
+/** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
+function aboveUi(folder: string): string {
+  return folder === "components/ui" || folder.endsWith("/components/ui") ? posix.dirname(folder) : folder;
+}
+
+/** The folders in the design system that `specifier` may name, likeliest first, relative to the package. */
+function foldersOf(ds: Pkg, specifier: string): string[] {
+  const name = ds.json.name ?? "";
+  const subpath = specifier === name ? "." : specifier.startsWith(`${name}/`) ? `./${specifier.slice(name.length + 1)}` : undefined;
+  const asPath = subpath ?? (specifier.startsWith("@/") ? `./${specifier.slice(2)}` : undefined);
+  return [
+    ...(subpath === undefined ? [] : throughExports(ds.json.exports, subpath)),
+    ...throughTsconfig(join(ds.abs, "tsconfig.json"), specifier).map((abs) => toPosix(relative(ds.abs, abs))),
+    ...(asPath === undefined ? [] : [asPath]),
+  ]
+    .map((folder) => posix.join(".", folder).replace(/\/$/, ""))
+    .filter((folder) => !folder.startsWith("..") && !isAbsolute(folder));
+}
+
+/** A file name no package has: asking where it resolves says where a folder's files are served from. */
+const PROBE = "__loupe__";
+
+type Pattern = { key: string; star: string; whole: boolean };
+
+/**
+ * The `*` patterns among `keys` whose text before the `*` begins `probe`, as Node and TypeScript rank
+ * them: the longest such text first. `whole` says the text after the `*` ends `probe` too, which both
+ * ask of a match, and those come before the rest. `star` is what the `*` stands for.
+ */
+function patternsFor(keys: string[], probe: string): Pattern[] {
+  return keys
+    .filter((key) => key.includes("*") && probe.startsWith(beforeStar(key)))
+    .map((key) => {
+      const after = key.slice(key.indexOf("*") + 1);
+      const rest = probe.slice(beforeStar(key).length);
+      const whole = rest.endsWith(after);
+      return { key, whole, star: whole ? rest.slice(0, rest.length - after.length) : rest };
+    })
+    .sort((a, b) => Number(b.whole) - Number(a.whole) || beforeStar(b.key).length - beforeStar(a.key).length);
+}
+
+function beforeStar(pattern: string): string {
+  return pattern.slice(0, pattern.indexOf("*"));
+}
+
+/** Where `exports` serves the files of `subpath` ("./components") from: one folder per target it names. */
+function throughExports(exports: unknown, subpath: string): string[] {
+  // Node's shorthand: `exports` with no "./…" key is the package's main entry, ".".
+  const entries = isRecord(exports) && Object.keys(exports).some((k) => k.startsWith(".")) ? exports : { ".": exports };
+  // An entry of its own, such as "./components": "./src/components/index.ts", is served from that file's folder.
+  const own = targets(entries[subpath]);
+  if (own.length > 0) return own.map((file) => posix.dirname(file));
+  const patterns = patternsFor(Object.keys(entries), `${subpath}/${PROBE}`);
+  // Node serves an import from one pattern, the first here. One that ends in an extension
+  // ("./components/*.js") and begins with as much serves the imports written with it, so it is read
+  // after; a shorter one serves none.
+  const best = patterns.find((p) => p.whole);
+  const asLong = (p: Pattern) => !best || beforeStar(p.key).length >= beforeStar(best.key).length;
+  return patterns
+    .filter((p) => p === best || (!p.whole && asLong(p)))
+    .flatMap((pattern) =>
+      targets(entries[pattern.key])
+        .filter((to) => to.includes("*"))
+        .map((to) => posix.dirname(beforeStar(to) + pattern.star)),
+    );
+}
+
+/** Every file an `exports` entry may resolve to: a string, a list of fallbacks, or conditions, nested. */
+function targets(entry: unknown): string[] {
+  if (typeof entry === "string") return [entry];
+  if (Array.isArray(entry)) return entry.flatMap(targets);
+  return isRecord(entry) ? Object.values(entry).flatMap(targets) : [];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Reads a tsconfig as TypeScript does, `extends` and comments included, without listing its files. */
+const CONFIG_HOST: ts.ParseConfigHost = {
+  useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
+  readDirectory: () => [],
+  fileExists: ts.sys.fileExists,
+  readFile: ts.sys.readFile,
+};
+
+/** What a module's file may end in, where a `paths` target names it without, or as it is built. */
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+
+/**
+ * Where `tsconfig` sends `specifier` ("@/components/ui") and the files under it, as absolute folders, as
+ * TypeScript does: the alias itself through the `paths` entry for it; a file under it through the pattern
+ * it matches, else from `baseUrl`. A relative specifier takes none of them.
+ */
+function throughTsconfig(tsconfig: string, specifier: string): string[] {
+  const relativeOrRooted = /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
+  if (specifier === "" || relativeOrRooted || !existsSync(tsconfig)) return [];
+  const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
+  const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
+  const paths: Record<string, unknown> = options.paths ?? {};
+  // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
+  const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
+  // An entry TypeScript would reject, such as one target that isn't in a list, names nothing.
+  const listed = (key: string): string[] => {
+    const to: unknown = paths[key];
+    return (Array.isArray(to) ? to : []).filter((t): t is string => typeof t === "string");
+  };
+  // An entry for the alias itself names the folder, or a file in it such as its index.
+  const itself = (Object.keys(paths).includes(specifier) ? listed(specifier) : []).flatMap((to) => {
+    const abs = resolve(base, to);
+    if (isDir(abs)) return [abs];
+    // A file may be named without its extension, or with the one it is built to (`index.js` for `index.ts`).
+    const stem = abs.replace(/\.[cm]?jsx?$/, "");
+    return [abs, ...SOURCE_EXTENSIONS.map((ext) => stem + ext)].some((file) => existsSync(file)) ? [dirname(abs)] : [];
+  });
+  // A file under the alias: the pattern that matches is the whole answer, and `baseUrl` is read without one.
+  const pattern = patternsFor(Object.keys(paths), `${specifier}/${PROBE}`).find((p) => p.whole);
+  // A function, so that a `$` in the alias is kept as it is.
+  const under = pattern
+    ? listed(pattern.key).map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))))
+    : options.baseUrl === undefined
+      ? []
+      : [resolve(options.baseUrl, specifier)];
+  return [...itself, ...under];
+}
+
+function firstExisting(root: string, files: string[]): string | null {
+  return files.find((file) => existsSync(join(root, file))) ?? null;
+}
+
+function toPosix(path: string): string {
+  return path.split(sep).join("/");
+}
