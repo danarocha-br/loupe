@@ -50,13 +50,13 @@ repo as one of three results:
 | Router | App Router | App Router and Pages Router together (Pages routes aren't covered) | Pages Router only |
 | Dev bundler | Turbopack, Next 16's default | `next dev --webpack` (`withLoupe` adds the loader as a webpack rule, proven on this repo's test app only); a Babel config, or the React Compiler; a `dev` script without `next dev` | |
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
+| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
+| Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
+| Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json` | none in the workspace, or one installed from npm; one with no `.tsx` source, with components outside its `components` folder (as in shadcn's monorepo template), or with no `tsconfig.json` |
 
 How the runtime is read: Bun counts when the app's `dev` script runs
 `bun --bun next dev` (or `bunx --bun`). Otherwise the check grades the Node it
 runs on, so run it in the same terminal setup you start the dev server from.
-| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
-| Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
-| Design system | one workspace package the app depends on, with `.tsx` source and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`); a `.tsx` workspace package using cva with no `components.json` | none in the workspace, or one installed from npm; one with no `.tsx` source |
 
 A few more things to know:
 

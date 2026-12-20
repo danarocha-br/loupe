@@ -212,6 +212,7 @@ describe("several apps", () => {
       root,
       several: {
         of: "app",
+        router: "app",
         candidates: [
           { dir: "apps/admin", designSystems: ["@repo/design-system"], importing: 0 },
           { dir: "apps/web", designSystems: ["@repo/design-system"], importing: 1 },
@@ -259,6 +260,20 @@ describe("several apps", () => {
     expect(setupOf(installable, pages).app.dir).toBe("apps/web");
     expect(detectSetup(makeRepo(pages, installable), { app: "apps/docs" })).toMatchObject({
       setup: { app: { dir: "apps/docs", routers: { app: false, pages: true } } },
+    });
+  });
+
+  it("says they are Pages Router apps when none has the App Router", () => {
+    const pages = {
+      "apps/web/app/page.tsx": null,
+      "apps/web/app/layout.tsx": null,
+      "apps/web/pages/index.tsx": "",
+      "apps/docs/package.json": { name: "docs", dependencies: { next: "16.3.6" } },
+      "apps/docs/pages/index.tsx": "",
+    };
+    expect(detectSetup(makeRepo(pages, installable))).toMatchObject({
+      refused: "Several Pages Router apps; pass the app to check.",
+      several: { of: "app", router: "pages", candidates: [{ dir: "apps/docs" }, { dir: "apps/web" }] },
     });
   });
 

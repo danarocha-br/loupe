@@ -1,51 +1,62 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import {
-  babelConfig,
-  bundledReact,
-  coversPackages,
-  dependencyNames,
-  devCommand,
-  nextDir,
-  type Pkg,
-  readJson,
-  routers,
-  sourceFiles,
-  usesReactCompiler,
-  type Workspace,
-} from "./repo.js";
+import { posix } from "node:path";
+import { coversPackages } from "./repo.js";
+import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
 
 const NEEDS_PNPM =
   "Loupe needs a pnpm workspace: its Product layer is a workspace package, and a clean lockfile change has only been proven with pnpm.";
 
-type ComponentsJson = { aliases?: { ui?: string } };
-
-/** The design system the Setup names, as the grades below still read it: from its package, on disk. */
-export type DesignSystem = { pkg: Pkg; kind: "shadcn" | "cva" };
-
-/** The directory shadcn's `ui` alias points at, inside the design-system package. */
-function uiDir(ds: Pkg): string {
-  const alias = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
-  const name = ds.json.name ?? "";
-  if (alias?.startsWith(`${name}/`)) return alias.slice(name.length + 1);
-  if (alias?.startsWith("@/")) return alias.slice(2);
-  return "components/ui";
+/** A design system `generate` couldn't read: it reads `<dir>/components` through the package's tsconfig. */
+function cannotGenerate({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
+  const needed = posix.join(dir, "components");
+  const refused = { key: "designSystem", grade: "unsupported" } as const;
+  if (components === null) {
+    // The Setup says where it looked only for `cva`; for `shadcn`, only the rule it followed.
+    const where =
+      kind === "cva"
+        ? `${dir} has no .tsx file in components or src/components.`
+        : `it found no .tsx file in ${dir} where its components.json's \`ui\` alias points (components or src/components without one).`;
+    return {
+      ...refused,
+      label: `Design system ${name} has no .tsx source`,
+      seen: `${name} no source`,
+      detail: `Loupe reads the components' source; ${where}`,
+    };
+  }
+  if (components !== needed) {
+    const found = posix.relative(dir, components);
+    return {
+      ...refused,
+      label: `Design system ${name} keeps its components in ${found}`,
+      seen: `${name} components ${found}`,
+      detail: `Loupe reads the components' source from ${needed}; they are in ${components}.`,
+    };
+  }
+  if (tsconfig === null) {
+    return {
+      ...refused,
+      label: `Design system ${name} has no tsconfig.json`,
+      seen: `${name} no tsconfig`,
+      detail: `Loupe needs TypeScript: it reads prop types through ${posix.join(dir, "tsconfig.json")}.`,
+    };
+  }
+  return undefined;
 }
 
-function gradeDesignSystem(chosen: DesignSystem | undefined, app: Pkg): Item {
-  if (!chosen) {
+function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
+  if (!ds) {
     return {
       key: "designSystem",
       grade: "unsupported",
       label: "No workspace design system",
       seen: "none",
-      detail: `Loupe needs one design system kept as a workspace package with its .tsx source; ${app.dir} depends on none.`,
+      detail: `Loupe needs one design system kept as a workspace package with its .tsx source; ${appDir} depends on none.`,
     };
   }
-  const { pkg: ds, kind } = chosen;
-  const name = ds.json.name ?? ds.dir;
-  if (kind === "cva") {
+  const refusal = cannotGenerate(ds);
+  if (refusal) return refusal;
+  const { name } = ds;
+  if (ds.kind === "cva") {
     return {
       key: "designSystem",
       grade: "untested",
@@ -54,21 +65,10 @@ function gradeDesignSystem(chosen: DesignSystem | undefined, app: Pkg): Item {
       detail: "Without a shadcn components.json, Loupe can only guess where the components live.",
     };
   }
-  const ui = uiDir(ds);
-  if (sourceFiles(join(ds.abs, ui), /\.tsx$/).length === 0) {
-    return {
-      key: "designSystem",
-      grade: "unsupported",
-      label: `Design system ${name} has no .tsx source`,
-      seen: `${name} no source`,
-      detail: `Loupe reads the components' source; ${ds.dir}/${ui} has no .tsx file.`,
-    };
-  }
-  const deps = dependencyNames(ds.json);
-  if (deps.some((d) => d === "@base-ui/react" || d === "@base-ui-components/react")) {
+  if (ds.builtOn === "base-ui") {
     return { key: "designSystem", grade: "supported", label: `Design system ${name} (shadcn on Base UI)`, seen: name };
   }
-  const radix = deps.some((d) => d === "radix-ui" || (d.startsWith("@radix-ui/react-") && d !== "@radix-ui/react-icons"));
+  const radix = ds.builtOn === "radix";
   return {
     key: "designSystem",
     grade: "untested",
@@ -80,10 +80,8 @@ function gradeDesignSystem(chosen: DesignSystem | undefined, app: Pkg): Item {
   };
 }
 
-function gradeNext(app: Pkg): { item: Item; react?: string } {
-  const dir = nextDir(app.abs);
-  const version = dir ? readJson<{ version?: string }>(join(dir, "package.json"))?.version : undefined;
-  if (!dir || !version) {
+function gradeNext(app: SetupApp): { item: Item; react?: string } {
+  if (!app.next) {
     return {
       item: {
         key: "next",
@@ -95,9 +93,10 @@ function gradeNext(app: Pkg): { item: Item; react?: string } {
       },
     };
   }
+  const { version } = app.next;
   const [major = 0, minor = 0] = version.split(".").map((n) => Number.parseInt(n, 10));
   const base = { key: "next" as const, label: `Next.js ${version}`, seen: version };
-  const react = bundledReact(dir);
+  const react = app.next.react ?? undefined;
   if (major === 16 && minor === 3) return { item: { ...base, grade: "supported" }, react };
   if (major === 16) {
     return {
@@ -123,8 +122,8 @@ function gradeNext(app: Pkg): { item: Item; react?: string } {
   };
 }
 
-function gradeRouter(app: Pkg): Item {
-  const r = routers(app.abs);
+function gradeRouter(app: SetupApp): Item {
+  const r = app.routers;
   if (r.app && !r.pages) return { key: "router", grade: "supported", label: "App Router", seen: "app" };
   if (r.app) {
     return {
@@ -144,11 +143,12 @@ function gradeRouter(app: Pkg): Item {
   };
 }
 
-function gradeBundler(app: Pkg): Item {
-  const dev = devCommand(app.json.scripts);
+function gradeBundler(app: SetupApp): Item {
+  const { dev } = app;
   const webpack = Boolean(dev?.webpack);
-  const babel = babelConfig(app.abs);
-  const compiler = usesReactCompiler(app.abs);
+  // The line and the ledger name the file, not its path.
+  const babel = app.babelConfig && posix.basename(app.babelConfig);
+  const compiler = app.reactCompiler;
   if (webpack || babel || compiler) {
     // One row, so adding a Babel config or the React Compiler to an app whose webpack
     // setup was accepted changes `seen` and asks again.
@@ -188,8 +188,8 @@ function gradeBundler(app: Pkg): Item {
   return { key: "bundler", grade: "supported", label: "Turbopack dev", seen: "turbopack" };
 }
 
-function gradeRuntime(app: Pkg, nodeVersion: string): Item {
-  if (devCommand(app.json.scripts)?.runtime === "bun") {
+function gradeRuntime(app: SetupApp, nodeVersion: string): Item {
+  if (app.dev?.runtime === "bun") {
     return { key: "runtime", grade: "supported", label: "Dev server runs on Bun", seen: "Bun" };
   }
   const base = { key: "runtime" as const, label: `Dev server runs on Node ${nodeVersion}`, seen: `Node ${nodeVersion}` };
@@ -201,7 +201,7 @@ function gradeRuntime(app: Pkg, nodeVersion: string): Item {
   };
 }
 
-function gradeWorkspace(workspace: Workspace): Item {
+function gradeWorkspace(workspace: Setup["workspace"]): Item {
   if (workspace.kind === "pnpm") {
     if (coversPackages(workspace)) return { key: "workspace", grade: "supported", label: "pnpm workspace", seen: "pnpm" };
     return {
@@ -222,8 +222,8 @@ function gradeWorkspace(workspace: Workspace): Item {
   };
 }
 
-function gradeTypeScript(app: Pkg): Item {
-  if (existsSync(join(app.abs, "tsconfig.json"))) {
+function gradeTypeScript(app: SetupApp): Item {
+  if (app.tsconfig !== null) {
     return { key: "typescript", grade: "supported", label: "TypeScript", seen: "tsconfig.json" };
   }
   return {
@@ -238,26 +238,25 @@ function gradeTypeScript(app: Pkg): Item {
 export type Grading = { items: Item[]; react?: string };
 
 export type GradeInput = {
-  app: Pkg;
-  workspace: Workspace;
-  designSystem?: DesignSystem;
+  setup: Setup;
   nodeVersion: string;
   mode: "full" | "versions";
 };
 
 /** `versions` grades only what `generate` rechecks. */
-export function grade(input: GradeInput): Grading {
-  const next = gradeNext(input.app);
-  const runtime = gradeRuntime(input.app, input.nodeVersion);
-  if (input.mode === "versions") return { items: [next.item, runtime], react: next.react };
+export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
+  const { app, workspace, designSystem } = setup;
+  const next = gradeNext(app);
+  const runtime = gradeRuntime(app, nodeVersion);
+  if (mode === "versions") return { items: [next.item, runtime], react: next.react };
   return {
     items: [
       next.item,
-      gradeRouter(input.app),
-      gradeBundler(input.app),
-      gradeWorkspace(input.workspace),
-      gradeDesignSystem(input.designSystem, input.app),
-      gradeTypeScript(input.app),
+      gradeRouter(app),
+      gradeBundler(app),
+      gradeWorkspace(workspace),
+      gradeDesignSystem(designSystem, app.dir),
+      gradeTypeScript(app),
       runtime,
     ],
     react: next.react,

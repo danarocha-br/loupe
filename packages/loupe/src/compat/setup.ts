@@ -93,14 +93,17 @@ export type Detection =
       several?: Several;
     };
 
+/** `router`: what every app among the candidates has. An App Router app leaves the Pages Router ones out. */
 export type Several =
-  | { of: "app"; candidates: AppCandidate[] }
+  | { of: "app"; router: "app" | "pages"; candidates: AppCandidate[] }
   | { of: "designSystem"; candidates: DesignSystemCandidate[] };
 
 /** `importing`: how many of the app's files import one of `designSystems`, its design-system candidates' names. */
 export type AppCandidate = { dir: string; designSystems: string[]; importing: number };
 
 export type DesignSystemCandidate = { dir: string; name: string };
+
+export const ROUTER_NAME = { app: "App Router", pages: "Pages Router" } as const;
 
 /**
  * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
@@ -146,10 +149,12 @@ function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | unde
   const [only] = candidates;
   if (!only) return { refused: "No Next.js app found in this workspace." };
   if (candidates.length === 1) return { chosen: only };
+  const router = appRouter.length > 0 ? "app" : "pages";
   return {
-    refused: "Several App Router apps; pass the app to check.",
+    refused: `Several ${ROUTER_NAME[router]} apps; pass the app to check.`,
     several: {
       of: "app",
+      router,
       candidates: candidates.map((a) => {
         const designSystems = designSystemCandidates(a, pkgs).map((d) => d.name);
         return { dir: a.dir, designSystems, importing: filesImporting(a.abs, designSystems) };
