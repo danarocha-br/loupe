@@ -8,6 +8,7 @@
 
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
+import { parseHost } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
 export type FlagOption = { value: FlagValue; label?: string };
@@ -57,7 +58,7 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   try {
     const incoming = await request.headers();
     const port = portOf(incoming);
-    if (!port) return { ok: false, reason: "The request names no port, so the discovery endpoint can't be reached." };
+    if (!port) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
     // Loopback, never the Host header: a page that rebinds its own name to this
     // server would otherwise receive the access proof and the session cookie.
     const response = await request.fetch(`http://127.0.0.1:${port}${ENDPOINT}`, {
@@ -106,6 +107,9 @@ export async function writePreview(
     Object.assign(next, set);
     if (Object.keys(next).length === 0) jar.delete(OVERRIDES_COOKIE);
     else {
+      // Not `httpOnly`: the cookie is the Flags SDK's, and the tools that share it write it
+      // from the page (the Vercel Toolbar's Flags Explorer among them). A script can't
+      // replace an `httpOnly` cookie, so theirs would stop saving while a preview stands.
       jar.set(OVERRIDES_COOKIE, await encryptOverrides(next, secret, PREVIEW_SECONDS), {
         path: "/",
         sameSite: "lax",
@@ -118,16 +122,15 @@ export async function writePreview(
   }
 }
 
-/** The port the dev server took this request on, from the Host header. */
+/**
+ * The port the request's Host header names: its digits, 1 to 65535, or 80 when it names
+ * none. That is the dev server's own where the page is opened on it directly; behind a
+ * proxy that hides the port, discovery finds no endpoint. Null for a Host that isn't a
+ * name and a port, since what this answers goes into the URL the access proof is sent to.
+ */
 function portOf(incoming: Pick<Headers, "get">): string | null {
-  const host = incoming.get("host");
-  if (!host) return null;
-  try {
-    const url = new URL(`http://${host}`);
-    return url.port || "80";
-  } catch {
-    return null;
-  }
+  const host = parseHost(incoming.get("host") ?? "");
+  return host && (host.port ?? "80");
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

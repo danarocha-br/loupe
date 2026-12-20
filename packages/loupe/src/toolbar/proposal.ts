@@ -10,7 +10,7 @@
 import { parseInstanceId } from "../call-site.js";
 import { buildProposalKeyed, type Sighting } from "../proposal/build.js";
 import { proposalText } from "../proposal/text.js";
-import type { JsonValue, Proposal, ProposalProject } from "../proposal/types.js";
+import { type JsonValue, type Proposal, UNKNOWN_PROJECT } from "../proposal/types.js";
 import { debugOf } from "../runtime/debug.js";
 import { currentRoute, registry } from "../runtime/registry.js";
 import { previewedFlags } from "./flags-store.js";
@@ -28,8 +28,6 @@ export type ProposalOptions = {
   /** Per record (`setOnKey`), the designer's note for its entry. */
   notes?: Readonly<Record<string, string>>;
 };
-
-const UNKNOWN_PROJECT: ProposalProject = { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
 
 /** "Button variant in MemberRowMenu", from the first change. */
 export function suggestedTitle(proposal: Proposal): string {

@@ -28,6 +28,12 @@ export const LOADER_RULE = "*.tsx";
  * They spell out `process.env.LOUPE_SWITCH`, as Next needs to inline it.
  */
 export const SWITCH_ENV = "LOUPE_SWITCH";
+/**
+ * The `env` key that carries the app's `allowedDevOrigins` to the Toolbar's Server
+ * Actions, as JSON: the hosts beside localhost they answer a page on
+ * (`toolbar/server-guard.ts`, which spells out `process.env.LOUPE_DEV_HOSTS`).
+ */
+export const DEV_HOSTS_ENV = "LOUPE_DEV_HOSTS";
 
 export type LoupeOptions = {
   /** Path of the Product layer's `adapt-list.json`, absolute or from the cwd. */
@@ -42,6 +48,7 @@ type Config = {
   turbopack?: { rules?: object };
   webpack?: WebpackHook | null;
   env?: Record<string, string | undefined>;
+  allowedDevOrigins?: string[];
 };
 type ConfigFunction<C> = (phase: string, context: unknown) => C | Promise<C>;
 
@@ -56,8 +63,17 @@ export function withLoupe<C extends Config>(
 
     const adaptList = path.resolve(options.adaptList);
     const root = realpathSync(path.resolve(options.root ?? findWorkspaceRoot(path.dirname(adaptList))));
-    // The Toolbar's notices read the Product layer through a Server Action.
-    const env = { ...base.env, [SWITCH_ENV]: "on", LOUPE_ROOT: root, LOUPE_ADAPT_LIST: adaptList, LOUPE_APP: process.cwd() };
+    // The Toolbar's notices read the Product layer through a Server Action. Its actions
+    // answer a page on localhost, and on the hosts the app already lists for Next itself.
+    const env = {
+      ...base.env,
+      [SWITCH_ENV]: "on",
+      LOUPE_ROOT: root,
+      LOUPE_ADAPT_LIST: adaptList,
+      LOUPE_APP: process.cwd(),
+      // Next rejects a config whose list isn't one; this just never throws before it does.
+      [DEV_HOSTS_ENV]: JSON.stringify(Array.isArray(base.allowedDevOrigins) ? base.allowedDevOrigins : []),
+    };
 
     const { formatOf, generateCommand, writeAgainCommand } = await import("./layer-status.js");
     const { formatNotice, missingLayerAdvice } = await import("./format-notice.js");

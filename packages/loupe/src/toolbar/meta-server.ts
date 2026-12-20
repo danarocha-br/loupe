@@ -10,6 +10,7 @@
 
 import { createMetaLookup } from "../instance-meta.js";
 import type { InstanceMeta, MetaRequest } from "../runtime/instance-meta.js";
+import { refusal } from "./server-guard.js";
 import { warnOnce } from "./warn-once.js";
 
 /** A string only this module holds: `loupe doctor --build` looks for it to prove the action stayed out. */
@@ -21,8 +22,12 @@ const MAX_REQUESTS = 500;
 /** The lookup for the paths `withLoupe` handed over; its caches live as long as the dev server. */
 let cached: { paths: string; lookup: ReturnType<typeof createMetaLookup> } | null = null;
 
-/** One answer per request, in order; null when `withLoupe` isn't active, so there is no Product layer to read. */
+/**
+ * One answer per request, in order; null when `withLoupe` isn't active, so there is no
+ * Product layer to read, and for a call `server-guard.ts` refuses.
+ */
 export async function readInstanceMeta(requests: MetaRequest[]): Promise<(InstanceMeta | null)[] | null> {
+  if (await refusal()) return null;
   const root = process.env.LOUPE_ROOT;
   const adaptList = process.env.LOUPE_ADAPT_LIST;
   if (!root || !adaptList) return null;

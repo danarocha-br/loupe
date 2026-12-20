@@ -1,0 +1,270 @@
+// The guard in front of the Toolbar's Server Actions, through the actions themselves:
+// each is called as Next calls it, with `next/headers` answering the request the test
+// set, and what it would read or write counted.
+
+import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Everything an action reads or writes once it lets a call through, and every line it
+// says in the terminal: `warnOnce` itself would say each only once for the whole file.
+const work = vi.hoisted(() => ({ lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0, said: [] as string[] }));
+vi.mock("./warn-once.js", () => ({ warnOnce: (message: string) => void work.said.push(message) }));
+vi.mock("next/headers", async () => (await import("./next-request.fixture.js")).nextHeaders);
+vi.mock("../instance-meta.js", () => ({
+  createMetaLookup: () => (requests: unknown[]) => {
+    work.lookups += 1;
+    return requests.map(() => null);
+  },
+}));
+vi.mock("../layer-status.js", async (original) => ({
+  ...(await original<typeof import("../layer-status.js")>()),
+  readLayerStatus: () => {
+    work.layerReads += 1;
+    return { command: "loupe generate", missing: false };
+  },
+}));
+vi.mock("node:child_process", () => ({
+  execFile: (_file: string, _args: string[], _options: object, done: (error: Error | null, stdout: string) => void) => {
+    work.gitCalls += 1;
+    done(null, "0123abc\n");
+  },
+}));
+
+import { UNKNOWN_PROJECT } from "../proposal/types.js";
+import { readFlags, writeFlagOverrides } from "./flags-server.js";
+import { readProductLayerStatus } from "./layer-server.js";
+import { readInstanceMeta } from "./meta-server.js";
+import { callFrom, devPage, request } from "./next-request.fixture.js";
+import { readProjectContext } from "./project-server.js";
+
+const toolbar = path.dirname(fileURLToPath(import.meta.url));
+const SECRET = randomBytes(32).toString("base64url");
+const unavailable = { ok: false, reason: expect.stringMatching(/^Loupe's Server Actions only /) };
+
+/** Each action: the call, what it answers a caller it refuses, and what it did for one it lets through. */
+const actions = [
+  ["readFlags", () => readFlags(), unavailable, () => work.fetches],
+  ["writeFlagOverrides", () => writeFlagOverrides({ beta: true }, []), unavailable, () => request.jar.size],
+  ["readInstanceMeta", () => readInstanceMeta([{ path: "app/members.tsx", component: "Card" }]), null, () => work.lookups],
+  ["readProductLayerStatus", () => readProductLayerStatus(), null, () => work.layerReads],
+  ["readProjectContext", () => readProjectContext(), UNKNOWN_PROJECT, () => work.gitCalls],
+] as const;
+
+/** The rule that turned a call away, by the words it is refused in. */
+const RULE = {
+  host: /only answer a page on localhost, or on a host /,
+  origin: /this call's Origin names another host/,
+  hostAlone: /only answer a call that names no Origin when it came to localhost, or to a host /,
+};
+
+/** Whatever any action read, fetched, ran or wrote. */
+const allWork = () => work.lookups + work.layerReads + work.gitCalls + work.fetches + request.jar.size;
+
+beforeEach(() => {
+  Object.assign(work, { lookups: 0, layerReads: 0, gitCalls: 0, fetches: 0, said: [] });
+  vi.stubEnv("FLAGS_SECRET", SECRET);
+  vi.stubEnv("LOUPE_ROOT", "/repo");
+  vi.stubEnv("LOUPE_ADAPT_LIST", "/repo/packages/loupe/adapt-list.json");
+  vi.stubEnv("LOUPE_APP", "/repo/apps/web");
+  vi.stubEnv("LOUPE_DEV_HOSTS", "[]");
+  vi.stubGlobal("fetch", async () => {
+    work.fetches += 1;
+    return new Response(JSON.stringify({ definitions: {} }));
+  });
+  devPage();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe.each(actions)("%s", (_name, call, refused, did) => {
+  it("answers the developer's own page on a development server", async () => {
+    expect(await call()).not.toEqual(refused);
+    expect(did()).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["a production build", { NODE_ENV: "production", LOUPE_SWITCH: "on" }],
+    ["LOUPE=0 next dev", { NODE_ENV: "development", LOUPE_SWITCH: "off" }],
+    ["a layout without withLoupe", { NODE_ENV: "development", LOUPE_SWITCH: undefined }],
+  ])("does nothing under %s", async (_where, env) => {
+    vi.stubEnv("NODE_ENV", env.NODE_ENV);
+    vi.stubEnv("LOUPE_SWITCH", env.LOUPE_SWITCH);
+    // Not even the request is read: there is no Next to ask outside `next dev`.
+    request.headers.get = () => {
+      throw new Error("asked for the headers");
+    };
+    expect(await call()).toEqual(refused);
+    expect(allWork()).toBe(0);
+    expect(work.said).toEqual([]);
+  });
+
+  it.each([
+    ["a page that rebinds its own name to the dev server", "rebound.example:3100", {}, "host"],
+    // A page on the same origin sets what headers it likes, but never Host or Origin: its
+    // Origin gives it away, and Host does in a browser that sends no Origin.
+    ["a rebound page that forwards for localhost itself", "rebound.example:3100", { "x-forwarded-host": "localhost:3100" }, "origin"],
+    ["the same page, in a browser that sends no Origin", "rebound.example:3100", { "x-forwarded-host": "localhost:3100", origin: null }, "hostAlone"],
+    ["a page on the network the app doesn't list", "192.168.1.20:3100", {}, "host"],
+    ["a request that names no host", "", {}, "host"],
+    ["another site's page", "localhost:3100", { origin: "http://other.example" }, "origin"],
+    ["another port's page", "localhost:3100", { origin: "http://localhost:4000" }, "origin"],
+    ["a sandboxed frame, whose Origin is null", "localhost:3100", { origin: "null" }, "origin"],
+  ] as const)("does nothing for %s, and says nothing of the caller or the server", async (_who, host, headers, rule) => {
+    callFrom(host, headers);
+    const answer = await call();
+    expect(answer).toEqual(refused);
+    expect(allWork()).toBe(0);
+    // Fixed words, to the page and to the terminal alike, and the rule's own.
+    expect(work.said).toEqual([expect.stringMatching(/^\[loupe\] Loupe's Server Actions only /)]);
+    expect(work.said[0]).toMatch(RULE[rule]);
+    if (answer !== null && "reason" in answer) expect(answer.reason).toMatch(RULE[rule]);
+    for (const said of [JSON.stringify(answer), ...work.said]) {
+      expect(said).not.toMatch(/example|192\.168|4000/);
+      expect(said).not.toContain(SECRET);
+    }
+  });
+});
+
+describe("every Server Action of the Toolbar", () => {
+  /** Each `"use server"` module's exported functions, with the statement each one opens on. */
+  const exported = readdirSync(toolbar)
+    .filter((file) => /\.tsx?$/.test(file) && /^\s*"use server"/.test(readFileSync(path.join(toolbar, file), "utf8")))
+    .flatMap((file) =>
+      [...readFileSync(path.join(toolbar, file), "utf8").matchAll(/^export async function (\w+)\([^{]*\{\n(?:\s*\/\/[^\n]*\n)*\s*([^\n]*)/gm)].map(
+        (match) => ({ name: match[1] as string, opens: match[2] as string }),
+      ),
+    );
+
+  it("is one this file calls", () => {
+    expect(exported.map((action) => action.name).sort()).toEqual(actions.map(([name]) => name).sort());
+  });
+
+  it.each(exported)("asks the guard before anything else: $name", ({ opens }) => {
+    expect(opens).toMatch(/^(const reason = await refusal\(\);|if \(await refusal\(\)\) return )/);
+  });
+});
+
+describe("the page the actions answer", () => {
+  /** Whether an action did its work for this call. */
+  const answered = async () => {
+    await readProductLayerStatus();
+    return work.layerReads === 1;
+  };
+
+  it.each(["localhost", "localhost:3100", "LOCALHOST:3100", "127.0.0.1:3100", "[::1]:3100", "app.localhost:3100"])(
+    "is a local one: %s",
+    async (host) => {
+      callFrom(host);
+      expect(await answered()).toBe(true);
+    },
+  );
+
+  it.each(["localhost.example:3100", "127.0.0.2:3100", "notlocalhost:3100", "localhost:3100@other.example", "0.0.0.0:3100"])(
+    "is not one that only looks local: %s",
+    async (host) => {
+      callFrom(host);
+      expect(await answered()).toBe(false);
+    },
+  );
+
+  it.each([
+    [["192.168.1.20"], "192.168.1.20:3100", true],
+    [["192.168.1.20"], "192.168.1.21:3100", false],
+    [["Staging.Example.com"], "staging.example.com", true],
+    [["[fe80::1]"], "[fe80::1]:3100", true],
+    [["*.tunnel.example.com"], "abc.tunnel.example.com", true],
+    [["*.tunnel.example.com"], "tunnel.example.com", false],
+    [["*.tunnel.example.com"], "a.b.tunnel.example.com", false],
+    [["**.tunnel.example.com"], "a.b.tunnel.example.com", true],
+    [["**.tunnel.example.com"], "tunnel.example.com", false],
+    [["staging.example.com", "*.tunnel.example.com"], "abc.tunnel.example.com", true],
+    // A name written out is that name and no other, its root dot included; a wildcard
+    // never reaches past one, and an entry's port matches nothing: all as in Next.
+    [["preview.example.com."], "preview.example.com.:3100", true],
+    [["preview.example.com."], "preview.example.com:3100", false],
+    [["preview.example.com"], "preview.example.com.:3100", false],
+    [["*.tunnel.example.com."], "abc.tunnel.example.com.:3100", false],
+    [["*.tunnel.example.com"], "abc.tunnel.example.com.:3100", false],
+    [["192.168.1.20:3100"], "192.168.1.20:3100", false],
+    // Only A to Z fold, as Next folds them: the Kelvin sign is no k.
+    [["example.\u212Aom"], "example.kom", false],
+    // Neither wildcard alone stands for a whole name, as in Next.
+    [["*"], "rebound", false],
+    [["**"], "rebound.example", false],
+    // One hostname each, as Next reads them: no list inside one.
+    [["staging.example.com,rebound.example"], "rebound.example", false],
+    [[" rebound.example"], "rebound.example", false],
+    [[], "rebound.example", false],
+  ])("or one allowedDevOrigins lists: %j, for a page on %s", async (list, host, expected) => {
+    vi.stubEnv("LOUPE_DEV_HOSTS", JSON.stringify(list));
+    callFrom(host);
+    expect(await answered()).toBe(expected);
+  });
+
+  it("is the one a proxy forwards for, as Next reads it", async () => {
+    callFrom("localhost:3100", { "x-forwarded-host": "app.localhost", origin: "https://app.localhost" });
+    expect(await answered()).toBe(true);
+  });
+
+  // A proxy that forwards the page's host and calls the dev server by a name of its own
+  // changes Host, not the page: the Origin, which no page sets, says where the call came
+  // from. With no Origin only a forwarded host vouches for it, so Host answers for itself.
+  it.each([
+    ["is the listed one a proxy forwards for, whatever the proxy calls the dev server", "https://app.tunnel.example", true],
+    ["is not one only a forwarded host vouches for", null, false],
+  ])("%s", async (_what, origin, expected) => {
+    vi.stubEnv("LOUPE_DEV_HOSTS", '["app.tunnel.example"]');
+    callFrom("app:3100", { "x-forwarded-host": "app.tunnel.example", origin });
+    expect(await answered()).toBe(expected);
+  });
+
+  it("is not a local one when what withLoupe handed over isn't a list", async () => {
+    for (const handed of ["", "rebound.example", '"rebound.example"', '{"0":"rebound.example"}']) {
+      vi.stubEnv("LOUPE_DEV_HOSTS", handed);
+      callFrom("rebound.example");
+      expect(await answered()).toBe(false);
+      callFrom("localhost:3100");
+      expect(await answered()).toBe(true);
+      work.layerReads = 0;
+    }
+  });
+
+  it("is not a listed host's page when the proxy in front forwards for another", async () => {
+    vi.stubEnv("LOUPE_DEV_HOSTS", '["abc.tunnel.example.com"]');
+    callFrom("abc.tunnel.example.com", { "x-forwarded-host": "rebound.example", origin: "https://rebound.example" });
+    expect(await answered()).toBe(false);
+  });
+
+  // A program, not a page: no rule here can tell it from the developer's own (server-guard.ts).
+  it("may send no Origin at all", async () => {
+    callFrom("localhost:3100", { origin: null });
+    expect(await answered()).toBe(true);
+  });
+});
+
+describe("the Proposal's context, for a call the guard refuses", () => {
+  // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too:
+  // a second all-null project written out in the action fails here.
+  it("is the Proposal's own unknown project, not a copy of it", async () => {
+    callFrom("rebound.example:3100");
+    expect(await readProjectContext()).toBe(UNKNOWN_PROJECT);
+  });
+});
+
+describe("the guard's test of whether Loupe runs", () => {
+  // The mount's copy has to stay inside its own condition, for a build to fold the Toolbar
+  // out (build.test.ts), so the guard spells the same test out. This holds the two equal.
+  it("is the mount's own, word for word", () => {
+    const mount = readFileSync(path.join(toolbar, "..", "mount.ts"), "utf8");
+    const test = /^\s*(process\.env\.[^?\n]+?)\s*\n?\s*\? devMount\(/m.exec(mount)?.[1];
+    expect(test).toBe('process.env.NODE_ENV === "development" && process.env.LOUPE_SWITCH === "on"');
+    expect(readFileSync(path.join(toolbar, "server-guard.ts"), "utf8")).toContain(test);
+  });
+});
