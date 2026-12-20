@@ -62,6 +62,24 @@ it("stays its height with an edge, its first line padded inside it", () => {
   }
 });
 
+it("takes no edge from the page or a container, only from a rule on the button", () => {
+  // The host's `all: initial` leaves custom properties alone: an app's own `--button-edge` would reach in.
+  document.documentElement.style.setProperty("--button-edge", "4px");
+  try {
+    const screen = renderInSurface(
+      <div style={{ display: "flex", width: "160px", "--button-edge": "4px" } as CSSProperties}>
+        <Button variant="select" wrap>
+          {WORDS}
+        </Button>
+      </div>,
+    );
+    const style = getComputedStyle(screen.getByRole("button", { name: WORDS }));
+    expect(parseFloat(style.paddingTop)).toBeCloseTo((28 - parseFloat(style.lineHeight)) / 2, 1);
+  } finally {
+    document.documentElement.style.removeProperty("--button-edge");
+  }
+});
+
 it("keeps an icon-only button square, its glyph centred, with it", () => {
   for (const [size, side] of [["md", 28], ["lg", 36]] as const) {
     const screen = renderInSurface(

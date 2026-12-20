@@ -64,7 +64,7 @@ Any variant, at either size, also takes:
 
 Under forced colours every variant with a fill or a ring (all but `tool`) keeps a 1px `ButtonText` edge.
 
-A button's edge is a border, its width `--button-edge` (none unless set). A slot that edges a button sets `--button-edge` on the button itself, never a container (it inherits, so every button inside would take it), with the border's style, without which it draws no edge and still pads inside one, and its colour; never a `border` shorthand or a `border-width`, and `--button-edge: 0px` to take one away: a wrapping button pads its first line inside that width, so it stays its height (ScopeSection's chips: `--button-edge: 1px`, `solid`, `hairline`). The forced colours' edge is set the same way.
+A button's edge is a border, its width `--button-edge` (none unless set). A slot that edges a button sets `--button-edge` on the button itself (every button resets it, so neither a container nor the app's page gives it one), with the border's style, without which it draws no edge and still pads inside one, and its colour; never a `border` shorthand or a `border-width`, and `--button-edge: 0px` to take one away: a wrapping button pads its first line inside that width, so it stays its height (ScopeSection's chips: `--button-edge: 1px`, `solid`, `hairline`). The forced colours' edge is set the same way.
 
 A pattern that gives a button its own background (`[data-command-copy]`, `[data-header-back]`) restates its hover: the patterns' rules come after the `primitives` layer, so their background would beat the layer's hover.
 

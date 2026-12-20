@@ -2,15 +2,16 @@
  * Button (ADR 0003), and the variant Toggle shares. Written against attributes: the variant's
  * own, `[data-button]`, `[data-variant]`, `[data-size]` and `[data-icon-only]` and
  * `[data-wrap]` (`variantAttributes`), and UI SDK's `[data-disabled]`, set however it is disabled. Values from the tokens. In
- * the stylesheet's `primitives` layer. Its edge's width is `--button-edge` (none unless set), which a slot that edges it
- * sets, with the edge's style and colour, so a wrapping button pads its first line inside it.
+ * the stylesheet's `primitives` layer. Its edge's width is `--button-edge` (none unless set on the button itself), which a
+ * slot that edges it sets, with the edge's style and colour, so a wrapping button pads its first line inside it.
  */
 
 [data-button] {
   display: inline-flex; align-items: center; justify-content: center; flex: none; white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
-  border-width: var(--button-edge, 0px);
+  /* Every button starts with no edge: the property inherits, from a container or from the app's page through the host's `all: initial`, which leaves custom properties alone. */
+  --button-edge: initial; border-width: var(--button-edge, 0px);
 }
 [data-button][data-disabled] { cursor: default; opacity: 0.45; }
 

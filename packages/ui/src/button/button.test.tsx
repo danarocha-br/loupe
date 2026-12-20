@@ -190,8 +190,8 @@ describe("Button", () => {
 
   it("takes its edge's width from `--button-edge`, and pads a wrapping first line inside it", () => {
     const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
-    // None unless a slot sets it, so a bare button computes as it did; nothing else gives it a width.
-    expect(rules).toMatch(/\[data-button\] \{[^}]*border-width: var\(--button-edge, 0px\);/);
+    // None unless a slot sets it on the button, so a bare button computes as it did, whatever it sits in; nothing else gives it a width.
+    expect(rules).toMatch(/\[data-button\] \{[^}]*--button-edge: initial; border-width: var\(--button-edge, 0px\);/);
     expect(rules.match(/border(-width)?:/g)).toEqual(["border-width:"]);
     expect(rules).toContain("padding-block: max(0px, calc((var(--height-md) - 1lh) / 2 - var(--button-edge, 0px)));");
     expect(rules).toContain("padding-block: max(0px, calc((var(--height-lg) - 1lh) / 2 - var(--button-edge, 0px)));");
