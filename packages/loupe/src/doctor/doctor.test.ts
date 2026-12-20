@@ -268,6 +268,22 @@ describe("loupe doctor on an app at the workspace root", () => {
   });
 });
 
+describe("loupe doctor on a layout an older init recorded", () => {
+  it("judges the src layout the ledger names, while the app has an app folder without a layout", async () => {
+    const root = await installed();
+    const LAYOUT = "apps/web/app/layout.tsx";
+    const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", LAYOUT, SRC_LAYOUT);
+    editLedger(root, (ledger) => {
+      for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
+    });
+    const { text } = await doctor(root);
+    expect(text).toContain(`✓ root-layout  ${SRC_LAYOUT}`);
+    expect(text).not.toContain("Loupe's edit is missing");
+  });
+});
+
 describe("loupe doctor on a broken install", () => {
   it("says Loupe isn't installed when there is no ledger", async () => {
     const root = makeRepo({}, installable);

@@ -56,13 +56,3 @@ export type TouchPoint = {
   /** How to take the edit out by hand, as a clause: "Undo your edit, or <this>; then rerun loupe remove." */
   revertByHand: string;
 };
-
-export type TouchPointContext = {
-  /** The Setup's formatter config and, of its app, the files a touch point is drawn from. */
-  formatterConfig: string | null;
-  /** Without it, only the touch points at the root are listed. */
-  app?: { dir: string; nextConfig: string | null; rootLayout: string | null };
-  version: string;
-  /** How the app's package.json names workspace packages ("workspace:*"). */
-  workspaceProtocol: string;
-};

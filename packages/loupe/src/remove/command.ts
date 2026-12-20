@@ -11,6 +11,7 @@ import { repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
+  asRecorded,
   formatTooNew,
   judgeLayerFile,
   judgeTouchPoint,
@@ -153,7 +154,8 @@ function planRemoval(root: string, ledger: Ledger): Plan {
   const entries = ledger.touchPoints ?? [];
   const app = ledger.productLayer?.app;
   // The recorded app's files, not a detection that could refuse it: what init wrote there is undone even so.
-  const listed = touchPoints({ ...setupFiles(root, typeof app === "string" ? app : undefined), version: installedVersion, workspaceProtocol: "" });
+  const files = asRecorded(root, setupFiles(root, typeof app === "string" ? app : undefined), ledger);
+  const listed = touchPoints({ ...files, version: installedVersion, workspaceProtocol: "" });
   // A root touch point goes unlisted when the repo has no file for it, and its edit went with the file.
   // A recorded file that is still there although nothing lists it means the ledger was edited.
   for (const entry of entries) {

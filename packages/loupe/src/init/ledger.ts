@@ -10,6 +10,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
 import { LEDGER_PATH } from "../names.js";
@@ -148,6 +149,22 @@ export type TouchPointVerdict =
   | { kind: "unclaimed"; text: string; claim: Claim }
   | { kind: "not-loupes"; text: string | undefined }
   | { kind: "unrecognised" };
+
+/**
+ * `files`, with the root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for
+ * the layout in `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat
+ * beside it, which Next.js reads first. That edit is still the one to judge or take out, so the touch point is drawn
+ * from it, so long as it is one of the app's two layouts and still there.
+ */
+export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
+  const { app } = files;
+  const recorded = ledger.touchPoints?.find((t) => t.id === "root-layout")?.file;
+  if (!app || recorded === undefined) return files;
+  const file = path.posix.normalize(recorded);
+  const layouts = ["app", "src/app"].map((folder) => path.posix.join(app.dir, folder, "layout.tsx"));
+  if (!layouts.includes(file) || file === app.rootLayout || !existsSync(path.join(root, file))) return files;
+  return { ...files, app: { ...app, rootLayout: file } };
+}
 
 /**
  * Judges one touch point against its ledger entry. Pass `tp` undefined when no touch point answers for `entry`.

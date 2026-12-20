@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type CheckIo, checkCompatibility } from "../compat/check.js";
-import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
@@ -107,7 +107,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // The bump comes first: a newer Loupe run through `pnpm dlx` must not move an app still pinned to the old one.
   // Only a plain version is checked; a `catalog:` or `workspace:` pin is the person's own way to name it.
   if (upgrade && knownApp !== undefined) {
-    const pin = dependency(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
+    const pin = declaredRange(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
     if (pin === undefined || (/^\d/.test(pin) && pin !== version)) {
       io.err(`${knownApp}/package.json has ${NPM_PACKAGE} ${pin ?? "missing"}, and this is Loupe ${version}.`);
       io.err(`To upgrade, set it to ${version}, run pnpm install, commit, then rerun loupe init.`);
@@ -122,6 +122,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     return 1;
   }
 
+  const ledgerBefore = ledgerBytes(root);
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
@@ -133,6 +134,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   if (!check.ok || !setup) return 1;
   const app = setup.app.dir;
   // The check may have just recorded a yes in the ledger.
+  const checkWroteLedger = ledgerBytes(root) !== ledgerBefore;
   ledger = readLedger(root);
   // The ledger was clean before the check, which may have just written its yes there.
   if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(setup, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
@@ -155,6 +157,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   const protocol = setup.app.workspaceProtocol ?? "workspace:*";
 
   const run = new Run(root, ledger, io, upgrade, options);
+  // That yes is uncommitted too, so a stop after it names the ledger among what was written.
+  if (checkWroteLedger) run.written.add(LEDGER_PATH);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
@@ -470,6 +474,8 @@ function protectedPaths(files: SetupFiles, version: string): string[] {
   return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
 }
 
-function dependency(json: PackageJson, name: string): string | undefined {
-  return json.dependencies?.[name] ?? json.devDependencies?.[name];
+function ledgerBytes(root: string): string | undefined {
+  const file = path.join(root, LEDGER_PATH);
+  return existsSync(file) ? readFileSync(file, "utf8") : undefined;
 }
+

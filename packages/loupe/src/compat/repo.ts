@@ -179,10 +179,18 @@ export function workspacePackages(root: string, workspace: Workspace): Pkg[] {
     const self = toPkg(root, root);
     return self ? [self] : [];
   }
-  const dirs = new Set(
-    workspace.patterns.filter((p) => !p.startsWith("!")).flatMap((p) => expand(root, p.split("/"))),
-  );
+  // pnpm always counts the root as a project, whatever `packages` lists; npm, Yarn and Bun count only what `workspaces` names.
+  const dirs = new Set([
+    ...(workspace.kind === "pnpm" ? [root] : []),
+    ...workspace.patterns.filter((p) => !p.startsWith("!")).flatMap((p) => expand(root, p.split("/"))),
+  ]);
   return [...dirs].flatMap((dir) => toPkg(root, dir) ?? []).sort((a, b) => a.dir.localeCompare(b.dir));
+}
+
+/** The range `json` declares for `name`, in `dependencies` before `devDependencies`; a value that isn't a string names none. */
+export function declaredRange(json: PackageJson, name: string): string | undefined {
+  const range: unknown = json.dependencies?.[name] ?? json.devDependencies?.[name];
+  return typeof range === "string" ? range : undefined;
 }
 
 export function dependencyNames(json: PackageJson): string[] {

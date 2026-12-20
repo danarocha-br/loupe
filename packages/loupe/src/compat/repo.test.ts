@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { devCommand, findRepoRoot, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
+import { declaredRange, devCommand, findRepoRoot, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
 import { makeRepo } from "./repo.fixture.js";
 
 describe("reading pnpm-workspace.yaml", () => {
@@ -17,7 +17,16 @@ describe("reading pnpm-workspace.yaml", () => {
       "services/shop/api/package.json": { name: "shop-api" },
     });
     const dirs = workspacePackages(root, readWorkspace(root)).map((p) => p.dir);
-    expect(dirs).toEqual(["packages/design-system", "services/shop/web"]);
+    expect(dirs).toEqual([".", "packages/design-system", "services/shop/web"]);
+  });
+
+  it("counts the root, which pnpm does whether or not packages lists it, and no other manager does", () => {
+    const files = { "package.json": { name: "shop", workspaces: ["packages/*"] } };
+    const pnpm = makeRepo({ ...files, "pnpm-workspace.yaml": "packages:\n  - packages/*\n" });
+    expect(workspacePackages(pnpm, readWorkspace(pnpm)).map((p) => p.dir)).toEqual([".", "packages/design-system"]);
+    const npm = makeRepo({ ...files, "packages/design-system/package.json": { name: "design-system" } }, {});
+    expect(readWorkspace(npm).kind).toBe("npm");
+    expect(workspacePackages(npm, readWorkspace(npm)).map((p) => p.dir)).toEqual(["packages/design-system"]);
   });
 });
 
@@ -57,5 +66,14 @@ describe("the root a command takes", () => {
       {},
     );
     for (const from of ["apps/web", "apps/web/app"]) expect(repoRootOrHere(`${root}/${from}`)).toBe(root);
+  });
+});
+
+describe("the range a package.json declares", () => {
+  it("is in dependencies before devDependencies, and only a string names one", () => {
+    expect(declaredRange({ dependencies: { next: "^16" }, devDependencies: { next: "^15" } }, "next")).toBe("^16");
+    expect(declaredRange({ devDependencies: { next: "^15" } }, "next")).toBe("^15");
+    expect(declaredRange({ dependencies: { react: "^19" } }, "next")).toBeUndefined();
+    expect(declaredRange({ dependencies: { next: { range: "^16" } as unknown as string } }, "next")).toBeUndefined();
   });
 });

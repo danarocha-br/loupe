@@ -260,10 +260,10 @@ export const noWorkspaceRepo: Files = {
   "node_modules/next/package.json": { name: "next", version: "16.3.6" },
 };
 
-/** A pnpm workspace whose one app is the repo root itself, beside the design system in `packages/`. */
+/** A pnpm workspace whose one app is the repo root itself, beside the design system in `packages/`: pnpm lists only the latter. */
 export const rootAppRepo: Files = {
   ...installable,
-  "pnpm-workspace.yaml": "packages:\n  - .\n  - packages/*\n",
+  "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
   "package.json": installable["apps/web/package.json"] ?? null,
   "tsconfig.json": installable["apps/web/tsconfig.json"] ?? null,
   "next.config.ts": nextConfig,

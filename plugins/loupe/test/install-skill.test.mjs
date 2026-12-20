@@ -19,4 +19,13 @@ describe("the install skill", () => {
       assert.ok(init.includes(words), `loupe init no longer prints "${words}", which the skill depends on`);
     }
   });
+
+  it("hands a conflict inside packages/loupe to the designer, and takes the retry's flag from init's last line", () => {
+    for (const words of ["is the designer's to restore with git or move aside", "exactly the flag it names", "keep the dirty-tree rule"]) {
+      assert.ok(skill.includes(words), `the skill no longer says: ${words}`);
+    }
+    // The flags it may name are the ones init puts on that line.
+    for (const flag of ["--allow-dirty", "--adopt"]) assert.ok(init.includes(`" ${flag}"`), `loupe init no longer names ${flag}`);
+    assert.ok(init.includes("run loupe init${flag} again"), "loupe init no longer ends with its retry line");
+  });
 });

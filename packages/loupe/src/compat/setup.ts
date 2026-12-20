@@ -13,6 +13,7 @@ import {
   dependencyNames,
   devCommand,
   filesImporting,
+  declaredRange,
   findRepoRoot,
   isDir,
   nextApps,
@@ -249,14 +250,9 @@ function appFacts(root: string, app: Pkg): SetupApp {
     babelConfig: babel ? within(babel) : null,
     reactCompiler: usesReactCompiler(app.abs),
     tsconfig: firstExisting(root, [within("tsconfig.json")]),
-    declares: { next: declared(app.json, "next"), react: declared(app.json, "react") },
+    declares: { next: declaredRange(app.json, "next") ?? null, react: declaredRange(app.json, "react") ?? null },
     workspaceProtocol: workspaceProtocol(app.json),
   };
-}
-
-function declared(json: PackageJson, name: string): string | null {
-  const range: unknown = json.dependencies?.[name] ?? json.devDependencies?.[name];
-  return typeof range === "string" ? range : null;
 }
 
 /** The `workspace:` range the app's package.json uses most; a tie goes to the first in code-unit order. */

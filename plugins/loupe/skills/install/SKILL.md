@@ -85,12 +85,19 @@ Give it a 10-minute timeout; `generate` reads every component. Then by exit code
 - **1**: something was refused or needs attention. Relay the ✗ lines and what it says to do, word for word,
   and stop. If files had uncommitted changes, it wrote nothing.
   - **`loupe generate failed.`** is the one exit 1 that leaves work to finish: `init` wrote the files it lists
-    there, nothing is lost, and Loupe isn't installed yet, whatever the ledger says. Relay what `generate`
-    reported and that list word for word, and help fix what it names, outside `packages/loupe`. Then run
-    `git status --short`: what is uncommitted should be the files listed and nothing of the designer's. Ask
-    "Run `loupe init` again? It needs `--allow-dirty`, since what it wrote isn't committed." On yes, run the
-    command above again with `--allow-dirty` added, the same answers piped: it picks up where it stopped. A
-    manual step it also named comes after (the exit 2 bullet).
+    there (or had nothing else to write), nothing is lost, and Loupe isn't installed yet, whatever the ledger
+    says. Relay what `generate` reported and that list word for word. Then by what `generate` names:
+    - a file inside `packages/loupe` (an `adapt-list.json` edited by hand, or one `generate` didn't write): it
+      is the designer's to restore with git or move aside, and you edit nothing there. Say which file, and
+      wait until they say it is done.
+    - anything else: help fix it, outside `packages/loupe`.
+
+    Then run `git status --short`: what is uncommitted should be the files listed and nothing of the designer's.
+    Offer the retry by `init`'s last line, `run loupe init[ flag] again`: the same command as above, the same
+    answers piped, and exactly the flag it names. When it names none, there is nothing uncommitted of its own,
+    so run it as it is and keep the dirty-tree rule. When it names `--allow-dirty`, ask first: "Run `loupe init
+    --allow-dirty` again? It needs the flag, since what it wrote isn't committed." Add it only on a yes. Either
+    way it picks up where it stopped. A manual step it also named comes after (the exit 2 bullet).
 
 ## 5. `pnpm install`, and what it did to the lockfile
 

@@ -458,6 +458,28 @@ describe("when loupe generate fails at the end of init", () => {
     expect(snapshot(root)).toEqual(settled);
   });
 
+  it("lists the yes the check recorded among what it wrote, and asks for the flag that retry needs", async () => {
+    const root = committedRepo();
+    expect((await init(root)).code).toBe(0);
+    commit(root);
+    // A newer Babel configuration to accept, and a list generate won't overwrite, both committed.
+    const list = read(root, LIST);
+    writeFileSync(path.join(root, "apps/web/.babelrc"), "{}\n");
+    writeFileSync(path.join(root, LIST), "{}\n");
+    commit(root);
+
+    const failed = await cli(root, ["init"], { answers: ["yes"] });
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain("Recorded your yes");
+    expect(failed.text).toContain("loupe generate failed. Before it, loupe init wrote:\n  packages/loupe/loupe.ledger.json");
+    expect(failed.text).toContain("run loupe init --allow-dirty again: it picks up where it stopped.");
+
+    // What the person does: puts the list back, and runs what the last line said.
+    writeFileSync(path.join(root, LIST), list);
+    expect((await init(root)).text).toContain("Nothing was written.");
+    expect((await init(root, "--allow-dirty")).code).toBe(0);
+  });
+
   it("finds an app at the workspace root again, by the name it recorded", async () => {
     const root = committedRepo(rootAppRepo);
     const first = await init(root);

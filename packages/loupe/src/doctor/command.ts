@@ -12,6 +12,7 @@ import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
 import {
+  asRecorded,
   judgeLayerFile,
   judgeTouchPoint,
   LEDGER_FORMAT_VERSION,
@@ -133,7 +134,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
 
   versions(report, root, ledger, layer.app, version, adaptList);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
-  touchPointChecks(report, root, ledger, check.setup ?? setupFiles(root, layer.app), version);
+  touchPointChecks(report, root, ledger, asRecorded(root, check.setup ?? setupFiles(root, layer.app), ledger), version);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
