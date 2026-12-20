@@ -24,8 +24,8 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
     // The Setup says where it looked only for `cva`; for `shadcn`, only the rule it followed.
     const where =
       kind === "cva"
-        ? `${dir} has no .tsx file in components or src/components.`
-        : `it found no .tsx file in ${dir} where its components.json's \`ui\` alias points (components or src/components when it names none).`;
+        ? `${dir} has no component .tsx file in components or src/components (stories, tests and specs aren't read).`
+        : `it found no component .tsx file in ${dir} (stories, tests and specs aren't read) where its components.json's \`ui\` alias points (components or src/components when it names none).`;
     return {
       ...refused,
       label: `Design system ${name} has no .tsx source`,
