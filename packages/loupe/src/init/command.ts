@@ -9,7 +9,6 @@ import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
-import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
@@ -420,7 +419,7 @@ class Run {
     if (written.size === 0) io.err("loupe generate failed. loupe init had nothing else to write.");
     else {
       io.err("loupe generate failed. Before it, loupe init wrote:");
-      for (const file of [...written].sort(compare)) io.err(`  ${file}`);
+      for (const file of [...written].sort()) io.err(`  ${file}`);
     }
     const flag = options.adopt ? " --adopt" : written.size > 0 || options.allowDirty ? " --allow-dirty" : "";
     io.err(`Nothing is lost. Fix what generate reported above, then run loupe init${flag} again: it picks up where it stopped.`);

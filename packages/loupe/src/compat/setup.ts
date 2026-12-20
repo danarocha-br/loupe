@@ -1,5 +1,7 @@
 // The Setup: what Loupe detected about a product's repo. A command detects it from disk, here,
 // each time it runs. Nothing records it: the ledger and adapt-list.json keep only what a person chose.
+// `setupFiles` is the one partial reading: where the Setup's files are for an app a ledger recorded,
+// which detection may refuse today (`remove` still undoes what `init` wrote there).
 
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
