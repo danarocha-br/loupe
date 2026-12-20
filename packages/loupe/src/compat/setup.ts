@@ -300,12 +300,13 @@ function throughExports(exports: unknown, subpath: string): string[] {
   const own = targets(entries[subpath]);
   if (own.length > 0) return own.map((file) => posix.dirname(file));
   const patterns = patternsFor(Object.keys(entries), `${subpath}/${PROBE}`);
-  // Node serves an import from one pattern, the first here. A longer one that ends in an extension
-  // ("./components/*.js") serves the imports written with it, so it is read after; a shorter one serves none.
+  // Node serves an import from one pattern, the first here. One that ends in an extension
+  // ("./components/*.js") and begins with as much serves the imports written with it, so it is read
+  // after; a shorter one serves none.
   const best = patterns.find((p) => p.whole);
-  const longer = (p: Pattern) => !best || beforeStar(p.key).length > beforeStar(best.key).length;
+  const asLong = (p: Pattern) => !best || beforeStar(p.key).length >= beforeStar(best.key).length;
   return patterns
-    .filter((p) => p === best || (!p.whole && longer(p)))
+    .filter((p) => p === best || (!p.whole && asLong(p)))
     .flatMap((pattern) =>
       targets(entries[pattern.key])
         .filter((to) => to.includes("*"))
@@ -324,8 +325,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
-
 /** Reads a tsconfig as TypeScript does, `extends` and comments included, without listing its files. */
 const CONFIG_HOST: ts.ParseConfigHost = {
   useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
@@ -334,10 +333,13 @@ const CONFIG_HOST: ts.ParseConfigHost = {
   readFile: ts.sys.readFile,
 };
 
+/** What a module's file may end in, where a `paths` target names it without, or as it is built. */
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+
 /**
  * Where `tsconfig` sends `specifier` ("@/components/ui") and the files under it, as absolute folders, as
- * TypeScript does: through the `paths` entry for it, else the pattern it matches, else from `baseUrl`.
- * A relative specifier takes none of them.
+ * TypeScript does: the alias itself through the `paths` entry for it; a file under it through the pattern
+ * it matches, else from `baseUrl`. A relative specifier takes none of them.
  */
 function throughTsconfig(tsconfig: string, specifier: string): string[] {
   const relativeOrRooted = /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
@@ -353,21 +355,22 @@ function throughTsconfig(tsconfig: string, specifier: string): string[] {
     return (Array.isArray(to) ? to : []).filter((t): t is string => typeof t === "string");
   };
   // An entry for the alias itself names the folder, or a file in it such as its index.
-  if (!specifier.includes("*") && Object.keys(paths).includes(specifier)) {
-    return listed(specifier).flatMap((to) => {
-      const abs = resolve(base, to);
-      if (isDir(abs)) return [abs];
-      // A file may be named without its extension, or with the one it is built to (`index.js` for `index.ts`).
-      const stem = abs.replace(/\.[cm]?jsx?$/, "");
-      return [abs, ...SOURCE_EXTENSIONS.map((ext) => stem + ext)].some((file) => existsSync(file)) ? [dirname(abs)] : [];
-    });
-  }
+  const itself = (Object.keys(paths).includes(specifier) ? listed(specifier) : []).flatMap((to) => {
+    const abs = resolve(base, to);
+    if (isDir(abs)) return [abs];
+    // A file may be named without its extension, or with the one it is built to (`index.js` for `index.ts`).
+    const stem = abs.replace(/\.[cm]?jsx?$/, "");
+    return [abs, ...SOURCE_EXTENSIONS.map((ext) => stem + ext)].some((file) => existsSync(file)) ? [dirname(abs)] : [];
+  });
+  // A file under the alias: the pattern that matches is the whole answer, and `baseUrl` is read without one.
   const pattern = patternsFor(Object.keys(paths), `${specifier}/${PROBE}`).find((p) => p.whole);
-  if (pattern) {
-    // A function, so that a `$` in the alias is kept as it is.
-    return listed(pattern.key).map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))));
-  }
-  return options.baseUrl === undefined ? [] : [resolve(options.baseUrl, specifier)];
+  // A function, so that a `$` in the alias is kept as it is.
+  const under = pattern
+    ? listed(pattern.key).map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))))
+    : options.baseUrl === undefined
+      ? []
+      : [resolve(options.baseUrl, specifier)];
+  return [...itself, ...under];
 }
 
 function firstExisting(root: string, files: string[]): string | null {

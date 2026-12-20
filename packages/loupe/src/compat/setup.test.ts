@@ -374,6 +374,18 @@ describe("the components folder", () => {
     expect(components(files("./dist/components/*.js"))).toBeNull();
   });
 
+  it("reads an exports pattern that ends in an extension beside one that begins the same", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*": "./dist/components/*.js", "./components/*.tsx": "./src/components/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
   it("follows an exports pattern that ends in an extension when no other leads to source", () => {
     expect(
       components({
@@ -442,14 +454,14 @@ describe("the components folder", () => {
     ).toBe(`${ds}/src/primitives`);
   });
 
-  it("stops at a paths entry for the alias itself, though a pattern would lead to source", () => {
+  it("goes on to the pattern its files match when the entry for the alias leads to no source", () => {
     expect(
       components({
         ...moved("src/components/ui"),
         [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
         [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@/components/ui": ["./src/nowhere"], "@/*": ["./src/*"] } } },
       }),
-    ).toBeNull();
+    ).toBe(`${ds}/src/components`);
   });
 
   it("follows paths a tsconfig extends, from the config that declares them", () => {
