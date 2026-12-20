@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade } from "./grade.js";
 import { isAccepted, LEDGER_PATH, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
@@ -134,7 +134,7 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   const root = findRoot(resolve(opts.cwd));
   // The check has never taken the root itself as a named app, and its lines stay as they were. The Setup
   // module does take ".", the folder it reports for an app at the root, so this goes when the check may.
-  if (opts.app !== undefined && resolve(root, opts.app) === root) {
+  if (opts.app !== undefined && relative(root, resolve(root, opts.app)) === "") {
     io.err(`${opts.app} is not a Next.js app in this workspace.`);
     return refuse(io, root, undefined, opts.mode);
   }

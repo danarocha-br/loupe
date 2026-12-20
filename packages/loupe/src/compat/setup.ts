@@ -105,7 +105,7 @@ export type DesignSystemCandidate = { dir: string; name: string };
  * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
  * `cwd` is inside, else the only one (an App Router app before a Pages Router one). The design system is
  * the only candidate, else `choice.designSystem`. Candidates are in folder order.
- * Throws `findRepoRoot`'s error, and nothing else, when no root is given and none is found.
+ * Throws `findRepoRoot`'s error when no root is given and none is found.
  */
 export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
   const from = resolve(cwd);
@@ -224,8 +224,8 @@ type ComponentsJson = { aliases?: { ui?: unknown } };
 
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
- * `exports`, then its tsconfig `paths`, then read as a path under the package. Without it, the folder
- * is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
+ * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Without
+ * it, the folder is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
  */
 function componentsFolder(ds: Pkg): string | null {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
@@ -247,7 +247,7 @@ function foldersOf(ds: Pkg, specifier: string): string[] {
   const asPath = subpath ?? (specifier.startsWith("@/") ? `./${specifier.slice(2)}` : undefined);
   return [
     ...(subpath === undefined ? [] : throughExports(ds.json.exports, subpath)),
-    ...throughPaths(join(ds.abs, "tsconfig.json"), specifier).map((abs) => toPosix(relative(ds.abs, abs))),
+    ...throughTsconfig(join(ds.abs, "tsconfig.json"), specifier).map((abs) => toPosix(relative(ds.abs, abs))),
     ...(asPath === undefined ? [] : [asPath]),
   ]
     .map((folder) => posix.join(".", folder).replace(/\/$/, ""))
@@ -306,23 +306,26 @@ const CONFIG_HOST: ts.ParseConfigHost = {
 };
 
 /**
- * Where `tsconfig` sends the files of `specifier` ("@/components/ui"), as absolute folders:
- * through its `paths`, then from its `baseUrl`, which a bare specifier is read from.
+ * Where `tsconfig` sends the files of `specifier` ("@/components/ui"), as absolute folders, as TypeScript
+ * does: through the `paths` pattern it matches, else, for a bare specifier, from `baseUrl`.
  */
-function throughPaths(tsconfig: string, specifier: string): string[] {
+function throughTsconfig(tsconfig: string, specifier: string): string[] {
   if (!existsSync(tsconfig)) return [];
   const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
   const paths: Record<string, unknown> = options.paths ?? {};
-  // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
-  const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
   const pattern = longestPattern(Object.keys(paths), `${specifier}/${PROBE}`);
-  // A tsconfig TypeScript would reject, such as a pattern with one target that isn't in a list, names nothing.
-  const listed: unknown = pattern ? paths[pattern.key] : [];
-  const sent = (Array.isArray(listed) ? listed : [])
-    .filter((to): to is string => typeof to === "string")
-    .map((to) => dirname(resolve(base, to.replace("*", pattern?.star ?? ""))));
-  return options.baseUrl === undefined ? sent : [...sent, resolve(options.baseUrl, specifier)];
+  if (pattern) {
+    // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
+    const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
+    // A pattern TypeScript would reject, such as one target that isn't in a list, names nothing.
+    const listed: unknown = paths[pattern.key];
+    return (Array.isArray(listed) ? listed : [])
+      .filter((to): to is string => typeof to === "string")
+      .map((to) => dirname(resolve(base, to.replace("*", pattern.star))));
+  }
+  const bare = specifier !== "" && !specifier.startsWith(".") && !isAbsolute(specifier);
+  return options.baseUrl !== undefined && bare ? [resolve(options.baseUrl, specifier)] : [];
 }
 
 function firstExisting(root: string, files: string[]): string | null {
