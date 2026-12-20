@@ -63,7 +63,7 @@ export function variantAttributes({ variant = "soft", size, iconOnly }: VariantP
   };
 }
 
-export function Button({ variant, size, iconOnly, wrap = false, type = "button", disabled, focusableWhenDisabled, onClick, className, children, ...rest }: ButtonProps) {
+export function Button({ variant, size, iconOnly = false, wrap = false, type = "button", disabled = false, focusableWhenDisabled, onClick, className, children, ...rest }: ButtonProps) {
   return (
     <SdkButton
       {...rest}
