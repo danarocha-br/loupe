@@ -8,6 +8,8 @@
 //   theme switch, an announcement. Then the snapshot is retaken until two in a row are equal;
 // - transitions, animations and the caret are off in every root (`freeze`), and an animation a
 //   script began, which that can't turn off, is waited out (`still`);
+// - a workbench's front page is scrolled, to draw its cards, with the clock stopped, and draws
+//   a frame before the clock moves again (`drawCards`);
 // - the mouse rests in a corner of the page unless the scene is a hover;
 // - Chromium rasters a whole tile whenever it rasters one (`BROWSER_ARGS`).
 //
@@ -71,7 +73,8 @@ async function advance(page: Page): Promise<void> {
  * Stops the page's clock, if it still runs. The flows after the hand harness's call it as soon
  * as the page has loaded, so their steps before the first capture happen at one instant too:
  * Reset all announces twice, 2s apart, and a clock left running would let the second land
- * before or after the capture by how fast the steps went.
+ * before or after the capture by how fast the steps went. A workbench's front page calls it
+ * before its cards are scrolled into view (`drawCards`).
  */
 async function pause(page: Page): Promise<void> {
   if (paused.has(page)) return;
@@ -821,14 +824,51 @@ async function keyboardFocus(r: Recorder, url: string, theme: "light" | "dark"):
   await context.close();
 }
 
-/** Brings each of the front page's cards into view until its stage has drawn its surface, then scrolls back to the top. A page from before the cards has none, and draws as it is. */
+/**
+ * Waits until the page has drawn a frame: an IntersectionObserver's first callback comes after
+ * one. Not `requestAnimationFrame`, which is the clock's, and never fires while it is stopped.
+ */
+async function drawn(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __visualDrawn?: boolean };
+    w.__visualDrawn = false;
+    const watch = new IntersectionObserver(() => {
+      watch.disconnect();
+      w.__visualDrawn = true;
+    });
+    watch.observe(document.documentElement);
+  });
+  await page.waitForFunction(() => (window as unknown as { __visualDrawn?: boolean }).__visualDrawn === true, undefined, { polling: 25, timeout: 6000 }).catch(() => {
+    throw new Unsettled(`${page.url()} drew no frame in 6s`);
+  });
+}
+
+/**
+ * Brings each of the front page's cards into view until its stage has drawn its surface, then
+ * scrolls back to the top. A page from before the cards has none, and draws as it is.
+ *
+ * The clock is stopped first, and a frame is drawn after the last scroll, before a capture
+ * moves the clock, for the Popover card (`ui/all`). UI SDK places its box by CSS anchoring
+ * (`position-anchor`, with the offset and the padding as margins: `margin-bottom: 10px` and
+ * `margin-top: 8px`), and checks that the box is where its anchor puts it: on each
+ * `requestAnimationFrame` while something moves, and every 500ms. After a scroll, Chromium
+ * moves an anchored box only as it draws the next frame, so UI SDK lets one check find the box
+ * a scroll behind. When the next check finds it behind too, UI SDK drops anchoring for good,
+ * and places the box itself from then on (`left`, `top`, `margin: 0`), on those same timers.
+ * The clock's `requestAnimationFrame` is a timer, not a frame: while the clock ran, two checks
+ * could fire between a scroll and the frame after it, in some runs alone. The snapshot then
+ * had both margins at 0, and the card's picture no box: a screenshot scrolls the card into
+ * view with the clock stopped, where a box placed from a timer stays behind.
+ */
 async function drawCards(page: Page): Promise<void> {
+  await pause(page);
   const stages = page.locator(".wb-tile-stage");
   for (const stage of await stages.all()) {
     await stage.scrollIntoViewIfNeeded();
     await stage.locator("[data-loupe-surface]").waitFor({ timeout: 5000 });
   }
   await page.evaluate(() => scrollTo(0, 0));
+  await drawn(page);
 }
 
 /** What tells one package's workbench from another's: its nav's name, and the key the page keeps the reader's settings under. */
