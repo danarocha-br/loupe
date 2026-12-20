@@ -315,3 +315,25 @@ describe("AlertDialog's CSS", () => {
     for (const variant of ["var(--radius-3xl)", "var(--tile)", "var(--lift-popover)"]) expect(CSS).toContain(variant);
   });
 });
+
+describe("AlertDialogClose", () => {
+  it("keeps a `data-wrap` its caller gives it, for a long answer in a narrow dialog", () => {
+    const screen = renderInSurface(
+      <AlertDialog
+        static
+        heading="Clear everything?"
+        sentence="3 things go back to how they were."
+        actions={
+          <>
+            <AlertDialogClose>Cancel</AlertDialogClose>
+            <AlertDialogClose variant="primary" data-wrap="">
+              Reset everything on /settings/members
+            </AlertDialogClose>
+          </>
+        }
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Reset everything on /settings/members" }).getAttribute("data-wrap")).toBe("");
+    expect(screen.getByRole("button", { name: "Cancel" }).hasAttribute("data-wrap")).toBe(false);
+  });
+});

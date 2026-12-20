@@ -60,7 +60,9 @@ export function variantAttributes({ variant = "soft", size, iconOnly, wrap }: Va
     "data-variant": variant,
     "data-size": size ?? DEFAULT_SIZE[variant],
     "data-icon-only": iconOnly ? "" : undefined,
-    "data-wrap": wrap ? "" : undefined,
+    // Only when asked: Button and Toggle always pass it, and a part that spreads these over its own
+    // attributes (AlertDialogClose) keeps a `data-wrap` its caller gave it.
+    ...(wrap === undefined ? {} : { "data-wrap": wrap ? "" : undefined }),
   };
 }
 
