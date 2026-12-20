@@ -1589,7 +1589,7 @@
         }
       },
       "files": {
-        "src/icon/icon.tsx": "sha256:e1cbd66a37cddf8fdac2e813f0bfbfe06113e9b684b92201b58626f6c5a86d77"
+        "src/icon/icon.tsx": "sha256:0540243d697ea9afaf50a48f993fb14ee19df51d205a853d03feb99b3c65e312"
       }
     },
     "src/kbd/kbd.tsx": {

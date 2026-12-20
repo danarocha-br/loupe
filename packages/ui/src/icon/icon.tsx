@@ -2,8 +2,8 @@
 // direction · Every flow") to one rule: a 16 viewBox, a 1.25 stroke that never scales,
 // round caps and joins, in `currentColor`, so each takes its colour from what it sits in, in
 // light, dark and forced colours. Drawn at 12, 14, 16 or 18, through `size()`, so a glyph
-// grows with the reader's text size and its stroke stays 1.25: as heavy as the Medium text
-// beside it, where Paper's 1.5 stood heavier than the words.
+// grows with the reader's text size and its stroke stays 1.25, as heavy as the Medium words
+// beside it.
 //
 // Always decoration: hidden from assistive technology, the words beside it say what it means.
 // Each is named for what it draws, never for a Loupe word (the lookups that need one, a prop's

@@ -11,8 +11,8 @@ import { userEvent } from "vitest/browser";
 import { Button } from "../../../src/index.js";
 import { WORKBENCH_STYLESHEET } from "../../stylesheet.js";
 import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../index.js";
-import { px } from "./labels.js";
 import { readPart } from "./reading.js";
+import { cellPx } from "./rows.js";
 import { forgetTweaks } from "./tweaks/state.js";
 import { UI_SOURCES } from "./ui-sources.js";
 import { atRest, freshView, halfOf, panelRow } from "./view.fixture.js";
@@ -141,9 +141,9 @@ describe("Tweak mode on a primitive", () => {
 
   it("changes a type role's size, its formula read again at the page's 20px", async () => {
     const { panel, field } = await tweaking(20);
-    expect(panelRow(panel(), "font-size")).toEqual({ values: [px((12 * 20) / 16)], token: "size(12) · control" });
+    expect(panelRow(panel(), "font-size")).toEqual({ values: [cellPx((12 * 20) / 16)], token: "size(12) · control" });
     await userEvent.fill(field("control size"), "14");
-    await vi.waitFor(() => expect(panelRow(panel(), "font-size")).toEqual({ values: [px((14 * 20) / 16)], token: "size(14) · control" }));
+    await vi.waitFor(() => expect(panelRow(panel(), "font-size")).toEqual({ values: [cellPx((14 * 20) / 16)], token: "size(14) · control" }));
     for (const board of boards()) expect(getComputedStyle(buttonsOn(board)[1] as HTMLElement).fontSize).toBe(`${(14 * 20) / 16}px`);
   });
 });
