@@ -1,3 +1,4 @@
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCompatibility } from "./check.js";
@@ -133,6 +134,12 @@ describe("the Setup of other repos", () => {
     });
   });
 
+  it("has no root layout when app is there without one, though src/app still holds the old one", () => {
+    // Next.js ignores `src/app` once there is an `app` at the app's root.
+    const moving = { "apps/web/app/layout.tsx": null, "apps/web/src/app/layout.tsx": "export default function Layout() {}\n" };
+    expect(setupOf(installable, moving).app.rootLayout).toBeNull();
+  });
+
   it("has no formatter config without a Biome file, and biome.json when that is the one", () => {
     expect(setupOf(noBiomeRepo).formatterConfig).toBeNull();
     expect(setupOf(noBiomeRepo, { "biome.json": "{}\n" }).formatterConfig).toBe("biome.json");
@@ -210,6 +217,15 @@ describe("several apps", () => {
           { dir: "apps/web", designSystems: ["@repo/design-system"], importing: 1 },
         ],
       },
+    });
+  });
+
+  it("lists them all the same when a source file of one can't be read", () => {
+    const root = makeRepo({}, severalAppsRepo);
+    symlinkSync("nowhere.tsx", join(root, "apps/web/app/generated.tsx"));
+    expect(detectSetup(root)).toMatchObject({
+      refused: "Several App Router apps; pass the app to check.",
+      several: { candidates: [{ dir: "apps/admin" }, { dir: "apps/web", importing: 1 }] },
     });
   });
 
@@ -335,6 +351,30 @@ describe("the components folder", () => {
     ).toBe(`${ds}/primitives`);
   });
 
+  it("passes over a longer exports pattern whose ending the import hasn't", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*.js": "./src/legacy/*.tsx", "./*": "./src/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows an exports pattern that ends in an extension when no other leads to source", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/package.json`]: {
+          name: "@repo/design-system",
+          exports: { "./components/*.js": "./src/components/*.tsx" },
+        },
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
   it("follows an exports entry of the folder's own", () => {
     expect(
       components({
@@ -363,6 +403,25 @@ describe("the components folder", () => {
         [`${ds}/tsconfig.json`]: '{\n  // Source is under src.\n  "compilerOptions": { "paths": { "@/*": ["./src/*"] }, },\n}\n',
       }),
     ).toBe(`${ds}/src/components`);
+  });
+
+  it("follows a paths entry for the alias itself, before any pattern", () => {
+    const paths = (to: string) => ({ compilerOptions: { paths: { "@/components/ui": [to], "@/*": ["./*"] } } });
+    const alias = { [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } } };
+    // The entry names the folder, or a file in it.
+    expect(components({ ...moved("src/primitives"), ...alias, [`${ds}/tsconfig.json`]: paths("./src/primitives") })).toBe(
+      `${ds}/src/primitives`,
+    );
+    expect(
+      components({
+        ...moved("src/primitives"),
+        ...alias,
+        [`${ds}/src/primitives/index.ts`]: 'export * from "./button";\n',
+        [`${ds}/tsconfig.json`]: paths("./src/primitives/index"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
+    // One that leads nowhere is still the whole answer, as a pattern is.
+    expect(components({ ...alias, [`${ds}/tsconfig.json`]: paths("./src/nowhere") })).toBe(`${ds}/components`);
   });
 
   it("follows paths a tsconfig extends, from the config that declares them", () => {
@@ -450,6 +509,17 @@ describe("the components folder", () => {
         "packages/shared/ui/button.tsx": "export function Button() {}\n",
       }),
     ).toBeNull();
+  });
+
+  it("is none for a link that leads out of the design system, and the folder for one that stays in it", () => {
+    const alias = { [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/ui" } } };
+    const out = makeRepo({ ...alias, "packages/shared/ui/button.tsx": "export function Button() {}\n" }, installable);
+    symlinkSync(join(out, "packages/shared/ui"), join(out, ds, "ui"), "dir");
+    expect(detectSetup(out)).toMatchObject({ setup: { designSystem: { components: null } } });
+
+    const within = makeRepo(alias, installable);
+    symlinkSync(join(within, ds, "components/ui"), join(within, ds, "ui"), "dir");
+    expect(detectSetup(within)).toMatchObject({ setup: { designSystem: { components: `${ds}/ui` } } });
   });
 
   it("is components, else src/components, with no alias to follow", () => {

@@ -1,7 +1,7 @@
 // The Setup: what Loupe detected about a product's repo. A command detects it from disk, here,
 // each time it runs. Nothing records it: the ledger and adapt-list.json keep only what a person chose.
 
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import {
@@ -11,6 +11,7 @@ import {
   devCommand,
   filesImporting,
   findRepoRoot,
+  isDir,
   nextApps,
   nextDir,
   type PackageJson,
@@ -49,7 +50,7 @@ export type SetupApp = {
   tsconfig: string | null;
   /** `next.config.ts`, `.mts`, `.js` or `.mjs`, the first there is. */
   nextConfig: string | null;
-  /** `app/layout.tsx`, else `src/app/layout.tsx`. */
+  /** `app/layout.tsx`, or `src/app/layout.tsx` when the app has no `app` folder: Next.js reads one of the two. */
   rootLayout: string | null;
 };
 
@@ -189,6 +190,8 @@ function appFacts(root: string, app: Pkg): SetupApp {
   const version = installed ? readJson<{ version?: string }>(join(installed, "package.json"))?.version : undefined;
   const babel = babelConfig(app.abs);
   const within = (file: string) => posix.join(app.dir, file);
+  // Next.js ignores `src/app` when there is an `app` at the app's root, with a layout or without.
+  const appFolder = isDir(join(app.abs, "app")) ? "app" : "src/app";
   return {
     dir: app.dir,
     next: installed && version ? { version, react: bundledReact(installed) ?? null } : null,
@@ -198,7 +201,7 @@ function appFacts(root: string, app: Pkg): SetupApp {
     reactCompiler: usesReactCompiler(app.abs),
     tsconfig: firstExisting(root, [within("tsconfig.json")]),
     nextConfig: firstExisting(root, ["ts", "mts", "js", "mjs"].map((ext) => within(`next.config.${ext}`))),
-    rootLayout: firstExisting(root, [within("app/layout.tsx"), within("src/app/layout.tsx")]),
+    rootLayout: firstExisting(root, [within(`${appFolder}/layout.tsx`)]),
   };
 }
 
@@ -231,8 +234,17 @@ function componentsFolder(ds: Pkg): string | null {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
   const folders = typeof ui === "string" ? foldersOf(ds, ui) : ["components", "src/components"];
-  const found = folders.find((folder) => sourceFiles(join(ds.abs, folder), /\.tsx$/).length > 0);
+  const found = folders.find((folder) => holdsSource(ds, folder));
   return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
+}
+
+/** Whether `folder` holds a `.tsx` and is the design system's own: a link that leads out of the package isn't. */
+function holdsSource(ds: Pkg, folder: string): boolean {
+  const abs = join(ds.abs, folder);
+  if (sourceFiles(abs, /\.tsx$/).length === 0) return false;
+  const home = realpathSync(ds.abs);
+  const real = realpathSync(abs);
+  return real === home || real.startsWith(home + sep);
 }
 
 /** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
@@ -257,15 +269,23 @@ function foldersOf(ds: Pkg, specifier: string): string[] {
 /** A file name no package has: asking where it resolves says where a folder's files are served from. */
 const PROBE = "__loupe__";
 
+type Pattern = { key: string; star: string; whole: boolean };
+
 /**
- * The `*` pattern among `keys` that `probe` matches, as Node and TypeScript pick one: the longest text
- * before the `*`. `star` is what the `*` stands for.
+ * The `*` patterns among `keys` whose text before the `*` begins `probe`, as Node and TypeScript rank
+ * them: the longest such text first. `whole` says the text after the `*` ends `probe` too, which both
+ * ask of a match, and those come before the rest. `star` is what the `*` stands for.
  */
-function longestPattern(keys: string[], probe: string): { key: string; star: string } | undefined {
-  const [key] = keys
-    .filter((k) => k.includes("*") && probe.startsWith(beforeStar(k)))
-    .sort((a, b) => beforeStar(b).length - beforeStar(a).length);
-  return key === undefined ? undefined : { key, star: probe.slice(beforeStar(key).length) };
+function patternsFor(keys: string[], probe: string): Pattern[] {
+  return keys
+    .filter((key) => key.includes("*") && probe.startsWith(beforeStar(key)))
+    .map((key) => {
+      const after = key.slice(key.indexOf("*") + 1);
+      const rest = probe.slice(beforeStar(key).length);
+      const whole = rest.endsWith(after);
+      return { key, whole, star: whole ? rest.slice(0, rest.length - after.length) : rest };
+    })
+    .sort((a, b) => Number(b.whole) - Number(a.whole) || beforeStar(b.key).length - beforeStar(a.key).length);
 }
 
 function beforeStar(pattern: string): string {
@@ -279,11 +299,13 @@ function throughExports(exports: unknown, subpath: string): string[] {
   // An entry of its own, such as "./components": "./src/components/index.ts", is served from that file's folder.
   const own = targets(entries[subpath]);
   if (own.length > 0) return own.map((file) => posix.dirname(file));
-  const pattern = longestPattern(Object.keys(entries), `${subpath}/${PROBE}`);
-  if (!pattern) return [];
-  return targets(entries[pattern.key])
-    .filter((to) => to.includes("*"))
-    .map((to) => posix.dirname(beforeStar(to) + pattern.star));
+  // A key that ends in an extension ("./components/*.js") serves imports written with it, so it is read
+  // too, after the keys the probe matches as it is.
+  return patternsFor(Object.keys(entries), `${subpath}/${PROBE}`).flatMap((pattern) =>
+    targets(entries[pattern.key])
+      .filter((to) => to.includes("*"))
+      .map((to) => posix.dirname(beforeStar(to) + pattern.star)),
+  );
 }
 
 /** Every file an `exports` entry may resolve to: a string, a list of fallbacks, or conditions, nested. */
@@ -306,8 +328,9 @@ const CONFIG_HOST: ts.ParseConfigHost = {
 };
 
 /**
- * Where `tsconfig` sends the files of `specifier` ("@/components/ui"), as absolute folders, as TypeScript
- * does: through the `paths` pattern it matches, else from `baseUrl`. A relative specifier takes neither.
+ * Where `tsconfig` sends `specifier` ("@/components/ui") and the files under it, as absolute folders, as
+ * TypeScript does: through the `paths` entry for it, else the pattern it matches, else from `baseUrl`.
+ * A relative specifier takes none of them.
  */
 function throughTsconfig(tsconfig: string, specifier: string): string[] {
   const relativeOrRooted = /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
@@ -315,16 +338,25 @@ function throughTsconfig(tsconfig: string, specifier: string): string[] {
   const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
   const paths: Record<string, unknown> = options.paths ?? {};
-  const pattern = longestPattern(Object.keys(paths), `${specifier}/${PROBE}`);
+  // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
+  const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
+  // An entry TypeScript would reject, such as one target that isn't in a list, names nothing.
+  const listed = (key: string): string[] => {
+    const to: unknown = paths[key];
+    return (Array.isArray(to) ? to : []).filter((t): t is string => typeof t === "string");
+  };
+  // An entry for the alias itself names the folder, or a file in it such as its index.
+  if (!specifier.includes("*") && Object.keys(paths).includes(specifier)) {
+    return listed(specifier).flatMap((to) => {
+      const abs = resolve(base, to);
+      if (isDir(abs)) return [abs];
+      return ["", ".ts", ".tsx", ".js", ".jsx"].some((ext) => existsSync(abs + ext)) ? [dirname(abs)] : [];
+    });
+  }
+  const pattern = patternsFor(Object.keys(paths), `${specifier}/${PROBE}`).find((p) => p.whole);
   if (pattern) {
-    // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
-    const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
-    // A pattern TypeScript would reject, such as one target that isn't in a list, names nothing.
-    const listed: unknown = paths[pattern.key];
-    return (Array.isArray(listed) ? listed : [])
-      .filter((to): to is string => typeof to === "string")
-      // A function, so that a `$` in the alias is kept as it is.
-      .map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))));
+    // A function, so that a `$` in the alias is kept as it is.
+    return listed(pattern.key).map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))));
   }
   return options.baseUrl === undefined ? [] : [resolve(options.baseUrl, specifier)];
 }

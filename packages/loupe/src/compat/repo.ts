@@ -35,7 +35,7 @@ export function readJson<T>(path: string): T | undefined {
   }
 }
 
-function isDir(path: string): boolean {
+export function isDir(path: string): boolean {
   try {
     return statSync(path).isDirectory();
   } catch {
@@ -280,7 +280,13 @@ export function sourceFiles(dir: string, extensions = /\.(tsx?|jsx?|mjs)$/): str
 export function filesImporting(appAbs: string, names: string[]): number {
   if (names.length === 0) return 0;
   return sourceFiles(appAbs).filter((file) => {
-    const text = readFileSync(file, "utf8");
+    // A file that can't be read, such as a link to nothing, imports nothing.
+    let text: string;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      return false;
+    }
     return names.some((name) => new RegExp(`["']${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(/|["'])`).test(text));
   }).length;
 }
