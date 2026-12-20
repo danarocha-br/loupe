@@ -37,11 +37,11 @@ import { readFlags, writeFlagOverrides } from "./flags-server.js";
 import { readProductLayerStatus } from "./layer-server.js";
 import { readInstanceMeta } from "./meta-server.js";
 import { callFrom, devPage, request } from "./next-request.fixture.js";
+import { UNKNOWN_PROJECT } from "../proposal/types.js";
 import { readProjectContext } from "./project-server.js";
 
 const toolbar = path.dirname(fileURLToPath(import.meta.url));
 const SECRET = randomBytes(32).toString("base64url");
-const UNKNOWN_PROJECT = { repo: null, commit: null, dirty: null, playgroundVersion: null, install: null };
 const unavailable = { ok: false, reason: expect.stringMatching(/^Loupe's Server Actions only /) };
 
 /** Each action: the call, what it answers a caller it refuses, and what it did for one it lets through. */
