@@ -249,6 +249,31 @@ describe("the page the actions answer", () => {
   });
 });
 
+describe("where readFlags sends the discovery request", () => {
+  /** The URL of the one request `readFlags` makes, for a page on `host`. */
+  async function discoveryFrom(host: string): Promise<string[]> {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ definitions: {} }));
+    });
+    callFrom(host);
+    await readFlags();
+    return urls;
+  }
+
+  // `flags-server.ts` hands over `process.env.PORT`, which Next sets to the port it listens on.
+  it("is the port Next recorded, not the one in the page's Host", async () => {
+    vi.stubEnv("PORT", "3100");
+    expect(await discoveryFrom("localhost:4000")).toEqual(["http://127.0.0.1:3100/.well-known/vercel/flags"]);
+  });
+
+  it("is the Host's port where Next recorded none, as under a custom server", async () => {
+    vi.stubEnv("PORT", undefined);
+    expect(await discoveryFrom("localhost:4000")).toEqual(["http://127.0.0.1:4000/.well-known/vercel/flags"]);
+  });
+});
+
 describe("the Proposal's context, for a call the guard refuses", () => {
   // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too:
   // a second all-null project written out in the action fails here.

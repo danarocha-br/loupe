@@ -146,7 +146,15 @@ const HOST = /^(\[[0-9a-f:.]+\]|[a-z0-9._-]+)(?::(\d{1,5}))?$/i;
 export function parseHost(header: string): { name: string; port: string | null } | null {
   const match = HOST.exec(header);
   if (!match) return null;
-  const port = match[2] === undefined ? null : Number(match[2]);
-  if (port !== null && (port < 1 || port > 65535)) return null;
-  return { name: (match[1] as string).toLowerCase(), port: port === null ? null : String(port) };
+  const name = (match[1] as string).toLowerCase();
+  if (match[2] === undefined) return { name, port: null };
+  const port = parsePort(match[2]);
+  return port === null ? null : { name, port };
+}
+
+/** A port written as one to five digits, 1 to 65535, as the number it is without leading zeros; null for anything else. */
+export function parsePort(digits: string | undefined): string | null {
+  if (digits === undefined || !/^\d{1,5}$/.test(digits)) return null;
+  const port = Number(digits);
+  return port >= 1 && port <= 65535 ? String(port) : null;
 }

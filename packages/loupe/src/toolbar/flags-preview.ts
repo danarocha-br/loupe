@@ -8,7 +8,7 @@
 
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
-import { parseHost } from "./server-guard.js";
+import { parseHost, parsePort } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
 export type FlagOption = { value: FlagValue; label?: string };
@@ -25,6 +25,13 @@ export type OverridesResult = { ok: true; overrides: FlagOverrides } | { ok: fal
 export type FlagRequest = {
   /** The app's `FLAGS_SECRET`; empty or undefined when it isn't set. */
   secret: string | undefined;
+  /**
+   * The port the dev server listens on, as Next's `start-server` records it in
+   * `process.env.PORT` once it is bound (the port it moved to when the default was
+   * taken, the one `-p` named). Undefined where nothing records it, as under a custom
+   * server; then the request's Host names the port.
+   */
+  port: string | undefined;
   /** The cookie jar, as Next's `cookies()` gives it in a Server Action. Asked for only once there is a secret. */
   cookies(): Promise<CookieJar>;
   /** The request's headers, as Next's `headers()` gives them. Asked for only once there is a secret. */
@@ -57,9 +64,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
     const incoming = await request.headers();
-    const port = portOf(incoming);
+    const port = portOf(request.port, incoming);
     if (!port) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
-    // Loopback, never the Host header: a page that rebinds its own name to this
+    // Loopback, never the Host header's name: a page that rebinds its own name to this
     // server would otherwise receive the access proof and the session cookie.
     const response = await request.fetch(`http://127.0.0.1:${port}${ENDPOINT}`, {
       headers: {
@@ -123,12 +130,18 @@ export async function writePreview(
 }
 
 /**
- * The port the request's Host header names: its digits, 1 to 65535, or 80 when it names
- * none. That is the dev server's own where the page is opened on it directly; behind a
- * proxy that hides the port, discovery finds no endpoint. Null for a Host that isn't a
- * name and a port, since what this answers goes into the URL the access proof is sent to.
+ * The port the discovery request goes to, as its digits. The dev server's own, the
+ * one it records as it listens, when that is one: nothing the caller sent can move
+ * the request, which carries the access proof, to another port on this machine, and
+ * a proxy or tunnel that hides the port doesn't matter. Where it records none (a
+ * custom server), the request's Host header names it: its digits, 1 to 65535, or 80
+ * when it names none, which is the dev server's own only where the page is opened on
+ * it directly. Null for a Host that isn't a name and a port, since what this answers
+ * goes into the URL the access proof is sent to.
  */
-function portOf(incoming: Pick<Headers, "get">): string | null {
+function portOf(recorded: string | undefined, incoming: Pick<Headers, "get">): string | null {
+  const own = parsePort(recorded);
+  if (own) return own;
   const host = parseHost(incoming.get("host") ?? "");
   return host && (host.port ?? "80");
 }

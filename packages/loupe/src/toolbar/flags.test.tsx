@@ -48,6 +48,8 @@ describe("readPreview", () => {
     expect(sent.get("cookie")).toBe("__session=abc");
   });
 
+  const url = (port: string) => `http://127.0.0.1:${port}/.well-known/vercel/flags`;
+
   it("sends the proof to the loopback port, never to the host the request names", async () => {
     const request = memoryRequest({ ...declared, headers: { host: "rebound.example:3131", "x-forwarded-proto": "https" } });
     await readPreview(request);
@@ -64,6 +66,52 @@ describe("readPreview", () => {
     const request = memoryRequest({ ...declared, headers: { host } });
     await readPreview(request);
     expect(request.calls.map((call) => call.url)).toEqual([`http://127.0.0.1:${port}/.well-known/vercel/flags`]);
+  });
+
+  describe("when the dev server records its own port", () => {
+    it("goes to that port, whatever port the Host names", async () => {
+      const request = memoryRequest({ ...declared, port: "3100", headers: { host: "localhost:4000" } });
+      await readPreview(request);
+      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+    });
+
+    it.each([
+      ["a Host with no port, as behind a tunnel that hides it", "tunnel.example.com"],
+      ["a Host that isn't a name and a port", "localhost:99999"],
+      ["no Host", ""],
+    ])("goes to that port for %s", async (_, host) => {
+      const request = memoryRequest({ ...declared, port: "3100", headers: { host } });
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+    });
+
+    it("ignores an x-forwarded-port the caller sent", async () => {
+      const request = memoryRequest({ ...declared, port: "3100", headers: { host: "localhost:4000", "x-forwarded-port": "6379" } });
+      await readPreview(request);
+      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+    });
+
+    // What `process.env.PORT` holds is a string anyone's environment can set.
+    it("reads the recorded port as the number it is, without leading zeros", async () => {
+      const request = memoryRequest({ ...declared, port: "03100", headers: { host: "localhost:4000" } });
+      await readPreview(request);
+      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+    });
+
+    it.each(["", "0", "65536", "31a1", " 3100", "3100\n", "3100/elsewhere", "-3131", "3100.5"])(
+      "asks the Host instead when the recorded port isn't digits in range: %j",
+      async (port) => {
+        const request = memoryRequest({ ...declared, port, headers: { host: "localhost:3131" } });
+        await readPreview(request);
+        expect(request.calls.map((call) => call.url)).toEqual([url("3131")]);
+      },
+    );
+
+    it("asks the Host, strictly, when the recorded port isn't one", async () => {
+      const request = memoryRequest({ ...declared, port: "abc", headers: { host: "localhost:99999" } });
+      expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("isn't a name and a port") });
+      expect(request.calls).toEqual([]);
+    });
   });
 
   // The port goes into the URL the access proof and the session cookie are sent to.

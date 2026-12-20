@@ -37,6 +37,8 @@ export async function writeFlagOverrides(set: FlagOverrides, clear: string[] | "
 function nextRequest(): FlagRequest {
   return {
     secret: process.env.FLAGS_SECRET,
+    // The port Next bound: see `FlagRequest.port`.
+    port: process.env.PORT,
     cookies: async () => (await import("next/headers")).cookies(),
     headers: async () => (await import("next/headers")).headers(),
     fetch: (url, init) => fetch(url, init),
