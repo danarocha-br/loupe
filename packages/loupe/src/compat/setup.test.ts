@@ -443,6 +443,14 @@ describe("the components folder", () => {
         [`${ds}/tsconfig.json`]: paths("./src/primitives/index"),
       }),
     ).toBe(`${ds}/src/primitives`);
+    // It comes before the pattern, where both lead to source.
+    expect(
+      components({
+        ...alias,
+        [`${ds}/src/primitives/button.tsx`]: "export function Button() {}\n",
+        [`${ds}/tsconfig.json`]: paths("./src/primitives"),
+      }),
+    ).toBe(`${ds}/src/primitives`);
     // Or a file named as it is built: `index.js` for `index.ts`.
     expect(
       components({
