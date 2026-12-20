@@ -7,15 +7,24 @@ const NEEDS_PNPM =
   "Loupe needs a pnpm workspace: its Product layer is a workspace package, and a clean lockfile change has only been proven with pnpm.";
 
 /** A design system `generate` couldn't read: it reads `<dir>/components` through the package's tsconfig. */
-function cannotGenerate({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
+function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
   const needed = posix.join(dir, "components");
   const refused = { key: "designSystem", grade: "unsupported" } as const;
+  // First, because without it the components can't be read, whatever the folder.
+  if (tsconfig === null) {
+    return {
+      ...refused,
+      label: `Design system ${name} has no tsconfig.json`,
+      seen: `${name} no tsconfig`,
+      detail: `Loupe needs TypeScript: it reads prop types through ${posix.join(dir, "tsconfig.json")}.`,
+    };
+  }
   if (components === null) {
     // The Setup says where it looked only for `cva`; for `shadcn`, only the rule it followed.
     const where =
       kind === "cva"
         ? `${dir} has no .tsx file in components or src/components.`
-        : `it found no .tsx file in ${dir} where its components.json's \`ui\` alias points (components or src/components without one).`;
+        : `it found no .tsx file in ${dir} where its components.json's \`ui\` alias points (components or src/components when it names none).`;
     return {
       ...refused,
       label: `Design system ${name} has no .tsx source`,
@@ -24,20 +33,12 @@ function cannotGenerate({ dir, name, kind, components, tsconfig }: SetupDesignSy
     };
   }
   if (components !== needed) {
-    const found = posix.relative(dir, components);
+    const found = posix.relative(dir, components) || ".";
     return {
       ...refused,
       label: `Design system ${name} keeps its components in ${found}`,
       seen: `${name} components ${found}`,
       detail: `Loupe reads the components' source from ${needed}; they are in ${components}.`,
-    };
-  }
-  if (tsconfig === null) {
-    return {
-      ...refused,
-      label: `Design system ${name} has no tsconfig.json`,
-      seen: `${name} no tsconfig`,
-      detail: `Loupe needs TypeScript: it reads prop types through ${posix.join(dir, "tsconfig.json")}.`,
     };
   }
   return undefined;
@@ -53,7 +54,7 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
       detail: `Loupe needs one design system kept as a workspace package with its .tsx source; ${appDir} depends on none.`,
     };
   }
-  const refusal = cannotGenerate(ds);
+  const refusal = refusedDesignSystem(ds);
   if (refusal) return refusal;
   const { name } = ds;
   if (ds.kind === "cva") {

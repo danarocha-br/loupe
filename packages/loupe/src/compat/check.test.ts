@@ -141,11 +141,18 @@ describe("loupe check refusing", () => {
       "Loupe reads the components' source from packages/ui/components; they are in packages/ui/src/components.",
     ],
     [
+      "an alias that leads to the package root",
+      { "packages/design-system/components.json": { aliases: { ui: "@repo/design-system" } } },
+      supportedRepo,
+      /✗ Design system @repo\/design-system keeps its components in \. +not supported/,
+      "Loupe reads the components' source from packages/design-system/components; they are in packages/design-system.",
+    ],
+    [
       "a shadcn design system with no .tsx where its alias points",
       { "packages/design-system/components/ui/button.tsx": null },
       supportedRepo,
       /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
-      "Loupe reads the components' source; it found no .tsx file in packages/design-system where its components.json's `ui` alias points (components or src/components without one).",
+      "Loupe reads the components' source; it found no .tsx file in packages/design-system where its components.json's `ui` alias points (components or src/components when it names none).",
     ],
     [
       "a cva design system with its .tsx elsewhere",

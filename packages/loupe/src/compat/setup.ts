@@ -95,7 +95,7 @@ export type Detection =
 
 /** `router`: what every app among the candidates has. An App Router app leaves the Pages Router ones out. */
 export type Several =
-  | { of: "app"; router: "app" | "pages"; candidates: AppCandidate[] }
+  | { of: "app"; router: keyof typeof ROUTER_NAME; candidates: AppCandidate[] }
   | { of: "designSystem"; candidates: DesignSystemCandidate[] };
 
 /** `importing`: how many of the app's files import one of `designSystems`, its design-system candidates' names. */
