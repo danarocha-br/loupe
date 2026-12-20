@@ -4,6 +4,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import ts from "typescript";
+import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   babelConfig,
   bundledReact,
@@ -243,10 +244,13 @@ function componentsFolder(ds: Pkg): string | null {
   return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
 }
 
-/** Whether `folder` holds a `.tsx` and is the design system's own: a link that leads out of the package isn't. */
+/**
+ * Whether `folder` holds a `.tsx` that `generate` would read, and is the design system's own: a link that
+ * leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
+ */
 function holdsSource(ds: Pkg, folder: string): boolean {
   const abs = join(ds.abs, folder);
-  if (sourceFiles(abs, /\.tsx$/).length === 0) return false;
+  if (!generatedFrom([abs]).some((file) => file.endsWith(".tsx"))) return false;
   const home = realpathSync(ds.abs);
   const real = realpathSync(abs);
   return real === home || real.startsWith(home + sep);

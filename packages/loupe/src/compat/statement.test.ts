@@ -136,7 +136,13 @@ const ROWS: Row[] = [
     unsupported: [
       ["none in the workspace,", { base: ownComponentsRepo }],
       [" or one installed from npm;", fromNpm],
-      [" one with no `.tsx` source,", { files: noButton }, { base: cvaRepo, files: noButton }],
+      [
+        " one with no `.tsx` source,",
+        { files: noButton },
+        { base: cvaRepo, files: noButton },
+        // `generate` reads no stories, tests or specs.
+        { files: { ...noButton, "packages/design-system/components/ui/button.stories.tsx": button } },
+      ],
       [
         " with components outside its `components` folder (as in shadcn's monorepo template),",
         { base: shadcnTemplateRepo },

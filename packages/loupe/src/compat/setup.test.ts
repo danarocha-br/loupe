@@ -340,6 +340,31 @@ describe("the components folder", () => {
     [`${ds}/${to}/button.tsx`]: "export function Button() {}\n",
   });
 
+  // `generate` reads no stories, tests or specs, so a folder holding only those has no components for it.
+  it.each(["button.stories.tsx", "button.test.tsx", "button.spec.tsx"])("is none for a folder that holds only %s", (file) => {
+    const only: Files = {
+      [`${ds}/components.json`]: {},
+      [`${ds}/components/ui/button.tsx`]: null,
+      [`${ds}/components/${file}`]: "export function Button() {}\n",
+    };
+    expect(components(only)).toBeNull();
+  });
+
+  it("goes on to the next folder when the first holds only stories", () => {
+    expect(
+      components({
+        [`${ds}/components.json`]: {},
+        [`${ds}/components/ui/button.tsx`]: null,
+        [`${ds}/components/button.stories.tsx`]: "export function Button() {}\n",
+        [`${ds}/src/components/button.tsx`]: "export function Button() {}\n",
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
+  it("is the folder when a story sits beside a component", () => {
+    expect(components({ [`${ds}/components/ui/button.stories.tsx`]: "export const story = {};\n" })).toBe(`${ds}/components`);
+  });
+
   it("follows the exports condition that leads to source", () => {
     expect(
       components({

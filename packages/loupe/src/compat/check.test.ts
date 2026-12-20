@@ -166,6 +166,16 @@ describe("loupe check refusing", () => {
       "Loupe reads the components' source; packages/design-system has no .tsx file in components or src/components.",
     ],
     [
+      "a shadcn design system whose components folder holds only stories",
+      {
+        "packages/design-system/components/ui/button.tsx": null,
+        "packages/design-system/components/ui/button.stories.tsx": button,
+      },
+      supportedRepo,
+      /✗ Design system @repo\/design-system has no \.tsx source +not supported/,
+      "Loupe reads the components' source; it found no .tsx file in packages/design-system where its components.json's `ui` alias points (components or src/components when it names none).",
+    ],
+    [
       "a design system without a tsconfig.json, before it says where its components are",
       { "packages/ui/tsconfig.json": null },
       shadcnTemplateRepo,
