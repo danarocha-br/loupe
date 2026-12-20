@@ -101,7 +101,7 @@ describe.each([16, 20])("a primitive's values at %ipx", (textSize) => {
     expect(line).toMatchObject({ value: "20px", tokens: [], literal: true });
     // The glyph's stroke, an SVG attribute in icon.tsx.
     const shape = screen.shadow.querySelector("[data-icon] > *") as Element;
-    expect(trace(shape, { properties: ["stroke-width"] }).values).toEqual([{ property: "stroke-width", value: "1.5px", tokens: [], literal: true, formula: undefined }]);
+    expect(trace(shape, { properties: ["stroke-width"] }).values).toEqual([{ property: "stroke-width", value: "1.25px", tokens: [], literal: true, formula: undefined }]);
   });
 });
 

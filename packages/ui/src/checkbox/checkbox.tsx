@@ -78,7 +78,7 @@ function Goo({ filter }: { filter: string }) {
 
 /**
  * The tick, or mixed's dash: one path of two segments, so the one can turn into the other. In
- * the 12px it is drawn at, its stroke 1.5 at any text size, as a glyph's is. Not one of
+ * the 12px it is drawn at, its stroke 1.25 at any text size, as a glyph's is. Not one of
  * `icon.tsx`'s: it moves with the box's state. Unticked, it keeps the shape it had, so what is
  * wiped off is what was there.
  */

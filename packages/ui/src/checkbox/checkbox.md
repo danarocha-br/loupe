@@ -30,7 +30,7 @@ A button with the `checkbox` role on UI SDK's `@ui-sdk/react/checkbox`, behind L
 | `data-checkbox` | `label` | The row: the box and its words, the target. Flex, the box on the first line and the words wrapping beside it, `xl` apart, in `body` and `ink`. The caller may set that gap on this row, as well as its type and colour, and size and pad it, so a taller row is the target too. |
 | `data-checkbox-box` | `button` | The box UI SDK renders, with `role="checkbox"`. |
 | `data-checkbox-tick` | `span` | UI SDK's indicator, inside the box, kept while unticked so the mark has somewhere to leave from. |
-| `data-checkbox-mark` | `svg` | The mark, inside the indicator: `tick`, or `dash` while mixed. One path of two segments, 12px, its stroke 1.5 at any text size. |
+| `data-checkbox-mark` | `svg` | The mark, inside the indicator: `tick`, or `dash` while mixed. One path of two segments, 12px, its stroke 1.25 at any text size, as a glyph's is. |
 | `data-checkbox-goo` | `svg` | The liquid, inside the box, 32px on its 16, drawn only while it moves. With `data-checkbox-ring` (the walls, on the border), `data-checkbox-fill` (the drop) and `data-checkbox-across` and `data-checkbox-down` (the groups that spread it each way). |
 | `data-checkbox-text` | `span` | The words. |
 

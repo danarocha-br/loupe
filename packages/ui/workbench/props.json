@@ -502,7 +502,7 @@
         }
       },
       "files": {
-        "src/checkbox/checkbox.tsx": "sha256:20e3b3d83b84f765071464edac41d0cb482d6576547e7363d674850d72c63616",
+        "src/checkbox/checkbox.tsx": "sha256:71f12c5892bbf92ccba76cdcb401ce9ef411b7ca9851d1cdaf1daa6c2178c8e8",
         "src/data-attributes.ts": "sha256:e2a7a4f64321ea46a010a0f38f79ba1d9cdb84ab87f53b4284eaaf5e9991e0e1"
       }
     },
@@ -1615,7 +1615,7 @@
         }
       },
       "files": {
-        "src/icon/icon.tsx": "sha256:2acdb54492dd9f1bbaa369bf6703abeff940a7bc47d5acdc221bb6f6340e7d7d"
+        "src/icon/icon.tsx": "sha256:0540243d697ea9afaf50a48f993fb14ee19df51d205a853d03feb99b3c65e312"
       }
     },
     "src/kbd/kbd.tsx": {

@@ -14,7 +14,7 @@
 // - A width or height that hugs its content or fills its container has no formula: it is laid
 //   out. A value no token moves is a literal, with what the explain layer could verify: the tokens
 //   it equals ("= radius-2xs, not the token") and its rule's file and line, else "source unclear".
-//   A literal by design, written in its component's own source (the icon's `strokeWidth={1.5}`),
+//   A literal by design, written in its component's own source (the icon's `strokeWidth={1.25}`),
 //   names its home instead, `icon.tsx`, at the line.
 // - A literal that draws nothing (a zero margin, `none`, a transparent colour, a border colour with
 //   no border) is no row: every part has dozens.
@@ -26,7 +26,6 @@
 
 import type { Explained } from "./explain/index.js";
 import { BOX } from "./explain/values.js";
-import { px } from "./labels.js";
 import { listOf } from "./lists.js";
 import { fileName, type Location } from "./sources.js";
 import { type Formula, formulaText, LAID_OUT, orderedTerms, pxOf, type Term, type Trace, type TracedValue } from "./trace.js";
@@ -306,12 +305,23 @@ function drawnIn(value: TracedValue, reading: Reading, forced: boolean, svg: boo
   // drawn; a length in px without its unit.
   const written = !value.literal && value.tokens.length === 1 && (colour || (property === "box-shadow" && !piece(value, reading))) ? reading.trace.tokens[value.tokens[0] as string] : undefined;
   const length = pxOf(value.value);
-  const text = written ?? (MOTION.test(property) ? motionText(value.value) : length === undefined ? firstFamily(property, value.value) : px(length));
+  const text = written ?? (MOTION.test(property) ? motionText(value.value) : length === undefined ? firstFamily(property, value.value) : cellPx(length));
   const shown = colour ? readout(text) : text;
   // Light and dark compare by what is written, not by its rounding: two values that read alike stay two.
   const cell: Cell = colour ? { text: shown, swatch: value.value, ...(shown === text ? {} : { exact: text }) } : { text };
   return { cell, token, same: `${text}\n${JSON.stringify(token)}`, drawsNothing };
 }
+
+/**
+ * A length in px as its cell reads it: no unit, two decimals at most, zeros left off (`1.25`,
+ * `16.25`, `120`). A board's labels round to one (`labels.tsx`), where a measured box has room
+ * for no more; the table says the value as written, so the icon's 1.25 stroke, or a 13px font at
+ * a 20px text size, doesn't read as 1.3 or 16.3.
+ */
+export const cellPx = (value: number): string => places(value, 2);
+
+/** A number to so many decimals at most, zeros left off: what a cell's length and a colour's figures share. */
+const places = (n: number, digits: number): string => String(Number(n.toFixed(digits)));
 
 /**
  * A colour as its cell reads it (2026-12-19): an `oklch()` as its three numbers, rounded to what a
@@ -324,7 +334,6 @@ export function readout(colour: string): string {
   const match = /^oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+|none)\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/.exec(colour);
   if (!match) return colour;
   const [, l = "0", lPercent, c = "0", h = "0", a, aPercent] = match;
-  const places = (n: number, digits: number) => String(Number(n.toFixed(digits)));
   const lightness = Number(l) / (lPercent ? 100 : 1);
   const alpha = a === undefined ? 1 : Number(a) / (aPercent ? 100 : 1);
   const hue = h === "none" ? "0" : places(Number(h), 0);
