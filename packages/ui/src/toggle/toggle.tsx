@@ -1,6 +1,7 @@
 // Toggle: a button that stays pressed (ADR 0003). A native button with `aria-pressed`
 // on UI SDK's `toggle`, behind Loupe's own interface. It draws with Button's variants,
-// and marks the pressed state on top, in one of two tones. See toggle.md.
+// and marks the pressed state on top, in one of two tones; with `wrap`, Button's wrapping words.
+// See toggle.md.
 
 import { Toggle as SdkToggle } from "@ui-sdk/react/toggle";
 import type { ComponentPropsWithRef, ReactNode } from "react";
@@ -32,11 +33,11 @@ export type ToggleProps = NativeProps &
     children: ReactNode;
   } & DataAttributes;
 
-export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, marksPressed = true, tone, disabled, className, children, ...rest }: ToggleProps) {
+export function Toggle({ variant, size, iconOnly, pressed, onPressedChange, marksPressed = true, tone, wrap = false, disabled, className, children, ...rest }: ToggleProps) {
   return (
     <SdkToggle
       {...rest}
-      {...variantAttributes({ variant, size, iconOnly })}
+      {...variantAttributes({ variant, size, iconOnly, wrap })}
       data-toggle=""
       data-unmarked={marksPressed ? undefined : ""}
       data-tone={tone}

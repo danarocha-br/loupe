@@ -115,6 +115,8 @@ export function ScopeSection({ members, selected, words, nameLang, onScope, onTo
         <Toggle
           variant="soft"
           marksPressed={false}
+          // An Instance's name can be long: its words wrap inside the card.
+          wrap
           data-scope-chip={member.id}
           data-out={member.out ? "" : undefined}
           data-picked={picked ? "" : undefined}

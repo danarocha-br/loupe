@@ -25,6 +25,12 @@ export type VariantProps = {
   size?: ButtonSize;
   /** Square, its width its height: an icon with its name for a screen reader beside it. */
   iconOnly?: boolean;
+  /**
+   * Its words wrap rather than run past its slot: a label that can be long (a scope's name, what a
+   * prop goes back to, an Instance's name on a chip). It grows from its height, which pads its first
+   * line, its icon on that line. Icon only, it has no words to wrap, and stays square.
+   */
+  wrap?: boolean;
 };
 
 type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "className" | "children" | "disabled">;
@@ -32,12 +38,6 @@ type NativeProps = Omit<ComponentPropsWithRef<"button">, "type" | "onClick" | "c
 export type ButtonProps = NativeProps &
   VariantProps & {
     type?: "button" | "submit";
-    /**
-     * Its words wrap rather than run past its slot: a label that can be long (a scope's name, what a
-     * prop goes back to). It grows from its height, which pads its first line, its icon on that line.
-     * An icon-only Button has no words to wrap, and stays square.
-     */
-    wrap?: boolean;
     /** Presses do nothing. Natively disabled, out of the tab order, unless `focusableWhenDisabled`. */
     disabled?: boolean;
     /**
@@ -54,12 +54,15 @@ export type ButtonProps = NativeProps &
 const DEFAULT_SIZE: Record<ButtonVariant, ButtonSize> = { primary: "lg", secondary: "lg", soft: "md", select: "md", tool: "md" };
 
 /** The attributes a variant draws by: Toggle draws with them, and so can a part that looks like a button (a select tool's chip). */
-export function variantAttributes({ variant = "soft", size, iconOnly }: VariantProps): DataAttributes {
+export function variantAttributes({ variant = "soft", size, iconOnly, wrap }: VariantProps): DataAttributes {
   return {
     "data-button": "",
     "data-variant": variant,
     "data-size": size ?? DEFAULT_SIZE[variant],
     "data-icon-only": iconOnly ? "" : undefined,
+    // Only when asked: Button and Toggle always pass it, and a part that spreads these over its own
+    // attributes (AlertDialogClose) keeps a `data-wrap` its caller gave it.
+    ...(wrap === undefined ? {} : { "data-wrap": wrap ? "" : undefined }),
   };
 }
 
@@ -67,8 +70,7 @@ export function Button({ variant, size, iconOnly = false, wrap = false, type = "
   return (
     <SdkButton
       {...rest}
-      {...variantAttributes({ variant, size, iconOnly })}
-      data-wrap={wrap ? "" : undefined}
+      {...variantAttributes({ variant, size, iconOnly, wrap })}
       type={type}
       disabled={disabled}
       focusableWhenDisabled={focusableWhenDisabled}

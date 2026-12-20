@@ -8,7 +8,7 @@ import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_STYLESHEET as STYLESHEET } from "../surface/index.js";
 import { axeViolations, cleanup, renderInSurface } from "../surface/render.fixture.js";
-import { Button } from "./button.js";
+import { Button, variantAttributes } from "./button.js";
 import CSS from "./button.css?inline";
 
 afterEach(cleanup);
@@ -186,6 +186,12 @@ describe("Button", () => {
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) \{[^}]*flex-shrink: 1;[^}]*height: auto; min-height: var\(--height-md\);[^}]*white-space: normal;/);
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\)\[data-size="lg"\] \{ min-height: var\(--height-lg\);/);
     expect(CSS).toMatch(/\[data-button\]\[data-wrap\]:not\(\[data-icon-only\]\) > svg \{ flex: none; translate: 0 calc\(\(1lh - 100%\) \/ 2\); \}/);
+  });
+
+  it("writes `data-wrap` only when given `wrap`, so a part that spreads its attributes keeps its own", () => {
+    expect("data-wrap" in variantAttributes({ variant: "secondary" })).toBe(false);
+    expect([variantAttributes({ wrap: true })["data-wrap"], variantAttributes({ wrap: false })["data-wrap"]]).toEqual(["", undefined]);
+    expect("data-wrap" in variantAttributes({ wrap: false })).toBe(true);
   });
 
   it("takes only the two heights", () => {

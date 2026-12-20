@@ -21,6 +21,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 | `onPressedChange` | `(pressed) => void` | | A press asks for the other state. |
 | `variant`, `size`, `iconOnly` | | | Button's (`button.md`). They draw it at rest; pressed draws over them. |
 | `marksPressed` | `boolean` | `true` | Whether the button itself shows it's pressed. The theme toggle passes `false`: the whole panel turning dark says it. |
+| `wrap` | `boolean` | `false` | Button's `wrap` (`button.md`): its words wrap rather than run past its slot, for a label that can be long, an Instance's name on a scope's chip. Icon only, it stays square. |
 | `tone` | `changed` | | `changed` when what it holds is a change (Hold open). Pressed, it draws the changed wash in place of `chosen`, with a 12px lock before its children. |
 | `disabled`, `ref`, `title`, `aria-*`, `data-*` | | | Passed through, with the other button props. |
 
@@ -31,6 +32,7 @@ A native button with `aria-pressed` on UI SDK's `@ui-sdk/react/toggle`, behind L
 | `data-pressed` | UI SDK | `chosen` with `on-chosen` words and glyph, no ring, whatever the variant; the pointer over it changes nothing (Hide marks). |
 | `data-tone="changed"` | Toggle | Nothing at rest. Pressed: `changed-wash-strong` with `changed-text` words, and a 12px `LockIcon` in `changed` before them. |
 | `data-unmarked` | Toggle | Pressed draws nothing on the button, in either tone: no fill, no lock. |
+| `data-wrap` | Toggle | Button's (`button.md`), drawn by `button.css` on any `[data-button]`: words that wrap, its first line padded as a one-line toggle's. |
 
 Under forced colours a marked pressed toggle is `Highlight` on `HighlightText`, its lock too, so pressed stays visible when the fills drop.
 

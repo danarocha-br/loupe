@@ -126,6 +126,25 @@ describe("Toggle", () => {
     expect([toggle.hasAttribute("data-tone"), toggle.querySelector("[data-icon]")]).toEqual([false, null]);
   });
 
+  it("wraps its words only when asked, as Button's attribute", async () => {
+    const screen = renderInSurface(
+      <>
+        <Toggle variant="soft" marksPressed={false} wrap pressed onPressedChange={() => {}}>
+          <span>MemberRowMenu at src/app/settings/members/member-row.tsx:118</span>
+        </Toggle>
+        <Toggle pressed={false} onPressedChange={() => {}}>
+          Hold open
+        </Toggle>
+      </>,
+    );
+    const wraps = (name: RegExp) => screen.getByRole("button", { name }).hasAttribute("data-wrap");
+    expect([wraps(/^MemberRowMenu/), wraps(/^Hold open/)]).toEqual([true, false]);
+    // Button's wrap rules draw it, on any `[data-button]` (toggle.browser.test.tsx lays it out): Toggle's own sheet adds none.
+    expect(screen.getByRole("button", { name: /^MemberRowMenu/ }).hasAttribute("data-button")).toBe(true);
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\[data-wrap\]/);
+    expect(await axeViolations(screen.host)).toEqual([]);
+  });
+
   it("passes axe, pressed and not", async () => {
     const screen = renderInSurface(<Marks />);
     expect(await axeViolations(screen.host)).toEqual([]);
