@@ -13,27 +13,59 @@ on:
     types: [opened, edited]
 
 jobs:
+  # Only a maintainer starts this job. The repository is public: `issue_comment` and `issues`
+  # always run with its secrets, and the pull request events do on a pull request from one of its
+  # branches, whoever wrote the text. So each event is gated on the author of the text that holds
+  # `@droid`: the owner or a collaborator (`MEMBER` is there for the day an organization owns the
+  # repository).
+  # The action checks the actor's write access too, but only once the job holds the secret, and
+  # the actor is not always the author: assigning an issue, or editing a pull request, makes a
+  # maintainer the actor of someone else's text.
+  # The `pull_request` event must also come from a branch of this repository. From a fork it gets
+  # no secrets and no OIDC token, so its job could only fail.
   droid:
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@droid')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@droid')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@droid')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@droid') || contains(github.event.issue.title, '@droid'))) ||
-      (github.event_name == 'pull_request' && (contains(github.event.pull_request.body, '@droid') || contains(github.event.pull_request.title, '@droid')))
+      (
+        github.event_name == 'issue_comment' &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+        contains(github.event.comment.body, '@droid')
+      ) || (
+        github.event_name == 'pull_request_review_comment' &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+        contains(github.event.comment.body, '@droid')
+      ) || (
+        github.event_name == 'pull_request_review' &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.review.author_association) &&
+        contains(github.event.review.body, '@droid')
+      ) || (
+        github.event_name == 'issues' &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association) &&
+        (contains(github.event.issue.body, '@droid') || contains(github.event.issue.title, '@droid'))
+      ) || (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association) &&
+        (contains(github.event.pull_request.body, '@droid') || contains(github.event.pull_request.title, '@droid'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # The workflow's own token, which Droid never writes with: see `id-token`.
     permissions:
-      contents: read
-      pull-requests: write
-      issues: write
-      id-token: write
+      # A pull request's CI runs, which Droid reads.
       actions: read
+      # The checkout.
+      contents: read
+      # The action exchanges the job's OIDC token for the Factory app's token, and writes with that.
+      id-token: write
+      # The pull request those CI runs belong to.
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 1
       - name: Run Droid Exec
-        uses: Factory-AI/droid-action@main
+        # A commit, since a tag or `main` can move.
+        uses: Factory-AI/droid-action@c91d6276068e7f9bd8c2404829b05e54975ebf28 # main on 2026-12-17: the merge of release #375, ahead of the newest tag, v15.0.1
         with:
           factory_api_key: ${{ secrets.FACTORY_API_KEY }}
