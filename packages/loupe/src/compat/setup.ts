@@ -1,0 +1,321 @@
+// The Setup: what Loupe detected about a product's repo. A command detects it from disk, here,
+// each time it runs. Nothing records it: the ledger and adapt-list.json keep only what a person chose.
+
+import { existsSync } from "node:fs";
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
+import ts from "typescript";
+import {
+  babelConfig,
+  bundledReact,
+  dependencyNames,
+  devCommand,
+  filesImporting,
+  findRepoRoot,
+  nextApps,
+  nextDir,
+  type PackageJson,
+  type Pkg,
+  readJson,
+  readWorkspace,
+  routers,
+  sourceFiles,
+  usesReactCompiler,
+  workspacePackages,
+} from "./repo.js";
+
+/**
+ * Plain data: it survives `JSON.stringify`, and "none" is `null`, never a missing key.
+ * `root` is absolute. Every other path is relative to it, with forward slashes; the root itself is ".".
+ */
+export type Setup = {
+  root: string;
+  workspace: { kind: "pnpm" | "npm" | "yarn" | "bun" | "none"; patterns: string[] };
+  /** The root's formatter config: `biome.jsonc`, else `biome.json`. */
+  formatterConfig: string | null;
+  app: SetupApp;
+  /** `null` when the app depends on none, and when the caller asked for the app alone (`appOnly`). */
+  designSystem: SetupDesignSystem | null;
+};
+
+export type SetupApp = {
+  dir: string;
+  /** The installed Next.js the app resolves, and the React it bundles: the one the App Router renders with. */
+  next: { version: string; react: string | null } | null;
+  routers: { app: boolean; pages: boolean };
+  /** The `next dev` call its `dev` script reaches: the script it is in, what runs it, and whether it asks for webpack. */
+  dev: { script: string; runtime: "bun" | "node"; webpack: boolean } | null;
+  babelConfig: string | null;
+  reactCompiler: boolean;
+  tsconfig: string | null;
+  /** `next.config.ts`, `.mts`, `.js` or `.mjs`, the first there is. */
+  nextConfig: string | null;
+  /** `app/layout.tsx`, else `src/app/layout.tsx`. */
+  rootLayout: string | null;
+};
+
+export type SetupDesignSystem = {
+  dir: string;
+  /** Its package name, as the app imports it. */
+  name: string;
+  /** `shadcn`: it has a `components.json`. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
+  kind: "shadcn" | "cva";
+  builtOn: "base-ui" | "radix" | "neither";
+  tsconfig: string | null;
+  /**
+   * The components folder: the one that holds its `.tsx` components, which `generate` reads whole.
+   * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find.
+   */
+  components: string | null;
+};
+
+/** What only the caller knows. Detection never picks among several apps or several design systems. */
+export type SetupChoice = {
+  /** The repo's root, when the caller has it already; relative to `cwd`. Else found from `cwd`, as `findRepoRoot` does. */
+  root?: string;
+  /** The app's folder, absolute or relative to the root: `--app`, the ledger's app, or a person's answer. */
+  app?: string;
+  /** The design system's folder, relative to the root. Only read when the app depends on several. */
+  designSystem?: string;
+  /** Leaves the design system out: it is `null` in the Setup, and several of them refuse nothing. */
+  appOnly?: boolean;
+};
+
+export type Detection =
+  | { setup: Setup }
+  | {
+      /** Why there is no Setup: one sentence, the same whichever command prints it. */
+      refused: string;
+      root: string;
+      /** The app, once that much is settled: what is open is its design system. */
+      app?: string;
+      /** Present when a choice settles it: pass the folder chosen as `choice.app` or `choice.designSystem`. */
+      several?: Several;
+    };
+
+export type Several =
+  | { of: "app"; candidates: AppCandidate[] }
+  | { of: "designSystem"; candidates: DesignSystemCandidate[] };
+
+/** `importing`: how many of the app's files import one of `designSystems`, its design-system candidates' names. */
+export type AppCandidate = { dir: string; designSystems: string[]; importing: number };
+
+export type DesignSystemCandidate = { dir: string; name: string };
+
+/**
+ * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
+ * `cwd` is inside, else the only one (an App Router app before a Pages Router one). The design system is
+ * the only candidate, else `choice.designSystem`. Candidates are in folder order.
+ * Throws `findRepoRoot`'s error, and nothing else, when no root is given and none is found.
+ */
+export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
+  const from = resolve(cwd);
+  const root = choice.root === undefined ? findRepoRoot(from) : resolve(from, choice.root);
+  const workspace = readWorkspace(root);
+  const pkgs = workspacePackages(root, workspace);
+
+  const app = chooseApp(root, from, pkgs, choice.app);
+  if ("refused" in app) return { ...app, root };
+  const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(app.chosen, pkgs, choice.designSystem);
+  if ("refused" in designSystem) return { ...designSystem, root, app: app.chosen.dir };
+
+  return {
+    setup: {
+      root,
+      workspace: { kind: workspace.kind, patterns: workspace.kind === "none" ? [] : workspace.patterns },
+      formatterConfig: firstExisting(root, ["biome.jsonc", "biome.json"]),
+      app: appFacts(root, app.chosen),
+      designSystem: designSystem.chosen ? designSystemFacts(root, designSystem.chosen) : null,
+    },
+  };
+}
+
+type Chosen<T> = { chosen: T } | { refused: string; several?: Several };
+
+function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | undefined): Chosen<Pkg> {
+  const apps = nextApps(pkgs);
+  if (named !== undefined) {
+    const dir = toPosix(relative(root, resolve(root, named)));
+    const found = apps.find((a) => a.dir === (dir || "."));
+    return found ? { chosen: found } : { refused: `${named} is not a Next.js app in this workspace.` };
+  }
+  const here = apps.find((a) => from === a.abs || from.startsWith(a.abs + sep));
+  if (here) return { chosen: here };
+  const appRouter = apps.filter((a) => routers(a.abs).app);
+  const candidates = appRouter.length > 0 ? appRouter : apps;
+  const [only] = candidates;
+  if (!only) return { refused: "No Next.js app found in this workspace." };
+  if (candidates.length === 1) return { chosen: only };
+  return {
+    refused: "Several App Router apps; pass the app to check.",
+    several: {
+      of: "app",
+      candidates: candidates.map((a) => {
+        const designSystems = designSystemCandidates(a, pkgs).map((d) => d.name);
+        return { dir: a.dir, designSystems, importing: filesImporting(a.abs, designSystems) };
+      }),
+    },
+  };
+}
+
+type Candidate = { pkg: Pkg; name: string; kind: SetupDesignSystem["kind"] };
+
+/** Workspace packages the app depends on that could be its design system. */
+function designSystemCandidates(app: Pkg, pkgs: Pkg[]): Candidate[] {
+  const deps = new Set(dependencyNames(app.json));
+  return pkgs.flatMap((pkg): Candidate[] => {
+    const { name } = pkg.json;
+    if (pkg === app || !name || !deps.has(name)) return [];
+    if (existsSync(join(pkg.abs, "components.json"))) return [{ pkg, name, kind: "shadcn" }];
+    const cva =
+      dependencyNames(pkg.json).includes("class-variance-authority") && sourceFiles(pkg.abs, /\.tsx$/).length > 0;
+    return cva ? [{ pkg, name, kind: "cva" }] : [];
+  });
+}
+
+function chooseDesignSystem(app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
+  const candidates = designSystemCandidates(app, pkgs);
+  if (candidates.length <= 1) return { chosen: candidates[0] };
+  const found = candidates.find((d) => d.pkg.dir === named);
+  if (found) return { chosen: found };
+  if (named !== undefined) return { refused: `${named} isn't a design system ${app.dir} depends on.` };
+  return {
+    refused: "Several design systems; pass the one to check.",
+    several: { of: "designSystem", candidates: candidates.map((d) => ({ dir: d.pkg.dir, name: d.name })) },
+  };
+}
+
+function appFacts(root: string, app: Pkg): SetupApp {
+  const installed = nextDir(app.abs);
+  const version = installed ? readJson<{ version?: string }>(join(installed, "package.json"))?.version : undefined;
+  const babel = babelConfig(app.abs);
+  const within = (file: string) => posix.join(app.dir, file);
+  return {
+    dir: app.dir,
+    next: installed && version ? { version, react: bundledReact(installed) ?? null } : null,
+    routers: routers(app.abs),
+    dev: devCommand(app.json.scripts) ?? null,
+    babelConfig: babel ? within(babel) : null,
+    reactCompiler: usesReactCompiler(app.abs),
+    tsconfig: firstExisting(root, [within("tsconfig.json")]),
+    nextConfig: firstExisting(root, ["ts", "mts", "js", "mjs"].map((ext) => within(`next.config.${ext}`))),
+    rootLayout: firstExisting(root, [within("app/layout.tsx"), within("src/app/layout.tsx")]),
+  };
+}
+
+function designSystemFacts(root: string, { pkg, name, kind }: Candidate): SetupDesignSystem {
+  return {
+    dir: pkg.dir,
+    name,
+    kind,
+    builtOn: builtOn(pkg.json),
+    tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]),
+    components: componentsFolder(pkg),
+  };
+}
+
+function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
+  const deps = dependencyNames(json);
+  if (deps.some((d) => d === "@base-ui/react" || d === "@base-ui-components/react")) return "base-ui";
+  const radix = deps.some((d) => d === "radix-ui" || (d.startsWith("@radix-ui/react-") && d !== "@radix-ui/react-icons"));
+  return radix ? "radix" : "neither";
+}
+
+type ComponentsJson = { aliases?: { ui?: string } };
+
+/**
+ * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
+ * `exports`, then its tsconfig `paths`, then read as a path under the package. Without it, the folder
+ * is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
+ */
+function componentsFolder(ds: Pkg): string | null {
+  const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
+  const folders = ui === undefined ? ["components", "src/components"] : foldersOf(ds, ui).map(aboveUi);
+  const found = folders.find((folder) => sourceFiles(join(ds.abs, folder), /\.tsx$/).length > 0);
+  return found === undefined ? null : posix.join(ds.dir, found);
+}
+
+/** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
+function aboveUi(folder: string): string {
+  return folder === "components/ui" || folder.endsWith("/components/ui") ? posix.dirname(folder) : folder;
+}
+
+/** The folders in the design system that `specifier` may name, likeliest first, relative to the package. */
+function foldersOf(ds: Pkg, specifier: string): string[] {
+  const name = ds.json.name ?? "";
+  const subpath = specifier === name ? "." : specifier.startsWith(`${name}/`) ? `./${specifier.slice(name.length + 1)}` : undefined;
+  const asPath = subpath ?? (specifier.startsWith("@/") ? `./${specifier.slice(2)}` : undefined);
+  return [
+    ...(subpath === undefined ? [] : throughExports(ds.json.exports, subpath)),
+    ...throughPaths(join(ds.abs, "tsconfig.json"), specifier).map((abs) => toPosix(relative(ds.abs, abs))),
+    ...(asPath === undefined ? [] : [asPath]),
+  ]
+    .map((folder) => posix.join(".", folder).replace(/\/$/, ""))
+    .filter((folder) => !folder.startsWith("..") && !isAbsolute(folder));
+}
+
+/** A file name no package has: asking where it resolves says where a folder's files are served from. */
+const PROBE = "__loupe__";
+
+/** Where `exports` serves the files of `subpath` ("./components") from: one folder per target it names. */
+function throughExports(exports: unknown, subpath: string): string[] {
+  if (!isRecord(exports)) return [];
+  // An entry of its own, such as "./components": "./src/components/index.ts", is served from that file's folder.
+  const own = targets(exports[subpath]);
+  if (own.length > 0) return own.map((file) => posix.dirname(file));
+  const probe = `${subpath}/${PROBE}`;
+  const prefix = (key: string) => key.slice(0, key.indexOf("*"));
+  // As Node picks among patterns: the longest match before the `*`.
+  const [key] = Object.keys(exports)
+    .filter((k) => k.includes("*") && probe.startsWith(prefix(k)))
+    .sort((a, b) => prefix(b).length - prefix(a).length);
+  if (key === undefined) return [];
+  const rest = probe.slice(prefix(key).length);
+  return targets(exports[key])
+    .filter((to) => to.includes("*"))
+    .map((to) => posix.dirname(prefix(to) + rest));
+}
+
+/** Every file an `exports` entry may resolve to: a string, a list of fallbacks, or conditions, nested. */
+function targets(entry: unknown): string[] {
+  if (typeof entry === "string") return [entry];
+  if (Array.isArray(entry)) return entry.flatMap(targets);
+  return isRecord(entry) ? Object.values(entry).flatMap(targets) : [];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Reads a tsconfig as TypeScript does, `extends` and comments included, without listing its files. */
+const CONFIG_HOST: ts.ParseConfigHost = {
+  useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
+  readDirectory: () => [],
+  fileExists: ts.sys.fileExists,
+  readFile: ts.sys.readFile,
+};
+
+/** Where `tsconfig`'s `paths` send the files of `specifier` ("@/components/ui"): absolute folders. */
+function throughPaths(tsconfig: string, specifier: string): string[] {
+  if (!existsSync(tsconfig)) return [];
+  const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
+  const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
+  const paths = options.paths ?? {};
+  // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.
+  const base = options.baseUrl ?? (options as { pathsBasePath?: string }).pathsBasePath ?? dirname(tsconfig);
+  const probe = `${specifier}/${PROBE}`;
+  const prefix = (key: string) => key.slice(0, key.indexOf("*"));
+  const [key] = Object.keys(paths)
+    .filter((k) => k.includes("*") && probe.startsWith(prefix(k)))
+    .sort((a, b) => prefix(b).length - prefix(a).length);
+  if (key === undefined) return [];
+  const rest = probe.slice(prefix(key).length);
+  return (paths[key] ?? []).map((to) => dirname(resolve(base, to.replace("*", rest))));
+}
+
+function firstExisting(root: string, files: string[]): string | null {
+  return files.find((file) => existsSync(join(root, file))) ?? null;
+}
+
+function toPosix(path: string): string {
+  return path.split(sep).join("/");
+}

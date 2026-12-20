@@ -21,20 +21,8 @@ const NEEDS_PNPM =
 
 type ComponentsJson = { aliases?: { ui?: string } };
 
-/** Workspace packages the app depends on that could be its design system. */
+/** The design system the Setup names, as the grades below still read it: from its package, on disk. */
 export type DesignSystem = { pkg: Pkg; kind: "shadcn" | "cva" };
-
-export function designSystemCandidates(app: Pkg, pkgs: Pkg[]): DesignSystem[] {
-  const deps = new Set(dependencyNames(app.json));
-  return pkgs.flatMap((pkg): DesignSystem[] => {
-    if (pkg === app || !pkg.json.name || !deps.has(pkg.json.name)) return [];
-    if (existsSync(join(pkg.abs, "components.json"))) return [{ pkg, kind: "shadcn" }];
-    const cva =
-      dependencyNames(pkg.json).includes("class-variance-authority") &&
-      sourceFiles(pkg.abs, /\.tsx$/).length > 0;
-    return cva ? [{ pkg, kind: "cva" }] : [];
-  });
-}
 
 /** The directory shadcn's `ui` alias points at, inside the design-system package. */
 function uiDir(ds: Pkg): string {

@@ -144,6 +144,139 @@ export const installable: Files = {
   "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
 };
 
+// ── One repo per Setup: each a whole repo, for `makeRepo({}, <repo>)` ───────
+// `installable` is the first of them: the setup Loupe supports today.
+
+/**
+ * shadcn's own monorepo template (`shadcn init --monorepo`), as ui.shadcn.com/docs/monorepo shows it: the
+ * components in `packages/ui/src/components`, reached through `exports`, and `aliases.ui` an import specifier.
+ */
+export const shadcnTemplateRepo: Files = {
+  ...installable,
+  "apps/web/package.json": {
+    name: "web",
+    scripts: { dev: "next dev --turbopack" },
+    dependencies: { "@workspace/ui": "workspace:*", next: "16.3.6", react: "19.2.4" },
+    devDependencies: { typescript: "^5.9.3" },
+  },
+  "apps/web/components.json": {
+    aliases: { components: "@/components", hooks: "@/hooks", lib: "@/lib", utils: "@workspace/ui/lib/utils", ui: "@workspace/ui/components" },
+  },
+  "apps/web/app/page.tsx": 'import { Button } from "@workspace/ui/components/button";\n',
+  "packages/design-system/package.json": null,
+  "packages/design-system/components.json": null,
+  "packages/design-system/tsconfig.json": null,
+  "packages/design-system/components/ui/button.tsx": null,
+  "packages/ui/package.json": {
+    name: "@workspace/ui",
+    private: true,
+    type: "module",
+    exports: {
+      "./globals.css": "./src/styles/globals.css",
+      "./components/*": "./src/components/*.tsx",
+      "./lib/*": "./src/lib/*.ts",
+      "./hooks/*": "./src/hooks/*.ts",
+    },
+    dependencies: { "@base-ui/react": "^1.6.0", "class-variance-authority": "^0.7.1" },
+  },
+  "packages/ui/components.json": {
+    aliases: {
+      components: "@workspace/ui/components",
+      utils: "@workspace/ui/lib/utils",
+      hooks: "@workspace/ui/hooks",
+      lib: "@workspace/ui/lib",
+      ui: "@workspace/ui/components",
+    },
+  },
+  "packages/ui/tsconfig.json": { compilerOptions: { jsx: "preserve", strict: true } },
+  "packages/ui/src/components/button.tsx": installable["packages/design-system/components/ui/button.tsx"] ?? null,
+  "packages/ui/src/lib/utils.ts": "export function cn() {}\n",
+  "packages/ui/src/styles/globals.css": "",
+};
+
+/** A cva design system with no `components.json`, shaped like this repo's `fixture/design-system`. */
+export const cvaRepo: Files = {
+  ...installable,
+  "packages/design-system/components.json": null,
+  "packages/design-system/tsconfig.json": {
+    compilerOptions: { jsx: "preserve", strict: true, paths: { "@repo/design-system/*": ["./*"] } },
+  },
+  "packages/design-system/lib/utils.ts": "export function cn() {}\n",
+};
+
+export const radixRepo: Files = {
+  ...installable,
+  "packages/design-system/package.json": {
+    name: "@repo/design-system",
+    dependencies: { "radix-ui": "^1.4.0", "class-variance-authority": "^0.7.1" },
+  },
+};
+
+export const mjsConfigRepo: Files = {
+  ...installable,
+  "apps/web/next.config.ts": null,
+  "apps/web/next.config.mjs": "export default {};\n",
+};
+
+/** The app's routes, and so its root layout, under `src/app`. */
+export const srcLayoutRepo: Files = {
+  ...installable,
+  "apps/web/app/layout.tsx": null,
+  "apps/web/app/page.tsx": null,
+  "apps/web/src/app/layout.tsx": layout,
+  "apps/web/src/app/page.tsx": supportedRepo["apps/web/app/page.tsx"] ?? null,
+};
+
+export const noBiomeRepo: Files = { ...installable, "biome.jsonc": null };
+
+/** Two App Router apps. Only `apps/web` imports the design system they both depend on. */
+export const severalAppsRepo: Files = {
+  ...installable,
+  "apps/admin/package.json": {
+    name: "admin",
+    scripts: { dev: "next dev" },
+    dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6", react: "19.2.4" },
+  },
+  "apps/admin/tsconfig.json": {},
+  "apps/admin/app/page.tsx": "export default function Page() {}\n",
+  "apps/admin/node_modules/next/package.json": { name: "next", version: "16.3.6" },
+};
+
+/** One app, which is the whole repo: no workspace, so the root is where `.git` is. */
+export const noWorkspaceRepo: Files = {
+  ".git/HEAD": "ref: refs/heads/main\n",
+  "package.json": {
+    name: "shop",
+    scripts: { dev: "next dev" },
+    dependencies: { next: "16.3.6", react: "19.2.4" },
+  },
+  "tsconfig.json": { compilerOptions: { jsx: "preserve", strict: true, paths: { "@/*": ["./*"] } } },
+  "next.config.ts": nextConfig,
+  "app/layout.tsx": layout,
+  "app/page.tsx": 'import { Button } from "@/components/ui/button";\n',
+  "components.json": { aliases: { components: "@/components", ui: "@/components/ui" } },
+  "components/ui/button.tsx": "export function Button() {}\n",
+  "node_modules/next/package.json": { name: "next", version: "16.3.6" },
+};
+
+/** An app in a pnpm workspace whose only components are its own `components/ui`: it depends on no design system. */
+export const ownComponentsRepo: Files = {
+  ...installable,
+  "apps/web/package.json": {
+    name: "web",
+    scripts: { dev: "next dev -p 3000" },
+    dependencies: { next: "16.3.6", react: "19.2.4" },
+    devDependencies: { typescript: "^5.9.3" },
+  },
+  "apps/web/components.json": { aliases: { components: "@/components", ui: "@/components/ui" } },
+  "apps/web/components/ui/button.tsx": "export function Button() {}\n",
+  "apps/web/app/page.tsx": 'import { Button } from "@/components/ui/button";\n',
+  "packages/design-system/package.json": null,
+  "packages/design-system/components.json": null,
+  "packages/design-system/tsconfig.json": null,
+  "packages/design-system/components/ui/button.tsx": null,
+};
+
 /** `makeRepo`, then `git init` and one commit, so the touch points start clean. */
 export function committedRepo(files: Files = {}, base: Files = installable): string {
   const root = makeRepo(files, base);

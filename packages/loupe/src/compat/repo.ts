@@ -9,6 +9,8 @@ export type PackageJson = {
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   workspaces?: string[] | { packages?: string[] };
+  /** Read as Node does, by the Setup, to find where a design system's components are. */
+  exports?: unknown;
 };
 
 export type Pkg = {
