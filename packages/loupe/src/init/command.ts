@@ -23,6 +23,7 @@ import {
   LedgerError,
   pendingFiles,
   readLedger,
+  readText,
   saveLedger,
   type TouchPointEntry,
 } from "./ledger.js";
@@ -122,7 +123,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     return 1;
   }
 
-  const ledgerBefore = ledgerBytes(root);
+  const ledgerBefore = readText(root, LEDGER_PATH);
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
@@ -133,8 +134,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   const { setup } = check;
   if (!check.ok || !setup) return 1;
   const app = setup.app.dir;
+  const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
-  const checkWroteLedger = ledgerBytes(root) !== ledgerBefore;
   ledger = readLedger(root);
   // The ledger was clean before the check, which may have just written its yes there.
   if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(setup, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
@@ -473,9 +474,3 @@ function protectedPaths(files: SetupFiles, version: string): string[] {
   const points = touchPoints({ ...files, version, workspaceProtocol: "" });
   return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
 }
-
-function ledgerBytes(root: string): string | undefined {
-  const file = path.join(root, LEDGER_PATH);
-  return existsSync(file) ? readFileSync(file, "utf8") : undefined;
-}
-

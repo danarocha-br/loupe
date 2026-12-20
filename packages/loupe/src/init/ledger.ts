@@ -237,7 +237,8 @@ export function judgeLayerFile(root: string, repoPath: string, entry: FileEntry 
   return { kind: "not-loupes", text };
 }
 
-function readText(root: string, file: string): string | undefined {
+/** The file's text, undefined when it doesn't exist. */
+export function readText(root: string, file: string): string | undefined {
   const abs = path.join(root, file);
   return existsSync(abs) ? readFileSync(abs, "utf8") : undefined;
 }

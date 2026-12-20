@@ -10,10 +10,10 @@ import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   babelConfig,
   bundledReact,
+  declaredRange,
   dependencyNames,
   devCommand,
   filesImporting,
-  declaredRange,
   findRepoRoot,
   isDir,
   nextApps,
