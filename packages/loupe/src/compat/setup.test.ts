@@ -376,7 +376,7 @@ describe("the components folder", () => {
     ).toBe(`${ds}/lib/ui`);
   });
 
-  it("reads a bare alias from the tsconfig's baseUrl, and a relative one from nowhere", () => {
+  it("reads a bare alias from the tsconfig's baseUrl", () => {
     expect(
       components({
         ...moved("src/components/ui"),
@@ -384,25 +384,22 @@ describe("the components folder", () => {
         [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "./src" } },
       }),
     ).toBe(`${ds}/src/components`);
-    expect(
-      components({
-        [`${ds}/components.json`]: { aliases: { ui: "./components/ui" } },
-        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "." } },
-      }),
-    ).toBeNull();
-    expect(
-      components({
-        [`${ds}/components.json`]: { aliases: { ui: "" } },
-        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "." } },
-      }),
-    ).toBeNull();
-    // A `paths` pattern that matches is the whole answer: TypeScript doesn't go on to `baseUrl`.
+  });
+
+  it("stops at a paths pattern that matches, as TypeScript does, without going on to baseUrl", () => {
     expect(
       components({
         [`${ds}/components.json`]: { aliases: { ui: "components/ui" } },
         [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: ".", paths: { "components/*": ["./dist/*"] } } },
       }),
     ).toBeNull();
+  });
+
+  it("reads a relative alias, or an empty one, from no tsconfig", () => {
+    const tsconfig = { compilerOptions: { baseUrl: ".", paths: { "*": ["./*"] } } };
+    for (const ui of ["./components/ui", "../design-system/components/ui", ""]) {
+      expect(components({ [`${ds}/components.json`]: { aliases: { ui } }, [`${ds}/tsconfig.json`]: tsconfig })).toBeNull();
+    }
   });
 
   it("reads the alias as a path when a tsconfig's paths name no list of folders", () => {

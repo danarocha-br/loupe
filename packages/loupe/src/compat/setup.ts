@@ -307,10 +307,11 @@ const CONFIG_HOST: ts.ParseConfigHost = {
 
 /**
  * Where `tsconfig` sends the files of `specifier` ("@/components/ui"), as absolute folders, as TypeScript
- * does: through the `paths` pattern it matches, else, for a bare specifier, from `baseUrl`.
+ * does: through the `paths` pattern it matches, else from `baseUrl`. A relative specifier takes neither.
  */
 function throughTsconfig(tsconfig: string, specifier: string): string[] {
-  if (!existsSync(tsconfig)) return [];
+  const relativeOrRooted = /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
+  if (specifier === "" || relativeOrRooted || !existsSync(tsconfig)) return [];
   const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
   const paths: Record<string, unknown> = options.paths ?? {};
@@ -322,10 +323,10 @@ function throughTsconfig(tsconfig: string, specifier: string): string[] {
     const listed: unknown = paths[pattern.key];
     return (Array.isArray(listed) ? listed : [])
       .filter((to): to is string => typeof to === "string")
-      .map((to) => dirname(resolve(base, to.replace("*", pattern.star))));
+      // A function, so that a `$` in the alias is kept as it is.
+      .map((to) => dirname(resolve(base, to.replace("*", () => pattern.star))));
   }
-  const bare = specifier !== "" && !specifier.startsWith(".") && !isAbsolute(specifier);
-  return options.baseUrl !== undefined && bare ? [resolve(options.baseUrl, specifier)] : [];
+  return options.baseUrl === undefined ? [] : [resolve(options.baseUrl, specifier)];
 }
 
 function firstExisting(root: string, files: string[]): string | null {
