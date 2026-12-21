@@ -162,13 +162,16 @@ function checkedApp(root, app, said, fix) {
   return app;
 }
 
-/** The `--app` argument, checked as the ledger's app is. */
+/** The `--app` argument, checked as the ledger's app is, and refused besides when it starts with `--`. */
 export function checkAppArgument(root, app) {
   const fix = "Pass the app's folder relative to the repo root, such as apps/web.";
   // An `--app` value that starts with `--` reads as an option, as in `--app --app apps/web`: `loupe init` refuses it
   // after a space, so the plugin refuses it in either spelling rather than run anything with it.
   if (typeof app === "string" && app.startsWith("--")) {
-    throw new Refusal(`--app is ${quoted(app)}, which reads as an option, not an app folder. ${NOTHING_DONE} ${fix}`);
+    throw new Refusal(
+      `--app is ${quoted(app)}, which reads as an option, not an app folder. ${NOTHING_DONE} ${fix} ` +
+        `For a folder whose name starts with --, pass it as ./${app}.`,
+    );
   }
   return checkedApp(root, app, "--app is", fix);
 }

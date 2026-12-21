@@ -240,14 +240,18 @@ describe("the runner and a crafted app", () => {
     assert.equal(readFileSync(path.join(s.repo, "apps/web/package.json"), "utf8"), before);
   });
 
-  it("refuses an --app that reads as an option, as loupe init does, rather than run pnpm dlx with it", () => {
-    for (const args of [["--app", "--app", "apps/web"], ["--app=--adopt"], ["--app="]]) {
+  it("refuses an --app that reads as an option, as loupe init does, or names no folder, rather than run pnpm dlx", () => {
+    for (const [args, said] of [
+      [["--app", "--app", "apps/web"], /--app is "--app", which reads as an option/],
+      [["--app=--adopt"], /--app is "--adopt", which reads as an option.* pass it as \.\/--adopt/],
+      [["--app="], /--app is "", not an app folder/],
+    ]) {
       const s = scratch();
       ledger(s.repo);
       const result = run(s, RUNNER, ["doctor", ...args]);
       assert.equal(result.pnpm, undefined, args.join(" "));
       assert.equal(result.status, 4, args.join(" "));
-      assert.match(result.stderr, /--app is "(--[a-z]+", which reads as an option|"), not an app folder/, args.join(" "));
+      assert.match(result.stderr, said, args.join(" "));
     }
   });
 
