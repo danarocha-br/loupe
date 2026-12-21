@@ -203,7 +203,9 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
  * listens on 127.0.0.1, on [::1] or on both, and another program can hold the port on the
  * rest, so only an answer over a connection straight to this process counts
  * (`connectionCheck`): the recorded origin is there only in the dev server's own process.
- * The first such answer is the app's, and nothing more is asked.
+ * The first such answer is the app's, and nothing more is asked. 127.0.0.1 is asked first,
+ * then the name, which is what a read asks and gives the app the Host it knows; [::1] is the
+ * last resort, for the name may lead to the other program.
  */
 async function answersFor(discovery: Discovery): Promise<Declared[]> {
   const { origins, ask } = discovery;
@@ -214,7 +216,7 @@ async function answersFor(discovery: Discovery): Promise<Declared[]> {
   // Whether something listens at any of them, and how asking failed where nothing does.
   let listening = false;
   let failure: unknown;
-  for (const origin of [first, localhost.ipv6, localhost.name]) {
+  for (const origin of viaProxy() ? [first, localhost.name] : [first, localhost.name, localhost.ipv6]) {
     const sent = watch();
     try {
       const answer = await ask(origin, sent.headers);
@@ -283,12 +285,13 @@ const endOf = (address: string | undefined, port: number | undefined) => `${addr
 /**
  * Where this process can't tell its own answer, both loopback addresses are asked, so the
  * app's is among them, and all have to allow the write. The name is asked where neither
- * can be, and where a certificate doesn't name one of them.
+ * can be, and where a certificate doesn't name one of them. [::1] is left out where Node
+ * sends `fetch` through a proxy (`viaProxy`).
  */
 async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }: Loopback): Promise<Declared[]> {
   const answers: Declared[] = [];
   let unnamed = false;
-  for (const origin of [first, ipv6]) {
+  for (const origin of viaProxy() ? [first] : [first, ipv6]) {
     try {
       answers.push(await ask(origin));
     } catch (error) {
@@ -298,6 +301,17 @@ async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }:
   }
   if (unnamed || answers.length === 0) answers.push(await ask(name));
   return answers;
+}
+
+/**
+ * Whether Node sends `fetch` through the proxy its environment names. `NO_PROXY` may
+ * exempt `localhost` and 127.0.0.1 but not `[::1]`, and the proof and the session cookie
+ * would go to the proxy with the request.
+ */
+function viaProxy(): boolean {
+  const { env, execArgv } = process;
+  const on = /^(1|true)$/i.test(env.NODE_USE_ENV_PROXY ?? "") || /--use-env-proxy/.test(env.NODE_OPTIONS ?? "") || (execArgv ?? []).includes("--use-env-proxy");
+  return on && Boolean(env.HTTP_PROXY || env.http_proxy || env.HTTPS_PROXY || env.https_proxy);
 }
 
 /** The origin asked first and, under a recorded `localhost`, the others that may be the dev server's. */
@@ -316,9 +330,9 @@ type Loopback = { name: string; ipv6: string; port: string };
  * request, and a proxy or tunnel that hides the port doesn't matter. It records
  * `localhost` for no `-H`, `-H 0.0.0.0` and `-H localhost`. The first two listen on
  * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
- * on the same port. A read asks the name next, for `-H localhost`, which may listen on
+ * on the same port. The name is asked next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
- * A write asks [::1] before the name, and doesn't take whoever answers for the dev server
+ * A write asks [::1] after the name, and doesn't take whoever answers for the dev server
  * (`answersFor`).
  *
  * An address it records is asked only while this machine holds it (`isOwnAddress`), and

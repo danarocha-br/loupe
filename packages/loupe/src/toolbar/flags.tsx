@@ -6,11 +6,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { copyToClipboard } from "./clipboard.js";
+import { activeIn } from "./focus-return.js";
 import type { FlagOverrides } from "./flags-preview.js";
 import { flagsView, loadFlags, onFlagsChange, previewFlags } from "./flags-store.js";
 import { COMMAND_WORDS, flagsCard } from "./panel-view/index.js";
 import { FlagsCard as FlagsCardPattern } from "@loupe/patterns";
 import { focusChipGroup, useAnnounceChange } from "@loupe/ui";
+
+/** A control that takes no keyboard: turned off, by the attribute or by ARIA. */
+const UNAVAILABLE = ':disabled, [aria-disabled="true"]';
 
 export function FlagsCard() {
   const current = useSyncExternalStore(onFlagsChange, flagsView);
@@ -31,17 +35,22 @@ export function FlagsCard() {
     if (busyNow.current) return Promise.resolve();
     busyNow.current = true;
     setBusy(true);
+    // The reader may move on while the write runs: the control that last had focus is the one to keep.
+    const element = card.current;
+    const follow = (event: FocusEvent) => hold(event.target as HTMLElement);
+    element?.addEventListener("focusin", follow);
     return previewFlags(set, clear).finally(() => {
+      element?.removeEventListener("focusin", follow);
       busyNow.current = false;
       setBusy(false);
     });
   };
   // The control pressed with focus, and its flag's row: a refused write has the flags read
-  // again, and a control that goes, or only moves, takes the focus away with it.
+  // again, and a control that goes, turns off or only moves takes the focus away with it.
   const pressed = useRef<{ control: HTMLElement; row: Element | null } | null>(null);
   const preview = (set: FlagOverrides) => {
-    const option = (card.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement as HTMLElement | null | undefined;
-    if (option) hold(option);
+    const option = card.current ? activeIn(card.current) : null;
+    if (option instanceof HTMLElement) hold(option);
     void run(set, []);
   };
   const hold = (control: HTMLElement) => {
@@ -56,11 +65,14 @@ export function FlagsCard() {
     const after = flagsView();
     const refused = after.status === "ready" && after.error !== null;
     if (held.control.isConnected && !refused) return;
-    // Only where nothing has the focus: not taken from a control the reader has moved to.
-    // The document says so for the surface's shadow root too, as its host.
+    const usable = held.control.isConnected && !held.control.matches(UNAVAILABLE);
+    // Only where nothing has the focus: not taken from a control the reader has moved to. The
+    // document says so for the surface's shadow root too, as its host. A control turned off
+    // may still be named as having it, and keeps no keyboard.
     const { activeElement, body } = held.control.ownerDocument;
-    if (activeElement && activeElement !== body) return;
-    if (held.control.isConnected) held.control.focus();
+    const stranded = !usable && card.current !== null && activeIn(card.current) === held.control;
+    if (activeElement && activeElement !== body && !stranded) return;
+    if (usable) held.control.focus();
     else focusRowOrCard(held.row);
   }, [busy]);
   /** A flag's options, at their tab stop; else the card's first control; with none left, its heading. */
@@ -80,8 +92,7 @@ export function FlagsCard() {
    * the re-read took it away, moves as it does from a pressed option that goes.
    */
   const clearing = (from: HTMLElement, done: Promise<void>) => {
-    const root = from.getRootNode() as Document | ShadowRoot;
-    if (root.activeElement !== from) return;
+    if (activeIn(from) !== from) return;
     hold(from);
     const row = from.closest("[data-flag]");
     void done.then(() => {

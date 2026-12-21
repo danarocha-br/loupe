@@ -112,11 +112,18 @@ export async function previewFlags(set: FlagOverrides, clear: string[] | "all"):
     publish({ ...view, overrides: result.overrides, error: null });
     return;
   }
-  const now = await ask((from) => from.read());
-  if (!now || view.status !== "ready") return;
-  const read = now.ok ? { definitions: now.definitions, overrides: now.overrides } : {};
+  // Not for ever: a dev server that is reloading may not answer, and the reason shouldn't wait on it.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => (timer = setTimeout(resolve, REREAD_MS, null)));
+  const now = await Promise.race([ask((from) => from.read()), late]);
+  clearTimeout(timer);
+  if (now === undefined || view.status !== "ready") return;
+  const read = now?.ok ? { definitions: now.definitions, overrides: now.overrides } : {};
   publish({ ...view, ...read, error: result.reason });
 }
+
+/** How long a refused write waits for the flags to be read again before it says why. */
+const REREAD_MS = 3000;
 
 /**
  * The source's answer, a failure turned into a reason. Undefined when the store has
