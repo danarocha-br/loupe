@@ -33,7 +33,6 @@ import {
   readText,
   saveLedger,
   type TouchPointEntry,
-  type TouchPointVerdict,
 } from "./ledger.js";
 import { productLayerFiles } from "./product-layer.js";
 import { fileHash, sha256 } from "./syntax.js";
@@ -148,7 +147,18 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     // Again: only now is the app known where the ledger and `--app` named none, and a file may have been saved
     // while the check waited for its yes. Before the layout is looked into: a file replaced by a folder can't be read.
     if (!options.adopt && refusesDirty(setup)) return false;
-    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, ledger, version))) return false;
+    // The ledger as it is now, which the run goes on with: a branch switched during the question may have changed it.
+    let current: Ledger;
+    try {
+      current = readLedger(root);
+    } catch (error) {
+      if (!(error instanceof LedgerError)) throw error;
+      io.err(error.message);
+      io.out(NOTHING_WRITTEN);
+      return false;
+    }
+    if (refuse(pathRefusal(root, current))) return false;
+    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version))) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {
@@ -324,11 +334,11 @@ class Run {
   touchPoint(tp: TouchPoint): void {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
-    const line: Line = (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
+    const line = this.lineFor(tp);
     const edit = editOf(verdict);
     if (edit) {
-      const unread = this.unreadFor(tp);
-      if (unread) this.unread(tp, unread, line);
+      const ignored = this.ignoredFor(tp);
+      if (ignored) this.unread(tp, ignored, line);
       else this.apply(tp, edit.text, line, edit.verb);
       return;
     }
@@ -374,10 +384,10 @@ class Run {
   adopt(tp: TouchPoint): void {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
-    const line: Line = (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
-    const unread = editOf(verdict) && this.unreadFor(tp);
-    if (unread) {
-      this.unread(tp, unread, line);
+    const line = this.lineFor(tp);
+    const ignored = editOf(verdict) && this.ignoredFor(tp);
+    if (ignored) {
+      this.unread(tp, ignored, line);
       return;
     }
     if (entry && verdict.kind === "intact" && this.followMove(tp, entry, verdict.claim.hash, line)) return;
@@ -396,14 +406,19 @@ class Run {
     line("✓", "adopted (manual)");
   }
 
+  /** A line about `tp`: a mark, then what happened to it. */
+  private lineFor(tp: TouchPoint): Line {
+    return (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
+  }
+
   /** The ignored layout, when this is the root layout and the mount would have to be made: said instead, not made. */
-  private unreadFor(tp: TouchPoint): IgnoredLayout | undefined {
+  private ignoredFor(tp: TouchPoint): IgnoredLayout | undefined {
     return tp.id === "root-layout" ? this.ignored : undefined;
   }
 
   /**
    * The mount is in a layout Next.js ignores, so it never shows: a manual step, with `tp.file` the layout Next.js
-   * reads. Nothing is written, the ledger included: it keeps naming the file the mount is in, which `remove` takes
+   * reads. Nothing is written for it: the ledger keeps naming the file the mount is in, which `remove` takes
    * it out of and `doctor` fails, until it is moved.
    */
   private unread(tp: TouchPoint, ignored: IgnoredLayout, line: Line): void {

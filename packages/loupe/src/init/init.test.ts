@@ -806,6 +806,30 @@ describe("a mount an older init put under src/app, where Next.js reads app/", ()
     expect(changed(before, root)).toEqual([]);
   });
 
+  // The check's ledger is read again after the yes: the layout init writes is judged on that one, not the first.
+  it("writes nothing through a link when the ledger that recorded the ignored layout is replaced during the check", async () => {
+    const root = await legacy({ appLayout: true });
+    const target = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
+    writeFileSync(target, read(root, LAYOUT));
+    writeFileSync(path.join(root, "apps/web/.babelrc"), "{}\n");
+    commit(root, "an untested config, so the check asks");
+    const switchBranch = () => {
+      rmSync(path.join(root, LAYOUT));
+      symlinkSync(target, path.join(root, LAYOUT));
+      editLedger(root, (l) => {
+        l.touchPoints = l.touchPoints.filter((t) => t.id !== "root-layout");
+      });
+      commit(root, "another branch");
+    };
+    const before = readFileSync(target, "utf8");
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"], onAsk: switchBranch });
+    expect(questions).toHaveLength(1);
+    expect(readFileSync(target, "utf8")).toBe(before);
+    expect(code).toBe(1);
+    expect(text).toContain(`${LAYOUT} leads out of the repo through a link.`);
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+  });
+
   /** The mount moved by hand, as the report asks: into app/'s layout, and out of the one Next.js ignores. */
   const move = (root: string) => {
     writeFileSync(path.join(root, LAYOUT), read(root, SRC_LAYOUT));
