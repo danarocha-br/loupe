@@ -1,6 +1,7 @@
 // Feature-flag preview: reading and writing a preview against a request.
 // Discovery sends an access proof to the Flags SDK's endpoint, and a preview is the
-// encrypted `vercel-flag-overrides` cookie `flags/next` reads.
+// encrypted `vercel-flag-overrides` cookie `flags/next` reads. A write asks discovery
+// too: it sets only the flags the app declares.
 //
 // The request is a seam: the Toolbar's Server Actions pass Next's
 // (`flags-server.ts`), and tests pass an in-memory one (`flags.fixture.ts`).
@@ -8,6 +9,7 @@
 
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
+import { sameFlagValue } from "./flags-value.js";
 import { parseHost } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
@@ -64,35 +66,11 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   const { secret } = request;
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
-    const incoming = await request.headers();
-    const origins = originsOf(request.origin, incoming);
-    if (typeof origins === "string") return { ok: false, reason: origins };
-    const [first, fallback] = origins;
-    const init: RequestInit = {
-      headers: {
-        authorization: `Bearer ${await accessProof(secret)}`,
-        // The signed-in session goes along, so an auth proxy treats it like the page.
-        cookie: incoming.get("cookie") ?? "",
-        "x-loupe": MARKER,
-      },
-      cache: "no-store",
-      redirect: "manual",
-    };
-    const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
-      if (!fallback || !neverSent(error)) throw error;
-      return request.fetch(`${fallback}${ENDPOINT}`, init);
-    });
-    if (response.status === 404) {
-      return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
-    }
-    if (response.status === 401) {
-      return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
-    }
-    if (!response.ok) return { ok: false, reason: `${ENDPOINT} answered ${response.status}.` };
-    const definitions = definitionsOf(await response.json());
+    const declared = await declaredFlags(request, secret);
+    if (!declared.ok) return declared;
     const token = (await request.cookies()).get(OVERRIDES_COOKIE)?.value;
     const overrides = ((await decryptOverrides(token, secret)) ?? {}) as FlagOverrides;
-    return { ok: true, definitions, overrides };
+    return { ok: true, definitions: declared.definitions, overrides };
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
@@ -102,6 +80,15 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  * Sets some overrides and clears others ("all": every override in the cookie), then
  * writes the cookie back, or deletes it once nothing is overridden. Each write
  * restarts the cookie's PREVIEW_SECONDS, and the token inside expires with it.
+ *
+ * It sets only what the app declares, since a token made with `FLAGS_SECRET` works
+ * wherever that secret is used. The list is asked of discovery again in the same
+ * request: no argument carries it, and no copy kept from a read can go stale. Where the
+ * request's Host names the port (`originsOf`), it is as good as what listens there.
+ *
+ * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
+ * away, so it asks nothing: any key can be cleared, discovery or no discovery. The rest
+ * of what the cookie holds is carried over, declared or not, its expiry renewed.
  */
 export async function writePreview(
   request: FlagRequest,
@@ -111,11 +98,19 @@ export async function writePreview(
   const { secret } = request;
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
+    // Read once: what is checked is what is written.
+    const wanted = Object.entries(set);
+    if (wanted.length > 0) {
+      const declared = await declaredFlags(request, secret);
+      if (!declared.ok) return declared;
+      const reason = whyNotWritten(wanted, declared.definitions);
+      if (reason) return { ok: false, reason };
+    }
     const jar = await request.cookies();
     const current = clear === "all" ? {} : ((await decryptOverrides(jar.get(OVERRIDES_COOKIE)?.value, secret)) ?? {});
     const next: FlagOverrides = { ...(current as FlagOverrides) };
     if (clear !== "all") for (const key of clear) delete next[key];
-    Object.assign(next, set);
+    Object.assign(next, Object.fromEntries(wanted));
     if (Object.keys(next).length === 0) jar.delete(OVERRIDES_COOKIE);
     else {
       // Not `httpOnly`: the cookie is the Flags SDK's, and the tools that share it write it
@@ -131,6 +126,59 @@ export async function writePreview(
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/**
+ * Why `wanted` isn't written: keys the app doesn't declare, or a value that isn't one of
+ * its flag's options. A flag that declares none takes any value, as the SDK allows.
+ */
+function whyNotWritten(wanted: [string, FlagValue][], definitions: FlagDefinition[]): string | null {
+  const declared = new Map(definitions.map((definition) => [definition.key, definition]));
+  const unknown = wanted.filter(([key]) => !declared.has(key)).map(([key]) => key);
+  if (unknown.length > 0) {
+    return `The app’s discovery endpoint doesn’t declare ${unknown.join(", ")}, so nothing was changed.`;
+  }
+  for (const [key, value] of wanted) {
+    const options = declared.get(key)?.options;
+    if (options && !options.some((option) => sameFlagValue(option.value, value))) {
+      return `The app declares no ${JSON.stringify(value)} option for ${key}, so nothing was changed.`;
+    }
+  }
+  return null;
+}
+
+/**
+ * The flags the app declares, as its discovery endpoint lists them now, or why it can't
+ * say. Throws where the endpoint can't be reached.
+ */
+async function declaredFlags(
+  request: FlagRequest,
+  secret: string,
+): Promise<{ ok: true; definitions: FlagDefinition[] } | { ok: false; reason: string }> {
+  const incoming = await request.headers();
+  const origins = originsOf(request.origin, incoming);
+  if (typeof origins === "string") return { ok: false, reason: origins };
+  const [first, fallback] = origins;
+  const init: RequestInit = {
+    headers: {
+      authorization: `Bearer ${await accessProof(secret)}`,
+      // The signed-in session goes along, so an auth proxy treats it like the page.
+      cookie: incoming.get("cookie") ?? "",
+      "x-loupe": MARKER,
+    },
+    cache: "no-store",
+    redirect: "manual",
+  };
+  const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
+    if (!fallback || !neverSent(error)) throw error;
+    return request.fetch(`${fallback}${ENDPOINT}`, init);
+  });
+  if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
+  if (response.status === 401) {
+    return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
+  }
+  if (!response.ok) return { ok: false, reason: `${ENDPOINT} answered ${response.status}.` };
+  return { ok: true, definitions: definitionsOf(await response.json()) };
 }
 
 /**

@@ -350,6 +350,18 @@ keeps the cookie's other overrides, the Vercel Toolbar's included; **Clear flag
 previews** empties the cookie. A flag with no declared options is offered as on
 and off.
 
+A write sets only what the app declares. The dev server asks the endpoint again
+before it writes, and refuses a key the endpoint doesn't list, or a value that
+isn't one of the options it lists for that flag (a flag with no options takes any
+value). A refused write changes nothing, and the card says why. So a hand-made
+call can't add a flag your app doesn't declare to the cookie. (Under a
+[custom server](#away-from-localhost), or on an Edge runtime page, the list is only
+as good as what listens on the port the call names.) Clearing asks nothing of the
+app, so an override for a flag it has since removed can still be cleared. The rest
+of what the cookie holds is written back, declared or not, for another 8 hours. The
+cookie works wherever its `FLAGS_SECRET` is used, so give development a secret of
+its own.
+
 Both steps run as Server Actions on the dev server, because both need the app's
 `FLAGS_SECRET`: the endpoint checks an access proof made with it, and the cookie
 is encrypted with it. Without the secret or the endpoint, the card says which is
