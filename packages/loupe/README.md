@@ -363,12 +363,14 @@ answers, so where the dev server listens on [::1] alone, a program on 127.0.0.1
 gets your session cookie and the access proof from a read and a write, and can
 list its own flags in the card, though a write of one is refused. (An app that
 replaces Node's `fetch` loses that against a program written to pass the request
-on.) Where Node sends `fetch` through the proxy its environment names
-(`NODE_USE_ENV_PROXY`), `[::1]` isn't asked, since `NO_PROXY` may not exempt it
-and the proof and cookie would go to the proxy; a dev server listening on
-`[::1]` alone is then reached by the name `localhost`. Before Node 20.16 or
-22.3, and under Bun, it can't tell: it asks 127.0.0.1 and [::1], every answer
-has to allow the write, and both get your session cookie. (Under a
+on.) Where `fetch` would go through the proxy the environment names (Node's
+`NODE_USE_ENV_PROXY`, or Bun, which always does), the proof and the cookie go only
+to an address `NO_PROXY` names, and Loupe says so where none is named; a proxy an
+app sets for itself can't be seen. Before Node 20.16 or 22.3, and under Bun, it
+can't tell its own server's answer: it asks 127.0.0.1 and [::1] (and the name,
+where one answers no list), every answer that allows has to agree, and every
+address with a program on it gets your session cookie, even after the other has
+answered. (Under a
 [custom server](#away-from-localhost), or on an Edge runtime page, the call
 names the port, and the list is only as good as what listens there.) Clearing
 asks nothing of the app, so an override for a flag it has since removed can

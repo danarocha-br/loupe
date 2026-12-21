@@ -99,6 +99,9 @@ export async function loadFlags(): Promise<void> {
   );
 }
 
+/** How long a refused write waits for the flags to be read again before it says why. */
+const REREAD_MS = 3000;
+
 /**
  * Previews `set` and stops previewing `clear`; the page re-renders with the new cookie.
  * A refused write may be the app declaring something else than the card drew, so its
@@ -112,18 +115,26 @@ export async function previewFlags(set: FlagOverrides, clear: string[] | "all"):
     publish({ ...view, overrides: result.overrides, error: null });
     return;
   }
-  // Not for ever: a dev server that is reloading may not answer, and the reason shouldn't wait on it.
+  // The reason doesn't wait for ever on a dev server that is reloading: past REREAD_MS it is
+  // said with the flags the card has, and the flags are drawn when the read does answer.
+  const reread = ask((from) => from.read());
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => (timer = setTimeout(resolve, REREAD_MS, null)));
-  const now = await Promise.race([ask((from) => from.read()), late]);
+  const waited = new Promise<"late">((resolve) => (timer = setTimeout(resolve, REREAD_MS, "late")));
+  const now = await Promise.race([reread, waited]);
   clearTimeout(timer);
-  if (now === undefined || view.status !== "ready") return;
-  const read = now?.ok ? { definitions: now.definitions, overrides: now.overrides } : {};
+  if (now === "late") {
+    if (view.status === "ready") publish({ ...view, error: result.reason });
+    void reread.then((answer) => {
+      if (answer?.ok && view.status === "ready" && view.error === result.reason) {
+        publish({ ...view, definitions: answer.definitions, overrides: answer.overrides });
+      }
+    });
+    return;
+  }
+  if (!now || view.status !== "ready") return;
+  const read = now.ok ? { definitions: now.definitions, overrides: now.overrides } : {};
   publish({ ...view, ...read, error: result.reason });
 }
-
-/** How long a refused write waits for the flags to be read again before it says why. */
-const REREAD_MS = 3000;
 
 /**
  * The source's answer, a failure turned into a reason. Undefined when the store has

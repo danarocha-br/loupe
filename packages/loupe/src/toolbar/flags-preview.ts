@@ -186,6 +186,8 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
     ok: true,
     origins,
     async ask(origin, headers) {
+      // Nothing that carries the proof and the cookie goes where a proxy would take it.
+      if (proxied(origin)) throw proxiedError(origin);
       const sent = headers ? { ...init, headers: { ...(init.headers as Record<string, string>), ...headers } } : init;
       const response = await request.fetch(`${origin}${ENDPOINT}`, sent);
       if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
@@ -216,7 +218,7 @@ async function answersFor(discovery: Discovery): Promise<Declared[]> {
   // Whether something listens at any of them, and how asking failed where nothing does.
   let listening = false;
   let failure: unknown;
-  for (const origin of viaProxy() ? [first, localhost.name] : [first, localhost.name, localhost.ipv6]) {
+  for (const origin of [first, localhost.name, localhost.ipv6]) {
     const sent = watch();
     try {
       const answer = await ask(origin, sent.headers);
@@ -285,13 +287,12 @@ const endOf = (address: string | undefined, port: number | undefined) => `${addr
 /**
  * Where this process can't tell its own answer, both loopback addresses are asked, so the
  * app's is among them, and all have to allow the write. The name is asked where neither
- * can be, and where a certificate doesn't name one of them. [::1] is left out where Node
- * sends `fetch` through a proxy (`viaProxy`).
+ * can be, where a certificate doesn't name one of them, and where one answers no list.
  */
 async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }: Loopback): Promise<Declared[]> {
   const answers: Declared[] = [];
   let unnamed = false;
-  for (const origin of viaProxy() ? [first] : [first, ipv6]) {
+  for (const origin of [first, ipv6]) {
     try {
       answers.push(await ask(origin));
     } catch (error) {
@@ -299,19 +300,47 @@ async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }:
       unnamed ||= codeOf(error) === UNNAMED;
     }
   }
-  if (unnamed || answers.length === 0) answers.push(await ask(name));
+  // An app that tells hostnames apart answers its own name, and the address it listens on may say 404.
+  // That is no allowance, so what the name says stands in for it; any other answer still counts.
+  if (unnamed || answers.length === 0 || answers.some((answer) => !answer.ok)) {
+    const named = await ask(name);
+    return named.ok ? [...answers.filter((answer) => answer.ok), named] : [...answers, named];
+  }
   return answers;
 }
 
 /**
- * Whether Node sends `fetch` through the proxy its environment names. `NO_PROXY` may
- * exempt `localhost` and 127.0.0.1 but not `[::1]`, and the proof and the session cookie
- * would go to the proxy with the request.
+ * Whether `fetch` would send a request to `origin` through the proxy the environment names:
+ * under Node's `NODE_USE_ENV_PROXY` or `--use-env-proxy`, and always under Bun, unless
+ * `NO_PROXY` names the host (`*`, a host, a domain, `host:port`, `[::1]`). The proof and
+ * the session cookie would go to the proxy with it. A proxy an app sets for itself, in a
+ * dispatcher of its own or by replacing `fetch`, can't be seen from here.
  */
-function viaProxy(): boolean {
-  const { env, execArgv } = process;
-  const on = /^(1|true)$/i.test(env.NODE_USE_ENV_PROXY ?? "") || /--use-env-proxy/.test(env.NODE_OPTIONS ?? "") || (execArgv ?? []).includes("--use-env-proxy");
-  return on && Boolean(env.HTTP_PROXY || env.http_proxy || env.HTTPS_PROXY || env.https_proxy);
+function proxied(origin: string): boolean {
+  const { env, execArgv, versions } = process;
+  const named = [env.HTTP_PROXY, env.http_proxy, env.HTTPS_PROXY, env.https_proxy].some(Boolean);
+  const on = Boolean(versions?.bun) || /^(1|true)$/i.test(env.NODE_USE_ENV_PROXY ?? "") || /--use-env-proxy/.test(env.NODE_OPTIONS ?? "") || (execArgv ?? []).includes("--use-env-proxy");
+  if (!on || !named) return false;
+  const { hostname, port } = new URL(origin);
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return !(env.NO_PROXY ?? env.no_proxy ?? "").split(/[\s,]+/).some((entry) => {
+    if (entry === "*") return true;
+    const [, bare, at] = /^(\[[^\]]*\]|[^:]*)(?::(\d+))?$/.exec(entry.toLowerCase()) ?? [];
+    const name = (bare ?? "").replace(/^\[|\]$|^\*?\./g, "");
+    if (!name || (at && at !== port)) return false;
+    return host === name || host.endsWith(`.${name}`);
+  });
+}
+
+/** The refusal to ask where a proxy would take the proof: no request is sent, as with a refused connection. */
+function proxiedError(origin: string): Error {
+  const { hostname } = new URL(origin);
+  return Object.assign(
+    new Error(
+      `Node sends requests through the proxy the environment names, and NO_PROXY doesn’t name ${hostname}, so Loupe won’t send the access proof and your session cookie there. Add it to NO_PROXY.`,
+    ),
+    { code: PROXIED },
+  );
 }
 
 /** The origin asked first and, under a recorded `localhost`, the others that may be the dev server's. */
@@ -386,7 +415,10 @@ function isOwnAddress(address: string): boolean {
 /** The code of a certificate that doesn't name the address: something listens there. */
 const UNNAMED = "ERR_TLS_CERT_ALTNAME_INVALID";
 
-/** The codes of a refused connection, as Node and Bun name it, of a machine without the address, and `UNNAMED`. */
+/** The code of a request not sent where a proxy would take it (`proxied`). */
+const PROXIED = "LOUPE_PROXIED";
+
+/** The codes of a refused connection, as Node and Bun name it, of a machine without the address, `UNNAMED` and `PROXIED`. */
 const NEVER_SENT = new Set<unknown>([
   "ECONNREFUSED",
   "ConnectionRefused",
@@ -395,6 +427,7 @@ const NEVER_SENT = new Set<unknown>([
   "ENETUNREACH",
   "EAFNOSUPPORT",
   UNNAMED,
+  PROXIED,
 ]);
 
 /** Whether `fetch` failed before sending anything. */

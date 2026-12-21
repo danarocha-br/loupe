@@ -533,28 +533,57 @@ describe("writePreview", () => {
       expect(await writePreview(request, { plan: "pro" }, [])).toMatchObject({ ok: true });
     });
 
-    // The name reaches the program on 127.0.0.1, as it may where that is the first address it resolves to.
-    it.each([
-      ["", true],
-      ["Node sends fetch through the proxy the environment names", false],
-    ])("asks [::1] after the name where %s: %s", async (proxied, reached) => {
-      const port = await listening("::1", { plan: {} });
-      await stranger("127.0.0.1", port, { internalAdmin: {} });
-      if (proxied) {
-        vi.stubEnv("NODE_USE_ENV_PROXY", "1");
-        vi.stubEnv("HTTP_PROXY", "http://127.0.0.1:9");
-      }
+    /** Node's environment proxy on, as `next dev` sees it with `NODE_USE_ENV_PROXY`; the proxy itself is never reached. */
+    const proxying = (noProxy?: string) => {
+      vi.stubEnv("NODE_USE_ENV_PROXY", "1");
+      vi.stubEnv("HTTP_PROXY", "http://127.0.0.1:9");
+      vi.stubEnv("NO_PROXY", noProxy ?? "");
+    };
+    /** A write whose requests are listed: where discovery was asked. */
+    const writingAsked = async (port: number) => {
       const asked: string[] = [];
       const request = memoryRequest({ origin: `http://localhost:${port}` });
       request.fetch = (url, init) => {
         asked.push(String(url));
-        return fetch(String(url).replace("//localhost:", "//127.0.0.1:"), init);
+        return fetch(url, init);
       };
+      return { asked, request, result: await writePreview(request, { plan: "pro" }, []) };
+    };
 
-      const result = await writePreview(request, { plan: "pro" }, []);
+    it.each([
+      ["localhost,127.0.0.1", ["127.0.0.1", "localhost"]],
+      ["localhost", ["localhost"]],
+      ["[::1]", ["[::1]"]],
+      ["*", ["127.0.0.1", "localhost"]],
+    ])("asks only what NO_PROXY=%s leaves out of the proxy", async (noProxy, hosts) => {
+      const port = await listening("::1", { plan: {} });
+      proxying(noProxy);
 
-      expect(asked.some((url) => url.includes("[::1]"))).toBe(reached);
-      expect(result).toMatchObject({ ok: reached });
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked.map((url) => new URL(url).hostname)).toEqual(hosts);
+      expect(result).toMatchObject({ ok: true });
+    });
+
+    it("asks nothing where NO_PROXY names no loopback address, and tells the reader to name one", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying();
+
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked).toEqual([]);
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+    });
+
+    it("reads nothing through the proxy either", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying();
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      const asked = vi.fn(request.fetch);
+      request.fetch = asked;
+
+      expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+      expect(asked).not.toHaveBeenCalled();
     });
 
     it("sets nothing for a program that passes the request on to the dev server and answers with its own list", async () => {
@@ -634,6 +663,17 @@ describe("writePreview", () => {
         expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
       });
 
+      it("asks the name too where [::1] answers 404 to its own address, as an app that tells hostnames apart does", async () => {
+        const server = createServer((request, response) => {
+          if (request.headers.host !== `localhost:${(server.address() as AddressInfo).port}`) return void response.writeHead(404).end();
+          response.end(JSON.stringify({ definitions: { plan: {} } }));
+        });
+        servers.push(server);
+        await new Promise<void>((done) => server.listen({ host: "::1", port: 0, ipv6Only: true }, done));
+
+        expect((await writingAsked((server.address() as AddressInfo).port)).result).toMatchObject({ ok: true });
+      });
+
       it("sets nothing unless every address that answers allows it", async () => {
         const port = await listening("::1", { plan: {} });
         await stranger("127.0.0.1", port, { internalAdmin: {} });
@@ -703,6 +743,32 @@ describe("the flag store", () => {
       await written;
 
       expect(flagsView()).toMatchObject({ status: "ready", error: expect.stringContaining("nothing was changed") });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws the flags a stalled re-read answers late, beside the reason it already said", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answer: (result: FlagsResult) => void = () => {};
+      let reads = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>((resolve) => (answer = resolve))),
+        write: async () => ({ ok: false, reason: "Nothing was changed." }),
+      });
+      await loadFlags();
+
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+      expect(flagsView()).toMatchObject({ error: "Nothing was changed." });
+
+      answer({ ok: true, definitions: [], overrides: { plan: "starter" } });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(flagsView()).toMatchObject({ definitions: [], overrides: { plan: "starter" }, error: "Nothing was changed." });
     } finally {
       vi.useRealTimers();
     }

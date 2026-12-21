@@ -37,7 +37,7 @@ export function FlagsCard() {
     setBusy(true);
     // The reader may move on while the write runs: the control that last had focus is the one to keep.
     const element = card.current;
-    const follow = (event: FocusEvent) => hold(event.target as HTMLElement);
+    const follow = ({ target }: FocusEvent) => target instanceof HTMLElement && hold(target);
     element?.addEventListener("focusin", follow);
     return previewFlags(set, clear).finally(() => {
       element?.removeEventListener("focusin", follow);
@@ -45,8 +45,9 @@ export function FlagsCard() {
       setBusy(false);
     });
   };
-  // The control pressed with focus, and its flag's row: a refused write has the flags read
-  // again, and a control that goes, turns off or only moves takes the focus away with it.
+  // The control with focus, and its flag's row: pressed, or moved to while the write runs. A
+  // refused write has the flags read again, and a control that goes, turns off or only moves
+  // takes the focus away with it.
   const pressed = useRef<{ control: HTMLElement; row: Element | null } | null>(null);
   const preview = (set: FlagOverrides) => {
     const option = card.current ? activeIn(card.current) : null;
@@ -78,7 +79,7 @@ export function FlagsCard() {
   /** A flag's options, at their tab stop; else the card's first control; with none left, its heading. */
   const focusRowOrCard = (row: Element | null) => {
     if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
-    const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;
+    const first = card.current?.querySelector<HTMLElement>(`[data-chip-group], button:not(:is(${UNAVAILABLE}))`) ?? null;
     if (focusChipGroup(first)) return;
     if (first) return first.focus();
     const heading = card.current?.querySelector("h2");
