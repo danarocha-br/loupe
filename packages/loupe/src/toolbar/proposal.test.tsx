@@ -210,7 +210,7 @@ describe("the Proposal from the page", () => {
     await done;
     const text = await (copied as Promise<string> | null);
     expect(text).toContain("# Calmer rows");
-    expect(text).toContain('`variant`: "ghost" → "outline"');
+    expect(text).toContain("`variant`: \"ghost\" → 'outline'");
     expect(registry().store.records()).toHaveLength(1);
     vi.unstubAllGlobals();
   });
