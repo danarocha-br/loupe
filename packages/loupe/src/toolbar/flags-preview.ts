@@ -146,6 +146,9 @@ export async function writePreview(
  * on the same port. The name is asked next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
  *
+ * Any other it records is asked only while it is an address of this machine's (`isHere`);
+ * else 127.0.0.1 is, on the recorded port.
+ *
  * Where there is none (a custom server, the Edge runtime), loopback at the port the
  * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
  * dev server's own only where the page is opened on it directly. Null for a Host that
@@ -156,16 +159,33 @@ function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">)
   const own = parseHost(authority ?? "");
   if (own?.port) {
     const at = (name: string) => `${scheme}://${name}:${own.port}`;
-    return own.name === "localhost" ? [at("127.0.0.1"), at("localhost")] : [at(own.name)];
+    if (own.name === "localhost") return [at("127.0.0.1"), at("localhost")];
+    return [at(isHere(own.name) ? own.name : "127.0.0.1")];
   }
   const host = parseHost(incoming.get("host") ?? "");
   return host && [`http://127.0.0.1:${host.port ?? "80"}`];
 }
 
-/** Whether `fetch` failed before sending anything: nothing listens there, or the certificate doesn't name the address. */
+/**
+ * Whether an origin's host is an address one of this machine's interfaces holds now. A
+ * name never is, since `fetch` looks it up again and it may then lead elsewhere; nor is a
+ * LAN address the machine has since lost, which another may hold. Node is asked through
+ * `process`, so the Edge runtime's bundle imports nothing of it; where it can't say
+ * (before 20.16 and 22.3), no address is.
+ */
+function isHere(host: string): boolean {
+  const address = host.replace(/^\[|\]$/g, "");
+  const interfaces = process.getBuiltinModule?.("node:os").networkInterfaces() ?? {};
+  return Object.values(interfaces).some((held) => held?.some((at) => at.address === address));
+}
+
+/** The codes of a refused connection, as Node and Bun name it, and of a certificate that doesn't name the address. */
+const NEVER_SENT = new Set<unknown>(["ECONNREFUSED", "ConnectionRefused", "ERR_TLS_CERT_ALTNAME_INVALID"]);
+
+/** Whether `fetch` failed before sending anything. Node puts the code on the error's `cause`, Bun on the error. */
 function neverSent(error: unknown): boolean {
-  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
-  return code === "ECONNREFUSED" || code === "ERR_TLS_CERT_ALTNAME_INVALID";
+  const failure = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return NEVER_SENT.has(failure?.cause?.code ?? failure?.code);
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

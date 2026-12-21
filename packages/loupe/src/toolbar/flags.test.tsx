@@ -74,6 +74,15 @@ describe("readPreview", () => {
     const discovery = (origin: string) => `${origin}/.well-known/vercel/flags`;
     const asked = (request: MemoryRequest) => request.calls.map((call) => call.url);
 
+    /** This machine's interfaces, whichever one runs the tests. */
+    beforeEach(() => {
+      const held = (...addresses: string[]) => addresses.map((address) => ({ address }));
+      vi.spyOn(process, "getBuiltinModule").mockReturnValue({
+        networkInterfaces: () => ({ lo0: held("127.0.0.1", "::1"), en0: held("192.168.1.20") }),
+      } as never);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
     /**
      * A request whose calls to `on` fail with `code`, as Node's `fetch` reports it. By default
      * nothing listens on 127.0.0.1, as `next dev -H localhost` leaves it where it bound [::1].
@@ -93,12 +102,29 @@ describe("readPreview", () => {
       ["-H with a LAN address", "http://192.168.1.20:3100"],
       ["-H ::1", "http://[::1]:3100"],
       ["-H 127.0.0.1", "http://127.0.0.1:3100"],
-      ["-H with a name", "http://app.test:3100"],
       ["--experimental-https -H with a LAN address", "https://192.168.1.20:3100"],
     ])("goes to the origin recorded under %s, whatever the Host names", async (_, origin) => {
       const request = memoryRequest({ ...declared, origin, headers: { host: "rebound.example:4000", "x-forwarded-proto": "http" } });
       expect(await readPreview(request)).toMatchObject({ ok: true });
       expect(asked(request)).toEqual([discovery(origin)]);
+    });
+
+    // A name is looked up again at each request, and a LAN address can move to another machine.
+    it.each([
+      ["-H with a name", "http://app.test:3100", "http://127.0.0.1:3100"],
+      ["--experimental-https -H with a name", "https://app.test:3100", "https://127.0.0.1:3100"],
+      ["a LAN address this machine no longer holds", "http://192.168.1.77:3100", "http://127.0.0.1:3100"],
+    ])("never asks %s, only 127.0.0.1 on its port", async (_, origin, instead) => {
+      const request = memoryRequest({ ...declared, origin, headers: { host: "localhost:4000" } });
+      await readPreview(request);
+      expect(asked(request)).toEqual([discovery(instead)]);
+    });
+
+    it("asks no recorded address where Node can't list this machine's", async () => {
+      vi.spyOn(process, "getBuiltinModule").mockReturnValue({ networkInterfaces: () => ({}) } as never);
+      const request = memoryRequest({ ...declared, origin: "http://192.168.1.20:3100" });
+      await readPreview(request);
+      expect(asked(request)).toEqual([discovery("http://127.0.0.1:3100")]);
     });
 
     // No `-H`, `-H 0.0.0.0` and `-H localhost` all record `localhost`, which can reach a program holding [::1] beside the dev server.
@@ -118,6 +144,19 @@ describe("readPreview", () => {
       expect(await readPreview(request)).toMatchObject({ ok: true });
       expect(asked(request)).toEqual([discovery(`${scheme}://127.0.0.1:3100`), discovery(`${scheme}://localhost:3100`)]);
       expect(request.calls[1]?.init).toBe(request.calls[0]?.init);
+    });
+
+    // Bun names a refusal on the error itself, under either name.
+    it.each(["ECONNREFUSED", "ConnectionRefused"])("asks localhost after Bun's %s on 127.0.0.1", async (code) => {
+      const request = memoryRequest({ ...declared, origin: "http://localhost:3100" });
+      const answer = request.fetch;
+      request.fetch = async (url, init) => {
+        const response = await answer(url, init);
+        if (url.includes("//127.0.0.1:")) throw Object.assign(new Error("Unable to connect."), { code });
+        return response;
+      };
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      expect(asked(request)).toEqual([discovery("http://127.0.0.1:3100"), discovery("http://localhost:3100")]);
     });
 
     // After anything else the request may have been sent, or the server there isn't one to pass by.

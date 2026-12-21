@@ -153,8 +153,8 @@ export function parseHost(header: string): { name: string; port: string | null }
 }
 
 /** A port written as one to five digits, 1 to 65535, as the number it is without leading zeros; null for anything else. */
-function parsePort(digits: string | undefined): string | null {
-  if (digits === undefined || !/^\d{1,5}$/.test(digits)) return null;
+function parsePort(digits: string): string | null {
+  if (!/^\d{1,5}$/.test(digits)) return null;
   const port = Number(digits);
   return port >= 1 && port <= 65535 ? String(port) : null;
 }

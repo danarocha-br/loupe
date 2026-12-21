@@ -390,6 +390,11 @@ server, which verifies the certificate. That certificate has to name where the
 card asks: the address `-H` gives, `localhost` with no `-H` or with
 `-H 0.0.0.0`, and `::1` under `-H ::`.
 
+An address `-H` gives is asked only while one of this machine's interfaces holds
+it, which takes Node 20.16 or 22.3 to tell. A name other than `localhost` is
+never asked, since it is looked up again for each request and may then lead to
+another machine. In either case the card asks `127.0.0.1`, on the same port.
+
 A custom server (`next({ dev: true })` behind your own `http.createServer`) is
 the exception. Next records nothing there, and what its environment holds can
 belong to something else. So the card asks `127.0.0.1`, on the port in the page's
