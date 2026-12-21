@@ -37,9 +37,10 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
   prerelease (`0.1.0-beta.1`), within what npm reads as a version (each number at most `Number.MAX_SAFE_INTEGER`,
   256 characters in all), since pnpm takes anything past that for a dist-tag. Ranges, tags, `v`, build metadata,
   URLs, git and `file:` specs, `npm:` aliases, spaces and anything that isn't a string are refused;
-- a `productLayer.app`, or an `--app` (the last one given, as loupe takes it), that is empty or starts with `--` (as
-  when `--app` has no folder after it), that is absolute, or that leads outside the repo, by `..` or by a symlink, or
-  through a symlink that doesn't resolve; and the app's `package.json`, which `bump` writes, by the same rule;
+- a `productLayer.app`, or an `--app` (the last one given, as loupe takes it), that is empty, that is absolute, or
+  that leads outside the repo, by `..` or by a symlink, or through a symlink that doesn't resolve; an `--app` that
+  starts with `--`, which reads as an option (`--app --app apps/web`); and the app's `package.json`, which `bump`
+  writes, by the same rule as the app;
 - an installed copy reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder
   resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that
   folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;

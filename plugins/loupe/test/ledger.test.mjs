@@ -247,7 +247,7 @@ describe("the runner and a crafted app", () => {
       const result = run(s, RUNNER, ["doctor", ...args]);
       assert.equal(result.pnpm, undefined, args.join(" "));
       assert.equal(result.status, 4, args.join(" "));
-      assert.match(result.stderr, /--app is "(--[a-z]+)?", not an app folder/, args.join(" "));
+      assert.match(result.stderr, /--app is "(--[a-z]+", which reads as an option|"), not an app folder/, args.join(" "));
     }
   });
 
@@ -283,8 +283,8 @@ describe("the runner and a crafted app", () => {
     }
   });
 
-  it("takes an app at the repo root, `.`, and one inside it", () => {
-    for (const app of [".", "apps/web", "./apps/web"]) {
+  it("takes an app at the repo root, `.`, one inside it, and a ledger's app in a folder named --web", () => {
+    for (const app of [".", "apps/web", "./apps/web", "--web"]) {
       const s = scratch();
       const dir = copy(s.repo, app);
       ledger(s.repo, { app });

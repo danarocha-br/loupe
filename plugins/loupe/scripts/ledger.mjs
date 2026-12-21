@@ -143,8 +143,7 @@ function staysIn(root, abs) {
  * "--app is"), then the value, and ends with `fix`.
  */
 function checkedApp(root, app, said, fix) {
-  // `loupe init` refuses an app that starts with `--` (it reads as an option), so the ledger never holds one either.
-  if (typeof app !== "string" || app === "" || app.startsWith("--") || app.includes("\0")) {
+  if (typeof app !== "string" || app === "" || app.includes("\0")) {
     throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
   }
   if (path.isAbsolute(app) || path.win32.isAbsolute(app)) {
@@ -165,7 +164,13 @@ function checkedApp(root, app, said, fix) {
 
 /** The `--app` argument, checked as the ledger's app is. */
 export function checkAppArgument(root, app) {
-  return checkedApp(root, app, "--app is", "Pass the app's folder relative to the repo root, such as apps/web.");
+  const fix = "Pass the app's folder relative to the repo root, such as apps/web.";
+  // An `--app` value that starts with `--` reads as an option, as in `--app --app apps/web`: `loupe init` refuses it
+  // after a space, so the plugin refuses it in either spelling rather than run anything with it.
+  if (typeof app === "string" && app.startsWith("--")) {
+    throw new Refusal(`--app is ${quoted(app)}, which reads as an option, not an app folder. ${NOTHING_DONE} ${fix}`);
+  }
+  return checkedApp(root, app, "--app is", fix);
 }
 
 /**
