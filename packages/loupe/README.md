@@ -386,8 +386,9 @@ and `https` under `--experimental-https`. So a tunnel or proxy that hides the
 port in the page's address changes nothing. With a certificate of your own
 (`--experimental-https-key` and `--experimental-https-cert`), pass
 `--experimental-https-ca` too: it is the only extra CA `next dev` gives the
-server, which verifies the certificate. It has to name the address `-H` gives, or
-`localhost` without one.
+server, which verifies the certificate. That certificate has to name where the
+card asks: the address `-H` gives, `localhost` with no `-H` or with
+`-H 0.0.0.0`, and `::1` under `-H ::`.
 
 A custom server (`next({ dev: true })` behind your own `http.createServer`) is
 the exception. Next records nothing there, and what its environment holds can
