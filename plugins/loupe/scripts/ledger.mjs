@@ -76,14 +76,14 @@ export function isInside(parent, child) {
   return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
-/** `file` relative to `root`, with forward slashes, for messages. */
-const relative = (root, file) => path.relative(root, file).split(path.sep).join("/");
+/** `file` relative to `root`, with forward slashes, as a message names it. */
+const forMessage = (root, file) => path.relative(root, file).split(path.sep).join("/");
 
 /** A value as a message quotes it. */
 const quoted = (value) => JSON.stringify(value) ?? "missing";
 
-/** Whether `abs` stays in `root` once resolved, symlinks included. */
-function staysIn(root, abs) {
+/** Whether `abs` stays in `root` once resolved, symlinks included. False when a symlink on the way leads nowhere. */
+export function staysIn(root, abs) {
   if (!isInside(root, abs)) return false;
   try {
     return isInside(realpathSync(root), realish(abs));
@@ -94,21 +94,22 @@ function staysIn(root, abs) {
 
 /**
  * The app folder `app`, checked: a relative path that stays inside the repo once resolved, symlinks included.
- * `named` says where it came from, for the message: the ledger's field, or `--app`. Returns it as given.
+ * Returns it as given. A refusal starts with `said` (where it came from: "<ledger>: productLayer.app is" or
+ * "--app is"), then the value, and ends with `fix`.
  */
-function checkedApp(root, app, named, fix) {
+function checkedApp(root, app, said, fix) {
   if (typeof app !== "string" || app === "" || app.includes("\0")) {
-    throw new Refusal(`${named} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
+    throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
   }
   if (path.isAbsolute(app) || path.win32.isAbsolute(app)) {
     throw new Refusal(
-      `${named} ${quoted(app)}, an absolute path; Loupe records the app's folder relative to the repo root. ` +
+      `${said} ${quoted(app)}, an absolute path; Loupe records the app's folder relative to the repo root. ` +
         `${NOTHING_DONE} ${fix}`,
     );
   }
   if (!staysIn(root, path.resolve(root, app))) {
     throw new Refusal(
-      `${named} ${quoted(app)}, which leads outside this repo (${root}), so the plugin won't run anything from it. ` +
+      `${said} ${quoted(app)}, which leads outside this repo (${root}) or nowhere, so the plugin won't run anything from it. ` +
         `${NOTHING_DONE} ${fix}`,
     );
   }
@@ -170,19 +171,21 @@ export function readLedger(root) {
  */
 export function installedCopy(root, app) {
   const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
-  if (!present(path.join(dir, "package.json"))) return undefined;
-  const at = relative(root, path.join(dir, "package.json"));
+  const at = forMessage(root, path.join(dir, "package.json"));
   const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
+  // A copy that is there only as a symlink leading nowhere is refused, not taken for no copy and run with pnpm dlx.
+  if (present(dir) && !existsSync(dir)) throw refuse(`${forMessage(root, dir)} is a symlink that leads nowhere.`);
+  if (!present(path.join(dir, "package.json"))) return undefined;
   let realDir;
   let realManifest;
   try {
     realDir = realpathSync(dir);
     realManifest = realpathSync(path.join(dir, "package.json"));
   } catch {
-    throw refuse(`${at} leads nowhere.`);
+    throw refuse(`${at} can't be resolved to a file.`);
   }
   if (!isInside(realpathSync(root), realDir)) {
-    throw refuse(`${relative(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
+    throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
   }
   if (!isInside(realDir, realManifest)) throw refuse(`${at} is ${realManifest}, outside the package's folder.`);
   let pkg;

@@ -226,6 +226,22 @@ describe("the runner and a crafted app", () => {
   });
 });
 
+describe("upgrade and the app's package.json", () => {
+  it("refuses an app package.json that is a symlink out of the repo, and bump writes nothing there", () => {
+    const s = scratch();
+    const target = write(s.top, "outside/package.json", { name: "web", devDependencies: { [LOUPE_PACKAGE]: "0.0.1" } });
+    rmSync(path.join(s.repo, "apps/web/package.json"));
+    symlinkSync(target, path.join(s.repo, "apps/web/package.json"));
+    ledger(s.repo, { version: "0.0.1" });
+    for (const command of ["status", "bump"]) {
+      const result = run(s, UPGRADE, [command]);
+      assert.equal(result.status, 2, result.stderr);
+      assert.match(result.stderr, /apps\/web\/package\.json leads outside this repo/);
+    }
+    assert.equal(JSON.parse(readFileSync(target, "utf8")).devDependencies[LOUPE_PACKAGE], "0.0.1");
+  });
+});
+
 describe("the runner and the app's installed copy", () => {
   it("runs the bin @danarocha/loupe's package.json names, inside its folder, through pnpm's link", () => {
     const s = scratch();
@@ -283,6 +299,17 @@ describe("the runner and the app's installed copy", () => {
     assert.deepEqual(ranUnder(s.top), []);
     assert.equal(two.status, 4);
     assert.match(two.stderr, /outside the package's folder/);
+  });
+
+  it("refuses a copy that is a symlink leading nowhere, rather than running pnpm dlx", () => {
+    const s = scratch();
+    mkdirSync(path.join(s.repo, "apps/web/node_modules/@danarocha"), { recursive: true });
+    symlinkSync(path.join(s.outside, "gone"), path.join(s.repo, "apps/web/node_modules/@danarocha/loupe"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /symlink that leads nowhere/);
   });
 
   it("refuses a copy whose folder is a symlink out of the repo", () => {

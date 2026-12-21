@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -79,6 +79,16 @@ describe("guard", () => {
   it("allows everything outside a pnpm workspace, where there is no Product layer", () => {
     write("elsewhere/packages/loupe/loupe.ledger.json", "{}\n", top);
     assert.equal(decide(edit(path.join(top, "elsewhere/packages/loupe/x.tsx"))), undefined);
+  });
+
+  it("still refuses a Write in the layer through a symlink that leads nowhere", () => {
+    symlinkSync(path.join(top, "gone"), path.join(repo, "packages/loupe/dangling"));
+    try {
+      assert.ok(decide(edit(path.join(repo, "packages/loupe/dangling"))));
+      assert.ok(decide(edit(path.join(repo, "packages/loupe/dangling/new.ts"))));
+    } finally {
+      rmSync(path.join(repo, "packages/loupe/dangling"));
+    }
   });
 
   it("allows a notebook or tool input with no path", () => {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // PreToolUse guard against drift: Claude doesn't edit Loupe's Product layer by hand.
 // `loupe init` and `loupe generate` write it and record each file's hash, so a hand
-// edit reads as drift and `loupe remove` leaves it behind. An Edit or Write inside the
-// layer is denied, and the reason points at `generate`. Anything else: exit 0, print
+// edit reads as drift and `loupe remove` leaves it behind. An edit inside the layer by
+// Edit, MultiEdit, Write or NotebookEdit is denied, and the reason points at `generate`. Anything else: exit 0, print
 // nothing.
 //
 // It is a guard against a mistake, not a security boundary: it sees Claude's edit
@@ -33,7 +33,13 @@ function isLayer(dir) {
  * the repo is not this repo's layer. Outside a pnpm workspace there is no Product layer.
  */
 export function productLayerOf(file) {
-  let dir = path.dirname(realish(file));
+  let dir;
+  try {
+    dir = path.dirname(realish(file));
+  } catch {
+    // A symlink on the way leads nowhere: judge the path as written.
+    dir = path.dirname(path.resolve(file));
+  }
   const root = findRoot(dir);
   if (root === undefined) return undefined;
   for (;;) {

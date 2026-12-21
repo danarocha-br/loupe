@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXACT_VERSION, findRoot } from "./ledger.mjs";
+import { EXACT_VERSION, Refusal, findRoot, staysIn } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
 import { appArgument, inspectRepo } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
@@ -61,7 +61,8 @@ function compareIdentifiers(p, q) {
 
 /**
  * The version a dependency spec names outright: "0.0.4", "^0.0.4" and "~0.0.4" name 0.0.4. A `catalog:` or
- * `workspace:` spec, a tag, a wider range or nothing at all names none.
+ * `workspace:` spec, a tag, a wider range or nothing at all names none. The version is held to the ledger's own
+ * pattern (`EXACT_VERSION`), so build metadata ("0.0.4+build") or a leading zero ("0.0.04") names none either.
  */
 export function plainVersion(spec) {
   if (typeof spec !== "string") return undefined;
@@ -92,6 +93,13 @@ export function verdict({ pin = LOUPE_VERSION, ledger, installed, appSpec }) {
 /** The app's package.json and the field naming Loupe in it, if any. */
 function readApp(root, app) {
   const file = path.join(root, app, "package.json");
+  // `bump` writes this file, so it must not lead out of the repo by a symlink.
+  if (!staysIn(root, file)) {
+    throw new Refusal(
+      `${app}/package.json leads outside this repo (${root}) or nowhere, so the plugin won't read or write it. ` +
+        "Nothing was run or written. Check where that symlink came from.",
+    );
+  }
   let text;
   try {
     text = readFileSync(file, "utf8");
