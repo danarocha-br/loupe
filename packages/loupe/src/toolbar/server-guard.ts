@@ -136,8 +136,8 @@ function pageHost(incoming: Pick<Headers, "get">): string | undefined {
   return (forwarded || incoming.get("host") || undefined)?.toLowerCase();
 }
 
-/** A Host header: a name or a bracketed IPv6 address, then a port of one to five digits, or none. */
-const HOST = /^(\[[0-9a-f:.]+\]|[a-z0-9._-]+)(?::(\d{1,5}))?$/i;
+/** A Host header split in two: a name or a bracketed IPv6 address, then whatever follows its colon, which `parsePort` judges. */
+const HOST = /^(\[[0-9a-f:.]+\]|[a-z0-9._-]+)(?::(.*))?$/i;
 
 /**
  * A Host header's name, lower-cased, and its port, 1 to 65535, or null when it names

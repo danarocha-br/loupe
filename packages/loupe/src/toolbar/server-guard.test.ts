@@ -39,6 +39,7 @@ import { readProductLayerStatus } from "./layer-server.js";
 import { readInstanceMeta } from "./meta-server.js";
 import { callFrom, devPage, request } from "./next-request.fixture.js";
 import { readProjectContext } from "./project-server.js";
+import { parseHost, parsePort } from "./server-guard.js";
 
 const toolbar = path.dirname(fileURLToPath(import.meta.url));
 const SECRET = randomBytes(32).toString("base64url");
@@ -292,6 +293,56 @@ describe("where readFlags sends the discovery request", () => {
       expect(await discoveryFrom("localhost:4000", { PORT: "3100", origin })).toEqual([url("4000")]);
     },
   );
+});
+
+describe("the port in a Host header", () => {
+  it.each([
+    ["localhost", { name: "localhost", port: null }],
+    ["LocalHost:3100", { name: "localhost", port: "3100" }],
+    ["[::1]:3131", { name: "[::1]", port: "3131" }],
+    ["[::1]", { name: "[::1]", port: null }],
+    ["127.0.0.1:1", { name: "127.0.0.1", port: "1" }],
+    ["localhost:65535", { name: "localhost", port: "65535" }],
+    // Leading zeros are the number they spell, as one to five digits.
+    ["localhost:03131", { name: "localhost", port: "3131" }],
+    ["localhost:00080", { name: "localhost", port: "80" }],
+  ])("%j is %j", (header, parsed) => {
+    expect(parseHost(header)).toEqual(parsed);
+  });
+
+  it.each([
+    "",
+    "localhost:",
+    "localhost:0",
+    "localhost:00000",
+    "localhost:65536",
+    "localhost:99999",
+    // Overlength: six digits, even where they are zeros.
+    "localhost:003100",
+    "localhost:100000",
+    "localhost:31a1",
+    "localhost:-3131",
+    "localhost:+3131",
+    "localhost:3131.0",
+    "localhost:3131/elsewhere",
+    "localhost:3131@other.example",
+    "localhost:3131\n",
+    "localhost:31 31",
+    "localhost :3131",
+    "user:3131@localhost",
+    "localhost:3131:3131",
+    "[::1]:",
+    "::1",
+  ])("%j names no host", (header) => {
+    expect(parseHost(header)).toBeNull();
+  });
+
+  // One authority for what a port is: what the Host's suffix and the port Next recorded both pass through.
+  it("is written once, in `parsePort`", () => {
+    const source = readFileSync(path.join(toolbar, "server-guard.ts"), "utf8");
+    expect(source.match(/\\d\{1,5\}/g)).toHaveLength(1);
+    expect(parsePort("3100")).toBe("3100");
+  });
 });
 
 describe("what Next compiles into flags-server.ts", () => {
