@@ -56,10 +56,10 @@ function present(file) {
 
 /**
  * The real path of `file`, or of its nearest ancestor that resolves joined with the rest: a symlink that leads
- * nowhere counts as a plain name. Never throws. The guard judges a path by it.
+ * nowhere counts as a plain name. Never throws.
  */
 export function realish(file) {
-  return resolved(file, existsSync);
+  return resolveFrom(file, existsSync);
 }
 
 /**
@@ -68,13 +68,17 @@ export function realish(file) {
  * that keep a path in the repo use it.
  */
 function strictReal(file) {
-  return resolved(file, present);
+  return resolveFrom(file, present);
 }
 
-function resolved(file, there) {
+/**
+ * The real path of the nearest ancestor of `file` (itself included) that `isThere` accepts, joined with the rest.
+ * `existsSync` makes it lenient (a link that leads nowhere is a name), `present` strict (realpathSync throws there).
+ */
+function resolveFrom(file, isThere) {
   let dir = file;
   const rest = [];
-  while (!there(dir)) {
+  while (!isThere(dir)) {
     const up = path.dirname(dir);
     if (up === dir) return file;
     rest.unshift(path.basename(dir));
@@ -204,10 +208,8 @@ export function installedCopy(root, app) {
   const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
   // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
   // refused, not taken for no copy and run with pnpm dlx.
-  try {
-    strictReal(dir);
-  } catch {
-    throw refuse(`${forMessage(root, dir)} goes through a symlink that doesn't resolve.`);
+  if (!staysIn(root, dir)) {
+    throw refuse(`${forMessage(root, dir)} leads outside this repo or goes through a symlink that doesn't resolve.`);
   }
   if (!present(path.join(dir, "package.json"))) return undefined;
   let realDir;

@@ -3,8 +3,7 @@
 // `loupe init` and `loupe generate` write it and record each file's hash, so a hand
 // edit reads as drift and `loupe remove` leaves it behind. An edit inside the layer
 // by Edit, MultiEdit, Write or NotebookEdit is denied, and the reason points at
-// `generate`. Anything else: exit 0, print
-// nothing.
+// `generate`. Anything else: exit 0, print nothing.
 //
 // It is a guard against a mistake, not a security boundary: it sees Claude's edit
 // tools only (a shell command can still write there), and it lets the edit through
@@ -13,7 +12,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, isInside, realish } from "./ledger.mjs";
+import { findRoot, realish } from "./ledger.mjs";
 import { LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
@@ -39,7 +38,7 @@ export function productLayerOf(file) {
   if (root === undefined) return undefined;
   for (;;) {
     if (isLayer(dir)) return dir;
-    if (dir === root || !isInside(root, dir)) return undefined;
+    if (dir === root) return undefined;
     dir = path.dirname(dir);
   }
 }
