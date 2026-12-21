@@ -345,8 +345,8 @@ and off.
 Both steps run as Server Actions on the dev server, because both need the app's
 `FLAGS_SECRET`: the endpoint checks an access proof made with it, and the cookie
 is encrypted with it. Without the secret or the endpoint, the card says which is
-missing. The discovery request goes to the dev server's loopback address, never
-to the host a request names. The preview lives in the cookie, so it survives a
+missing. The discovery request goes where the dev server itself listens, never to
+the host a request names. The preview lives in the cookie, so it survives a
 reload, and the Proposal builder reads it back with `previewedFlags()`.
 
 From 0.0.4 on, a preview lasts 8 hours from the last flag you change, and then
@@ -385,13 +385,16 @@ listens, which `next dev` records as it starts: the port, the address `-H` names
 and `https` under `--experimental-https`. So a tunnel or proxy that hides the
 port in the page's address changes nothing. With a certificate of your own
 (`--experimental-https-key` and `--experimental-https-cert`), pass
-`--experimental-https-ca` too: the dev server trusts only that, and the card
-verifies the certificate. A custom server (`next({ dev: true })` behind your own
-`http.createServer`) is the exception: Next records nothing there, and what its
-environment holds can belong to something else, so the card asks `127.0.0.1`, on
-the port in the page's address, as `192.168.1.20:3000` carries it, and behind a
-tunnel that hides it can't reach the endpoint. A page with `runtime = "edge"`
-does the same: the Edge runtime can't tell which process it runs in.
+`--experimental-https-ca` too: it is the only extra CA `next dev` gives the
+server, which verifies the certificate. It has to name the address `-H` gives, or
+`localhost` without one.
+
+A custom server (`next({ dev: true })` behind your own `http.createServer`) is
+the exception. Next records nothing there, and what its environment holds can
+belong to something else. So the card asks `127.0.0.1`, on the port in the page's
+address, as `192.168.1.20:3000` carries it; behind a tunnel that hides the port,
+it can't reach the endpoint. A page with `runtime = "edge"` does the same: the
+Edge runtime can't tell which process it runs in.
 
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any

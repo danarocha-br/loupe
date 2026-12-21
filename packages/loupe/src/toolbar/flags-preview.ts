@@ -65,9 +65,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
     const incoming = await request.headers();
-    const servers = serversOf(request.origin, incoming);
-    if (!servers) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
-    const [first, then] = servers;
+    const origins = originsOf(request.origin, incoming);
+    if (!origins) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
+    const [first, fallback] = origins;
     const init: RequestInit = {
       headers: {
         authorization: `Bearer ${await accessProof(secret)}`,
@@ -79,9 +79,8 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
       redirect: "manual",
     };
     const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
-      // Refused: nothing listens there, so nothing was sent.
-      if (!then || !isRefused(error)) throw error;
-      return request.fetch(`${then}${ENDPOINT}`, init);
+      if (!fallback || !neverSent(error)) throw error;
+      return request.fetch(`${fallback}${ENDPOINT}`, init);
     });
     if (response.status === 404) {
       return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
@@ -136,37 +135,37 @@ export async function writePreview(
 
 /**
  * Where the discovery request goes, which carries the access proof and the session
- * cookie: an origin to ask first and, at times, one to ask when nothing listens there.
+ * cookie: an origin to ask first and, at times, one to ask when that one can't be sent to.
  * Never the Host header's name: a page that rebinds its own name to this server would
  * otherwise receive both.
  *
  * The dev server's own, where it records one: nothing the caller sent can move the
  * request, and a proxy or tunnel that hides the port doesn't matter. It records
  * `localhost` for no `-H`, `-H 0.0.0.0` and `-H localhost`. The first two listen on
- * 127.0.0.1, which over `http` is asked first: the name can reach another program that
- * holds [::1] on the same port. `-H localhost` may listen on [::1] alone, so the name
- * is asked next. Over `https` the certificate says who answers, and need only name
- * `localhost`.
+ * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
+ * on the same port. The name is asked next, for `-H localhost`, which may listen on
+ * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
  *
  * Where there is none (a custom server, the Edge runtime), loopback at the port the
  * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
  * dev server's own only where the page is opened on it directly. Null for a Host that
  * isn't a name and a port, since what this answers goes into the URL the proof is sent to.
  */
-function serversOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | null {
+function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | null {
   const [, scheme, authority] = /^(https?):\/\/(.*)$/.exec(recorded ?? "") ?? [];
   const own = parseHost(authority ?? "");
   if (own?.port) {
-    if (scheme === "http" && own.name === "localhost") return [`http://127.0.0.1:${own.port}`, `http://localhost:${own.port}`];
-    return [`${scheme}://${own.name}:${own.port}`];
+    const at = (name: string) => `${scheme}://${name}:${own.port}`;
+    return own.name === "localhost" ? [at("127.0.0.1"), at("localhost")] : [at(own.name)];
   }
   const host = parseHost(incoming.get("host") ?? "");
   return host && [`http://127.0.0.1:${host.port ?? "80"}`];
 }
 
-/** Whether `fetch` failed because nothing listens on the address. */
-function isRefused(error: unknown): boolean {
-  return (error as { cause?: { code?: unknown } } | null)?.cause?.code === "ECONNREFUSED";
+/** Whether `fetch` failed before sending anything: nothing listens there, or the certificate doesn't name the address. */
+function neverSent(error: unknown): boolean {
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  return code === "ECONNREFUSED" || code === "ERR_TLS_CERT_ALTNAME_INVALID";
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

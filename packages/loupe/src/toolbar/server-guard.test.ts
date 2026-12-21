@@ -252,7 +252,8 @@ describe("the page the actions answer", () => {
 });
 
 describe("where readFlags sends the discovery request", () => {
-  const url = (port: string) => `http://127.0.0.1:${port}/.well-known/vercel/flags`;
+  const discovery = (origin: string) => `${origin}/.well-known/vercel/flags`;
+  const url = (port: string) => discovery(`http://127.0.0.1:${port}`);
   /** The installed Next's listener, as `next dev` runs it, and a custom server's own script. */
   const installed = createRequire(import.meta.url);
   const NEXT = installed.resolve("next/dist/server/lib/start-server.js");
@@ -287,8 +288,8 @@ describe("where readFlags sends the discovery request", () => {
 
   it("is the origin Next's listener recorded, not the one the page's Host names", async () => {
     expect(await discoveryFrom("localhost:4000", NEXT, "http://localhost:3100")).toEqual([url("3100")]);
-    expect(await discoveryFrom("tunnel.localhost", NEXT, "https://localhost:3100")).toEqual(["https://localhost:3100/.well-known/vercel/flags"]);
-    expect(await discoveryFrom("localhost:4000", NEXT, "http://[::1]:3100")).toEqual(["http://[::1]:3100/.well-known/vercel/flags"]);
+    expect(await discoveryFrom("tunnel.localhost", NEXT, "https://localhost:3100")).toEqual([discovery("https://127.0.0.1:3100")]);
+    expect(await discoveryFrom("localhost:4000", NEXT, "http://[::1]:3100")).toEqual([discovery("http://[::1]:3100")]);
   });
 
   // Discovery, with its proof, would go to the service the inherited variables name.

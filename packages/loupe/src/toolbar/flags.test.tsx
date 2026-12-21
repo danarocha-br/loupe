@@ -74,7 +74,10 @@ describe("readPreview", () => {
     const discovery = (origin: string) => `${origin}/.well-known/vercel/flags`;
     const asked = (request: MemoryRequest) => request.calls.map((call) => call.url);
 
-    /** Nothing listening on 127.0.0.1, as `next dev -H localhost` leaves it where it bound [::1]. Errors as Node's `fetch` gives them. */
+    /**
+     * A request whose calls to `on` fail with `code`, as Node's `fetch` reports it. By default
+     * nothing listens on 127.0.0.1, as `next dev -H localhost` leaves it where it bound [::1].
+     */
     function failing(seed: MemorySeed, code = "ECONNREFUSED", on = "//127.0.0.1:") {
       const request = memoryRequest(seed);
       const answer = request.fetch;
@@ -91,7 +94,6 @@ describe("readPreview", () => {
       ["-H ::1", "http://[::1]:3100"],
       ["-H 127.0.0.1", "http://127.0.0.1:3100"],
       ["-H with a name", "http://app.test:3100"],
-      ["--experimental-https", "https://localhost:3100"],
       ["--experimental-https -H with a LAN address", "https://192.168.1.20:3100"],
     ])("goes to the origin recorded under %s, whatever the Host names", async (_, origin) => {
       const request = memoryRequest({ ...declared, origin, headers: { host: "rebound.example:4000", "x-forwarded-proto": "http" } });
@@ -100,21 +102,26 @@ describe("readPreview", () => {
     });
 
     // No `-H`, `-H 0.0.0.0` and `-H localhost` all record `localhost`, which can reach a program holding [::1] beside the dev server.
-    it("asks 127.0.0.1 first where the origin is http's localhost, and only it when it answers", async () => {
-      const request = memoryRequest({ ...declared, origin: "http://localhost:3100", headers: { host: "localhost:4000" } });
+    it.each(["http", "https"])("asks 127.0.0.1 first where the origin is %s://localhost, and only it when it answers", async (scheme) => {
+      const request = memoryRequest({ ...declared, origin: `${scheme}://localhost:3100`, headers: { host: "localhost:4000" } });
       await readPreview(request);
-      expect(asked(request)).toEqual([url("3100")]);
+      expect(asked(request)).toEqual([discovery(`${scheme}://127.0.0.1:3100`)]);
     });
 
-    it("asks localhost, with the same proof, when nothing listens on 127.0.0.1", async () => {
-      const request = failing({ ...declared, origin: "http://localhost:3100" });
+    it.each([
+      ["http", "ECONNREFUSED"],
+      ["https", "ECONNREFUSED"],
+      // A certificate of the developer's own that names only `localhost`.
+      ["https", "ERR_TLS_CERT_ALTNAME_INVALID"],
+    ])("asks %s://localhost, with the same proof, after %s on 127.0.0.1", async (scheme, code) => {
+      const request = failing({ ...declared, origin: `${scheme}://localhost:3100` }, code);
       expect(await readPreview(request)).toMatchObject({ ok: true });
-      expect(asked(request)).toEqual([url("3100"), discovery("http://localhost:3100")]);
+      expect(asked(request)).toEqual([discovery(`${scheme}://127.0.0.1:3100`), discovery(`${scheme}://localhost:3100`)]);
       expect(request.calls[1]?.init).toBe(request.calls[0]?.init);
     });
 
-    // Only a refused connection says nothing was sent, and that no server is there.
-    it.each(["ECONNRESET", "ETIMEDOUT", "UND_ERR_SOCKET"])("doesn't ask elsewhere after %s", async (code) => {
+    // After anything else the request may have been sent, or the server there isn't one to pass by.
+    it.each(["ECONNRESET", "ETIMEDOUT", "UND_ERR_SOCKET", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"])("doesn't ask elsewhere after %s", async (code) => {
       const request = failing({ ...declared, origin: "http://localhost:3100" }, code);
       expect(await readPreview(request)).toEqual({ ok: false, reason: "fetch failed" });
       expect(asked(request)).toEqual([url("3100")]);
@@ -126,7 +133,7 @@ describe("readPreview", () => {
       expect(asked(request)).toEqual([discovery("http://[::1]:3100")]);
     });
 
-    // The shape `isRefused` reads is Node's, so it is checked against the real `fetch`.
+    // The shape `neverSent` reads is Node's, so it is checked against the real `fetch`.
     it("knows a refused connection as Node's fetch reports it", async () => {
       const server = createServer();
       await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -140,6 +147,15 @@ describe("readPreview", () => {
       };
       expect(await readPreview(request)).toEqual({ ok: false, reason: "fetch failed" });
       expect(urls).toEqual([url(String(port)), discovery(`http://localhost:${port}`)]);
+    });
+
+    it("reaches a server `-H localhost` left listening on whichever loopback address the name gave", async () => {
+      const server = createServer((_, response) => response.end(JSON.stringify(DEFINITIONS)));
+      await new Promise<void>((done) => server.listen(0, "localhost", done));
+      const request = memoryRequest({ ...declared, origin: `http://localhost:${(server.address() as AddressInfo).port}` });
+      request.fetch = (url, init) => fetch(url, init);
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      await new Promise((done) => server.close(done));
     });
 
     it.each([
