@@ -201,7 +201,7 @@ describe("the runner and a crafted app", () => {
     const result = run(s, RUNNER, ["doctor"]);
     assert.equal(result.pnpm, undefined);
     assert.equal(result.status, 4);
-    assert.match(result.stderr, /leads outside this repo/);
+    assert.match(result.stderr, /leads outside this repo .* or doesn't resolve/);
   });
 
   it("refuses an app that isn't a non-empty string", () => {
@@ -309,7 +309,16 @@ describe("the runner and the app's installed copy", () => {
     const result = run(s, RUNNER, ["doctor"]);
     assert.equal(result.pnpm, undefined);
     assert.equal(result.status, 4);
-    assert.match(result.stderr, /symlink that leads nowhere/);
+    assert.match(result.stderr, /goes through a symlink that doesn't resolve/);
+  });
+
+  it("refuses a copy whose node_modules is a symlink leading nowhere, rather than running pnpm dlx", () => {
+    const s = scratch();
+    symlinkSync(path.join(s.outside, "gone"), path.join(s.repo, "apps/web/node_modules"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
   });
 
   it("refuses a copy whose folder is a symlink out of the repo", () => {

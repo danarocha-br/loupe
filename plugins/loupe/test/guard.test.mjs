@@ -91,6 +91,17 @@ describe("guard", () => {
     }
   });
 
+  it("refuses a path into the layer through a symlink from outside the repo, and a dangling link under it", () => {
+    symlinkSync(path.join(repo, "packages/loupe"), path.join(top, "link"));
+    symlinkSync(path.join(top, "gone"), path.join(repo, "packages/loupe/dangling"));
+    try {
+      assert.equal(productLayerOf(path.join(top, "link/dangling/x.ts")), path.join(repo, "packages/loupe"));
+    } finally {
+      rmSync(path.join(top, "link"));
+      rmSync(path.join(repo, "packages/loupe/dangling"));
+    }
+  });
+
   it("allows a notebook or tool input with no path", () => {
     assert.equal(decide({ tool_input: {} }), undefined);
     assert.equal(decide({}), undefined);

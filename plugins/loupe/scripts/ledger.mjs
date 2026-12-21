@@ -55,13 +55,26 @@ function present(file) {
 }
 
 /**
- * The real path of `file`, or of its nearest ancestor that is there joined with the rest. Throws when that ancestor
- * is a symlink that leads nowhere, since then it can't say where the path goes.
+ * The real path of `file`, or of its nearest ancestor that resolves joined with the rest: a symlink that leads
+ * nowhere counts as a plain name. Never throws. The guard judges a path by it.
  */
 export function realish(file) {
+  return resolved(file, existsSync);
+}
+
+/**
+ * The real path of `file`, or of its nearest ancestor that is there joined with the rest. Throws when that ancestor
+ * doesn't resolve (a symlink that leads nowhere or loops), since then it can't say where the path goes. The checks
+ * that keep a path in the repo use it.
+ */
+function strictReal(file) {
+  return resolved(file, present);
+}
+
+function resolved(file, there) {
   let dir = file;
   const rest = [];
-  while (!present(dir)) {
+  while (!there(dir)) {
     const up = path.dirname(dir);
     if (up === dir) return file;
     rest.unshift(path.basename(dir));
@@ -82,11 +95,11 @@ const forMessage = (root, file) => path.relative(root, file).split(path.sep).joi
 /** A value as a message quotes it. */
 const quoted = (value) => JSON.stringify(value) ?? "missing";
 
-/** Whether `abs` stays in `root` once resolved, symlinks included. False when a symlink on the way leads nowhere. */
-export function staysIn(root, abs) {
+/** Whether `abs` stays in `root` once resolved, symlinks included. False when a symlink on the way doesn't resolve. */
+function staysIn(root, abs) {
   if (!isInside(root, abs)) return false;
   try {
-    return isInside(realpathSync(root), realish(abs));
+    return isInside(realpathSync(root), strictReal(abs));
   } catch {
     return false;
   }
@@ -109,7 +122,8 @@ function checkedApp(root, app, said, fix) {
   }
   if (!staysIn(root, path.resolve(root, app))) {
     throw new Refusal(
-      `${said} ${quoted(app)}, which leads outside this repo (${root}) or nowhere, so the plugin won't run anything from it. ` +
+      `${said} ${quoted(app)}, which leads outside this repo (${root}) or doesn't resolve, so the plugin won't run ` +
+        "anything from it. " +
         `${NOTHING_DONE} ${fix}`,
     );
   }
@@ -119,6 +133,21 @@ function checkedApp(root, app, said, fix) {
 /** The `--app` argument, checked as the ledger's app is. */
 export function checkAppArgument(root, app) {
   return checkedApp(root, app, "--app is", "Pass the app's folder relative to the repo root, such as apps/web.");
+}
+
+/**
+ * `<root>/<app>/package.json`, absolute, checked to stay inside the repo once resolved: `upgrade.mjs` reads it and its
+ * `bump` writes it. `app` must have been checked.
+ */
+export function appManifest(root, app) {
+  const file = path.join(root, app, "package.json");
+  if (!staysIn(root, file)) {
+    throw new Refusal(
+      `${forMessage(root, file)} leads outside this repo (${root}) or doesn't resolve, so the plugin won't read or ` +
+        `write it. ${NOTHING_DONE} Check where that symlink came from.`,
+    );
+  }
+  return file;
 }
 
 /**
@@ -173,8 +202,13 @@ export function installedCopy(root, app) {
   const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
   const at = forMessage(root, path.join(dir, "package.json"));
   const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
-  // A copy that is there only as a symlink leading nowhere is refused, not taken for no copy and run with pnpm dlx.
-  if (present(dir) && !existsSync(dir)) throw refuse(`${forMessage(root, dir)} is a symlink that leads nowhere.`);
+  // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
+  // refused, not taken for no copy and run with pnpm dlx.
+  try {
+    strictReal(dir);
+  } catch {
+    throw refuse(`${forMessage(root, dir)} goes through a symlink that doesn't resolve.`);
+  }
   if (!present(path.join(dir, "package.json"))) return undefined;
   let realDir;
   let realManifest;

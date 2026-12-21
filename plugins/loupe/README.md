@@ -36,9 +36,11 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
 - a `loupe.version` that isn't an exact release: `MAJOR.MINOR.PATCH` without leading zeros, optionally with a
   prerelease (`0.1.0-beta.1`). Ranges, tags, `v`, build metadata, URLs, git and `file:` specs, `npm:` aliases,
   spaces and anything that isn't a string are refused;
-- a `productLayer.app`, or an `--app`, that is absolute or leads outside the repo, by `..` or by a symlink;
-- an installed copy whose folder resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an
-  exact version or lies outside that folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;
+- a `productLayer.app`, or an `--app`, that is absolute or leads outside the repo, by `..` or by a symlink, or
+  through a symlink that doesn't resolve; and the app's `package.json`, which `bump` writes, by the same rule;
+- an installed copy reached through a symlink that doesn't resolve, whose folder resolves outside the repo, whose
+  `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that folder, or whose `loupe` bin isn't
+  a file inside that folder, symlinks resolved;
 - a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.
 
 A refusal names the file and the field, says what to do, and neither runs nor writes anything: `loupe.mjs` exits 4,
