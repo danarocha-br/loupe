@@ -4,7 +4,7 @@
 // is patterns/flags-card/'s. This view asks the store to preview or clear, one write at a
 // time, says a refused write, and keeps the keyboard in the card as Clear goes.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { copyToClipboard } from "./clipboard.js";
 import type { FlagOverrides } from "./flags-preview.js";
 import { flagsView, loadFlags, onFlagsChange, previewFlags } from "./flags-store.js";
@@ -36,6 +36,29 @@ export function FlagsCard() {
       setBusy(false);
     });
   };
+  // The option pressed with focus, and its flag's row: a refused write has the flags read
+  // again, and an option the app no longer declares takes the focus away with it.
+  const pressed = useRef<{ option: Element; row: Element | null } | null>(null);
+  const preview = (set: FlagOverrides) => {
+    const option = (card.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    if (option && card.current?.contains(option)) pressed.current = { option, row: option.closest("[data-flag]") };
+    void run(set, []);
+  };
+  useLayoutEffect(() => {
+    const held = pressed.current;
+    if (!held || held.option.isConnected) return;
+    pressed.current = null;
+    // Only where the focus was dropped: never taken back from where the reader has moved it.
+    const { activeElement, body } = held.option.ownerDocument;
+    if (activeElement && activeElement !== body) return;
+    focusWithin(held.row);
+  }, [current]);
+  /** A flag's options, at their tab stop; else the card's first control. */
+  const focusWithin = (row: Element | null) => {
+    if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
+    const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;
+    if (!focusChipGroup(first)) first?.focus();
+  };
   /**
    * Clear keeps focus while its write runs. Done, it goes (its row stops previewing) or turns
    * off (nothing left to clear): focus moves to what's left. Refused, it stays, and so does focus.
@@ -48,10 +71,7 @@ export function FlagsCard() {
       // Decided by the answer, not by what the card has drawn of it yet.
       const after = flagsView();
       if (after.status === "ready" && after.error !== null) return;
-      // The cleared flag's options, at their tab stop; else the card's first control.
-      if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
-      const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;
-      if (!focusChipGroup(first)) first?.focus();
+      focusWithin(row);
     });
   };
 
@@ -60,7 +80,7 @@ export function FlagsCard() {
       ref={card}
       flags={flagsCard(current)}
       busy={busy}
-      onPreview={(key, value) => void run({ [key]: value }, [])}
+      onPreview={(key, value) => preview({ [key]: value })}
       onClear={(key, from) => clearing(from, run({}, [key]))}
       onClearAll={(from) => clearing(from, run({}, "all"))}
       words={COMMAND_WORDS}

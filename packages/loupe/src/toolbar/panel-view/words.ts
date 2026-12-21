@@ -8,6 +8,7 @@ import type { NoteKind } from "../../runtime/inspect.js";
 import type { LastSeen } from "../../runtime/registry.js";
 import type { Props, Scope, ScopeTarget, Status, Suspension } from "../../runtime/store.js";
 import { formatCurrent, formatDefault, plural } from "../format.js";
+import { isolate } from "../isolate.js";
 import type { StripState } from "./types.js";
 import type {
   CommandWords,
@@ -425,11 +426,7 @@ function currentLastSeen(lastSeen: LastSeen | null, prop: string): string {
 
 export const suspendedMeta = (count: number) => `${count} · apply to nothing`;
 
-/**
- * An app's own words set inside Loupe's English, between Unicode direction isolates
- * (the string form of `<bdi>`): an Arabic or Hebrew name can't reorder the words around it.
- */
-export const isolate = (text: string) => `\u2068${text}\u2069`;
+export { isolate };
 
 /** What a numbered change reaches, by name: "Actions for Ana Souza", "Actions for Ana Souza and 3 more". */
 export function reachText(first: string, count: number): string {

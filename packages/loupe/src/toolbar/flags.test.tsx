@@ -10,8 +10,8 @@ import { FlagsCard } from "./flags.js";
 import { cleanup, renderInSurface } from "./surface/render.fixture.js";
 import { listen } from "@loupe/ui/listen";
 import { decryptJwe } from "./flags-crypto.js";
-import { type FlagRequest, type FlagsResult, readPreview, writePreview } from "./flags-preview.js";
-import { flagsView, loadFlags, previewedFlags, setFlagSource } from "./flags-store.js";
+import { type FlagRequest, type FlagsResult, type FlagValue, readPreview, writePreview } from "./flags-preview.js";
+import { flagsView, loadFlags, previewedFlags, previewFlags, setFlagSource } from "./flags-store.js";
 import { type MemoryRequest, type MemorySeed, memoryRequest, memorySource } from "./flags.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -366,7 +366,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { internalAdmin: true }, [])).toEqual({
       ok: false,
-      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare \u2068internalAdmin\u2069, so nothing was changed.",
     });
     expect(request.jar.has(COOKIE)).toBe(false);
   });
@@ -376,7 +376,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { plan: "pro", internalAdmin: true, other: 1 }, ["showBetaFeature"])).toEqual({
       ok: false,
-      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, other, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare \u2068internalAdmin\u2069, \u2068other\u2069, so nothing was changed.",
     });
     expect(request.jar.get(COOKIE)?.value).toBe(token);
   });
@@ -386,7 +386,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { plan: "enterprise" }, [])).toEqual({
       ok: false,
-      reason: 'The app declares no "enterprise" option for plan, so nothing was changed.',
+      reason: 'The app declares no \u2068"enterprise"\u2069 option for \u2068plan\u2069, so nothing was changed.',
     });
     expect(request.jar.get(COOKIE)?.value).toBe(token);
 
@@ -394,6 +394,17 @@ describe("writePreview", () => {
       ok: true,
       overrides: { plan: "starter", showBetaFeature: "anything" },
     });
+  });
+
+  it("takes an object option whatever order its members come in, and none that differs", async () => {
+    const options = [{ value: { region: "us", tier: { name: "pro", seats: [1, 2] } } }];
+    const request = memoryRequest({ endpoint: { body: { definitions: { offer: { options } } } } });
+
+    expect(await writePreview(request, { offer: { tier: { seats: [1, 2], name: "pro" }, region: "us" } }, [])).toMatchObject({ ok: true });
+    const tiers: FlagValue[] = [{ name: "pro", seats: [2, 1] }, { name: "pro", seats: ["1", "2"] }, { name: "pro" }];
+    for (const tier of tiers) {
+      expect(await writePreview(request, { offer: { region: "us", tier } }, [])).toMatchObject({ ok: false });
+    }
   });
 
   it("clears an override for a flag the app no longer declares, and won't set it again", async () => {
@@ -443,6 +454,19 @@ describe("the flag store", () => {
 
     const view = flagsView();
     expect(view.status === "ready" && view.overrides).toEqual({});
+  });
+
+  it("reads the flags again after a refused write, and keeps the reason", async () => {
+    const body = structuredClone(DEFINITIONS);
+    setFlagSource(memorySource(memoryRequest({ endpoint: { body } })));
+    await loadFlags();
+    body.definitions.plan.options = [{ value: "team", label: "Team" }];
+
+    await previewFlags({ plan: "pro" }, []);
+
+    const view = flagsView();
+    expect(view).toMatchObject({ status: "ready", overrides: {}, error: expect.stringContaining("option for") });
+    expect(view.status === "ready" && view.definitions.find((flag) => flag.key === "plan")?.options).toEqual([{ value: "team", label: "Team" }]);
   });
 
   describe("when a read fails during an export", () => {
@@ -717,9 +741,24 @@ describe("the Feature flags card", () => {
     act(() => pill("plan", "Pro").click());
 
     await until(() =>
-      expect(container.textContent).toContain("The app’s discovery endpoint doesn’t declare plan, so nothing was changed."),
+      expect(container.textContent).toContain("The app’s discovery endpoint doesn’t declare \u2068plan\u2069, so nothing was changed."),
     );
     expect(request.jar.has(COOKIE)).toBe(false);
+  });
+
+  it("draws the options the app declares now after refusing one, and keeps the keyboard in the card", async () => {
+    pageLoad();
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    const options = [{ value: "starter", label: "Starter" }, { value: "team", label: "Team" }];
+    request.fetch = async () => new Response(JSON.stringify({ definitions: { plan: { options } } }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(pill("plan", "Team")).toBeDefined());
+    expect(container.querySelector('[data-flag="plan"]')?.textContent).not.toContain("Pro");
+    await until(() => expect((container.getRootNode() as ShadowRoot).activeElement?.textContent).toBe("Starter"));
   });
 
   it("explains why previews are unavailable", async () => {

@@ -99,16 +99,23 @@ export async function loadFlags(): Promise<void> {
   );
 }
 
-/** Previews `set` and stops previewing `clear`; the page re-renders with the new cookie. */
+/**
+ * Previews `set` and stops previewing `clear`; the page re-renders with the new cookie.
+ * A refused write may be the app declaring something else than the card drew, so its
+ * flags are read again, and published with the reason at once: the card says it once.
+ */
 export async function previewFlags(set: FlagOverrides, clear: string[] | "all"): Promise<void> {
   if (view.status !== "ready") return;
   const result = await ask((from) => from.write(set, clear));
   if (!result || view.status !== "ready") return;
-  publish(
-    result.ok
-      ? { ...view, overrides: result.overrides, error: null }
-      : { ...view, error: result.reason },
-  );
+  if (result.ok) {
+    publish({ ...view, overrides: result.overrides, error: null });
+    return;
+  }
+  const now = await ask((from) => from.read());
+  if (!now || view.status !== "ready") return;
+  const read = now.ok ? { definitions: now.definitions, overrides: now.overrides } : {};
+  publish({ ...view, ...read, error: result.reason });
 }
 
 /**
@@ -123,7 +130,6 @@ async function ask<T extends object>(
   return from === source ? answer : undefined;
 }
 
-/** Flag values compare by value: an option and an override are the same if they serialise the same. */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

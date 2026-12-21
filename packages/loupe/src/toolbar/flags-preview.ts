@@ -10,6 +10,7 @@
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
 import { sameFlagValue } from "./flags-value.js";
+import { isolate } from "./isolate.js";
 import { parseHost } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
@@ -83,8 +84,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  *
  * It sets only what the app declares, since a token made with `FLAGS_SECRET` works
  * wherever that secret is used. The list is asked of discovery again in the same
- * request: no argument carries it, and no copy kept from a read can go stale. Where the
- * request's Host names the port (`originsOf`), it is as good as what listens there.
+ * request: no argument carries it, and no copy kept from a read can go stale. It is as
+ * good as what answers where `originsOf` asks: where the request's Host names the port,
+ * or, under `-H localhost`, where another program holds it on 127.0.0.1.
  *
  * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
  * away, so it asks nothing: any key can be cleared, discovery or no discovery. The rest
@@ -136,12 +138,12 @@ function whyNotWritten(wanted: [string, FlagValue][], definitions: FlagDefinitio
   const declared = new Map(definitions.map((definition) => [definition.key, definition]));
   const unknown = wanted.filter(([key]) => !declared.has(key)).map(([key]) => key);
   if (unknown.length > 0) {
-    return `The app’s discovery endpoint doesn’t declare ${unknown.join(", ")}, so nothing was changed.`;
+    return `The app’s discovery endpoint doesn’t declare ${unknown.map(isolate).join(", ")}, so nothing was changed.`;
   }
   for (const [key, value] of wanted) {
     const options = declared.get(key)?.options;
     if (options && !options.some((option) => sameFlagValue(option.value, value))) {
-      return `The app declares no ${JSON.stringify(value)} option for ${key}, so nothing was changed.`;
+      return `The app declares no ${isolate(JSON.stringify(value))} option for ${isolate(key)}, so nothing was changed.`;
     }
   }
   return null;
