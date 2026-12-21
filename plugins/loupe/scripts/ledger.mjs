@@ -200,7 +200,7 @@ export function readLedger(root) {
  * The app's installed copy of Loupe, checked: `<root>/<app>/node_modules/@danarocha/loupe` whose real folder is inside
  * the repo, whose package.json (inside that folder) names `@danarocha/loupe` at an exact version, and whose `loupe`
  * bin is a file inside that folder, real paths included. `{ version, bin }`, bin absolute and real; undefined when
- * there is no copy. `app` must have been checked.
+ * there is no copy, its folder resolving inside the repo. `app` must have been checked.
  */
 export function installedCopy(root, app) {
   const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));

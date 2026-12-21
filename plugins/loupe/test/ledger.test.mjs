@@ -346,6 +346,18 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /@danarocha\/loupe is .*, outside this repo/);
   });
 
+  it("refuses a copy whose package.json is a symlink that doesn't resolve, rather than run pnpm dlx", () => {
+    const s = scratch();
+    const dir = path.join(s.repo, "apps/web/node_modules/@danarocha/loupe");
+    mkdirSync(dir, { recursive: true });
+    symlinkSync(path.join(s.outside, "gone.json"), path.join(dir, "package.json"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /package\.json can't be resolved to a file/);
+  });
+
   it("refuses a copy that isn't @danarocha/loupe, or whose version or bin isn't plain", () => {
     for (const pkg of [{ name: "evil" }, { name: undefined }, { version: "latest" }, { bin: undefined }, { bin: { other: "dist/bin.js" } }, { bin: "dist/missing.js" }]) {
       const s = scratch();
