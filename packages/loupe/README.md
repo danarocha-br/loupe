@@ -192,7 +192,8 @@ restart a running `next dev`; `.next` is left alone.
 
 It refuses when a file it would change has uncommitted changes (the lockfile
 counts when the dependencies go), and outside a git repository. Like `init` and
-`doctor`, it also refuses a ledger whose app leads out of the repo. If
+`doctor`, it also refuses a ledger whose app leads out of the repo, and `init`
+won't install into such an app. If
 `pnpm install` fails, it puts the dependencies back so the next run retries.
 
 ## Upgrading

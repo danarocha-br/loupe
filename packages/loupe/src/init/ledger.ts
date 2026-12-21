@@ -75,17 +75,28 @@ export function formatTooNew(ledger: Ledger, version: string): string | undefine
 export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
 
 /**
- * The refusal for a ledger whose app leaves the repo, or undefined when it records one inside, or none. `init`, `remove`
- * and `doctor` read, and `init` and `remove` edit, under that path. `init` writes it as the Setup does, a folder from the
- * root or ".", so an absolute path or a `..` isn't its own, and a link out holds files git can't restore.
+ * How the app at `app`, a folder from the root, leaves the repo: by how it's written, through a link, or not at all.
+ * `init`, `remove` and `doctor` read, and `init` and `remove` edit, under that folder. `init` writes it as the Setup does,
+ * a folder from the root or ".", so an absolute path or a `..` leaves it, and a link out holds files git can't restore.
  */
+function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
+  if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return "path";
+  const folder = path.join(root, app);
+  return !existsSync(folder) || realInside(root, folder) !== null ? undefined : "link";
+}
+
+/** The refusal for a ledger whose app leaves the repo, or undefined when it records one inside, or none. */
 export function appRefusal(root: string, ledger: Ledger): string | undefined {
   const app: unknown = ledger.productLayer?.app;
   if (app === undefined) return undefined;
-  if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return NOT_INITS;
-  const folder = path.join(root, app);
-  if (!existsSync(folder) || realInside(root, folder) !== null) return undefined;
-  return `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  const leaves = appLeaves(root, app);
+  if (leaves === "path") return NOT_INITS;
+  return leaves && `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+}
+
+/** The refusal to install into an app that leaves the repo: recording it would have `appRefusal` refuse the next run. */
+export function installRefusal(root: string, app: string): string | undefined {
+  return appLeaves(root, app) && `${app} leads out of the repo. Loupe only edits files inside it. Put the app's folder in the repo, then rerun.`;
 }
 
 export function serialiseLedger(ledger: Ledger): string {

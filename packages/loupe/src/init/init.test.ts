@@ -24,6 +24,7 @@ import {
   rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
+  siblingAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
 import { stampJson } from "../generate/header.js";
@@ -294,6 +295,35 @@ describe("a rerun on a ledger whose app leaves the repo", () => {
     expect(code).toBe(1);
     expect(text).toBe(`${LINKED_OUT}\nNothing was written.`);
     expect(snapshot(outside)).toEqual(before);
+  });
+});
+
+describe("a first install of an app that leaves the repo", () => {
+  /** A literal workspace entry: a glob such as `apps/*` skips links. */
+  const listing = (entry: string) => ({ "pnpm-workspace.yaml": `packages:\n  - ${entry}\n  - packages/*\n` });
+
+  it.each([[], ["--app", "apps/web"], ["--adopt"]])("refuses a link out before the check asks, with %j", async (...argv) => {
+    const root = committedRepo(listing("apps/web"));
+    const outside = linkAppOut(root);
+    const before = snapshot(outside);
+    const { code, text, questions } = await init(root, ...argv);
+    expect(code).toBe(1);
+    expect(text).toContain("apps/web leads out of the repo. Loupe only edits files inside it.");
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(questions).toEqual([]);
+    expect(snapshot(outside)).toEqual(before);
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("refuses an app the workspace lists by a path out of the repo", async () => {
+    const { root, outside, app } = siblingAppRepo();
+    const before = snapshot(outside);
+    const { code, text, questions } = await init(root, "--app", app);
+    expect(code).toBe(1);
+    expect(text).toContain(`${app} leads out of the repo. Loupe only edits files inside it.`);
+    expect(questions).toEqual([]);
+    expect(snapshot(outside)).toEqual(before);
+    expect(git(root, "status", "--porcelain")).toBe("");
   });
 });
 

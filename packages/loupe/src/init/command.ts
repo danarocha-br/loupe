@@ -17,6 +17,7 @@ import {
   claimOf,
   type FileEntry,
   formatTooNew,
+  installRefusal,
   judgeLayerFile,
   judgeTouchPoint,
   LEDGER_FORMAT_VERSION,
@@ -132,6 +133,12 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
+    const outside = installRefusal(root, app);
+    if (outside) {
+      io.err(outside);
+      io.out(NOTHING_WRITTEN);
+      return false;
+    }
     // Only now is the app known, where the ledger and `--app` named none.
     if (!options.adopt && knownApp === undefined && refusesDirty(setup)) return false;
     const { designSystem } = setup;
