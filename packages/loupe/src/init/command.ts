@@ -13,6 +13,7 @@ import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
   claimOf,
+  editOf,
   type FileEntry,
   formatTooNew,
   type IgnoredLayout,
@@ -25,9 +26,9 @@ import {
   LEDGER_PATH,
   type Ledger,
   LedgerError,
-  needsEdit,
   pathRefusal,
   pendingFiles,
+  readableOutside,
   readLedger,
   readText,
   saveLedger,
@@ -137,15 +138,17 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
-    const outside = installRefusal(root, app) ?? (options.adopt ? undefined : editedLayoutRefusal(root, setup, ledger, version));
-    if (outside) {
-      io.err(outside);
+    const refuse = (why: string | undefined): boolean => {
+      if (why === undefined) return false;
+      io.err(why);
       io.out(NOTHING_WRITTEN);
-      return false;
-    }
+      return true;
+    };
+    if (refuse(installRefusal(root, app))) return false;
     // Again: only now is the app known where the ledger and `--app` named none, and a file may have been saved
-    // while the check waited for its yes.
+    // while the check waited for its yes. Before the layout is looked into: a file replaced by a folder can't be read.
     if (!options.adopt && refusesDirty(setup)) return false;
+    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, ledger, version))) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {
@@ -322,9 +325,11 @@ class Run {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
     const line: Line = (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
-    const unread = this.unreadFor(tp, verdict);
-    if (unread) {
-      this.unread(tp, unread, line);
+    const edit = editOf(verdict);
+    if (edit) {
+      const unread = this.unreadFor(tp);
+      if (unread) this.unread(tp, unread, line);
+      else this.apply(tp, edit.text, line, edit.verb);
       return;
     }
 
@@ -341,19 +346,13 @@ class Run {
         this.problems += 1;
         line("✗", "changed since loupe init recorded it; left as is");
         return;
-      case "missing":
-        this.apply(tp, verdict.text, line, "reapplied");
-        return;
       case "pending":
       case "unclaimed": {
-        // A pending step with no edit made yet: init makes it.
-        if (!verdict.claim) {
-          this.apply(tp, verdict.text, line, "");
-          return;
-        }
-        if (verdict.claim.found.exact) {
+        const { claim } = verdict;
+        if (!claim) throw new Error(`${tp.id}: a verdict with no Loupe edit is one to make`);
+        if (claim.found.exact) {
           // Exactly what init writes. A pending manual step stays `manual`: a person made it.
-          this.setTouchPoint({ id: tp.id, file: tp.file, mode: entry ? "manual" : "auto", sha256: verdict.claim.hash });
+          this.setTouchPoint({ id: tp.id, file: tp.file, mode: entry ? "manual" : "auto", sha256: claim.hash });
           line("✓", entry ? "adopted (manual)" : "already in place, recorded");
           return;
         }
@@ -363,9 +362,9 @@ class Run {
         this.printManual(tp, "Check it against these instructions, then run loupe init --adopt:");
         return;
       }
+      case "missing":
       case "not-loupes":
-        this.apply(tp, verdict.text, line, "");
-        return;
+        throw new Error(`${tp.id}: a ${verdict.kind} file is one to edit`);
       case "unrecognised":
         throw new Error(`${tp.id}: judged without its touch point`);
     }
@@ -376,7 +375,7 @@ class Run {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
     const line: Line = (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
-    const unread = this.unreadFor(tp, verdict);
+    const unread = editOf(verdict) && this.unreadFor(tp);
     if (unread) {
       this.unread(tp, unread, line);
       return;
@@ -398,8 +397,8 @@ class Run {
   }
 
   /** The ignored layout, when this is the root layout and the mount would have to be made: said instead, not made. */
-  private unreadFor(tp: TouchPoint, verdict: TouchPointVerdict): IgnoredLayout | undefined {
-    return tp.id === "root-layout" && needsEdit(verdict) ? this.ignored : undefined;
+  private unreadFor(tp: TouchPoint): IgnoredLayout | undefined {
+    return tp.id === "root-layout" ? this.ignored : undefined;
   }
 
   /**
@@ -531,17 +530,21 @@ class Run {
   }
 }
 
-/** `layoutRefusal`, for the layout this run would write: the Setup's, unless the ledger's mount is in one Next.js ignores. */
+/**
+ * `layoutRefusal`, for the layout this run would write: the Setup's, unless the ledger's mount is in one Next.js
+ * ignores. One inside the repo is left to the run. One a link leads out is read only when it is a plain file of the
+ * size a layout has, and refused unread otherwise.
+ */
 function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string): string | undefined {
   if (ignoredLayout(root, setup, ledger)) return undefined;
-  const points = touchPoints({ ...setup, version, workspaceProtocol: "" });
-  const layout = points.find((t) => t.id === "root-layout");
-  if (!layout) return undefined;
+  const layout = touchPoints({ ...setup, version, workspaceProtocol: "" }).find((t) => t.id === "root-layout");
+  const leaving = layout && layoutRefusal(root, layout.file);
+  if (!layout || !leaving) return undefined;
+  if (!readableOutside(root, layout.file)) return leaving;
   const entry = ledger.touchPoints?.find((t) => t.id === layout.id);
-  const verdict = judgeTouchPoint(root, ledger, entry, layout);
+  const edit = editOf(judgeTouchPoint(root, ledger, entry, layout));
   // A layout init can't edit gets a manual step, which writes nothing there.
-  if (!needsEdit(verdict) || "unexpected" in layout.apply("text" in verdict ? verdict.text : undefined)) return undefined;
-  return layoutRefusal(root, layout.file);
+  return edit && !("unexpected" in layout.apply(edit.text)) ? leaving : undefined;
 }
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */

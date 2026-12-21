@@ -6,6 +6,7 @@ import { setupFiles } from "../compat/setup.js";
 import { stampModule } from "../generate/header.js";
 import {
   claimOf,
+  editOf,
   type FileEntry,
   formatTooNew,
   judgeLayerFile,
@@ -19,6 +20,7 @@ import {
   saveLedger,
   serialiseLedger,
   type TouchPointEntry,
+  type TouchPointVerdict,
 } from "./ledger.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { TouchPoint } from "./touch-points.js";
@@ -267,5 +269,26 @@ describe("writing the ledger", () => {
     const root = repo();
     recordAccepted(root, [{ app: APP, item: "bundler", seen: ".babelrc" }], new Date(0));
     expect(readLedger(root).formatVersion).toBe(1);
+  });
+});
+
+const found = { canonical: "", exact: true };
+const claim = { found, hash: "h" };
+
+describe("the edit init makes of a verdict", () => {
+  const verdicts: [string, TouchPointVerdict, { text: string | undefined; verb: string } | undefined][] = [
+    ["a file that lost Loupe's edit", { kind: "missing", text: "t" }, { text: "t", verb: "reapplied" }],
+    ["a file that isn't there", { kind: "missing", text: undefined }, { text: undefined, verb: "reapplied" }],
+    ["a file with no record and no edit", { kind: "not-loupes", text: "t" }, { text: "t", verb: "" }],
+    ["a pending step with no edit made yet", { kind: "pending", text: "t", claim: undefined }, { text: "t", verb: "" }],
+    ["a pending step with a hand-made edit", { kind: "pending", text: "t", claim }, undefined],
+    ["an edit no record claims", { kind: "unclaimed", text: "t", claim }, undefined],
+    ["an intact edit", { kind: "intact", text: "t", claim }, undefined],
+    ["an edit changed since it was recorded", { kind: "drift", text: "t" }, undefined],
+    ["a recorded file with no touch point", { kind: "unrecognised" }, undefined],
+  ];
+
+  it.each(verdicts)("for %s", (_what, verdict, edit) => {
+    expect(editOf(verdict)).toEqual(edit);
   });
 });

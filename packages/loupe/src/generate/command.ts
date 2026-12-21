@@ -180,8 +180,13 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 /** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
 function wouldWriteOutside(root: string, abs: string): boolean {
   let at = abs;
-  // A link to nothing is passed over: writing through it fails at the first folder.
-  while (at !== root && !existsSync(at)) at = path.dirname(at);
+  // A link to nothing is passed over: writing through it fails at the first folder. The walk ends at the top of the
+  // file system too, where a root that is spelled another way, or on a drive that isn't there, never matches.
+  while (at !== root && !existsSync(at)) {
+    const up = path.dirname(at);
+    if (up === at) return false;
+    at = up;
+  }
   return at !== root && linksOut(root, at);
 }
 

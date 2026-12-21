@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -320,6 +320,46 @@ describe("a file saved while the check waits for its yes", () => {
     expect(git(root, "status", "--porcelain").trim()).toBe(`M ${file}`);
     expect(read(root, file)).toBe(saved);
   });
+
+  // Reading a directory as a layout throws, so the dirty-tree rule has to name it first.
+  it.each([["before the run", false], ["while the check waits", true]])("names a layout replaced by a directory, %s", async (_when, during) => {
+    const file = "apps/web/app/layout.tsx";
+    const root = committedRepo(untested);
+    const replace = () => {
+      rmSync(path.join(root, file));
+      mkdirSync(path.join(root, file));
+      writeFileSync(path.join(root, file, "page.tsx"), "");
+    };
+    if (!during) replace();
+    const { code, text } = await cli(root, ["init"], { answers: ["yes"], onAsk: during ? replace : undefined });
+    expect(code).toBe(1);
+    expect(text).toContain(`  ${file}`);
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+  });
+});
+
+// A branch switch during the question replaces the ledger the check was started with. Which layout init writes comes
+// from the Setup and the file's own content, not the ledger, so a recorded layout that leads out is only said.
+describe("a ledger replaced while the check waits for its yes", () => {
+  it("is not read to choose a layout, so nothing is written through a link it records", async () => {
+    const root = committedRepo({ "apps/web/.babelrc": "{}\n" });
+    const target = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
+    writeFileSync(target, read(root, "apps/web/app/layout.tsx"));
+    const switchBranch = () => {
+      mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+      symlinkSync(target, path.join(root, "apps/web/src/app/layout.tsx"));
+      mkdirSync(path.dirname(path.join(root, LEDGER)), { recursive: true });
+      const recorded = { formatVersion: 1, touchPoints: [{ id: "root-layout", file: "apps/web/src/app/layout.tsx", mode: "manual", sha256: null }] };
+      writeFileSync(path.join(root, LEDGER), `${JSON.stringify(recorded, null, 2)}\n`);
+      commit(root, "another branch");
+    };
+    const before = readFileSync(target, "utf8");
+    const { text, questions } = await cli(root, ["init"], { answers: ["yes"], onAsk: switchBranch });
+    expect(questions).toHaveLength(1);
+    expect(readFileSync(target, "utf8")).toBe(before);
+    expect(text).toContain("Next.js doesn't read apps/web/src/app/layout.tsx while apps/web/app exists");
+    expect(read(root, "apps/web/app/layout.tsx")).not.toContain("LoupeMount");
+  });
 });
 
 describe("a first install of an app that leaves the repo", () => {
@@ -410,6 +450,26 @@ describe("a layout that is a link out of the repo", () => {
     expect(text).toContain("manual step needed");
     expect(code).toBe(EXIT_MANUAL);
     expect(readFileSync(outside, "utf8")).toBe(before);
+  });
+
+  // What init reads of a layout a link leads out is bounded, and a target that isn't a file is refused unread.
+  it.each([
+    ["a folder", (target: string) => mkdirSync(target)],
+    ["a file too big to be a layout", (target: string) => (writeFileSync(target, ""), truncateSync(target, 2 * 1024 * 1024))],
+  ])("refuses a link to %s", async (_what, make) => {
+    const file = "apps/web/app/layout.tsx";
+    const root = committedRepo();
+    const target = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
+    make(target);
+    rmSync(path.join(root, file));
+    symlinkSync(target, path.join(root, file));
+    commit(root, "link the layout out");
+    const { code, text, questions } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toContain(refusal(file));
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(questions).toEqual([]);
+    expect(git(root, "status", "--porcelain")).toBe("");
   });
 
   // Untested, so the check has a question it mustn't reach.

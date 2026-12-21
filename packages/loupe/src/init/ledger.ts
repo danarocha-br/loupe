@@ -8,7 +8,7 @@
 // `loupe.version`), so its shape is a contract: change it only with
 // `formatVersion`.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
@@ -106,6 +106,15 @@ export function pathRefusal(root: string, ledger: Ledger): string | undefined {
 export function layoutRefusal(root: string, layout: string): string | undefined {
   if (!linksOut(root, path.join(root, layout))) return undefined;
   return `${layout} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
+}
+
+/** The most a layout that a link leads out of the repo may hold for `init` to read it: a layout is a few lines. */
+const MAX_LINKED_LAYOUT_BYTES = 1024 * 1024;
+
+/** Whether `init` may read `file`, which a link leads out of the repo: a plain file, of the size a layout has. */
+export function readableOutside(root: string, file: string): boolean {
+  const stat = statSync(path.join(root, file), { throwIfNoEntry: false });
+  return stat !== undefined && stat.isFile() && stat.size <= MAX_LINKED_LAYOUT_BYTES;
 }
 
 /**
@@ -265,9 +274,26 @@ function recordedTheOldWay(claim: Claim, hash: string, ledger: Ledger): boolean 
   return version !== undefined && legacy !== undefined && sha256(legacy(version)) === hash;
 }
 
-/** Whether `init` answers a verdict by making the edit: the file has none of Loupe's to keep or record. */
-export function needsEdit(verdict: TouchPointVerdict): boolean {
-  return verdict.kind === "missing" || verdict.kind === "not-loupes" || (verdict.kind === "pending" && !verdict.claim);
+/** The edit `init` makes in answer to a verdict: to `text`, the file as it is, and the word for the line it prints. */
+export type Edit = { text: string | undefined; verb: string };
+
+/**
+ * What `init` does with a verdict, decided here for the run that writes and for the checks before it: an edit when
+ * the file has none of Loupe's to keep or record, and nothing otherwise.
+ */
+export function editOf(verdict: TouchPointVerdict): Edit | undefined {
+  switch (verdict.kind) {
+    case "missing":
+      return { text: verdict.text, verb: "reapplied" };
+    case "not-loupes":
+      return { text: verdict.text, verb: "" };
+    case "pending":
+    case "unclaimed":
+      // A pending step with no edit made yet: init makes it.
+      return verdict.claim ? undefined : { text: verdict.text, verb: "" };
+    default:
+      return undefined;
+  }
 }
 
 /** The Loupe edit a verdict found, when it found one. */
