@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf } from "../compat/setup.js";
+import { componentsFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -248,16 +248,16 @@ function rootFlag(value: string | undefined, cwd: string, toRepo: (abs: string) 
 }
 
 /**
- * `folder` by its real path inside design system `dsRoot`, which is the path the loader resolves an import to: a
- * components folder that is a link (`ui` → `src/ui`) is read, mirrored and recorded where it leads, or the
- * modules it records would never match an import. As written when it doesn't exist, or leads out of `dsRoot`.
+ * `folder` by its real path inside design system `dsRoot`, which is where the loader resolves an import to: a
+ * components folder that is a link inside the package (`ui` → `src/ui`) is read, mirrored and recorded where it
+ * leads, or the modules it records would never match an import. As written when it doesn't exist, or leads out of
+ * `dsRoot`. The design system's own folder stays as written: one that is itself a link is a limit Loupe keeps.
  */
 function realFolderIn(repoRoot: string, dsRoot: string, folder: string): string {
   const abs = path.join(repoRoot, folder);
   if (!existsSync(abs)) return folder;
-  const inside = path.relative(realpathSync(path.join(repoRoot, dsRoot)), realpathSync(abs));
-  if (inside.startsWith("..") || path.isAbsolute(inside)) return folder;
-  return path.posix.join(dsRoot, inside.split(path.sep).join("/"));
+  const inside = realInside(path.join(repoRoot, dsRoot), abs);
+  return inside === null ? folder : path.posix.join(dsRoot, inside);
 }
 
 /**

@@ -132,6 +132,17 @@ describe("loupe check refusing", () => {
     expect(text).toContain("Nothing was written.");
   });
 
+  // `generate --design-system` by hand reads `.ts` components, as 0.0.7 did; the check still grades only `.tsx`.
+  it("refuses a design system whose components are .ts alone", async () => {
+    const root = makeRepo({
+      "packages/design-system/components/ui/button.tsx": null,
+      "packages/design-system/components/ui/button.ts": 'import { createElement } from "react";\nexport function Button(props: { size?: "sm" | "lg" }) {\n  return createElement("button", { "data-size": props.size });\n}\n',
+    });
+    const { code, text } = await check(root);
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ Design system @repo\/design-system has no \.tsx source +not supported/);
+  });
+
   it("refuses an app without a tsconfig", async () => {
     const root = makeRepo({ "apps/web/tsconfig.json": null });
     const { code, text } = await check(root);

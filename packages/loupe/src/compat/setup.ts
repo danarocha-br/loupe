@@ -166,14 +166,15 @@ export function setupFiles(root: string, app?: string): SetupFiles {
 
 /**
  * The components folder of the design system in `dir` (absolute, or relative to the root), found as `detectSetup`
- * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. A folder of `.ts`
- * components counts here, as `generate` reads them and Loupe 0.0.7 read them by hand; the Setup's, which `loupe
- * check` grades, needs a `.tsx`. `null` when there is none to read.
+ * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. Where no folder holds
+ * a `.tsx`, a folder of `.ts` components counts, as `generate` reads them and Loupe 0.0.7 read them by hand; the
+ * Setup's, which `loupe check` grades, needs a `.tsx`. `null` when there is none to read.
  */
 export function componentsFolderOf(root: string, dir: string): string | null {
   const folder = folderIn(root, dir);
   const abs = join(root, folder);
-  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} }, ANY_SOURCE).components;
+  const ds = { dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} };
+  return componentsFolder(ds).components ?? componentsFolder(ds, { tsxOnly: false }).components;
 }
 
 /** `path`, absolute or relative to the root, as the Setup writes a folder. */
@@ -301,11 +302,6 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 
 type ComponentsJson = { aliases?: { ui?: unknown } };
 
-/** Which of the files `generate` reads make a folder hold components: the Setup's need a `.tsx`. */
-type Counts = (file: string) => boolean;
-const TSX: Counts = (file) => file.endsWith(".tsx");
-const ANY_SOURCE: Counts = () => true;
-
 /** Where a design system's components are when its `components.json` says nowhere that holds them. */
 const DEFAULT_COMPONENTS = ["components", "src/components"];
 
@@ -315,9 +311,10 @@ const DEFAULT_COMPONENTS = ["components", "src/components"];
  * leads to no source (`~/components/ui` with no `paths` for it), the folder is `components`, else
  * `src/components`, as without an alias and as Loupe 0.0.7 read it. The package root comes after them, and so
  * does every folder an alias naming the package itself leads to: 0.0.7 read `components` for that alias.
- * A folder counts only if it holds a file `counts` takes, a `.tsx` unless the caller says otherwise.
+ * A folder counts only if it holds a `.tsx`, or with `tsxOnly` false any file `generate` reads.
  */
-function componentsFolder(ds: Pkg, counts: Counts = TSX): Pick<SetupDesignSystem, "components" | "strayAlias"> {
+function componentsFolder(ds: Pkg, { tsxOnly = true } = {}): Pick<SetupDesignSystem, "components" | "strayAlias"> {
+  const counts = (file: string) => !tsxOnly || file.endsWith(".tsx");
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
   const named = typeof ui === "string" ? foldersOf(ds, ui) : [];
@@ -336,12 +333,19 @@ function componentsFolder(ds: Pkg, counts: Counts = TSX): Pick<SetupDesignSystem
  * Whether `folder` holds a file `generate` would read that `counts` takes, and is the design system's own: a link
  * that leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
  */
-function holdsSource(ds: Pkg, folder: string, counts: Counts): boolean {
+function holdsSource(ds: Pkg, folder: string, counts: (file: string) => boolean): boolean {
   const abs = join(ds.abs, folder);
-  if (!generatedFrom([abs]).some(counts)) return false;
-  const home = realpathSync(ds.abs);
-  const real = realpathSync(abs);
-  return real === home || real.startsWith(home + sep);
+  return generatedFrom([abs]).some(counts) && realInside(ds.abs, abs) !== null;
+}
+
+/**
+ * Where `abs` really is inside package `pkgAbs`, following links, as a path relative to the package's real root
+ * with forward slashes (`""` for the root itself), or `null` when it leads out of the package.
+ */
+export function realInside(pkgAbs: string, abs: string): string | null {
+  const inside = relative(realpathSync(pkgAbs), realpathSync(abs));
+  if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return null;
+  return toPosix(inside);
 }
 
 /**

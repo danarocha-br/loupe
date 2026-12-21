@@ -601,6 +601,18 @@ describe("loupe generate --design-system by hand", () => {
     expect(existsSync(path.join(root, "packages/loupe/meta/ds/button.ts.json"))).toBe(true);
   });
 
+  // `.ts` counts only where no folder holds a `.tsx`, so a barrel in `components` doesn't move today's folder.
+  it("finds the folder of .tsx components before one of .ts files alone", () => {
+    const root = makeRepo(
+      { "packages/ui/components.json": null, "packages/ui/components/index.ts": 'export * from "../src/components/button";\n' },
+      shadcnTemplateRepo,
+    );
+    const roots = { out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
+    expect(runGenerate({ ...roots, check: false, verbose: false }, root).ok).toBe(true);
+    const file = path.join(root, "packages/loupe/adapt-list.json");
+    expect(parseAdaptList(readFileSync(file, "utf8"), file).components).toEqual({ "packages/ui": "packages/ui/src/components" });
+  });
+
   // The loader resolves an import to its real path, so the modules a link leads to are recorded by theirs.
   it("records the modules of a components folder that links inside the design system by their real paths", () => {
     const button = shadcnTemplateRepo["packages/ui/src/components/button.tsx"] as string;
