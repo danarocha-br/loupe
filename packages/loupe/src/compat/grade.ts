@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { DESIGN_SYSTEM_INCLUDE } from "../meta/sources.js";
+import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
 import { coversPackages } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
@@ -7,11 +7,25 @@ import type { Item } from "./statement.js";
 const NEEDS_PNPM =
   "Loupe needs a pnpm workspace: its Product layer is a workspace package, and a clean lockfile change has only been proven with pnpm.";
 
-/** A design system `generate` couldn't read: it reads `<dir>/<DESIGN_SYSTEM_INCLUDE>` through the package's tsconfig. */
+/**
+ * Where every install proven so far keeps its design system's components, `<dir>/components`: the folder
+ * every Loupe read before adapt-list.json recorded one, and the one a format 1 file gives each root.
+ */
+const PROVEN_COMPONENTS = FORMAT_1_COMPONENTS;
+
+/** A design system `generate` couldn't read: it reads the components folder through the package's tsconfig. */
 function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
-  const needed = posix.join(dir, DESIGN_SYSTEM_INCLUDE);
   const refused = { key: "designSystem", grade: "unsupported" } as const;
-  // First, because without it the components can't be read, whatever the folder.
+  // pnpm counts the workspace root as a package, but `generate` reads only a design system below it.
+  if (dir === ".") {
+    return {
+      ...refused,
+      label: `Design system ${name} is the workspace root`,
+      seen: `${name} workspace root`,
+      detail: "Loupe needs the design system kept as a workspace package of its own, below the workspace root.",
+    };
+  }
+  // Then, because without it the components can't be read, whatever the folder.
   if (tsconfig === null) {
     return {
       ...refused,
@@ -25,7 +39,7 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
     const where =
       kind === "cva"
         ? `${dir} has no component .tsx file in components or src/components (stories, tests and specs aren't read).`
-        : `it found no component .tsx file in ${dir} (stories, tests and specs aren't read) where its components.json's \`ui\` alias points (components or src/components when it names none).`;
+        : `it found no component .tsx file in ${dir} (stories, tests and specs aren't read) where its components.json's \`ui\` alias points, nor in components or src/components.`;
     return {
       ...refused,
       label: `Design system ${name} has no .tsx source`,
@@ -33,16 +47,32 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
       detail: `Loupe reads the components' source; ${where}`,
     };
   }
-  if (components !== needed) {
-    const found = posix.relative(dir, components);
+  return undefined;
+}
+
+/** The grade of what a design system is, before where its components are: the words inside its label's brackets. */
+type Kind = { grade: "supported" | "untested"; kind: string; seen: string; detail?: string };
+
+function kindOf(ds: SetupDesignSystem): Kind {
+  const { name } = ds;
+  if (ds.kind === "cva") {
     return {
-      ...refused,
-      label: `Design system ${name} keeps its components in ${found || "the package root"}`,
-      seen: `${name} components ${found || "."}`,
-      detail: `Loupe reads the components' source from ${needed}; they are in ${components}.`,
+      grade: "untested",
+      kind: "cva, no components.json",
+      seen: `${name} cva`,
+      detail: "Without a shadcn components.json, Loupe can only guess where the components live.",
     };
   }
-  return undefined;
+  if (ds.builtOn === "base-ui") return { grade: "supported", kind: "shadcn on Base UI", seen: name };
+  const radix = ds.builtOn === "radix";
+  return {
+    grade: "untested",
+    kind: `shadcn on ${radix ? "Radix" : "neither Base UI nor Radix"}`,
+    seen: `${name} ${radix ? "radix" : "other"}`,
+    detail: radix
+      ? "Loupe has only been proven on Base UI; with Radix's `asChild`, some components may stay inspect-only."
+      : "Loupe has only been proven on shadcn with Base UI.",
+  };
 }
 
 function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
@@ -57,28 +87,30 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
   }
   const refusal = refusedDesignSystem(ds);
   if (refusal) return refusal;
-  const { name } = ds;
-  if (ds.kind === "cva") {
-    return {
-      key: "designSystem",
-      grade: "untested",
-      label: `Design system ${name} (cva, no components.json)`,
-      seen: `${name} cva`,
-      detail: "Without a shadcn components.json, Loupe can only guess where the components live.",
-    };
+  const kind = kindOf(ds);
+  const components = ds.components as string;
+  const folder = posix.relative(ds.dir, components);
+  // A detail alone, never in `seen`: a yes 0.0.7 recorded for this design system stays a yes.
+  const strayDetail =
+    ds.strayAlias === null
+      ? undefined
+      : `Its components.json's \`ui\` alias, "${ds.strayAlias}", leads to no component source, so Loupe reads ${components}, as Loupe 0.0.7 did.`;
+  const said = [kind.detail, strayDetail];
+  if (folder === PROVEN_COMPONENTS) {
+    const { grade, seen } = kind;
+    const detail = said.filter(Boolean).join(" ");
+    return { key: "designSystem", grade, label: `Design system ${ds.name} (${kind.kind})`, seen, ...(detail ? { detail } : {}) };
   }
-  if (ds.builtOn === "base-ui") {
-    return { key: "designSystem", grade: "supported", label: `Design system ${name} (shadcn on Base UI)`, seen: name };
-  }
-  const radix = ds.builtOn === "radix";
+  // `generate` reads it, but no install has been proven on one: `seen` names it, so moving it asks again.
+  // The stray alias's sentence has named the folder already.
+  const here = strayDetail === undefined ? `; here it reads ${components}` : "";
+  const elsewhere = `Loupe has only been proven reading the components from a design system's ${PROVEN_COMPONENTS} folder${here}.`;
   return {
     key: "designSystem",
     grade: "untested",
-    label: `Design system ${name} (shadcn on ${radix ? "Radix" : "neither Base UI nor Radix"})`,
-    seen: `${name} ${radix ? "radix" : "other"}`,
-    detail: radix
-      ? "Loupe has only been proven on Base UI; with Radix's `asChild`, some components may stay inspect-only."
-      : "Loupe has only been proven on shadcn with Base UI.",
+    label: `Design system ${ds.name} (${kind.kind}, components in ${folder || "the package root"})`,
+    seen: `${kind.seen} components ${folder || "."}`,
+    detail: [...said, elsewhere].filter(Boolean).join(" "),
   };
 }
 

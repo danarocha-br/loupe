@@ -22,7 +22,7 @@ import {
   readLedger,
 } from "../init/ledger.js";
 import { touchPoints } from "../init/touch-points/list.js";
-import { generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
+import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
@@ -312,7 +312,7 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
   const leftover = generated.changes.filter((c) => c.why === "leftover").map((c) => c.file);
   // A file stamped by a newer generate is not stale: this Loupe would overwrite it with an older format.
   const newer = generated.changes
-    .filter((c) => c.why === "formatVersion" && headerVersion(path.join(root, layerPath, c.file)) > GENERATE_FORMAT_VERSION)
+    .filter((c) => c.why === "formatVersion" && byNewer(path.join(root, layerPath, c.file)))
     .map((c) => c.file);
   const stale = generated.changes.filter(
     (c) => c.why === "changed" || c.why === "stale" || (c.why === "formatVersion" && !newer.includes(c.file)),
@@ -456,10 +456,12 @@ async function buildCheck(report: Report, root: string, app: string, io: DoctorI
   else report.fail(`required-server-files.json names ${scan.serverFiles.map((n) => `"${n}"`).join(", ")}`);
 }
 
-/** The formatVersion a generated file's header names, 0 when it names none. */
-function headerVersion(file: string): number {
-  const match = /formatVersion (\d+), sha256:/.exec(readFileSync(file, "utf8"));
-  return match ? Number(match[1]) : 0;
+/** Stamped by a newer generate, or, for adapt-list.json, in a newer format of its own under the same stamp. */
+function byNewer(file: string): boolean {
+  const text = readFileSync(file, "utf8");
+  if (path.basename(file) === "adapt-list.json") return formatOf(text)?.newer === true;
+  const match = /formatVersion (\d+), sha256:/.exec(text);
+  return (match ? Number(match[1]) : 0) > GENERATE_FORMAT_VERSION;
 }
 
 /** The directory of `name` as Node resolves it from `from`: the nearest node_modules holding it. */

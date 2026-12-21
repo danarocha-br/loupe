@@ -75,6 +75,11 @@ export type SetupDesignSystem = {
    * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find.
    */
   components: string | null;
+  /**
+   * Its `components.json`'s `ui` alias as written, when it leads to no component source and `components` (else
+   * `src/components`) is read instead, as Loupe 0.0.7 read it. `null` when there is no alias, or it leads to source.
+   */
+  strayAlias: string | null;
 };
 
 /** What only the caller knows. Detection never picks among several apps or several design systems. */
@@ -157,6 +162,19 @@ export function setupFiles(root: string, app?: string): SetupFiles {
     formatterConfig: formatterConfig(root),
     ...(app === undefined ? {} : { app: appFiles(root, folderIn(root, app)) }),
   };
+}
+
+/**
+ * The components folder of the design system in `dir` (absolute, or relative to the root), found as `detectSetup`
+ * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. Where no folder holds
+ * a `.tsx`, a folder of `.ts` components counts, as `generate` reads them and Loupe 0.0.7 read them by hand; the
+ * Setup's, which `loupe check` grades, needs a `.tsx`. `null` when there is none to read.
+ */
+export function componentsFolderOf(root: string, dir: string): string | null {
+  const folder = folderIn(root, dir);
+  const abs = join(root, folder);
+  const ds = { dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} };
+  return componentsFolder(ds).components ?? componentsFolder(ds, { tsxOnly: false }).components;
 }
 
 /** `path`, absolute or relative to the root, as the Setup writes a folder. */
@@ -271,7 +289,7 @@ function designSystemFacts(root: string, { pkg, name, kind }: Candidate): SetupD
     kind,
     builtOn: builtOn(pkg.json),
     tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]),
-    components: componentsFolder(pkg),
+    ...componentsFolder(pkg),
   };
 }
 
@@ -284,34 +302,61 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 
 type ComponentsJson = { aliases?: { ui?: unknown } };
 
+/** Where a design system's components are when its `components.json` says nowhere that holds them. */
+const DEFAULT_COMPONENTS = ["components", "src/components"];
+
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
- * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Without
- * it, the folder is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
+ * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Where it
+ * leads to no source (`~/components/ui` with no `paths` for it), the folder is `components`, else
+ * `src/components`, as without an alias and as Loupe 0.0.7 read it. The package root comes after them, and so
+ * does every folder an alias naming the package itself leads to: 0.0.7 read `components` for that alias.
+ * A folder counts only if it holds a `.tsx`, or with `tsxOnly` false any file `generate` reads.
  */
-function componentsFolder(ds: Pkg): string | null {
+function componentsFolder(ds: Pkg, { tsxOnly = true } = {}): Pick<SetupDesignSystem, "components" | "strayAlias"> {
+  const counts = (file: string) => !tsxOnly || file.endsWith(".tsx");
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
-  const folders = typeof ui === "string" ? foldersOf(ds, ui) : ["components", "src/components"];
-  const found = folders.find((folder) => holdsSource(ds, folder));
-  return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
+  const named = typeof ui === "string" ? foldersOf(ds, ui) : [];
+  // An alias naming the package leads to its root or its main entry's folder, after where 0.0.7 looked.
+  const last = (folder: string) => folder === "." || ui === ds.json.name;
+  const folders = [...named.filter((folder) => !last(folder)), ...DEFAULT_COMPONENTS, ...named.filter(last)];
+  const found = folders.find((folder) => holdsSource(ds, folder, counts));
+  if (found === undefined) return { components: null, strayAlias: null };
+  // Read where 0.0.7 looked because the alias leads to no source at all, which the check says. An alias naming the
+  // package leads to its root, which holds the source, so it is no stray, though `components` is read before it.
+  const stray = typeof ui === "string" && !named.some((folder) => holdsSource(ds, folder, counts));
+  return { components: posix.join(ds.dir, aboveUi(found)), strayAlias: stray ? ui : null };
 }
 
 /**
- * Whether `folder` holds a `.tsx` that `generate` would read, and is the design system's own: a link that
- * leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
+ * Whether `folder` holds a file `generate` would read that `counts` takes, and is the design system's own: a link
+ * that leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
  */
-function holdsSource(ds: Pkg, folder: string): boolean {
+function holdsSource(ds: Pkg, folder: string, counts: (file: string) => boolean): boolean {
   const abs = join(ds.abs, folder);
-  if (!generatedFrom([abs]).some((file) => file.endsWith(".tsx"))) return false;
-  const home = realpathSync(ds.abs);
-  const real = realpathSync(abs);
-  return real === home || real.startsWith(home + sep);
+  return generatedFrom([abs]).some(counts) && realInside(ds.abs, abs) !== null;
 }
 
-/** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
+/**
+ * Where `abs` really is inside package `pkgAbs`, following links, as a path relative to the package's real root
+ * with forward slashes (`""` for the root itself), or `null` when it leads out of the package.
+ */
+export function realInside(pkgAbs: string, abs: string): string | null {
+  const inside = relative(realpathSync(pkgAbs), realpathSync(abs));
+  if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return null;
+  return toPosix(inside);
+}
+
+/**
+ * shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole: a
+ * folder inside one named `components` gives that one, as every Loupe before the components folder was
+ * recorded read it, so an alias to `components/shadcn` reads as `components/ui` does.
+ */
 function aboveUi(folder: string): string {
-  return folder === "components/ui" || folder.endsWith("/components/ui") ? posix.dirname(folder) : folder;
+  const parts = folder.split("/");
+  const last = parts.lastIndexOf("components");
+  return last === -1 ? folder : parts.slice(0, last + 1).join("/");
 }
 
 /** The folders in the design system that `specifier` may name, likeliest first, relative to the package. */

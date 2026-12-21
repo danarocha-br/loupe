@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { compare } from "../meta/sources.js";
-import { GENERATE_FORMAT_VERSION, readHeader } from "./header.js";
+import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./header.js";
 
 /** Everything `generate` owns inside the Product layer. Other files there are left alone. */
 const OWNED_DIRS = ["adapters", "meta"];
@@ -57,7 +57,7 @@ export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff
       if (want !== undefined) refusals.push({ file, why: "foreign" });
     } else if (want === undefined) changes.push({ file, action: "delete", why: "stale" });
     else {
-      const why = header.formatVersion === GENERATE_FORMAT_VERSION ? "changed" : "formatVersion";
+      const why = header.formatVersion === GENERATE_FORMAT_VERSION && formatVersionField(content) === formatVersionField(want) ? "changed" : "formatVersion";
       changes.push({ file, action: "write", why });
     }
   }

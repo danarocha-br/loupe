@@ -11,7 +11,7 @@
 import path from "node:path";
 import { parse } from "@babel/parser";
 import MagicString from "magic-string";
-import type { AdaptList } from "./adapt-list.js";
+import { type AdaptList, isInside } from "./adapt-list.js";
 import {
   ANCHOR_ATTRIBUTE,
   assignOrdinals,
@@ -420,5 +420,5 @@ function isWithin(file: string, dir: string): boolean {
 }
 
 function isUnderAny(rel: string, roots: readonly string[]): boolean {
-  return roots.some((root) => rel === root || rel.startsWith(`${root}/`));
+  return roots.some((root) => isInside(rel, root));
 }

@@ -11,6 +11,7 @@ import {
   noWorkspaceRepo,
   ownComponentsRepo,
   radixRepo,
+  rootDesignSystem,
   shadcnTemplateRepo,
 } from "./repo.fixture.js";
 import { detectSetup } from "./setup.js";
@@ -131,22 +132,23 @@ const ROWS: Row[] = [
     untested: [
       ["shadcn on Radix (`asChild`),", { base: radixRepo }],
       [" or on neither Base UI nor Radix;", { files: { "packages/design-system/package.json": { name: "@repo/design-system" } } }],
-      [" a `.tsx` workspace package using cva with no `components.json`", { base: cvaRepo }],
+      [" a `.tsx` workspace package using cva with no `components.json`;", { base: cvaRepo }],
+      [
+        " one with its components outside its `components` folder (as in shadcn's monorepo template)",
+        { base: shadcnTemplateRepo },
+        { base: cvaRepo, files: { ...noButton, "packages/design-system/src/components/button.tsx": button } },
+      ],
     ],
     unsupported: [
       ["none in the workspace,", { base: ownComponentsRepo }],
       [" or one installed from npm;", fromNpm],
+      [" one at the workspace root;", { files: rootDesignSystem() }],
       [
         " one with no `.tsx` source,",
         { files: noButton },
         { base: cvaRepo, files: noButton },
         // `generate` reads no stories, tests or specs.
         { files: { ...noButton, "packages/design-system/components/ui/button.stories.tsx": button } },
-      ],
-      [
-        " with components outside its `components` folder (as in shadcn's monorepo template),",
-        { base: shadcnTemplateRepo },
-        { base: cvaRepo, files: { ...noButton, "packages/design-system/src/components/button.tsx": button } },
       ],
       [" or with no `tsconfig.json`", { files: { "packages/design-system/tsconfig.json": null } }],
     ],

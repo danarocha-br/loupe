@@ -41,7 +41,7 @@ function repo(layer = "packages/loupe") {
   write(`${layer}/meta/ds/ui/badge.tsx.json`, meta("ds/components/ui/badge.tsx", ["ds/components/ui/badge.tsx"], ["Badge"]));
   write(
     `${layer}/adapt-list.json`,
-    stampJson(stableJson({ app: ["apps/app"], designSystem: ["ds"], formatVersion: 1, modules: {} })),
+    stampJson(stableJson({ app: ["apps/app"], components: { ds: "ds/components" }, designSystem: ["ds"], formatVersion: 2, modules: {} })),
   );
   const paths = { root, adaptList: path.join(root, layer, "adapt-list.json"), app: path.join(root, "apps/app") };
   return { root, write, paths };
@@ -145,7 +145,7 @@ describe("readLayerStatus", () => {
     const { root, write, paths } = repo();
     write("ds/components/ui/button.tsx", `export function Button() { return 1; }\n`);
     // As an older generate would stamp it: a valid header for formatVersion 0.
-    const body = stableJson({ app: ["apps/app"], designSystem: ["ds"], formatVersion: 1, modules: {} });
+    const body = stableJson({ app: ["apps/app"], components: { ds: "ds/components" }, designSystem: ["ds"], formatVersion: 2, modules: {} });
     write("packages/loupe/adapt-list.json", restamp(stampJson(body), 0));
     touch(path.join(root, "packages/loupe/adapt-list.json"));
     expect(readLayerStatus(paths)).toEqual({
@@ -237,24 +237,34 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
 });
 
 describe("formatOf", () => {
+  const current = ADAPT_LIST_FORMAT_VERSION;
   const body = (formatVersion: number) =>
-    stableJson({ app: ["apps/app"], designSystem: ["ds"], formatVersion, modules: {} });
+    stableJson({ app: ["apps/app"], components: { ds: "ds/components" }, designSystem: ["ds"], formatVersion, modules: {} });
 
   it("is null for this Loupe's own output", () => {
-    expect(formatOf(stampJson(body(1)))).toBeNull();
+    expect(formatOf(stampJson(body(current)))).toBeNull();
   });
 
   it("reads a newer header as newer", () => {
-    expect(formatOf(restamp(stampJson(body(1)), 2))).toEqual({ layer: 2, runtime: 1, newer: true });
+    expect(formatOf(restamp(stampJson(body(current)), 2))).toEqual({ layer: 2, runtime: 1, newer: true });
   });
 
   it("reads the loader's own field when the header agrees, against the loader's version", () => {
-    expect(formatOf(stampJson(body(2)))).toEqual({ layer: 2, runtime: ADAPT_LIST_FORMAT_VERSION, newer: true });
-    expect(formatOf(stampJson(body(0)))).toEqual({ layer: 0, runtime: ADAPT_LIST_FORMAT_VERSION, newer: false });
+    expect(formatOf(stampJson(body(current + 1)))).toEqual({ layer: current + 1, runtime: current, newer: true });
+    expect(formatOf(stampJson(body(0)))).toEqual({ layer: 0, runtime: current, newer: false });
+  });
+
+  it("calls format 1 older, which the loader still reads: an install that hasn't rerun init since 0.0.7", () => {
+    expect(current).toBe(2);
+    expect(formatOf(stampJson(stableJson({ app: ["apps/app"], designSystem: ["ds"], formatVersion: 1, modules: {} })))).toEqual({
+      layer: 1,
+      runtime: 2,
+      newer: false,
+    });
   });
 
   it("leaves a hand-edited file to loupe doctor", () => {
-    expect(formatOf(stampJson(body(1)).replace('"ds"', '"other"'))).toBeNull();
+    expect(formatOf(stampJson(body(current)).replace('"ds"', '"other"'))).toBeNull();
   });
 });
 

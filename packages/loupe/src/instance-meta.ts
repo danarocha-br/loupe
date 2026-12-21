@@ -6,7 +6,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { parseAdaptList } from "./adapt-list.js";
+import { type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { layerPathOf } from "./generate/plan.js";
 import { formatOf } from "./layer-status.js";
 import { statStamp } from "./meta/sources.js";
@@ -81,11 +81,11 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
   };
 
   /** The `exports` of a module's `meta/` file, or null when there is none in this Loupe's format. */
-  const exportsOf = (file: string, roots: { designSystem: string[]; app: string[] }): Record<string, unknown> | null => {
+  const exportsOf = (file: string, roots: AdaptListRoots): Record<string, unknown> | null => {
     const source = toPosix(path.relative(root, file));
     for (const ds of roots.designSystem) {
       for (const app of roots.app) {
-        const mirrored = layerPathOf(source, ds, app);
+        const mirrored = layerPathOf(source, componentsOfRoot(roots, ds), app);
         if (mirrored === undefined) continue;
         const metaFile = path.join(layer, "meta", ...`${mirrored}.json`.split("/"));
         const stamp = statStamp(metaFile);
@@ -114,7 +114,7 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
   };
 
   return (requests) => {
-    let roots: { designSystem: string[]; app: string[] };
+    let roots: AdaptListRoots;
     try {
       const text = readFileSync(paths.adaptList, "utf8");
       // An older or newer Product layer can't be trusted, as for its notices.

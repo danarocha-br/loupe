@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,8 +16,13 @@ import {
   makeRepo,
   nextConfig,
   rootAppRepo,
+  rootDesignSystem,
+  shadcnTemplateRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
+import { stampJson } from "../generate/header.js";
+import { runLoader } from "../loader-runtime.js";
+import { stableJson } from "../meta/write.js";
 import { EXIT_MANUAL } from "./command.js";
 import { sha256 } from "./syntax.js";
 
@@ -51,7 +56,11 @@ describe("loupe init on a clean repo", () => {
     );
     expect(read(root, "biome.jsonc")).toContain('// Generated.\n      "!dist",\n      // Loupe');
     expect(read(root, "pnpm-lock.yaml")).toBe("lockfileVersion: '9.0'\n");
-    expect(read(root, "packages/loupe/adapt-list.json")).toContain('"formatVersion": 1');
+    expect(read(root, "packages/loupe/adapt-list.json")).toContain('"formatVersion": 2');
+    // The Setup's components folder, recorded for the next generate.
+    expect(JSON.parse(read(root, "packages/loupe/adapt-list.json")).components).toEqual({
+      "packages/design-system": "packages/design-system/components",
+    });
 
     const l = ledger(root);
     expect(l.touchPoints.map((t) => [t.id, t.mode])).toEqual([
@@ -93,6 +102,51 @@ describe("loupe init on a clean repo", () => {
     expect(text).toMatch(/biome-config +biome\.jsonc: reapplied/);
     expect(text).toMatch(/root-layout +apps\/web\/app\/layout\.tsx: changed since loupe init recorded it; left as is/);
     expect(read(root, "apps/web/app/layout.tsx")).toBe(edited);
+  });
+});
+
+describe("loupe init on shadcn's monorepo template", () => {
+  it("generates for the components in packages/ui/src/components, and the loader swaps the app's import for its Adapter", async () => {
+    const root = committedRepo({}, shadcnTemplateRepo);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(0);
+    expect(questions).toHaveLength(1);
+    expect(text).toMatch(/! Design system @workspace\/ui \(shadcn on Base UI, components in src\/components\) +not tested yet/);
+    expect(ledger(root).untestedAccepted).toEqual([
+      expect.objectContaining({ item: "designSystem", seen: "@workspace/ui components src/components" }),
+    ]);
+    expect(ledger(root).touchPoints.map((t) => [t.id, t.mode])).toEqual([
+      ["next-config", "auto"],
+      ["package-json", "auto"],
+      ["root-layout", "auto"],
+    ]);
+    expect(read(root, "apps/web/next.config.ts")).toContain("export default withLoupe(nextConfig)");
+    expect(read(root, "apps/web/app/layout.tsx")).toContain('<ThemeProvider>{children}</ThemeProvider>\n        {process.env.NODE_ENV === "development" && <LoupeMount />}');
+
+    const list = JSON.parse(read(root, "packages/loupe/adapt-list.json"));
+    expect(list).toMatchObject({
+      components: { "packages/ui": "packages/ui/src/components" },
+      designSystem: ["packages/ui"],
+      formatVersion: 2,
+      modules: { "packages/ui/src/components/button.tsx": { adapted: ["Button"], adapter: "@repo/loupe/adapters/ds/button" } },
+    });
+    // The package has `exports`, so the Adapter reaches its original by path, as for any design system with them.
+    expect(read(root, "packages/loupe/adapters/ds/button.tsx")).toContain('from "../../../ui/src/components/button"');
+
+    commit(root);
+    const check = await cli(root, ["generate", "--check"]);
+    expect(check.code).toBe(0);
+    expect(check.text).toContain("Up to date");
+
+    // As the loader sees them: Next passes it real paths.
+    const real = realpathSync(root);
+    const page = path.join(real, "apps/web/app/page.tsx");
+    const { code: loaded } = runLoader(read(root, "apps/web/app/page.tsx"), page, {
+      root: real,
+      adaptList: path.join(real, "packages/loupe/adapt-list.json"),
+    });
+    expect(loaded).toContain('from "@repo/loupe/adapters/ds/button"');
+    expect(loaded).not.toContain('from "@workspace/ui/components/button"');
   });
 });
 
@@ -242,6 +296,30 @@ describe("upgrading by rerunning loupe init", () => {
     expect(again.text).toContain("Nothing to do");
     expect(again.code).toBe(0);
     expect(snapshot(root)).toEqual(settled);
+  });
+
+  it("upgrades a 0.0.7 install whose shadcn alias leads nowhere, reading components as 0.0.7 did", async () => {
+    // `~/components/ui` with no tsconfig `paths` for it: 0.0.7 read components/ui, and wrote format 1.
+    const alias = { "packages/design-system/components.json": { aliases: { ui: "~/components/ui" } } };
+    const root = (await installedRepo({ at: "0.0.7", files: alias })).root;
+    const listFile = path.join(root, "packages/loupe/adapt-list.json");
+    const current = read(root, "packages/loupe/adapt-list.json");
+    const { $generated: _, components: __, ...format1 } = JSON.parse(current);
+    writeFileSync(listFile, stampJson(stableJson({ ...format1, formatVersion: 1 })));
+    bump(root, "0.0.8");
+    commit(root);
+
+    const { code, text, questions } = await initAt(root, "0.0.8");
+    expect(code).toBe(0);
+    expect(questions).toEqual([]);
+    expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+    expect(text).toContain(
+      `    Its components.json's \`ui\` alias, "~/components/ui", leads to no component source, so Loupe reads packages/design-system/components, as Loupe 0.0.7 did.`,
+    );
+    expect(text).toContain("Upgraded from Loupe 0.0.7 to 0.0.8.");
+    // Format 2, naming the folder 0.0.7 read; nothing else generated moves.
+    expect(read(root, "packages/loupe/adapt-list.json")).toBe(current);
+    expect(JSON.parse(current).components).toEqual({ "packages/design-system": "packages/design-system/components" });
   });
 
   it("keeps the old version while a hand-edited file blocks it, and a rerun finishes the upgrade", async () => {
@@ -432,7 +510,7 @@ describe("when loupe generate fails at the end of init", () => {
     rmSync(path.join(root, LIST), { recursive: true });
     const again = await init(root, "--allow-dirty");
     expect(again.code).toBe(0);
-    expect(read(root, LIST)).toContain('"formatVersion": 1');
+    expect(read(root, LIST)).toContain('"formatVersion": 2');
 
     commit(root);
     const settled = snapshot(root);
@@ -478,6 +556,18 @@ describe("when loupe generate fails at the end of init", () => {
     writeFileSync(path.join(root, LIST), list);
     expect((await init(root)).text).toContain("Nothing was written.");
     expect((await init(root, "--allow-dirty")).code).toBe(0);
+  });
+
+  // pnpm counts the workspace root as a package, but generate reads no design system there: without the check's
+  // refusal, init wrote the Product layer, the touch points and the ledger before generate failed.
+  it("refuses a design system at the workspace root and writes nothing", async () => {
+    const root = committedRepo(rootDesignSystem());
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ Design system @repo\/design-system is the workspace root +not supported/);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("finds an app at the workspace root again, by the name it recorded", async () => {

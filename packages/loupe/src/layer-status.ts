@@ -11,12 +11,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "./adapt-list.js";
+import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { type CommandPaths, loupeCommand } from "./command-line.js";
 import type { FormatNotice } from "./format-notice.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
-import { GENERATE_FORMAT_VERSION, readHeader } from "./generate/header.js";
-import { compare, DESIGN_SYSTEM_INCLUDE, hashFile, sourceFiles, statStamp } from "./meta/sources.js";
+import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./generate/header.js";
+import { compare, hashFile, sourceFiles, statStamp } from "./meta/sources.js";
 
 export type StaleModule = {
   /** Repo-relative path of the module `generate` read. */
@@ -142,27 +142,23 @@ export function formatOf(text: string): FormatNotice | null {
     const runtime = GENERATE_FORMAT_VERSION;
     return { layer: header.formatVersion, runtime, newer: header.formatVersion > runtime };
   }
-  let field: unknown;
-  try {
-    field = (JSON.parse(text) as { formatVersion?: unknown }).formatVersion;
-  } catch {
-    return null;
-  }
+  const field = formatVersionField(text);
   if (typeof field !== "number" || field === ADAPT_LIST_FORMAT_VERSION) return null;
   return { layer: field, runtime: ADAPT_LIST_FORMAT_VERSION, newer: field > ADAPT_LIST_FORMAT_VERSION };
 }
 
 /** Names `generate` would add: exports of an in-scope file with no `meta/`, or new in one whose source changed. */
 function notGenerated(paths: LayerPaths, adaptListText: string, bySource: ReadonlyMap<string, Meta>): string[] | null {
-  let roots: { designSystem: string[]; app: string[] };
+  let roots: AdaptListRoots;
   try {
     roots = parseAdaptList(adaptListText, paths.adaptList);
   } catch {
     return null;
   }
   const layer = path.dirname(paths.adaptList);
+  // The components folder `generate` read for each root: what it reads on its next run too.
   const files = sourceFiles([
-    ...roots.designSystem.map((root) => path.join(paths.root, root, DESIGN_SYSTEM_INCLUDE)),
+    ...roots.designSystem.map((root) => path.join(paths.root, componentsOfRoot(roots, root))),
     ...roots.app.map((root) => path.join(paths.root, root)),
   ], [layer]);
   const found = new Set<string>();

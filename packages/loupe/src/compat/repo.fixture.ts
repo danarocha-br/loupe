@@ -148,52 +148,252 @@ export const installable: Files = {
 // ── One repo per Setup: each a whole repo, for `makeRepo({}, <repo>)` ───────
 // `installable` is the first of them: the Setup Loupe supports today.
 
+// The shared tsconfigs of shadcn's template, `packages/typescript-config`, which pnpm links into each package's node_modules.
+const tsconfigBase = {
+  compilerOptions: {
+    declaration: true,
+    declarationMap: true,
+    esModuleInterop: true,
+    incremental: false,
+    isolatedModules: true,
+    lib: ["es2022", "DOM", "DOM.Iterable"],
+    module: "NodeNext",
+    moduleDetection: "force",
+    moduleResolution: "NodeNext",
+    noUncheckedIndexedAccess: true,
+    resolveJsonModule: true,
+    skipLibCheck: true,
+    strict: true,
+    target: "ES2022",
+  },
+};
+const tsconfigNext = {
+  extends: "./base.json",
+  compilerOptions: { plugins: [{ name: "next" }], module: "ESNext", moduleResolution: "Bundler", allowJs: true, jsx: "preserve", noEmit: true },
+};
+const tsconfigLibrary = { extends: "./base.json", compilerOptions: { jsx: "react-jsx" } };
+const typescriptConfig = (at: string): Files => ({
+  [`${at}/package.json`]: { name: "@workspace/typescript-config", version: "0.0.0", private: true },
+  [`${at}/base.json`]: tsconfigBase,
+  [`${at}/nextjs.json`]: tsconfigNext,
+  [`${at}/react-library.json`]: tsconfigLibrary,
+});
+const shadcnAliases = (components: string) => ({
+  components,
+  hooks: components === "@/components" ? "@/hooks" : "@workspace/ui/hooks",
+  lib: components === "@/components" ? "@/lib" : "@workspace/ui/lib",
+  utils: "@workspace/ui/lib/utils",
+  ui: "@workspace/ui/components",
+});
+
 /**
- * shadcn's own monorepo template (`shadcn init --monorepo`), as ui.shadcn.com/docs/monorepo shows it: the
- * components in `packages/ui/src/components`, reached through `exports`, and `aliases.ui` an import specifier.
+ * shadcn's own monorepo template, which `shadcn init --monorepo` copies: github.com/shadcn-ui/ui,
+ * `templates/next-monorepo`, read at 1674007 (2026-12-17). The components are in `packages/ui/src/components`,
+ * reached through `exports` and the app's tsconfig `paths`, and `aliases.ui` is an import specifier. Ours, beside
+ * the template: Next.js 16.3.6 where it pins 16.5.1; the Base UI style (`base-nova`) where its default is Radix
+ * (`radix-nova`), with Base UI among the design system's dependencies; the button `init` adds, as a plain
+ * component (`"use client"`, a union prop) since no `node_modules` holds its imports' types here; the theme
+ * provider without its `d` hotkey; and no ESLint or Prettier config. So the one thing it adds to `installable`
+ * is where its components are.
  */
 export const shadcnTemplateRepo: Files = {
   ...installable,
+  "package.json": {
+    name: "next-monorepo",
+    version: "0.0.1",
+    private: true,
+    scripts: { build: "turbo build", dev: "turbo dev", lint: "turbo lint", format: "turbo format", typecheck: "turbo typecheck" },
+    devDependencies: {
+      "@workspace/eslint-config": "workspace:*",
+      "@workspace/typescript-config": "workspace:*",
+      prettier: "^3.10.3",
+      "prettier-plugin-tailwindcss": "^0.8.1",
+      turbo: "^2.11.14",
+      typescript: "^5",
+    },
+    packageManager: "pnpm@11.25.0",
+    engines: { node: ">=20.9.0" },
+  },
+  "pnpm-workspace.yaml":
+    'packages:\n  - "apps/*"\n  - "packages/*"\n\nallowBuilds:\n  esbuild: true\n  sharp: true\n  unrs-resolver: true\n  msw: false\n',
+  "tsconfig.json": { extends: "@workspace/typescript-config/base.json" },
+  "biome.jsonc": null,
   "apps/web/package.json": {
     name: "web",
-    scripts: { dev: "next dev --turbopack" },
-    dependencies: { "@workspace/ui": "workspace:*", next: "16.3.6", react: "19.2.4" },
-    devDependencies: { typescript: "^5.9.3" },
+    version: "0.0.1",
+    type: "module",
+    private: true,
+    scripts: { dev: "next dev", build: "next build", start: "next start", lint: "eslint", typecheck: "tsc --noEmit" },
+    dependencies: { "@workspace/ui": "workspace:*", next: "16.3.6", "next-themes": "^0.4.6", react: "19.3.1", "react-dom": "19.3.1" },
+    devDependencies: {
+      "@tailwindcss/postcss": "^4",
+      "@types/node": "^20",
+      "@types/react": "^19",
+      "@types/react-dom": "^19",
+      "@workspace/eslint-config": "workspace:^",
+      "@workspace/typescript-config": "workspace:*",
+      eslint: "^10",
+      typescript: "^5",
+    },
+  },
+  "apps/web/tsconfig.json": {
+    extends: "@workspace/typescript-config/nextjs.json",
+    compilerOptions: {
+      paths: { "@/*": ["./*"], "@workspace/ui/*": ["../../packages/ui/src/*"] },
+      plugins: [{ name: "next" }],
+    },
+    include: ["next-env.d.ts", "next.config.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+    exclude: ["node_modules"],
   },
   "apps/web/components.json": {
-    aliases: { components: "@/components", hooks: "@/hooks", lib: "@/lib", utils: "@workspace/ui/lib/utils", ui: "@workspace/ui/components" },
+    style: "base-nova",
+    rsc: true,
+    tsx: true,
+    tailwind: { config: "", css: "../../packages/ui/src/styles/globals.css", baseColor: "neutral", cssVariables: true },
+    iconLibrary: "lucide",
+    aliases: shadcnAliases("@/components"),
   },
-  "apps/web/app/page.tsx": 'import { Button } from "@workspace/ui/components/button";\n',
+  "apps/web/next.config.ts": `import type { NextConfig } from "next"
+
+const nextConfig: NextConfig = {
+  transpilePackages: ["@workspace/ui"],
+}
+
+export default nextConfig
+`,
+  "apps/web/app/layout.tsx": `import { Geist, Geist_Mono } from "next/font/google"
+
+import "@workspace/ui/globals.css"
+import { ThemeProvider } from "@/components/theme-provider"
+
+const fontSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-sans",
+})
+
+const fontMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+})
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={\`\${fontSans.variable} \${fontMono.variable} font-sans antialiased\`}
+    >
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  )
+}
+`,
+  "apps/web/app/page.tsx": `import { Button } from "@workspace/ui/components/button"
+
+export default function Page() {
+  return (
+    <div className="flex min-h-svh p-6">
+      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
+        <div>
+          <h1 className="font-medium">Project ready!</h1>
+          <p>You may now add components and start building.</p>
+          <p>We&apos;ve already added the button component for you.</p>
+          <Button className="mt-2">Button</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+`,
+  "apps/web/components/theme-provider.tsx": `"use client"
+
+import * as React from "react"
+import { ThemeProvider as NextThemesProvider } from "next-themes"
+
+function ThemeProvider({
+  children,
+  ...props
+}: React.ComponentProps<typeof NextThemesProvider>) {
+  return (
+    <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange {...props}>
+      {children}
+    </NextThemesProvider>
+  )
+}
+
+export { ThemeProvider }
+`,
+  ...typescriptConfig("packages/typescript-config"),
+  ...typescriptConfig("apps/web/node_modules/@workspace/typescript-config"),
+  ...typescriptConfig("packages/ui/node_modules/@workspace/typescript-config"),
   "packages/design-system/package.json": null,
   "packages/design-system/components.json": null,
   "packages/design-system/tsconfig.json": null,
   "packages/design-system/components/ui/button.tsx": null,
   "packages/ui/package.json": {
     name: "@workspace/ui",
-    private: true,
+    version: "0.0.0",
     type: "module",
+    private: true,
+    scripts: { lint: "eslint", typecheck: "tsc --noEmit" },
+    dependencies: {
+      "@base-ui/react": "^1.6.0",
+      "class-variance-authority": "^0.7.1",
+      "next-themes": "^0.4.6",
+      react: "19.3.1",
+      "react-dom": "19.3.1",
+      zod: "^4.6.7",
+    },
+    devDependencies: { "@workspace/typescript-config": "workspace:*", tailwindcss: "^4", typescript: "^5" },
     exports: {
       "./globals.css": "./src/styles/globals.css",
-      "./components/*": "./src/components/*.tsx",
+      "./postcss.config": "./postcss.config.mjs",
       "./lib/*": "./src/lib/*.ts",
+      "./components/*": "./src/components/*.tsx",
       "./hooks/*": "./src/hooks/*.ts",
     },
-    dependencies: { "@base-ui/react": "^1.6.0", "class-variance-authority": "^0.7.1" },
   },
   "packages/ui/components.json": {
-    aliases: {
-      components: "@workspace/ui/components",
-      utils: "@workspace/ui/lib/utils",
-      hooks: "@workspace/ui/hooks",
-      lib: "@workspace/ui/lib",
-      ui: "@workspace/ui/components",
-    },
+    style: "base-nova",
+    rsc: true,
+    tsx: true,
+    tailwind: { config: "", css: "src/styles/globals.css", baseColor: "neutral", cssVariables: true },
+    iconLibrary: "lucide",
+    aliases: shadcnAliases("@workspace/ui/components"),
   },
-  "packages/ui/tsconfig.json": { compilerOptions: { jsx: "preserve", strict: true } },
-  "packages/ui/src/components/button.tsx": installable["packages/design-system/components/ui/button.tsx"] ?? null,
+  "packages/ui/tsconfig.json": {
+    extends: "@workspace/typescript-config/react-library.json",
+    compilerOptions: { paths: { "@workspace/ui/*": ["./src/*"] } },
+    include: ["."],
+    exclude: ["node_modules", "dist"],
+  },
+  "packages/ui/src/components/button.tsx": `"use client"\n\n${installable["packages/design-system/components/ui/button.tsx"]}`,
   "packages/ui/src/lib/utils.ts": "export function cn() {}\n",
   "packages/ui/src/styles/globals.css": "",
 };
+
+/**
+ * The design system moved to the workspace root, which pnpm counts as a package, its components in `folder` there.
+ * Files to write over `supportedRepo` or `installable`.
+ */
+export function rootDesignSystem(folder = "components"): Files {
+  return {
+    "package.json": { name: "@repo/design-system", private: true, dependencies: { "@base-ui/react": "^1.6.0" } },
+    "components.json": { aliases: { ui: `@repo/design-system/${folder}/ui` } },
+    "tsconfig.json": {},
+    [`${folder}/ui/button.tsx`]: "export function Button() {}\n",
+    "packages/design-system/package.json": null,
+    "packages/design-system/components.json": null,
+    "packages/design-system/tsconfig.json": null,
+    "packages/design-system/components/ui/button.tsx": null,
+  };
+}
 
 /** A cva design system with no `components.json`, shaped like this repo's `fixture/design-system`. */
 export const cvaRepo: Files = {

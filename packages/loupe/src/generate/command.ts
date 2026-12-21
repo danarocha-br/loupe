@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { parseAdaptList } from "../adapt-list.js";
+import { isInside, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
+import { componentsFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
-import { collectSources, compare, DESIGN_SYSTEM_INCLUDE } from "../meta/sources.js";
+import { collectSources, compare } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { apply, type Change, diff, type Refusal } from "./apply.js";
@@ -16,6 +17,11 @@ export type GenerateOptions = {
   out?: string;
   /** Design-system package root; read from the existing adapt-list.json when omitted. */
   designSystem?: string;
+  /**
+   * The design system's components folder, the one read: `init` passes its Setup's. When omitted, the one
+   * adapt-list.json records for the design system, else the one found in it as `loupe check` finds it.
+   */
+  components?: string;
   /** App root; read from the existing adapt-list.json when omitted. */
   app?: string;
   /** Import specifier of the Product layer; its package.json `name` when omitted. */
@@ -106,12 +112,19 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
       throw new Error(`${flag} must be a directory inside the repo, below its root`);
     }
   }
+  const components = realFolderIn(
+    repoRoot,
+    dsRoot,
+    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, previous, repoRoot, cwd, toRepo),
+  );
   const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs);
 
   const dsAbs = path.join(repoRoot, dsRoot);
   const appAbs = path.join(repoRoot, appRoot);
   const modules = [
-    ...readModules(path.join(dsAbs, "tsconfig.json"), [DESIGN_SYSTEM_INCLUDE], [], repoRoot),
+    // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
+    // Product layer: one inside a design system read whole would be read back as source.
+    ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
     ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot),
   ];
   const dsPackage = readPackage(dsAbs);
@@ -120,7 +133,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     planned = plan({
       outDir,
       specifier,
-      designSystem: { root: dsRoot, packageName: dsPackage && !dsPackage.exports ? dsPackage.name : undefined },
+      designSystem: { root: dsRoot, components, packageName: dsPackage && !dsPackage.exports ? dsPackage.name : undefined },
       app: { root: appRoot },
       modules,
     });
@@ -234,14 +247,61 @@ function rootFlag(value: string | undefined, cwd: string, toRepo: (abs: string) 
   return toRepo(absolute);
 }
 
-/** What an earlier run was told: its roots, and the specifier its Adapter paths start with. */
-type Previous = { designSystem?: string; app?: string; specifier?: string };
+/**
+ * `folder` by its real path inside design system `dsRoot`, which is where the loader resolves an import to: a
+ * components folder that is a link inside the package (`ui` → `src/ui`) is read, mirrored and recorded where it
+ * leads, or the modules it records would never match an import. As written when it doesn't exist, or leads out of
+ * `dsRoot`. The design system's own folder stays as written: one that is itself a link is a limit Loupe keeps.
+ */
+function realFolderIn(repoRoot: string, dsRoot: string, folder: string): string {
+  const abs = path.join(repoRoot, folder);
+  if (!existsSync(abs)) return folder;
+  const inside = realInside(path.join(repoRoot, dsRoot), abs);
+  return inside === null ? folder : path.posix.join(dsRoot, inside);
+}
+
+/**
+ * The components folder this run reads: the one it is told (`init` passes its Setup's), else, when the design
+ * system's root too is read back, the one the last run read, else the one found in it, as the check finds it.
+ * `generate --design-system <dir>` by hand finds it the third way.
+ */
+function componentsFolderToRead(
+  told: string | undefined,
+  rootsRecorded: boolean,
+  dsRoot: string,
+  previous: Previous | undefined,
+  repoRoot: string,
+  cwd: string,
+  toRepo: (abs: string) => string,
+): string {
+  const isDir = (folder: string) => statSync(path.join(repoRoot, folder), { throwIfNoEntry: false })?.isDirectory() === true;
+  const recorded = rootsRecorded && previous?.designSystem === dsRoot ? previous.components : undefined;
+  if (told === undefined && recorded !== undefined) {
+    // Moving it is a change to the Setup, which the check grades: `init` reads the new one.
+    if (!isDir(recorded)) throw new Error(`${recorded}, the components folder adapt-list.json records, is gone. Run loupe init to read where it is now.`);
+    return recorded;
+  }
+  const folder = told === undefined ? componentsFolderOf(repoRoot, dsRoot) : toRepo(path.resolve(cwd, told));
+  if (folder === null) {
+    throw new Error(`Found no components folder in ${dsRoot}: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.`);
+  }
+  if (!isInside(folder, dsRoot)) {
+    throw new Error(`The components folder ${folder} isn't inside the design system ${dsRoot}`);
+  }
+  if (!isDir(folder)) throw new Error(`Not a directory: ${folder}`);
+  return folder;
+}
+
+/** What an earlier run was told: its roots, the components folder it read, and the specifier its Adapter paths start with. */
+type Previous = { designSystem?: string; components?: string; app?: string; specifier?: string };
 
 function readPrevious(text: string, notes: string[]): Previous | undefined {
   try {
     const list = parseAdaptList(text);
     const specifier = specifierOf(Object.values(list.modules)[0]?.adapter);
-    return { designSystem: list.designSystem[0], app: list.app[0], specifier };
+    const designSystem = list.designSystem[0];
+    const components = designSystem === undefined ? undefined : list.components[designSystem];
+    return { designSystem, components, app: list.app[0], specifier };
   } catch (error) {
     // Another formatVersion fails to parse, and rewriting it is this run's job:
     // its roots are still the ones the designer gave.
