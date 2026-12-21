@@ -20,6 +20,7 @@ import {
   makeRepo,
   NOT_INITS,
   recordApp,
+  recordTouchPointFile,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -288,18 +289,48 @@ describe("loupe doctor on an app at the workspace root", () => {
 });
 
 describe("loupe doctor on a layout an older init recorded", () => {
-  it("judges the src layout the ledger names, while the app has an app folder without a layout", async () => {
+  const LAYOUT = "apps/web/app/layout.tsx";
+  const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+
+  /** The layout an older init edited under src/app, which it looked in beside app/: app/ stays, with a page. */
+  const legacy = async () => {
     const root = await installed();
-    const LAYOUT = "apps/web/app/layout.tsx";
-    const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
     mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
     git(root, "mv", LAYOUT, SRC_LAYOUT);
     editLedger(root, (ledger) => {
       for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
     });
-    const { text } = await doctor(root);
-    expect(text).toContain(`✓ root-layout  ${SRC_LAYOUT}`);
+    return root;
+  };
+
+  it("fails the mount in a layout Next.js ignores while the app has an app folder", async () => {
+    const root = await legacy();
+    const { code, text } = await doctor(root);
+    expect(text).toContain(`✗ root-layout  ${SRC_LAYOUT}: Next.js doesn't read it`);
+    expect(text).toContain(`apps/web/app exists, so Next.js ignores ${SRC_LAYOUT}.`);
+    expect(text).toContain(`Put the mount in ${LAYOUT}: loupe init says how.`);
     expect(text).not.toContain("Loupe's edit is missing");
+    expect(code).toBe(1);
+  });
+
+  it("says the same after loupe init has reported it", async () => {
+    const root = await legacy();
+    commit(root, "legacy layout");
+    expect((await cli(root, ["init"])).code).toBe(2);
+    const { code, text } = await doctor(root);
+    expect(text).toContain(`✗ root-layout  ${SRC_LAYOUT}: Next.js doesn't read it`);
+    expect(code).toBe(1);
+  });
+
+  it("is healthy once the mount is where Next.js reads it, and the ledger says so", async () => {
+    const root = await legacy();
+    git(root, "mv", SRC_LAYOUT, LAYOUT);
+    editLedger(root, (ledger) => {
+      for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = LAYOUT;
+    });
+    const { text } = await doctor(root);
+    expect(text).toContain(`✓ root-layout  ${LAYOUT}`);
+    expect(text).not.toContain("Next.js doesn't read");
   });
 });
 
@@ -462,13 +493,35 @@ describe("loupe doctor --build", () => {
   });
 });
 
-describe("loupe doctor on a ledger whose app leaves the repo", () => {
+describe("loupe doctor on a ledger with a path it can't use", () => {
   it.each(APPS_OUTSIDE)("refuses an app recorded as %s", async (app) => {
     const root = await installed();
     recordApp(root, app);
     const { code, text } = await doctor(root);
     expect(code).toBe(1);
     expect(text).toBe(NOT_INITS);
+  });
+
+  it("refuses a touch point that names no file", async () => {
+    const root = await installed();
+    recordTouchPointFile(root, null);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(NOT_INITS);
+  });
+
+  // A newer format's fields may mean something else, so it is what gets reported.
+  it.each([null, "/elsewhere"])("says to upgrade for a newer ledger format, not how this one reads an app of %j", async (app) => {
+    const root = await installed();
+    editLedger(root, (ledger) => {
+      ledger.formatVersion = 2;
+      ledger.productLayer.app = app as string;
+    });
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toContain("has formatVersion 2");
+    expect(text).toContain("Upgrade Loupe.");
+    expect(text).not.toContain(NOT_INITS);
   });
 
   it("refuses an app that is a link out of the repo", async () => {

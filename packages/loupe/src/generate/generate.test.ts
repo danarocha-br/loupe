@@ -576,12 +576,24 @@ describe("loupe generate --design-system by hand", () => {
       runGenerate({ ...flags, specifier: "@repo/loupe", check: false, verbose: false }, root);
     // Past the containment checks, to the next thing it needs.
     expect(() => run({ out: "..out/loupe", designSystem: "..ds", app: "apps/web" })).toThrow("Found no components folder in ..ds");
-    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "..app" })).toThrow("No tsconfig.json at ..app/tsconfig.json");
+    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "..app" })).toThrow(`No tsconfig.json at ${path.join("..app", "tsconfig.json")}`);
     expect(() => run({ out: "../loupe", designSystem: "packages/ui", app: "apps/web" })).toThrow("is outside the repo at");
     expect(() => run({ out: "packages/loupe", designSystem: "..", app: "apps/web" })).toThrow("--design-system must be a directory inside the repo");
     // The repo's root is no app's or design system's folder: `.` counts as not named.
     expect(() => run({ out: "packages/loupe", designSystem: ".", app: "apps/web" })).toThrow("Name the design system and the app");
     expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "." })).toThrow("Name the design system and the app");
+  });
+
+  // By where it really is: a link on the way, to the folder or above it, leads out however the path is spelled.
+  it.each(["..out/loupe", "linked/loupe", "linked"])("refuses --out %s, which a link leads out of the repo", (out) => {
+    const root = makeRepo({}, shadcnTemplateRepo);
+    const outside = mkdtempSync(path.join(tmpdir(), "loupe-outside-"));
+    symlinkSync(outside, path.join(root, out.split("/")[0] as string));
+    const roots = { designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
+    expect(() => runGenerate({ ...roots, out, check: false, verbose: false }, root)).toThrow("is outside the repo at");
+    expect(readdirSync(outside)).toEqual([]);
+    // `--check` writes nothing, so it answers as before.
+    expect(runGenerate({ ...roots, out, check: true, verbose: false }, root).ok).toBe(false);
   });
 
   // A design system read whole, from its root, with the Product layer inside it: the layer isn't read back as source.

@@ -12,14 +12,17 @@ import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
 import {
-  appRefusal,
   asRecorded,
+  formatTooNew,
+  type IgnoredLayout,
+  ignoredLayout,
   judgeLayerFile,
   judgeTouchPoint,
+  type Ledger,
   LEDGER_FORMAT_VERSION,
   LEDGER_PATH,
-  type Ledger,
   LedgerError,
+  pathRefusal,
   readLedger,
 } from "../init/ledger.js";
 import { touchPoints } from "../init/touch-points/list.js";
@@ -117,9 +120,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
     return 1;
   }
-  const outside = appRefusal(root, ledger);
-  if (outside) {
-    io.err(outside);
+  const unusable = pathRefusal(root, ledger);
+  if (unusable) {
+    // A newer format's fields may mean something else, so there the thing to say is to upgrade.
+    io.err(formatTooNew(ledger, version) ?? unusable);
     return 1;
   }
   const report = new Report(io);
@@ -140,7 +144,8 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
 
   versions(report, root, ledger, layer.app, version, adaptList);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
-  touchPointChecks(report, root, ledger, asRecorded(root, check.setup ?? setupFiles(root, layer.app), ledger), version);
+  const files = check.setup ?? setupFiles(root, layer.app);
+  touchPointChecks(report, root, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger));
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
@@ -230,7 +235,14 @@ function versions(
 }
 
 // 3 and 8. Each touch point present with the hash init recorded; the Biome exclusion is one of them.
-function touchPointChecks(report: Report, root: string, ledger: Ledger, files: SetupFiles, version: string): void {
+function touchPointChecks(
+  report: Report,
+  root: string,
+  ledger: Ledger,
+  files: SetupFiles,
+  version: string,
+  ignored: IgnoredLayout | undefined,
+): void {
   report.heading("Touch points");
   const points = touchPoints({ ...files, version, workspaceProtocol: "" });
   const recorded = ledger.touchPoints ?? [];
@@ -243,6 +255,15 @@ function touchPointChecks(report: Report, root: string, ledger: Ledger, files: S
   for (const tp of points) {
     const entry = recorded.find((t) => t.id === tp.id);
     const label = `${tp.id.padEnd(13)}${tp.file}`;
+    if (tp.id === "root-layout" && ignored) {
+      // The mount is in the layout the ledger recorded, which Next.js doesn't read: whatever else is true of it, it never shows.
+      report.fail(
+        `${label}: Next.js doesn't read it`,
+        [`${path.posix.dirname(ignored.reads)} exists, so Next.js ignores ${tp.file}.`],
+        [`Put the mount in ${ignored.reads}: loupe init says how.`],
+      );
+      continue;
+    }
     const verdict = judgeTouchPoint(root, ledger, entry, tp);
     switch (verdict.kind) {
       case "unclaimed":

@@ -12,18 +12,23 @@ import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
-  appRefusal,
-  asRecorded,
   claimOf,
+  editOf,
   type FileEntry,
   formatTooNew,
+  type IgnoredLayout,
+  ignoredLayout,
+  installRefusal,
   judgeLayerFile,
   judgeTouchPoint,
+  layoutRefusal,
   LEDGER_FORMAT_VERSION,
   LEDGER_PATH,
   type Ledger,
   LedgerError,
+  pathRefusal,
   pendingFiles,
+  readableOutside,
   readLedger,
   readText,
   saveLedger,
@@ -90,7 +95,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     return 1;
   }
   // A newer format is refused first: its fields may mean something else.
-  const refused = formatTooNew(ledger, version) ?? appRefusal(root, ledger);
+  const refused = formatTooNew(ledger, version) ?? pathRefusal(root, ledger);
   if (refused) {
     io.err(refused);
     io.out(NOTHING_WRITTEN);
@@ -119,21 +124,41 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
       return 1;
     }
   }
-  // Guards the files a run would change, with the layout where the ledger recorded it: that is the one a rerun edits.
+  // Guards the files a run would change.
   const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
-  const refusesDirty = (files: SetupFiles, upgrading?: typeof bump): boolean =>
-    guard.refuses(protectedPaths(asRecorded(root, files, ledger), version), { upgrade: upgrading, pending: pendingFiles(ledger) });
-  // Before the check, so a refusal records nothing, and again once the app is known.
+  const refusesDirty = (files: SetupFiles): boolean =>
+    guard.refuses(protectedPaths(files, version), { upgrade: bump, pending: pendingFiles(ledger) });
+  // Before the check, so a refusal records nothing, and again from `proceed`: once the app is known, and after a yes.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
-  if (!options.adopt && refusesDirty(setupFiles(root, knownApp), bump)) return 1;
+  if (!options.adopt && refusesDirty(setupFiles(root, knownApp))) return 1;
 
   const ledgerBefore = readText(root, LEDGER_PATH);
   // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
   let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
-    // Only now is the app known, where the ledger and `--app` named none.
-    if (!options.adopt && knownApp === undefined && refusesDirty(setup)) return false;
+    const refuse = (why: string | undefined): boolean => {
+      if (why === undefined) return false;
+      io.err(why);
+      io.out(NOTHING_WRITTEN);
+      return true;
+    };
+    if (refuse(installRefusal(root, app))) return false;
+    // Again: only now is the app known where the ledger and `--app` named none, and a file may have been saved
+    // while the check waited for its yes. Before the layout is looked into: a file replaced by a folder can't be read.
+    if (!options.adopt && refusesDirty(setup)) return false;
+    // The ledger as it is now, which the run goes on with: a branch switched during the question may have changed it.
+    let current: Ledger;
+    try {
+      current = readLedger(root);
+    } catch (error) {
+      if (!(error instanceof LedgerError)) throw error;
+      io.err(error.message);
+      io.out(NOTHING_WRITTEN);
+      return false;
+    }
+    if (refuse(pathRefusal(root, current))) return false;
+    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version))) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {
@@ -163,15 +188,15 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
 
   const protocol = setup.app.workspaceProtocol ?? "workspace:*";
 
-  const run = new Run(root, ledger, io, upgrade, options);
+  // A mount an older init put in a layout Next.js ignores: said, never moved.
+  const run = new Run(root, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger));
   // That yes is uncommitted too, so a stop after it names the ledger among what was written.
   if (checkWroteLedger) run.written.add(LEDGER_PATH);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
   run.ledger.productLayer = { app, name: PRODUCT_LAYER.name, path: PRODUCT_LAYER.path };
-  // The layout the ledger recorded, where the Setup names another: a rerun works on the file the install edited.
-  const points = touchPoints({ ...asRecorded(root, setup, ledger), version, workspaceProtocol: protocol });
+  const points = touchPoints({ ...setup, version, workspaceProtocol: protocol });
 
   if (options.adopt) {
     io.out("Touch points");
@@ -217,6 +242,9 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   return run.finish();
 }
 
+/** Prints one line about a touch point: a mark, then what happened to it. */
+type Line = (mark: string, what: string) => void;
+
 /** An install moving from the recorded Loupe version to the newer one installed. */
 type Upgrade = { from: string; to: string };
 
@@ -242,6 +270,8 @@ class Run {
     readonly io: InitIo,
     readonly upgrade: Upgrade | undefined,
     readonly options: InitOptions,
+    /** The layout the ledger recorded where Next.js reads another: `init` leaves its mount where it is. */
+    readonly ignored: IgnoredLayout | undefined,
   ) {}
 
   private record(): void {
@@ -304,10 +334,18 @@ class Run {
   touchPoint(tp: TouchPoint): void {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
-    const line = (mark: string, what: string) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
+    const line = this.lineFor(tp);
+    const edit = editOf(verdict);
+    if (edit) {
+      const ignored = this.ignoredFor(tp);
+      if (ignored) this.unread(tp, ignored, line);
+      else this.apply(tp, edit.text, line, edit.verb);
+      return;
+    }
 
     switch (verdict.kind) {
       case "intact":
+        if (entry && this.followMove(tp, entry, verdict.claim.hash, line)) return;
         // A hash Loupe 0.0.4 or earlier recorded, with the Loupe version in it.
         if (entry && verdict.claim.hash !== entry.sha256) {
           this.setTouchPoint({ ...entry, sha256: verdict.claim.hash });
@@ -318,19 +356,13 @@ class Run {
         this.problems += 1;
         line("✗", "changed since loupe init recorded it; left as is");
         return;
-      case "missing":
-        this.apply(tp, verdict.text, line, "reapplied");
-        return;
       case "pending":
       case "unclaimed": {
-        // A pending step with no edit made yet: init makes it.
-        if (!verdict.claim) {
-          this.apply(tp, verdict.text, line, "");
-          return;
-        }
-        if (verdict.claim.found.exact) {
+        const { claim } = verdict;
+        if (!claim) throw new Error(`${tp.id}: a verdict with no Loupe edit is one to make`);
+        if (claim.found.exact) {
           // Exactly what init writes. A pending manual step stays `manual`: a person made it.
-          this.setTouchPoint({ id: tp.id, file: tp.file, mode: entry ? "manual" : "auto", sha256: verdict.claim.hash });
+          this.setTouchPoint({ id: tp.id, file: tp.file, mode: entry ? "manual" : "auto", sha256: claim.hash });
           line("✓", entry ? "adopted (manual)" : "already in place, recorded");
           return;
         }
@@ -340,9 +372,9 @@ class Run {
         this.printManual(tp, "Check it against these instructions, then run loupe init --adopt:");
         return;
       }
+      case "missing":
       case "not-loupes":
-        this.apply(tp, verdict.text, line, "");
-        return;
+        throw new Error(`${tp.id}: a ${verdict.kind} file is one to edit`);
       case "unrecognised":
         throw new Error(`${tp.id}: judged without its touch point`);
     }
@@ -352,11 +384,17 @@ class Run {
   adopt(tp: TouchPoint): void {
     const entry = this.ledger.touchPoints?.find((t) => t.id === tp.id);
     const verdict = judgeTouchPoint(this.root, this.ledger, entry, tp);
+    const line = this.lineFor(tp);
+    const ignored = editOf(verdict) && this.ignoredFor(tp);
+    if (ignored) {
+      this.unread(tp, ignored, line);
+      return;
+    }
+    if (entry && verdict.kind === "intact" && this.followMove(tp, entry, verdict.claim.hash, line)) return;
     const pending = entry
       ? entry.mode === "manual" && verdict.kind === "pending"
       : verdict.kind === "unclaimed" && !verdict.claim.found.exact;
     if (!pending) return;
-    const line = (mark: string, what: string) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
     const claim = claimOf(verdict);
     if (!claim) {
       this.manual += 1;
@@ -368,7 +406,36 @@ class Run {
     line("✓", "adopted (manual)");
   }
 
-  private apply(tp: TouchPoint, text: string | undefined, line: (m: string, w: string) => void, verb: string): void {
+  /** A line about `tp`: a mark, then what happened to it. */
+  private lineFor(tp: TouchPoint): Line {
+    return (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
+  }
+
+  /** The ignored layout, when this is the root layout and the mount would have to be made: said instead, not made. */
+  private ignoredFor(tp: TouchPoint): IgnoredLayout | undefined {
+    return tp.id === "root-layout" ? this.ignored : undefined;
+  }
+
+  /**
+   * The mount is in a layout Next.js ignores, so it never shows: a manual step, with `tp.file` the layout Next.js
+   * reads. Nothing is written for it: the ledger keeps naming the file the mount is in, which `remove` takes
+   * it out of and `doctor` fails, until it is moved.
+   */
+  private unread(tp: TouchPoint, ignored: IgnoredLayout, line: Line): void {
+    this.manual += 1;
+    line("!", `manual step needed: Next.js doesn't read ${ignored.recorded} while ${path.posix.dirname(tp.file)} exists`);
+    this.printManual(tp, `Move the mount there from ${ignored.recorded}, then run loupe init --adopt:`);
+  }
+
+  /** The ledger recorded `entry` at another file than the one the Setup names, and the mount is there: the record follows it. */
+  private followMove(tp: TouchPoint, entry: TouchPointEntry, hash: string, line: Line): boolean {
+    if (entry.file === tp.file) return false;
+    this.setTouchPoint({ ...entry, file: tp.file, sha256: hash });
+    line("✓", `moved here from ${entry.file}`);
+    return true;
+  }
+
+  private apply(tp: TouchPoint, text: string | undefined, line: Line, verb: string): void {
     const applied = tp.apply(text);
     if ("unexpected" in applied) {
       this.setTouchPoint({ id: tp.id, file: tp.file, mode: "manual", sha256: null });
@@ -456,7 +523,8 @@ class Run {
       if (rerun) io.out(rerun);
       return 0;
     }
-    io.out(`Recorded in ${LEDGER_PATH}.`);
+    // A manual step that is only said, as for a mount in a layout Next.js ignores, writes nothing.
+    if (this.wrote) io.out(`Recorded in ${LEDGER_PATH}.`);
     if (upgraded) io.out(`Upgraded from Loupe ${upgrade.from} to ${upgrade.to}.`);
     if (upgraded) {
       // The layer's package.json pins the new version as a peer, and nothing installs it: until pnpm install
@@ -475,6 +543,23 @@ class Run {
     if (rerun) io.out(rerun);
     return 0;
   }
+}
+
+/**
+ * `layoutRefusal`, for the layout this run would write: the Setup's, unless the ledger's mount is in one Next.js
+ * ignores. One inside the repo is left to the run. One a link leads out is read only when it is a plain file of the
+ * size a layout has, and refused unread otherwise.
+ */
+function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string): string | undefined {
+  if (ignoredLayout(root, setup, ledger)) return undefined;
+  const layout = touchPoints({ ...setup, version, workspaceProtocol: "" }).find((t) => t.id === "root-layout");
+  const leaving = layout && layoutRefusal(root, layout.file);
+  if (!layout || !leaving) return undefined;
+  if (!readableOutside(root, layout.file)) return leaving;
+  const entry = ledger.touchPoints?.find((t) => t.id === layout.id);
+  const edit = editOf(judgeTouchPoint(root, ledger, entry, layout));
+  // A layout init can't edit gets a manual step, which writes nothing there.
+  return edit && !("unexpected" in layout.apply(edit.text)) ? leaving : undefined;
 }
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */

@@ -28,8 +28,9 @@ export type CheckOptions = {
   io: CheckIo;
   now?: () => Date;
   /**
-   * The caller's own say on a Setup the grades let through, asked before the yes: what would stop it from going on
-   * is settled while nothing is recorded. It prints why, and answers false to stop.
+   * The caller's own say on a Setup the grades let through: what would stop it from going on is settled while nothing
+   * is recorded. Asked before the question, and again after a yes, before it's recorded. It prints why, and answers
+   * false to stop.
    */
   proceed?: (setup: Setup) => boolean;
 };
@@ -202,6 +203,8 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     io.out(NOTHING_WRITTEN);
     return stopped;
   }
+  // Asked again: the answer took a person's time, and they may have saved a file meanwhile.
+  if (!goesOn()) return stopped;
   recordAccepted(
     root,
     untested.map((i) => ({ app: appDir, item: i.key, seen: i.seen })),

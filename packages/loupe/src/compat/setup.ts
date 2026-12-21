@@ -349,6 +349,11 @@ export function realInside(pkgAbs: string, abs: string): string | null {
   return toPosix(inside);
 }
 
+/** Whether `abs` is there and a link leads it out of the folder `pkgAbs`. */
+export function linksOut(pkgAbs: string, abs: string): boolean {
+  return existsSync(abs) && realInside(pkgAbs, abs) === null;
+}
+
 /**
  * shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole: a
  * folder inside one named `components` gives that one, as every Loupe before the components folder was

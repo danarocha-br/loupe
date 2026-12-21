@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { afterAll } from "vitest";
 import { run } from "../cli.js";
 import type { BuildRunner } from "../doctor/build.js";
@@ -500,14 +500,23 @@ export const ownComponentsRepo: Files = {
 /** Apps no init records, each leaving the repo by how it's written. */
 export const APPS_OUTSIDE = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
 
-/** What `init`, `remove` and `doctor` print for such an app, and for one recorded at a link that leads out. */
+/** What `init`, `remove` and `doctor` print for such an app, or for a touch point that names no file. */
 export const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
-export const LINKED_OUT = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+/** What they print for an app recorded at a link that leads out. */
+export const LINKED_OUT = `${LEDGER} records the app at apps/web, which leads out of the repo through a link. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
 
 /** Edits the ledger to record `app`, and commits it. */
 export function recordApp(root: string, app: string): void {
   editLedger(root, (ledger) => {
     ledger.productLayer.app = app;
+  });
+  commit(root, "a ledger no init wrote");
+}
+
+/** Edits the ledger's root layout to record `file`, and commits it. */
+export function recordTouchPointFile(root: string, file: unknown): void {
+  editLedger(root, (ledger) => {
+    for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = file as string;
   });
   commit(root, "a ledger no init wrote");
 }
@@ -521,6 +530,18 @@ export function linkAppOut(root: string): string {
   symlinkSync(outside, join(root, "apps/web"));
   commit(root, "link the app out");
   return outside;
+}
+
+/** A repo whose workspace lists an app beside it by a relative path, `app`, with `outside` that app's folder. */
+export function siblingAppRepo(): { root: string; outside: string; app: string } {
+  const outside = mkdtempSync(join(tmpdir(), "loupe-outside-"));
+  temps.push(outside);
+  const app = `../${basename(outside)}`;
+  const root = committedRepo({ "pnpm-workspace.yaml": `packages:\n  - ${app}\n  - packages/*\n` });
+  cpSync(join(root, "apps/web"), outside, { recursive: true });
+  rmSync(join(root, "apps/web"), { recursive: true });
+  commit(root, "move the app out");
+  return { root, outside, app };
 }
 
 /** `makeRepo`, then `git init` and one commit, so the touch points start clean. */
@@ -617,6 +638,8 @@ function recordHashTheOldWay(root: string): void {
 type CliOptions = {
   /** Answers to the questions it asks, in order; "" once they run out. */
   answers?: string[];
+  /** Runs while a question is open, before its answer. */
+  onAsk?: () => void;
   /** Stands in for `pnpm install` during `loupe remove`. Not used with `version`, which covers `init` and `doctor` only. */
   install?: (root: string) => number;
   /** Stands in for `next build` during `loupe doctor --build`. */
@@ -635,6 +658,7 @@ export async function cli(root: string, argv: readonly string[], options: CliOpt
     err: (line: string) => out.push(line),
     ask: async (question: string) => {
       questions.push(question);
+      options.onAsk?.();
       return answers.shift() ?? "";
     },
     cwd: root,

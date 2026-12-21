@@ -8,9 +8,9 @@
 // `loupe.version`), so its shape is a contract: change it only with
 // `formatVersion`.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { realInside, type SetupFiles } from "../compat/setup.js";
+import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
 import { LEDGER_PATH } from "../names.js";
@@ -75,17 +75,56 @@ export function formatTooNew(ledger: Ledger, version: string): string | undefine
 export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
 
 /**
- * The refusal for a ledger whose app leaves the repo, or undefined when it records one inside, or none. `init`, `remove`
- * and `doctor` read, and `init` and `remove` edit, under that path. `init` writes it as the Setup does, a folder from the
- * root or ".", so an absolute path or a `..` isn't its own, and a link out holds files git can't restore.
+ * How `app` leaves the repo: by how it's written, through a link, or not at all. `init`, `remove` and `doctor` read,
+ * and `init` and `remove` edit, under the app's folder. `init` writes it as the Setup does, a folder from the root or
+ * ".", so a non-string, an absolute path or a `..` isn't inside, and a link out holds files git can't restore.
  */
-export function appRefusal(root: string, ledger: Ledger): string | undefined {
+function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
+  if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return "path";
+  return linksOut(root, path.join(root, app)) ? "link" : undefined;
+}
+
+const ONLY_INSIDE = "Loupe only edits files inside it.";
+
+/**
+ * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
+ * no file. Undefined when neither is so.
+ */
+export function pathRefusal(root: string, ledger: Ledger): string | undefined {
+  const touchPoints: unknown = ledger.touchPoints;
+  if (Array.isArray(touchPoints) && touchPoints.some((t: Partial<TouchPointEntry> | null) => typeof t?.file !== "string")) {
+    return NOT_INITS;
+  }
   const app: unknown = ledger.productLayer?.app;
   if (app === undefined) return undefined;
-  if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return NOT_INITS;
-  const folder = path.join(root, app);
-  if (!existsSync(folder) || realInside(root, folder) !== null) return undefined;
-  return `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  const leaves = appLeaves(root, app);
+  if (leaves === "path") return NOT_INITS;
+  return leaves && `${LEDGER_PATH} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+}
+
+/** The refusal to edit a root layout that a link leads out of the repo, or undefined for one that stays inside it. */
+export function layoutRefusal(root: string, layout: string): string | undefined {
+  if (!linksOut(root, path.join(root, layout))) return undefined;
+  return `${layout} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
+}
+
+/** The most a layout that a link leads out of the repo may hold for `init` to read it: a layout is a few lines. */
+const MAX_LINKED_LAYOUT_BYTES = 1024 * 1024;
+
+/** Whether `init` may read `file`, which a link leads out of the repo: a plain file, of the size a layout has. */
+export function readableOutside(root: string, file: string): boolean {
+  const stat = statSync(path.join(root, file), { throwIfNoEntry: false });
+  return stat !== undefined && stat.isFile() && stat.size <= MAX_LINKED_LAYOUT_BYTES;
+}
+
+/**
+ * The refusal to install into an app that leaves the repo, or undefined for one inside it: recording it would have
+ * `pathRefusal` refuse the next run.
+ */
+export function installRefusal(root: string, app: string): string | undefined {
+  const leaves = appLeaves(root, app);
+  const how = leaves === "link" ? " through a link" : "";
+  return leaves && `${app} leads out of the repo${how}. ${ONLY_INSIDE} Put the app's folder in the repo, then rerun.`;
 }
 
 export function serialiseLedger(ledger: Ledger): string {
@@ -168,19 +207,36 @@ export type TouchPointVerdict =
   | { kind: "unrecognised" };
 
 /**
- * `files`, with the root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for
- * the layout in `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat
- * beside it, which Next.js reads first. That edit is still the one to judge or take out, so the touch point is drawn
- * from it, so long as it is one of the app's two layouts and still there.
+ * The root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for the layout in
+ * `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat beside it.
+ * Next.js reads that `app` and ignores `src/app` then. Without an `app` folder the Setup names the `src/app` layout
+ * itself, so a recorded layout that differs from the Setup's is always one that Next.js ignores.
  */
-export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
+function recordedLayout(root: string, files: SetupFiles, ledger: Ledger): string | undefined {
   const { app } = files;
   const recorded = ledger.touchPoints?.find((t) => t.id === "root-layout")?.file;
-  if (!app || recorded === undefined) return files;
+  if (!app || recorded === undefined) return undefined;
   const file = path.posix.normalize(recorded);
   const layouts = ["app", "src/app"].map((folder) => path.posix.join(app.dir, folder, "layout.tsx"));
-  if (!layouts.includes(file) || file === app.rootLayout || !existsSync(path.join(root, file))) return files;
-  return { ...files, app: { ...app, rootLayout: file } };
+  return layouts.includes(file) && file !== app.rootLayout && existsSync(path.join(root, file)) ? file : undefined;
+}
+
+/**
+ * `files`, with the root layout the ledger recorded where the Setup names another: the mount `remove` takes out and
+ * `doctor` judges is in that file, which `init` no longer edits (`ignoredLayout`).
+ */
+export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
+  const file = recordedLayout(root, files, ledger);
+  return file === undefined || !files.app ? files : { ...files, app: { ...files.app, rootLayout: file } };
+}
+
+/** A recorded root layout Next.js doesn't read, and the one it reads instead. */
+export type IgnoredLayout = { recorded: string; reads: string };
+
+/** The layout an older `init` mounted in that Next.js ignores, where the app's `app` folder is read instead. */
+export function ignoredLayout(root: string, files: SetupFiles, ledger: Ledger): IgnoredLayout | undefined {
+  const recorded = recordedLayout(root, files, ledger);
+  return recorded === undefined || !files.app ? undefined : { recorded, reads: path.posix.join(files.app.dir, "app/layout.tsx") };
 }
 
 /**
@@ -216,6 +272,28 @@ function recordedTheOldWay(claim: Claim, hash: string, ledger: Ledger): boolean 
   const version = ledger.loupe?.version;
   const legacy = claim.found.legacy;
   return version !== undefined && legacy !== undefined && sha256(legacy(version)) === hash;
+}
+
+/** The edit `init` makes in answer to a verdict: to `text`, the file as it is, and the word for the line it prints. */
+export type Edit = { text: string | undefined; verb: string };
+
+/**
+ * What `init` does with a verdict, decided here for the run that writes and for the checks before it: an edit when
+ * the file has none of Loupe's to keep or record, and nothing otherwise.
+ */
+export function editOf(verdict: TouchPointVerdict): Edit | undefined {
+  switch (verdict.kind) {
+    case "missing":
+      return { text: verdict.text, verb: "reapplied" };
+    case "not-loupes":
+      return { text: verdict.text, verb: "" };
+    case "pending":
+    case "unclaimed":
+      // A pending step with no edit made yet: init makes it.
+      return verdict.claim ? undefined : { text: verdict.text, verb: "" };
+    default:
+      return undefined;
+  }
 }
 
 /** The Loupe edit a verdict found, when it found one. */

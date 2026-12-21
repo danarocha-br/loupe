@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf, realInside } from "../compat/setup.js";
+import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -90,7 +90,11 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const { root: repoRoot, layer: outAbs } = layerFromFlags(cwd, options);
   const toRepo = (absolute: string) => path.relative(repoRoot, absolute).split(path.sep).join("/");
   const outDir = toRepo(outAbs);
-  if (leadsOut(outDir)) throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+  // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
+  // is `init`'s own place, where a link is taken as before.
+  if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && wouldWriteOutside(repoRoot, outAbs))) {
+    throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+  }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
   const listFile = path.join(outAbs, "adapt-list.json");
@@ -171,6 +175,19 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const written = changes.filter((c) => c.action === "write").length;
   lines.push(`${written} written · ${changes.length - written} deleted · ${unchanged} unchanged in ${outDir}`);
   return { ok: true, changes, refusals, unchanged, coverage, lines };
+}
+
+/** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
+function wouldWriteOutside(root: string, abs: string): boolean {
+  let at = abs;
+  // A link to nothing is passed over: writing through it fails at the first folder. The walk ends at the top of the
+  // file system too, where a root that is spelled another way, or on a drive that isn't there, never matches.
+  while (at !== root && !existsSync(at)) {
+    const up = path.dirname(at);
+    if (up === at) return false;
+    at = up;
+  }
+  return at !== root && linksOut(root, at);
 }
 
 /** Reads modules with the checker and rebases every path on the repo root. */
