@@ -39,7 +39,9 @@ function makeRepo({ ledger = "0.0.1", installed = "0.0.1", spec = "0.0.1", field
   }
   write(root, "apps/app/package.json", appJson(spec, field));
   if (installed !== null) {
-    write(root, "apps/app/node_modules/@danarocha/loupe/package.json", { version: installed, bin: { loupe: "dist/bin.js" } });
+    const copy = "apps/app/node_modules/@danarocha/loupe";
+    write(root, `${copy}/package.json`, { name: LOUPE_PACKAGE, version: installed, bin: { loupe: "dist/bin.js" } });
+    write(root, `${copy}/dist/bin.js`, "");
   }
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
   git("init", "-q");
@@ -107,6 +109,10 @@ describe("the verdict", () => {
       assert.equal(verdict({ pin: "0.0.5", ledger, installed, appSpec }), want);
     });
   }
+
+  it("stops at a newer release in the app's spec even when it carries build metadata", () => {
+    assert.equal(verdict({ pin: "0.0.7", ledger: "0.0.6", installed: "0.0.7", appSpec: "0.0.8+build" }), "plugin-behind");
+  });
 
   it("compares by version, not as text: 0.0.9 is older than 0.0.10", () => {
     assert.equal(verdict({ pin: "0.0.10", ledger: "0.0.9", installed: "0.0.9", appSpec: "0.0.9" }), "upgrade");

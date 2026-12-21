@@ -1,0 +1,296 @@
+// The plugin's one reader of what a repo says about its Loupe install: the repo root, the ledger
+// (`packages/loupe/loupe.ledger.json`) and the app's installed copy of `@danarocha/loupe`. Every script that needs
+// one of them takes it from here.
+//
+// A cloned repo decides what those files hold, and the runner turns them into a command: the ledger's version into
+// `pnpm dlx @danarocha/loupe@<version>`, the ledger's app into the bin Node runs. So this returns only fields it has
+// checked, and refuses the rest by throwing a `Refusal`, whose message names the file and the field and says what to
+// do. A refused field stops the command: nothing falls back to running something else.
+//
+// The ledger's JSON shape is the CLI's contract with this plugin (ADR 0001). This reads it and changes nothing.
+
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import path from "node:path";
+import { LEDGER, LOUPE_PACKAGE } from "./pin.mjs";
+
+/** A semver prerelease identifier: a number without leading zeros, or alphanumerics and hyphens with a non-digit. */
+const PRERELEASE_ID = "(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)";
+
+const EXACT_VERSION = new RegExp(
+  `^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-${PRERELEASE_ID}(?:\\.${PRERELEASE_ID})*)?$`,
+);
+
+/** The longest version npm's semver reads as one (its MAX_LENGTH); past it, pnpm would take it for a tag. */
+const MAX_VERSION_LENGTH = 256;
+
+/**
+ * Whether `value` is an exact release, as `loupe init` records it and npm publishes it: MAJOR.MINOR.PATCH without
+ * leading zeros, optionally a prerelease (`0.1.0-beta.1`). No `v`, no build metadata, no range, tag, URL, path, alias
+ * or space; and within what npm's semver reads as a version (each of MAJOR, MINOR and PATCH at most
+ * Number.MAX_SAFE_INTEGER, 256 characters in all), since pnpm takes anything else for a dist-tag.
+ */
+export function isExactVersion(value) {
+  if (typeof value !== "string" || value.length > MAX_VERSION_LENGTH || !EXACT_VERSION.test(value)) return false;
+  return value
+    .split("-")[0]
+    .split(".")
+    .every((n) => Number(n) <= Number.MAX_SAFE_INTEGER);
+}
+
+/** What the plugin read and won't act on. Its message is the sentence to print. */
+export class Refusal extends Error {}
+
+const NOTHING_DONE = "Nothing was run or written.";
+const RESTORE_LEDGER = `Restore the ledger to what loupe init wrote: \`git log -p -- ${LEDGER}\` shows who changed it.`;
+const CHECK_COPY =
+  "Check where that copy came from. Reinstalling with pnpm install puts back the one pnpm resolves, but runs this " +
+  "repo's install scripts, so do it only in a repo you trust.";
+
+/** The nearest directory, from `start` up, that holds pnpm-workspace.yaml: the repo root. */
+export function findRoot(start) {
+  let dir = path.resolve(start);
+  for (;;) {
+    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return undefined;
+    dir = up;
+  }
+}
+
+/**
+ * Whether `file` is there as a name, a symlink that leads nowhere included. Throws when it can't tell (EACCES, for
+ * one), so a path it can't look at is never taken for one that isn't there.
+ */
+function present(file) {
+  try {
+    lstatSync(file);
+    return true;
+  } catch (error) {
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return false;
+    throw error;
+  }
+}
+
+/** A path that `error` kept the plugin from reading, as a message says it. */
+const cantRead = (error) => `can't be read (${error?.code ?? error})`;
+
+/**
+ * Why a path didn't resolve, as a message says it: `ifMissing` when a symlink on the way leads nowhere (ENOENT) or
+ * loops (ELOOP, which lstat throws for a looping ancestor), and that it can't be read otherwise. ENOTDIR never gets
+ * here: `present` takes it for a path that isn't there.
+ */
+const whyUnresolved = (error, ifMissing) =>
+  error?.code === "ENOENT" || error?.code === "ELOOP" ? ifMissing : cantRead(error);
+
+/**
+ * The real path of `file`, or of its nearest ancestor that resolves joined with the rest: a symlink that leads
+ * nowhere counts as a plain name. Never throws.
+ */
+export function realish(file) {
+  return resolveFrom(file, existsSync);
+}
+
+/**
+ * The real path of `file`, or of its nearest ancestor that is there joined with the rest. Throws when that ancestor
+ * doesn't resolve (a symlink that leads nowhere or loops), since then it can't say where the path goes. The checks
+ * that keep a path in the repo use it. Throws too where `present` can't tell.
+ */
+function strictReal(file) {
+  return resolveFrom(file, present);
+}
+
+/**
+ * The real path of the nearest ancestor of `file` (itself included) that `isThere` accepts, joined with the rest.
+ * `existsSync` makes it lenient (a link that leads nowhere is a name), `present` strict (realpathSync throws there).
+ */
+function resolveFrom(file, isThere) {
+  let dir = file;
+  const rest = [];
+  while (!isThere(dir)) {
+    const up = path.dirname(dir);
+    if (up === dir) return file;
+    rest.unshift(path.basename(dir));
+    dir = up;
+  }
+  return path.join(realpathSync(dir), ...rest);
+}
+
+/** Whether `child` is `parent` or below it. Both absolute. */
+export function isInside(parent, child) {
+  const rel = path.relative(parent, child);
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+/** `file` relative to `root`, with forward slashes, as a message names it. */
+const forMessage = (root, file) => path.relative(root, file).split(path.sep).join("/");
+
+/** A value as a message quotes it. */
+const quoted = (value) => JSON.stringify(value) ?? "missing";
+
+/** Whether `abs` stays in `root` once resolved, symlinks included. False when a symlink on the way doesn't resolve. */
+function staysIn(root, abs) {
+  if (!isInside(root, abs)) return false;
+  try {
+    return isInside(realpathSync(root), strictReal(abs));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The app folder `app`, checked: a relative path that stays inside the repo once resolved, symlinks included.
+ * Returns it as given. A refusal starts with `said` (where it came from: "<ledger>: productLayer.app is" or
+ * "--app is"), then the value, and ends with `fix`.
+ */
+function checkedApp(root, app, said, fix) {
+  if (typeof app !== "string" || app === "" || app.includes("\0")) {
+    throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
+  }
+  if (path.isAbsolute(app) || path.win32.isAbsolute(app)) {
+    throw new Refusal(
+      `${said} ${quoted(app)}, an absolute path; Loupe records the app's folder relative to the repo root. ` +
+        `${NOTHING_DONE} ${fix}`,
+    );
+  }
+  if (!staysIn(root, path.resolve(root, app))) {
+    throw new Refusal(
+      `${said} ${quoted(app)}, which leads outside this repo (${root}) or doesn't resolve, so the plugin won't run ` +
+        "anything from it. " +
+        `${NOTHING_DONE} ${fix}`,
+    );
+  }
+  return app;
+}
+
+/** The `--app` argument, checked as the ledger's app is, and refused besides when it starts with `--`. */
+export function checkAppArgument(root, app) {
+  const fix = "Pass the app's folder relative to the repo root, such as apps/web.";
+  // An `--app` value that starts with `--` reads as an option, as in `--app --app apps/web`: `loupe init` refuses it
+  // after a space, so the plugin refuses it in either spelling rather than run anything with it.
+  if (typeof app === "string" && app.startsWith("--")) {
+    throw new Refusal(
+      `--app is ${quoted(app)}, which reads as an option, not an app folder. ${NOTHING_DONE} ${fix} ` +
+        `For a folder whose name starts with --, pass it as ./${app}.`,
+    );
+  }
+  return checkedApp(root, app, "--app is", fix);
+}
+
+/**
+ * `<root>/<app>/package.json`, absolute, checked to stay inside the repo once resolved: `upgrade.mjs` reads it and its
+ * `bump` writes it. `app` must have been checked.
+ */
+export function appManifest(root, app) {
+  const file = path.join(root, app, "package.json");
+  if (!staysIn(root, file)) {
+    throw new Refusal(
+      `${forMessage(root, file)} leads outside this repo (${root}) or doesn't resolve, so the plugin won't read or ` +
+        `write it. ${NOTHING_DONE} Check where that symlink came from.`,
+    );
+  }
+  return file;
+}
+
+/**
+ * The ledger's checked fields: `version` (an exact release) and `app` (a folder inside the repo). Each is undefined
+ * when the ledger has no `loupe` or no `productLayer` (none yet, as before `loupe init` finishes, or no ledger).
+ * Throws a `Refusal` when the ledger can't be read, or when one of those it has isn't what Loupe writes: a `loupe`
+ * without an exact `version`, a `productLayer` without an `app` inside the repo.
+ */
+export function readLedger(root) {
+  let text;
+  try {
+    text = readFileSync(path.join(root, LEDGER), "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") return {};
+    throw new Refusal(`${LEDGER} ${cantRead(error)}. ${NOTHING_DONE} Check that it is a file you can read.`);
+  }
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Refusal(`${LEDGER} isn't JSON, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${RESTORE_LEDGER}`);
+  }
+  if (json === null || typeof json !== "object" || Array.isArray(json)) {
+    throw new Refusal(
+      `${LEDGER} isn't a JSON object, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${RESTORE_LEDGER}`,
+    );
+  }
+  let version;
+  if (json.loupe !== undefined) {
+    version = json.loupe?.version;
+    if (!isExactVersion(version)) {
+      throw new Refusal(
+        `${LEDGER}: loupe.version is ${quoted(version)}, not an exact Loupe release such as 0.0.7, so the plugin ` +
+          `won't install or run it. ${NOTHING_DONE} ${RESTORE_LEDGER}`,
+      );
+    }
+  }
+  let app;
+  if (json.productLayer !== undefined) {
+    app = checkedApp(root, json.productLayer?.app, `${LEDGER}: productLayer.app is`, RESTORE_LEDGER);
+  }
+  return { version, app };
+}
+
+/**
+ * The app's installed copy of Loupe, checked: `<root>/<app>/node_modules/@danarocha/loupe` whose real folder is inside
+ * the repo, whose package.json (inside that folder) names `@danarocha/loupe` at an exact version, and whose `loupe`
+ * bin is a file inside that folder, real paths included. `{ version, bin }`, bin absolute and real; undefined when
+ * there is no copy, its folder resolving inside the repo. `app` must have been checked.
+ */
+export function installedCopy(root, app) {
+  const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
+  const at = forMessage(root, path.join(dir, "package.json"));
+  const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
+  // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
+  // refused, not taken for no copy and run with pnpm dlx; so is a folder that resolves outside the repo, with or
+  // without a package.json in it.
+  let realDir;
+  try {
+    realDir = strictReal(dir);
+  } catch (error) {
+    throw refuse(`${forMessage(root, dir)} ${whyUnresolved(error, "goes through a symlink that doesn't resolve")}.`);
+  }
+  if (!isInside(realpathSync(root), realDir)) {
+    throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
+  }
+  let realManifest;
+  try {
+    if (!present(path.join(dir, "package.json"))) return undefined;
+    realManifest = realpathSync(path.join(dir, "package.json"));
+  } catch (error) {
+    throw refuse(`${at} ${whyUnresolved(error, "can't be resolved to a file")}.`);
+  }
+  if (!isInside(realDir, realManifest)) throw refuse(`${at} is ${realManifest}, outside the package's folder.`);
+  let text;
+  try {
+    text = readFileSync(realManifest, "utf8");
+  } catch (error) {
+    throw refuse(`${at} ${cantRead(error)}.`);
+  }
+  let pkg;
+  try {
+    pkg = JSON.parse(text);
+  } catch {
+    throw refuse(`${at} isn't JSON.`);
+  }
+  if (pkg?.name !== LOUPE_PACKAGE) {
+    throw refuse(`${at}: "name" is ${quoted(pkg?.name)}, not ${LOUPE_PACKAGE}, so the plugin won't run it.`);
+  }
+  if (!isExactVersion(pkg.version)) {
+    throw refuse(`${at}: "version" is ${quoted(pkg.version)}, not an exact release.`);
+  }
+  const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.loupe;
+  if (typeof bin !== "string" || bin === "") throw refuse(`${at}: "bin" names no loupe command.`);
+  let realBin;
+  try {
+    realBin = realpathSync(path.resolve(realDir, bin));
+  } catch {
+    throw refuse(`${at}: "bin" names ${quoted(bin)}, which isn't there.`);
+  }
+  if (!isInside(realDir, realBin) || !statSync(realBin).isFile()) {
+    throw refuse(`${at}: "bin" is ${quoted(bin)}, not a file inside the package's folder, so the plugin won't run it.`);
+  }
+  return { version: pkg.version, bin: realBin };
+}

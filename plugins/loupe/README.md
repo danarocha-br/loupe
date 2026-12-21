@@ -16,14 +16,41 @@ For how a designer installs, uses and removes Loupe, see the
 | `skills/upgrade` | Where the upgrade stands, the bump of `@danarocha/loupe` to this plugin's pin, `pnpm install`, the compatibility check, the commit of that bump on a yes, `loupe init`, a second `pnpm install` for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
 | `skills/remove` | `loupe remove`, what it kept, and putting back the lockfile peers that installing Loupe re-resolved. |
 | `skills/doctor` | `loupe doctor` and, on request, `doctor --build`. |
-| `hooks/hooks.json` | One `PreToolUse` guard (`scripts/guard.mjs`): Claude's Edit and Write are refused inside a Product layer, pointing at `generate`. |
+| `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a pnpm workspace it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
+| `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root, the ledger's version and app, and the app's installed copy. It returns only what it has checked, and refuses the rest (below). |
 | `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, `pnpm dlx` of the exact release before that. |
 | `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
 No `bin/` and no npm dependencies: the scripts need only Node, and
 `package.json` exists to run the tests (`pnpm --filter @danarocha/loupe-installer test`).
+
+## What the scripts run, and what they refuse
+
+A cloned repo decides what its ledger and its `node_modules` hold, and the runner turns them into a command:
+the ledger's `loupe.version` into `pnpm dlx @danarocha/loupe@<version>` while the app has no copy, and the
+ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same fields, and that app's
+`package.json`. So every script reads them through `scripts/ledger.mjs`, which refuses, before anything runs:
+
+- a `loupe.version` that isn't an exact release: `MAJOR.MINOR.PATCH` without leading zeros, optionally with a
+  prerelease (`0.1.0-beta.1`), within what npm reads as a version (each number at most `Number.MAX_SAFE_INTEGER`,
+  256 characters in all), since pnpm takes anything past that for a dist-tag. Ranges, tags, `v`, build metadata,
+  URLs, git and `file:` specs, `npm:` aliases, spaces and anything that isn't a string are refused;
+- a `productLayer.app`, or an `--app` (the last one given, as loupe takes it), that is empty, that is absolute, or
+  that leads outside the repo, by `..` or by a symlink, or through a symlink that doesn't resolve; an `--app` that
+  starts with `--`, which reads as an option (`--app --app apps/web`); and the app's `package.json`, which `bump`
+  writes, by the same rule as the app;
+- an installed copy reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder
+  resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that
+  folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;
+- a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.
+
+A refusal names the file and the field, says what to do, and neither runs nor writes anything: `loupe.mjs` exits 4,
+and `upgrade.mjs` exits 2. Nothing falls back to running something else. `--pinned` never runs the ledger's
+version, but a ledger the reader refuses stops it too, since `loupe init` would read the same ledger next. The
+installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
+file does.
 
 ## Installing the plugin
 

@@ -14,7 +14,9 @@ Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `L
 1. If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here: say so and offer the
    **install** skill. Stop.
 2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the four
-   touch points, the Product layer's files, and what the Product layer must resolve.
+   touch points, the Product layer's files, and what the Product layer must resolve. Exit code 4 means the plugin
+   refused what the ledger or the app's installed copy says (a version that isn't an exact release, a path outside
+   the repo or its package) and ran nothing: relay the line and stop.
 3. Relay the result in a few lines: exit 0 is healthy (warnings allowed), exit 1 needs attention. For each
    problem, say what it means and the fix it names, for example:
    - a touch point or generated file **changed by hand** (drift): restore it with git, or keep it and know that

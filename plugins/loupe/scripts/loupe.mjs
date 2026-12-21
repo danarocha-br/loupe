@@ -8,56 +8,52 @@
 // Before `loupe init` there is no copy yet, so `pnpm dlx` runs the exact release
 // (never "latest"): the pinned one, or the ledger's when the copy is missing.
 // `--pinned` (the install skill) refuses a copy of another version.
+//
+// The ledger, the app and the copy are read through `ledger.mjs`, which checks each field before anything runs
+// from it: a version that isn't an exact release, an app outside the repo or a bin outside its package is refused
+// with EXIT_REFUSED, and nothing runs.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
+import { Refusal, checkAppArgument, findRoot, installedCopy, readLedger } from "./ledger.mjs";
+import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
 export const EXIT_OTHER_VERSION = 3;
 
-/** The nearest directory, from `start` up, that holds pnpm-workspace.yaml. */
-export function findRoot(start) {
-  let dir = path.resolve(start);
-  for (;;) {
-    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) return undefined;
-    dir = up;
-  }
-}
+/** Exit code when the ledger, `--app` or the app's copy says something the plugin won't run from. */
+export const EXIT_REFUSED = 4;
 
-function readJson(file) {
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return undefined;
-  }
-}
-
-/** `--app <dir>` or `--app=<dir>` from the arguments passed through to loupe. */
-export function appArgument(args) {
+/**
+ * The arguments passed through to loupe, split into the app they name and the others. The app is the last
+ * `--app <dir>` or `--app=<dir>`, as loupe's own parsers take it (`--app` taking the next argument as its value), so
+ * the app checked and run is the app loupe acts on. A `--app` with nothing after it names the empty app, which the
+ * check refuses, rather than leave the ledger's app to stand in for it.
+ */
+export function splitApp(args) {
+  let app;
+  const others = [];
   for (let i = 0; i < args.length; i += 1) {
-    if (args[i] === "--app") return args[i + 1];
-    if (args[i]?.startsWith("--app=")) return args[i].slice("--app=".length);
+    if (args[i] === "--app") {
+      app = args[i + 1] ?? "";
+      i += 1;
+    } else if (args[i].startsWith("--app=")) app = args[i].slice("--app=".length);
+    else others.push(args[i]);
   }
-  return undefined;
+  return { app, others };
 }
 
-/** What is on disk: the ledger's app and version, and the app's installed copy. */
+/**
+ * What is on disk, checked: the ledger's app (or `--app`) and version, and the app's installed copy. Throws a
+ * `Refusal` for anything the plugin won't run from.
+ */
 export function inspectRepo(root, args) {
-  const ledger = readJson(path.join(root, LEDGER));
-  const app = appArgument(args) ?? ledger?.productLayer?.app;
-  let local;
-  if (app) {
-    const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
-    const pkg = readJson(path.join(dir, "package.json"));
-    const bin = typeof pkg?.bin === "string" ? pkg.bin : pkg?.bin?.loupe;
-    if (pkg?.version && bin) local = { version: pkg.version, bin: path.join(dir, bin) };
-  }
-  return { app, ledgerVersion: ledger?.loupe?.version, local };
+  const ledger = readLedger(root);
+  const given = splitApp(args).app;
+  const app = given === undefined ? ledger.app : checkAppArgument(root, given);
+  const local = app === undefined ? undefined : installedCopy(root, app);
+  return { app, ledgerVersion: ledger.version, local };
 }
 
 /**
@@ -87,7 +83,15 @@ function main(argv) {
     console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
     return 1;
   }
-  const choice = chooseCommand({ args, pinned, ...inspectRepo(root, args) });
+  let seen;
+  try {
+    seen = inspectRepo(root, args);
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    console.error(error.message);
+    return EXIT_REFUSED;
+  }
+  const choice = chooseCommand({ args, pinned, ...seen });
   if ("refuse" in choice) {
     console.error(choice.refuse);
     return EXIT_OTHER_VERSION;

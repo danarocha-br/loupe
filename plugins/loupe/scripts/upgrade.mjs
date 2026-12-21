@@ -7,14 +7,16 @@
 //   node upgrade.mjs bump   [--app <dir>]   writes <app>/package.json, only when status says `upgrade`
 //
 // `status` ends with a `Result:` word that the upgrade skill branches on (RESULTS).
-// Exit codes: 0 done · 1 `bump` refused · 2 bad usage, or a repo this can't read.
+// Exit codes: 0 done · 1 `bump` refused · 2 bad usage, or a repo this can't read or won't trust (`ledger.mjs`
+// refuses a ledger version that isn't an exact release, or an app outside the repo).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appManifest, findRoot } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
-import { appArgument, findRoot, inspectRepo } from "./loupe.mjs";
+import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Where `loupe init` writes the dependency; any other of these that names Loupe is found too. */
@@ -61,7 +63,9 @@ const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 /**
  * The version a dependency spec names outright: "0.0.4", "^0.0.4" and "~0.0.4" name 0.0.4. A `catalog:` or
- * `workspace:` spec, a tag, a wider range or nothing at all names none.
+ * `workspace:` spec, a tag, a wider range or nothing at all names none. It only feeds `verdict` and never runs, so
+ * it reads what the app's own package.json declares loosely, build metadata included, where the ledger's pattern
+ * (`isExactVersion` in `ledger.mjs`) is strict: a newer release behind "+build" must still read as newer.
  */
 export function plainVersion(spec) {
   if (typeof spec !== "string") return undefined;
@@ -91,7 +95,7 @@ export function verdict({ pin = LOUPE_VERSION, ledger, installed, appSpec }) {
 
 /** The app's package.json and the field naming Loupe in it, if any. */
 function readApp(root, app) {
-  const file = path.join(root, app, "package.json");
+  const file = appManifest(root, app);
   let text;
   try {
     text = readFileSync(file, "utf8");
@@ -108,7 +112,10 @@ function readApp(root, app) {
   return { file, text, json, field, spec: field ? json[field][LOUPE_PACKAGE] : undefined };
 }
 
-/** Everything `verdict` and the skill need, read from `root`. `app` is the app's folder; the ledger's when omitted. */
+/**
+ * Everything `verdict` and the skill need, read from `root` through `ledger.mjs`. `app` is the app's folder; the
+ * ledger's when omitted. Throws a `Refusal` for a field the plugin won't trust.
+ */
 export function upgradeFacts(root, app, pin = LOUPE_VERSION) {
   const seen = inspectRepo(root, app === undefined ? [] : ["--app", app]);
   const manifest = seen.app ? readApp(root, seen.app) : undefined;
@@ -207,8 +214,8 @@ export function bump(root, app, pin = LOUPE_VERSION) {
 
 function main(argv) {
   const [command, ...rest] = argv;
-  const known = (a) => a === "--app" || a.startsWith("--app=");
-  const stray = rest.find((a, i) => !known(a) && rest[i - 1] !== "--app");
+  const { app, others } = splitApp(rest);
+  const stray = others[0];
   if ((command !== "status" && command !== "bump") || stray !== undefined) {
     console.error(stray === undefined ? "Usage: upgrade.mjs status|bump [--app <dir>]" : `Unknown option: ${stray}`);
     return 2;
@@ -218,7 +225,6 @@ function main(argv) {
     console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
     return 2;
   }
-  const app = appArgument(rest);
   if (command === "status") {
     const facts = upgradeFacts(root, app);
     for (const line of render(facts, verdict(facts))) console.log(line);

@@ -30,6 +30,9 @@ own copy once it is installed, `pnpm dlx` of that exact version before.
 
 1. Run `LOUPE --pinned check </dev/null`. It writes nothing.
    - Exit code 3: the app already has another Loupe version. Relay the line and stop.
+   - Exit code 4, from this or any `LOUPE` command below: the plugin refused what the ledger, `--app` or the app's
+     installed copy says (a version that isn't an exact release, a path outside the repo or its package) and ran
+     nothing. Relay the line and stop.
    - If it lists several apps and ends with "No app was chosen", show the list (one is marked as the one that
      uses the design system most) and ask which app. Rerun with `--app <dir>`. Use that `--app` from here on.
    - If it lists several design systems and ends with "No design system was chosen", show the list and ask
