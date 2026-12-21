@@ -240,6 +240,17 @@ describe("the runner and a crafted app", () => {
     assert.equal(readFileSync(path.join(s.repo, "apps/web/package.json"), "utf8"), before);
   });
 
+  it("refuses an --app that reads as an option, as loupe init does, rather than run pnpm dlx with it", () => {
+    for (const args of [["--app", "--app", "apps/web"], ["--app=--adopt"], ["--app="]]) {
+      const s = scratch();
+      ledger(s.repo);
+      const result = run(s, RUNNER, ["doctor", ...args]);
+      assert.equal(result.pnpm, undefined, args.join(" "));
+      assert.equal(result.status, 4, args.join(" "));
+      assert.match(result.stderr, /--app is "(--[a-z]+)?", not an app folder/, args.join(" "));
+    }
+  });
+
   it("runs the copy of the last --app when two apps in the repo have one", () => {
     const s = scratch();
     write(s.repo, "apps/other/package.json", { name: "other" });
@@ -431,7 +442,7 @@ describe("the runner and the app's installed copy", () => {
     }
   });
 
-  it("says a copy's package.json it can't read can't be read, not that it isn't JSON", { skip: process.getuid?.() === 0 }, () => {
+  it("names a copy's unreadable package.json as unreadable, not as isn't JSON", { skip: process.getuid?.() === 0 }, () => {
     const s = scratch();
     const manifest = path.join(copy(s.repo, "apps/web"), "package.json");
     ledger(s.repo);

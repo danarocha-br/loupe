@@ -143,7 +143,8 @@ function staysIn(root, abs) {
  * "--app is"), then the value, and ends with `fix`.
  */
 function checkedApp(root, app, said, fix) {
-  if (typeof app !== "string" || app === "" || app.includes("\0")) {
+  // `loupe init` refuses an app that starts with `--` (it reads as an option), so the ledger never holds one either.
+  if (typeof app !== "string" || app === "" || app.startsWith("--") || app.includes("\0")) {
     throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
   }
   if (path.isAbsolute(app) || path.win32.isAbsolute(app)) {

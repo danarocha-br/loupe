@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { findRoot } from "../scripts/ledger.mjs";
-import { appArgument, chooseCommand, inspectRepo, splitApp } from "../scripts/loupe.mjs";
+import { chooseCommand, inspectRepo, splitApp } from "../scripts/loupe.mjs";
 import { LOUPE_VERSION } from "../scripts/pin.mjs";
 
 const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-runner-")));
@@ -24,13 +24,10 @@ describe("the loupe runner", () => {
     assert.equal(findRoot(path.join(repo, "apps/app/app")), repo);
   });
 
-  it("reads --app in both spellings", () => {
-    assert.equal(appArgument(["init", "--app", "apps/app"]), "apps/app");
-    assert.equal(appArgument(["init", "--app=apps/web"]), "apps/web");
-    assert.equal(appArgument(["doctor"]), undefined);
-  });
-
-  it("takes the last --app and its value, as loupe's parsers do, and keeps the other arguments", () => {
+  it("reads --app in both spellings, the last one and its value, as loupe's parsers do, and keeps the rest", () => {
+    assert.equal(splitApp(["init", "--app", "apps/app"]).app, "apps/app");
+    assert.equal(splitApp(["init", "--app=apps/web"]).app, "apps/web");
+    assert.equal(splitApp(["doctor"]).app, undefined);
     assert.deepEqual(splitApp(["check", "--app", "apps/a", "--app=apps/b", "--x"]), { app: "apps/b", others: ["check", "--x"] });
     assert.deepEqual(splitApp(["status", "--app", "--app", "apps/c"]), { app: "--app", others: ["status", "apps/c"] });
     assert.deepEqual(splitApp(["bump", "--app", "apps/a", "--app"]), { app: "", others: ["bump"] });

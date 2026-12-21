@@ -38,14 +38,11 @@ export function splitApp(args) {
     if (args[i] === "--app") {
       app = args[i + 1] ?? "";
       i += 1;
-    } else if (args[i]?.startsWith("--app=")) app = args[i].slice("--app=".length);
+    } else if (args[i].startsWith("--app=")) app = args[i].slice("--app=".length);
     else others.push(args[i]);
   }
   return { app, others };
 }
-
-/** The app the arguments name, as `splitApp` reads it. */
-export const appArgument = (args) => splitApp(args).app;
 
 /**
  * What is on disk, checked: the ledger's app (or `--app`) and version, and the app's installed copy. Throws a
@@ -53,7 +50,7 @@ export const appArgument = (args) => splitApp(args).app;
  */
 export function inspectRepo(root, args) {
   const ledger = readLedger(root);
-  const given = appArgument(args);
+  const given = splitApp(args).app;
   const app = given === undefined ? ledger.app : checkAppArgument(root, given);
   const local = app === undefined ? undefined : installedCopy(root, app);
   return { app, ledgerVersion: ledger.version, local };
