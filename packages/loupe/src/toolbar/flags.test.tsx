@@ -713,6 +713,16 @@ describe("writePreview", () => {
         expect(result).toMatchObject({ ok: true });
       });
 
+      it("writes where NO_PROXY keeps the proxy off the name and one address, and the other answered", async () => {
+        const port = await listening("127.0.0.1", { plan: {} });
+        proxying("127.0.0.1");
+
+        const { asked, result } = await writingAsked(port);
+
+        expect(asked.map((url) => new URL(url).hostname)).toEqual(["127.0.0.1"]);
+        expect(result).toMatchObject({ ok: true });
+      });
+
       it("sets nothing unless every address that answers allows it", async () => {
         const port = await listening("::1", { plan: {} });
         await stranger("127.0.0.1", port, { internalAdmin: {} });
@@ -808,6 +818,57 @@ describe("the flag store", () => {
       await vi.advanceTimersByTimeAsync(0);
 
       expect(flagsView()).toMatchObject({ definitions: [], overrides: { plan: "starter" }, error: "Nothing was changed." });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says nothing of a refusal once the store has moved to another source", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let reads = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>(() => {})),
+        write: async () => ({ ok: false, reason: "Nothing was changed." }),
+      });
+      await loadFlags();
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      setFlagSource({ read: async () => first, write: async () => ({ ok: true, overrides: {} }) });
+      await loadFlags();
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+
+      expect(flagsView()).toMatchObject({ status: "ready", error: null });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a view alone that has moved on when a stalled re-read answers", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answer: (result: FlagsResult) => void = () => {};
+      let reads = 0;
+      let writes = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>((resolve) => (answer = resolve))),
+        write: async () => (writes++ === 0 ? { ok: false, reason: "Nothing was changed." } : { ok: true, overrides: { plan: "pro" } }),
+      });
+      await loadFlags();
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+
+      await previewFlags({ plan: "pro" }, []);
+      answer({ ok: true, definitions: [], overrides: {} });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(flagsView()).toMatchObject({ overrides: { plan: "pro" }, error: null });
+      expect(flagsView()).not.toMatchObject({ definitions: [] });
     } finally {
       vi.useRealTimers();
     }

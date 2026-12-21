@@ -309,7 +309,12 @@ async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }:
   // still counts, and has to agree with the rest: a 404 beside it is not set aside.
   const none = answers.every((answer) => !answer.ok);
   if (unnamed || none) {
-    const named = await ask(name);
+    // Where a proxy keeps the name off too, what the addresses said stands.
+    const named = await ask(name).catch((error: unknown) => {
+      if (codeOf(error) === PROXIED && answers.length > 0) return null;
+      throw error;
+    });
+    if (!named) return answers;
     return named.ok && none ? [named] : [...answers, named];
   }
   return answers;
@@ -318,7 +323,8 @@ async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }:
 /**
  * Whether `fetch` would send a request to `origin` through the proxy the environment names:
  * under Node's `NODE_USE_ENV_PROXY` or `--use-env-proxy`, and always under Bun, unless
- * `no_proxy` (or `NO_PROXY`, which Node reads second) names the host (`*`, a host, a domain, `host:port`, `[::1]`). The proof and
+ * `no_proxy` (or `NO_PROXY`, which Node reads second) names the host: `*`, a host, a domain,
+ * `host:port`, `[::1]`. The proof and
  * the session cookie would go to the proxy with it. A proxy an app sets for itself, in a
  * dispatcher of its own or by replacing `fetch`, can't be seen from here.
  */
@@ -343,7 +349,7 @@ function proxiedError(origin: string): Error {
   const { hostname } = new URL(origin);
   return Object.assign(
     new Error(
-      `Requests go through the proxy the environment names, and NO_PROXY doesn’t name ${hostname}, so Loupe won’t send the access proof and your session cookie there. Add it to NO_PROXY.`,
+      `Requests go through the proxy the environment names, and NO_PROXY (or no_proxy) doesn’t name ${hostname}, so Loupe won’t send the access proof and your session cookie there. Add it to NO_PROXY.`,
     ),
     { code: PROXIED },
   );

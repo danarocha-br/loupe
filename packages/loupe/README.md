@@ -368,9 +368,10 @@ on.) Where `fetch` would go through the proxy the environment names (Node's
 to an address `NO_PROXY` names, and Loupe says so where none is named; a proxy an
 app sets for itself can't be seen. Before Node 20.16 or 22.3, and under Bun, it
 can't tell its own server's answer: it asks 127.0.0.1 and [::1] (and the name,
-where it can't ask one of them, or none answers a list), every answer has to
-agree, and every address with a program on it gets your session cookie, even after
-the other has answered. (Under a
+where a proxy keeps it from one of them, or none answers a list), every answer that
+gives a list has to agree, and every address with a program on it gets your session
+cookie, even after the other has answered. Where every address answers no list and
+the name does, the name decides. (Under a
 [custom server](#away-from-localhost), or on an Edge runtime page, the call
 names the port, and the list is only as good as what listens there.) Clearing
 asks nothing of the app, so an override for a flag it has since removed can
