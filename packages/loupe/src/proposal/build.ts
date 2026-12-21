@@ -7,13 +7,18 @@
 // State-prop values go to "States shown", suspended records to "Held for
 // review". Each change says what the agent does with it,
 // Apply or Ask first, and why (ADR 0002).
+//
+// Every string is written as its kind is (ADR 0013, `strings.ts`): page text capped
+// at 500 characters, a name that isn't one capped the same way, the URL cut to its
+// origin and path, and page text inside a sentence of Loupe's quoted and cut at 80.
 
-import { pageAnchor, parseCallSiteId, parseHint, parseInstanceId } from "../call-site.js";
+import { instanceId, pageAnchor, parseCallSiteId, parseHint, parseInstanceId } from "../call-site.js";
 import { keyOf, type OverrideRecord, type Props, type ScopeTarget } from "../runtime/store.js";
 import { stateSiblingName } from "../state-prop.js";
-import { formatCurrent, plural } from "../toolbar/format.js";
+import { plural } from "../toolbar/format.js";
 import type { CallSiteWrites } from "../writes.js";
-import { toJson } from "./json.js";
+import { cappedCurrent, toJson } from "./json.js";
+import { capText, codeSpan, nameInJson, nameText, pageText, pageValue, urlInProposal } from "./strings.js";
 import { codeChangedInWords, propInWords } from "./words.js";
 import {
   FORMAT_VERSION,
@@ -53,6 +58,7 @@ export type Sighting = {
 
 /** What a route looked like when last seen. */
 export type RouteContext = {
+  /** The page's whole URL: the Proposal keeps its origin and path. */
   url: string;
   viewport: [number, number] | null;
   dpr: number;
@@ -103,14 +109,27 @@ function callSiteOf(anchor: string, sighting: Sighting | undefined, component: s
   const key = parseCallSiteId(anchor);
   const hint = parseHint(sighting?.hint ?? null);
   return {
-    path: key?.path ?? hint?.path ?? anchor,
-    enclosing: key?.enclosing ?? "",
-    component: key?.component ?? component,
+    path: nameInJson("path", key?.path ?? hint?.path ?? anchor),
+    enclosing: nameInJson("enclosing", key?.enclosing ?? ""),
+    component: nameInJson("component", key?.component ?? component),
     nth: key?.ordinal ?? hint?.ordinal ?? 1,
     total: hint?.total ?? null,
-    anchor,
+    anchor: nameInJson("anchor", anchor),
     lineHint: hint ? `${hint.line}:${hint.column}` : null,
   };
+}
+
+/** An Instance in a sentence: its key quoted, as page text, or its call site when it has none. */
+function instanceInWords(id: string): string {
+  const { anchor, key } = parseInstanceId(id);
+  return key ? pageText(key) : nameText("anchor", anchor);
+}
+
+/** A row's key path as the JSON holds it, page text capped at 500, and the Instance id that holds it, cut with it. */
+function keyed(id: string, keyPath: string): { id: string; keyPath: string; keyCut?: true } {
+  const kept = capText(keyPath);
+  if (!kept.cut) return { id, keyPath };
+  return { id: instanceId(nameInJson("anchor", parseInstanceId(id).anchor), kept.text), keyPath: kept.text, keyCut: true };
 }
 
 function writtenAsOf(writes: CallSiteWrites | null, prop: string): { writtenAs: Exclude<WrittenAs, "varies">; expression?: string } {
@@ -145,7 +164,7 @@ export function askFirstOf(change: Pick<ProposalChange, "needsCondition" | "prop
     const sites = prop.perCallSite ?? [{ writtenAs: prop.writtenAs, expression: prop.expression }];
     const expression = sites.find((site) => site.writtenAs === "expression");
     if (expression) {
-      reasons.push(`${propInWords(prop.name)} is written as an expression${expression.expression ? `: \`${expression.expression}\`` : ""}`);
+      reasons.push(`${propInWords(prop.name)} is written as an expression${expression.expression ? `: ${codeSpan(expression.expression)}` : ""}`);
     }
     if (sites.some((site) => site.writtenAs === "spread")) reasons.push(`${propInWords(prop.name)} may come from props the call site spreads`);
     if (sites.some((site) => site.writtenAs === "unknown")) reasons.push(`Loupe has no record of how the call site writes ${propInWords(prop.name)}`);
@@ -231,16 +250,18 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
       const sighting = byId.get(record.target.id);
       const anchor = sighting?.anchor ?? parseInstanceId(record.target.id).anchor;
       for (const prop of Object.keys(record.values).filter((name) => states.has(name))) {
+        const { keyPath, keyCut } = keyed(record.target.id, sighting?.keyPath ?? parseInstanceId(record.target.id).key);
         shown.push({
           route,
           state: {
-            anchor,
-            component: sighting?.component ?? parseCallSiteId(anchor)?.component ?? "",
-            keyPath: sighting?.keyPath ?? parseInstanceId(record.target.id).key,
-            prop,
+            anchor: nameInJson("anchor", anchor),
+            component: nameInJson("component", sighting?.component ?? parseCallSiteId(anchor)?.component ?? ""),
+            keyPath,
+            ...(keyCut ? { keyCut } : {}),
+            prop: nameInJson("prop", prop),
             forced: toJson(record.values[prop]),
             controlled: sighting ? prop in sighting.current : false,
-            appControlsVia: stateSiblingName(prop),
+            appControlsVia: nameInJson("prop", stateSiblingName(prop)),
             onScreenAtExport: sighting?.mounted ?? false,
           },
         });
@@ -257,21 +278,20 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     const anchors = callSiteAnchors(record, client);
 
     const instances: ProposalInstance[] = client.map((sighting) => ({
-      id: sighting.id,
-      keyPath: sighting.keyPath,
+      ...keyed(sighting.id, sighting.keyPath),
       included: !excluded.has(sighting.id),
       onScreenAtExport: sighting.mounted,
     }));
     // A left-out Instance that isn't covered now still belongs on the record.
-    const listed = new Set(instances.map((instance) => instance.id));
+    const listed = new Set(client.map((sighting) => sighting.id));
     for (const id of record.excluded) {
       if (listed.has(id)) continue;
       const seen = byId.get(id);
-      instances.push({ id, keyPath: seen?.keyPath ?? parseInstanceId(id).key, included: false, onScreenAtExport: seen?.mounted ?? false });
+      instances.push({ ...keyed(id, seen?.keyPath ?? parseInstanceId(id).key), included: false, onScreenAtExport: seen?.mounted ?? false });
     }
 
     const props: ProposalProp[] = changed.map((name) => ({
-      name,
+      name: nameInJson("prop", name),
       ...currentOf(included, name),
       ...proposedOf(record.values[name]),
       ...writtenAcross(anchors, name),
@@ -291,7 +311,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
         action: "apply",
         askFirst: [],
         scope: record.target.scope === "group" ? "call-site" : record.target.scope,
-        component,
+        component: nameInJson("component", component),
         origin: null,
         callSites: anchors.map((anchor) => callSiteOf(anchor, anySightingOf(anchor), component)),
         props,
@@ -299,10 +319,10 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
         needsCondition: conditionOf(record, instances),
         serverRendered:
           record.target.scope === "page"
-            ? server.map((sighting) => ({ id: sighting.id, anchor: sighting.anchor, keyPath: sighting.keyPath }))
+            ? server.map((sighting) => ({ ...keyed(sighting.id, sighting.keyPath), anchor: nameInJson("anchor", sighting.anchor) }))
             : [],
         overriddenBy: [],
-        alsoRendersOn: [...routes].sort(),
+        alsoRendersOn: [...routes].sort().map((other) => nameInJson("route", other)),
         onScreenAtExport: client.some((sighting) => sighting.mounted),
         note: input.notes?.[setOnKey(record.target)]?.trim() || null,
       },
@@ -355,11 +375,11 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
       if (others === 0) return null;
       const total = others + 1;
       const keyPath = byId.get(id)?.keyPath ?? parseInstanceId(id).key;
-      return `1 of ${total} from this call site${keyPath ? ` (${keyPath})` : ""}, needs a condition`;
+      return `1 of ${total} from this call site${keyPath ? ` (${pageText(keyPath)})` : ""}, needs a condition`;
     }
     const left = instances.filter((instance) => !instance.included);
     if (left.length === 0) return null;
-    const keys = left.map((instance) => instance.keyPath || instance.id).join(", ");
+    const keys = left.map((instance) => pageText(instance.keyPath || instance.id, instance.keyCut)).join(", ");
     return `Left out: ${left.length} (${keys}), needs a condition`;
   }
 
@@ -382,12 +402,12 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     .map((route) => {
       const context = input.routes[route];
       return {
-        url: context?.url ?? null,
-        route,
+        url: context ? urlInProposal(context.url) : null,
+        route: nameInJson("route", route),
         viewport: context?.viewport ?? null,
         dpr: context?.dpr ?? null,
         theme: context?.theme ?? null,
-        flags: { ...input.flags },
+        flags: Object.fromEntries(Object.entries(input.flags).map(([key, flag]) => [nameInJson("flag", key), flag])),
         capturedAt: context?.capturedAt ?? null,
         changes: drafts.filter((draft) => draft.route === route).map((draft) => draft.change),
         statesShown: shown.filter((entry) => entry.route === route).map((entry) => entry.state),
@@ -401,20 +421,22 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
       const { target } = record;
       return {
         scope: target.scope === "group" ? "call-site" : target.scope,
-        component: componentOf(target, coverage(record)),
-        anchor:
+        component: nameInJson("component", componentOf(target, coverage(record))),
+        anchor: nameInJson(
+          "anchor",
           target.scope === "page"
             ? pageAnchor(target.route, target.component)
             : target.scope === "group"
               ? target.anchor
               : (byId.get(target.id)?.anchor ?? parseInstanceId(target.id).anchor),
-        route: routeOf(record),
+        ),
+        route: nameInJson("route", routeOf(record)),
         reason: suspended.reason,
         detail:
           suspended.reason === "code-changed"
             ? codeChangedInWords(suspended.was, suspended.now)
-            : `Matches more than one Instance, review: ${suspended.ids.join(", ")}`,
-        props: Object.keys(record.values).map((name) => ({ name, ...proposedOf(record.values[name]) })),
+            : `Matches more than one Instance, review: ${suspended.ids.map(instanceInWords).join(", ")}`,
+        props: Object.keys(record.values).map((name) => ({ name: nameInJson("prop", name), ...proposedOf(record.values[name]) })),
       };
     });
 
@@ -423,7 +445,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     title,
     createdAt: input.createdAt,
     designer: input.designer?.trim() ? input.designer.trim() : null,
-    project: input.project,
+    project: projectInJson(input.project),
     howToApply: howToApply(input.project.install),
     routes,
     heldForReview,
@@ -441,7 +463,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
 
   /** How the call sites write `prop`: one answer, or `varies` with each site's. */
   function writtenAcross(anchors: readonly string[], prop: string): Pick<ProposalProp, "writtenAs" | "expression" | "perCallSite"> {
-    const sites = anchors.map((anchor) => ({ anchor, ...writtenAsOf(anySightingOf(anchor)?.writes ?? null, prop) }));
+    const sites = anchors.map((anchor) => ({ anchor: nameInJson("anchor", anchor), ...writtenAsOf(anySightingOf(anchor)?.writes ?? null, prop) }));
     const first = sites[0];
     if (!first) return { writtenAs: "unknown" };
     const same = sites.every((site) => site.writtenAs === first.writtenAs && site.expression === first.expression);
@@ -450,16 +472,19 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
   }
 }
 
-/** The covered Instances' Current value for a prop: one value, or counts when they differ. */
-function currentOf(covered: readonly Sighting[], prop: string): Pick<ProposalProp, "current" | "currentCounts"> {
+/**
+ * The covered Instances' Current value for a prop: one value, capped as page text, or
+ * counts when they differ.
+ */
+function currentOf(covered: readonly Sighting[], prop: string): Pick<ProposalProp, "current" | "currentCut" | "currentCounts"> {
   if (covered.length === 0) return {};
-  // Compared in full, labelled as the Toolbar shows them: two values that read the same get a number.
+  // Compared in full, labelled as a change line shows them: two values that read the same get a number.
   const counts = new Map<string, { label: string; count: number }>();
   for (const sighting of covered) {
     const set = prop in sighting.current;
     const value = sighting.current[prop];
     const key = set ? `${typeof value}:${JSON.stringify(toJson(value))}` : "unset";
-    const entry = counts.get(key) ?? { label: set ? formatCurrent(value) : NOT_SET, count: 0 };
+    const entry = counts.get(key) ?? { label: set ? pageValue(toJson(value)) : NOT_SET, count: 0 };
     entry.count += 1;
     counts.set(key, entry);
   }
@@ -473,7 +498,20 @@ function currentOf(covered: readonly Sighting[], prop: string): Pick<ProposalPro
     return { currentCounts: labelled };
   }
   const [one] = covered;
-  return one && prop in one.current ? { current: toJson(one.current[prop]) } : {};
+  if (!one || !(prop in one.current)) return {};
+  const { value, cut } = cappedCurrent(toJson(one.current[prop]));
+  return cut ? { current: value, currentCut: true } : { current: value };
+}
+
+/** The project as the JSON holds it: its repo, commit and install paths as names. */
+function projectInJson(project: ProposalProject): ProposalProject {
+  const { repo, commit, install } = project;
+  return {
+    ...project,
+    repo: repo === null ? null : nameInJson("repo", repo),
+    commit: commit === null ? null : nameInJson("commit", commit),
+    install: install === null ? null : { app: nameInJson("appPath", install.app), layer: nameInJson("path", install.layer) },
+  };
 }
 
 function componentOf(target: ScopeTarget, covered: readonly Sighting[]): string {

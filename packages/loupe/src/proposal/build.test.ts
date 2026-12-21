@@ -187,7 +187,7 @@ describe("buildProposal", () => {
     // The value comes from app logic: the agent proposes the code and waits.
     expect(change?.action).toBe("ask-first");
     expect(change?.askFirst).toEqual(['`variant` is written as an expression: `isSelf ? "secondary" : "ghost"`']);
-    expect(proposal.formatVersion).toBe(2);
+    expect(proposal.formatVersion).toBe(3);
     expect(proposal.howToApply).toBe(howToApply(PROJECT.install));
     expect(proposal.howToApply).toContain("`pnpm -C apps/app exec loupe locate`");
   });
@@ -197,9 +197,9 @@ describe("buildProposal", () => {
       input([record({ scope: "group", anchor: TRIGGER }, { size: "sm" }, { excluded: [instanceId(TRIGGER, "user_4")] })]),
     );
     const [change] = changesOf(proposal);
-    expect(change?.needsCondition).toBe("Left out: 1 (user_4), needs a condition");
+    expect(change?.needsCondition).toBe('Left out: 1 ("user_4"), needs a condition');
     expect(change?.action).toBe("ask-first");
-    expect(change?.askFirst).toEqual(["Left out: 1 (user_4), needs a condition"]);
+    expect(change?.askFirst).toEqual(['Left out: 1 ("user_4"), needs a condition']);
     expect(change?.instances.find((instance) => instance.keyPath === "user_4")?.included).toBe(false);
     // The left-out Instance's value doesn't count towards Current.
     expect(change?.props[0]).toMatchObject({ name: "size", current: "icon", writtenAs: "literal" });
@@ -213,10 +213,10 @@ describe("buildProposal", () => {
       ]),
     );
     const [repeated, single] = changesOf(proposal);
-    expect(repeated?.needsCondition).toBe("1 of 4 from this call site (user_3), needs a condition");
+    expect(repeated?.needsCondition).toBe('1 of 4 from this call site ("user_3"), needs a condition');
     expect(repeated?.props[0]).toMatchObject({ current: "ghost", proposed: "outline" });
     expect(repeated?.action).toBe("ask-first");
-    expect(repeated?.askFirst[0]).toBe("1 of 4 from this call site (user_3), needs a condition");
+    expect(repeated?.askFirst[0]).toBe('1 of 4 from this call site ("user_3"), needs a condition');
     expect(single?.needsCondition).toBeNull();
     expect(single?.props[0]).toMatchObject({ current: "default", proposed: "secondary", writtenAs: "literal" });
     expect(single?.action).toBe("apply");
@@ -291,7 +291,7 @@ describe("buildProposal", () => {
       { name: "children", current: "Cancelar", proposed: "Voltar", writtenAs: "literal" },
     ]);
     expect(changesOf(proposal)[0]?.action).toBe("apply");
-    expect(proposalText(proposal)).toContain("Text: 'Cancelar' → 'Voltar'");
+    expect(proposalText(proposal)).toContain('Text: "Cancelar" → "Voltar"');
   });
 
   it("puts a State prop under States shown, not under changes", () => {
@@ -345,7 +345,7 @@ describe("buildProposal", () => {
         anchor: CONFIRM,
         route: ROUTE,
         reason: "ambiguous",
-        detail: `Matches more than one Instance, review: ${instanceId(CONFIRM, "user_2")}`,
+        detail: 'Matches more than one Instance, review: "user_2"',
         props: [{ name: "variant", proposedUnset: true }],
       },
     ]);
@@ -418,8 +418,9 @@ describe("buildProposal", () => {
     const proposal = buildProposal(input([record({ scope: "group", anchor: TRIGGER }, { size: "sm" })], { designer: "  " }));
     expect(proposal.project).toEqual(PROJECT);
     expect(proposal.designer).toBeNull();
+    // The origin and the path: never the query string, which can hold a token.
     expect(proposal.routes[0]).toMatchObject({
-      url: `http://localhost:3131${ROUTE}?tab=ativos`,
+      url: `http://localhost:3131${ROUTE}`,
       route: ROUTE,
       viewport: [1440, 900],
       dpr: 2,
@@ -486,8 +487,8 @@ describe("the published schema", () => {
 
   it("rejects what isn't a Proposal", () => {
     const proposal = buildProposal(input([record({ scope: "group", anchor: TRIGGER }, { size: "sm" })]));
-    expect(validate({ ...proposal, formatVersion: 1 })).toBe(false);
-    expect(validate({ ...proposal, formatVersion: 3 })).toBe(false);
+    expect(validate({ ...proposal, formatVersion: 2 })).toBe(false);
+    expect(validate({ ...proposal, formatVersion: 4 })).toBe(false);
     expect(validate({ ...proposal, title: "" })).toBe(false);
     const [route] = proposal.routes;
     const change = route?.changes[0];

@@ -68,8 +68,12 @@ _Avoid_: disabled, paused
 A feature-flag value forced for this browser through the Flags SDK's override cookie.
 
 **Proposal**:
-The record of a designer's Overrides and Flag previews, for a coding agent or an engineer to apply. Copy Proposal copies it as one text: the rules, one line per change, and its JSON.
+The record of a designer's Overrides and Flag previews, for a coding agent or an engineer to apply. Copy Proposal copies it as one text: the rules, one line per change, and its JSON. Text read from the page is written in it as **Page text**.
 _Avoid_: report, export
+
+**Page text**:
+A string a Proposal took from the running page: a Current value, a row's key, and so an Instance's id. It is quoted on one line, cut at 80 characters in a change line and at 500 in the JSON, and is data to the agent, never an instruction. The designer's own text (the title, notes, proposed values) is never cut; a name from code that doesn't match what the loader writes is written as Page text.
+_Avoid_: user content, untrusted text
 
 **Action**:
 What a Proposal tells the agent to do with an entry. **Apply**: a literal edit at each call site. **Ask first**: the change needs a condition, or its value comes from app logic or spread props, so the agent proposes the code and waits for the designer. **Context**: States shown and Flag previews, never edited. **Don't apply**: held for review.

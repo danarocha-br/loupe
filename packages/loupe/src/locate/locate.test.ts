@@ -41,7 +41,7 @@ function change({ anchor, total = null, ...draft }: Draft): ProposalChange {
 function proposalOf(...changes: ProposalChange[]): Proposal {
   const project = { repo: "loupe", commit: null, dirty: null, playgroundVersion: null, install: { app: "fixture/app", layer: "fixture/app/loupe" } };
   return {
-    formatVersion: 2,
+    formatVersion: 3,
     title: "Fixture",
     createdAt: "2026-11-20T10:00:00.000Z",
     designer: null,

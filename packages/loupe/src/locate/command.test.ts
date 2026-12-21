@@ -18,7 +18,7 @@ const REMOVE = callSiteId({ path: MENU, enclosing: "MemberRowMenu", component: "
 function copied(proposed: string, total = 2): string {
   const project = { repo: "loupe", commit: null, dirty: null, playgroundVersion: null, install: { app: "fixture/app", layer: "fixture/app/loupe" } };
   const proposal: Proposal = {
-    formatVersion: 2,
+    formatVersion: 3,
     title: "Fixture",
     createdAt: "2026-11-20T10:00:00.000Z",
     designer: null,
@@ -148,9 +148,9 @@ describe("loupe locate, the command", () => {
   });
 
   it("refuses what isn't a Proposal it can read, and says what to do", async () => {
-    const old = copied("default").replace('"formatVersion": 2', '"formatVersion": 1');
+    const old = copied("default").replace('"formatVersion": 3', '"formatVersion": 2');
     expect((await locate([], old)).err).toEqual([
-      "This Proposal is format 1; this Loupe reads format 2. Copy it again with Copy Proposal in the Loupe panel.",
+      "This Proposal is format 2; this Loupe reads format 3. Copy it again with Copy Proposal in the Loupe panel.",
     ]);
     expect((await locate([], "Make the buttons quieter")).err[0]).toMatch(/^No Proposal JSON in this text/);
     const nothing = await locate([]);

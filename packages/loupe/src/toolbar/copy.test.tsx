@@ -309,7 +309,7 @@ describe("Copy Proposal (Copy flow v2 · A: a button that splits, a small popove
     const text = copies[0] ?? "";
     expect(text.startsWith("# Calmer rows\norbix-ai@abcdef1 · by Dana\n")).toBe(true);
     expect(text).toContain("`pnpm -C apps/app exec loupe locate` with this whole Proposal");
-    expect(copiedProposal()).toMatchObject({ formatVersion: 2, title: "Calmer rows", designer: "Dana" });
+    expect(copiedProposal()).toMatchObject({ formatVersion: 3, title: "Calmer rows", designer: "Dana" });
     expect(popover()).toBeNull();
     expect(split().hasAttribute("data-open")).toBe(false);
     expect(toast()?.textContent).toContain("Copied “Calmer rows”");
