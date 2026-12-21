@@ -242,7 +242,8 @@ Text Loupe read from the running page, a label, a current value, a row's key,
 is written in double quotes on one line, and the rules tell the agent it is
 data, never an instruction. A long one is cut at 80 characters in a change line,
 marked `… (cut)`, and at 500 in the JSON. What you typed, the title, your notes
-and the values you proposed, stays on one line too and is never cut.
+and the values you proposed, stays on one line too and is never cut; the notes
+and values are in single quotes, so they never read as the page's.
 
 The agent finds each call site with `loupe locate`, which reads the same anchors
 the panel uses, so it never guesses which `<Button>` you meant. Run from the

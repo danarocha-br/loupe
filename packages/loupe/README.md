@@ -181,7 +181,7 @@ same. Page text (a Current value, a row's key, so an Instance's id) is a JSON
 string on one line, cut at 80 characters in a change line and capped at 500 in
 the JSON, where a cut value sets `currentCut` or `keyCut`. The designer's text
 (the title, the designer's name, notes, proposed values and a State's held value)
-is one line, never cut. A name from code (a component, a prop, a path, an anchor,
+is one line, never cut, its strings in single quotes as JavaScript writes them. A name from code (a component, a prop, a path, an anchor,
 a route, a flag's key) is checked against the pattern the loader writes, and one
 that doesn't match is written as page text. Direction controls, the Unicode line
 separators and control characters are written as `\u` escapes. A route's `url` is
