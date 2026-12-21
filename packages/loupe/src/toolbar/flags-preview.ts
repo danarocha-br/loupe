@@ -236,30 +236,35 @@ async function answersFor(discovery: Discovery): Promise<Declared[]> {
 /**
  * Watches one request, to tell whether it went straight to this process's own server.
  * Node's `diagnostics_channel` reports the connection `fetch` sends it on and the one it
- * comes in on here, found by a header of its own. They are the two ends of one connection
- * unless another program passed it on. Where `fetch` reports none, arriving is enough.
- * Null where nothing can be told: before Node 20.16 and 22.3, and under Bun.
+ * comes in on here, found by a header of its own. One connection has the same two ends
+ * read from either side, which a program passing the request on can't give its own: the
+ * port `fetch` sent from can be reused only toward another address. Where `fetch` reports
+ * no connection (the app's own `fetch` in place of Node's), arriving is enough. Null where
+ * nothing can be told: before Node 20.16 and 22.3, and under Bun.
  */
 function connectionCheck(): null | (() => { headers: Record<string, string>; direct(): boolean; done(): void }) {
   const channel = process.versions?.bun ? undefined : process.getBuiltinModule?.("node:diagnostics_channel");
   if (!channel) return null;
   return () => {
     const nonce = crypto.randomUUID();
-    let sentFrom: string | null = null;
-    const arrivedFrom: string[] = [];
+    let sentOn: string | null = null;
+    const cameOn: string[] = [];
     const sending = (message: unknown) => {
       const { headers, socket } = message as { headers: string; socket: Socket };
-      if (headers.includes(nonce)) sentFrom = endOf(socket.localAddress, socket.localPort);
+      if (headers.includes(nonce)) sentOn = `${endOf(socket.localAddress, socket.localPort)} ${endOf(socket.remoteAddress, socket.remotePort)}`;
     };
     const arriving = (message: unknown) => {
       const { request } = message as { request: { headers: Record<string, unknown>; socket: Socket } };
-      if (request.headers[NONCE] === nonce) arrivedFrom.push(endOf(request.socket.remoteAddress, request.socket.remotePort));
+      if (request.headers[NONCE] !== nonce) return;
+      const { socket } = request;
+      // This end of it last, as `fetch`'s end comes first above.
+      cameOn.push(`${endOf(socket.remoteAddress, socket.remotePort)} ${endOf(socket.localAddress, socket.localPort)}`);
     };
     channel.subscribe("undici:client:sendHeaders", sending);
     channel.subscribe("http.server.request.start", arriving);
     return {
       headers: { [NONCE]: nonce },
-      direct: () => (sentFrom === null ? arrivedFrom.length > 0 : arrivedFrom.includes(sentFrom)),
+      direct: () => (sentOn === null ? cameOn.length > 0 : cameOn.includes(sentOn)),
       done: () => {
         channel.unsubscribe("undici:client:sendHeaders", sending);
         channel.unsubscribe("http.server.request.start", arriving);

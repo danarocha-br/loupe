@@ -546,6 +546,32 @@ describe("writePreview", () => {
       expect(request.jar.has(COOKIE)).toBe(false);
     });
 
+    // A program holding 127.0.0.1 can send from the very port `fetch` used, to another address of this
+    // machine. A channel stands in for Node's here, since a real one needs a second address to reach.
+    it.each([
+      ["the connection `fetch` sent it on", "127.0.0.1", true],
+      ["one from the same port to another address", "192.168.1.20", false],
+    ])("counts an answer where the request came in on %s", async (_, reachedAt, counts) => {
+      const hearing = new Map<string, (message: unknown) => void>();
+      vi.spyOn(process, "getBuiltinModule").mockReturnValue({
+        subscribe: (name: string, hear: (message: unknown) => void) => void hearing.set(name, hear),
+        unsubscribe: (name: string) => void hearing.delete(name),
+      } as never);
+      const request = memoryRequest({ origin: "http://localhost:3100", endpoint: { body: { definitions: { internalAdmin: {} } } } });
+      const answer = request.fetch;
+      request.fetch = (url, init) => {
+        const nonce = (init.headers as Record<string, string>)["x-loupe-nonce"] as string;
+        const sent = { localAddress: "127.0.0.1", localPort: 50000, remoteAddress: "127.0.0.1", remotePort: 3100 };
+        hearing.get("undici:client:sendHeaders")?.({ headers: `x-loupe-nonce: ${nonce}\r\n`, socket: sent });
+        const came = { remoteAddress: "::ffff:127.0.0.1", remotePort: 50000, localAddress: `::ffff:${reachedAt}`, localPort: 3100 };
+        hearing.get("http.server.request.start")?.({ request: { headers: { "x-loupe-nonce": nonce }, socket: came } });
+        return answer(url, init);
+      };
+
+      expect(await writePreview(request, { internalAdmin: true }, [])).toMatchObject({ ok: counts });
+      expect(hearing.size).toBe(0);
+    });
+
     describe("where the runtime can't tell its own answer", () => {
       beforeEach(() => void vi.spyOn(process, "getBuiltinModule").mockReturnValue(undefined as never));
 

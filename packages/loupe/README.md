@@ -358,9 +358,10 @@ value). A refused write changes nothing; the card says why and reads the flags
 again. So a hand-made call can't add a flag your app doesn't declare to the
 cookie. Where `next dev` listens on `localhost`, a write takes only an answer
 that came straight from the dev server it runs in, so another program holding
-the port can't add a flag. Before Node 20.16 or 22.3, and under Bun, it can't tell: it asks 127.0.0.1
-and [::1], every answer has to allow the write, and both get your session
-cookie. (Under a [custom server](#away-from-localhost), or on an Edge runtime
+the port can't add a flag. (An app that replaces Node's `fetch` loses that
+against a program written to pass the request on.) Before Node 20.16 or 22.3,
+and under Bun, it can't tell: it asks 127.0.0.1 and [::1], every answer has to
+allow the write, and both get your session cookie. (Under a [custom server](#away-from-localhost), or on an Edge runtime
 page, the call names the port, and the list is only as good as what listens
 there.) Clearing asks nothing of the
 app, so an override for a flag it has since removed can still be cleared. The rest
