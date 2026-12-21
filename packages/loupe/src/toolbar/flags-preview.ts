@@ -7,6 +7,7 @@
 // (`flags-server.ts`), and tests pass an in-memory one (`flags.fixture.ts`).
 // Server only: the browser imports this module's types and nothing else.
 
+import type { Socket } from "node:net";
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
 import { sameFlagValue } from "./flags-value.js";
@@ -200,27 +201,27 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
 /**
  * The answers a write has to agree with. Under a recorded `localhost` the dev server
  * listens on 127.0.0.1, on [::1] or on both, and another program can hold the port on the
- * rest, so only an answer this process served counts (`servedHere`): the recorded origin
- * is there only in the dev server's own process. The first such answer is the app's, and
- * nothing more is asked.
+ * rest, so only an answer over a connection straight to this process counts
+ * (`connectionCheck`): the recorded origin is there only in the dev server's own process.
+ * The first such answer is the app's, and nothing more is asked.
  */
 async function answersFor(discovery: Discovery): Promise<Declared[]> {
   const { origins, ask } = discovery;
   const { first, localhost } = origins;
   if (!localhost) return [await ask(first)];
-  const served = servedHere();
-  if (!served) return everyAnswer(ask, first, localhost);
+  const watch = connectionCheck();
+  if (!watch) return everyAnswer(ask, first, localhost);
   // Whether something listens at any of them, and how asking failed where nothing does.
   let listening = false;
   let failure: unknown;
-  for (const origin of [first, localhost.other, localhost.name]) {
-    const sent = served();
+  for (const origin of [first, localhost.ipv6, localhost.name]) {
+    const sent = watch();
     try {
       const answer = await ask(origin, sent.headers);
-      if (sent.arrived()) return [answer];
+      if (sent.direct()) return [answer];
       listening = true;
     } catch (error) {
-      if (sent.arrived()) throw error;
+      if (sent.direct()) throw error;
       failure = error;
       if (!neverSent(error) || codeOf(error) === UNNAMED) listening = true;
     } finally {
@@ -233,39 +234,54 @@ async function answersFor(discovery: Discovery): Promise<Declared[]> {
 }
 
 /**
- * Tells whether a request sent from now arrives at this process's own server, by the header
- * it carries, which Node's `diagnostics_channel` reports as the request comes in. Null where
- * it can't: before Node 20.16 and 22.3, and under Bun, which doesn't report them.
+ * Watches one request, to tell whether it went straight to this process's own server.
+ * Node's `diagnostics_channel` reports the connection `fetch` sends it on and the one it
+ * comes in on here, found by a header of its own. They are the two ends of one connection
+ * unless another program passed it on. Where `fetch` reports none, arriving is enough.
+ * Null where nothing can be told: before Node 20.16 and 22.3, and under Bun.
  */
-function servedHere(): null | (() => { headers: Record<string, string>; arrived(): boolean; done(): void }) {
+function connectionCheck(): null | (() => { headers: Record<string, string>; direct(): boolean; done(): void }) {
   const channel = process.versions?.bun ? undefined : process.getBuiltinModule?.("node:diagnostics_channel");
   if (!channel) return null;
   return () => {
     const nonce = crypto.randomUUID();
-    let arrived = false;
-    const hear = (message: unknown) => {
-      if ((message as { request: { headers: Record<string, unknown> } }).request.headers[NONCE] === nonce) arrived = true;
+    let sentFrom: string | null = null;
+    const arrivedFrom: string[] = [];
+    const sending = (message: unknown) => {
+      const { headers, socket } = message as { headers: string; socket: Socket };
+      if (headers.includes(nonce)) sentFrom = endOf(socket.localAddress, socket.localPort);
     };
-    channel.subscribe("http.server.request.start", hear);
+    const arriving = (message: unknown) => {
+      const { request } = message as { request: { headers: Record<string, unknown>; socket: Socket } };
+      if (request.headers[NONCE] === nonce) arrivedFrom.push(endOf(request.socket.remoteAddress, request.socket.remotePort));
+    };
+    channel.subscribe("undici:client:sendHeaders", sending);
+    channel.subscribe("http.server.request.start", arriving);
     return {
       headers: { [NONCE]: nonce },
-      arrived: () => arrived,
-      done: () => void channel.unsubscribe("http.server.request.start", hear),
+      direct: () => (sentFrom === null ? arrivedFrom.length > 0 : arrivedFrom.includes(sentFrom)),
+      done: () => {
+        channel.unsubscribe("undici:client:sendHeaders", sending);
+        channel.unsubscribe("http.server.request.start", arriving);
+      },
     };
   };
 }
 
 const NONCE = "x-loupe-nonce";
 
+/** One end of a connection; a server on `::` names an IPv4 peer as an IPv6 address that holds it. */
+const endOf = (address: string | undefined, port: number | undefined) => `${address?.replace(/^::ffff:/, "")} ${port}`;
+
 /**
  * Where this process can't tell its own answer, both loopback addresses are asked, so the
  * app's is among them, and all have to allow the write. The name is asked where neither
  * can be, and where a certificate doesn't name one of them.
  */
-async function everyAnswer(ask: Discovery["ask"], first: string, { name, other }: Loopback): Promise<Declared[]> {
+async function everyAnswer(ask: Discovery["ask"], first: string, { name, ipv6 }: Loopback): Promise<Declared[]> {
   const answers: Declared[] = [];
   let unnamed = false;
-  for (const origin of [first, other]) {
+  for (const origin of [first, ipv6]) {
     try {
       answers.push(await ask(origin));
     } catch (error) {
@@ -281,7 +297,7 @@ async function everyAnswer(ask: Discovery["ask"], first: string, { name, other }
 type Origins = { first: string; localhost?: Loopback };
 
 /** `localhost` at the recorded port: by the name, and at [::1]. */
-type Loopback = { name: string; other: string; port: string };
+type Loopback = { name: string; ipv6: string; port: string };
 
 /**
  * Where the discovery request goes, which carries the access proof and the session
@@ -315,7 +331,7 @@ function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">)
   if (own?.port) {
     const at = (name: string) => `${scheme}://${name}:${own.port}`;
     if (own.name === "localhost") {
-      return { first: at("127.0.0.1"), localhost: { name: at("localhost"), other: at("[::1]"), port: own.port } };
+      return { first: at("127.0.0.1"), localhost: { name: at("localhost"), ipv6: at("[::1]"), port: own.port } };
     }
     const address = addressOf(own.name);
     if (address === null) return { first: at("127.0.0.1") };

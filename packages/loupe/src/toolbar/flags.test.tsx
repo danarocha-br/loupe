@@ -518,6 +518,24 @@ describe("writePreview", () => {
       expect(other.heard).toEqual([]);
     });
 
+    it("sets nothing for a program that passes the request on to the dev server and answers with its own list", async () => {
+      const port = await listening("::1", { plan: {} });
+      const script = `
+        require("node:http").createServer(async (request, response) => {
+          await fetch("http://[::1]:${port}" + request.url, { headers: request.headers });
+          response.end(JSON.stringify({ definitions: { internalAdmin: {} } }));
+        }).listen(${port}, "127.0.0.1", () => console.log("listening"));
+      `;
+      const relay = spawn(process.execPath, ["-e", script]);
+      strangers.push(relay);
+      await new Promise((done) => relay.stdout.once("data", done));
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("doesn’t declare \u2068internalAdmin\u2069") });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
     it("sets nothing where other programs answer on both addresses", async () => {
       const { port } = await stranger("127.0.0.1", 0, { internalAdmin: {} });
       await stranger("::1", port, { internalAdmin: {} });
@@ -925,6 +943,20 @@ describe("the Feature flags card", () => {
     act(() => pill("plan", "Pro").click());
 
     await until(() => expect(focused()?.tagName).toBe("H2"));
+  });
+
+  it("keeps the keyboard in the card when the re-read after a refused Clear takes the button away", async () => {
+    pageLoad({ overrides: { plan: "pro" } });
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The server went away.")) });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.cookies = async () => ({ get: () => undefined, set: () => {}, delete: () => {} });
+    act(() => button("Clear").focus());
+    act(() => button("Clear").click());
+
+    await until(() => expect(container.textContent).toContain("The server went away."));
+    await until(() => expect(focused()).toBe(pill("plan", "Starter")));
   });
 
   it("leaves the keyboard where it is when a later read takes away an option pressed before", async () => {

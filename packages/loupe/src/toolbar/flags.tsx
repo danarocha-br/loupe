@@ -36,13 +36,16 @@ export function FlagsCard() {
       setBusy(false);
     });
   };
-  // The option pressed with focus, and its flag's row: a refused write has the flags read
-  // again, and an option that goes, or only moves, takes the focus away with it.
-  const pressed = useRef<{ option: HTMLElement; row: Element | null } | null>(null);
+  // The control pressed with focus, and its flag's row: a refused write has the flags read
+  // again, and a control that goes, or only moves, takes the focus away with it.
+  const pressed = useRef<{ control: HTMLElement; row: Element | null } | null>(null);
   const preview = (set: FlagOverrides) => {
     const option = (card.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement as HTMLElement | null | undefined;
-    if (option && card.current?.contains(option)) pressed.current = { option, row: option.closest("[data-flag]") };
+    if (option) hold(option);
     void run(set, []);
+  };
+  const hold = (control: HTMLElement) => {
+    if (card.current?.contains(control)) pressed.current = { control, row: control.closest("[data-flag]") };
   };
   // Once the write is done: the store has published its answer by then, and the card has drawn it.
   useLayoutEffect(() => {
@@ -52,12 +55,12 @@ export function FlagsCard() {
     if (!held) return;
     const after = flagsView();
     const refused = after.status === "ready" && after.error !== null;
-    if (held.option.isConnected && !refused) return;
+    if (held.control.isConnected && !refused) return;
     // Only where nothing has the focus: not taken from a control the reader has moved to.
     // The document says so for the surface's shadow root too, as its host.
-    const { activeElement, body } = held.option.ownerDocument;
+    const { activeElement, body } = held.control.ownerDocument;
     if (activeElement && activeElement !== body) return;
-    if (held.option.isConnected) held.option.focus();
+    if (held.control.isConnected) held.control.focus();
     else focusRowOrCard(held.row);
   }, [busy]);
   /** A flag's options, at their tab stop; else the card's first control; with none left, its heading. */
@@ -78,6 +81,7 @@ export function FlagsCard() {
   const clearing = (from: HTMLElement, done: Promise<void>) => {
     const root = from.getRootNode() as Document | ShadowRoot;
     if (root.activeElement !== from) return;
+    hold(from);
     const row = from.closest("[data-flag]");
     void done.then(() => {
       // Decided by the answer, not by what the card has drawn of it yet.
