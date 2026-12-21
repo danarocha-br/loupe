@@ -315,7 +315,8 @@ describe("readPreview", () => {
 
 describe("writePreview", () => {
   it("keeps other overrides, clears the named ones, and deletes the cookie once nothing is overridden", async () => {
-    const request = memoryRequest({ overrides: { fromVercelToolbar: "x" } });
+    const endpoint = { body: { definitions: { plan: {}, a: {}, b: {} } } };
+    const request = memoryRequest({ endpoint, overrides: { fromVercelToolbar: "x" } });
 
     expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: true, overrides: { fromVercelToolbar: "x", plan: "pro" } });
     await expect(overridesIn(request)).resolves.toEqual({ fromVercelToolbar: "x", plan: "pro" });
@@ -332,7 +333,7 @@ describe("writePreview", () => {
   it("lets a preview expire after 8 hours, so it can't outlive the app that set it", async () => {
     // Cookies ignore the port: one left on localhost reaches every other app there, and
     // flags/next throws on it when that app has no FLAGS_SECRET.
-    const request = memoryRequest();
+    const request = memoryRequest(declared);
     const before = Math.floor(Date.now() / 1000);
     await writePreview(request, { plan: "pro" }, []);
 
@@ -341,6 +342,91 @@ describe("writePreview", () => {
     const exp = (await decryptJwe(request.jar.get(COOKIE)?.value as string, request.secret))?.exp as number;
     expect(exp - before).toBeGreaterThanOrEqual(8 * 3600);
     expect(exp - before).toBeLessThanOrEqual(8 * 3600 + 5);
+  });
+
+  /** A request whose cookie already holds `overrides`, and the token as it was before any write. */
+  const holding = async (overrides: Record<string, boolean | string>, seed: MemorySeed = declared) => {
+    const request = memoryRequest({ ...seed, overrides });
+    await request.cookies();
+    return { request, token: request.jar.get(COOKIE)?.value };
+  };
+
+  it("asks the app what it declares, with an access proof, before it writes a preview", async () => {
+    const request = memoryRequest(declared);
+
+    expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: true, overrides: { plan: "pro" } });
+
+    expect(request.calls.map((call) => call.url)).toEqual(["http://127.0.0.1:3131/.well-known/vercel/flags"]);
+    expect(new Headers(request.calls[0]?.init.headers).get("authorization")).toMatch(/^Bearer [\w-]+\.\./);
+    await expect(overridesIn(request)).resolves.toEqual({ plan: "pro" });
+  });
+
+  it("refuses a flag the app doesn't declare, and writes nothing", async () => {
+    const request = memoryRequest(declared);
+
+    expect(await writePreview(request, { internalAdmin: true }, [])).toEqual({
+      ok: false,
+      reason: "The app's discovery endpoint doesn't declare internalAdmin, so nothing was changed.",
+    });
+    expect(request.jar.has(COOKIE)).toBe(false);
+  });
+
+  it("refuses the whole write, its clears too, when one of its keys isn't declared", async () => {
+    const { request, token } = await holding({ showBetaFeature: true });
+
+    expect(await writePreview(request, { plan: "pro", internalAdmin: true, other: 1 }, ["showBetaFeature"])).toEqual({
+      ok: false,
+      reason: "The app's discovery endpoint doesn't declare internalAdmin, other, so nothing was changed.",
+    });
+    expect(request.jar.get(COOKIE)?.value).toBe(token);
+  });
+
+  it("refuses a value outside a flag's options, and takes any for a flag that declares none", async () => {
+    const { request, token } = await holding({ plan: "starter" });
+
+    expect(await writePreview(request, { plan: "enterprise" }, [])).toEqual({
+      ok: false,
+      reason: 'The app declares no "enterprise" option for plan, so nothing was changed.',
+    });
+    expect(request.jar.get(COOKIE)?.value).toBe(token);
+
+    expect(await writePreview(request, { showBetaFeature: "anything" }, [])).toEqual({
+      ok: true,
+      overrides: { plan: "starter", showBetaFeature: "anything" },
+    });
+  });
+
+  it("clears an override for a flag the app no longer declares, and won't set it again", async () => {
+    const { request } = await holding({ removed: true, plan: "pro" });
+
+    expect(await writePreview(request, {}, ["removed"])).toEqual({ ok: true, overrides: { plan: "pro" } });
+    await expect(overridesIn(request)).resolves.toEqual({ plan: "pro" });
+    expect(await writePreview(request, { removed: true }, [])).toEqual({ ok: false, reason: expect.stringContaining("removed") });
+    await expect(overridesIn(request)).resolves.toEqual({ plan: "pro" });
+  });
+
+  it.each([
+    [404, "no flags discovery endpoint"],
+    [401, "refused Loupe's access proof"],
+    [500, "answered 500"],
+  ])("writes nothing when discovery answers %i, and still clears", async (status, reason) => {
+    const { request, token } = await holding({ plan: "starter" }, { endpoint: { status, body: null } });
+
+    expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: false, reason: expect.stringContaining(reason) });
+    expect(request.jar.get(COOKIE)?.value).toBe(token);
+
+    expect(await writePreview(request, {}, "all")).toEqual({ ok: true, overrides: {} });
+    expect(request.jar.has(COOKIE)).toBe(false);
+  });
+
+  it("writes nothing when discovery can't be reached", async () => {
+    const request = memoryRequest(declared);
+    request.fetch = async () => {
+      throw new TypeError("fetch failed");
+    };
+
+    expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: false, reason: "fetch failed" });
+    expect(request.jar.has(COOKIE)).toBe(false);
   });
 });
 
@@ -620,6 +706,20 @@ describe("the Feature flags card", () => {
     await until(() => expect(heard.assertive).toEqual([said, said]));
     expect(heard.polite).toEqual([]);
     cleanup();
+  });
+
+  it("says why when the app has stopped declaring the flag being previewed, and writes nothing", async () => {
+    pageLoad();
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: { showBetaFeature: {} } }));
+    act(() => pill("plan", "Pro").click());
+
+    await until(() =>
+      expect(container.textContent).toContain("The app's discovery endpoint doesn't declare plan, so nothing was changed."),
+    );
+    expect(request.jar.has(COOKIE)).toBe(false);
   });
 
   it("explains why previews are unavailable", async () => {

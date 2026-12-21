@@ -74,7 +74,7 @@ beforeEach(() => {
   vi.stubEnv("LOUPE_DEV_HOSTS", "[]");
   vi.stubGlobal("fetch", async () => {
     work.fetches += 1;
-    return new Response(JSON.stringify({ definitions: {} }));
+    return new Response(JSON.stringify({ definitions: { beta: {} } }));
   });
   devPage();
 });
