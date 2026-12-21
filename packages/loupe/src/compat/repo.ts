@@ -43,11 +43,6 @@ export function isDir(path: string): boolean {
   }
 }
 
-/** The nearest directory up from `cwd` that declares a workspace, else `cwd`. */
-export function findRoot(cwd: string): string {
-  return findWorkspace(cwd) ?? cwd;
-}
-
 /** The nearest directory up from `cwd` that declares a workspace, if there is one. */
 export function findWorkspace(cwd: string): string | undefined {
   for (let dir = cwd; ; dir = dirname(dir)) {
@@ -64,10 +59,22 @@ export function findWorkspace(cwd: string): string | undefined {
  * as in the loader; `findWorkspace` alone would stop at such an app.
  */
 export function findRepoRoot(from: string): string {
-  const start = resolve(from);
-  const root = nearestHolding(start, "pnpm-workspace.yaml") ?? findWorkspace(start) ?? nearestHolding(start, ".git");
+  const root = repoRootAbove(resolve(from));
   if (root === undefined) throw new Error(`No git repository above ${from}; pass --root <dir>`);
   return root;
+}
+
+/**
+ * `findRepoRoot`, but `from` itself where that would throw. `check`, `init`, `remove` and `doctor` take
+ * it: each says in its own words what is wrong with a folder that no repo holds.
+ */
+export function repoRootOrHere(from: string): string {
+  const start = resolve(from);
+  return repoRootAbove(start) ?? start;
+}
+
+function repoRootAbove(start: string): string | undefined {
+  return nearestHolding(start, "pnpm-workspace.yaml") ?? findWorkspace(start) ?? nearestHolding(start, ".git");
 }
 
 /** The nearest directory up from `from` that holds `name`, if there is one. */
@@ -112,7 +119,9 @@ export function readWorkspace(root: string): Workspace {
   if (existsSync(yaml)) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
   const ws = readJson<PackageJson>(join(root, "package.json"))?.workspaces;
   if (!ws) return { kind: "none" };
-  const patterns = (Array.isArray(ws) ? ws : (ws.packages ?? [])).map(normalise);
+  // Whatever else the field holds names no package, and the grades then refuse the workspace.
+  const listed: unknown = Array.isArray(ws) ? ws : ws.packages;
+  const patterns = (Array.isArray(listed) ? listed : []).filter((p): p is string => typeof p === "string").map(normalise);
   if (existsSync(join(root, "yarn.lock"))) return { kind: "yarn", patterns };
   if (existsSync(join(root, "bun.lock")) || existsSync(join(root, "bun.lockb"))) {
     return { kind: "bun", patterns };
@@ -170,10 +179,18 @@ export function workspacePackages(root: string, workspace: Workspace): Pkg[] {
     const self = toPkg(root, root);
     return self ? [self] : [];
   }
-  const dirs = new Set(
-    workspace.patterns.filter((p) => !p.startsWith("!")).flatMap((p) => expand(root, p.split("/"))),
-  );
+  // pnpm always counts the root as a project, whatever `packages` lists; npm, Yarn and Bun count only what `workspaces` names.
+  const dirs = new Set([
+    ...(workspace.kind === "pnpm" ? [root] : []),
+    ...workspace.patterns.filter((p) => !p.startsWith("!")).flatMap((p) => expand(root, p.split("/"))),
+  ]);
   return [...dirs].flatMap((dir) => toPkg(root, dir) ?? []).sort((a, b) => a.dir.localeCompare(b.dir));
+}
+
+/** The range `json` declares for `name`, in `dependencies` before `devDependencies`; a value that isn't a string names none. */
+export function declaredRange(json: PackageJson, name: string): string | undefined {
+  const range: unknown = json.dependencies?.[name] ?? json.devDependencies?.[name];
+  return typeof range === "string" ? range : undefined;
 }
 
 export function dependencyNames(json: PackageJson): string[] {
@@ -219,8 +236,9 @@ export type DevCommand = { script: string; runtime: "bun" | "node"; webpack: boo
 
 /** Follows the dev script through other scripts it runs to the `next dev` call. */
 export function devCommand(scripts: Record<string, string> = {}, name = "dev", depth = 0): DevCommand | undefined {
-  const script = scripts[name];
-  if (script === undefined || depth > 5) return undefined;
+  // A package.json can hold anything here: a script that isn't a string runs nothing.
+  const script: unknown = scripts?.[name];
+  if (typeof script !== "string" || depth > 5) return undefined;
   for (const part of script.split(/&&|\|\||;|"|'/)) {
     if (!/\bnext\s+dev\b/.test(part)) continue;
     return {

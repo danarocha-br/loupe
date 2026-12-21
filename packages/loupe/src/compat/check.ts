@@ -2,7 +2,7 @@ import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade } from "./grade.js";
 import { isAccepted, LEDGER_PATH, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
-import { findRoot } from "./repo.js";
+import { repoRootOrHere } from "./repo.js";
 import { detectSetup, ROUTER_NAME, type Setup, type SetupChoice, type Several } from "./setup.js";
 import { type Item, STATEMENT } from "./statement.js";
 
@@ -124,14 +124,7 @@ function refuse(io: CheckIo, root: string, app?: string, mode?: CheckOptions["mo
  */
 export async function checkCompatibility(opts: CheckOptions): Promise<CheckResult> {
   const { io } = opts;
-  // `init`, `remove` and `doctor` find the root this way too, so the check does until they all move.
-  const root = findRoot(resolve(opts.cwd));
-  // The check has never taken the root itself as a named app, and its lines stay as they were. The Setup
-  // module does take ".", the folder it reports for an app at the root, so this goes when the check may.
-  if (opts.app !== undefined && relative(root, resolve(root, opts.app)) === "") {
-    io.err(`${opts.app} is not a Next.js app in this workspace.`);
-    return refuse(io, root, undefined, opts.mode);
-  }
+  const root = repoRootOrHere(opts.cwd);
   const choice: SetupChoice = { root, app: opts.app, designSystem: opts.designSystem, appOnly: opts.mode === "versions" };
   let found = detectSetup(opts.cwd, choice);
   // Only `full` asks. Each answer settles one of the two choices, so this runs twice at most.

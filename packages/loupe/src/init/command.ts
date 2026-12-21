@@ -5,9 +5,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type CheckIo, checkCompatibility } from "../compat/check.js";
-import { findRoot, type PackageJson, readJson } from "../compat/repo.js";
+import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
-import { runGenerate } from "../generate/command.js";
+import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
@@ -22,6 +23,7 @@ import {
   LedgerError,
   pendingFiles,
   readLedger,
+  readText,
   saveLedger,
   type TouchPointEntry,
 } from "./ledger.js";
@@ -73,7 +75,7 @@ export type InitIo = CheckIo & { cwd: string; nodeVersion: string; version?: str
 
 export async function runInit(options: InitOptions, io: InitIo): Promise<number> {
   const version = io.version ?? installedVersion;
-  const root = findRoot(path.resolve(io.cwd));
+  const root = repoRootOrHere(io.cwd);
   const guard = openGuard("init", root, options.allowDirty, io);
   if (!guard) return 1;
 
@@ -106,7 +108,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // The bump comes first: a newer Loupe run through `pnpm dlx` must not move an app still pinned to the old one.
   // Only a plain version is checked; a `catalog:` or `workspace:` pin is the person's own way to name it.
   if (upgrade && knownApp !== undefined) {
-    const pin = dependency(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
+    const pin = declaredRange(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
     if (pin === undefined || (/^\d/.test(pin) && pin !== version)) {
       io.err(`${knownApp}/package.json has ${NPM_PACKAGE} ${pin ?? "missing"}, and this is Loupe ${version}.`);
       io.err(`To upgrade, set it to ${version}, run pnpm install, commit, then rerun loupe init.`);
@@ -116,11 +118,12 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   }
   // Before the check, so a refusal records nothing, and again once the app is known.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, `${knownApp}/package.json`] } : undefined;
-  if (!options.adopt && guard.refuses(protectedPaths(root, knownApp, version), { upgrade: bump, pending: pendingFiles(ledger) })) {
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
+  if (!options.adopt && guard.refuses(protectedPaths(setupFiles(root, knownApp), version), { upgrade: bump, pending: pendingFiles(ledger) })) {
     return 1;
   }
 
+  const ledgerBefore = readText(root, LEDGER_PATH);
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
@@ -128,38 +131,40 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     nodeVersion: io.nodeVersion,
     io,
   });
-  if (!check.ok || !check.app) return 1;
-  const app = check.app;
+  const { setup } = check;
+  if (!check.ok || !setup) return 1;
+  const app = setup.app.dir;
+  const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root);
   // The ledger was clean before the check, which may have just written its yes there.
-  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(root, app, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
+  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(setup, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
     return 1;
   }
-  if (!check.designSystem) {
+  const { designSystem } = setup;
+  if (!designSystem) {
     io.err(`Couldn't tell which design system ${app} uses.`);
     io.out(NOTHING_WRITTEN);
     return 1;
   }
   io.out("");
 
-  const appJson = readJson<PackageJson>(path.join(root, app, "package.json")) ?? {};
-  const protocol = workspaceProtocol(appJson);
-  const dsName = readJson<PackageJson>(path.join(root, check.designSystem, "package.json"))?.name;
-  const react = dependency(appJson, "react");
-  const next = dependency(appJson, "next");
-  if (!dsName || !react || !next) {
-    io.err(`${app}/package.json must list react and next, and ${check.designSystem}/package.json must have a name.`);
+  const { react, next } = setup.app.declares;
+  if (!react || !next) {
+    io.err(`${app}/package.json must list react and next.`);
     io.out(NOTHING_WRITTEN);
     return 1;
   }
+  const protocol = setup.app.workspaceProtocol ?? "workspace:*";
 
-  const run = new Run(root, ledger, io, upgrade, options.adopt);
+  const run = new Run(root, ledger, io, upgrade, options);
+  // That yes is uncommitted too, so a stop after it names the ledger among what was written.
+  if (checkWroteLedger) run.written.add(LEDGER_PATH);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
   run.ledger.productLayer = { app, name: PRODUCT_LAYER.name, path: PRODUCT_LAYER.path };
-  const points = touchPoints({ root, app, version, workspaceProtocol: protocol });
+  const points = touchPoints({ ...setup, version, workspaceProtocol: protocol });
 
   if (options.adopt) {
     io.out("Touch points");
@@ -167,7 +172,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     if (!run.wrote && run.manual === 0) io.out("  Nothing to adopt.");
   } else {
     io.out(`Product layer ${PRODUCT_LAYER.path} (${PRODUCT_LAYER.name})`);
-    const files = productLayerFiles({ version, designSystem: dsName, workspaceProtocol: protocol, react, next });
+    const files = productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
     for (const [file, content] of files) run.productFile(file, content);
     if (run.problems > 0) return run.finish();
 
@@ -178,20 +183,26 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   io.out("");
 
   // Last: its meta hashes the app's sources, the edited touch points included.
-  const generated = runGenerate(
-    {
-      out: PRODUCT_LAYER.path,
-      designSystem: check.designSystem,
-      app,
-      specifier: PRODUCT_LAYER.name,
+  let generated: GenerateResult;
+  try {
+    generated = runGenerate(
+      {
+        out: PRODUCT_LAYER.path,
+        designSystem: designSystem.dir,
+        app,
+        specifier: PRODUCT_LAYER.name,
+        root,
+        check: false,
+        verbose: false,
+      },
       root,
-      check: false,
-      verbose: false,
-    },
-    root,
-  );
+    );
+  } catch (error) {
+    io.err(error instanceof Error ? error.message : String(error));
+    return run.stopped();
+  }
   for (const line of generated.lines) (generated.ok ? io.out : io.err)(line);
-  if (!generated.ok) run.problems += 1;
+  if (!generated.ok) return run.stopped();
   if (generated.changes.length > 0) run.wrote = true;
 
   return run.finish();
@@ -209,6 +220,8 @@ class Run {
   problems = 0;
   manual = 0;
   wrote = false;
+  /** The files this run has written, from the root, for `stopped` to list. */
+  readonly written = new Set<string>();
   /** The app's dependencies changed: the Product layer needs linking. */
   dependenciesChanged = false;
   /** The Product layer's own package.json was written: its dependencies and Loupe peer need an install. */
@@ -219,16 +232,19 @@ class Run {
     readonly ledger: Ledger,
     readonly io: InitIo,
     readonly upgrade: Upgrade | undefined,
-    readonly adopting: boolean,
+    readonly options: InitOptions,
   ) {}
 
   private record(): void {
-    if (saveLedger(this.root, this.ledger)) this.wrote = true;
+    if (!saveLedger(this.root, this.ledger)) return;
+    this.wrote = true;
+    this.written.add(LEDGER_PATH);
   }
 
   private write(file: string, content: string): void {
     writeFileSync(path.join(this.root, file), content);
     this.wrote = true;
+    this.written.add(file);
   }
 
   private setFile(entry: FileEntry): void {
@@ -364,19 +380,63 @@ class Run {
     for (const l of tp.applyByHand) this.io.out(`    ${l}`);
   }
 
+  /** What an upgrade that can't finish yet says, and nothing otherwise. */
+  private unfinished(why: string): string | undefined {
+    const { upgrade } = this;
+    return upgrade && `${LEDGER_PATH} stays at Loupe ${upgrade.from} ${why}. Then rerun loupe init to finish upgrading to ${upgrade.to}.`;
+  }
+
+  /** Says so when items were left as they are, and whether any were. */
+  private printProblems(): boolean {
+    const { io, problems } = this;
+    if (problems === 0) return false;
+    io.err(`${problems} item${problems === 1 ? "" : "s"} need${problems === 1 ? "s" : ""} attention; loupe init never overwrites them.`);
+    const line = this.unfinished("until they are resolved");
+    if (line) io.err(line);
+    return true;
+  }
+
+  private printManualCount(): void {
+    if (this.manual === 0) return;
+    this.io.out(
+      `${this.manual} manual step${this.manual === 1 ? "" : "s"} needed. After making ${this.manual === 1 ? "it" : "them"}, run loupe init --adopt.`,
+    );
+  }
+
+  private printLinkStep(): void {
+    if (!this.dependenciesChanged && !this.layerPackageJsonChanged) return;
+    this.io.out(`Next: run pnpm install to link ${PRODUCT_LAYER.name}. Loupe never writes the lockfile.`);
+  }
+
+  /**
+   * `generate` failed, after everything else: says what this run wrote and how to pick up. Those writes are
+   * uncommitted, so a plain rerun would stop at the dirty-tree rule; `--adopt` doesn't ask it.
+   */
+  stopped(): number {
+    const { io, written, options } = this;
+    io.out("");
+    if (!this.printProblems()) {
+      const line = this.unfinished("until loupe generate succeeds");
+      if (line) io.err(line);
+    }
+    this.printManualCount();
+    this.printLinkStep();
+    if (written.size === 0) io.err("loupe generate failed. loupe init had nothing else to write.");
+    else {
+      io.err("loupe generate failed. Before it, loupe init wrote:");
+      for (const file of [...written].sort()) io.err(`  ${file}`);
+    }
+    const flag = options.adopt ? " --adopt" : written.size > 0 || options.allowDirty ? " --allow-dirty" : "";
+    io.err(`Nothing is lost. Fix what generate reported above, then run loupe init${flag} again: it picks up where it stopped.`);
+    return 1;
+  }
+
   finish(): number {
     const { io } = this;
     io.out("");
     const { upgrade } = this;
-    const unfinished = (why: string) =>
-      upgrade && `${LEDGER_PATH} stays at Loupe ${upgrade.from} ${why}. Then rerun loupe init to finish upgrading to ${upgrade.to}.`;
-    if (this.problems > 0) {
-      io.err(`${this.problems} item${this.problems === 1 ? "" : "s"} need${this.problems === 1 ? "s" : ""} attention; loupe init never overwrites them.`);
-      const line = unfinished("until they are resolved");
-      if (line) io.err(line);
-      return 1;
-    }
-    const upgraded = upgrade !== undefined && this.manual === 0 && !this.adopting;
+    if (this.printProblems()) return 1;
+    const upgraded = upgrade !== undefined && this.manual === 0 && !this.options.adopt;
     if (upgraded) {
       this.ledger.loupe = { package: NPM_PACKAGE, version: upgrade.to };
       this.record();
@@ -394,14 +454,12 @@ class Run {
       // runs, the layer keeps resolving the old Loupe and `pnpm install --frozen-lockfile` fails. A rerun after
       // a blocked upgrade writes nothing more, so this can't wait for a write to happen.
       io.out(`Next: run pnpm install so ${PRODUCT_LAYER.name} resolves Loupe ${upgrade.to}, then commit pnpm-lock.yaml. Loupe never writes the lockfile.`);
-    } else if (this.dependenciesChanged || this.layerPackageJsonChanged) {
-      io.out(`Next: run pnpm install to link ${PRODUCT_LAYER.name}. Loupe never writes the lockfile.`);
+    } else {
+      this.printLinkStep();
     }
     if (this.manual > 0) {
-      io.out(
-        `${this.manual} manual step${this.manual === 1 ? "" : "s"} needed. After making ${this.manual === 1 ? "it" : "them"}, run loupe init --adopt.`,
-      );
-      const line = unfinished("until the manual steps are recorded");
+      this.printManualCount();
+      const line = this.unfinished("until the manual steps are recorded");
       if (line) io.out(line);
       return EXIT_MANUAL;
     }
@@ -411,21 +469,8 @@ class Run {
 }
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
-function protectedPaths(root: string, app: string | undefined, version: string): string[] {
+function protectedPaths(files: SetupFiles, version: string): string[] {
   // Without the app, only the touch points at the root are known yet.
-  const points = touchPoints({ root, app, version, workspaceProtocol: "" });
+  const points = touchPoints({ ...files, version, workspaceProtocol: "" });
   return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
-}
-
-function dependency(json: PackageJson, name: string): string | undefined {
-  return json.dependencies?.[name] ?? json.devDependencies?.[name];
-}
-
-/** The `workspace:` prefix the app already uses most, `workspace:*` when it uses none. */
-function workspaceProtocol(json: PackageJson): string {
-  const tally = new Map<string, number>();
-  for (const value of [...Object.values(json.dependencies ?? {}), ...Object.values(json.devDependencies ?? {})]) {
-    if (value.startsWith("workspace:")) tally.set(value, (tally.get(value) ?? 0) + 1);
-  }
-  return [...tally].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))[0]?.[0] ?? "workspace:*";
 }

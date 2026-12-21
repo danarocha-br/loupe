@@ -12,12 +12,13 @@ import {
   noWorkspaceRepo,
   ownComponentsRepo,
   radixRepo,
+  rootAppRepo,
   severalAppsRepo,
   shadcnTemplateRepo,
   snapshot,
   srcLayoutRepo,
 } from "./repo.fixture.js";
-import { detectSetup, type Setup } from "./setup.js";
+import { detectSetup, type Setup, setupFiles } from "./setup.js";
 
 /** The Setup of a repo that needs no choice. */
 function setupOf(repo: Files, files: Files = {}): Setup {
@@ -42,6 +43,8 @@ describe("the Setup of the repo Loupe supports today", () => {
           babelConfig: null,
           reactCompiler: false,
           tsconfig: "apps/web/tsconfig.json",
+          declares: { next: "16.3.6", react: "19.2.4" },
+          workspaceProtocol: "workspace:*",
           nextConfig: "apps/web/next.config.ts",
           rootLayout: "apps/web/app/layout.tsx",
         },
@@ -204,6 +207,72 @@ describe("the root", () => {
   });
 });
 
+describe("what the app's package.json declares", () => {
+  const app = (dependencies: Record<string, unknown>, devDependencies: Record<string, unknown> = {}) =>
+    setupOf(installable, { "apps/web/package.json": { name: "web", dependencies, devDependencies } }).app;
+  const ds = { "@repo/design-system": "workspace:^" };
+
+  it("is the next and react ranges as written, from either list, else none", () => {
+    expect(app({ ...ds, next: "catalog:" }, { react: "^19.0.0" }).declares).toEqual({ next: "catalog:", react: "^19.0.0" });
+    expect(app({ ...ds, next: "16.3.6", react: 19 }).declares).toEqual({ next: "16.3.6", react: null });
+  });
+
+  it("is the workspace: range it uses most, the first in order on a tie, and none when it uses none", () => {
+    const next = "16.3.6";
+    expect(app({ ...ds, a: "workspace:*", b: "workspace:^", next }).workspaceProtocol).toBe("workspace:^");
+    expect(app({ ...ds, a: "workspace:*", next }).workspaceProtocol).toBe("workspace:*");
+    expect(app({ ...ds, next }).workspaceProtocol).toBe("workspace:^");
+    expect(app({ "@repo/design-system": "*", next }).workspaceProtocol).toBeNull();
+  });
+});
+
+describe("the Setup's files alone", () => {
+  it("names the root's formatter config and, with an app, its files, however the folder is written", () => {
+    const root = makeRepo({}, installable);
+    const files = {
+      formatterConfig: "biome.jsonc",
+      app: { dir: "apps/web", nextConfig: "apps/web/next.config.ts", rootLayout: "apps/web/app/layout.tsx" },
+    };
+    for (const app of ["apps/web", "./apps/web/", join(root, "apps/web")]) expect(setupFiles(root, app)).toEqual(files);
+    expect(setupFiles(root)).toEqual({ formatterConfig: "biome.jsonc" });
+  });
+
+  it("names them for a folder that is no longer a Next.js app, which detection refuses", () => {
+    const root = makeRepo({ "apps/web/package.json": { name: "web" } }, installable);
+    expect(detectSetup(root, { app: "apps/web" })).toMatchObject({ refused: expect.any(String) });
+    expect(setupFiles(root, "apps/web").app).toEqual({
+      dir: "apps/web",
+      nextConfig: "apps/web/next.config.ts",
+      rootLayout: "apps/web/app/layout.tsx",
+    });
+  });
+
+  it("names a root app's files without a leading ./", () => {
+    expect(setupFiles(makeRepo({}, rootAppRepo), ".").app).toEqual({
+      dir: ".",
+      nextConfig: "next.config.ts",
+      rootLayout: "app/layout.tsx",
+    });
+  });
+});
+
+describe("a package.json that isn't the shape Loupe expects", () => {
+  it("reads a dev script that isn't a string as no next dev", () => {
+    for (const scripts of [{ dev: ["next dev"] }, { dev: 1 }, null]) {
+      const pkg = { name: "web", scripts, dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6" } };
+      expect(setupOf(installable, { "apps/web/package.json": pkg }).app.dev).toBeNull();
+    }
+  });
+
+  it("reads workspaces.packages that isn't a list as no packages", () => {
+    const root = makeRepo(
+      { "pnpm-workspace.yaml": null, "package.json": { name: "root", workspaces: { packages: "apps/*" } } },
+      installable,
+    );
+    expect(detectSetup(root)).toEqual({ refused: "No Next.js app found in this workspace.", root });
+  });
+});
+
 describe("several apps", () => {
   it("lists them with what each imports, and chooses none", () => {
     const root = makeRepo({}, severalAppsRepo);
@@ -310,8 +379,11 @@ describe("several design systems", () => {
     });
   });
 
-  it("takes the one the caller names", () => {
+  it("takes the one the caller names, however the folder is written", () => {
     const root = makeRepo(two, installable);
+    for (const designSystem of ["packages/kit/", "./packages/kit", join(root, "packages/kit")]) {
+      expect(detectSetup(root, { designSystem })).toMatchObject({ setup: { designSystem: { dir: "packages/kit" } } });
+    }
     expect(detectSetup(root, { designSystem: "packages/kit" })).toMatchObject({
       setup: { designSystem: { dir: "packages/kit", name: "@repo/kit", kind: "cva", components: "packages/kit/src/components" } },
     });
@@ -654,12 +726,18 @@ describe("the compatibility check", () => {
     expect(versions).toMatchObject({ ok: true, setup: { app: { dir: "apps/web" }, designSystem: null } });
   });
 
-  it("still takes no app named as the root itself, though the Setup does", async () => {
-    const root = makeRepo({}, noWorkspaceRepo);
-    expect(detectSetup(root, { app: "." })).toMatchObject({ setup: { app: { dir: "." } } });
+  it("takes the app at the root by name, as it records it", async () => {
+    const root = makeRepo({}, rootAppRepo);
+    for (const app of [".", root]) {
+      const result = await checkCompatibility({ cwd: root, app, mode: "report", nodeVersion: "22.22.2", io: quiet });
+      expect(result).toMatchObject({ ok: true, app: "." });
+    }
+  });
 
+  it("still refuses the root by name when no app is there", async () => {
     const errors: string[] = [];
     const io = { ...quiet, err: (line: string) => errors.push(line) };
+    const root = makeRepo({}, installable);
     const result = await checkCompatibility({ cwd: root, app: ".", mode: "report", nodeVersion: "22.22.2", io });
     expect(errors).toEqual([". is not a Next.js app in this workspace."]);
     expect(result).toEqual({ ok: false, root, app: undefined });

@@ -7,9 +7,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { findRoot } from "../compat/repo.js";
+import { repoRootOrHere } from "../compat/repo.js";
+import { setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
+  asRecorded,
   formatTooNew,
   judgeLayerFile,
   judgeTouchPoint,
@@ -87,7 +89,7 @@ const isKept = (s: Step): s is Kept => s.kind === "kept";
 const reverted = (plan: Plan, role: Role): Revert[] => plan.steps.filter(isRevert).filter((s) => s.role === role);
 
 export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<number> {
-  const root = findRoot(path.resolve(io.cwd));
+  const root = repoRootOrHere(io.cwd);
   const guard = openGuard("remove", root, options.allowDirty, io);
   if (!guard) return 1;
   if (!existsSync(path.join(root, LEDGER_PATH))) {
@@ -129,7 +131,10 @@ function readRemovableLedger(root: string): Ledger {
   if ((layer !== undefined && layer !== LAYER) || !arrayOrMissing(ledger.touchPoints) || !arrayOrMissing(ledger.files) || withoutApp) {
     throw notWrittenByInit();
   }
-  return ledger;
+  // An app at the root was once recorded as "./next.config.ts", which the Setup's files and git name without it.
+  return ledger.touchPoints
+    ? { ...ledger, touchPoints: ledger.touchPoints.map((t) => ({ ...t, file: path.posix.normalize(t.file) })) }
+    : ledger;
 }
 
 function notWrittenByInit(): LedgerError {
@@ -148,7 +153,9 @@ function arrayOrMissing(value: unknown): boolean {
 function planRemoval(root: string, ledger: Ledger): Plan {
   const entries = ledger.touchPoints ?? [];
   const app = ledger.productLayer?.app;
-  const listed = touchPoints({ root, app, version: installedVersion, workspaceProtocol: "" });
+  // The recorded app's files, not a detection that could refuse it: what init wrote there is undone even so.
+  const files = asRecorded(root, setupFiles(root, typeof app === "string" ? app : undefined), ledger);
+  const listed = touchPoints({ ...files, version: installedVersion, workspaceProtocol: "" });
   // A root touch point goes unlisted when the repo has no file for it, and its edit went with the file.
   // A recorded file that is still there although nothing lists it means the ledger was edited.
   for (const entry of entries) {

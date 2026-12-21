@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -15,6 +15,7 @@ import {
   link,
   makeRepo,
   nextConfig,
+  rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
 import { EXIT_MANUAL } from "./command.js";
@@ -398,5 +399,121 @@ describe("upgrading by rerunning loupe init", () => {
     const lock = await initAt(root, "0.0.5");
     expect(lock.code).toBe(1);
     expect(lock.text).toContain("commit the version bump, then rerun loupe init.");
+  });
+});
+
+describe("when loupe generate fails at the end of init", () => {
+  const LIST = "packages/loupe/adapt-list.json";
+
+  it("says what init wrote and that a rerun finishes, when generate throws", async () => {
+    // A directory where generate's adapt-list.json goes: reading it throws.
+    const root = committedRepo({ [`${LIST}/keep`]: "" });
+    const failed = await init(root);
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain(
+      [
+        "loupe generate failed. Before it, loupe init wrote:",
+        "  apps/web/app/layout.tsx",
+        "  apps/web/next.config.ts",
+        "  apps/web/package.json",
+        "  biome.jsonc",
+        "  packages/loupe/loupe.ledger.json",
+        "  packages/loupe/mount.tsx",
+        "  packages/loupe/next.d.ts",
+        "  packages/loupe/next.js",
+        "  packages/loupe/package.json",
+        "Nothing is lost. Fix what generate reported above, then run loupe init --allow-dirty again: it picks up where it stopped.",
+      ].join("\n"),
+    );
+    expect(failed.text).toContain("Next: run pnpm install");
+
+    // What it wrote isn't committed, so the advice needs its flag.
+    expect((await init(root)).text).toContain("Nothing was written.");
+    rmSync(path.join(root, LIST), { recursive: true });
+    const again = await init(root, "--allow-dirty");
+    expect(again.code).toBe(0);
+    expect(read(root, LIST)).toContain('"formatVersion": 1');
+
+    commit(root);
+    const settled = snapshot(root);
+    expect((await init(root)).text).toContain("Nothing to do");
+    expect(snapshot(root)).toEqual(settled);
+  });
+
+  it("says the same when generate refuses, and asks for no flag once init has nothing to write", async () => {
+    // A list no `loupe generate` wrote, which it won't overwrite.
+    const root = committedRepo({ [LIST]: "{}\n" });
+    const failed = await init(root);
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain("Nothing written: 1 file in the way.");
+    expect(failed.text).toContain("run loupe init --allow-dirty again: it picks up where it stopped.");
+    expect(read(root, LIST)).toBe("{}\n");
+
+    commit(root);
+    const settled = snapshot(root);
+    const again = await init(root);
+    expect(again.code).toBe(1);
+    expect(again.text).toContain("loupe generate failed. loupe init had nothing else to write.");
+    expect(again.text).toContain("run loupe init again: it picks up where it stopped.");
+    expect(snapshot(root)).toEqual(settled);
+  });
+
+  it("lists the yes the check recorded among what it wrote, and asks for the flag that retry needs", async () => {
+    const root = committedRepo();
+    expect((await init(root)).code).toBe(0);
+    commit(root);
+    // A newer Babel configuration to accept, and a list generate won't overwrite, both committed.
+    const list = read(root, LIST);
+    writeFileSync(path.join(root, "apps/web/.babelrc"), "{}\n");
+    writeFileSync(path.join(root, LIST), "{}\n");
+    commit(root);
+
+    const failed = await cli(root, ["init"], { answers: ["yes"] });
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain("Recorded your yes");
+    expect(failed.text).toContain("loupe generate failed. Before it, loupe init wrote:\n  packages/loupe/loupe.ledger.json");
+    expect(failed.text).toContain("run loupe init --allow-dirty again: it picks up where it stopped.");
+
+    // What the person does: puts the list back, and runs what the last line said.
+    writeFileSync(path.join(root, LIST), list);
+    expect((await init(root)).text).toContain("Nothing was written.");
+    expect((await init(root, "--allow-dirty")).code).toBe(0);
+  });
+
+  it("finds an app at the workspace root again, by the name it recorded", async () => {
+    const root = committedRepo(rootAppRepo);
+    const first = await init(root);
+    expect(ledger(root).productLayer).toMatchObject({ app: "." });
+    expect(ledger(root).touchPoints.map((t) => t.file)).toContain("next.config.ts");
+    commit(root);
+    const second = await init(root);
+    for (const run of [first, second]) {
+      expect(run.code).toBe(1);
+      // generate can't adapt an app at the root yet.
+      expect(run.text).toContain("loupe generate failed.");
+      expect(run.text).not.toContain("is not a Next.js app");
+    }
+  });
+});
+
+describe("the app init was given", () => {
+  it("is held to the dirty-tree rule however its folder is written", async () => {
+    const root = committedRepo();
+    writeFileSync(path.join(root, "apps/web/next.config.ts"), `${nextConfig}// wip\n`);
+    const before = snapshot(root);
+    for (const app of ["./apps/web", "apps/web/", path.join(root, "apps/web")]) {
+      const refused = await init(root, "--app", app);
+      expect(refused.code).toBe(1);
+      expect(refused.text).toContain("Nothing was written.");
+    }
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("is in the pnpm workspace when its own package.json declares workspaces", async () => {
+    const web = { ...(installable["apps/web/package.json"] as object), workspaces: ["local/*"] };
+    const root = committedRepo({ "apps/web/package.json": web });
+    const { code } = await cli(path.join(root, "apps/web"), ["init"]);
+    expect(code).toBe(0);
+    expect(ledger(root).productLayer).toMatchObject({ app: "apps/web" });
   });
 });

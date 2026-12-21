@@ -6,11 +6,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { checkCompatibility } from "../compat/check.js";
-import { findRoot, type PackageJson, readJson } from "../compat/repo.js";
+import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
 import {
+  asRecorded,
   judgeLayerFile,
   judgeTouchPoint,
   LEDGER_FORMAT_VERSION,
@@ -100,7 +102,7 @@ class Report {
 
 export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<number> {
   const version = io.version ?? installedVersion;
-  const root = findRoot(path.resolve(io.cwd));
+  const root = repoRootOrHere(io.cwd);
   let ledger: Ledger;
   try {
     ledger = readLedger(root);
@@ -131,7 +133,8 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
   if (!check.ok) report.problems += 1;
 
   versions(report, root, ledger, layer.app, version, adaptList);
-  touchPointChecks(report, root, ledger, layer.app, version);
+  // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
+  touchPointChecks(report, root, ledger, asRecorded(root, check.setup ?? setupFiles(root, layer.app), ledger), version);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
@@ -221,9 +224,9 @@ function versions(
 }
 
 // 3 and 8. Each touch point present with the hash init recorded; the Biome exclusion is one of them.
-function touchPointChecks(report: Report, root: string, ledger: Ledger, app: string, version: string): void {
+function touchPointChecks(report: Report, root: string, ledger: Ledger, files: SetupFiles, version: string): void {
   report.heading("Touch points");
-  const points = touchPoints({ root, app, version, workspaceProtocol: "" });
+  const points = touchPoints({ ...files, version, workspaceProtocol: "" });
   const recorded = ledger.touchPoints ?? [];
   const ids = new Set(points.map((t) => t.id));
   const missing = (label: string) => report.fail(`${label}: Loupe's edit is missing`, ["Run loupe init to reapply it."]);

@@ -1,5 +1,7 @@
 // The Setup: what Loupe detected about a product's repo. A command detects it from disk, here,
 // each time it runs. Nothing records it: the ledger and adapt-list.json keep only what a person chose.
+// `setupFiles` is the one partial reading: where the Setup's files are for an app a ledger recorded,
+// which detection may refuse today (`remove` still undoes what `init` wrote there).
 
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
@@ -8,6 +10,7 @@ import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   babelConfig,
   bundledReact,
+  declaredRange,
   dependencyNames,
   devCommand,
   filesImporting,
@@ -49,6 +52,10 @@ export type SetupApp = {
   babelConfig: string | null;
   reactCompiler: boolean;
   tsconfig: string | null;
+  /** What its package.json asks for, as written there (a version, a range, `catalog:`); not what is installed. */
+  declares: { next: string | null; react: string | null };
+  /** The `workspace:` range its package.json uses most, such as `workspace:^`; `null` when it uses none. */
+  workspaceProtocol: string | null;
   /** `next.config.ts`, `.mts`, `.js` or `.mjs`, the first there is. */
   nextConfig: string | null;
   /** `app/layout.tsx`, or `src/app/layout.tsx` when the app has no `app` folder: Next.js reads one of the two. */
@@ -76,7 +83,7 @@ export type SetupChoice = {
   root?: string;
   /** The app's folder, absolute or relative to the root: `--app`, the ledger's app, or a person's answer. */
   app?: string;
-  /** The design system's folder, relative to the root. Only read when the app depends on several. */
+  /** The design system's folder, absolute or relative to the root. Only read when the app depends on several. */
   designSystem?: string;
   /** Leaves the design system out: it is `null` in the Setup, and several of them refuse nothing. */
   appOnly?: boolean;
@@ -120,17 +127,55 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
 
   const app = chooseApp(root, from, pkgs, choice.app);
   if ("refused" in app) return { ...app, root };
-  const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(app.chosen, pkgs, choice.designSystem);
+  const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(root, app.chosen, pkgs, choice.designSystem);
   if ("refused" in designSystem) return { ...designSystem, root, app: app.chosen.dir };
 
   return {
     setup: {
       root,
       workspace: { kind: workspace.kind, patterns: workspace.kind === "none" ? [] : workspace.patterns },
-      formatterConfig: firstExisting(root, ["biome.jsonc", "biome.json"]),
+      formatterConfig: formatterConfig(root),
       app: appFacts(root, app.chosen),
       designSystem: designSystem.chosen ? designSystemFacts(root, designSystem.chosen) : null,
     },
+  };
+}
+
+/** The files of a Setup that its touch points are drawn from. Without `app`, only the root's. */
+export type SetupFiles = {
+  formatterConfig: Setup["formatterConfig"];
+  app?: Pick<SetupApp, "dir" | "nextConfig" | "rootLayout">;
+};
+
+/**
+ * The Setup's files with nothing chosen and nothing refused, for a command that has its app already or can
+ * do without one: `init` before the check, and `remove` and `doctor` with the ledger's app, which they name
+ * whether or not it is still a Next.js app. `app` is absolute or relative to the root, as in `SetupChoice`.
+ */
+export function setupFiles(root: string, app?: string): SetupFiles {
+  return {
+    formatterConfig: formatterConfig(root),
+    ...(app === undefined ? {} : { app: appFiles(root, folderIn(root, app)) }),
+  };
+}
+
+/** `path`, absolute or relative to the root, as the Setup writes a folder. */
+function folderIn(root: string, path: string): string {
+  return toPosix(relative(root, resolve(root, path))) || ".";
+}
+
+function formatterConfig(root: string): string | null {
+  return firstExisting(root, ["biome.jsonc", "biome.json"]);
+}
+
+function appFiles(root: string, dir: string): NonNullable<SetupFiles["app"]> {
+  const within = (file: string) => posix.join(dir, file);
+  // Next.js ignores `src/app` when there is an `app` at the app's root, with a layout or without.
+  const appFolder = isDir(join(root, dir, "app")) ? "app" : "src/app";
+  return {
+    dir,
+    nextConfig: firstExisting(root, ["ts", "mts", "js", "mjs"].map((ext) => within(`next.config.${ext}`))),
+    rootLayout: firstExisting(root, [within(`${appFolder}/layout.tsx`)]),
   };
 }
 
@@ -139,8 +184,8 @@ type Chosen<T> = { chosen: T } | { refused: string; several?: Several };
 function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | undefined): Chosen<Pkg> {
   const apps = nextApps(pkgs);
   if (named !== undefined) {
-    const dir = toPosix(relative(root, resolve(root, named)));
-    const found = apps.find((a) => a.dir === (dir || "."));
+    const dir = folderIn(root, named);
+    const found = apps.find((a) => a.dir === dir);
     return found ? { chosen: found } : { refused: `${named} is not a Next.js app in this workspace.` };
   }
   const here = apps.find((a) => from === a.abs || from.startsWith(a.abs + sep));
@@ -179,10 +224,11 @@ function designSystemCandidates(app: Pkg, pkgs: Pkg[]): Candidate[] {
   });
 }
 
-function chooseDesignSystem(app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
+function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
   const candidates = designSystemCandidates(app, pkgs);
   if (candidates.length <= 1) return { chosen: candidates[0] };
-  const found = candidates.find((d) => d.pkg.dir === named);
+  const dir = named === undefined ? undefined : folderIn(root, named);
+  const found = candidates.find((d) => d.pkg.dir === dir);
   if (found) return { chosen: found };
   if (named !== undefined) return { refused: `${named} isn't a design system ${app.dir} depends on.` };
   return {
@@ -196,19 +242,26 @@ function appFacts(root: string, app: Pkg): SetupApp {
   const version = installed ? readJson<{ version?: string }>(join(installed, "package.json"))?.version : undefined;
   const babel = babelConfig(app.abs);
   const within = (file: string) => posix.join(app.dir, file);
-  // Next.js ignores `src/app` when there is an `app` at the app's root, with a layout or without.
-  const appFolder = isDir(join(app.abs, "app")) ? "app" : "src/app";
   return {
-    dir: app.dir,
+    ...appFiles(root, app.dir),
     next: installed && version ? { version, react: bundledReact(installed) ?? null } : null,
     routers: routers(app.abs),
     dev: devCommand(app.json.scripts) ?? null,
     babelConfig: babel ? within(babel) : null,
     reactCompiler: usesReactCompiler(app.abs),
     tsconfig: firstExisting(root, [within("tsconfig.json")]),
-    nextConfig: firstExisting(root, ["ts", "mts", "js", "mjs"].map((ext) => within(`next.config.${ext}`))),
-    rootLayout: firstExisting(root, [within(`${appFolder}/layout.tsx`)]),
+    declares: { next: declaredRange(app.json, "next") ?? null, react: declaredRange(app.json, "react") ?? null },
+    workspaceProtocol: workspaceProtocol(app.json),
   };
+}
+
+/** The `workspace:` range the app's package.json uses most; a tie goes to the first in code-unit order. */
+function workspaceProtocol(json: PackageJson): string | null {
+  const tally = new Map<string, number>();
+  for (const value of [...Object.values(json.dependencies ?? {}), ...Object.values(json.devDependencies ?? {})]) {
+    if (typeof value === "string" && value.startsWith("workspace:")) tally.set(value, (tally.get(value) ?? 0) + 1);
+  }
+  return [...tally].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))[0]?.[0] ?? null;
 }
 
 function designSystemFacts(root: string, { pkg, name, kind }: Candidate): SetupDesignSystem {
