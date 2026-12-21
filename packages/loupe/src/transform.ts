@@ -11,7 +11,7 @@
 import path from "node:path";
 import { parse } from "@babel/parser";
 import MagicString from "magic-string";
-import { type AdaptList, isInside } from "./adapt-list.js";
+import { type AdaptList, isInside, leadsOut } from "./adapt-list.js";
 import {
   ANCHOR_ATTRIBUTE,
   assignOrdinals,
@@ -410,13 +410,13 @@ function isNode(value: unknown): value is Node {
 
 function toRepoPath(root: string, file: string): string | null {
   const relative = path.relative(root, file);
-  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) return null;
+  if (relative === "" || leadsOut(relative)) return null;
   return relative.split(path.sep).join("/");
 }
 
 function isWithin(file: string, dir: string): boolean {
   const relative = path.relative(dir, file);
-  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
+  return relative !== "" && !leadsOut(relative);
 }
 
 function isUnderAny(rel: string, roots: readonly string[]): boolean {

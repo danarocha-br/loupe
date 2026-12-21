@@ -11,6 +11,7 @@ import { repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
+  appRefusal,
   asRecorded,
   formatTooNew,
   judgeLayerFile,
@@ -18,6 +19,7 @@ import {
   LEDGER_PATH,
   type Ledger,
   LedgerError,
+  NOT_INITS,
   readLedger,
   type TouchPointEntry,
 } from "../init/ledger.js";
@@ -125,6 +127,8 @@ function readRemovableLedger(root: string): Ledger {
   const ledger = readLedger(root);
   const tooNew = formatTooNew(ledger, installedVersion);
   if (tooNew) throw new LedgerError(tooNew);
+  const outside = appRefusal(root, ledger);
+  if (outside) throw new LedgerError(outside);
   const layer = ledger.productLayer?.path;
   // init records the app before any touch point, and the app says where each touch point is.
   const withoutApp = (ledger.touchPoints?.length ?? 0) > 0 && typeof ledger.productLayer?.app !== "string";
@@ -138,7 +142,7 @@ function readRemovableLedger(root: string): Ledger {
 }
 
 function notWrittenByInit(): LedgerError {
-  return new LedgerError(`${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`);
+  return new LedgerError(NOT_INITS);
 }
 
 function arrayOrMissing(value: unknown): boolean {

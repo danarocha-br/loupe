@@ -24,8 +24,6 @@ export type GuardIo = { out: (line: string) => void; err: (line: string) => void
 
 /** What only `init` can tell the guard, and `remove` never passes; every field is optional. */
 export type Hints = {
-  /** Files to leave out: ones this run has just written itself. */
-  except?: readonly string[];
   /** `init` is upgrading: when a file the version bump rewrites is dirty, the refusal says to commit it. */
   upgrade?: { from: string; to: string; bumped: readonly string[] };
   /** Files with a manual step still to be recorded: when one is dirty, the refusal points at `--adopt`. */
@@ -66,7 +64,7 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
   return {
     refuses(guarded, hints = {}) {
       const dirty = dirtyPaths(root, prefix, guarded);
-      const blocking = dirty.blocking.filter((f) => !hints.except?.includes(f));
+      const { blocking } = dirty;
       if (blocking.length === 0) {
         // `remove` leaves what an earlier run changed unremarked.
         if (PER_COMMAND[command].notesOthers && dirty.other.length > 0 && !noted) {

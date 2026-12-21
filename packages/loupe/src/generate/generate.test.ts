@@ -569,6 +569,21 @@ describe("loupe generate --design-system by hand", () => {
     expect(existsSync(path.join(root, "packages/loupe/meta/ds/button.tsx.json"))).toBe(true);
   });
 
+  // A folder named `..x` is inside the repo: only `..` leads out of it.
+  it("takes a flag's folder whose name begins with two dots, and refuses one outside the repo or at its root", () => {
+    const root = makeRepo({ "..ds/package.json": { name: "ds" }, "..app/package.json": { name: "app" } }, shadcnTemplateRepo);
+    const run = (flags: { out: string; designSystem: string; app: string }) =>
+      runGenerate({ ...flags, specifier: "@repo/loupe", check: false, verbose: false }, root);
+    // Past the containment checks, to the next thing it needs.
+    expect(() => run({ out: "..out/loupe", designSystem: "..ds", app: "apps/web" })).toThrow("Found no components folder in ..ds");
+    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "..app" })).toThrow("No tsconfig.json at ..app/tsconfig.json");
+    expect(() => run({ out: "../loupe", designSystem: "packages/ui", app: "apps/web" })).toThrow("is outside the repo at");
+    expect(() => run({ out: "packages/loupe", designSystem: "..", app: "apps/web" })).toThrow("--design-system must be a directory inside the repo");
+    // The repo's root is no app's or design system's folder: `.` counts as not named.
+    expect(() => run({ out: "packages/loupe", designSystem: ".", app: "apps/web" })).toThrow("Name the design system and the app");
+    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "." })).toThrow("Name the design system and the app");
+  });
+
   // A design system read whole, from its root, with the Product layer inside it: the layer isn't read back as source.
   it("leaves the Product layer out of a design system read from its root", () => {
     const root = makeRepo({}, shadcnTemplateRepo);

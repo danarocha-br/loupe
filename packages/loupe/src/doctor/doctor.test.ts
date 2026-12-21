@@ -3,16 +3,23 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  APPS_OUTSIDE,
   biome,
   cli,
+  commit,
   committedRepo,
   editLedger,
   type Files,
   git,
   installable,
   installedRepo,
+  LEDGER,
   link,
+  linkAppOut,
+  LINKED_OUT,
   makeRepo,
+  NOT_INITS,
+  recordApp,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -452,5 +459,23 @@ describe("loupe doctor --build", () => {
     const { code, text } = await doctor(process.cwd(), "--force");
     expect(text).toContain("Unknown option: --force");
     expect(code).toBe(1);
+  });
+});
+
+describe("loupe doctor on a ledger whose app leaves the repo", () => {
+  it.each(APPS_OUTSIDE)("refuses an app recorded as %s", async (app) => {
+    const root = await installed();
+    recordApp(root, app);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(NOT_INITS);
+  });
+
+  it("refuses an app that is a link out of the repo", async () => {
+    const root = await installed();
+    linkAppOut(root);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(LINKED_OUT);
   });
 });

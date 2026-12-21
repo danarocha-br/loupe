@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { isInside, parseAdaptList } from "../adapt-list.js";
+import { isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
@@ -90,7 +90,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const { root: repoRoot, layer: outAbs } = layerFromFlags(cwd, options);
   const toRepo = (absolute: string) => path.relative(repoRoot, absolute).split(path.sep).join("/");
   const outDir = toRepo(outAbs);
-  if (outDir.startsWith("..")) throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+  if (leadsOut(outDir)) throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
   const listFile = path.join(outAbs, "adapt-list.json");
@@ -108,7 +108,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     throw new Error(`Name the design system and the app the first time: ${ROOT_FLAGS}`);
   }
   for (const [flag, root] of [["--design-system", dsRoot], ["--app", appRoot]] as const) {
-    if (root === "" || root.startsWith("..")) {
+    if (root === "" || leadsOut(root)) {
       throw new Error(`${flag} must be a directory inside the repo, below its root`);
     }
   }

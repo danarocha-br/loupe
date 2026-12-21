@@ -6,12 +6,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type CheckIo, checkCompatibility } from "../compat/check.js";
 import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
-import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
+  appRefusal,
+  asRecorded,
   claimOf,
   type FileEntry,
   formatTooNew,
@@ -87,9 +89,10 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     io.err(error.message);
     return 1;
   }
-  const tooNew = formatTooNew(ledger, version);
-  if (tooNew) {
-    io.err(tooNew);
+  // A newer format is refused first: its fields may mean something else.
+  const refused = formatTooNew(ledger, version) ?? appRefusal(root, ledger);
+  if (refused) {
+    io.err(refused);
     io.out(NOTHING_WRITTEN);
     return 1;
   }
@@ -116,45 +119,48 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
       return 1;
     }
   }
+  // Guards the files a run would change, with the layout where the ledger recorded it: that is the one a rerun edits.
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
+  const refusesDirty = (files: SetupFiles, upgrading?: typeof bump): boolean =>
+    guard.refuses(protectedPaths(asRecorded(root, files, ledger), version), { upgrade: upgrading, pending: pendingFiles(ledger) });
   // Before the check, so a refusal records nothing, and again once the app is known.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
-  if (!options.adopt && guard.refuses(protectedPaths(setupFiles(root, knownApp), version), { upgrade: bump, pending: pendingFiles(ledger) })) {
-    return 1;
-  }
+  if (!options.adopt && refusesDirty(setupFiles(root, knownApp), bump)) return 1;
 
   const ledgerBefore = readText(root, LEDGER_PATH);
+  // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
+  let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
+  const proceed = (setup: Setup): boolean => {
+    const app = setup.app.dir;
+    // Only now is the app known, where the ledger and `--app` named none.
+    if (!options.adopt && knownApp === undefined && refusesDirty(setup)) return false;
+    const { designSystem } = setup;
+    const { react, next } = setup.app.declares;
+    if (!designSystem || !react || !next) {
+      io.err(designSystem ? `${app}/package.json must list react and next.` : `Couldn't tell which design system ${app} uses.`);
+      io.out(NOTHING_WRITTEN);
+      return false;
+    }
+    needs = { designSystem, react, next };
+    return true;
+  };
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
     mode: "full",
     nodeVersion: io.nodeVersion,
     io,
+    proceed,
   });
   const { setup } = check;
-  if (!check.ok || !setup) return 1;
+  if (!check.ok || !setup || !needs) return 1;
   const app = setup.app.dir;
   const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root);
-  // The ledger was clean before the check, which may have just written its yes there.
-  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(setup, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
-    return 1;
-  }
-  const { designSystem } = setup;
-  if (!designSystem) {
-    io.err(`Couldn't tell which design system ${app} uses.`);
-    io.out(NOTHING_WRITTEN);
-    return 1;
-  }
+  const { designSystem, react, next } = needs;
   io.out("");
 
-  const { react, next } = setup.app.declares;
-  if (!react || !next) {
-    io.err(`${app}/package.json must list react and next.`);
-    io.out(NOTHING_WRITTEN);
-    return 1;
-  }
   const protocol = setup.app.workspaceProtocol ?? "workspace:*";
 
   const run = new Run(root, ledger, io, upgrade, options);
@@ -164,7 +170,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
   run.ledger.productLayer = { app, name: PRODUCT_LAYER.name, path: PRODUCT_LAYER.path };
-  const points = touchPoints({ ...setup, version, workspaceProtocol: protocol });
+  // The layout the ledger recorded, where the Setup names another: a rerun works on the file the install edited.
+  const points = touchPoints({ ...asRecorded(root, setup, ledger), version, workspaceProtocol: protocol });
 
   if (options.adopt) {
     io.out("Touch points");

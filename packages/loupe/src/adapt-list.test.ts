@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAdaptList } from "./adapt-list.js";
+import { leadsOut, parseAdaptList } from "./adapt-list.js";
 
 const list = (fields: Record<string, unknown>) =>
   JSON.stringify({ app: ["apps/web"], designSystem: ["packages/ui"], modules: {}, ...fields });
@@ -46,4 +46,14 @@ describe("parseAdaptList", () => {
       expect(() => parseAdaptList(list(fields))).toThrow('components["packages/ui"] must be a plain path');
     },
   );
+});
+
+describe("leadsOut", () => {
+  it.each(["..", "../x", "../..", "/elsewhere"])("says %s leads out of the folder it was taken from", (relative) => {
+    expect(leadsOut(relative)).toBe(true);
+  });
+
+  it.each(["", ".", "x", "..x", "..x/y", "x/..y"])("says %j stays inside", (relative) => {
+    expect(leadsOut(relative)).toBe(false);
+  });
 });

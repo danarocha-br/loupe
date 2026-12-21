@@ -1,20 +1,26 @@
-import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  APPS_OUTSIDE,
   biome,
   bump,
   cli,
   commit,
   committedRepo,
+  editLedger,
   git,
   installable,
   installedRepo,
   LEDGER,
   type LedgerJson,
   link,
+  linkAppOut,
+  LINKED_OUT,
   makeRepo,
   nextConfig,
+  NOT_INITS,
+  recordApp,
   rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
@@ -268,6 +274,29 @@ describe("the ledger", () => {
   });
 });
 
+describe("a rerun on a ledger whose app leaves the repo", () => {
+  it.each(APPS_OUTSIDE)("refuses an app recorded as %s before reading it, and writes nothing", async (app) => {
+    const { root } = await installedRepo();
+    recordApp(root, app);
+    const before = snapshot(root);
+    const { code, text, questions } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toBe(`${NOT_INITS}\nNothing was written.`);
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses an upgrade of an app that is a link out of the repo", async () => {
+    const { root } = await installedRepo({ at: "0.0.4" });
+    const outside = linkAppOut(root);
+    const before = snapshot(outside);
+    const { code, text } = await initAt(root, "0.0.5");
+    expect(code).toBe(1);
+    expect(text).toBe(`${LINKED_OUT}\nNothing was written.`);
+    expect(snapshot(outside)).toEqual(before);
+  });
+});
+
 describe("upgrading by rerunning loupe init", () => {
   const PKG = "apps/web/package.json";
   const LAYOUT = "apps/web/app/layout.tsx";
@@ -477,6 +506,102 @@ describe("upgrading by rerunning loupe init", () => {
     const lock = await initAt(root, "0.0.5");
     expect(lock.code).toBe(1);
     expect(lock.text).toContain("commit the version bump, then rerun loupe init.");
+  });
+});
+
+describe("a rerun on a layout an older init recorded under src/app", () => {
+  const LAYOUT = "apps/web/app/layout.tsx";
+  const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+
+  /** An install whose layout an older init edited under src/app, which it looked in beside app/: app/ stays, with a page. */
+  const legacy = async (options: { at?: string } = {}) => {
+    const { root } = await installedRepo(options);
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", LAYOUT, SRC_LAYOUT);
+    editLedger(root, (l) => {
+      for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
+    });
+    // generate's meta hashes the app's sources, so it reads them where they are now.
+    expect((await cli(root, ["generate"])).code).toBe(0);
+    commit(root, "legacy layout");
+    return root;
+  };
+
+  it("works on the recorded file, and proposes no layout under app/", async () => {
+    const root = await legacy();
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(text).toContain("Nothing to do");
+    expect(text).not.toContain(LAYOUT);
+    expect(code).toBe(0);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("upgrades the install, reapplying the edit to the recorded file when it went missing", async () => {
+    const root = await legacy({ at: "0.0.4" });
+    const unmounted = read(root, SRC_LAYOUT).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, "");
+    writeFileSync(path.join(root, SRC_LAYOUT), unmounted);
+    bump(root, "0.0.5");
+    commit(root);
+
+    const { code, text } = await initAt(root, "0.0.5");
+    expect(text).toMatch(/root-layout +apps\/web\/src\/app\/layout\.tsx: reapplied/);
+    expect(text).toContain("Upgraded from Loupe 0.0.4 to 0.0.5.");
+    expect(code).toBe(0);
+    expect(read(root, SRC_LAYOUT)).toContain("<LoupeMount />");
+    expect(existsSync(path.join(root, LAYOUT))).toBe(false);
+    expect(ledger(root).touchPoints.find((t) => t.id === "root-layout")?.file).toBe(SRC_LAYOUT);
+  });
+
+  it("holds the recorded file to the dirty-tree rule", async () => {
+    const root = await legacy();
+    writeFileSync(path.join(root, SRC_LAYOUT), `${read(root, SRC_LAYOUT)}// wip\n`);
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toContain(`  ${SRC_LAYOUT}`);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(root)).toEqual(before);
+  });
+});
+
+// The check records a yes to an untested setup; anything init would refuse on is settled before it asks.
+describe("what init says it wrote when it can't go on", () => {
+  // A Babel configuration is untested, so the check has a yes to ask for.
+  const untested = { "apps/web/.babelrc": "{}\n" };
+
+  it("asks nothing and records nothing when the app doesn't list react", async () => {
+    const web = { ...(installable["apps/web/package.json"] as { dependencies: object }), dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6" } };
+    const root = committedRepo({ ...untested, "apps/web/package.json": web });
+    const before = snapshot(root);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(1);
+    expect(text).toContain("apps/web/package.json must list react and next.");
+    expect(text).toContain("Nothing was written.");
+    expect(text).not.toContain("Recorded your yes");
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("asks nothing and records nothing when a touch point of the app it just found is uncommitted", async () => {
+    const root = committedRepo(untested);
+    writeFileSync(path.join(root, "apps/web/next.config.ts"), `${nextConfig}// wip\n`);
+    const before = snapshot(root);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(1);
+    expect(text).toContain("  apps/web/next.config.ts");
+    expect(text).toContain("Nothing was written.");
+    expect(text).not.toContain("Recorded your yes");
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("asks once when --allow-dirty lets that file through", async () => {
+    const root = committedRepo(untested);
+    writeFileSync(path.join(root, "apps/web/next.config.ts"), `${nextConfig}// wip\n`);
+    const { code, questions } = await cli(root, ["init", "--allow-dirty"], { answers: ["yes"] });
+    expect(code).toBe(0);
+    expect(questions).toHaveLength(1);
   });
 });
 
