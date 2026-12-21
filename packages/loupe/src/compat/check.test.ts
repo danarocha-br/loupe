@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
@@ -130,23 +130,8 @@ describe("loupe check refusing", () => {
     expect(text).toMatch(/✗ No tsconfig\.json in apps\/web +not supported/);
   });
 
-  // `generate` reads `<design system>/components` through the package's tsconfig, so anything else is refused.
   const button = "export function Button() {}\n";
   it.each([
-    [
-      "components outside components/, as in shadcn's monorepo template",
-      {},
-      shadcnTemplateRepo,
-      /✗ Design system @workspace\/ui keeps its components in src\/components +not supported/,
-      "Loupe reads the components' source from packages/ui/components; they are in packages/ui/src/components.",
-    ],
-    [
-      "an alias that leads to the package root",
-      { "packages/design-system/components.json": { aliases: { ui: "@repo/design-system" } } },
-      supportedRepo,
-      /✗ Design system @repo\/design-system keeps its components in the package root +not supported/,
-      "Loupe reads the components' source from packages/design-system/components; they are in packages/design-system.",
-    ],
     [
       "a shadcn design system with no .tsx where its alias points",
       { "packages/design-system/components/ui/button.tsx": null },
@@ -310,6 +295,76 @@ describe("loupe check with untested items", () => {
     expect(code).toBe(0);
     expect(questions).toHaveLength(1);
     expect(text).toMatch(line);
+  });
+
+  // `generate` reads the components folder the Setup found, but no install has been proven on any but `components`.
+  const proven = "Loupe has only been proven reading the components from a design system's components folder;";
+  it.each([
+    [
+      "components in src/components, as in shadcn's monorepo template",
+      shadcnTemplateRepo,
+      {},
+      /! Design system @workspace\/ui \(shadcn on Base UI, components in src\/components\) +not tested yet/,
+      `${proven} here it reads packages/ui/src/components.`,
+      "@workspace/ui components src/components",
+    ],
+    [
+      "an alias that leads to the package root",
+      supportedRepo,
+      {
+        "packages/design-system/components.json": { aliases: { ui: "@repo/design-system" } },
+        "packages/design-system/components/ui/button.tsx": null,
+        "packages/design-system/button.tsx": "export function Button() {}\n",
+      },
+      /! Design system @repo\/design-system \(shadcn on Base UI, components in the package root\) +not tested yet/,
+      `${proven} here it reads packages/design-system.`,
+      "@repo/design-system components .",
+    ],
+    [
+      "a cva design system with its components in src/components",
+      cvaRepo,
+      {
+        "packages/design-system/components/ui/button.tsx": null,
+        "packages/design-system/src/components/button.tsx": "export function Button() {}\n",
+      },
+      /! Design system @repo\/design-system \(cva, no components\.json, components in src\/components\) +not tested yet/,
+      `Without a shadcn components.json, Loupe can only guess where the components live. ${proven} here it reads packages/design-system/src/components.`,
+      "@repo/design-system cva components src/components",
+    ],
+  ])("treats a design system with %s as untested, and records the folder it accepted", async (_name, base, files, line, detail, seen) => {
+    const root = makeRepo(files, base);
+    const { code, text, questions } = await check(root, ["yes"]);
+    expect(code).toBe(0);
+    expect(questions).toHaveLength(1);
+    expect(text).toMatch(line);
+    expect(text).toContain(`    ${detail}`);
+    const ledger = JSON.parse(readFileSync(join(root, LEDGER), "utf8"));
+    expect(ledger.untestedAccepted).toEqual([expect.objectContaining({ item: "designSystem", seen })]);
+  });
+
+  it("asks again when the components folder moves", async () => {
+    const root = makeRepo({}, shadcnTemplateRepo);
+    await check(root, ["yes"]);
+    expect((await check(root)).questions).toEqual([]);
+    const ui = JSON.parse(readFileSync(join(root, "packages/ui/components.json"), "utf8"));
+    writeFileSync(join(root, "packages/ui/components.json"), JSON.stringify({ ...ui, aliases: { ...ui.aliases, ui: "@workspace/ui/widgets" } }));
+    mkdirSync(join(root, "packages/ui/src/widgets"));
+    writeFileSync(join(root, "packages/ui/src/widgets/card.tsx"), "export function Card() {}\n");
+    const moved = await check(root, ["yes"]);
+    expect(moved.questions).toHaveLength(1);
+    expect(moved.text).toMatch(/components in src\/widgets\) +not tested yet/);
+  });
+
+  it("keeps a shadcn alias under components/, such as components/shadcn, reading the components folder", async () => {
+    const root = makeRepo({
+      "packages/design-system/components.json": { aliases: { ui: "@repo/design-system/components/shadcn" } },
+      "packages/design-system/components/ui/button.tsx": null,
+      "packages/design-system/components/shadcn/button.tsx": "export function Button() {}\n",
+    });
+    const { code, text, questions } = await check(root);
+    expect(code).toBe(0);
+    expect(questions).toEqual([]);
+    expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
   });
 });
 

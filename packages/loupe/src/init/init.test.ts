@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,8 +16,10 @@ import {
   makeRepo,
   nextConfig,
   rootAppRepo,
+  shadcnTemplateRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
+import { runLoader } from "../loader-runtime.js";
 import { EXIT_MANUAL } from "./command.js";
 import { sha256 } from "./syntax.js";
 
@@ -51,7 +53,11 @@ describe("loupe init on a clean repo", () => {
     );
     expect(read(root, "biome.jsonc")).toContain('// Generated.\n      "!dist",\n      // Loupe');
     expect(read(root, "pnpm-lock.yaml")).toBe("lockfileVersion: '9.0'\n");
-    expect(read(root, "packages/loupe/adapt-list.json")).toContain('"formatVersion": 1');
+    expect(read(root, "packages/loupe/adapt-list.json")).toContain('"formatVersion": 2');
+    // The Setup's components folder, recorded for the next generate.
+    expect(JSON.parse(read(root, "packages/loupe/adapt-list.json")).components).toEqual({
+      "packages/design-system": "packages/design-system/components",
+    });
 
     const l = ledger(root);
     expect(l.touchPoints.map((t) => [t.id, t.mode])).toEqual([
@@ -93,6 +99,51 @@ describe("loupe init on a clean repo", () => {
     expect(text).toMatch(/biome-config +biome\.jsonc: reapplied/);
     expect(text).toMatch(/root-layout +apps\/web\/app\/layout\.tsx: changed since loupe init recorded it; left as is/);
     expect(read(root, "apps/web/app/layout.tsx")).toBe(edited);
+  });
+});
+
+describe("loupe init on shadcn's monorepo template", () => {
+  it("generates for the components in packages/ui/src/components, and the loader swaps the app's import for its Adapter", async () => {
+    const root = committedRepo({}, shadcnTemplateRepo);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(0);
+    expect(questions).toHaveLength(1);
+    expect(text).toMatch(/! Design system @workspace\/ui \(shadcn on Base UI, components in src\/components\) +not tested yet/);
+    expect(ledger(root).untestedAccepted).toEqual([
+      expect.objectContaining({ item: "designSystem", seen: "@workspace/ui components src/components" }),
+    ]);
+    expect(ledger(root).touchPoints.map((t) => [t.id, t.mode])).toEqual([
+      ["next-config", "auto"],
+      ["package-json", "auto"],
+      ["root-layout", "auto"],
+    ]);
+    expect(read(root, "apps/web/next.config.ts")).toContain("export default withLoupe(nextConfig)");
+    expect(read(root, "apps/web/app/layout.tsx")).toContain('<ThemeProvider>{children}</ThemeProvider>\n        {process.env.NODE_ENV === "development" && <LoupeMount />}');
+
+    const list = JSON.parse(read(root, "packages/loupe/adapt-list.json"));
+    expect(list).toMatchObject({
+      components: { "packages/ui": "packages/ui/src/components" },
+      designSystem: ["packages/ui"],
+      formatVersion: 2,
+      modules: { "packages/ui/src/components/button.tsx": { adapted: ["Button"], adapter: "@repo/loupe/adapters/ds/button" } },
+    });
+    // The package has `exports`, so the Adapter reaches its original by path, as for any design system with them.
+    expect(read(root, "packages/loupe/adapters/ds/button.tsx")).toContain('from "../../../ui/src/components/button"');
+
+    commit(root);
+    const check = await cli(root, ["generate", "--check"]);
+    expect(check.code).toBe(0);
+    expect(check.text).toContain("Up to date");
+
+    // As the loader sees them: Next passes it real paths.
+    const real = realpathSync(root);
+    const page = path.join(real, "apps/web/app/page.tsx");
+    const { code: loaded } = runLoader(read(root, "apps/web/app/page.tsx"), page, {
+      root: real,
+      adaptList: path.join(real, "packages/loupe/adapt-list.json"),
+    });
+    expect(loaded).toContain('from "@repo/loupe/adapters/ds/button"');
+    expect(loaded).not.toContain('from "@workspace/ui/components/button"');
   });
 });
 
@@ -432,7 +483,7 @@ describe("when loupe generate fails at the end of init", () => {
     rmSync(path.join(root, LIST), { recursive: true });
     const again = await init(root, "--allow-dirty");
     expect(again.code).toBe(0);
-    expect(read(root, LIST)).toContain('"formatVersion": 1');
+    expect(read(root, LIST)).toContain('"formatVersion": 2');
 
     commit(root);
     const settled = snapshot(root);

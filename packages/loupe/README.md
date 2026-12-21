@@ -115,18 +115,25 @@ rewrite `next-env.d.ts`).
 
 ## Generating Adapters
 
-`generate` reads every component of the design system's `components/` and of the
-app with the TypeScript checker, and writes the Product layer's generated files:
+`generate` reads every component of the design system's components folder and of
+the app with the TypeScript checker, and writes the Product layer's generated files:
 
 - `adapters/ds/…` and `adapters/app/…`: a thin `'use client'` Adapter for each
   module with at least one component that can take an Override, mirroring the
   source path;
 - `meta/ds/…` and `meta/app/…`: prop metadata for every component module,
   Adapter or not;
-- `adapt-list.json`: what the dev loader reads.
+- `adapt-list.json`: what the dev loader reads, with the design system's
+  components folder (`formatVersion` 2; a format 1 file, from Loupe 0.0.7 or
+  earlier, reads as `<design system>/components`).
+
+The components folder is the one `loupe check` found: where the design system's
+`components.json` `ui` alias leads (the folder named `components` above it, if
+there is one), else `components` or `src/components`. `adapters/ds/…` mirrors
+the paths inside it.
 
 ```bash
-pnpm exec loupe generate          # reads the roots back from adapt-list.json
+pnpm exec loupe generate          # reads the roots and the folder back from adapt-list.json
 pnpm exec loupe generate --check  # for CI: writes nothing, exits 1 when out of date
 pnpm exec loupe generate --verbose  # lists every component and what it became
 ```
@@ -134,7 +141,8 @@ pnpm exec loupe generate --verbose  # lists every component and what it became
 `init` runs the first `generate`. Its other options (`--out`, `--design-system`,
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
 repo's CI does on the fixture; `loupe generate --help` lists them. Relative
-paths are read from the folder you run it in.
+paths are read from the folder you run it in. With `--design-system`, it finds
+the components folder as `loupe check` does.
 
 It writes only files whose bytes differ, deletes generated files that left the
 set, and prints a Coverage summary (Adapters, Inspect only, skipped by shape).

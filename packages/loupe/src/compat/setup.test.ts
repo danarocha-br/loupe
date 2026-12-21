@@ -476,9 +476,10 @@ describe("the components folder", () => {
   });
 
   it("reads no exports pattern shorter than the one Node serves the import from", () => {
-    const exports = (served: string | null) => ({ "./components/*": served, "./*": "./src/*.tsx" });
+    // Out of components and src/components, which it falls back to.
+    const exports = (served: string | null) => ({ "./components/*": served, "./*": "./lib/*.tsx" });
     const files = (served: string | null): Files => ({
-      ...moved("src/components/ui"),
+      ...moved("lib/components/ui"),
       [`${ds}/package.json`]: { name: "@repo/design-system", exports: exports(served) },
     });
     // Node blocks the subpath, or serves it from a folder with no source: "./*" is never asked.
@@ -608,16 +609,19 @@ describe("the components folder", () => {
   it("stops at a paths pattern that matches, as TypeScript does, without going on to baseUrl", () => {
     expect(
       components({
+        ...moved("lib/components/ui"),
         [`${ds}/components.json`]: { aliases: { ui: "components/ui" } },
-        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: ".", paths: { "components/*": ["./dist/*"] } } },
+        [`${ds}/tsconfig.json`]: { compilerOptions: { baseUrl: "./lib", paths: { "components/*": ["./dist/*"] } } },
       }),
     ).toBeNull();
   });
 
   it("reads a relative alias, or an empty one, from no tsconfig", () => {
     const tsconfig = { compilerOptions: { baseUrl: ".", paths: { "*": ["./*"] } } };
-    for (const ui of ["./components/ui", "../design-system/components/ui", ""]) {
-      expect(components({ [`${ds}/components.json`]: { aliases: { ui } }, [`${ds}/tsconfig.json`]: tsconfig })).toBeNull();
+    for (const ui of ["./lib/components/ui", "../design-system/lib/components/ui", ""]) {
+      expect(
+        components({ ...moved("lib/components/ui"), [`${ds}/components.json`]: { aliases: { ui } }, [`${ds}/tsconfig.json`]: tsconfig }),
+      ).toBeNull();
     }
   });
 
@@ -664,6 +668,7 @@ describe("the components folder", () => {
   it("is none when the alias leads out of the design system", () => {
     expect(
       components({
+        [`${ds}/components/ui/button.tsx`]: null,
         [`${ds}/components.json`]: { aliases: { ui: "@shared/ui" } },
         [`${ds}/tsconfig.json`]: { compilerOptions: { paths: { "@shared/*": ["../shared/*"] } } },
         "packages/shared/ui/button.tsx": "export function Button() {}\n",
@@ -673,7 +678,10 @@ describe("the components folder", () => {
 
   it("is none for a link that leads out of the design system, and the folder for one that stays in it", () => {
     const alias = { [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/ui" } } };
-    const out = makeRepo({ ...alias, "packages/shared/ui/button.tsx": "export function Button() {}\n" }, installable);
+    const out = makeRepo(
+      { ...alias, [`${ds}/components/ui/button.tsx`]: null, "packages/shared/ui/button.tsx": "export function Button() {}\n" },
+      installable,
+    );
     symlinkSync(join(out, "packages/shared/ui"), join(out, ds, "ui"), "dir");
     expect(detectSetup(out)).toMatchObject({ setup: { designSystem: { components: null } } });
 

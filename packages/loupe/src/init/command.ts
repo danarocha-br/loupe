@@ -189,6 +189,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
       {
         out: PRODUCT_LAYER.path,
         designSystem: designSystem.dir,
+        // The Setup's: what the check graded. Without one, generate finds it the same way.
+        components: designSystem.components ?? undefined,
         app,
         specifier: PRODUCT_LAYER.name,
         root,

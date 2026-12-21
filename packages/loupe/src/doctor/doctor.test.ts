@@ -50,7 +50,7 @@ describe("loupe doctor on a healthy install", () => {
     expect(text).toContain("Loupe doctor — apps/web");
     expect(text).toContain("Result: works here.");
     expect(text).toContain(`✓ Loupe ${version} in apps/web/package.json, the ledger, apps/web/node_modules, this CLI`);
-    expect(text).toContain("✓ Ledger formatVersion 1, adapt-list formatVersion 1");
+    expect(text).toContain("✓ Ledger formatVersion 1, adapt-list formatVersion 2");
     for (const id of ["biome-config", "next-config", "package-json", "root-layout"]) expect(text).toMatch(new RegExp(`✓ ${id} `));
     expect(text).toContain("✓ 4 files from loupe init match the ledger");
     expect(text).toMatch(/✓ \d+ files from loupe generate, none edited by hand/);

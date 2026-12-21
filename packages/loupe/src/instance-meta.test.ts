@@ -70,7 +70,7 @@ describe("createMetaLookup on a repo of its own", () => {
     write("apps/app/both.tsx", `import { Card } from "../../ds/components/ui/other";\nimport * as UI from "../../ds/components/ui/card";\n`);
     const layer = "packages/loupe";
     write(
-      `${layer}/meta/${layerPathOf("ds/components/ui/card.tsx", "ds", "apps/app")}.json`,
+      `${layer}/meta/${layerPathOf("ds/components/ui/card.tsx", "ds/components", "apps/app")}.json`,
       stampJson(
         stableJson({
           client: false,
@@ -83,7 +83,7 @@ describe("createMetaLookup on a repo of its own", () => {
       ),
     );
     write(
-      `${layer}/meta/${layerPathOf("ds/components/ui/other.tsx", "ds", "apps/app")}.json`,
+      `${layer}/meta/${layerPathOf("ds/components/ui/other.tsx", "ds/components", "apps/app")}.json`,
       stampJson(
         stableJson({
           client: false,
@@ -97,7 +97,7 @@ describe("createMetaLookup on a repo of its own", () => {
     );
     write(
       `${layer}/adapt-list.json`,
-      stampJson(stableJson({ app: ["apps/app"], designSystem: ["ds"], formatVersion: 1, modules: {} })),
+      stampJson(stableJson({ app: ["apps/app"], components: { ds: "ds/components" }, designSystem: ["ds"], formatVersion: 2, modules: {} })),
     );
     return createMetaLookup({ root, adaptList: path.join(root, layer, "adapt-list.json") });
   }

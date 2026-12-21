@@ -24,8 +24,10 @@ export type PlanInput = {
   /** Import specifier of the Product layer, e.g. `@repo/loupe`; needed once anything is adapted. */
   specifier: string | undefined;
   designSystem: {
-    /** Package root, relative to the repo root. Adapted modules live under `<root>/components/`. */
+    /** Package root, relative to the repo root. */
     root: string;
+    /** Its components folder, relative to the repo root: the root or a folder in it. Its modules are the ones read. */
+    components: string;
     /** Set when `<name>/<path>` imports the package's files, i.e. the package has no `exports` map. */
     packageName?: string;
   };
@@ -66,12 +68,13 @@ export function coverageOf(module: ModuleMeta, entry: ComponentExport, side: Sid
 }
 
 /**
- * Where a source module sits in the Product layer, `ds/<path under components/>` or
- * `app/<path under the app>`, as `meta/` and `adapters/` mirror it.
+ * Where a source module sits in the Product layer, `ds/<path under the components folder>` or
+ * `app/<path under the app>`, as `meta/` and `adapters/` mirror it. `components` is the design
+ * system's components folder, as `adapt-list.json` records it for its root.
  * Undefined for a module `generate` doesn't read. Paths are repo-relative POSIX.
  */
-export function layerPathOf(source: string, designSystemRoot: string, appRoot: string): string | undefined {
-  const ds = `${designSystemRoot}/components/`;
+export function layerPathOf(source: string, components: string, appRoot: string): string | undefined {
+  const ds = `${components}/`;
   if (source.startsWith(ds)) return `ds/${source.slice(ds.length)}`;
   const app = `${appRoot}/`;
   if (source.startsWith(app)) return `app/${source.slice(app.length)}`;
@@ -88,12 +91,13 @@ export function plan(input: PlanInput): Plan {
   const adaptList: AdaptList = {
     formatVersion: ADAPT_LIST_FORMAT_VERSION,
     designSystem: [input.designSystem.root],
+    components: { [input.designSystem.root]: input.designSystem.components },
     app: [input.app.root],
     modules: {},
   };
   for (const module of [...input.modules].sort((a, b) => compare(a.source, b.source))) {
-    const mirrored = layerPathOf(module.source, input.designSystem.root, input.app.root);
-    if (!mirrored) throw new Error(`${module.source} is under neither the design system's components/ nor the app`);
+    const mirrored = layerPathOf(module.source, input.designSystem.components, input.app.root);
+    if (!mirrored) throw new Error(`${module.source} is under neither the design system's components folder nor the app`);
     const side = mirrored.slice(0, mirrored.indexOf("/")) as Side;
 
     files.set(`meta/${mirrored}.json`, stampJson(stableJson(module)));

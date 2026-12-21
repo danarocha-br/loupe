@@ -7,8 +7,9 @@ import { parseCallSiteWrites, WRITES_ATTRIBUTE } from "./writes.js";
 
 const root = "/repo";
 const adaptList: AdaptList = {
-  formatVersion: 1,
+  formatVersion: 2,
   designSystem: ["ds"],
+  components: { ds: "ds/components" },
   app: ["app"],
   modules: {
     "ds/components/ui/button.tsx": { adapter: "@layer/adapters/ds/ui/button", adapted: ["Button"] },

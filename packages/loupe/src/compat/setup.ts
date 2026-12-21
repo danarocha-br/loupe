@@ -159,6 +159,17 @@ export function setupFiles(root: string, app?: string): SetupFiles {
   };
 }
 
+/**
+ * The components folder of the design system in `dir` (absolute, or relative to the root), found as `detectSetup`
+ * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. `null` when there is
+ * none to read, as in the Setup.
+ */
+export function componentsFolderOf(root: string, dir: string): string | null {
+  const folder = folderIn(root, dir);
+  const abs = join(root, folder);
+  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} });
+}
+
 /** `path`, absolute or relative to the root, as the Setup writes a folder. */
 function folderIn(root: string, path: string): string {
   return toPosix(relative(root, resolve(root, path))) || ".";
@@ -309,9 +320,15 @@ function holdsSource(ds: Pkg, folder: string): boolean {
   return real === home || real.startsWith(home + sep);
 }
 
-/** shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole. */
+/**
+ * shadcn nests `ui` in the components folder (`components/ui`), and `generate` reads that folder whole: a
+ * folder inside one named `components` gives that one, as every Loupe before the components folder was
+ * recorded read it, so an alias to `components/shadcn` reads as `components/ui` does.
+ */
 function aboveUi(folder: string): string {
-  return folder === "components/ui" || folder.endsWith("/components/ui") ? posix.dirname(folder) : folder;
+  const parts = folder.split("/");
+  const last = parts.lastIndexOf("components");
+  return last === -1 ? folder : parts.slice(0, last + 1).join("/");
 }
 
 /** The folders in the design system that `specifier` may name, likeliest first, relative to the package. */

@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 
-/** Bumped whenever the shape of anything `generate` writes changes. */
+/**
+ * Bumped whenever the shape of what `generate` writes changes as a whole, which rewrites every file. A file
+ * with a `formatVersion` field of its own moves that alone: adapt-list.json's went to 2 under this header's 1.
+ */
 export const GENERATE_FORMAT_VERSION = 1;
 
 // Every generated file carries one header line naming the format and a sha256 of
@@ -21,6 +24,18 @@ const sha256 = (version: number, body: string) =>
 /** Prepends the header comment to a TypeScript module body. */
 export function stampModule(body: string): string {
   return `${moduleLine(mark(GENERATE_FORMAT_VERSION, sha256(GENERATE_FORMAT_VERSION, body)))}\n${body}`;
+}
+
+/**
+ * A JSON file's own `formatVersion` field, which can move while the header's doesn't: adapt-list.json's moved
+ * to 2 with every other file `generate` writes unchanged. Undefined for a module, or a field that isn't there.
+ */
+export function formatVersionField(text: string): unknown {
+  try {
+    return (JSON.parse(text) as { formatVersion?: unknown } | null)?.formatVersion;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

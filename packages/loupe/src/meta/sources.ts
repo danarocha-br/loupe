@@ -16,9 +16,6 @@ export type SourceSet = {
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
 
-/** The directory `generate` reads under the design system's root; it reads the whole app. */
-export const DESIGN_SYSTEM_INCLUDE = "components";
-
 /**
  * Every `.ts`/`.tsx` file `meta` reads under `dirs` (absolute), unordered. Skips
  * declarations, tests, stories, `node_modules`, dot directories, the `exclude`d
