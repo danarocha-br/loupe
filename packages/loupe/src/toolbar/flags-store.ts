@@ -109,7 +109,8 @@ const REREAD_MS = 3000;
  */
 export async function previewFlags(set: FlagOverrides, clear: string[] | "all"): Promise<void> {
   if (view.status !== "ready") return;
-  const result = await ask((from) => from.write(set, clear));
+  const from = source;
+  const result = await ask((at) => at.write(set, clear));
   if (!result || view.status !== "ready") return;
   if (result.ok) {
     publish({ ...view, overrides: result.overrides, error: null });
@@ -117,15 +118,18 @@ export async function previewFlags(set: FlagOverrides, clear: string[] | "all"):
   }
   // The reason doesn't wait for ever on a dev server that is reloading: past REREAD_MS it is
   // said with the flags the card has, and the flags are drawn when the read does answer.
-  const reread = ask((from) => from.read());
+  const reread = ask((at) => at.read());
   let timer: ReturnType<typeof setTimeout> | undefined;
   const waited = new Promise<"late">((resolve) => (timer = setTimeout(resolve, REREAD_MS, "late")));
   const now = await Promise.race([reread, waited]);
   clearTimeout(timer);
   if (now === "late") {
-    if (view.status === "ready") publish({ ...view, error: result.reason });
+    if (from !== source || view.status !== "ready") return;
+    publish({ ...view, error: result.reason });
+    // Only onto the view that says it: a later write or a page load has moved on.
+    const shown = view;
     void reread.then((answer) => {
-      if (answer?.ok && view.status === "ready" && view.error === result.reason) {
+      if (answer?.ok && view === shown && view.status === "ready") {
         publish({ ...view, definitions: answer.definitions, overrides: answer.overrides });
       }
     });

@@ -575,6 +575,17 @@ describe("writePreview", () => {
       expect(result).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
     });
 
+    it("takes the lowercase no_proxy before NO_PROXY, as Node does", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying("localhost,127.0.0.1");
+      vi.stubEnv("no_proxy", "");
+
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked).toEqual([]);
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+    });
+
     it("reads nothing through the proxy either", async () => {
       const port = await listening("127.0.0.1", { plan: {} });
       proxying();
@@ -672,6 +683,34 @@ describe("writePreview", () => {
         await new Promise<void>((done) => server.listen({ host: "::1", port: 0, ipv6Only: true }, done));
 
         expect((await writingAsked((server.address() as AddressInfo).port)).result).toMatchObject({ ok: true });
+      });
+
+      it("doesn't set aside the dev server's 404 for another program's list", async () => {
+        const app = createServer((request, response) => {
+          if (request.headers.host !== `localhost:${(app.address() as AddressInfo).port}`) return void response.writeHead(404).end();
+          response.end(JSON.stringify({ definitions: { plan: {} } }));
+        });
+        servers.push(app);
+        await new Promise<void>((done) => app.listen({ host: "127.0.0.1", port: 0 }, done));
+        const port = (app.address() as AddressInfo).port;
+        await stranger("::1", port, { plan: {}, internalAdmin: {} });
+
+        const { request, result } = await writingAsked(port);
+
+        expect(result).toMatchObject({ ok: false });
+        expect(request.jar.has(COOKIE)).toBe(false);
+      });
+
+      it("asks the name where a proxy keeps it from one address, and lets the other decide with it", async () => {
+        const port = await listening("::1", { plan: {} });
+        await stranger("127.0.0.1", port, { plan: {}, internalAdmin: {} });
+        proxying("localhost,127.0.0.1");
+
+        const { asked, result } = await writingAsked(port);
+
+        // [::1] is left to the proxy; the name, which Node may resolve to either, joins 127.0.0.1.
+        expect(asked.map((url) => new URL(url).hostname)).toEqual(["127.0.0.1", "localhost"]);
+        expect(result).toMatchObject({ ok: true });
       });
 
       it("sets nothing unless every address that answers allows it", async () => {
