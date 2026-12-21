@@ -70,10 +70,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
     const discovery = await discoveryOf(request, secret);
     if (!discovery.ok) return discovery;
     const { origins, ask } = discovery;
-    const [first, name] = origins;
-    const declared = await ask(first).catch((error: unknown) => {
-      if (!name || !neverSent(error)) throw error;
-      return ask(name);
+    const declared = await ask(origins.first).catch((error: unknown) => {
+      if (!origins.localhost || !neverSent(error)) throw error;
+      return ask(origins.localhost.name);
     });
     if (!declared.ok) return declared;
     const token = (await request.cookies()).get(OVERRIDES_COOKIE)?.value;
@@ -91,9 +90,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  *
  * It sets only what the app declares, since a token made with `FLAGS_SECRET` works
  * wherever that secret is used. The list is asked of discovery again in the same
- * request: no argument carries it, and no copy kept from a read can go stale, and every
- * answer `answersFor` gets has to allow the write. Where the request's Host names the
- * port (`originsOf`), the list is as good as what listens there.
+ * request: no argument carries it, and no copy kept from a read can go stale. Which
+ * answers count is `answersFor`'s, and each has to allow the write. Where the request's
+ * Host names the port (`originsOf`), the list is as good as what listens there.
  *
  * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
  * away, so it asks nothing: any key can be cleared, discovery or no discovery. The rest
@@ -117,8 +116,8 @@ export async function writePreview(
       const refused = reasons.filter((reason) => reason !== null);
       if (refused.length > 0) {
         if (refused.length === reasons.length) return { ok: false, reason: refused[0] as string };
-        const { port } = new URL(discovery.origins[0]);
-        return { ok: false, reason: `Another program also answers on port ${port} and lists different flags, so nothing was changed.` };
+        const port = discovery.origins.localhost?.port;
+        return { ok: false, reason: `127.0.0.1 and [::1] answered differently on port ${port}, so nothing was changed. Is another program on it?` };
       }
     }
     const jar = await request.cookies();
@@ -166,7 +165,7 @@ function whyNotWritten(wanted: [string, FlagValue][], definitions: FlagDefinitio
 type Declared = { ok: true; definitions: FlagDefinition[] } | { ok: false; reason: string };
 
 /** Where this request asks discovery, and the asking; or why nothing is asked. `ask` throws where it can't be reached. */
-type Discovery = { ok: true; origins: Origins; ask(origin: string): Promise<Declared> };
+type Discovery = { ok: true; origins: Origins; ask(origin: string, headers?: Record<string, string>): Promise<Declared> };
 
 async function discoveryOf(request: FlagRequest, secret: string): Promise<Discovery | { ok: false; reason: string }> {
   const incoming = await request.headers();
@@ -185,8 +184,9 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
   return {
     ok: true,
     origins,
-    async ask(origin) {
-      const response = await request.fetch(`${origin}${ENDPOINT}`, init);
+    async ask(origin, headers) {
+      const sent = headers ? { ...init, headers: { ...(init.headers as Record<string, string>), ...headers } } : init;
+      const response = await request.fetch(`${origin}${ENDPOINT}`, sent);
       if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
       if (response.status === 401) {
         return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
@@ -198,13 +198,71 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
 }
 
 /**
- * Every answer a write has to agree with. Under a recorded `localhost` the dev server
+ * The answers a write has to agree with. Under a recorded `localhost` the dev server
  * listens on 127.0.0.1, on [::1] or on both, and another program can hold the port on the
- * one it doesn't, so both are asked: the app's own answer is then among them. The name is
- * asked where neither can be, and where a certificate doesn't name one of them.
+ * rest, so only an answer this process served counts (`servedHere`): the recorded origin
+ * is there only in the dev server's own process. The first such answer is the app's, and
+ * nothing more is asked.
  */
-async function answersFor({ origins: [first, name, other], ask }: Discovery): Promise<Declared[]> {
-  if (!name || !other) return [await ask(first)];
+async function answersFor(discovery: Discovery): Promise<Declared[]> {
+  const { origins, ask } = discovery;
+  const { first, localhost } = origins;
+  if (!localhost) return [await ask(first)];
+  const served = servedHere();
+  if (!served) return everyAnswer(ask, first, localhost);
+  // Whether something listens at any of them, and how asking failed where nothing does.
+  let listening = false;
+  let failure: unknown;
+  for (const origin of [first, localhost.other, localhost.name]) {
+    const sent = served();
+    try {
+      const answer = await ask(origin, sent.headers);
+      if (sent.arrived()) return [answer];
+      listening = true;
+    } catch (error) {
+      if (sent.arrived()) throw error;
+      failure = error;
+      if (!neverSent(error) || codeOf(error) === UNNAMED) listening = true;
+    } finally {
+      sent.done();
+    }
+  }
+  if (!listening) throw failure;
+  const reason = `Loupe couldn’t tell that this app answered on port ${localhost.port}, so nothing was changed. Is another program on it?`;
+  return [{ ok: false, reason }];
+}
+
+/**
+ * Tells whether a request sent from now arrives at this process's own server, by the header
+ * it carries, which Node's `diagnostics_channel` reports as the request comes in. Null where
+ * it can't: before Node 20.16 and 22.3, and under Bun, which doesn't report them.
+ */
+function servedHere(): null | (() => { headers: Record<string, string>; arrived(): boolean; done(): void }) {
+  const channel = process.versions?.bun ? undefined : process.getBuiltinModule?.("node:diagnostics_channel");
+  if (!channel) return null;
+  return () => {
+    const nonce = crypto.randomUUID();
+    let arrived = false;
+    const hear = (message: unknown) => {
+      if ((message as { request: { headers: Record<string, unknown> } }).request.headers[NONCE] === nonce) arrived = true;
+    };
+    channel.subscribe("http.server.request.start", hear);
+    return {
+      headers: { [NONCE]: nonce },
+      arrived: () => arrived,
+      done: () => void channel.unsubscribe("http.server.request.start", hear),
+    };
+  };
+}
+
+const NONCE = "x-loupe-nonce";
+
+/**
+ * Where this process can't tell its own answer, both loopback addresses are asked, so the
+ * app's is among them, and all have to allow the write. The name is asked where neither
+ * can be, and where a certificate doesn't name one of them.
+ */
+async function everyAnswer(ask: Discovery["ask"], first: string, { name, other }: Loopback): Promise<Declared[]> {
   const answers: Declared[] = [];
   let unnamed = false;
   for (const origin of [first, other]) {
@@ -219,12 +277,15 @@ async function answersFor({ origins: [first, name, other], ask }: Discovery): Pr
   return answers;
 }
 
-/** An origin to ask first and, under a recorded `localhost`, the name and [::1] (`Origins`' order). */
-type Origins = [string, string?, string?];
+/** The origin asked first and, under a recorded `localhost`, the others that may be the dev server's. */
+type Origins = { first: string; localhost?: Loopback };
+
+/** `localhost` at the recorded port: by the name, and at [::1]. */
+type Loopback = { name: string; other: string; port: string };
 
 /**
  * Where the discovery request goes, which carries the access proof and the session
- * cookie: an origin to ask first and, at times, one to ask when that one can't be sent to.
+ * cookie: an origin to ask first and, under a recorded `localhost`, the others.
  * Never the Host header's name: a page that rebinds its own name to this server would
  * otherwise receive both.
  *
@@ -234,8 +295,7 @@ type Origins = [string, string?, string?];
  * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
  * on the same port. The name is asked next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
- * A write asks [::1] too (`answersFor`): under `-H localhost`, the program on 127.0.0.1
- * may not be the dev server.
+ * A write doesn't take whoever answers there for the dev server (`answersFor`).
  *
  * An address it records is asked only while this machine holds it (`isOwnAddress`), and
  * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
@@ -254,15 +314,17 @@ function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">)
   const own = parseHost(authority ?? "");
   if (own?.port) {
     const at = (name: string) => `${scheme}://${name}:${own.port}`;
-    if (own.name === "localhost") return [at("127.0.0.1"), at("localhost"), at("[::1]")];
+    if (own.name === "localhost") {
+      return { first: at("127.0.0.1"), localhost: { name: at("localhost"), other: at("[::1]"), port: own.port } };
+    }
     const address = addressOf(own.name);
-    if (address === null) return [at("127.0.0.1")];
-    if (isOwnAddress(address)) return [at(own.name)];
+    if (address === null) return { first: at("127.0.0.1") };
+    if (isOwnAddress(address)) return { first: at(own.name) };
     return `The dev server listens on ${address}, which can't be confirmed as this machine's, so nothing is asked. Restart \`next dev\`, without \`-H\` on a Node before 20.16 or 22.3.`;
   }
   const host = parseHost(incoming.get("host") ?? "");
   if (!host) return "The request's Host isn't a name and a port, so the discovery endpoint can't be reached.";
-  return [`http://127.0.0.1:${host.port ?? "80"}`];
+  return { first: `http://127.0.0.1:${host.port ?? "80"}` };
 }
 
 /** The address an origin's host is, as the interfaces write it; null for a name. */
@@ -287,7 +349,15 @@ function isOwnAddress(address: string): boolean {
 const UNNAMED = "ERR_TLS_CERT_ALTNAME_INVALID";
 
 /** The codes of a refused connection, as Node and Bun name it, of a machine without the address, and `UNNAMED`. */
-const NEVER_SENT = new Set<unknown>(["ECONNREFUSED", "ConnectionRefused", "EADDRNOTAVAIL", "ENETUNREACH", "EAFNOSUPPORT", UNNAMED]);
+const NEVER_SENT = new Set<unknown>([
+  "ECONNREFUSED",
+  "ConnectionRefused",
+  "FailedToOpenSocket",
+  "EADDRNOTAVAIL",
+  "ENETUNREACH",
+  "EAFNOSUPPORT",
+  UNNAMED,
+]);
 
 /** Whether `fetch` failed before sending anything. */
 function neverSent(error: unknown): boolean {

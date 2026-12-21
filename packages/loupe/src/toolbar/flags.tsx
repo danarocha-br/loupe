@@ -44,12 +44,14 @@ export function FlagsCard() {
     if (option && card.current?.contains(option)) pressed.current = { option, row: option.closest("[data-flag]") };
     void run(set, []);
   };
+  // Once the write is done: the store has published its answer by then, and the card has drawn it.
   useLayoutEffect(() => {
+    if (busy) return;
     const held = pressed.current;
-    // The store's next view is this press's answer: a later one leaves the focus alone.
     pressed.current = null;
     if (!held) return;
-    const refused = current.status === "ready" && current.error !== null;
+    const after = flagsView();
+    const refused = after.status === "ready" && after.error !== null;
     if (held.option.isConnected && !refused) return;
     // Only where nothing has the focus: not taken from a control the reader has moved to.
     // The document says so for the surface's shadow root too, as its host.
@@ -57,15 +59,17 @@ export function FlagsCard() {
     if (activeElement && activeElement !== body) return;
     if (held.option.isConnected) held.option.focus();
     else focusRowOrCard(held.row);
-  }, [current]);
-  /** A flag's options, at their tab stop; else the card's first control, one off for now included. */
+  }, [busy]);
+  /** A flag's options, at their tab stop; else the card's first control; with none left, its heading. */
   const focusRowOrCard = (row: Element | null) => {
     if (row?.isConnected && focusChipGroup(row.querySelector("[data-chip-group]"))) return;
-    const first =
-      card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ??
-      // While a write is out, the buttons left are off but focusable.
-      card.current?.querySelector<HTMLElement>("button:not(:disabled)");
-    if (!focusChipGroup(first ?? null)) first?.focus();
+    const first = card.current?.querySelector<HTMLElement>('[data-chip-group], button:not(:disabled):not([aria-disabled="true"])') ?? null;
+    if (focusChipGroup(first)) return;
+    if (first) return first.focus();
+    const heading = card.current?.querySelector("h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
   };
   /**
    * Clear keeps focus while its write runs. Done, it goes (its row stops previewing) or turns

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createServer } from "node:http";
+import { type ChildProcess, spawn } from "node:child_process";
 import type { AddressInfo } from "node:net";
 import { within } from "@testing-library/dom";
 import { decryptOverrides as sdkDecryptOverrides } from "flags";
@@ -439,19 +440,49 @@ describe("writePreview", () => {
 
   describe("under `next dev` recording localhost, with real servers on its port", () => {
     const servers: ReturnType<typeof createServer>[] = [];
+    const strangers: ChildProcess[] = [];
     afterEach(async () => {
+      vi.restoreAllMocks();
+      for (const stranger of strangers.splice(0)) stranger.kill();
       await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
     });
 
-    /** A server answering discovery with these flags, or with `status`, on `host`, at `port` (0: any free one). */
-    const listening = async (host: string, port: number, definitions: Record<string, object> | number) => {
+    type Answer = Record<string, object> | number;
+
+    /** The dev server: it answers discovery with these flags from this process, on `host` at any free port. */
+    const listening = async (host: string, definitions: Answer) => {
       const server = createServer((_, response) => {
         if (typeof definitions === "number") response.writeHead(definitions).end();
         else response.end(JSON.stringify({ definitions }));
       });
       servers.push(server);
-      await new Promise<void>((done) => server.listen({ host, port, ipv6Only: host === "::1" }, done));
+      await new Promise<void>((done) => server.listen({ host, port: 0, ipv6Only: host === "::1" }, done));
       return (server.address() as AddressInfo).port;
+    };
+
+    /** Another program, in a process of its own, on `host` at `port` (0: any free one). It says the port and what it was sent. */
+    const stranger = (host: string, port: number, definitions: Answer) => {
+      const script = `
+        const server = require("node:http").createServer((request, response) => {
+          process.stdout.write("sent " + request.headers.cookie + "\\n");
+          const answer = ${JSON.stringify(definitions)};
+          if (typeof answer === "number") response.writeHead(answer).end();
+          else response.end(JSON.stringify({ definitions: answer }));
+        });
+        server.listen({ host: ${JSON.stringify(host)}, port: ${port}, ipv6Only: ${host === "::1"} }, () => console.log(server.address().port));
+      `;
+      const child = spawn(process.execPath, ["-e", script]);
+      strangers.push(child);
+      const heard: string[] = [];
+      return new Promise<{ port: number; heard: string[] }>((done, failed) => {
+        child.on("error", failed);
+        child.stdout.on("data", (data: Buffer) => {
+          for (const line of String(data).split("\n").filter(Boolean)) {
+            if (line.startsWith("sent ")) heard.push(line.slice(5));
+            else done({ port: Number(line), heard });
+          }
+        });
+      });
     };
 
     const writing = async (port: number) => {
@@ -463,27 +494,58 @@ describe("writePreview", () => {
     it.each([
       ["[::1]", "::1", "127.0.0.1"],
       ["127.0.0.1", "127.0.0.1", "::1"],
-    ])("sets nothing the app on %s doesn't declare, whatever another program on the port says", async (_, app, other) => {
-      const port = await listening(app, 0, { plan: {} });
-      await listening(other, port, { internalAdmin: {}, plan: {} });
+    ])("sets nothing the dev server on %s doesn't declare, whatever another program on the port says", async (_, app, other) => {
+      const port = await listening(app, { plan: {} });
+      await stranger(other, port, { internalAdmin: {} });
 
       const { request, result } = await writing(port);
 
-      expect(result).toEqual({ ok: false, reason: expect.stringContaining(`port ${port}`) });
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("doesn’t declare \u2068internalAdmin\u2069") });
       expect(request.jar.has(COOKIE)).toBe(false);
     });
 
-    it("sets nothing while another program on the port answers without a list", async () => {
-      const port = await listening("::1", 0, { internalAdmin: {} });
-      await listening("127.0.0.1", port, 404);
-
-      expect((await writing(port)).result).toMatchObject({ ok: false });
-    });
-
-    it.each(["::1", "127.0.0.1", "::"])("writes where only the app answers, listening on %s", async (app) => {
-      const port = await listening(app, 0, { internalAdmin: {} });
+    it.each(["::1", "127.0.0.1", "::"])("takes the answer of a dev server listening on %s", async (app) => {
+      const port = await listening(app, { internalAdmin: {} });
 
       expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
+    });
+
+    it("sends another program on [::1] nothing where the dev server answers on 127.0.0.1", async () => {
+      const port = await listening("127.0.0.1", { internalAdmin: {} });
+      const other = await stranger("::1", port, 404);
+
+      expect((await writing(port)).result).toMatchObject({ ok: true });
+      expect(other.heard).toEqual([]);
+    });
+
+    it("sets nothing where other programs answer on both addresses", async () => {
+      const { port } = await stranger("127.0.0.1", 0, { internalAdmin: {} });
+      await stranger("::1", port, { internalAdmin: {} });
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining(`couldn’t tell that this app answered on port ${port}`) });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
+    describe("where the runtime can't tell its own answer", () => {
+      beforeEach(() => void vi.spyOn(process, "getBuiltinModule").mockReturnValue(undefined as never));
+
+      it.each(["::1", "127.0.0.1", "::"])("writes where only the dev server answers, listening on %s", async (app) => {
+        const port = await listening(app, { internalAdmin: {} });
+
+        expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
+      });
+
+      it("sets nothing unless every address that answers allows it", async () => {
+        const port = await listening("::1", { plan: {} });
+        await stranger("127.0.0.1", port, { internalAdmin: {} });
+
+        const { request, result } = await writing(port);
+
+        expect(result).toEqual({ ok: false, reason: expect.stringContaining(`answered differently on port ${port}`) });
+        expect(request.jar.has(COOKIE)).toBe(false);
+      });
     });
   });
 
@@ -851,6 +913,18 @@ describe("the Feature flags card", () => {
 
     await until(() => expect(container.querySelector('[data-flag="plan"]')).toBeNull());
     await until(() => expect(container.contains(focused())).toBe(true));
+  });
+
+  it("keeps the keyboard on the card's heading when a refusal leaves it no control", async () => {
+    pageLoad({ endpoint: { body: { definitions: { plan: DEFINITIONS.definitions.plan } } } });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: {} }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(focused()?.tagName).toBe("H2"));
   });
 
   it("leaves the keyboard where it is when a later read takes away an option pressed before", async () => {

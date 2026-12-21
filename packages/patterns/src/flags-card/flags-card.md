@@ -15,7 +15,7 @@ The Feature flags card (DESIGN.md "Notices and status"), the MVP's only rule pre
 />
 ```
 
-It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to preview or clear one write at a time, says a refused write through the announcer, and moves focus on once a Clear has gone, or once a refused write's re-read has taken the pressed option away.
+It writes nothing. The view (`flags.tsx`) reads the flags store, asks it to preview or clear one write at a time, says a refused write through the announcer, and moves focus on once a Clear has gone.
 
 ## Interface
 
