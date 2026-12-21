@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
@@ -112,7 +112,11 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
       throw new Error(`${flag} must be a directory inside the repo, below its root`);
     }
   }
-  const components = componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, previous, repoRoot, cwd, toRepo);
+  const components = realFolderIn(
+    repoRoot,
+    dsRoot,
+    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, previous, repoRoot, cwd, toRepo),
+  );
   const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs);
 
   const dsAbs = path.join(repoRoot, dsRoot);
@@ -244,6 +248,19 @@ function rootFlag(value: string | undefined, cwd: string, toRepo: (abs: string) 
 }
 
 /**
+ * `folder` by its real path inside design system `dsRoot`, which is the path the loader resolves an import to: a
+ * components folder that is a link (`ui` → `src/ui`) is read, mirrored and recorded where it leads, or the
+ * modules it records would never match an import. As written when it doesn't exist, or leads out of `dsRoot`.
+ */
+function realFolderIn(repoRoot: string, dsRoot: string, folder: string): string {
+  const abs = path.join(repoRoot, folder);
+  if (!existsSync(abs)) return folder;
+  const inside = path.relative(realpathSync(path.join(repoRoot, dsRoot)), realpathSync(abs));
+  if (inside.startsWith("..") || path.isAbsolute(inside)) return folder;
+  return path.posix.join(dsRoot, inside.split(path.sep).join("/"));
+}
+
+/**
  * The components folder this run reads: the one it is told (`init` passes its Setup's), else, when the design
  * system's root too is read back, the one the last run read, else the one found in it, as the check finds it.
  * `generate --design-system <dir>` by hand finds it the third way.
@@ -266,7 +283,7 @@ function componentsFolderToRead(
   }
   const folder = told === undefined ? componentsFolderOf(repoRoot, dsRoot) : toRepo(path.resolve(cwd, told));
   if (folder === null) {
-    throw new Error(`Found no components folder in ${dsRoot}: no folder there holds a component .tsx file. Run loupe check to see where it looked.`);
+    throw new Error(`Found no components folder in ${dsRoot}: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.`);
   }
   if (!isInside(folder, dsRoot)) {
     throw new Error(`The components folder ${folder} isn't inside the design system ${dsRoot}`);

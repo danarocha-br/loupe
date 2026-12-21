@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -23,6 +24,7 @@ import { run } from "../cli.js";
 import { findWorkspace } from "../compat/repo.js";
 import { makeRepo, shadcnTemplateRepo } from "../compat/repo.fixture.js";
 import { generateCommand, writeAgainCommand } from "../layer-status.js";
+import { runLoader } from "../loader-runtime.js";
 import { extract } from "../meta/command.js";
 import { collectSources } from "../meta/sources.js";
 import { stableJson } from "../meta/write.js";
@@ -579,10 +581,56 @@ describe("loupe generate --design-system by hand", () => {
     expect(again.ok).toBe(true);
   });
 
+  // As Loupe 0.0.7 read them by hand: `generate` reads `.ts` components, though `loupe check` grades only `.tsx` ones.
+  it("finds a components folder of .ts components alone", () => {
+    const root = makeRepo(
+      {
+        "packages/ui/src/components/button.tsx": null,
+        "packages/ui/src/components/button.ts":
+          'import { createElement } from "react";\nexport function Button(props: { size?: "sm" | "lg" }) {\n  return createElement("button", { "data-size": props.size });\n}\n',
+      },
+      shadcnTemplateRepo,
+    );
+    const written = runGenerate(
+      { out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe", check: false, verbose: false },
+      root,
+    );
+    expect(written.ok).toBe(true);
+    const file = path.join(root, "packages/loupe/adapt-list.json");
+    expect(parseAdaptList(readFileSync(file, "utf8"), file).components).toEqual({ "packages/ui": "packages/ui/src/components" });
+    expect(existsSync(path.join(root, "packages/loupe/meta/ds/button.ts.json"))).toBe(true);
+  });
+
+  // The loader resolves an import to its real path, so the modules a link leads to are recorded by theirs.
+  it("records the modules of a components folder that links inside the design system by their real paths", () => {
+    const button = shadcnTemplateRepo["packages/ui/src/components/button.tsx"] as string;
+    const root = makeRepo(
+      {
+        "packages/ui/src/components/button.tsx": null,
+        "packages/ui/src/primitives/button.tsx": button,
+        "apps/web/app/page.tsx": '"use client";\nimport { Button } from "@workspace/ui/primitives/button";\n',
+      },
+      shadcnTemplateRepo,
+    );
+    symlinkSync("src/primitives", path.join(root, "packages/ui/primitives"));
+    const roots = { out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
+    expect(runGenerate({ ...roots, components: "packages/ui/primitives", check: false, verbose: false }, root).ok).toBe(true);
+    const file = path.join(root, "packages/loupe/adapt-list.json");
+    const list = parseAdaptList(readFileSync(file, "utf8"), file);
+    expect(list.components).toEqual({ "packages/ui": "packages/ui/src/primitives" });
+    expect(Object.keys(list.modules)).toEqual(["packages/ui/src/primitives/button.tsx"]);
+
+    const real = realpathSync(root);
+    const page = path.join(real, "apps/web/app/page.tsx");
+    const { code } = runLoader(readFileSync(page, "utf8"), page, { root: real, adaptList: path.join(real, "packages/loupe/adapt-list.json") });
+    expect(code).toContain('from "@repo/loupe/adapters/ds/button"');
+    expect(runGenerate({ out: roots.out, check: true, verbose: false }, root).ok).toBe(true);
+  });
+
   it("points to loupe check when the design system has no components folder", () => {
     const root = makeRepo({ "packages/ui/src/components/button.tsx": null, "packages/ui/src/lib/utils.ts": null }, shadcnTemplateRepo);
     expect(() =>
       runGenerate({ out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe", check: false, verbose: false }, root),
-    ).toThrow("Found no components folder in packages/ui: no folder there holds a component .tsx file. Run loupe check to see where it looked.");
+    ).toThrow("Found no components folder in packages/ui: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.");
   });
 });

@@ -166,13 +166,14 @@ export function setupFiles(root: string, app?: string): SetupFiles {
 
 /**
  * The components folder of the design system in `dir` (absolute, or relative to the root), found as `detectSetup`
- * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. `null` when there is
- * none to read, as in the Setup.
+ * finds a Setup's: for `loupe generate` told a design system by hand, with no Setup in play. A folder of `.ts`
+ * components counts here, as `generate` reads them and Loupe 0.0.7 read them by hand; the Setup's, which `loupe
+ * check` grades, needs a `.tsx`. `null` when there is none to read.
  */
 export function componentsFolderOf(root: string, dir: string): string | null {
   const folder = folderIn(root, dir);
   const abs = join(root, folder);
-  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} }).components;
+  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} }, ANY_SOURCE).components;
 }
 
 /** `path`, absolute or relative to the root, as the Setup writes a folder. */
@@ -300,6 +301,11 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 
 type ComponentsJson = { aliases?: { ui?: unknown } };
 
+/** Which of the files `generate` reads make a folder hold components: the Setup's need a `.tsx`. */
+type Counts = (file: string) => boolean;
+const TSX: Counts = (file) => file.endsWith(".tsx");
+const ANY_SOURCE: Counts = () => true;
+
 /** Where a design system's components are when its `components.json` says nowhere that holds them. */
 const DEFAULT_COMPONENTS = ["components", "src/components"];
 
@@ -309,30 +315,30 @@ const DEFAULT_COMPONENTS = ["components", "src/components"];
  * leads to no source (`~/components/ui` with no `paths` for it), the folder is `components`, else
  * `src/components`, as without an alias and as Loupe 0.0.7 read it. The package root comes after them, and so
  * does every folder an alias naming the package itself leads to: 0.0.7 read `components` for that alias.
- * A folder counts only if it holds a `.tsx`.
+ * A folder counts only if it holds a file `counts` takes, a `.tsx` unless the caller says otherwise.
  */
-function componentsFolder(ds: Pkg): Pick<SetupDesignSystem, "components" | "strayAlias"> {
+function componentsFolder(ds: Pkg, counts: Counts = TSX): Pick<SetupDesignSystem, "components" | "strayAlias"> {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
   const named = typeof ui === "string" ? foldersOf(ds, ui) : [];
   // An alias naming the package leads to its root or its main entry's folder, after where 0.0.7 looked.
   const last = (folder: string) => folder === "." || ui === ds.json.name;
   const folders = [...named.filter((folder) => !last(folder)), ...DEFAULT_COMPONENTS, ...named.filter(last)];
-  const found = folders.find((folder) => holdsSource(ds, folder));
+  const found = folders.find((folder) => holdsSource(ds, folder, counts));
   if (found === undefined) return { components: null, strayAlias: null };
   // Read where 0.0.7 looked because the alias leads to no source at all, which the check says. An alias naming the
   // package leads to its root, which holds the source, so it is no stray, though `components` is read before it.
-  const stray = typeof ui === "string" && !named.some((folder) => holdsSource(ds, folder));
+  const stray = typeof ui === "string" && !named.some((folder) => holdsSource(ds, folder, counts));
   return { components: posix.join(ds.dir, aboveUi(found)), strayAlias: stray ? ui : null };
 }
 
 /**
- * Whether `folder` holds a `.tsx` that `generate` would read, and is the design system's own: a link that
- * leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
+ * Whether `folder` holds a file `generate` would read that `counts` takes, and is the design system's own: a link
+ * that leads out of the package isn't. Stories, tests and specs are skipped, as `generate` skips them.
  */
-function holdsSource(ds: Pkg, folder: string): boolean {
+function holdsSource(ds: Pkg, folder: string, counts: Counts): boolean {
   const abs = join(ds.abs, folder);
-  if (!generatedFrom([abs]).some((file) => file.endsWith(".tsx"))) return false;
+  if (!generatedFrom([abs]).some(counts)) return false;
   const home = realpathSync(ds.abs);
   const real = realpathSync(abs);
   return real === home || real.startsWith(home + sep);

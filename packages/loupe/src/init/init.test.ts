@@ -16,6 +16,7 @@ import {
   makeRepo,
   nextConfig,
   rootAppRepo,
+  rootDesignSystem,
   shadcnTemplateRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -555,6 +556,18 @@ describe("when loupe generate fails at the end of init", () => {
     writeFileSync(path.join(root, LIST), list);
     expect((await init(root)).text).toContain("Nothing was written.");
     expect((await init(root, "--allow-dirty")).code).toBe(0);
+  });
+
+  // pnpm counts the workspace root as a package, but generate reads no design system there: without the check's
+  // refusal, init wrote the Product layer, the touch points and the ledger before generate failed.
+  it("refuses a design system at the workspace root and writes nothing", async () => {
+    const root = committedRepo(rootDesignSystem());
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ Design system @repo\/design-system is the workspace root +not supported/);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("finds an app at the workspace root again, by the name it recorded", async () => {
