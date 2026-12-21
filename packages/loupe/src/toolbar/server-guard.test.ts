@@ -274,6 +274,21 @@ describe("where readFlags sends the discovery request", () => {
   });
 });
 
+describe("what Next compiles into flags-server.ts", () => {
+  // Next replaces `process.env.PORT` with the `env.PORT` an app sets in next.config, while it
+  // compiles, so that expression reads the app's value and never the port the listener bound
+  // (an app with `env: { PORT: "3000" }` on `next dev -p 3100` read "3000"). A test can't compile
+  // with Next, so this holds the source to the runtime lookup that the fixture showed it leaves alone.
+  it("reads the listener's variables at run time, never as a compiled expression", () => {
+    const code = readFileSync(path.join(toolbar, "flags-server.ts"), "utf8")
+      .split("\n")
+      .filter((line) => !/^\s*\/\//.test(line))
+      .join("\n");
+    expect(code).toContain('Reflect.get(process.env, "PORT")');
+    expect(code).not.toMatch(/process\.env(\.PORT\b|\[\s*["']PORT["']\s*\]|\.__NEXT_PRIVATE_ORIGIN\b|\[\s*["']__NEXT_PRIVATE_ORIGIN["']\s*\])/);
+  });
+});
+
 describe("the Proposal's context, for a call the guard refuses", () => {
   // One definition (`proposal/types.ts`), which `proposal.ts` answers a rejected call with too:
   // a second all-null project written out in the action fails here.
