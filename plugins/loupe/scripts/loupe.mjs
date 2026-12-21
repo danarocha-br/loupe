@@ -26,19 +26,26 @@ export const EXIT_OTHER_VERSION = 3;
 export const EXIT_REFUSED = 4;
 
 /**
- * `--app <dir>` or `--app=<dir>` from the arguments passed through to loupe: the last one, as loupe's own parsers
- * take it (`--app` taking the next argument as its value), so the app checked and run is the app loupe acts on.
+ * The arguments passed through to loupe, split into the app they name and the others. The app is the last
+ * `--app <dir>` or `--app=<dir>`, as loupe's own parsers take it (`--app` taking the next argument as its value), so
+ * the app checked and run is the app loupe acts on. A `--app` with nothing after it names the empty app, which the
+ * check refuses, rather than leave the ledger's app to stand in for it.
  */
-export function appArgument(args) {
+export function splitApp(args) {
   let app;
+  const others = [];
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--app") {
-      app = args[i + 1];
+      app = args[i + 1] ?? "";
       i += 1;
     } else if (args[i]?.startsWith("--app=")) app = args[i].slice("--app=".length);
+    else others.push(args[i]);
   }
-  return app;
+  return { app, others };
 }
+
+/** The app the arguments name, as `splitApp` reads it. */
+export const appArgument = (args) => splitApp(args).app;
 
 /**
  * What is on disk, checked: the ledger's app (or `--app`) and version, and the app's installed copy. Throws a

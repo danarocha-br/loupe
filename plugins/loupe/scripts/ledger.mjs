@@ -71,9 +71,16 @@ function present(file) {
   }
 }
 
-/** Why a path can't be resolved, as a message says it: `missing` for a symlink that leads nowhere or loops. */
-const unresolved = (error, missing) =>
-  error?.code === "ENOENT" || error?.code === "ELOOP" ? missing : `can't be read (${error?.code ?? error})`;
+/** A path that `error` kept the plugin from reading, as a message says it. */
+const cantRead = (error) => `can't be read (${error?.code ?? error})`;
+
+/**
+ * Why a path didn't resolve, as a message says it: `ifMissing` when a symlink on the way leads nowhere (ENOENT) or
+ * loops (ELOOP, which lstat throws for a looping ancestor), and that it can't be read otherwise. ENOTDIR never gets
+ * here: `present` takes it for a path that isn't there.
+ */
+const whyUnresolved = (error, ifMissing) =>
+  error?.code === "ENOENT" || error?.code === "ELOOP" ? ifMissing : cantRead(error);
 
 /**
  * The real path of `file`, or of its nearest ancestor that resolves joined with the rest: a symlink that leads
@@ -187,7 +194,7 @@ export function readLedger(root) {
     text = readFileSync(path.join(root, LEDGER), "utf8");
   } catch (error) {
     if (error?.code === "ENOENT") return {};
-    throw new Refusal(`${LEDGER} can't be read (${error?.code ?? error}). ${NOTHING_DONE} Check that it is a file you can read.`);
+    throw new Refusal(`${LEDGER} ${cantRead(error)}. ${NOTHING_DONE} Check that it is a file you can read.`);
   }
   let json;
   try {
@@ -234,7 +241,7 @@ export function installedCopy(root, app) {
   try {
     realDir = strictReal(dir);
   } catch (error) {
-    throw refuse(`${forMessage(root, dir)} ${unresolved(error, "goes through a symlink that doesn't resolve")}.`);
+    throw refuse(`${forMessage(root, dir)} ${whyUnresolved(error, "goes through a symlink that doesn't resolve")}.`);
   }
   if (!isInside(realpathSync(root), realDir)) {
     throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
@@ -244,12 +251,18 @@ export function installedCopy(root, app) {
     if (!present(path.join(dir, "package.json"))) return undefined;
     realManifest = realpathSync(path.join(dir, "package.json"));
   } catch (error) {
-    throw refuse(`${at} ${unresolved(error, "can't be resolved to a file")}.`);
+    throw refuse(`${at} ${whyUnresolved(error, "can't be resolved to a file")}.`);
   }
   if (!isInside(realDir, realManifest)) throw refuse(`${at} is ${realManifest}, outside the package's folder.`);
+  let text;
+  try {
+    text = readFileSync(realManifest, "utf8");
+  } catch (error) {
+    throw refuse(`${at} ${cantRead(error)}.`);
+  }
   let pkg;
   try {
-    pkg = JSON.parse(readFileSync(realManifest, "utf8"));
+    pkg = JSON.parse(text);
   } catch {
     throw refuse(`${at} isn't JSON.`);
   }

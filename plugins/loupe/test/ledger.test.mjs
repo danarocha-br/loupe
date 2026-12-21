@@ -142,7 +142,16 @@ describe("the runner and a crafted ledger version", () => {
   });
 
   it("runs pnpm dlx of an exact version the ledger records, a prerelease included, and of the pin with no ledger", () => {
-    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y", "1.0.0-0a.1", "9007199254740991.0.0", `0.0.7-${"a".repeat(250)}`]) {
+    const accepted = [
+      "0.0.1",
+      "0.0.7",
+      "1.2.3-beta.1",
+      "10.20.30-rc.0.x-y",
+      "1.0.0-0a.1",
+      "9007199254740991.0.0",
+      `0.0.7-${"a".repeat(250)}`,
+    ];
+    for (const version of accepted) {
       const s = scratch();
       ledger(s.repo, { version });
       const result = run(s, RUNNER, ["doctor"]);
@@ -213,6 +222,22 @@ describe("the runner and a crafted app", () => {
       assert.equal(result.status, 4, args.join(" "));
       assert.match(result.stderr, /--app is "\.\.\/outside"/, args.join(" "));
     }
+  });
+
+  it("refuses a last --app with no folder after it, rather than fall back to the ledger's app", () => {
+    const s = scratch();
+    copy(s.repo, "apps/web");
+    ledger(s.repo);
+    const before = readFileSync(path.join(s.repo, "apps/web/package.json"), "utf8");
+    const runner = run(s, RUNNER, ["doctor", "--app", "apps/web", "--app"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(runner.pnpm, undefined);
+    assert.equal(runner.status, 4);
+    assert.match(runner.stderr, /--app is "", not an app folder/);
+    const bump = run(s, UPGRADE, ["bump", "--app", "apps/web", "--app"]);
+    assert.equal(bump.status, 2, bump.stderr);
+    assert.match(bump.stderr, /--app is "", not an app folder/);
+    assert.equal(readFileSync(path.join(s.repo, "apps/web/package.json"), "utf8"), before);
   });
 
   it("runs the copy of the last --app when two apps in the repo have one", () => {
@@ -403,6 +428,21 @@ describe("the runner and the app's installed copy", () => {
       assert.match(result.stderr, /package\.json can't be read \(EACCES\)/);
     } finally {
       chmodSync(dir, 0o755);
+    }
+  });
+
+  it("says a copy's package.json it can't read can't be read, not that it isn't JSON", { skip: process.getuid?.() === 0 }, () => {
+    const s = scratch();
+    const manifest = path.join(copy(s.repo, "apps/web"), "package.json");
+    ledger(s.repo);
+    chmodSync(manifest, 0o000);
+    try {
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.pnpm, undefined);
+      assert.equal(result.status, 4);
+      assert.match(result.stderr, /package\.json can't be read \(EACCES\)/);
+    } finally {
+      chmodSync(manifest, 0o644);
     }
   });
 

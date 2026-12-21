@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { appManifest, findRoot } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
-import { appArgument, inspectRepo } from "./loupe.mjs";
+import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Where `loupe init` writes the dependency; any other of these that names Loupe is found too. */
@@ -214,8 +214,8 @@ export function bump(root, app, pin = LOUPE_VERSION) {
 
 function main(argv) {
   const [command, ...rest] = argv;
-  const known = (a) => a === "--app" || a.startsWith("--app=");
-  const stray = rest.find((a, i) => !known(a) && rest[i - 1] !== "--app");
+  const { app, others } = splitApp(rest);
+  const stray = others[0];
   if ((command !== "status" && command !== "bump") || stray !== undefined) {
     console.error(stray === undefined ? "Usage: upgrade.mjs status|bump [--app <dir>]" : `Unknown option: ${stray}`);
     return 2;
@@ -225,7 +225,6 @@ function main(argv) {
     console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
     return 2;
   }
-  const app = appArgument(rest);
   if (command === "status") {
     const facts = upgradeFacts(root, app);
     for (const line of render(facts, verdict(facts))) console.log(line);

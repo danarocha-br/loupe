@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { findRoot } from "../scripts/ledger.mjs";
-import { appArgument, chooseCommand, inspectRepo } from "../scripts/loupe.mjs";
+import { appArgument, chooseCommand, inspectRepo, splitApp } from "../scripts/loupe.mjs";
 import { LOUPE_VERSION } from "../scripts/pin.mjs";
 
 const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-runner-")));
@@ -28,6 +28,12 @@ describe("the loupe runner", () => {
     assert.equal(appArgument(["init", "--app", "apps/app"]), "apps/app");
     assert.equal(appArgument(["init", "--app=apps/web"]), "apps/web");
     assert.equal(appArgument(["doctor"]), undefined);
+  });
+
+  it("takes the last --app and its value, as loupe's parsers do, and keeps the other arguments", () => {
+    assert.deepEqual(splitApp(["check", "--app", "apps/a", "--app=apps/b", "--x"]), { app: "apps/b", others: ["check", "--x"] });
+    assert.deepEqual(splitApp(["status", "--app", "--app", "apps/c"]), { app: "--app", others: ["status", "apps/c"] });
+    assert.deepEqual(splitApp(["bump", "--app", "apps/a", "--app"]), { app: "", others: ["bump"] });
   });
 
   it("runs the pinned release with pnpm dlx before anything is installed, never latest", () => {
