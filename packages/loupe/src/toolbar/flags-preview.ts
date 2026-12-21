@@ -8,7 +8,7 @@
 
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
-import { parseHost, parsePort } from "./server-guard.js";
+import { parseHost } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
 export type FlagOption = { value: FlagValue; label?: string };
@@ -26,12 +26,13 @@ export type FlagRequest = {
   /** The app's `FLAGS_SECRET`; empty or undefined when it isn't set. */
   secret: string | undefined;
   /**
-   * The port Next's own listener bound, which `flags-server.ts` reads from what `next dev`
-   * records as it listens (the port it moved to when the default was taken, the one `-p`
-   * named). Undefined where this process isn't that listener, as under a custom server
-   * or on the Edge runtime; then the request's Host names the port.
+   * The origin Next's own listener records as it listens, which `flags-server.ts` reads:
+   * `https` under `--experimental-https`; the name or address `-H` gave, or `localhost`
+   * where there is none; and the port it bound. Undefined where this process isn't that
+   * listener, as under a custom server or on the Edge runtime; then the request's Host
+   * names the port.
    */
-  port: string | undefined;
+  origin: string | undefined;
   /** The cookie jar, as Next's `cookies()` gives it in a Server Action. Asked for only once there is a secret. */
   cookies(): Promise<CookieJar>;
   /** The request's headers, as Next's `headers()` gives them. Asked for only once there is a secret. */
@@ -64,11 +65,10 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
     const incoming = await request.headers();
-    const port = portOf(request.port, incoming);
-    if (!port) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
-    // Loopback, never the Host header's name: a page that rebinds its own name to this
-    // server would otherwise receive the access proof and the session cookie.
-    const response = await request.fetch(`http://127.0.0.1:${port}${ENDPOINT}`, {
+    const origins = originsOf(request.origin, incoming);
+    if (typeof origins === "string") return { ok: false, reason: origins };
+    const [first, fallback] = origins;
+    const init: RequestInit = {
       headers: {
         authorization: `Bearer ${await accessProof(secret)}`,
         // The signed-in session goes along, so an auth proxy treats it like the page.
@@ -77,6 +77,10 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
       },
       cache: "no-store",
       redirect: "manual",
+    };
+    const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
+      if (!fallback || !neverSent(error)) throw error;
+      return request.fetch(`${fallback}${ENDPOINT}`, init);
     });
     if (response.status === 404) {
       return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
@@ -130,20 +134,71 @@ export async function writePreview(
 }
 
 /**
- * The port the discovery request goes to, as its digits. The dev server's own, the
- * one it records as it listens, when that is one: nothing the caller sent can move
- * the request, which carries the access proof, to another port on this machine, and
- * a proxy or tunnel that hides the port doesn't matter. Where there is none (a
- * custom server, the Edge runtime), the request's Host header names it: its digits,
- * 1 to 65535, or 80 when it names none, which is the dev server's own only where the
- * page is opened on it directly. Null for a Host that isn't a name and a port, since
- * what this answers goes into the URL the access proof is sent to.
+ * Where the discovery request goes, which carries the access proof and the session
+ * cookie: an origin to ask first and, at times, one to ask when that one can't be sent to.
+ * Never the Host header's name: a page that rebinds its own name to this server would
+ * otherwise receive both.
+ *
+ * The dev server's own, where it records one: nothing the caller sent can move the
+ * request, and a proxy or tunnel that hides the port doesn't matter. It records
+ * `localhost` for no `-H`, `-H 0.0.0.0` and `-H localhost`. The first two listen on
+ * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
+ * on the same port. The name is asked next, for `-H localhost`, which may listen on
+ * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
+ *
+ * An address it records is asked only while this machine holds it (`isOwnAddress`), and
+ * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
+ * be. A name it records is never asked, as `fetch` would look it up again and it may then
+ * lead elsewhere. 127.0.0.1 is, on the recorded port, which reaches a name for that address.
+ *
+ * Where there is none (a custom server, the Edge runtime), loopback at the port the
+ * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
+ * dev server's own only where the page is opened on it directly.
+ *
+ * A string says why nothing is asked, among them a Host that isn't a name and a port,
+ * since what this answers goes into the URL the proof is sent to.
  */
-function portOf(recorded: string | undefined, incoming: Pick<Headers, "get">): string | null {
-  const own = parsePort(recorded);
-  if (own) return own;
+function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | string {
+  const [, scheme, authority] = /^(https?):\/\/(.*)$/.exec(recorded ?? "") ?? [];
+  const own = parseHost(authority ?? "");
+  if (own?.port) {
+    const at = (name: string) => `${scheme}://${name}:${own.port}`;
+    if (own.name === "localhost") return [at("127.0.0.1"), at("localhost")];
+    const address = addressOf(own.name);
+    if (address === null) return [at("127.0.0.1")];
+    if (isOwnAddress(address)) return [at(own.name)];
+    return `The dev server listens on ${address}, which can't be confirmed as this machine's, so nothing is asked. Restart \`next dev\`, without \`-H\` on a Node before 20.16 or 22.3.`;
+  }
   const host = parseHost(incoming.get("host") ?? "");
-  return host && (host.port ?? "80");
+  if (!host) return "The request's Host isn't a name and a port, so the discovery endpoint can't be reached.";
+  return [`http://127.0.0.1:${host.port ?? "80"}`];
+}
+
+/** The address an origin's host is, as the interfaces write it; null for a name. */
+function addressOf(host: string): string | null {
+  if (host.startsWith("[")) return new URL(`http://${host}`).hostname.slice(1, -1);
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ? host : null;
+}
+
+/**
+ * Whether an address is this machine's now: loopback, or one an interface holds, which a
+ * LAN address the machine has since lost isn't, and another may hold that. Node is asked
+ * through `process`, so the Edge runtime's bundle imports nothing of it; where it can't say
+ * (before 20.16 and 22.3), only loopback is.
+ */
+function isOwnAddress(address: string): boolean {
+  if (address === "::1" || address.startsWith("127.")) return true;
+  const interfaces = process.getBuiltinModule?.("node:os").networkInterfaces() ?? {};
+  return Object.values(interfaces).some((held) => held?.some((at) => at.address === address));
+}
+
+/** The codes of a refused connection, as Node and Bun name it, and of a certificate that doesn't name the address. */
+const NEVER_SENT = new Set<unknown>(["ECONNREFUSED", "ConnectionRefused", "ERR_TLS_CERT_ALTNAME_INVALID"]);
+
+/** Whether `fetch` failed before sending anything. Node puts the code on the error's `cause`, Bun on the error. */
+function neverSent(error: unknown): boolean {
+  const failure = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return NEVER_SENT.has(failure?.cause?.code ?? failure?.code);
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

@@ -345,8 +345,8 @@ and off.
 Both steps run as Server Actions on the dev server, because both need the app's
 `FLAGS_SECRET`: the endpoint checks an access proof made with it, and the cookie
 is encrypted with it. Without the secret or the endpoint, the card says which is
-missing. The discovery request goes to the dev server's loopback address, never
-to the host a request names. The preview lives in the cookie, so it survives a
+missing. The discovery request goes where the dev server itself listens, never to
+the host a request names. The preview lives in the cookie, so it survives a
 reload, and the Proposal builder reads it back with `previewedFlags()`.
 
 From 0.0.4 on, a preview lasts 8 hours from the last flag you change, and then
@@ -380,15 +380,30 @@ to pass it on, as `Host` or as `X-Forwarded-Host`; the name it calls the dev
 server by needs no entry. Listing the host in `serverActions.allowedOrigins`
 instead lets the app's own actions through, not the Toolbar's.
 
-The Feature flags card reaches the app's discovery endpoint on the port the dev
-server listens on, which `next dev` records as it listens, so a tunnel or proxy
-that hides the port in the page's address changes nothing. A custom server
-(`next({ dev: true })` behind your own `http.createServer`) is the exception:
-Next records no port there, and a `PORT` in its environment can belong to
-something else, so the card takes the port in the page's address, as
-`192.168.1.20:3000` carries it, and behind a tunnel that hides it can't reach the
-endpoint. A page with `runtime = "edge"` takes it from the address too: the Edge
-runtime can't tell which process it runs in.
+The Feature flags card reaches the app's discovery endpoint where the dev server
+listens, which `next dev` records as it starts: the port, the address `-H` names,
+and `https` under `--experimental-https`. So a tunnel or proxy that hides the
+port in the page's address changes nothing. With a certificate of your own
+(`--experimental-https-key` and `--experimental-https-cert`), pass
+`--experimental-https-ca` too: it is the only extra CA `next dev` gives the
+server, which verifies the certificate. That certificate has to name where the
+card asks: the address `-H` gives, `localhost` with no `-H` or with
+`-H 0.0.0.0`, `::1` under `-H ::`, and `127.0.0.1` where `-H` gives a name.
+
+An address `-H` gives is asked only while this machine holds it. Where it no
+longer does, as after a change of network, the card says so and asks nothing.
+Telling that for an address other than loopback takes Node 20.16 or 22.3: below
+those, such an address is never asked. A name other than `localhost` is never
+asked, since it is looked up again for each request and may then lead to another
+machine: the card asks `127.0.0.1`, on the same port, which reaches the server
+where the name is this machine's IPv4 loopback.
+
+A custom server (`next({ dev: true })` behind your own `http.createServer`) is
+the exception. Next records nothing there, and what its environment holds can
+belong to something else. So the card asks `127.0.0.1`, on the port in the page's
+address, as `192.168.1.20:3000` carries it; behind a tunnel that hides the port,
+it can't reach the endpoint. A page with `runtime = "edge"` does the same: the
+Edge runtime can't tell which process it runs in.
 
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any
