@@ -67,7 +67,14 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   const { secret } = request;
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
-    const declared = await declaredFlags(request, secret);
+    const discovery = await discoveryOf(request, secret);
+    if (!discovery.ok) return discovery;
+    const { origins, ask } = discovery;
+    const [first, name] = origins;
+    const declared = await ask(first).catch((error: unknown) => {
+      if (!name || !neverSent(error)) throw error;
+      return ask(name);
+    });
     if (!declared.ok) return declared;
     const token = (await request.cookies()).get(OVERRIDES_COOKIE)?.value;
     const overrides = ((await decryptOverrides(token, secret)) ?? {}) as FlagOverrides;
@@ -84,9 +91,9 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  *
  * It sets only what the app declares, since a token made with `FLAGS_SECRET` works
  * wherever that secret is used. The list is asked of discovery again in the same
- * request: no argument carries it, and no copy kept from a read can go stale. It is as
- * good as what answers where `originsOf` asks: where the request's Host names the port,
- * or, under `-H localhost`, where another program holds it on 127.0.0.1.
+ * request: no argument carries it, and no copy kept from a read can go stale, and every
+ * answer `answersFor` gets has to allow the write. Where the request's Host names the
+ * port (`originsOf`), the list is as good as what listens there.
  *
  * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
  * away, so it asks nothing: any key can be cleared, discovery or no discovery. The rest
@@ -103,10 +110,16 @@ export async function writePreview(
     // Read once: what is checked is what is written.
     const wanted = Object.entries(set);
     if (wanted.length > 0) {
-      const declared = await declaredFlags(request, secret);
-      if (!declared.ok) return declared;
-      const reason = whyNotWritten(wanted, declared.definitions);
-      if (reason) return { ok: false, reason };
+      const discovery = await discoveryOf(request, secret);
+      if (!discovery.ok) return discovery;
+      const answers = await answersFor(discovery);
+      const reasons = answers.map((answer) => (answer.ok ? whyNotWritten(wanted, answer.definitions) : answer.reason));
+      const refused = reasons.filter((reason) => reason !== null);
+      if (refused.length > 0) {
+        if (refused.length === reasons.length) return { ok: false, reason: refused[0] as string };
+        const { port } = new URL(discovery.origins[0]);
+        return { ok: false, reason: `Another program also answers on port ${port} and lists different flags, so nothing was changed.` };
+      }
     }
     const jar = await request.cookies();
     const current = clear === "all" ? {} : ((await decryptOverrides(jar.get(OVERRIDES_COOKIE)?.value, secret)) ?? {});
@@ -149,18 +162,16 @@ function whyNotWritten(wanted: [string, FlagValue][], definitions: FlagDefinitio
   return null;
 }
 
-/**
- * The flags the app declares, as its discovery endpoint lists them now, or why it can't
- * say. Throws where the endpoint can't be reached.
- */
-async function declaredFlags(
-  request: FlagRequest,
-  secret: string,
-): Promise<{ ok: true; definitions: FlagDefinition[] } | { ok: false; reason: string }> {
+/** The flags one answer of the discovery endpoint declares, or why it can't say. */
+type Declared = { ok: true; definitions: FlagDefinition[] } | { ok: false; reason: string };
+
+/** Where this request asks discovery, and the asking; or why nothing is asked. `ask` throws where it can't be reached. */
+type Discovery = { ok: true; origins: Origins; ask(origin: string): Promise<Declared> };
+
+async function discoveryOf(request: FlagRequest, secret: string): Promise<Discovery | { ok: false; reason: string }> {
   const incoming = await request.headers();
   const origins = originsOf(request.origin, incoming);
   if (typeof origins === "string") return { ok: false, reason: origins };
-  const [first, fallback] = origins;
   const init: RequestInit = {
     headers: {
       authorization: `Bearer ${await accessProof(secret)}`,
@@ -171,17 +182,45 @@ async function declaredFlags(
     cache: "no-store",
     redirect: "manual",
   };
-  const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
-    if (!fallback || !neverSent(error)) throw error;
-    return request.fetch(`${fallback}${ENDPOINT}`, init);
-  });
-  if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
-  if (response.status === 401) {
-    return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
-  }
-  if (!response.ok) return { ok: false, reason: `${ENDPOINT} answered ${response.status}.` };
-  return { ok: true, definitions: definitionsOf(await response.json()) };
+  return {
+    ok: true,
+    origins,
+    async ask(origin) {
+      const response = await request.fetch(`${origin}${ENDPOINT}`, init);
+      if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
+      if (response.status === 401) {
+        return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
+      }
+      if (!response.ok) return { ok: false, reason: `${ENDPOINT} answered ${response.status}.` };
+      return { ok: true, definitions: definitionsOf(await response.json()) };
+    },
+  };
 }
+
+/**
+ * Every answer a write has to agree with. Under a recorded `localhost` the dev server
+ * listens on 127.0.0.1, on [::1] or on both, and another program can hold the port on the
+ * one it doesn't, so both are asked: the app's own answer is then among them. The name is
+ * asked where neither can be, and where a certificate doesn't name one of them.
+ */
+async function answersFor({ origins: [first, name, other], ask }: Discovery): Promise<Declared[]> {
+  if (!name || !other) return [await ask(first)];
+  const answers: Declared[] = [];
+  let unnamed = false;
+  for (const origin of [first, other]) {
+    try {
+      answers.push(await ask(origin));
+    } catch (error) {
+      if (!neverSent(error)) throw error;
+      unnamed ||= codeOf(error) === UNNAMED;
+    }
+  }
+  if (unnamed || answers.length === 0) answers.push(await ask(name));
+  return answers;
+}
+
+/** An origin to ask first and, under a recorded `localhost`, the name and [::1] (`Origins`' order). */
+type Origins = [string, string?, string?];
 
 /**
  * Where the discovery request goes, which carries the access proof and the session
@@ -195,6 +234,8 @@ async function declaredFlags(
  * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
  * on the same port. The name is asked next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
+ * A write asks [::1] too (`answersFor`): under `-H localhost`, the program on 127.0.0.1
+ * may not be the dev server.
  *
  * An address it records is asked only while this machine holds it (`isOwnAddress`), and
  * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
@@ -208,12 +249,12 @@ async function declaredFlags(
  * A string says why nothing is asked, among them a Host that isn't a name and a port,
  * since what this answers goes into the URL the proof is sent to.
  */
-function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | string {
+function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): Origins | string {
   const [, scheme, authority] = /^(https?):\/\/(.*)$/.exec(recorded ?? "") ?? [];
   const own = parseHost(authority ?? "");
   if (own?.port) {
     const at = (name: string) => `${scheme}://${name}:${own.port}`;
-    if (own.name === "localhost") return [at("127.0.0.1"), at("localhost")];
+    if (own.name === "localhost") return [at("127.0.0.1"), at("localhost"), at("[::1]")];
     const address = addressOf(own.name);
     if (address === null) return [at("127.0.0.1")];
     if (isOwnAddress(address)) return [at(own.name)];
@@ -242,13 +283,21 @@ function isOwnAddress(address: string): boolean {
   return Object.values(interfaces).some((held) => held?.some((at) => at.address === address));
 }
 
-/** The codes of a refused connection, as Node and Bun name it, and of a certificate that doesn't name the address. */
-const NEVER_SENT = new Set<unknown>(["ECONNREFUSED", "ConnectionRefused", "ERR_TLS_CERT_ALTNAME_INVALID"]);
+/** The code of a certificate that doesn't name the address: something listens there. */
+const UNNAMED = "ERR_TLS_CERT_ALTNAME_INVALID";
 
-/** Whether `fetch` failed before sending anything. Node puts the code on the error's `cause`, Bun on the error. */
+/** The codes of a refused connection, as Node and Bun name it, of a machine without the address, and `UNNAMED`. */
+const NEVER_SENT = new Set<unknown>(["ECONNREFUSED", "ConnectionRefused", "EADDRNOTAVAIL", "ENETUNREACH", "EAFNOSUPPORT", UNNAMED]);
+
+/** Whether `fetch` failed before sending anything. */
 function neverSent(error: unknown): boolean {
+  return NEVER_SENT.has(codeOf(error));
+}
+
+/** A failed `fetch`'s code: Node puts it on the error's `cause`, Bun on the error. */
+function codeOf(error: unknown): unknown {
   const failure = error as { code?: unknown; cause?: { code?: unknown } } | null;
-  return NEVER_SENT.has(failure?.cause?.code ?? failure?.code);
+  return failure?.cause?.code ?? failure?.code;
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

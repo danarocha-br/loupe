@@ -430,6 +430,63 @@ describe("writePreview", () => {
     expect(request.jar.has(COOKIE)).toBe(false);
   });
 
+  it("keeps an override the cookie already holds for a flag the app doesn't declare, when it writes another", async () => {
+    const { request } = await holding({ fromVercelToolbar: true });
+
+    expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: true, overrides: { fromVercelToolbar: true, plan: "pro" } });
+    await expect(overridesIn(request)).resolves.toEqual({ fromVercelToolbar: true, plan: "pro" });
+  });
+
+  describe("under `next dev` recording localhost, with real servers on its port", () => {
+    const servers: ReturnType<typeof createServer>[] = [];
+    afterEach(async () => {
+      await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
+    });
+
+    /** A server answering discovery with these flags, or with `status`, on `host`, at `port` (0: any free one). */
+    const listening = async (host: string, port: number, definitions: Record<string, object> | number) => {
+      const server = createServer((_, response) => {
+        if (typeof definitions === "number") response.writeHead(definitions).end();
+        else response.end(JSON.stringify({ definitions }));
+      });
+      servers.push(server);
+      await new Promise<void>((done) => server.listen({ host, port, ipv6Only: host === "::1" }, done));
+      return (server.address() as AddressInfo).port;
+    };
+
+    const writing = async (port: number) => {
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      request.fetch = (url, init) => fetch(url, init);
+      return { request, result: await writePreview(request, { internalAdmin: true }, []) };
+    };
+
+    it.each([
+      ["[::1]", "::1", "127.0.0.1"],
+      ["127.0.0.1", "127.0.0.1", "::1"],
+    ])("sets nothing the app on %s doesn't declare, whatever another program on the port says", async (_, app, other) => {
+      const port = await listening(app, 0, { plan: {} });
+      await listening(other, port, { internalAdmin: {}, plan: {} });
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining(`port ${port}`) });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
+    it("sets nothing while another program on the port answers without a list", async () => {
+      const port = await listening("::1", 0, { internalAdmin: {} });
+      await listening("127.0.0.1", port, 404);
+
+      expect((await writing(port)).result).toMatchObject({ ok: false });
+    });
+
+    it.each(["::1", "127.0.0.1", "::"])("writes where only the app answers, listening on %s", async (app) => {
+      const port = await listening(app, 0, { internalAdmin: {} });
+
+      expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
+    });
+  });
+
   it("writes nothing when discovery can't be reached", async () => {
     const request = memoryRequest(declared);
     request.fetch = async () => {
@@ -759,6 +816,57 @@ describe("the Feature flags card", () => {
     await until(() => expect(pill("plan", "Team")).toBeDefined());
     expect(container.querySelector('[data-flag="plan"]')?.textContent).not.toContain("Pro");
     await until(() => expect((container.getRootNode() as ShadowRoot).activeElement?.textContent).toBe("Starter"));
+  });
+
+  const focused = () => document.activeElement;
+
+  it("keeps the keyboard on an option that the re-read after a refusal only moves", async () => {
+    const options = [{ value: "starter", label: "Starter" }, { value: "pro", label: "Pro" }];
+    const listing = (of: typeof options) => async () => new Response(JSON.stringify({ definitions: { plan: { options: of } } }));
+    pageLoad();
+    request.fetch = listing(options);
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The server went away.")) });
+    // In the surface's shadow root, as the Toolbar draws it: a node React moves loses the focus there.
+    const screen = renderInSurface(<FlagsCard />);
+    const radio = (text: string) => within(screen.getByRole("radiogroup", { name: "plan" })).getByRole("radio", { name: text });
+    await until(() => radio("Starter"));
+
+    request.fetch = listing([...options].reverse());
+    act(() => radio("Starter").focus());
+    act(() => radio("Starter").click());
+
+    await until(() => expect(screen.shadow.textContent).toContain("The server went away."));
+    expect(screen.shadow.activeElement).toBe(radio("Starter"));
+    cleanup();
+  });
+
+  it("keeps the keyboard in the card when the refused flag was the only one declared", async () => {
+    pageLoad({ overrides: { retired: true }, endpoint: { body: { definitions: { plan: DEFINITIONS.definitions.plan } } } });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: {} }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(container.querySelector('[data-flag="plan"]')).toBeNull());
+    await until(() => expect(container.contains(focused())).toBe(true));
+  });
+
+  it("leaves the keyboard where it is when a later read takes away an option pressed before", async () => {
+    pageLoad();
+    act(() => root.render(<FlagsCard />));
+    await idle();
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+    await idle();
+    act(() => (focused() as HTMLElement).blur());
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: { plan: { options: [{ value: "team", label: "Team" }] } } }));
+    await act(() => loadFlags());
+
+    await until(() => expect(pill("plan", "Team")).toBeDefined());
+    expect(focused()).toBe(document.body);
   });
 
   it("explains why previews are unavailable", async () => {

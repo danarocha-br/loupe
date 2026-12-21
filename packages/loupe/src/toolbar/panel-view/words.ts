@@ -26,6 +26,8 @@ import type {
   ValueText,
 } from "@loupe/patterns";
 
+export { isolate };
+
 export const NOT_SET = "not set";
 export const THIS_INSTANCE = "This instance";
 export const PAGE_LABEL = "All on page";
@@ -425,8 +427,6 @@ function currentLastSeen(lastSeen: LastSeen | null, prop: string): string {
 }
 
 export const suspendedMeta = (count: number) => `${count} · apply to nothing`;
-
-export { isolate };
 
 /** What a numbered change reaches, by name: "Actions for Ana Souza", "Actions for Ana Souza and 3 more". */
 export function reachText(first: string, count: number): string {
