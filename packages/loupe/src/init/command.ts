@@ -12,6 +12,7 @@ import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
+  asRecorded,
   claimOf,
   type FileEntry,
   formatTooNew,
@@ -119,7 +120,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // Before the check, so a refusal records nothing, and again once the app is known.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
   const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
-  if (!options.adopt && guard.refuses(protectedPaths(setupFiles(root, knownApp), version), { upgrade: bump, pending: pendingFiles(ledger) })) {
+  if (!options.adopt && guard.refuses(protectedPaths(asRecorded(root, setupFiles(root, knownApp), ledger), version), { upgrade: bump, pending: pendingFiles(ledger) })) {
     return 1;
   }
 
@@ -138,7 +139,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root);
   // The ledger was clean before the check, which may have just written its yes there.
-  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(setup, version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
+  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(asRecorded(root, setup, ledger), version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
     return 1;
   }
   const { designSystem } = setup;
@@ -164,7 +165,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
   run.ledger.productLayer = { app, name: PRODUCT_LAYER.name, path: PRODUCT_LAYER.path };
-  const points = touchPoints({ ...setup, version, workspaceProtocol: protocol });
+  // The layout the ledger recorded, where the Setup names another: a rerun works on the file the install edited.
+  const points = touchPoints({ ...asRecorded(root, setup, ledger), version, workspaceProtocol: protocol });
 
   if (options.adopt) {
     io.out("Touch points");

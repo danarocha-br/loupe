@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +7,7 @@ import {
   cli,
   commit,
   committedRepo,
+  editLedger,
   git,
   installable,
   installedRepo,
@@ -477,6 +478,62 @@ describe("upgrading by rerunning loupe init", () => {
     const lock = await initAt(root, "0.0.5");
     expect(lock.code).toBe(1);
     expect(lock.text).toContain("commit the version bump, then rerun loupe init.");
+  });
+});
+
+describe("a rerun on a layout an older init recorded under src/app", () => {
+  const LAYOUT = "apps/web/app/layout.tsx";
+  const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+
+  /** An install whose layout an older init edited under src/app, which it looked in beside app/: app/ stays, with a page. */
+  const legacy = async (options: { at?: string } = {}) => {
+    const { root } = await installedRepo(options);
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", LAYOUT, SRC_LAYOUT);
+    editLedger(root, (l) => {
+      for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
+    });
+    // generate's meta hashes the app's sources, so it reads them where they are now.
+    expect((await cli(root, ["generate"])).code).toBe(0);
+    commit(root, "legacy layout");
+    return root;
+  };
+
+  it("works on the recorded file, and proposes no layout under app/", async () => {
+    const root = await legacy();
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(text).toContain("Nothing to do");
+    expect(text).not.toContain(LAYOUT);
+    expect(code).toBe(0);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("upgrades the install, reapplying the edit to the recorded file when it went missing", async () => {
+    const root = await legacy({ at: "0.0.4" });
+    const unmounted = read(root, SRC_LAYOUT).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, "");
+    writeFileSync(path.join(root, SRC_LAYOUT), unmounted);
+    bump(root, "0.0.5");
+    commit(root);
+
+    const { code, text } = await initAt(root, "0.0.5");
+    expect(text).toMatch(/root-layout +apps\/web\/src\/app\/layout\.tsx: reapplied/);
+    expect(text).toContain("Upgraded from Loupe 0.0.4 to 0.0.5.");
+    expect(code).toBe(0);
+    expect(read(root, SRC_LAYOUT)).toContain("<LoupeMount />");
+    expect(existsSync(path.join(root, LAYOUT))).toBe(false);
+    expect(ledger(root).touchPoints.find((t) => t.id === "root-layout")?.file).toBe(SRC_LAYOUT);
+  });
+
+  it("holds the recorded file to the dirty-tree rule", async () => {
+    const root = await legacy();
+    writeFileSync(path.join(root, SRC_LAYOUT), `${read(root, SRC_LAYOUT)}// wip\n`);
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toContain(`  ${SRC_LAYOUT}`);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(root)).toEqual(before);
   });
 });
 
