@@ -291,7 +291,7 @@ describe("buildProposal", () => {
       { name: "children", current: "Cancelar", proposed: "Voltar", writtenAs: "literal" },
     ]);
     expect(changesOf(proposal)[0]?.action).toBe("apply");
-    expect(proposalText(proposal)).toContain('Text: "Cancelar" → "Voltar"');
+    expect(proposalText(proposal)).toContain(`Text: "Cancelar" → 'Voltar'`);
   });
 
   it("puts a State prop under States shown, not under changes", () => {

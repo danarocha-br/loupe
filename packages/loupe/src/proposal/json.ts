@@ -24,6 +24,9 @@ export function toJson(value: unknown, seen: WeakSet<object> = new WeakSet()): J
   return result;
 }
 
+/** Half of a character: what a cut by UTF-16 unit leaves at the end. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 /**
  * A Current value as the JSON holds it: page text, capped at 500 characters (ADR 0013).
  * A string keeps its first 500; an object or array over 500 becomes the short text
@@ -35,5 +38,7 @@ export function cappedCurrent(value: JsonValue): { value: JsonValue; cut: boolea
     return { value: kept.text, cut: kept.cut };
   }
   if (value === null || typeof value !== "object") return { value, cut: false };
-  return capText(JSON.stringify(value)).cut ? { value: formatCurrent(value), cut: true } : { value, cut: false };
+  if (!capText(JSON.stringify(value)).cut) return { value, cut: false };
+  // The Toolbar's short text ends where it cuts, which can be inside a character.
+  return { value: formatCurrent(value).replace(LONE_SURROGATE, ""), cut: true };
 }

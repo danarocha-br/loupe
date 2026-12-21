@@ -98,7 +98,7 @@ describe("Copy Proposal text", () => {
         "- When done, run `pnpm -C fixture/app exec loupe locate --out loupe --check` the same way, then report each change by its number: applied, asked or skipped, and why.",
         "",
         "## Apply",
-        '- c1. 2nd of 2 `<DropdownMenuItem>` in `MemberRowMenu` (member-row-menu.tsx), every Instance: `variant`: "destructive" → "default"',
+        "- c1. 2nd of 2 `<DropdownMenuItem>` in `MemberRowMenu` (member-row-menu.tsx), every Instance: `variant`: \"destructive\" → 'default'",
       ].join("\n"),
     );
   });
@@ -127,18 +127,18 @@ describe("Copy Proposal text", () => {
     const apply = sectionOf(text, SECTIONS.apply);
     expect(apply).toContain("- c2. ");
     expect(apply).toContain("- c4. ");
-    expect(apply).toContain('Text: "Cancelar" → "Voltar"');
+    expect(apply).toContain(`Text: "Cancelar" → 'Voltar'`);
     expect(apply).toContain("not on screen when copied");
     expect(apply).not.toContain("- c1. ");
 
     const ask = sectionOf(text, SECTIONS.askFirst);
     expect(ask).toContain(
-      "- c1. 1st of 2 `<Button>` in `MemberRowMenu` (member-row-menu.tsx), every Instance: `variant`: \"ghost\" ×3, \"secondary\" ×1 → \"outline\"; `size`: \"icon\" → \"sm\"",
+      "- c1. 1st of 2 `<Button>` in `MemberRowMenu` (member-row-menu.tsx), every Instance: `variant`: \"ghost\" ×3, \"secondary\" ×1 → 'outline'; `size`: \"icon\" → 'sm'",
     );
     expect(ask).toContain("also renders on `/org/acme/configuracoes/organizacao`");
     expect(ask).toContain("overridden by c2 where both reach");
     expect(ask).toContain("Ask because: Left out: 1 (\"user_4\"), needs a condition; `variant` is written as an expression: `isSelf ? \"secondary\" : \"ghost\"`");
-    expect(ask).toContain('Note: "Rows feel heavy ```"');
+    expect(ask).toContain("Note: 'Rows feel heavy ```'");
     expect(ask).toContain("- c3. Every `<Badge>` on the page (2 call sites:");
     expect(ask).toContain("`variant`: \"secondary\" → unset");
     expect(ask).toContain("`variant` is written as an expression: `tone`");
@@ -151,7 +151,7 @@ describe("Copy Proposal text", () => {
     expect(context).toContain("- State shown: `open` held at true on `<AlertDialog>`, Instance \"user_2\" on `/org/acme/configuracoes/membros` (the app controls it via `onOpenChange`).");
     expect(context).toContain("- Flag preview: `new-roles` = true.");
     const held = sectionOf(text, SECTIONS.held);
-    expect(held).toContain("`<Button>` at apps/app/membros/page-client.tsx › MembersHeader › Button[1] (`variant` → \"ghost\"). Code changed here, review: this call site had 1 use and now has 2.");
+    expect(held).toContain("`<Button>` at apps/app/membros/page-client.tsx › MembersHeader › Button[1] (`variant` → 'ghost'). Code changed here, review: this call site had 1 use and now has 2.");
   });
 
   it("names every page once, and the page each change was set on, when there are several", () => {
@@ -170,7 +170,7 @@ describe("Copy Proposal text", () => {
     change.props[0] = { name: "size", proposed: "sm", writtenAs: "unset" };
     const text = proposalText(proposal);
     expect(text).toContain("orbix-ai@0123456 (uncommitted changes) · by Dana");
-    expect(text).toContain('`size`: not set → "sm" (not written at the call site yet: add it)');
+    expect(text).toContain("`size`: not set → 'sm' (not written at the call site yet: add it)");
   });
 
   it("says when there is nothing to apply", () => {

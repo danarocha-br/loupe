@@ -125,11 +125,17 @@ function instanceInWords(id: string): string {
   return key ? pageText(key) : nameText("anchor", anchor);
 }
 
-/** A row's key path as the JSON holds it, page text capped at 500, and the Instance id that holds it, cut with it. */
-function keyed(id: string, keyPath: string): { id: string; keyPath: string; keyCut?: true } {
+/**
+ * An Instance's id and key path as the JSON holds them: the key capped at 500 as
+ * page text, `keyCut` when it was, and the id rebuilt from the capped key and its
+ * anchor as a name, so neither carries more of the page than the other.
+ */
+function cappedInstance(id: string, keyPath: string): { id: string; keyPath: string; keyCut?: true } {
   const kept = capText(keyPath);
-  if (!kept.cut) return { id, keyPath };
-  return { id: instanceId(nameInJson("anchor", parseInstanceId(id).anchor), kept.text), keyPath: kept.text, keyCut: true };
+  const { anchor } = parseInstanceId(id);
+  const named = nameInJson("anchor", anchor);
+  if (!kept.cut && named === anchor) return { id, keyPath };
+  return { id: instanceId(named, kept.text), keyPath: kept.text, ...(kept.cut ? { keyCut: true as const } : {}) };
 }
 
 function writtenAsOf(writes: CallSiteWrites | null, prop: string): { writtenAs: Exclude<WrittenAs, "varies">; expression?: string } {
@@ -250,7 +256,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
       const sighting = byId.get(record.target.id);
       const anchor = sighting?.anchor ?? parseInstanceId(record.target.id).anchor;
       for (const prop of Object.keys(record.values).filter((name) => states.has(name))) {
-        const { keyPath, keyCut } = keyed(record.target.id, sighting?.keyPath ?? parseInstanceId(record.target.id).key);
+        const { keyPath, keyCut } = cappedInstance(record.target.id, sighting?.keyPath ?? parseInstanceId(record.target.id).key);
         shown.push({
           route,
           state: {
@@ -278,7 +284,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     const anchors = callSiteAnchors(record, client);
 
     const instances: ProposalInstance[] = client.map((sighting) => ({
-      ...keyed(sighting.id, sighting.keyPath),
+      ...cappedInstance(sighting.id, sighting.keyPath),
       included: !excluded.has(sighting.id),
       onScreenAtExport: sighting.mounted,
     }));
@@ -287,7 +293,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     for (const id of record.excluded) {
       if (listed.has(id)) continue;
       const seen = byId.get(id);
-      instances.push({ ...keyed(id, seen?.keyPath ?? parseInstanceId(id).key), included: false, onScreenAtExport: seen?.mounted ?? false });
+      instances.push({ ...cappedInstance(id, seen?.keyPath ?? parseInstanceId(id).key), included: false, onScreenAtExport: seen?.mounted ?? false });
     }
 
     const props: ProposalProp[] = changed.map((name) => ({
@@ -319,7 +325,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
         needsCondition: conditionOf(record, instances),
         serverRendered:
           record.target.scope === "page"
-            ? server.map((sighting) => ({ ...keyed(sighting.id, sighting.keyPath), anchor: nameInJson("anchor", sighting.anchor) }))
+            ? server.map((sighting) => ({ ...cappedInstance(sighting.id, sighting.keyPath), anchor: nameInJson("anchor", sighting.anchor) }))
             : [],
         overriddenBy: [],
         alsoRendersOn: [...routes].sort().map((other) => nameInJson("route", other)),

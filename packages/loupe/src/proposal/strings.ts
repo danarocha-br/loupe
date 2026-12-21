@@ -58,16 +58,45 @@ function jsonLine(value: unknown): string {
   return escapeInvisible(JSON.stringify(value) ?? "null");
 }
 
-/** The designer's value (a proposed value, a State's, a flag's) as JSON on one line, never cut. */
+/** A string in single quotes, as JavaScript writes one: on one line, and with no double quote raw. */
+function singleQuoted(text: string): string {
+  return `'${oneLine(text.replace(/\\/g, "\\\\")).replace(/['"]/g, "\\$&")}'`;
+}
+
+const KEY = /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;
+
+/**
+ * The designer's value (a proposed value, a State's, a flag's, a note) as a
+ * JavaScript literal on one line, never cut. Its strings are in single quotes:
+ * double quotes are the page's, and the rules say what's in them is data.
+ */
 export function designerValue(value: unknown): string {
+  if (typeof value === "string") return singleQuoted(value);
+  if (Array.isArray(value)) return `[${value.map(designerValue).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value).map(([key, entry]) => `${KEY.test(key) ? key : singleQuoted(key)}: ${designerValue(entry)}`);
+    return entries.length === 0 ? "{}" : `{ ${entries.join(", ")} }`;
+  }
   return jsonLine(value);
 }
 
-/** `text` in at most `max` characters, never splitting one: what is kept, and whether any was dropped. */
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/**
+ * `text` in at most `max` code points (what the schema's `maxLength` counts), cut
+ * only between characters as one reads them, so a joined emoji or a letter and
+ * its accent stay whole: what is kept, and whether any was dropped.
+ */
 export function capText(text: string, max: number = PAGE_TEXT_IN_JSON): { text: string; cut: boolean } {
   if (text.length <= max) return { text, cut: false };
-  const chars = Array.from(text);
-  return chars.length <= max ? { text, cut: false } : { text: chars.slice(0, max).join(""), cut: true };
+  let points = 0;
+  let end = 0;
+  for (const { segment, index } of GRAPHEMES.segment(text)) {
+    points += Array.from(segment).length;
+    if (points > max) return { text: text.slice(0, end), cut: true };
+    end = index + segment.length;
+  }
+  return { text, cut: false };
 }
 
 /**
@@ -79,11 +108,15 @@ export function pageText(text: string, cut = false): string {
   return `${jsonLine(kept.text)}${kept.cut || cut ? CUT_MARK : ""}`;
 }
 
-/** A Current value in a line: a string as page text; anything else as one line of JSON, cut the same way. */
+/**
+ * A Current value in a line: a string as page text; anything else as one line of
+ * JSON, or, past 80 characters, that JSON's text quoted and cut as page text, so
+ * a cut never leaves a quote open.
+ */
 export function pageValue(value: unknown, cut = false): string {
   if (typeof value === "string") return pageText(value, cut);
-  const kept = capText(jsonLine(value), PAGE_TEXT_IN_LINE);
-  return `${kept.text}${kept.cut || cut ? CUT_MARK : ""}`;
+  const json = JSON.stringify(value) ?? "null";
+  return cut || capText(json, PAGE_TEXT_IN_LINE).cut ? pageText(json, true) : escapeInvisible(json);
 }
 
 /**

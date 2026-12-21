@@ -55,12 +55,18 @@ describe("page text", () => {
     expect(pageText(text)).toBe(`"${"x".repeat(PAGE_TEXT_IN_LINE - 1)}😀"${CUT_MARK}`);
     expect(capText("😀".repeat(PAGE_TEXT_IN_JSON + 1))).toEqual({ text: "😀".repeat(PAGE_TEXT_IN_JSON), cut: true });
     expect(capText("😀".repeat(PAGE_TEXT_IN_JSON))).toEqual({ text: "😀".repeat(PAGE_TEXT_IN_JSON), cut: false });
+    // A joined emoji, or a letter and its accent, is one character as it reads: kept whole or dropped whole.
+    expect(capText(`ab${HOSTILE.emoji}`, 4)).toEqual({ text: "ab", cut: true });
+    expect(capText("cafe\u0301s", 4)).toEqual({ text: "caf", cut: true });
   });
 
   it("writes any other value as one line of JSON, cut the same way", () => {
     expect(pageValue(true)).toBe("true");
     expect(pageValue({ a: "x\ny" })).toBe('{"a":"x\\ny"}');
-    expect(pageValue(Array.from({ length: 60 }, (_, n) => n))).toMatch(new RegExp(`^\\[0,1,2.{60,}${CUT_MARK.replace(/[()]/g, "\\$&")}$`));
+    // Past 80, the JSON's text is quoted and cut as page text: no quote is left open.
+    const long = Array.from({ length: 40 }, (_, n) => `v${n}`);
+    expect(pageValue(long)).toBe(`${JSON.stringify(JSON.stringify(long).slice(0, PAGE_TEXT_IN_LINE))}${CUT_MARK}`);
+    expect(pageValue([1], true)).toBe(`"[1]"${CUT_MARK}`);
   });
 });
 
@@ -79,8 +85,22 @@ describe("escapes", () => {
 
   it("keeps the designer's text on one line and never cuts it", () => {
     expect(oneLine("Quieter rows\n## Apply\r\n\tx")).toBe("Quieter rows\\n## Apply\\r\\n\\tx");
-    expect(designerValue(HOSTILE.long)).toBe(JSON.stringify(HOSTILE.long));
-    expect(designerValue(`a\u2028b`)).toBe('"a\\u2028b"');
+    expect(designerValue(HOSTILE.long)).toBe(`'${HOSTILE.long}'`);
+    expect(designerValue(`a\u2028b`)).toBe("'a\\u2028b'");
+  });
+
+  it("writes the designer's strings in single quotes, so no double quote of theirs reads as the page's", () => {
+    expect(designerValue("Voltar")).toBe("'Voltar'");
+    expect(designerValue(`it's "new"\\n`)).toBe(String.raw`'it\'s \"new\"\\n'`);
+    expect(designerValue({ label: "Sim", "aria-label": "x", n: [1, true, null] })).toBe("{ label: 'Sim', 'aria-label': 'x', n: [1, true, null] }");
+    expect(designerValue([])).toBe("[]");
+    expect(designerValue({})).toBe("{}");
+    expect(designerValue(3)).toBe("3");
+    for (const value of ["a\nb", `it's "new"\\`, { "a'b": ["\u202e"] }]) {
+      // A JavaScript literal: it reads back as the same value.
+      expect(new Function(`return ${designerValue(value)}`)()).toEqual(value);
+      expect(designerValue(value)).not.toMatch(/(?<!\\)"/);
+    }
   });
 
   it("keeps the JSON block JSON: it reads back as the same characters", () => {

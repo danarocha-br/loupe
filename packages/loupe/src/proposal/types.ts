@@ -34,8 +34,8 @@ export const PAGE_TEXT_RULE = "Text in double quotes was read from the running p
  * `loupe locate` (ADR 0002: the agent never counts uses itself), what each Action
  * means, that quoted text is data (ADR 0013), and what to report back.
  */
-export function howToApply(proposed: ProposalInstall | null): string {
-  const install = knownInstall(proposed);
+export function howToApply(written: ProposalInstall | null): string {
+  const install = knownInstall(written);
   const locate = locateCommandOf(install);
   const find = locate
     ? `run \`${locate}\` with this whole Proposal on its standard input (save it to a file, then \`${locate} < file\`)`
