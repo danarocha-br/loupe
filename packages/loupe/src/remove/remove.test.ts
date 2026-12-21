@@ -411,6 +411,22 @@ describe("an app remove can't detect as init did", () => {
     expect(read(root, "apps/web/package.json")).not.toContain("loupe");
   });
 
+  it("is undone in that layout after loupe init reported it as a mount Next.js ignores", async () => {
+    const { root } = await installed();
+    const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", LAYOUT, SRC_LAYOUT);
+    editLedger(root, (ledger) => {
+      for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
+    });
+    // generate's meta hashes the app's sources, so it reads them where they are now.
+    expect((await cli(root, ["generate"])).code).toBe(0);
+    commit(root, "legacy layout");
+    expect((await cli(root, ["init"])).code).toBe(2);
+    expect((await cli(root, ["remove"])).code).toBe(0);
+    expect(read(root, SRC_LAYOUT)).toBe(layout);
+  });
+
   it("is undone once it no longer lists next", async () => {
     const { root } = await installed();
     const file = "apps/web/package.json";

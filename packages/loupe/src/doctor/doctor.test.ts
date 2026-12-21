@@ -289,18 +289,48 @@ describe("loupe doctor on an app at the workspace root", () => {
 });
 
 describe("loupe doctor on a layout an older init recorded", () => {
-  it("judges the src layout the ledger names, while the app has an app folder without a layout", async () => {
+  const LAYOUT = "apps/web/app/layout.tsx";
+  const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+
+  /** The layout an older init edited under src/app, which it looked in beside app/: app/ stays, with a page. */
+  const legacy = async () => {
     const root = await installed();
-    const LAYOUT = "apps/web/app/layout.tsx";
-    const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
     mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
     git(root, "mv", LAYOUT, SRC_LAYOUT);
     editLedger(root, (ledger) => {
       for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
     });
-    const { text } = await doctor(root);
-    expect(text).toContain(`✓ root-layout  ${SRC_LAYOUT}`);
+    return root;
+  };
+
+  it("fails the mount in a layout Next.js ignores while the app has an app folder", async () => {
+    const root = await legacy();
+    const { code, text } = await doctor(root);
+    expect(text).toContain(`✗ root-layout  ${SRC_LAYOUT}: Next.js doesn't read it`);
+    expect(text).toContain(`apps/web/app exists, so Next.js ignores ${SRC_LAYOUT}.`);
+    expect(text).toContain(`Put the mount in ${LAYOUT}: loupe init says how.`);
     expect(text).not.toContain("Loupe's edit is missing");
+    expect(code).toBe(1);
+  });
+
+  it("says the same after loupe init has reported it", async () => {
+    const root = await legacy();
+    commit(root, "legacy layout");
+    expect((await cli(root, ["init"])).code).toBe(2);
+    const { code, text } = await doctor(root);
+    expect(text).toContain(`✗ root-layout  ${SRC_LAYOUT}: Next.js doesn't read it`);
+    expect(code).toBe(1);
+  });
+
+  it("is healthy once the mount is where Next.js reads it, and the ledger says so", async () => {
+    const root = await legacy();
+    git(root, "mv", SRC_LAYOUT, LAYOUT);
+    editLedger(root, (ledger) => {
+      for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = LAYOUT;
+    });
+    const { text } = await doctor(root);
+    expect(text).toContain(`✓ root-layout  ${LAYOUT}`);
+    expect(text).not.toContain("Next.js doesn't read");
   });
 });
 

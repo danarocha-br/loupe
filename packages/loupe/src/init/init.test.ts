@@ -422,7 +422,25 @@ describe("a layout that is a link out of the repo", () => {
     await refuses(root, "apps/web/app/layout.tsx");
   });
 
-  it("stops a rerun on one an older init recorded under src/app", async () => {
+  /** The app's layout under src/app alone: no app/ folder beside it. */
+  const srcOnly = async () => {
+    const { root } = await installedRepo();
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", "apps/web/app/layout.tsx", "apps/web/src/app/layout.tsx");
+    rmSync(path.join(root, "apps/web/app"), { recursive: true });
+    editLedger(root, (l) => {
+      for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = "apps/web/src/app/layout.tsx";
+    });
+    commit(root, "src layout");
+    return root;
+  };
+
+  it("stops a rerun on one under src/app alone", async () => {
+    await refuses(await srcOnly(), "apps/web/src/app/layout.tsx");
+  });
+
+  // Next.js reads app/ there, so init only says where the mount belongs: nothing is written through the link.
+  it("only reports one an older init recorded under src/app beside an app/ folder", async () => {
     const { root } = await installedRepo();
     mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
     git(root, "mv", "apps/web/app/layout.tsx", "apps/web/src/app/layout.tsx");
@@ -430,7 +448,13 @@ describe("a layout that is a link out of the repo", () => {
       for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = "apps/web/src/app/layout.tsx";
     });
     commit(root, "legacy layout");
-    await refuses(root, "apps/web/src/app/layout.tsx");
+    const outside = linkOut(root, "apps/web/src/app/layout.tsx");
+    const before = readFileSync(outside, "utf8");
+    const { code, text } = await init(root);
+    expect(text).toContain("manual step needed: Next.js doesn't read apps/web/src/app/layout.tsx while apps/web/app exists");
+    expect(text).not.toContain("leads out of the repo");
+    expect(code).toBe(EXIT_MANUAL);
+    expect(readFileSync(outside, "utf8")).toBe(before);
   });
 });
 
@@ -658,15 +682,20 @@ describe("upgrading by rerunning loupe init", () => {
   });
 });
 
-describe("a rerun on a layout an older init recorded under src/app", () => {
+// An older init looked for the layout under src/app too, beside an app/ that Next.js reads instead: it ignores src/app
+// there, so a mount in that file never shows. A rerun says so and leaves the move to a person.
+describe("a mount an older init put under src/app, where Next.js reads app/", () => {
   const LAYOUT = "apps/web/app/layout.tsx";
   const SRC_LAYOUT = "apps/web/src/app/layout.tsx";
+  const unmounted = (text: string) => text.replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, "");
+  const REPORT = `manual step needed: Next.js doesn't read ${SRC_LAYOUT} while apps/web/app exists`;
 
-  /** An install whose layout an older init edited under src/app, which it looked in beside app/: app/ stays, with a page. */
-  const legacy = async (options: { at?: string } = {}) => {
+  /** An install whose layout an older init edited under src/app: app/ stays, with a page, or with its own layout. */
+  const legacy = async (options: { at?: string; appLayout?: boolean } = {}) => {
     const { root } = await installedRepo(options);
     mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
     git(root, "mv", LAYOUT, SRC_LAYOUT);
+    if (options.appLayout) writeFileSync(path.join(root, LAYOUT), unmounted(read(root, SRC_LAYOUT)));
     editLedger(root, (l) => {
       for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = SRC_LAYOUT;
     });
@@ -676,41 +705,86 @@ describe("a rerun on a layout an older init recorded under src/app", () => {
     return root;
   };
 
-  it("works on the recorded file, and proposes no layout under app/", async () => {
-    const root = await legacy();
-    const before = snapshot(root);
-    const { code, text } = await init(root);
-    expect(text).toContain("Nothing to do");
-    expect(text).not.toContain(LAYOUT);
-    expect(code).toBe(0);
-    expect(snapshot(root)).toEqual(before);
-  });
+  const changed = (before: Record<string, string>, root: string) => {
+    const after = snapshot(root);
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((file) => before[file] !== after[file]);
+  };
 
-  it("upgrades the install, reapplying the edit to the recorded file when it went missing", async () => {
-    const root = await legacy({ at: "0.0.4" });
-    const unmounted = read(root, SRC_LAYOUT).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, "");
-    writeFileSync(path.join(root, SRC_LAYOUT), unmounted);
-    bump(root, "0.0.5");
-    commit(root);
+  it.each([{ appLayout: false }, { appLayout: true }])(
+    "is a manual step that writes nothing, with app/ holding a layout: $appLayout",
+    async ({ appLayout }) => {
+      const root = await legacy({ appLayout });
+      const before = snapshot(root);
+      const { code, text } = await init(root);
+      expect(text).toContain(`! root-layout  ${LAYOUT}: ${REPORT}`);
+      expect(text).toContain(`Move the mount there from ${SRC_LAYOUT}, then run loupe init --adopt:`);
+      expect(text).toContain('import { LoupeMount } from "@repo/loupe/mount";');
+      expect(text).toContain("1 manual step needed. After making it, run loupe init --adopt.");
+      expect(text).not.toContain("Nothing to do");
+      expect(text).not.toContain("Recorded in");
+      expect(code).toBe(EXIT_MANUAL);
+      expect(changed(before, root)).toEqual([]);
+    },
+  );
 
-    const { code, text } = await initAt(root, "0.0.5");
-    expect(text).toMatch(/root-layout +apps\/web\/src\/app\/layout\.tsx: reapplied/);
-    expect(text).toContain("Upgraded from Loupe 0.0.4 to 0.0.5.");
-    expect(code).toBe(0);
-    expect(read(root, SRC_LAYOUT)).toContain("<LoupeMount />");
-    expect(existsSync(path.join(root, LAYOUT))).toBe(false);
+  it("says the same again on every rerun, never editing the layout Next.js reads", async () => {
+    const root = await legacy({ appLayout: true });
+    const first = await init(root);
+    const again = await init(root);
+    expect(again.text).toBe(first.text);
+    expect(again.code).toBe(EXIT_MANUAL);
+    expect(read(root, LAYOUT)).not.toContain("LoupeMount");
     expect(ledger(root).touchPoints.find((t) => t.id === "root-layout")?.file).toBe(SRC_LAYOUT);
   });
 
-  it("holds the recorded file to the dirty-tree rule", async () => {
+  it("is the same under --adopt", async () => {
+    const root = await legacy();
+    const before = snapshot(root);
+    const { code, text } = await init(root, "--adopt");
+    expect(text).toContain(REPORT);
+    expect(code).toBe(EXIT_MANUAL);
+    expect(changed(before, root)).toEqual([]);
+  });
+
+  /** The mount moved by hand, as the report asks: into app/'s layout, and out of the one Next.js ignores. */
+  const move = (root: string) => {
+    writeFileSync(path.join(root, LAYOUT), read(root, SRC_LAYOUT));
+    writeFileSync(path.join(root, SRC_LAYOUT), unmounted(read(root, SRC_LAYOUT)));
+  };
+
+  it.each([[["--adopt"]], [[]]])("records the mount in the layout Next.js reads once it is moved, with %j", async (argv) => {
+    const root = await legacy({ appLayout: true });
+    move(root);
+    commit(root, "moved the mount");
+    const { code, text } = await init(root, ...argv);
+    expect(text).toContain(`✓ root-layout  ${LAYOUT}: moved here from ${SRC_LAYOUT}`);
+    expect(text).not.toContain("manual step");
+    expect(code).toBe(0);
+    const entry = ledger(root).touchPoints.find((t) => t.id === "root-layout");
+    expect(entry).toMatchObject({ file: LAYOUT, mode: "auto" });
+    expect(entry?.sha256).toEqual(expect.any(String));
+  });
+
+  it("holds an upgrade at the recorded version until the mount is moved", async () => {
+    const root = await legacy({ at: "0.0.4" });
+    bump(root, "0.0.5");
+    commit(root);
+    const { code, text } = await initAt(root, "0.0.5");
+    expect(text).toContain(REPORT);
+    expect(text).toContain("stays at Loupe 0.0.4 until the manual steps are recorded");
+    expect(text).not.toContain("Upgraded from");
+    expect(code).toBe(EXIT_MANUAL);
+    expect(ledger(root).loupe?.version).toBe("0.0.4");
+  });
+
+  it("doesn't hold the layout to the dirty-tree rule, as it never edits it", async () => {
     const root = await legacy();
     writeFileSync(path.join(root, SRC_LAYOUT), `${read(root, SRC_LAYOUT)}// wip\n`);
-    const before = snapshot(root);
     const { code, text } = await init(root);
-    expect(code).toBe(1);
-    expect(text).toContain(`  ${SRC_LAYOUT}`);
-    expect(text).toContain("Nothing was written.");
-    expect(snapshot(root)).toEqual(before);
+    expect(text).not.toContain("Nothing was written.");
+    expect(text).toContain(REPORT);
+    expect(code).toBe(EXIT_MANUAL);
+    expect(read(root, SRC_LAYOUT)).toContain("// wip");
   });
 });
 

@@ -198,19 +198,36 @@ export type TouchPointVerdict =
   | { kind: "unrecognised" };
 
 /**
- * `files`, with the root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for
- * the layout in `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat
- * beside it, which Next.js reads first. That edit is still the one to judge or take out, so the touch point is drawn
- * from it, so long as it is one of the app's two layouts and still there.
+ * The root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for the layout in
+ * `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat beside it.
+ * Next.js reads that `app` and ignores `src/app` then. Without an `app` folder the Setup names the `src/app` layout
+ * itself, so a recorded layout that differs from the Setup's is always one that Next.js ignores.
  */
-export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
+function recordedLayout(root: string, files: SetupFiles, ledger: Ledger): string | undefined {
   const { app } = files;
   const recorded = ledger.touchPoints?.find((t) => t.id === "root-layout")?.file;
-  if (!app || recorded === undefined) return files;
+  if (!app || recorded === undefined) return undefined;
   const file = path.posix.normalize(recorded);
   const layouts = ["app", "src/app"].map((folder) => path.posix.join(app.dir, folder, "layout.tsx"));
-  if (!layouts.includes(file) || file === app.rootLayout || !existsSync(path.join(root, file))) return files;
-  return { ...files, app: { ...app, rootLayout: file } };
+  return layouts.includes(file) && file !== app.rootLayout && existsSync(path.join(root, file)) ? file : undefined;
+}
+
+/**
+ * `files`, with the root layout the ledger recorded where the Setup names another: the mount `remove` takes out and
+ * `doctor` judges is in that file, which `init` no longer edits (`ignoredLayout`).
+ */
+export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
+  const file = recordedLayout(root, files, ledger);
+  return file === undefined || !files.app ? files : { ...files, app: { ...files.app, rootLayout: file } };
+}
+
+/** A recorded root layout Next.js doesn't read, and the one it reads instead. */
+export type IgnoredLayout = { recorded: string; reads: string };
+
+/** The layout an older `init` mounted in that Next.js ignores, where the app's `app` folder is read instead. */
+export function ignoredLayout(root: string, files: SetupFiles, ledger: Ledger): IgnoredLayout | undefined {
+  const recorded = recordedLayout(root, files, ledger);
+  return recorded === undefined || !files.app ? undefined : { recorded, reads: path.posix.join(files.app.dir, "app/layout.tsx") };
 }
 
 /**

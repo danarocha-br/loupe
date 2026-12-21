@@ -76,6 +76,9 @@ newer Loupe installed, it upgrades the install (see [Upgrading](#upgrading)).
 `init` won't install into an app that leads out of the repo, through a link or
 by its path. It also stops, writing nothing, when it would have to edit a root
 layout that a link leads out of the repo.
+Loupe 0.0.4 and earlier could mount in `src/app/layout.tsx` while the app has an
+`app` folder, which Next.js reads instead. A rerun of `init` calls that a manual
+step, without moving the mount, and `doctor` fails it.
 
 The first run goes through `pnpm dlx`, as above. Once the app has its copy:
 
