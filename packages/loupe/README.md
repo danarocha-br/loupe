@@ -387,7 +387,8 @@ that hides the port in the page's address changes nothing. A custom server
 Next records no port there, and a `PORT` in its environment can belong to
 something else, so the card takes the port in the page's address, as
 `192.168.1.20:3000` carries it, and behind a tunnel that hides it can't reach the
-endpoint.
+endpoint. A page with `runtime = "edge"` takes it from the address too: the Edge
+runtime can't tell which process it runs in.
 
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any

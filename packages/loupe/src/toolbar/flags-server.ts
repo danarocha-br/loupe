@@ -58,5 +58,6 @@ function nextRequest(): FlagRequest {
  * `env.PORT` from next.config, when it has one, while compiling.
  */
 function listenerPort(): string | undefined {
-  return LISTENER.test(process.argv[1] ?? "") ? Reflect.get(process.env, "PORT") : undefined;
+  // `argv` is missing on the Edge runtime, whose sandbox runs a page's actions too.
+  return LISTENER.test(process.argv?.[1] ?? "") ? Reflect.get(process.env, "PORT") : undefined;
 }

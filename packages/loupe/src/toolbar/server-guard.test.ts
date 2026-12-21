@@ -305,6 +305,26 @@ describe("where readFlags sends the discovery request", () => {
     expect(await discoveryFrom("localhost:4000", CUSTOM, { PORT: "8080" })).toEqual([url("4000")]);
   });
 
+  it("knows the listener by a Windows path too, and not another script of the same name", async () => {
+    const windows = "C:\\app\\node_modules\\next\\dist\\server\\lib\\start-server.js";
+    expect(await discoveryFrom("localhost:4000", windows, { PORT: "3100" })).toEqual([url("3100")]);
+    expect(await discoveryFrom("localhost:4000", "/app/start-server.js", { PORT: "8080" })).toEqual([url("4000")]);
+  });
+
+  // A page on the Edge runtime runs its Server Actions in Next's sandbox, whose `process` has no `argv`.
+  it("is the Host's port where the process has no argv, as on the Edge runtime", async () => {
+    vi.stubEnv("PORT", "3100");
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ definitions: {} }));
+    });
+    callFrom("localhost:4000");
+    process.argv = undefined as unknown as string[];
+    expect(await readFlags()).toMatchObject({ ok: true });
+    expect(urls).toEqual([url("4000")]);
+  });
+
   it.each([undefined, "", "0", "31a1"])("is the Host's port when the listener's PORT reads %j", async (PORT) => {
     expect(await discoveryFrom("localhost:4000", NEXT, { PORT })).toEqual([url("4000")]);
   });
