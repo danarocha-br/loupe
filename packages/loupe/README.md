@@ -353,27 +353,30 @@ and off.
 
 A write sets only what the app declares. The dev server asks the endpoint again
 before it writes, and refuses a key the endpoint doesn't list, or a value that
-isn't one of the options it lists for that flag (a flag with no options takes any
-value). A refused write changes nothing; the card says why and reads the flags
-again. So a hand-made call can't add a flag your app doesn't declare to the
-cookie. Where `next dev` listens on `localhost`, a write takes only an answer
-that came straight from the dev server it runs in, so another program holding
-the port can't add a flag. (An app that replaces Node's `fetch` loses that
-against a program written to pass the request on.) Before Node 20.16 or 22.3,
-and under Bun, it can't tell: it asks 127.0.0.1 and [::1], every answer has to
-allow the write, and both get your session cookie. (Under a [custom server](#away-from-localhost), or on an Edge runtime
+isn't one of the options it lists for that flag (a flag with no options takes
+any value). A refused write changes nothing; the card says why and reads the
+flags again. So a hand-made call can't add a flag your app doesn't declare to
+the cookie. Where `next dev` listens on `localhost`, a write takes only an
+answer that came straight from the dev server it runs in, so another program
+holding the port can't add a flag. It may still be asked: a read takes whoever
+answers, so where the dev server listens on [::1] alone, a program on 127.0.0.1
+gets your session cookie and the access proof from a read and a write, and can
+list its own flags in the card, though a write of one is refused. (An app that
+replaces Node's `fetch` loses that against a program written to pass the request
+on.) Before Node 20.16 or 22.3, and under Bun, it can't tell: it asks 127.0.0.1
+and [::1], every answer has to allow the write, and both get your session
+cookie. (Under a [custom server](#away-from-localhost), or on an Edge runtime
 page, the call names the port, and the list is only as good as what listens
-there.) Clearing asks nothing of the
-app, so an override for a flag it has since removed can still be cleared. The rest
-of what the cookie holds is written back, declared or not, for another 8 hours. The
-cookie works wherever its `FLAGS_SECRET` is used, so give development a secret of
-its own.
+there.) Clearing asks nothing of the app, so an override for a flag it has since
+removed can still be cleared. The rest of what the cookie holds is written back,
+declared or not, for another 8 hours. The cookie works wherever its
+`FLAGS_SECRET` is used, so give development a secret of its own.
 
 Both steps run as Server Actions on the dev server, because both need the app's
 `FLAGS_SECRET`: the endpoint checks an access proof made with it, and the cookie
 is encrypted with it. Without the secret or the endpoint, the card says which is
-missing. The discovery request goes where the dev server itself listens, never to
-the host a request names. The preview lives in the cookie, so it survives a
+missing. The discovery request goes to this machine, never to the host a request
+names. The preview lives in the cookie, so it survives a
 reload, and the Proposal builder reads it back with `previewedFlags()`.
 
 From 0.0.4 on, a preview lasts 8 hours from the last flag you change, and then

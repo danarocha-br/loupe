@@ -76,7 +76,8 @@ export function FlagsCard() {
   };
   /**
    * Clear keeps focus while its write runs. Done, it goes (its row stops previewing) or turns
-   * off (nothing left to clear): focus moves to what's left. Refused, it stays, and so does focus.
+   * off (nothing left to clear): focus moves to what's left. Refused, focus stays on it, or, where
+   * the re-read took it away, moves as it does from a pressed option that goes.
    */
   const clearing = (from: HTMLElement, done: Promise<void>) => {
     const root = from.getRootNode() as Document | ShadowRoot;

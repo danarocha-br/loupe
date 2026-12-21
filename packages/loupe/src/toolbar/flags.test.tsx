@@ -297,7 +297,7 @@ describe("readPreview", () => {
     });
     expect(await readPreview(memoryRequest({ endpoint: { status: 401, body: null } }))).toEqual({
       ok: false,
-      reason: expect.stringContaining("refused Loupe's access proof"),
+      reason: expect.stringContaining("refused Loupe’s access proof"),
     });
     // With no secret the request is never asked for, so where there is no Next request
     // (any other test that renders the Toolbar) the default source just says why.
@@ -419,7 +419,7 @@ describe("writePreview", () => {
 
   it.each([
     [404, "no flags discovery endpoint"],
-    [401, "refused Loupe's access proof"],
+    [401, "refused Loupe’s access proof"],
     [500, "answered 500"],
   ])("writes nothing when discovery answers %i, and still clears", async (status, reason) => {
     const { request, token } = await holding({ plan: "starter" }, { endpoint: { status, body: null } });

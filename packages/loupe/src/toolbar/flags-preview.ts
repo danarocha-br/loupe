@@ -118,7 +118,7 @@ export async function writePreview(
       if (refused.length > 0) {
         if (refused.length === reasons.length) return { ok: false, reason: refused[0] as string };
         const port = discovery.origins.localhost?.port;
-        return { ok: false, reason: `127.0.0.1 and [::1] answered differently on port ${port}, so nothing was changed. Is another program on it?` };
+        return { ok: false, reason: `The addresses of localhost answered differently on port ${port}, so nothing was changed. Is another program on it?` };
       }
     }
     const jar = await request.cookies();
@@ -190,7 +190,7 @@ async function discoveryOf(request: FlagRequest, secret: string): Promise<Discov
       const response = await request.fetch(`${origin}${ENDPOINT}`, sent);
       if (response.status === 404) return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
       if (response.status === 401) {
-        return { ok: false, reason: `${ENDPOINT} refused Loupe's access proof: does it check the same FLAGS_SECRET?` };
+        return { ok: false, reason: `${ENDPOINT} refused Loupe’s access proof: does it check the same FLAGS_SECRET?` };
       }
       if (!response.ok) return { ok: false, reason: `${ENDPOINT} answered ${response.status}.` };
       return { ok: true, definitions: definitionsOf(await response.json()) };
@@ -316,9 +316,10 @@ type Loopback = { name: string; ipv6: string; port: string };
  * request, and a proxy or tunnel that hides the port doesn't matter. It records
  * `localhost` for no `-H`, `-H 0.0.0.0` and `-H localhost`. The first two listen on
  * 127.0.0.1, which is asked first: the name can reach another program that holds [::1]
- * on the same port. The name is asked next, for `-H localhost`, which may listen on
+ * on the same port. A read asks the name next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
- * A write doesn't take whoever answers there for the dev server (`answersFor`).
+ * A write asks [::1] before the name, and doesn't take whoever answers for the dev server
+ * (`answersFor`).
  *
  * An address it records is asked only while this machine holds it (`isOwnAddress`), and
  * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
