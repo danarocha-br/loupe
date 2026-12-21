@@ -73,7 +73,7 @@ describe("versions", () => {
     assert.equal(plainVersion("^0.0.4"), "0.0.4");
     assert.equal(plainVersion("~0.0.4"), "0.0.4");
     assert.equal(plainVersion("0.0.5-beta.1"), "0.0.5-beta.1");
-    for (const spec of ["catalog:", "catalog:loupe", "workspace:*", "latest", ">=0.0.4", "0.0.x", "npm:@danarocha/loupe@0.0.4", "0.0.4+build", "0.0.04", "", undefined]) {
+    for (const spec of ["catalog:", "catalog:loupe", "workspace:*", "latest", ">=0.0.4", "0.0.x", "npm:@danarocha/loupe@0.0.4", "", undefined]) {
       assert.equal(plainVersion(spec), undefined, String(spec));
     }
   });
@@ -109,6 +109,10 @@ describe("the verdict", () => {
       assert.equal(verdict({ pin: "0.0.5", ledger, installed, appSpec }), want);
     });
   }
+
+  it("stops at a newer release in the app's spec even when it carries build metadata", () => {
+    assert.equal(verdict({ pin: "0.0.7", ledger: "0.0.6", installed: "0.0.7", appSpec: "0.0.8+build" }), "plugin-behind");
+  });
 
   it("compares by version, not as text: 0.0.9 is older than 0.0.10", () => {
     assert.equal(verdict({ pin: "0.0.10", ledger: "0.0.9", installed: "0.0.9", appSpec: "0.0.9" }), "upgrade");

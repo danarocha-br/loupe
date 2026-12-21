@@ -25,13 +25,19 @@ export const EXIT_OTHER_VERSION = 3;
 /** Exit code when the ledger, `--app` or the app's copy says something the plugin won't run from. */
 export const EXIT_REFUSED = 4;
 
-/** `--app <dir>` or `--app=<dir>` from the arguments passed through to loupe. */
+/**
+ * `--app <dir>` or `--app=<dir>` from the arguments passed through to loupe: the last one, as loupe's own parsers
+ * take it (`--app` taking the next argument as its value), so the app checked and run is the app loupe acts on.
+ */
 export function appArgument(args) {
+  let app;
   for (let i = 0; i < args.length; i += 1) {
-    if (args[i] === "--app") return args[i + 1];
-    if (args[i]?.startsWith("--app=")) return args[i].slice("--app=".length);
+    if (args[i] === "--app") {
+      app = args[i + 1];
+      i += 1;
+    } else if (args[i]?.startsWith("--app=")) app = args[i].slice("--app=".length);
   }
-  return undefined;
+  return app;
 }
 
 /**

@@ -97,6 +97,11 @@ describe("the runner and a crafted ledger version", () => {
     "0.0.7+build",
     "0.0.7-01",
     "0.0.7-beta..1",
+    // Past what npm's semver reads as a version (a core number above Number.MAX_SAFE_INTEGER, or more than 256
+    // characters), so pnpm would take it for a dist-tag.
+    "9007199254740992.0.0",
+    "0.0.9007199254740992",
+    `0.0.7-${"a".repeat(251)}`,
     "",
     7,
     null,
@@ -137,7 +142,7 @@ describe("the runner and a crafted ledger version", () => {
   });
 
   it("runs pnpm dlx of an exact version the ledger records, a prerelease included, and of the pin with no ledger", () => {
-    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y", "1.0.0-0a.1"]) {
+    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y", "1.0.0-0a.1", "9007199254740991.0.0", `0.0.7-${"a".repeat(250)}`]) {
       const s = scratch();
       ledger(s.repo, { version });
       const result = run(s, RUNNER, ["doctor"]);
@@ -191,6 +196,34 @@ describe("the runner and a crafted app", () => {
     assert.equal(result.pnpm, undefined);
     assert.equal(result.status, 4);
     assert.match(result.stderr, /--app is "\.\.\/outside"/);
+  });
+
+  it("judges the last --app, the one loupe acts on, however it is spelled", () => {
+    for (const args of [
+      ["--app", "apps/web", "--app", "../outside"],
+      ["--app=apps/web", "--app", "../outside"],
+      ["--app", "apps/web", "--app=../outside"],
+    ]) {
+      const s = scratch();
+      copy(s.repo, "apps/web");
+      copy(s.outside, ".");
+      const result = run(s, RUNNER, ["--pinned", "check", ...args]);
+      assert.deepEqual(ranUnder(s.top), [], args.join(" "));
+      assert.equal(result.pnpm, undefined, args.join(" "));
+      assert.equal(result.status, 4, args.join(" "));
+      assert.match(result.stderr, /--app is "\.\.\/outside"/, args.join(" "));
+    }
+  });
+
+  it("runs the copy of the last --app when two apps in the repo have one", () => {
+    const s = scratch();
+    write(s.repo, "apps/other/package.json", { name: "other" });
+    copy(s.repo, "apps/web", { version: "0.0.6" });
+    const other = copy(s.repo, "apps/other");
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor", "--app", "apps/web", "--app=apps/other"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(ranUnder(s.top), [path.join(other, "ran")]);
   });
 
   it("refuses an app that is a symlink leading nowhere", () => {
@@ -356,6 +389,21 @@ describe("the runner and the app's installed copy", () => {
     assert.equal(result.pnpm, undefined);
     assert.equal(result.status, 4);
     assert.match(result.stderr, /package\.json can't be resolved to a file/);
+  });
+
+  it("refuses a copy it can't look into, rather than take it for none and run pnpm dlx", { skip: process.getuid?.() === 0 }, () => {
+    const s = scratch();
+    const dir = copy(s.repo, "apps/web");
+    ledger(s.repo);
+    chmodSync(dir, 0o000);
+    try {
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.pnpm, undefined);
+      assert.equal(result.status, 4);
+      assert.match(result.stderr, /package\.json can't be read \(EACCES\)/);
+    } finally {
+      chmodSync(dir, 0o755);
+    }
   });
 
   it("refuses a copy that isn't @danarocha/loupe, or whose version or bin isn't plain", () => {

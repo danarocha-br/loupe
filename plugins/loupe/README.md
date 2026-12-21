@@ -34,11 +34,12 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
 `package.json`. So every script reads them through `scripts/ledger.mjs`, which refuses, before anything runs:
 
 - a `loupe.version` that isn't an exact release: `MAJOR.MINOR.PATCH` without leading zeros, optionally with a
-  prerelease (`0.1.0-beta.1`). Ranges, tags, `v`, build metadata, URLs, git and `file:` specs, `npm:` aliases,
-  spaces and anything that isn't a string are refused;
-- a `productLayer.app`, or an `--app`, that is absolute or leads outside the repo, by `..` or by a symlink, or
+  prerelease (`0.1.0-beta.1`), within what npm reads as a version (each number at most `Number.MAX_SAFE_INTEGER`,
+  256 characters in all), since pnpm takes anything past that for a dist-tag. Ranges, tags, `v`, build metadata,
+  URLs, git and `file:` specs, `npm:` aliases, spaces and anything that isn't a string are refused;
+- a `productLayer.app`, or an `--app` (the last one given, as loupe takes it), that is absolute or leads outside the repo, by `..` or by a symlink, or
   through a symlink that doesn't resolve; and the app's `package.json`, which `bump` writes, by the same rule;
-- an installed copy reached through a symlink that doesn't resolve, whose folder resolves outside the repo, whose
+- an installed copy reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder resolves outside the repo, whose
   `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that folder, or whose `loupe` bin isn't
   a file inside that folder, symlinks resolved;
 - a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.

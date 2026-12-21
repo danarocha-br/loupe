@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXACT_VERSION, appManifest, findRoot } from "./ledger.mjs";
+import { appManifest, findRoot } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
 import { appArgument, inspectRepo } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
@@ -59,15 +59,18 @@ function compareIdentifiers(p, q) {
   return p < q ? -1 : p > q ? 1 : 0;
 }
 
+const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
 /**
  * The version a dependency spec names outright: "0.0.4", "^0.0.4" and "~0.0.4" name 0.0.4. A `catalog:` or
- * `workspace:` spec, a tag, a wider range or nothing at all names none. The version is held to the ledger's own
- * pattern (`EXACT_VERSION`), so build metadata ("0.0.4+build") or a leading zero ("0.0.04") names none either.
+ * `workspace:` spec, a tag, a wider range or nothing at all names none. It only feeds `verdict` and never runs, so
+ * it reads what the app's own package.json declares loosely, build metadata included, where the ledger's pattern
+ * (`isExactVersion` in `ledger.mjs`) is strict: a newer release behind "+build" must still read as newer.
  */
 export function plainVersion(spec) {
   if (typeof spec !== "string") return undefined;
   const bare = spec.trim().replace(/^[\^~]/, "");
-  return EXACT_VERSION.test(bare) ? bare : undefined;
+  return VERSION.test(bare) ? bare : undefined;
 }
 
 /**

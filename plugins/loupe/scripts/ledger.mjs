@@ -16,13 +16,26 @@ import { LEDGER, LOUPE_PACKAGE } from "./pin.mjs";
 /** A semver prerelease identifier: a number without leading zeros, or alphanumerics and hyphens with a non-digit. */
 const PRERELEASE_ID = "(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)";
 
-/**
- * An exact release, as `loupe init` records it and npm publishes it: MAJOR.MINOR.PATCH without leading zeros,
- * optionally a prerelease (`0.1.0-beta.1`). No `v`, no build metadata, no range, tag, URL, path, alias or space.
- */
-export const EXACT_VERSION = new RegExp(
+const EXACT_VERSION = new RegExp(
   `^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-${PRERELEASE_ID}(?:\\.${PRERELEASE_ID})*)?$`,
 );
+
+/** The longest version npm's semver reads as one (its MAX_LENGTH); past it, pnpm would take it for a tag. */
+const MAX_VERSION_LENGTH = 256;
+
+/**
+ * Whether `value` is an exact release, as `loupe init` records it and npm publishes it: MAJOR.MINOR.PATCH without
+ * leading zeros, optionally a prerelease (`0.1.0-beta.1`). No `v`, no build metadata, no range, tag, URL, path, alias
+ * or space; and within what npm's semver reads as a version (each of MAJOR, MINOR and PATCH at most
+ * Number.MAX_SAFE_INTEGER, 256 characters in all), since pnpm takes anything else for a dist-tag.
+ */
+export function isExactVersion(value) {
+  if (typeof value !== "string" || value.length > MAX_VERSION_LENGTH || !EXACT_VERSION.test(value)) return false;
+  return value
+    .split("-")[0]
+    .split(".")
+    .every((n) => Number(n) <= Number.MAX_SAFE_INTEGER);
+}
 
 /** What the plugin read and won't act on. Its message is the sentence to print. */
 export class Refusal extends Error {}
@@ -44,15 +57,23 @@ export function findRoot(start) {
   }
 }
 
-/** Whether `file` is there as a name, a symlink that leads nowhere included. */
+/**
+ * Whether `file` is there as a name, a symlink that leads nowhere included. Throws when it can't tell (EACCES, for
+ * one), so a path it can't look at is never taken for one that isn't there.
+ */
 function present(file) {
   try {
     lstatSync(file);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return false;
+    throw error;
   }
 }
+
+/** Why a path can't be resolved, as a message says it: `missing` for a symlink that leads nowhere or loops. */
+const unresolved = (error, missing) =>
+  error?.code === "ENOENT" || error?.code === "ELOOP" ? missing : `can't be read (${error?.code ?? error})`;
 
 /**
  * The real path of `file`, or of its nearest ancestor that resolves joined with the rest: a symlink that leads
@@ -65,7 +86,7 @@ export function realish(file) {
 /**
  * The real path of `file`, or of its nearest ancestor that is there joined with the rest. Throws when that ancestor
  * doesn't resolve (a symlink that leads nowhere or loops), since then it can't say where the path goes. The checks
- * that keep a path in the repo use it.
+ * that keep a path in the repo use it. Throws too where `present` can't tell.
  */
 function strictReal(file) {
   return resolveFrom(file, present);
@@ -182,7 +203,7 @@ export function readLedger(root) {
   let version;
   if (json.loupe !== undefined) {
     version = json.loupe?.version;
-    if (typeof version !== "string" || !EXACT_VERSION.test(version)) {
+    if (!isExactVersion(version)) {
       throw new Refusal(
         `${LEDGER}: loupe.version is ${quoted(version)}, not an exact Loupe release such as 0.0.7, so the plugin ` +
           `won't install or run it. ${NOTHING_DONE} ${RESTORE_LEDGER}`,
@@ -212,18 +233,18 @@ export function installedCopy(root, app) {
   let realDir;
   try {
     realDir = strictReal(dir);
-  } catch {
-    throw refuse(`${forMessage(root, dir)} goes through a symlink that doesn't resolve.`);
+  } catch (error) {
+    throw refuse(`${forMessage(root, dir)} ${unresolved(error, "goes through a symlink that doesn't resolve")}.`);
   }
   if (!isInside(realpathSync(root), realDir)) {
     throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
   }
-  if (!present(path.join(dir, "package.json"))) return undefined;
   let realManifest;
   try {
+    if (!present(path.join(dir, "package.json"))) return undefined;
     realManifest = realpathSync(path.join(dir, "package.json"));
-  } catch {
-    throw refuse(`${at} can't be resolved to a file.`);
+  } catch (error) {
+    throw refuse(`${at} ${unresolved(error, "can't be resolved to a file")}.`);
   }
   if (!isInside(realDir, realManifest)) throw refuse(`${at} is ${realManifest}, outside the package's folder.`);
   let pkg;
@@ -235,7 +256,7 @@ export function installedCopy(root, app) {
   if (pkg?.name !== LOUPE_PACKAGE) {
     throw refuse(`${at}: "name" is ${quoted(pkg?.name)}, not ${LOUPE_PACKAGE}, so the plugin won't run it.`);
   }
-  if (typeof pkg.version !== "string" || !EXACT_VERSION.test(pkg.version)) {
+  if (!isExactVersion(pkg.version)) {
     throw refuse(`${at}: "version" is ${quoted(pkg.version)}, not an exact release.`);
   }
   const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.loupe;
