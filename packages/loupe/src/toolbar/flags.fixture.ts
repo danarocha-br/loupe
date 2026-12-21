@@ -33,6 +33,8 @@ export type MemorySeed = {
   headers?: HeadersInit;
   /** A fresh 256-bit key by default; "" when `FLAGS_SECRET` isn't set. */
   secret?: string;
+  /** The port Next's own listener bound (`FlagRequest.port`); none by default, as under a custom server. */
+  port?: string;
 };
 
 /** A cookie jar as Next's `cookies()` gives it, over a map a test can read. */
@@ -58,6 +60,7 @@ export function memoryRequest(seed: MemorySeed = {}): MemoryRequest {
   let seeded: Promise<void> | undefined;
   return {
     secret,
+    port: seed.port,
     jar,
     calls,
     async cookies() {

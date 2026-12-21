@@ -33,12 +33,31 @@ export async function writeFlagOverrides(set: FlagOverrides, clear: string[] | "
   return writePreview(nextRequest(), set, clear);
 }
 
+/** The module `next dev` runs its listener as: `next-dev.js` forks this one. */
+const LISTENER = /[\\/]next[\\/]dist[\\/]server[\\/]lib[\\/]start-server\.js$/;
+
 /** This request, through Next. Read lazily: with no secret, the preview never asks Next for it. */
 function nextRequest(): FlagRequest {
   return {
     secret: process.env.FLAGS_SECRET,
+    port: listenerPort(),
     cookies: async () => (await import("next/headers")).cookies(),
     headers: async () => (await import("next/headers")).headers(),
     fetch: (url, init) => fetch(url, init),
   };
+}
+
+/**
+ * The `PORT` Next's own listener set, or undefined where this process isn't that listener.
+ * `next dev` runs it as `next/dist/server/lib/start-server.js`, which sets `PORT` once it is
+ * listening. A custom server runs a script of its own, but can inherit a `PORT` for some other
+ * service, or the whole environment of a `next dev` it was started from, and discovery would
+ * send its proof there. What a process was started to run is its own, unlike its environment
+ * and, on Windows, the console title `process.title` reads. `PORT` is looked up as the process
+ * holds it, never written as `process.env.PORT`: Next replaces that expression with the app's
+ * `env.PORT` from next.config, when it has one, while compiling.
+ */
+function listenerPort(): string | undefined {
+  // `argv` is missing on the Edge runtime, whose sandbox runs a page's actions too.
+  return LISTENER.test(process.argv?.[1] ?? "") ? Reflect.get(process.env, "PORT") : undefined;
 }
