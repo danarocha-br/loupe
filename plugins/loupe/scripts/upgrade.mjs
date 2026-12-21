@@ -7,14 +7,16 @@
 //   node upgrade.mjs bump   [--app <dir>]   writes <app>/package.json, only when status says `upgrade`
 //
 // `status` ends with a `Result:` word that the upgrade skill branches on (RESULTS).
-// Exit codes: 0 done · 1 `bump` refused · 2 bad usage, or a repo this can't read.
+// Exit codes: 0 done · 1 `bump` refused · 2 bad usage, or a repo this can't read or won't trust (`ledger.mjs`
+// refuses a ledger version that isn't an exact release, or an app outside the repo).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { EXACT_VERSION, findRoot } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
-import { appArgument, findRoot, inspectRepo } from "./loupe.mjs";
+import { appArgument, inspectRepo } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Where `loupe init` writes the dependency; any other of these that names Loupe is found too. */
@@ -57,8 +59,6 @@ function compareIdentifiers(p, q) {
   return p < q ? -1 : p > q ? 1 : 0;
 }
 
-const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-
 /**
  * The version a dependency spec names outright: "0.0.4", "^0.0.4" and "~0.0.4" name 0.0.4. A `catalog:` or
  * `workspace:` spec, a tag, a wider range or nothing at all names none.
@@ -66,7 +66,7 @@ const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 export function plainVersion(spec) {
   if (typeof spec !== "string") return undefined;
   const bare = spec.trim().replace(/^[\^~]/, "");
-  return VERSION.test(bare) ? bare : undefined;
+  return EXACT_VERSION.test(bare) ? bare : undefined;
 }
 
 /**
@@ -108,7 +108,10 @@ function readApp(root, app) {
   return { file, text, json, field, spec: field ? json[field][LOUPE_PACKAGE] : undefined };
 }
 
-/** Everything `verdict` and the skill need, read from `root`. `app` is the app's folder; the ledger's when omitted. */
+/**
+ * Everything `verdict` and the skill need, read from `root` through `ledger.mjs`. `app` is the app's folder; the
+ * ledger's when omitted. Throws a `Refusal` for a field the plugin won't trust.
+ */
 export function upgradeFacts(root, app, pin = LOUPE_VERSION) {
   const seen = inspectRepo(root, app === undefined ? [] : ["--app", app]);
   const manifest = seen.app ? readApp(root, seen.app) : undefined;

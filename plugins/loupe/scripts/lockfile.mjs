@@ -12,8 +12,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findRoot } from "./ledger.mjs";
 import { LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
-import { findRoot } from "./loupe.mjs";
 
 export const LOCKFILE = "pnpm-lock.yaml";
 const OWN = new Set([LOUPE_PACKAGE, PRODUCT_LAYER_PACKAGE]);

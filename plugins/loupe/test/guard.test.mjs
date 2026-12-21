@@ -8,16 +8,19 @@ import { fileURLToPath } from "node:url";
 import { decide, productLayerOf } from "../scripts/guard.mjs";
 
 const GUARD = fileURLToPath(new URL("../scripts/guard.mjs", import.meta.url));
-const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-guard-")));
-after(() => rmSync(repo, { recursive: true, force: true }));
+// `top` holds the repo, and a stray ledger and Product-layer package above it.
+const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-guard-")));
+const repo = path.join(top, "repo");
+after(() => rmSync(top, { recursive: true, force: true }));
 
-function write(rel, text) {
-  const file = path.join(repo, rel);
+function write(rel, text, base = repo) {
+  const file = path.join(base, rel);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, text);
   return file;
 }
 
+write("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
 write("packages/loupe/loupe.ledger.json", "{}\n");
 write("packages/loupe/adapters/ds/ui/button.tsx", "// generated\n");
 write("packages/design-system/components/ui/button.tsx", "export {};\n");
@@ -56,6 +59,26 @@ describe("guard", () => {
 
   it("recognises a layer by its package name when the ledger is gone", () => {
     assert.equal(productLayerOf(path.join(repo, "other/packages/loupe/x.tsx")), path.join(repo, "other/packages/loupe"));
+  });
+
+  it("looks no higher than the repo root: a ledger or a Product-layer package above it isn't this repo's", () => {
+    write("loupe.ledger.json", "{}\n", top);
+    write("package.json", JSON.stringify({ name: "@repo/loupe" }), top);
+    try {
+      assert.equal(productLayerOf(path.join(repo, "packages/design-system/components/ui/button.tsx")), undefined);
+      assert.equal(decide(edit(path.join(repo, "packages/design-system/components/ui/button.tsx"))), undefined);
+      assert.equal(decide(edit(path.join(repo, "new/dir/x.tsx"))), undefined);
+      // Inside the repo's own layer, it is still found.
+      assert.equal(productLayerOf(path.join(repo, "packages/loupe/x.tsx")), path.join(repo, "packages/loupe"));
+    } finally {
+      rmSync(path.join(top, "loupe.ledger.json"));
+      rmSync(path.join(top, "package.json"));
+    }
+  });
+
+  it("allows everything outside a pnpm workspace, where there is no Product layer", () => {
+    write("elsewhere/packages/loupe/loupe.ledger.json", "{}\n", top);
+    assert.equal(decide(edit(path.join(top, "elsewhere/packages/loupe/x.tsx"))), undefined);
   });
 
   it("allows a notebook or tool input with no path", () => {

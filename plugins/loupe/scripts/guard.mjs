@@ -1,28 +1,21 @@
 #!/usr/bin/env node
-// PreToolUse guard: Claude never edits Loupe's Product layer by hand. `loupe init`
-// and `loupe generate` write it and record each file's hash, so a hand edit reads
-// as drift and `loupe remove` leaves it behind. An Edit or Write inside the layer
-// is denied, and the reason points at `generate`. Anything else: exit 0, print nothing.
+// PreToolUse guard against drift: Claude doesn't edit Loupe's Product layer by hand.
+// `loupe init` and `loupe generate` write it and record each file's hash, so a hand
+// edit reads as drift and `loupe remove` leaves it behind. An Edit or Write inside the
+// layer is denied, and the reason points at `generate`. Anything else: exit 0, print
+// nothing.
+//
+// It is a guard against a mistake, not a security boundary: it sees Claude's edit
+// tools only (a shell command can still write there), and it lets the edit through
+// whenever it can't decide, bad input included.
 
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findRoot, isInside, realish } from "./ledger.mjs";
 import { LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
-
-/** The real path of `file`, or of its nearest existing ancestor joined with the rest. */
-function realish(file) {
-  let dir = file;
-  const rest = [];
-  while (!existsSync(dir)) {
-    const up = path.dirname(dir);
-    if (up === dir) return file;
-    rest.unshift(path.basename(dir));
-    dir = up;
-  }
-  return path.join(realpathSync(dir), ...rest);
-}
 
 /** A Product layer is a directory holding the ledger, or the Product-layer package. */
 function isLayer(dir) {
@@ -34,14 +27,19 @@ function isLayer(dir) {
   }
 }
 
-/** The Product layer that contains `file` (absolute), if any. */
+/**
+ * The Product layer that contains `file` (absolute), if any. It looks from the file's folder up to the repo root
+ * (the nearest pnpm-workspace.yaml, as the runner finds it) and no further, so a ledger or package in a folder above
+ * the repo is not this repo's layer. Outside a pnpm workspace there is no Product layer.
+ */
 export function productLayerOf(file) {
   let dir = path.dirname(realish(file));
+  const root = findRoot(dir);
+  if (root === undefined) return undefined;
   for (;;) {
     if (isLayer(dir)) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) return undefined;
-    dir = up;
+    if (dir === root || !isInside(root, dir)) return undefined;
+    dir = path.dirname(dir);
   }
 }
 

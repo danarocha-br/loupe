@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { appArgument, chooseCommand, findRoot, inspectRepo } from "../scripts/loupe.mjs";
+import { findRoot } from "../scripts/ledger.mjs";
+import { appArgument, chooseCommand, inspectRepo } from "../scripts/loupe.mjs";
 import { LOUPE_VERSION } from "../scripts/pin.mjs";
 
 const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-runner-")));
@@ -37,7 +38,8 @@ describe("the loupe runner", () => {
 
   it("runs the app's own copy once it is installed, found through the ledger's app", () => {
     write("packages/loupe/loupe.ledger.json", { loupe: { version: "0.0.1" }, productLayer: { app: "apps/app" } });
-    write("apps/app/node_modules/@danarocha/loupe/package.json", { version: "0.0.1", bin: { loupe: "dist/bin.js" } });
+    write("apps/app/node_modules/@danarocha/loupe/package.json", { name: "@danarocha/loupe", version: "0.0.1", bin: { loupe: "dist/bin.js" } });
+    write("apps/app/node_modules/@danarocha/loupe/dist/bin.js", "");
     const seen = inspectRepo(repo, ["doctor"]);
     assert.equal(seen.app, "apps/app");
     assert.deepEqual(seen.local, {

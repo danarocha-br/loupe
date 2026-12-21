@@ -39,6 +39,8 @@ Ask: "Shall I remove Loupe?" Continue only on a clear yes.
 Run `LOUPE remove` (add `--allow-dirty` only if the designer agreed in step 1), with a 10-minute timeout.
 
 - **0**: everything Loupe wrote is gone.
+- **4**: the plugin refused what the ledger or the app's installed copy says (a version that isn't an exact release,
+  a path outside the repo or its package) and ran nothing. Relay the line and stop.
 - **1**: it refused, or kept something. Relay what it lists and what to undo by hand, word for word. Offer to
   make those undo edits; make them only on a yes (touch-point files are outside `packages/loupe`; for a kept
   file inside it, delete it only if the designer says so). Then run `LOUPE remove` again.

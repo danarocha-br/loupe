@@ -39,7 +39,9 @@ function makeRepo({ ledger = "0.0.1", installed = "0.0.1", spec = "0.0.1", field
   }
   write(root, "apps/app/package.json", appJson(spec, field));
   if (installed !== null) {
-    write(root, "apps/app/node_modules/@danarocha/loupe/package.json", { version: installed, bin: { loupe: "dist/bin.js" } });
+    const copy = "apps/app/node_modules/@danarocha/loupe";
+    write(root, `${copy}/package.json`, { name: LOUPE_PACKAGE, version: installed, bin: { loupe: "dist/bin.js" } });
+    write(root, `${copy}/dist/bin.js`, "");
   }
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
   git("init", "-q");

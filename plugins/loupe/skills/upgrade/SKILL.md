@@ -96,7 +96,9 @@ yes. It discards every uncommitted change in those two files, so after a `resume
 
 `init` runs the compatibility check again with `<new>`, so ask what it will ask now, once. Run
 `LOUPE --pinned check --app <app> </dev/null`. It writes nothing. Exit code 3 means the app's copy isn't `<new>`:
-relay the line and stop. Then:
+relay the line and stop. Exit code 4, from any `LOUPE` command, means the plugin refused what the ledger, `--app` or
+the app's installed copy says (a version that isn't an exact release, a path outside the repo or its package) and ran
+nothing: relay the line and stop. `UPGRADE` refuses the same things with exit 2. Then:
 
 - If it lists several design systems and ends with "No design system was chosen.", show the list and ask which one.
   There is no flag for it: rerun with that number on stdin, `printf '<n>\n' | LOUPE --pinned check --app <app>`,

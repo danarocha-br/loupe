@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
+
+// A cloned repo decides what its ledger and its node_modules say. These run the plugin's scripts as the skills do,
+// on hostile values, with a stand-in `pnpm` on PATH that records what it was asked to run, and a stand-in bin that
+// records that it ran: nothing either records is something the person chose.
+
+const RUNNER = fileURLToPath(new URL("../scripts/loupe.mjs", import.meta.url));
+const UPGRADE = fileURLToPath(new URL("../scripts/upgrade.mjs", import.meta.url));
+const made = [];
+after(() => {
+  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+});
+
+function write(root, rel, value) {
+  const file = path.join(root, rel);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value));
+  return file;
+}
+
+/** A bin that leaves `ran` beside it when Node runs it. */
+const marker = (dir) => `require("node:fs").writeFileSync(${JSON.stringify(path.join(dir, "ran"))}, __filename);\n`;
+
+/**
+ * A scratch folder holding a pnpm workspace (`repo`), a folder beside it (`outside`) and a stand-in `pnpm` (`bin`)
+ * that writes its arguments to `pnpm-ran` and exits 0.
+ */
+function scratch() {
+  const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-ledger-")));
+  made.push(top);
+  const repo = path.join(top, "repo");
+  write(repo, "pnpm-workspace.yaml", "packages:\n  - apps/*\n");
+  write(repo, "apps/web/package.json", { name: "web" });
+  const bin = path.join(top, "bin");
+  const pnpm = write(bin, "pnpm", `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, "pnpm-ran"))}\n`);
+  chmodSync(pnpm, 0o755);
+  return { top, repo, outside: path.join(top, "outside"), bin };
+}
+
+/** A copy of Loupe under `<root>/<app>`, its bin a marker. */
+function copy(root, app, pkg = {}) {
+  const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
+  write(dir, "dist/bin.js", marker(dir));
+  write(dir, "package.json", { name: LOUPE_PACKAGE, version: "0.0.7", bin: { loupe: "dist/bin.js" }, ...pkg });
+  return dir;
+}
+
+function ledger(repo, { version = "0.0.7", app = "apps/web" } = {}) {
+  write(repo, LEDGER, { formatVersion: 1, loupe: { package: LOUPE_PACKAGE, version }, productLayer: { app, name: "@repo/loupe", path: "packages/loupe" } });
+}
+
+function run(s, script, args) {
+  const result = spawnSync(process.execPath, [script, ...args], {
+    cwd: s.repo,
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${s.bin}${path.delimiter}${process.env.PATH}` },
+  });
+  const pnpm = path.join(s.top, "pnpm-ran");
+  return { ...result, pnpm: existsSync(pnpm) ? readFileSync(pnpm, "utf8").trim().split("\n") : undefined };
+}
+
+/** Every `ran` marker under `dir`. */
+function ranUnder(dir) {
+  const out = spawnSync("find", [dir, "-name", "ran"], { encoding: "utf8" }).stdout.trim();
+  return out === "" ? [] : out.split("\n");
+}
+
+describe("the runner and a crafted ledger version", () => {
+  const hostile = [
+    "github:someone/else",
+    "git+https://example.com/x.git",
+    "git+file:///tmp/x",
+    "https://example.com/x.tgz",
+    "file:../x",
+    "npm:cowsay@1.6.0",
+    "latest",
+    "next",
+    "^0.0.7",
+    "~0.0.7",
+    ">=0.0.7",
+    "0.0.x",
+    "*",
+    "0.0.7 || 9.9.9",
+    "0.0.7 --help",
+    "-x",
+    " 0.0.7",
+    "0.0.7\n",
+    "v0.0.7",
+    "0.0.07",
+    "0.0.7+build",
+    "",
+    7,
+    null,
+    { toString: "0.0.7" },
+  ];
+
+  for (const version of hostile) {
+    it(`refuses ${JSON.stringify(version)} for doctor, before pnpm dlx, and names the file and the field`, () => {
+      const s = scratch();
+      ledger(s.repo, { version });
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.pnpm, undefined, `pnpm ran: ${result.pnpm?.join(" ")}`);
+      assert.equal(result.status, 4, result.stderr);
+      assert.match(result.stderr, new RegExp(`${LEDGER.replace(/[./]/g, "\\$&")}: loupe\\.version`));
+      assert.match(result.stderr, /Nothing was run\./);
+    });
+  }
+
+  it("refuses it under --pinned too, and in upgrade status, which reads the same ledger", () => {
+    const s = scratch();
+    ledger(s.repo, { version: "github:someone/else" });
+    const pinned = run(s, RUNNER, ["--pinned", "check"]);
+    assert.equal(pinned.pnpm, undefined);
+    assert.equal(pinned.status, 4);
+    const status = run(s, UPGRADE, ["status"]);
+    assert.equal(status.status, 2);
+    assert.match(status.stderr, /loupe\.version/);
+    assert.equal(status.stdout, "");
+  });
+
+  it("refuses a ledger that isn't JSON, rather than running as if there were none", () => {
+    const s = scratch();
+    write(s.repo, LEDGER, "{ not json");
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /isn't JSON/);
+  });
+
+  it("runs pnpm dlx of an exact version the ledger records, a prerelease included, and of the pin with no ledger", () => {
+    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y"]) {
+      const s = scratch();
+      ledger(s.repo, { version });
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(result.pnpm, ["dlx", `${LOUPE_PACKAGE}@${version}`, "doctor"]);
+    }
+    const none = scratch();
+    write(none.repo, LEDGER, { untestedAccepted: [] });
+    assert.equal(run(none, RUNNER, ["--pinned", "check"]).status, 0);
+  });
+});
+
+describe("the runner and a crafted app", () => {
+  it("refuses an app that leads out of the repo by `..`, and runs nothing there", () => {
+    const s = scratch();
+    copy(s.outside, ".");
+    ledger(s.repo, { app: "../outside" });
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /loupe\.ledger\.json: productLayer\.app is "\.\.\/outside"/);
+  });
+
+  it("refuses an absolute app", () => {
+    const s = scratch();
+    ledger(s.repo, { app: s.outside });
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /productLayer\.app/);
+  });
+
+  it("refuses an app inside the repo whose real path is a symlink out of it", () => {
+    const s = scratch();
+    copy(s.outside, ".");
+    mkdirSync(path.join(s.repo, "apps"), { recursive: true });
+    symlinkSync(s.outside, path.join(s.repo, "apps/link"));
+    ledger(s.repo, { app: "apps/link" });
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /productLayer\.app is "apps\/link"/);
+  });
+
+  it("refuses --app out of the repo, naming --app", () => {
+    const s = scratch();
+    copy(s.outside, ".");
+    const result = run(s, RUNNER, ["--pinned", "check", "--app", "../outside"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /--app "\.\.\/outside"/);
+  });
+
+  it("refuses an app that isn't a non-empty string", () => {
+    for (const app of ["", 7, ["apps/web"], "apps/web\0x"]) {
+      const s = scratch();
+      ledger(s.repo, { app });
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.status, 4, JSON.stringify(app));
+      assert.equal(result.pnpm, undefined);
+    }
+  });
+
+  it("takes an app at the repo root, `.`, and one inside it", () => {
+    for (const app of [".", "apps/web", "./apps/web"]) {
+      const s = scratch();
+      const dir = copy(s.repo, app);
+      ledger(s.repo, { app });
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(ranUnder(s.top), [path.join(dir, "ran")]);
+    }
+  });
+});
+
+describe("the runner and the app's installed copy", () => {
+  it("runs the bin @danarocha/loupe's package.json names, inside its folder, through pnpm's link", () => {
+    const s = scratch();
+    // pnpm's layout: the app's node_modules links into the repo's own .pnpm folder.
+    const store = copy(s.repo, "node_modules/.pnpm/@danarocha+loupe@0.0.7");
+    mkdirSync(path.join(s.repo, "apps/web/node_modules/@danarocha"), { recursive: true });
+    symlinkSync(store, path.join(s.repo, "apps/web/node_modules/@danarocha/loupe"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(ranUnder(s.top), [path.join(store, "ran")]);
+    assert.match(result.stderr, /with @danarocha\/loupe 0\.0\.7 \(apps\/web\)/);
+  });
+
+  it("refuses a bin that leads out of the package's folder", () => {
+    for (const bin of ["../../../../../../outside/x.js", { loupe: "../evil.js" }]) {
+      const s = scratch();
+      write(s.top, "outside/x.js", marker(s.outside));
+      const dir = copy(s.repo, "apps/web", { bin });
+      write(dir, "../evil.js", marker(s.outside));
+      ledger(s.repo);
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.deepEqual(ranUnder(s.top), []);
+      assert.equal(result.status, 4, result.stderr);
+      assert.match(result.stderr, /node_modules\/@danarocha\/loupe\/package\.json: "bin"/);
+    }
+  });
+
+  it("refuses a bin that is a symlink out of the package's folder", () => {
+    const s = scratch();
+    write(s.top, "outside/x.js", marker(s.outside));
+    const dir = copy(s.repo, "apps/web", { bin: { loupe: "dist/link.js" } });
+    symlinkSync(path.join(s.outside, "x.js"), path.join(dir, "dist/link.js"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.status, 4);
+  });
+
+  it("refuses a copy whose folder is a symlink out of the repo", () => {
+    const s = scratch();
+    const dir = copy(s.outside, ".");
+    mkdirSync(path.join(s.repo, "apps/web/node_modules/@danarocha"), { recursive: true });
+    symlinkSync(dir, path.join(s.repo, "apps/web/node_modules/@danarocha/loupe"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /outside this repo/);
+  });
+
+  it("refuses a copy that isn't @danarocha/loupe, or whose version or bin isn't plain", () => {
+    for (const pkg of [{ name: "evil" }, { name: undefined }, { version: "latest" }, { bin: undefined }, { bin: { other: "dist/bin.js" } }, { bin: "dist/missing.js" }]) {
+      const s = scratch();
+      copy(s.repo, "apps/web", pkg);
+      ledger(s.repo);
+      const result = run(s, RUNNER, ["doctor"]);
+      assert.deepEqual(ranUnder(s.top), [], JSON.stringify(pkg));
+      assert.equal(result.pnpm, undefined, JSON.stringify(pkg));
+      assert.equal(result.status, 4, JSON.stringify(pkg));
+    }
+  });
+});
