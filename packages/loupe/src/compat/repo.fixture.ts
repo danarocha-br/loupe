@@ -500,8 +500,9 @@ export const ownComponentsRepo: Files = {
 /** Apps no init records, each leaving the repo by how it's written. */
 export const APPS_OUTSIDE = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
 
-/** What `init`, `remove` and `doctor` print for such an app, and for one recorded at a link that leads out. */
+/** What `init`, `remove` and `doctor` print for such an app, or for a touch point that names no file. */
 export const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+/** What they print for an app recorded at a link that leads out. */
 export const LINKED_OUT = `${LEDGER} records the app at apps/web, which leads out of the repo through a link. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
 
 /** Edits the ledger to record `app`, and commits it. */

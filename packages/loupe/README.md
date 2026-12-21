@@ -145,8 +145,9 @@ pnpm exec loupe generate --verbose  # lists every component and what it became
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
 repo's CI does on the fixture; `loupe generate --help` lists them. Relative
 paths are read from the folder you run it in. An `--out` outside the repo is
-refused; when writing to one other than the default, links are followed. With `--design-system`, it finds the
-components folder as `loupe check` does.
+refused; when writing to one other than the default, so is one a link leads out
+of it. With `--design-system`, it finds the components folder as `loupe check`
+does.
 
 It writes only files whose bytes differ, deletes generated files that left the
 set, and prints a Coverage summary (Adapters, Inspect only, skipped by shape).

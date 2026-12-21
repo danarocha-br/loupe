@@ -463,7 +463,7 @@ describe("loupe doctor --build", () => {
   });
 });
 
-describe("loupe doctor on a ledger whose app leaves the repo", () => {
+describe("loupe doctor on a ledger with a path it can't use", () => {
   it.each(APPS_OUTSIDE)("refuses an app recorded as %s", async (app) => {
     const root = await installed();
     recordApp(root, app);

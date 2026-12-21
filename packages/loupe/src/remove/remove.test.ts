@@ -425,7 +425,7 @@ describe("an app remove can't detect as init did", () => {
   });
 });
 
-describe("loupe remove on a ledger whose app leaves the repo", () => {
+describe("loupe remove on a ledger with a path it can't use", () => {
   it("refuses a touch point that names no file, and writes nothing", async () => {
     const { root } = await installed();
     recordTouchPointFile(root, null);
