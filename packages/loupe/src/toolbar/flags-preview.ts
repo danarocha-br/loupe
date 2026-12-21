@@ -87,8 +87,8 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  * request's Host names the port (`originsOf`), it is as good as what listens there.
  *
  * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
- * away, so it asks nothing: any key can be cleared, discovery or no discovery. What the
- * cookie already holds is carried over, declared or not, its expiry renewed.
+ * away, so it asks nothing: any key can be cleared, discovery or no discovery. The rest
+ * of what the cookie holds is carried over, declared or not, its expiry renewed.
  */
 export async function writePreview(
   request: FlagRequest,
