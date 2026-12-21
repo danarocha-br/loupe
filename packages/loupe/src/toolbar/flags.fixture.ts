@@ -33,7 +33,7 @@ export type MemorySeed = {
   headers?: HeadersInit;
   /** A fresh 256-bit key by default; "" when `FLAGS_SECRET` isn't set. */
   secret?: string;
-  /** What the dev server records as its own port (`process.env.PORT`); none by default, as under a custom server. */
+  /** The port Next's own listener bound (`FlagRequest.port`); none by default, as under a custom server. */
   port?: string;
 };
 

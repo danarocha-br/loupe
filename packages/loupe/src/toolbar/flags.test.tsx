@@ -91,7 +91,7 @@ describe("readPreview", () => {
       expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
     });
 
-    // What `process.env.PORT` holds is a string anyone's environment can set.
+    // The recorded port is a string from the process's environment, so it is held to the same rule.
     it("reads the recorded port as the number it is, without leading zeros", async () => {
       const request = memoryRequest({ ...declared, port: "03100", headers: { host: "localhost:4000" } });
       await readPreview(request);

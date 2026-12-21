@@ -45,17 +45,16 @@ function nextRequest(): FlagRequest {
 }
 
 /**
- * The port Next's own listener bound, or undefined where none did. `next dev` records it
- * twice as it listens, `PORT` and `__NEXT_PRIVATE_ORIGIN` (`start-server.js`), and a custom
- * server records neither. A `PORT` alone is no proof: a custom server inherits one from its
- * environment for some other service, and discovery would send its proof there. So the port
- * counts only where the two agree. Both are looked up as the process holds them, never
- * written as `process.env.PORT`: Next replaces that expression with the app's `env.PORT`
- * from next.config, when it has one, while compiling.
+ * The port Next's own listener bound, or undefined where this process isn't it. `next dev`
+ * names its process `next-server (v…)` and, once it is listening, puts the port in `PORT`
+ * (`start-server.js`). A custom server does neither, but it can inherit a `PORT` for some
+ * other service, or the whole environment of a `next dev` it was started from, and discovery
+ * would send its proof there. A process's title isn't inherited, so `PORT` counts only under
+ * that one. It is looked up as the process holds it, never written as `process.env.PORT`:
+ * Next replaces that expression with the app's `env.PORT` from next.config, when it has one,
+ * while compiling.
  */
 function listenerPort(): string | undefined {
-  const port = parsePort(Reflect.get(process.env, "PORT"));
-  const origin = Reflect.get(process.env, "__NEXT_PRIVATE_ORIGIN");
-  const named = typeof origin === "string" ? parsePort(/:(\d+)$/.exec(origin)?.[1]) : null;
-  return port !== null && port === named ? port : undefined;
+  if (!process.title.startsWith("next-server")) return undefined;
+  return parsePort(Reflect.get(process.env, "PORT")) ?? undefined;
 }
