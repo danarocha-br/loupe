@@ -36,6 +36,7 @@ export function productLayerOf(file) {
   let dir = path.dirname(realish(file));
   const root = findRoot(dir);
   if (root === undefined) return undefined;
+  // `root` is `dir` or one of its parents by the same path.dirname walk, so the loop always reaches it.
   for (;;) {
     if (isLayer(dir)) return dir;
     if (dir === root) return undefined;

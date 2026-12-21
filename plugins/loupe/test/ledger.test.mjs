@@ -330,7 +330,20 @@ describe("the runner and the app's installed copy", () => {
     const result = run(s, RUNNER, ["doctor"]);
     assert.deepEqual(ranUnder(s.top), []);
     assert.equal(result.status, 4);
-    assert.match(result.stderr, /outside this repo/);
+    assert.match(result.stderr, /@danarocha\/loupe is .*, outside this repo/);
+  });
+
+  it("refuses a copy folder symlinked out of the repo even with no package.json in it, rather than run pnpm dlx", () => {
+    const s = scratch();
+    const dir = path.join(s.outside, "empty");
+    mkdirSync(dir, { recursive: true });
+    mkdirSync(path.join(s.repo, "apps/web/node_modules/@danarocha"), { recursive: true });
+    symlinkSync(dir, path.join(s.repo, "apps/web/node_modules/@danarocha/loupe"));
+    ledger(s.repo);
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /@danarocha\/loupe is .*, outside this repo/);
   });
 
   it("refuses a copy that isn't @danarocha/loupe, or whose version or bin isn't plain", () => {

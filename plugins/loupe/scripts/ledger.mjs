@@ -207,21 +207,23 @@ export function installedCopy(root, app) {
   const at = forMessage(root, path.join(dir, "package.json"));
   const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
   // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
-  // refused, not taken for no copy and run with pnpm dlx.
-  if (!staysIn(root, dir)) {
-    throw refuse(`${forMessage(root, dir)} leads outside this repo or goes through a symlink that doesn't resolve.`);
-  }
-  if (!present(path.join(dir, "package.json"))) return undefined;
+  // refused, not taken for no copy and run with pnpm dlx; so is a folder that resolves outside the repo, with or
+  // without a package.json in it.
   let realDir;
-  let realManifest;
   try {
-    realDir = realpathSync(dir);
-    realManifest = realpathSync(path.join(dir, "package.json"));
+    realDir = strictReal(dir);
   } catch {
-    throw refuse(`${at} can't be resolved to a file.`);
+    throw refuse(`${forMessage(root, dir)} goes through a symlink that doesn't resolve.`);
   }
   if (!isInside(realpathSync(root), realDir)) {
     throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
+  }
+  if (!present(path.join(dir, "package.json"))) return undefined;
+  let realManifest;
+  try {
+    realManifest = realpathSync(path.join(dir, "package.json"));
+  } catch {
+    throw refuse(`${at} can't be resolved to a file.`);
   }
   if (!isInside(realDir, realManifest)) throw refuse(`${at} is ${realManifest}, outside the package's folder.`);
   let pkg;
