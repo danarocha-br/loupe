@@ -81,18 +81,27 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
   const kind = kindOf(ds);
   const components = ds.components as string;
   const folder = posix.relative(ds.dir, components);
+  // A detail alone, never in `seen`: a yes 0.0.7 recorded for this design system stays a yes.
+  const strayDetail =
+    ds.strayAlias === null
+      ? undefined
+      : `Its components.json's \`ui\` alias, "${ds.strayAlias}", leads to no component source, so Loupe reads ${components}, as Loupe 0.0.7 did.`;
+  const said = [kind.detail, strayDetail];
   if (folder === PROVEN_COMPONENTS) {
-    const { grade, seen, detail } = kind;
+    const { grade, seen } = kind;
+    const detail = said.filter(Boolean).join(" ");
     return { key: "designSystem", grade, label: `Design system ${ds.name} (${kind.kind})`, seen, ...(detail ? { detail } : {}) };
   }
   // `generate` reads it, but no install has been proven on one: `seen` names it, so moving it asks again.
-  const elsewhere = `Loupe has only been proven reading the components from a design system's ${PROVEN_COMPONENTS} folder; here it reads ${components}.`;
+  // The stray alias's sentence has named the folder already.
+  const here = strayDetail === undefined ? `; here it reads ${components}` : "";
+  const elsewhere = `Loupe has only been proven reading the components from a design system's ${PROVEN_COMPONENTS} folder${here}.`;
   return {
     key: "designSystem",
     grade: "untested",
     label: `Design system ${ds.name} (${kind.kind}, components in ${folder || "the package root"})`,
     seen: `${kind.seen} components ${folder || "."}`,
-    detail: [kind.detail, elsewhere].filter(Boolean).join(" "),
+    detail: [...said, elsewhere].filter(Boolean).join(" "),
   };
 }
 

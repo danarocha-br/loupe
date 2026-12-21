@@ -43,6 +43,18 @@ const edit = (root: string, file: string, change: (text: string) => string) =>
   writeFileSync(path.join(root, file), change(read(root, file)));
 
 describe("loupe doctor on a healthy install", () => {
+  // Loupe 0.0.7 read components whatever the alias said, and so does this Loupe, saying so: still healthy.
+  it("says when the design system's shadcn alias leads to no source, and stays healthy", async () => {
+    const root = await installed({ "packages/design-system/components.json": { aliases: { ui: "~/components/ui" } } });
+    const { code, text } = await doctor(root);
+    expect(code).toBe(0);
+    expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+    expect(text).toContain(
+      `    Its components.json's \`ui\` alias, "~/components/ui", leads to no component source, so Loupe reads packages/design-system/components, as Loupe 0.0.7 did.`,
+    );
+    expect(text).toContain("Result: healthy. loupe doctor changed nothing.");
+  });
+
   it("passes every check and changes no file", async () => {
     const root = await installed();
     const before = snapshot(root);

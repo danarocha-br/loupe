@@ -312,6 +312,9 @@ describe("upgrading by rerunning loupe init", () => {
     expect(code).toBe(0);
     expect(questions).toEqual([]);
     expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+    expect(text).toContain(
+      `    Its components.json's \`ui\` alias, "~/components/ui", leads to no component source, so Loupe reads packages/design-system/components, as Loupe 0.0.7 did.`,
+    );
     expect(text).toContain("Upgraded from Loupe 0.0.7 to 0.0.8.");
     // Format 2, naming the folder 0.0.7 read; nothing else generated moves.
     expect(read(root, "packages/loupe/adapt-list.json")).toBe(current);

@@ -55,6 +55,7 @@ describe("the Setup of the repo Loupe supports today", () => {
           builtOn: "base-ui",
           tsconfig: "packages/design-system/tsconfig.json",
           components: "packages/design-system/components",
+          strayAlias: null,
         },
       },
     });
@@ -108,6 +109,7 @@ describe("the Setup of other repos", () => {
       builtOn: "base-ui",
       tsconfig: "packages/ui/tsconfig.json",
       components: "packages/ui/src/components",
+      strayAlias: null,
     });
   });
 
@@ -117,6 +119,7 @@ describe("the Setup of other repos", () => {
       kind: "cva",
       builtOn: "base-ui",
       components: "packages/design-system/components",
+      strayAlias: null,
     });
   });
 
@@ -667,6 +670,18 @@ describe("the components folder", () => {
         [`${ds}/components/theme-provider.tsx`]: "export function ThemeProvider() {}\n",
       }),
     ).toBe(`${ds}/components`);
+  });
+
+  it("names the alias it read past, and no other", () => {
+    const strayOf = (files: Files) => setupOf(installable, files).designSystem?.strayAlias;
+    expect(strayOf({ [`${ds}/components.json`]: { aliases: { ui: "~/components/ui" } } })).toBe("~/components/ui");
+    // components/ui holds none; its components are in the folder above it.
+    expect(strayOf({ ...moved("components"), [`${ds}/components.json`]: { aliases: { ui: "~/components/ui" } } })).toBe("~/components/ui");
+    expect(strayOf({ [`${ds}/components.json`]: {} })).toBeNull();
+    expect(strayOf({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/components/ui" } } })).toBeNull();
+    // An alias naming the package leads to its root, source and all, though components is read before it.
+    expect(strayOf({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } } })).toBeNull();
+    expect(strayOf({ ...moved("."), [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } } })).toBeNull();
   });
 
   it("reads components before the package root an alias naming the package leads to", () => {

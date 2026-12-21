@@ -75,6 +75,11 @@ export type SetupDesignSystem = {
    * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find.
    */
   components: string | null;
+  /**
+   * Its `components.json`'s `ui` alias as written, when it leads to no component source and `components` (else
+   * `src/components`) is read instead, as Loupe 0.0.7 read it. `null` when there is no alias, or it leads to source.
+   */
+  strayAlias: string | null;
 };
 
 /** What only the caller knows. Detection never picks among several apps or several design systems. */
@@ -167,7 +172,7 @@ export function setupFiles(root: string, app?: string): SetupFiles {
 export function componentsFolderOf(root: string, dir: string): string | null {
   const folder = folderIn(root, dir);
   const abs = join(root, folder);
-  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} });
+  return componentsFolder({ dir: folder, abs, json: readJson<PackageJson>(join(abs, "package.json")) ?? {} }).components;
 }
 
 /** `path`, absolute or relative to the root, as the Setup writes a folder. */
@@ -282,7 +287,7 @@ function designSystemFacts(root: string, { pkg, name, kind }: Candidate): SetupD
     kind,
     builtOn: builtOn(pkg.json),
     tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]),
-    components: componentsFolder(pkg),
+    ...componentsFolder(pkg),
   };
 }
 
@@ -306,7 +311,7 @@ const DEFAULT_COMPONENTS = ["components", "src/components"];
  * does every folder an alias naming the package itself leads to: 0.0.7 read `components` for that alias.
  * A folder counts only if it holds a `.tsx`.
  */
-function componentsFolder(ds: Pkg): string | null {
+function componentsFolder(ds: Pkg): Pick<SetupDesignSystem, "components" | "strayAlias"> {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
   const named = typeof ui === "string" ? foldersOf(ds, ui) : [];
@@ -314,7 +319,11 @@ function componentsFolder(ds: Pkg): string | null {
   const last = (folder: string) => folder === "." || ui === ds.json.name;
   const folders = [...named.filter((folder) => !last(folder)), ...DEFAULT_COMPONENTS, ...named.filter(last)];
   const found = folders.find((folder) => holdsSource(ds, folder));
-  return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
+  if (found === undefined) return { components: null, strayAlias: null };
+  // Read where 0.0.7 looked because the alias leads to no source at all, which the check says. An alias naming the
+  // package leads to its root, which holds the source, so it is no stray, though `components` is read before it.
+  const stray = typeof ui === "string" && !named.some((folder) => holdsSource(ds, folder));
+  return { components: posix.join(ds.dir, aboveUi(found)), strayAlias: stray ? ui : null };
 }
 
 /**

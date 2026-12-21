@@ -368,6 +368,73 @@ describe("loupe check with untested items", () => {
   });
 });
 
+// Loupe 0.0.7 read `components` whatever the alias said: where the alias leads to no source, the check reads it
+// still, and says so in a detail that leaves `seen` alone, so a yes 0.0.7 recorded stays a yes.
+describe("loupe check on a shadcn alias that leads nowhere", () => {
+  const ds = "packages/design-system";
+  const alias = (ui: string) => ({ [`${ds}/components.json`]: { aliases: { ui } } });
+  const radix = { [`${ds}/package.json`]: { name: "@repo/design-system", dependencies: { "radix-ui": "^1.4.0" } } };
+  const inSrc = {
+    [`${ds}/components/ui/button.tsx`]: null,
+    [`${ds}/src/components/ui/button.tsx`]: "export function Button() {}\n",
+  };
+  const stray = (folder: string) =>
+    `Its components.json's \`ui\` alias, "~/components/ui", leads to no component source, so Loupe reads ${ds}/${folder}, as Loupe 0.0.7 did.`;
+
+  it("reads components, supported, and says the alias led nowhere", async () => {
+    const root = makeRepo(alias("~/components/ui"));
+    const { code, text, questions } = await check(root);
+    expect(code).toBe(0);
+    expect(questions).toEqual([]);
+    expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported\n {4}Its components\.json/);
+    expect(text).toContain(`    ${stray("components")}`);
+    expect(text).toContain("Result: works here.");
+  });
+
+  it.each([
+    ["components", radix, "@repo/design-system/components/ui", "@repo/design-system radix"],
+    ["src/components", inSrc, "@repo/design-system/src/components/ui", "@repo/design-system components src/components"],
+  ])("keeps the yes recorded for the design system when it reads %s", async (folder, files, resolving, seen) => {
+    const root = makeRepo({ ...files, ...alias(resolving) });
+    expect((await check(root, ["yes"])).questions).toHaveLength(1);
+    const accepted = JSON.parse(readFileSync(join(root, LEDGER), "utf8")).untestedAccepted;
+    expect(accepted).toEqual([expect.objectContaining({ item: "designSystem", seen })]);
+    expect((await check(root)).text).not.toContain("leads to no component source");
+
+    writeFileSync(join(root, `${ds}/components.json`), JSON.stringify(alias("~/components/ui")[`${ds}/components.json`]));
+    const { code, text, questions } = await check(root);
+    expect(code).toBe(0);
+    expect(questions).toEqual([]);
+    expect(text).toContain(stray(folder));
+    expect(JSON.parse(readFileSync(join(root, LEDGER), "utf8")).untestedAccepted).toEqual(accepted);
+  });
+
+  it("says nothing of an alias when there is none, or it leads to source", async () => {
+    const none = await check(makeRepo({ [`${ds}/components.json`]: {} }));
+    const named = await check(makeRepo(alias("@repo/design-system/components")));
+    // The package's own name leads to its root, which holds the source, though components is read before it.
+    const pkg = await check(makeRepo(alias("@repo/design-system")));
+    for (const { code, text } of [none, named, pkg]) {
+      expect(code).toBe(0);
+      expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+      expect(text).not.toContain("alias");
+    }
+  });
+
+  it("prints the detail in doctor's report too", async () => {
+    const root = makeRepo(alias("~/components/ui"));
+    const out: string[] = [];
+    const result = await checkCompatibility({
+      cwd: root,
+      mode: "report",
+      nodeVersion: "22.22.2",
+      io: { out: (l) => out.push(l), err: (l) => out.push(l), ask: async () => "" },
+    });
+    expect(result.ok).toBe(true);
+    expect(out.join("\n")).toContain(`    ${stray("components")}`);
+  });
+});
+
 describe("loupe check choosing", () => {
   const twoApps = {
     "apps/admin/package.json": {
