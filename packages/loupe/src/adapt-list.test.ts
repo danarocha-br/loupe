@@ -37,4 +37,13 @@ describe("parseAdaptList", () => {
   ])("refuses %j", (fields, reason) => {
     expect(() => parseAdaptList(list(fields), "x/adapt-list.json")).toThrow(reason);
   });
+
+  // Its containment is read from the letters, so they must be plain: `..` leads out, and `//` places no source.
+  it.each(["packages/ui/../other/components", "packages/ui//src/components", "packages/ui/./components", "/packages/ui/components"])(
+    "refuses the components folder %s",
+    (folder) => {
+      const fields = { formatVersion: 2, components: { "packages/ui": folder } };
+      expect(() => parseAdaptList(list(fields))).toThrow('components["packages/ui"] must be a plain path');
+    },
+  );
 });

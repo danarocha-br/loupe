@@ -82,7 +82,7 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
   const designSystem = (list.designSystem as string[]).map(trimSlashes);
   const components = formatVersion === 1
     ? Object.fromEntries(designSystem.map((root) => [root, `${root}/${FORMAT_1_COMPONENTS}`]))
-    : componentsOf(list.components, designSystem, fail);
+    : parseComponents(list.components, designSystem, fail);
   if (!isStringArray(list.app)) fail("app must be an array of paths");
   if (typeof list.modules !== "object" || list.modules === null || Array.isArray(list.modules)) {
     fail("modules must be an object");
@@ -112,13 +112,20 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
   };
 }
 
-/** Whether repo-relative `folder` is `root` or a folder in it. */
-export function isInside(folder: string, root: string): boolean {
-  return folder === root || folder.startsWith(`${root}/`);
+/** The components folder of design-system `root`, which `parseAdaptList` names for every root it returns. */
+export function componentsOfRoot(roots: AdaptListRoots, root: string): string {
+  const folder = roots.components[root];
+  if (folder === undefined) throw new AdaptListError(`adapt-list.json names no components folder for "${root}"`);
+  return folder;
+}
+
+/** Whether repo-relative `path`, a folder or a file, is `root` or inside it. */
+export function isInside(path: string, root: string): boolean {
+  return path === root || path.startsWith(`${root}/`);
 }
 
 /** Format 2's `components`: one folder for each root, and for nothing else, inside its root. */
-function componentsOf(raw: unknown, roots: readonly string[], fail: (reason: string) => never): Record<string, string> {
+function parseComponents(raw: unknown, roots: readonly string[], fail: (reason: string) => never): Record<string, string> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail("components must be an object");
   const entries = Object.entries(raw as Record<string, unknown>).map(([root, folder]) => {
     if (typeof folder !== "string") return fail(`components["${root}"] must be a path`);
@@ -131,9 +138,16 @@ function componentsOf(raw: unknown, roots: readonly string[], fail: (reason: str
   for (const root of roots) {
     const folder = components[root];
     if (folder === undefined) fail(`components must name the components folder of "${root}"`);
+    // Compared as written, so written plainly: `ds/../x` is inside `ds` by its letters alone.
+    else if (!isPlain(folder)) fail(`components["${root}"] must be a plain path, with no empty, "." or ".." parts`);
     else if (!isInside(folder, root)) fail(`components["${root}"] must be inside it`);
   }
   return components;
+}
+
+/** A repo-relative path in the form `generate` writes: no leading `/`, and no empty, `.` or `..` part. */
+function isPlain(path: string): boolean {
+  return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 
 function trimSlashes(path: string): string {

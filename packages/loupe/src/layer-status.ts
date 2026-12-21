@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, parseAdaptList } from "./adapt-list.js";
+import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { type CommandPaths, loupeCommand } from "./command-line.js";
 import type { FormatNotice } from "./format-notice.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
@@ -158,7 +158,7 @@ function notGenerated(paths: LayerPaths, adaptListText: string, bySource: Readon
   const layer = path.dirname(paths.adaptList);
   // The components folder `generate` read for each root: what it reads on its next run too.
   const files = sourceFiles([
-    ...roots.designSystem.map((root) => path.join(paths.root, roots.components[root] ?? root)),
+    ...roots.designSystem.map((root) => path.join(paths.root, componentsOfRoot(roots, root))),
     ...roots.app.map((root) => path.join(paths.root, root)),
   ], [layer]);
   const found = new Set<string>();

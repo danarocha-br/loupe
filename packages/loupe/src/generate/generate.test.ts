@@ -567,6 +567,18 @@ describe("loupe generate --design-system by hand", () => {
     expect(existsSync(path.join(root, "packages/loupe/meta/ds/button.tsx.json"))).toBe(true);
   });
 
+  // A design system read whole, from its root, with the Product layer inside it: the layer isn't read back as source.
+  it("leaves the Product layer out of a design system read from its root", () => {
+    const root = makeRepo({}, shadcnTemplateRepo);
+    const roots = { out: "packages/ui/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
+    expect(runGenerate({ ...roots, components: "packages/ui", check: false, verbose: false }, root).ok).toBe(true);
+    // In an install its Adapters are components too, as createAdapter keeps the original's type: one stands in.
+    writeFileSync(path.join(root, "packages/ui/loupe/stand-in.tsx"), "export function StandIn(props: { size?: 'sm' | 'lg' }) {\n  return null;\n}\n");
+    const again = runGenerate({ out: roots.out, check: true, verbose: false }, root);
+    expect(again.coverage.map((entry) => entry.source)).not.toContain("packages/ui/loupe/stand-in.tsx");
+    expect(again.ok).toBe(true);
+  });
+
   it("points to loupe check when the design system has no components folder", () => {
     const root = makeRepo({ "packages/ui/src/components/button.tsx": null, "packages/ui/src/lib/utils.ts": null }, shadcnTemplateRepo);
     expect(() =>

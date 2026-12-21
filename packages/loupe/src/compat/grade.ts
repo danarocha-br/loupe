@@ -16,7 +16,16 @@ const PROVEN_COMPONENTS = FORMAT_1_COMPONENTS;
 /** A design system `generate` couldn't read: it reads the components folder through the package's tsconfig. */
 function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
   const refused = { key: "designSystem", grade: "unsupported" } as const;
-  // First, because without it the components can't be read, whatever the folder.
+  // pnpm counts the workspace root as a package, but `generate` reads only a design system below it.
+  if (dir === ".") {
+    return {
+      ...refused,
+      label: `Design system ${name} is the workspace root`,
+      seen: `${name} workspace root`,
+      detail: "Loupe needs the design system kept as a workspace package of its own, below the workspace root.",
+    };
+  }
+  // Then, because without it the components can't be read, whatever the folder.
   if (tsconfig === null) {
     return {
       ...refused,

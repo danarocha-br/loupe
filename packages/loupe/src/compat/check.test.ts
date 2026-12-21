@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { cvaRepo, makeRepo, shadcnTemplateRepo, snapshot, supportedRepo } from "./repo.fixture.js";
+import { cvaRepo, makeRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -121,6 +121,15 @@ describe("loupe check refusing", () => {
     expect(code).toBe(1);
     expect(text).toMatch(/✗ pnpm workspace without packages\/\* +not supported/);
     expect(text).toContain("Fix: add `packages/*` to pnpm-workspace.yaml.");
+  });
+
+  // pnpm counts the root as a package, but `generate` reads no design system there: refused before init writes.
+  it.each(["components", "src/components"])("refuses a design system at the workspace root, its components in %s", async (folder) => {
+    const root = makeRepo(rootDesignSystem(folder));
+    const { code, text } = await check(root, ["yes"]);
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ Design system @repo\/design-system is the workspace root +not supported/);
+    expect(text).toContain("Nothing was written.");
   });
 
   it("refuses an app without a tsconfig", async () => {

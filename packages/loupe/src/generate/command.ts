@@ -118,8 +118,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const dsAbs = path.join(repoRoot, dsRoot);
   const appAbs = path.join(repoRoot, appRoot);
   const modules = [
-    // The design system's tsconfig reads the components folder, which is the root or inside it.
-    ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [], repoRoot),
+    // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
+    // Product layer: one inside a design system read whole would be read back as source.
+    ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
     ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot),
   ];
   const dsPackage = readPackage(dsAbs);

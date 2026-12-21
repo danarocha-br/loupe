@@ -11,6 +11,7 @@ import {
   noWorkspaceRepo,
   ownComponentsRepo,
   radixRepo,
+  rootDesignSystem,
   shadcnTemplateRepo,
 } from "./repo.fixture.js";
 import { detectSetup } from "./setup.js";
@@ -141,6 +142,7 @@ const ROWS: Row[] = [
     unsupported: [
       ["none in the workspace,", { base: ownComponentsRepo }],
       [" or one installed from npm;", fromNpm],
+      [" one at the workspace root;", { files: rootDesignSystem() }],
       [
         " one with no `.tsx` source,",
         { files: noButton },

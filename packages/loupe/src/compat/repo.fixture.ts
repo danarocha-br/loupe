@@ -378,6 +378,23 @@ export { ThemeProvider }
   "packages/ui/src/styles/globals.css": "",
 };
 
+/**
+ * The design system moved to the workspace root, which pnpm counts as a package, its components in `folder` there.
+ * Files to write over `supportedRepo` or `installable`.
+ */
+export function rootDesignSystem(folder = "components"): Files {
+  return {
+    "package.json": { name: "@repo/design-system", private: true, dependencies: { "@base-ui/react": "^1.6.0" } },
+    "components.json": { aliases: { ui: `@repo/design-system/${folder}/ui` } },
+    "tsconfig.json": {},
+    [`${folder}/ui/button.tsx`]: "export function Button() {}\n",
+    "packages/design-system/package.json": null,
+    "packages/design-system/components.json": null,
+    "packages/design-system/tsconfig.json": null,
+    "packages/design-system/components/ui/button.tsx": null,
+  };
+}
+
 /** A cva design system with no `components.json`, shaped like this repo's `fixture/design-system`. */
 export const cvaRepo: Files = {
   ...installable,

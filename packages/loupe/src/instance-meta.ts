@@ -6,7 +6,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { type AdaptListRoots, parseAdaptList } from "./adapt-list.js";
+import { type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { layerPathOf } from "./generate/plan.js";
 import { formatOf } from "./layer-status.js";
 import { statStamp } from "./meta/sources.js";
@@ -85,7 +85,7 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
     const source = toPosix(path.relative(root, file));
     for (const ds of roots.designSystem) {
       for (const app of roots.app) {
-        const mirrored = layerPathOf(source, roots.components[ds] ?? ds, app);
+        const mirrored = layerPathOf(source, componentsOfRoot(roots, ds), app);
         if (mirrored === undefined) continue;
         const metaFile = path.join(layer, "meta", ...`${mirrored}.json`.split("/"));
         const stamp = statStamp(metaFile);

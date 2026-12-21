@@ -52,7 +52,7 @@ repo as one of three results:
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
 | Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
 | Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
-| Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template) | none in the workspace, or one installed from npm; one with no `.tsx` source, or with no `tsconfig.json` |
+| Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template) | none in the workspace, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
 
 How the runtime is read: Bun counts when the app's `dev` script runs
 `bun --bun next dev` (or `bunx --bun`). Otherwise the check grades the Node it
