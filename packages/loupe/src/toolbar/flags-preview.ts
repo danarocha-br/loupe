@@ -28,8 +28,8 @@ export type FlagRequest = {
   /**
    * The port Next's own listener bound, which `flags-server.ts` reads from what `next dev`
    * records as it listens (the port it moved to when the default was taken, the one `-p`
-   * named). Undefined where nothing recorded it, as under a custom server; then the
-   * request's Host names the port.
+   * named). Undefined where this process isn't that listener, as under a custom server;
+   * then the request's Host names the port.
    */
   port: string | undefined;
   /** The cookie jar, as Next's `cookies()` gives it in a Server Action. Asked for only once there is a secret. */
@@ -133,7 +133,7 @@ export async function writePreview(
  * The port the discovery request goes to, as its digits. The dev server's own, the
  * one it records as it listens, when that is one: nothing the caller sent can move
  * the request, which carries the access proof, to another port on this machine, and
- * a proxy or tunnel that hides the port doesn't matter. Where it records none (a
+ * a proxy or tunnel that hides the port doesn't matter. Where there is none (a
  * custom server), the request's Host header names it: its digits, 1 to 65535, or 80
  * when it names none, which is the dev server's own only where the page is opened on
  * it directly. Null for a Host that isn't a name and a port, since what this answers

@@ -4,6 +4,7 @@
 
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -252,13 +253,19 @@ describe("the page the actions answer", () => {
 
 describe("where readFlags sends the discovery request", () => {
   const url = (port: string) => `http://127.0.0.1:${port}/.well-known/vercel/flags`;
-  /** What `next dev`'s listener names its process, and what a custom server's is left as. */
-  const NEXT = "next-server (v16.3.6)";
-  const CUSTOM = "node";
+  /** The installed Next's listener, as `next dev` runs it, and a custom server's own script. */
+  const installed = createRequire(import.meta.url);
+  const NEXT = installed.resolve("next/dist/server/lib/start-server.js");
+  const CUSTOM = "/app/server.js";
+  const argv = process.argv;
 
-  /** The URLs `readFlags` fetches for a page on `host`, from a process so titled that holds these variables. */
-  async function discoveryFrom(host: string, title: string, env: { PORT?: string; origin?: string }): Promise<string[]> {
-    vi.spyOn(process, "title", "get").mockReturnValue(title);
+  afterEach(() => {
+    process.argv = argv;
+  });
+
+  /** The URLs `readFlags` fetches for a page on `host`, from a process running `entry` that holds these variables. */
+  async function discoveryFrom(host: string, entry: string, env: { PORT?: string; origin?: string }): Promise<string[]> {
+    process.argv = [argv[0] as string, entry];
     vi.stubEnv("PORT", env.PORT);
     vi.stubEnv("__NEXT_PRIVATE_ORIGIN", env.origin);
     const urls: string[] = [];
@@ -271,21 +278,31 @@ describe("where readFlags sends the discovery request", () => {
     return urls;
   }
 
+  // Holds the test of the process to the installed Next: were `next dev` to run its listener
+  // as another module, discovery would quietly go back to the Host's port.
+  it("knows the module the installed `next dev` forks, which sets PORT as it listens", () => {
+    expect(readFileSync(installed.resolve("next/dist/cli/next-dev.js"), "utf8")).toContain("require.resolve('../server/lib/start-server')");
+    expect(readFileSync(NEXT, "utf8")).toContain("process.env.PORT = port + ''");
+  });
+
   it("is the port Next's listener recorded, not the one in the page's Host", async () => {
     expect(await discoveryFrom("localhost:4000", NEXT, { PORT: "3100" })).toEqual([url("3100")]);
     expect(await discoveryFrom("tunnel.localhost", NEXT, { PORT: "3100" })).toEqual([url("3100")]);
   });
 
-  it("is the Host's port under a custom server", async () => {
-    expect(await discoveryFrom("localhost:4000", CUSTOM, {})).toEqual([url("4000")]);
-  });
-
   // Discovery, with its proof, would go to the service the inherited variables name.
   it.each([
+    ["nothing", {}],
     ["a PORT for some other service", { PORT: "8080" }],
     ["the environment of the `next dev` it was started from", { PORT: "8080", origin: "http://localhost:8080" }],
   ])("is the Host's port under a custom server that inherits %s", async (_, env) => {
     expect(await discoveryFrom("localhost:4000", CUSTOM, env)).toEqual([url("4000")]);
+  });
+
+  // On Windows a process that never set a title reads its console's, which a child shares.
+  it("is the Host's port under a custom server whose console Next titled", async () => {
+    vi.spyOn(process, "title", "get").mockReturnValue("next-server (v16.3.6)");
+    expect(await discoveryFrom("localhost:4000", CUSTOM, { PORT: "8080" })).toEqual([url("4000")]);
   });
 
   it.each([undefined, "", "0", "31a1"])("is the Host's port when the listener's PORT reads %j", async (PORT) => {
@@ -352,11 +369,12 @@ describe("the port in a Host header", () => {
     expect(parseHost(header)).toBeNull();
   });
 
-  // One authority for what a port is, `parsePort`, so the Host's own pattern judges no digits.
-  it("is judged by `parsePort`, not by the pattern that splits the header", () => {
-    const pattern = /^const HOST = .*$/m.exec(readFileSync(path.join(toolbar, "server-guard.ts"), "utf8"))?.[0];
-    expect(pattern).toBeDefined();
-    expect(pattern).not.toMatch(/\\d|0-9\]\{/);
+  // One authority for what a port is, `parsePort`: its digits are judged once in the module.
+  it("is judged by `parsePort` alone", () => {
+    const code = readFileSync(path.join(toolbar, "server-guard.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    expect(code.match(/\\d|\[0-9\]/g)).toHaveLength(1);
   });
 });
 
