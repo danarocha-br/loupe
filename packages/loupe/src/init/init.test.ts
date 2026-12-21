@@ -19,7 +19,9 @@ import {
   shadcnTemplateRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
+import { stampJson } from "../generate/header.js";
 import { runLoader } from "../loader-runtime.js";
+import { stableJson } from "../meta/write.js";
 import { EXIT_MANUAL } from "./command.js";
 import { sha256 } from "./syntax.js";
 
@@ -293,6 +295,27 @@ describe("upgrading by rerunning loupe init", () => {
     expect(again.text).toContain("Nothing to do");
     expect(again.code).toBe(0);
     expect(snapshot(root)).toEqual(settled);
+  });
+
+  it("upgrades a 0.0.7 install whose shadcn alias leads nowhere, reading components as 0.0.7 did", async () => {
+    // `~/components/ui` with no tsconfig `paths` for it: 0.0.7 read components/ui, and wrote format 1.
+    const alias = { "packages/design-system/components.json": { aliases: { ui: "~/components/ui" } } };
+    const root = (await installedRepo({ at: "0.0.7", files: alias })).root;
+    const listFile = path.join(root, "packages/loupe/adapt-list.json");
+    const current = read(root, "packages/loupe/adapt-list.json");
+    const { $generated: _, components: __, ...format1 } = JSON.parse(current);
+    writeFileSync(listFile, stampJson(stableJson({ ...format1, formatVersion: 1 })));
+    bump(root, "0.0.8");
+    commit(root);
+
+    const { code, text, questions } = await initAt(root, "0.0.8");
+    expect(code).toBe(0);
+    expect(questions).toEqual([]);
+    expect(text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+    expect(text).toContain("Upgraded from Loupe 0.0.7 to 0.0.8.");
+    // Format 2, naming the folder 0.0.7 read; nothing else generated moves.
+    expect(read(root, "packages/loupe/adapt-list.json")).toBe(current);
+    expect(JSON.parse(current).components).toEqual({ "packages/design-system": "packages/design-system/components" });
   });
 
   it("keeps the old version while a hand-edited file blocks it, and a rerun finishes the upgrade", async () => {

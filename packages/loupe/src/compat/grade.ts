@@ -30,7 +30,7 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
     const where =
       kind === "cva"
         ? `${dir} has no component .tsx file in components or src/components (stories, tests and specs aren't read).`
-        : `it found no component .tsx file in ${dir} (stories, tests and specs aren't read) where its components.json's \`ui\` alias points (components or src/components when it names none).`;
+        : `it found no component .tsx file in ${dir} (stories, tests and specs aren't read) where its components.json's \`ui\` alias points, nor in components or src/components.`;
     return {
       ...refused,
       label: `Design system ${name} has no .tsx source`,

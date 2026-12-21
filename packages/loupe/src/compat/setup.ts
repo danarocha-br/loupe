@@ -295,15 +295,24 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 
 type ComponentsJson = { aliases?: { ui?: unknown } };
 
+/** Where a design system's components are when its `components.json` says nowhere that holds them. */
+const DEFAULT_COMPONENTS = ["components", "src/components"];
+
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
- * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Without
- * it, the folder is `components`, else `src/components`. Either way a folder counts only if it holds a `.tsx`.
+ * `exports`, then its tsconfig (`paths`, else `baseUrl`), then read as a path under the package. Where it
+ * leads to no source (`~/components/ui` with no `paths` for it), the folder is `components`, else
+ * `src/components`, as without an alias and as Loupe 0.0.7 read it. The package root comes after them, and so
+ * does every folder an alias naming the package itself leads to: 0.0.7 read `components` for that alias.
+ * A folder counts only if it holds a `.tsx`.
  */
 function componentsFolder(ds: Pkg): string | null {
   const ui = readJson<ComponentsJson>(join(ds.abs, "components.json"))?.aliases?.ui;
   // An alias that isn't a string names nothing, as a missing one does.
-  const folders = typeof ui === "string" ? foldersOf(ds, ui) : ["components", "src/components"];
+  const named = typeof ui === "string" ? foldersOf(ds, ui) : [];
+  // An alias naming the package leads to its root or its main entry's folder, after where 0.0.7 looked.
+  const last = (folder: string) => folder === "." || ui === ds.json.name;
+  const folders = [...named.filter((folder) => !last(folder)), ...DEFAULT_COMPONENTS, ...named.filter(last)];
   const found = folders.find((folder) => holdsSource(ds, folder));
   return found === undefined ? null : posix.join(ds.dir, aboveUi(found));
 }

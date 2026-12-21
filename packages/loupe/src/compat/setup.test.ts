@@ -652,17 +652,35 @@ describe("the components folder", () => {
     ).toBe(`${ds}/ui`);
   });
 
-  it("is none when the alias names a folder with no .tsx, even beside one that has", () => {
-    expect(components({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/src/ui" } } })).toBeNull();
-  });
-
-  it("is none when components/ui holds no .tsx, though the folder above it does", () => {
+  // As Loupe 0.0.7 read it: an alias that leads to no source reads components, else src/components.
+  it("falls back to components, else src/components, when the alias leads to no source", () => {
+    expect(components({ [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/src/ui" } } })).toBe(`${ds}/components`);
+    // `~` with no tsconfig `paths` for it.
+    expect(components({ [`${ds}/components.json`]: { aliases: { ui: "~/components/ui" } } })).toBe(`${ds}/components`);
+    expect(components({ ...moved("src/components/ui"), [`${ds}/components.json`]: { aliases: { ui: "~/components/ui" } } })).toBe(
+      `${ds}/src/components`,
+    );
+    // components/ui holds none, but the folder above it does.
     expect(
       components({
         [`${ds}/components/ui/button.tsx`]: null,
         [`${ds}/components/theme-provider.tsx`]: "export function ThemeProvider() {}\n",
       }),
-    ).toBeNull();
+    ).toBe(`${ds}/components`);
+  });
+
+  it("reads components before the package root an alias naming the package leads to", () => {
+    const named = { [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system" } } };
+    expect(components(named)).toBe(`${ds}/components`);
+    // Or its main entry's folder.
+    const main = { [`${ds}/package.json`]: { name: "@repo/design-system", exports: { ".": "./src/index.ts" } } };
+    expect(components({ ...named, ...main, [`${ds}/src/provider.tsx`]: "export function Provider() {}\n" })).toBe(`${ds}/components`);
+    // And the root where its components are nowhere else.
+    expect(components({ ...named, ...moved(".") })).toBe(ds);
+  });
+
+  it("is none when the alias leads to no source, nor do components or src/components", () => {
+    expect(components({ ...moved("lib/ui"), [`${ds}/components.json`]: { aliases: { ui: "@repo/design-system/src/ui" } } })).toBeNull();
   });
 
   it("is none when the alias leads out of the design system", () => {
