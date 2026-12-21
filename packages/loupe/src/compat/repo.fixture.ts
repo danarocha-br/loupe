@@ -512,6 +512,14 @@ export function recordApp(root: string, app: string): void {
   commit(root, "a ledger no init wrote");
 }
 
+/** Edits the ledger's root layout to record `file`, and commits it. */
+export function recordTouchPointFile(root: string, file: unknown): void {
+  editLedger(root, (ledger) => {
+    for (const entry of ledger.touchPoints) if (entry.id === "root-layout") entry.file = file as string;
+  });
+  commit(root, "a ledger no init wrote");
+}
+
 /** Moves `apps/web` out of the repo and leaves a link to it, committed: a folder Loupe can read but git can't restore. */
 export function linkAppOut(root: string): string {
   const outside = mkdtempSync(join(tmpdir(), "loupe-outside-"));
@@ -629,6 +637,8 @@ function recordHashTheOldWay(root: string): void {
 type CliOptions = {
   /** Answers to the questions it asks, in order; "" once they run out. */
   answers?: string[];
+  /** Runs while a question is open, before its answer. */
+  onAsk?: () => void;
   /** Stands in for `pnpm install` during `loupe remove`. Not used with `version`, which covers `init` and `doctor` only. */
   install?: (root: string) => number;
   /** Stands in for `next build` during `loupe doctor --build`. */
@@ -647,6 +657,7 @@ export async function cli(root: string, argv: readonly string[], options: CliOpt
     err: (line: string) => out.push(line),
     ask: async (question: string) => {
       questions.push(question);
+      options.onAsk?.();
       return answers.shift() ?? "";
     },
     cwd: root,

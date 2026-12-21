@@ -12,14 +12,15 @@ import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
 import {
-  appRefusal,
   asRecorded,
+  formatTooNew,
   judgeLayerFile,
   judgeTouchPoint,
+  type Ledger,
   LEDGER_FORMAT_VERSION,
   LEDGER_PATH,
-  type Ledger,
   LedgerError,
+  pathRefusal,
   readLedger,
 } from "../init/ledger.js";
 import { touchPoints } from "../init/touch-points/list.js";
@@ -117,9 +118,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
     return 1;
   }
-  const outside = appRefusal(root, ledger);
-  if (outside) {
-    io.err(outside);
+  // A newer format's fields may mean something else: the report below says to upgrade, so they aren't judged here.
+  const unusable = formatTooNew(ledger, version) ? undefined : pathRefusal(root, ledger);
+  if (unusable) {
+    io.err(unusable);
     return 1;
   }
   const report = new Report(io);

@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -21,6 +22,7 @@ import {
   nextConfig,
   NOT_INITS,
   recordApp,
+  recordTouchPointFile,
   rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
@@ -298,17 +300,40 @@ describe("a rerun on a ledger whose app leaves the repo", () => {
   });
 });
 
+describe("a file saved while the check waits for its yes", () => {
+  const untested = { "apps/web/.babelrc": "{}\n" };
+  const saves = [
+    ["apps/web/next.config.ts", []],
+    ["apps/web/app/layout.tsx", []],
+    ["apps/web/next.config.ts", ["--app", "apps/web"]],
+  ] as const;
+
+  it.each(saves)("stops init on %s, with the yes unrecorded (%j)", async (file, argv) => {
+    const root = committedRepo(untested);
+    const saved = `${read(root, file)}// unsaved work\n`;
+    const onAsk = () => writeFileSync(path.join(root, file), saved);
+    const { code, text, questions } = await cli(root, ["init", ...argv], { answers: ["yes"], onAsk });
+    expect(questions).toHaveLength(1);
+    expect(code).toBe(1);
+    expect(text).toContain(`  ${file}`);
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(git(root, "status", "--porcelain").trim()).toBe(`M ${file}`);
+    expect(read(root, file)).toBe(saved);
+  });
+});
+
 describe("a first install of an app that leaves the repo", () => {
   /** A literal workspace entry: a glob such as `apps/*` skips links. */
   const listing = (entry: string) => ({ "pnpm-workspace.yaml": `packages:\n  - ${entry}\n  - packages/*\n` });
 
   it.each([[], ["--app", "apps/web"], ["--adopt"]])("refuses a link out before the check asks, with %j", async (...argv) => {
-    const root = committedRepo(listing("apps/web"));
+    // Untested, so the check has a question it mustn't reach.
+    const root = committedRepo({ ...listing("apps/web"), "apps/web/.babelrc": "{}\n" });
     const outside = linkAppOut(root);
     const before = snapshot(outside);
     const { code, text, questions } = await init(root, ...argv);
     expect(code).toBe(1);
-    expect(text).toContain("apps/web leads out of the repo. Loupe only edits files inside it.");
+    expect(text).toContain("apps/web is a link that leads out of the repo. Loupe only edits files inside it.");
     expect(text.endsWith("Nothing was written.")).toBe(true);
     expect(questions).toEqual([]);
     expect(snapshot(outside)).toEqual(before);
@@ -324,6 +349,18 @@ describe("a first install of an app that leaves the repo", () => {
     expect(questions).toEqual([]);
     expect(snapshot(outside)).toEqual(before);
     expect(git(root, "status", "--porcelain")).toBe("");
+  });
+});
+
+describe("a ledger whose touch point names no file", () => {
+  it.each([null, 7])("is refused by a rerun, recorded as %j", async (file) => {
+    const { root } = await installedRepo();
+    recordTouchPointFile(root, file);
+    const before = snapshot(root);
+    const { code, text } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toBe(`${NOT_INITS}\nNothing was written.`);
+    expect(snapshot(root)).toEqual(before);
   });
 });
 
@@ -581,6 +618,20 @@ describe("a rerun on a layout an older init recorded under src/app", () => {
     expect(read(root, SRC_LAYOUT)).toContain("<LoupeMount />");
     expect(existsSync(path.join(root, LAYOUT))).toBe(false);
     expect(ledger(root).touchPoints.find((t) => t.id === "root-layout")?.file).toBe(SRC_LAYOUT);
+  });
+
+  it("leaves a recorded layout that is a link out of the repo, and what it points to", async () => {
+    const root = await legacy();
+    const outside = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
+    // Without the mount, so a rerun would have an edit to make there.
+    writeFileSync(outside, read(root, SRC_LAYOUT).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, ""));
+    rmSync(path.join(root, SRC_LAYOUT));
+    symlinkSync(outside, path.join(root, SRC_LAYOUT));
+    commit(root, "link the layout out");
+    const before = readFileSync(outside, "utf8");
+
+    await init(root);
+    expect(readFileSync(outside, "utf8")).toBe(before);
   });
 
   it("holds the recorded file to the dirty-tree rule", async () => {

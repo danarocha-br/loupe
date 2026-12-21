@@ -20,6 +20,7 @@ import {
   makeRepo,
   NOT_INITS,
   recordApp,
+  recordTouchPointFile,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -469,6 +470,28 @@ describe("loupe doctor on a ledger whose app leaves the repo", () => {
     const { code, text } = await doctor(root);
     expect(code).toBe(1);
     expect(text).toBe(NOT_INITS);
+  });
+
+  it("refuses a touch point that names no file", async () => {
+    const root = await installed();
+    recordTouchPointFile(root, null);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(NOT_INITS);
+  });
+
+  // A newer format's fields may mean something else, so it is what gets reported.
+  it("reports a newer ledger format, rather than how this one reads its app", async () => {
+    const root = await installed();
+    editLedger(root, (ledger) => {
+      ledger.formatVersion = 2;
+      ledger.productLayer.app = path.join(root, "apps/web");
+    });
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toContain("formatVersion 2, this Loupe reads 1");
+    expect(text).toContain("Upgrade Loupe.");
+    expect(text).not.toContain(NOT_INITS);
   });
 
   it("refuses an app that is a link out of the repo", async () => {

@@ -19,6 +19,7 @@ import {
   nextConfig,
   NOT_INITS,
   recordApp,
+  recordTouchPointFile,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -425,6 +426,16 @@ describe("an app remove can't detect as init did", () => {
 });
 
 describe("loupe remove on a ledger whose app leaves the repo", () => {
+  it("refuses a touch point that names no file, and writes nothing", async () => {
+    const { root } = await installed();
+    recordTouchPointFile(root, null);
+    const before = snapshot(root);
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code).toBe(1);
+    expect(text).toContain(NOT_INITS);
+    expect(snapshot(root)).toEqual(before);
+  });
+
   it.each(APPS_OUTSIDE)("refuses an app recorded as %s, and writes nothing", async (app) => {
     const { root } = await installed();
     recordApp(root, app);

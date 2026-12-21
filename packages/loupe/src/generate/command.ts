@@ -90,7 +90,11 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const { root: repoRoot, layer: outAbs } = layerFromFlags(cwd, options);
   const toRepo = (absolute: string) => path.relative(repoRoot, absolute).split(path.sep).join("/");
   const outDir = toRepo(outAbs);
-  if (leadsOut(outDir)) throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+  // By where it really is too: a link may lead a folder out however it is spelled. The default layer is `init`'s own
+  // place, where a link is taken as before.
+  if (leadsOut(outDir) || (outDir !== PRODUCT_LAYER.path && linkedOut(repoRoot, outAbs))) {
+    throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+  }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
   const listFile = path.join(outAbs, "adapt-list.json");
@@ -171,6 +175,13 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const written = changes.filter((c) => c.action === "write").length;
   lines.push(`${written} written · ${changes.length - written} deleted · ${unchanged} unchanged in ${outDir}`);
   return { ok: true, changes, refusals, unchanged, coverage, lines };
+}
+
+/** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
+function linkedOut(root: string, abs: string): boolean {
+  let at = abs;
+  while (at !== root && !existsSync(at)) at = path.dirname(at);
+  return at !== root && realInside(root, at) === null;
 }
 
 /** Reads modules with the checker and rebases every path on the repo root. */

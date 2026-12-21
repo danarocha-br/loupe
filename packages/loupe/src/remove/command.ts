@@ -11,7 +11,6 @@ import { repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
-  appRefusal,
   asRecorded,
   formatTooNew,
   judgeLayerFile,
@@ -20,6 +19,7 @@ import {
   type Ledger,
   LedgerError,
   NOT_INITS,
+  pathRefusal,
   readLedger,
   type TouchPointEntry,
 } from "../init/ledger.js";
@@ -127,11 +127,11 @@ function readRemovableLedger(root: string): Ledger {
   const ledger = readLedger(root);
   const tooNew = formatTooNew(ledger, installedVersion);
   if (tooNew) throw new LedgerError(tooNew);
-  const outside = appRefusal(root, ledger);
-  if (outside) throw new LedgerError(outside);
+  const unusable = pathRefusal(root, ledger);
+  if (unusable) throw new LedgerError(unusable);
   const layer = ledger.productLayer?.path;
   // init records the app before any touch point, and the app says where each touch point is.
-  const withoutApp = (ledger.touchPoints?.length ?? 0) > 0 && typeof ledger.productLayer?.app !== "string";
+  const withoutApp = (ledger.touchPoints?.length ?? 0) > 0 && ledger.productLayer?.app === undefined;
   if ((layer !== undefined && layer !== LAYER) || !arrayOrMissing(ledger.touchPoints) || !arrayOrMissing(ledger.files) || withoutApp) {
     throw notWrittenByInit();
   }

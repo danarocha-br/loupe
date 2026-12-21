@@ -75,9 +75,9 @@ export function formatTooNew(ledger: Ledger, version: string): string | undefine
 export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
 
 /**
- * How the app at `app`, a folder from the root, leaves the repo: by how it's written, through a link, or not at all.
- * `init`, `remove` and `doctor` read, and `init` and `remove` edit, under that folder. `init` writes it as the Setup does,
- * a folder from the root or ".", so an absolute path or a `..` leaves it, and a link out holds files git can't restore.
+ * How `app` leaves the repo: by how it's written, through a link, or not at all. `init`, `remove` and `doctor` read,
+ * and `init` and `remove` edit, under the app's folder. `init` writes it as the Setup does, a folder from the root or
+ * ".", so anything but a string, an absolute path or a `..` isn't inside, and a link out holds files git can't restore.
  */
 function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
   if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return "path";
@@ -85,18 +85,32 @@ function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
   return !existsSync(folder) || realInside(root, folder) !== null ? undefined : "link";
 }
 
-/** The refusal for a ledger whose app leaves the repo, or undefined when it records one inside, or none. */
-export function appRefusal(root: string, ledger: Ledger): string | undefined {
+const ONLY_INSIDE = "Loupe only edits files inside it.";
+
+/**
+ * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
+ * no file. Undefined when every recorded path is one it can.
+ */
+export function pathRefusal(root: string, ledger: Ledger): string | undefined {
+  const touchPoints: unknown = ledger.touchPoints;
+  if (Array.isArray(touchPoints) && touchPoints.some((t: Partial<TouchPointEntry> | null) => typeof t?.file !== "string")) {
+    return NOT_INITS;
+  }
   const app: unknown = ledger.productLayer?.app;
   if (app === undefined) return undefined;
   const leaves = appLeaves(root, app);
   if (leaves === "path") return NOT_INITS;
-  return leaves && `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  return leaves && `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
 }
 
-/** The refusal to install into an app that leaves the repo: recording it would have `appRefusal` refuse the next run. */
+/**
+ * The refusal to install into an app that leaves the repo, or undefined for one inside it: recording it would have
+ * `pathRefusal` refuse the next run.
+ */
 export function installRefusal(root: string, app: string): string | undefined {
-  return appLeaves(root, app) && `${app} leads out of the repo. Loupe only edits files inside it. Put the app's folder in the repo, then rerun.`;
+  const leaves = appLeaves(root, app);
+  const how = leaves === "link" ? "is a link that leads" : "leads";
+  return leaves && `${app} ${how} out of the repo. ${ONLY_INSIDE} Put the app's folder in the repo, then rerun.`;
 }
 
 export function serialiseLedger(ledger: Ledger): string {
@@ -182,7 +196,7 @@ export type TouchPointVerdict =
  * `files`, with the root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for
  * the layout in `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat
  * beside it, which Next.js reads first. That edit is still the one to judge or take out, so the touch point is drawn
- * from it, so long as it is one of the app's two layouts and still there.
+ * from it, so long as it is one of the app's two layouts, still there, and not a link out of the repo.
  */
 export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
   const { app } = files;
@@ -190,7 +204,9 @@ export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger:
   if (!app || recorded === undefined) return files;
   const file = path.posix.normalize(recorded);
   const layouts = ["app", "src/app"].map((folder) => path.posix.join(app.dir, folder, "layout.tsx"));
-  if (!layouts.includes(file) || file === app.rootLayout || !existsSync(path.join(root, file))) return files;
+  if (!layouts.includes(file) || file === app.rootLayout) return files;
+  const abs = path.join(root, file);
+  if (!existsSync(abs) || realInside(root, abs) === null) return files;
   return { ...files, app: { ...app, rootLayout: file } };
 }
 

@@ -73,6 +73,8 @@ four edits (the app's `package.json`, `next.config.ts`, the root layout and the
 Biome config), then runs `generate`. Each edit is recorded in
 `packages/loupe/loupe.ledger.json`. A rerun writes only what is missing; with a
 newer Loupe installed, it upgrades the install (see [Upgrading](#upgrading)).
+`init` won't install into an app that leads out of the repo, through a link or
+by its path.
 
 The first run goes through `pnpm dlx`, as above. Once the app has its copy:
 
@@ -141,8 +143,9 @@ pnpm exec loupe generate --verbose  # lists every component and what it became
 `init` runs the first `generate`. Its other options (`--out`, `--design-system`,
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
 repo's CI does on the fixture; `loupe generate --help` lists them. Relative
-paths are read from the folder you run it in. With `--design-system`, it finds
-the components folder as `loupe check` does.
+paths are read from the folder you run it in. An `--out` other than the default
+must stay inside the repo, links followed. With `--design-system`, it finds the
+components folder as `loupe check` does.
 
 It writes only files whose bytes differ, deletes generated files that left the
 set, and prints a Coverage summary (Adapters, Inspect only, skipped by shape).
@@ -192,8 +195,7 @@ restart a running `next dev`; `.next` is left alone.
 
 It refuses when a file it would change has uncommitted changes (the lockfile
 counts when the dependencies go), and outside a git repository. Like `init` and
-`doctor`, it also refuses a ledger whose app leads out of the repo, and `init`
-won't install into such an app. If
+`doctor`, it also refuses a ledger whose app leads out of the repo. If
 `pnpm install` fails, it puts the dependencies back so the next run retries.
 
 ## Upgrading
