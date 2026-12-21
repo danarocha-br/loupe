@@ -237,10 +237,12 @@ async function answersFor(discovery: Discovery): Promise<Declared[]> {
  * Watches one request, to tell whether it went straight to this process's own server.
  * Node's `diagnostics_channel` reports the connection `fetch` sends it on and the one it
  * comes in on here, found by a header of its own. One connection has the same two ends
- * read from either side, which a program passing the request on can't give its own: the
- * port `fetch` sent from can be reused only toward another address. Where `fetch` reports
- * no connection (the app's own `fetch` in place of Node's), arriving is enough. Null where
- * nothing can be told: before Node 20.16 and 22.3, and under Bun.
+ * read from either side. A program passing the request on opens a second one, which can
+ * take the port `fetch` sent from, to another address, so both ends are compared. The
+ * first send is Loupe's own: an app that passes its request's headers on sends them
+ * again. Where `fetch` reports no connection (the app's own `fetch` in place of Node's),
+ * arriving is enough. Null where nothing can be told: before Node 20.16 and 22.3, and
+ * under Bun.
  */
 function connectionCheck(): null | (() => { headers: Record<string, string>; direct(): boolean; done(): void }) {
   const channel = process.versions?.bun ? undefined : process.getBuiltinModule?.("node:diagnostics_channel");
@@ -251,7 +253,7 @@ function connectionCheck(): null | (() => { headers: Record<string, string>; dir
     const cameOn: string[] = [];
     const sending = (message: unknown) => {
       const { headers, socket } = message as { headers: string; socket: Socket };
-      if (headers.includes(nonce)) sentOn = `${endOf(socket.localAddress, socket.localPort)} ${endOf(socket.remoteAddress, socket.remotePort)}`;
+      if (headers.includes(nonce)) sentOn ??= `${endOf(socket.localAddress, socket.localPort)} ${endOf(socket.remoteAddress, socket.remotePort)}`;
     };
     const arriving = (message: unknown) => {
       const { request } = message as { request: { headers: Record<string, unknown>; socket: Socket } };

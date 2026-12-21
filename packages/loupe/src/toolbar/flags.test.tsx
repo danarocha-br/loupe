@@ -546,12 +546,18 @@ describe("writePreview", () => {
       expect(request.jar.has(COOKIE)).toBe(false);
     });
 
-    // A program holding 127.0.0.1 can send from the very port `fetch` used, to another address of this
-    // machine. A channel stands in for Node's here, since a real one needs a second address to reach.
-    it.each([
-      ["the connection `fetch` sent it on", "127.0.0.1", true],
-      ["one from the same port to another address", "192.168.1.20", false],
-    ])("counts an answer where the request came in on %s", async (_, reachedAt, counts) => {
+    // A channel stands in for Node's, to put connections a test can't open here: the connection
+    // `fetch` sends the request on, the one it comes in on, and any the app then sends it on again.
+    type Hop = { from: number; came: string; again?: "here" | "elsewhere" };
+    it.each<[string, Hop, boolean]>([
+      ["on the connection `fetch` sent it on", { from: 50000, came: "127.0.0.1" }, true],
+      // A program holding 127.0.0.1 can send from the very port `fetch` used, to another address.
+      ["on one from the same port to another address", { from: 50000, came: "192.168.1.20" }, false],
+      // An endpoint or a proxy that passes its request's headers on sends the same header again.
+      ["straight, and the app then sends it on again", { from: 50000, came: "127.0.0.1", again: "here" }, true],
+      ["straight, and the app then sends it to another service", { from: 50000, came: "127.0.0.1", again: "elsewhere" }, true],
+      ["passed on, and the app then sends it on again", { from: 50001, came: "127.0.0.1", again: "here" }, false],
+    ])("counts an answer only where the request came in %s", async (_, hop, counts) => {
       const hearing = new Map<string, (message: unknown) => void>();
       vi.spyOn(process, "getBuiltinModule").mockReturnValue({
         subscribe: (name: string, hear: (message: unknown) => void) => void hearing.set(name, hear),
@@ -561,10 +567,18 @@ describe("writePreview", () => {
       const answer = request.fetch;
       request.fetch = (url, init) => {
         const nonce = (init.headers as Record<string, string>)["x-loupe-nonce"] as string;
-        const sent = { localAddress: "127.0.0.1", localPort: 50000, remoteAddress: "127.0.0.1", remotePort: 3100 };
-        hearing.get("undici:client:sendHeaders")?.({ headers: `x-loupe-nonce: ${nonce}\r\n`, socket: sent });
-        const came = { remoteAddress: "::ffff:127.0.0.1", remotePort: 50000, localAddress: `::ffff:${reachedAt}`, localPort: 3100 };
-        hearing.get("http.server.request.start")?.({ request: { headers: { "x-loupe-nonce": nonce }, socket: came } });
+        const send = (localPort: number) => {
+          const socket = { localAddress: "127.0.0.1", localPort, remoteAddress: "127.0.0.1", remotePort: 3100 };
+          hearing.get("undici:client:sendHeaders")?.({ headers: `x-loupe-nonce: ${nonce}\r\n`, socket });
+        };
+        const arrive = (remotePort: number, localAddress: string) => {
+          const socket = { remoteAddress: "::ffff:127.0.0.1", remotePort, localAddress: `::ffff:${localAddress}`, localPort: 3100 };
+          hearing.get("http.server.request.start")?.({ request: { headers: { "x-loupe-nonce": nonce }, socket } });
+        };
+        send(50000);
+        arrive(hop.from, hop.came);
+        if (hop.again) send(50002);
+        if (hop.again === "here") arrive(50002, "127.0.0.1");
         return answer(url, init);
       };
 
