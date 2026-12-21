@@ -366,7 +366,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { internalAdmin: true }, [])).toEqual({
       ok: false,
-      reason: "The app's discovery endpoint doesn't declare internalAdmin, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, so nothing was changed.",
     });
     expect(request.jar.has(COOKIE)).toBe(false);
   });
@@ -376,7 +376,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { plan: "pro", internalAdmin: true, other: 1 }, ["showBetaFeature"])).toEqual({
       ok: false,
-      reason: "The app's discovery endpoint doesn't declare internalAdmin, other, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, other, so nothing was changed.",
     });
     expect(request.jar.get(COOKIE)?.value).toBe(token);
   });
@@ -717,7 +717,7 @@ describe("the Feature flags card", () => {
     act(() => pill("plan", "Pro").click());
 
     await until(() =>
-      expect(container.textContent).toContain("The app's discovery endpoint doesn't declare plan, so nothing was changed."),
+      expect(container.textContent).toContain("The app’s discovery endpoint doesn’t declare plan, so nothing was changed."),
     );
     expect(request.jar.has(COOKIE)).toBe(false);
   });

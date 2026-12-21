@@ -83,10 +83,12 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
  *
  * It sets only what the app declares, since a token made with `FLAGS_SECRET` works
  * wherever that secret is used. The list is asked of discovery again in the same
- * request: the caller can't supply it, and no copy kept from a read can go stale. One
- * flag or value it doesn't allow refuses the whole write. Clearing only takes away, so
- * it asks nothing: any key can be cleared, discovery or no discovery. What the cookie
- * already holds is carried over, declared or not.
+ * request: no argument carries it, and no copy kept from a read can go stale. Where the
+ * request's Host names the port (`originsOf`), it is as good as what listens there.
+ *
+ * One flag or value the list doesn't allow refuses the whole write. Clearing only takes
+ * away, so it asks nothing: any key can be cleared, discovery or no discovery. What the
+ * cookie already holds is carried over, declared or not, its expiry renewed.
  */
 export async function writePreview(
   request: FlagRequest,
@@ -101,7 +103,7 @@ export async function writePreview(
     if (wanted.length > 0) {
       const declared = await declaredFlags(request, secret);
       if (!declared.ok) return declared;
-      const reason = unwritable(wanted, declared.definitions);
+      const reason = whyNotWritten(wanted, declared.definitions);
       if (reason) return { ok: false, reason };
     }
     const jar = await request.cookies();
@@ -130,11 +132,11 @@ export async function writePreview(
  * Why `wanted` isn't written: keys the app doesn't declare, or a value that isn't one of
  * its flag's options. A flag that declares none takes any value, as the SDK allows.
  */
-function unwritable(wanted: [string, FlagValue][], definitions: FlagDefinition[]): string | null {
+function whyNotWritten(wanted: [string, FlagValue][], definitions: FlagDefinition[]): string | null {
   const declared = new Map(definitions.map((definition) => [definition.key, definition]));
   const unknown = wanted.filter(([key]) => !declared.has(key)).map(([key]) => key);
   if (unknown.length > 0) {
-    return `The app's discovery endpoint doesn't declare ${unknown.join(", ")}, so nothing was changed.`;
+    return `The app’s discovery endpoint doesn’t declare ${unknown.join(", ")}, so nothing was changed.`;
   }
   for (const [key, value] of wanted) {
     const options = declared.get(key)?.options;
