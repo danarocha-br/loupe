@@ -23,6 +23,8 @@
 // `generate` read `<root>/components` then, and this Loupe still reads a format 1 file that way, so an install
 // keeps running until its next `generate` rewrites the file.
 
+import { isAbsolute, sep } from "node:path";
+
 export const ADAPT_LIST_FORMAT_VERSION = 2;
 
 /** The components folder of every design-system root in a format 1 file, which recorded none: `<root>/components`. */
@@ -122,6 +124,14 @@ export function componentsOfRoot(roots: AdaptListRoots, root: string): string {
 /** Whether repo-relative `path`, a folder or a file, is `root` or inside it. */
 export function isInside(path: string, root: string): boolean {
   return path === root || path.startsWith(`${root}/`);
+}
+
+/**
+ * Whether `relative`, the path `path.relative` gives from a folder, leads out of it: `..`, what is under `..`, or
+ * another root. A folder named `..x` is inside. Whether the folder itself (`""`) counts is each caller's to say.
+ */
+export function leadsOut(relative: string): boolean {
+  return relative === ".." || relative.startsWith("../") || relative.startsWith(`..${sep}`) || isAbsolute(relative);
 }
 
 /** Format 2's `components`: one folder for each root, and for nothing else, inside its root. */

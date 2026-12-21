@@ -6,6 +6,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import ts from "typescript";
+import { leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   babelConfig,
@@ -344,7 +345,7 @@ function holdsSource(ds: Pkg, folder: string, counts: (file: string) => boolean)
  */
 export function realInside(pkgAbs: string, abs: string): string | null {
   const inside = relative(realpathSync(pkgAbs), realpathSync(abs));
-  if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return null;
+  if (leadsOut(inside)) return null;
   return toPosix(inside);
 }
 
@@ -370,7 +371,7 @@ function foldersOf(ds: Pkg, specifier: string): string[] {
     ...(asPath === undefined ? [] : [asPath]),
   ]
     .map((folder) => posix.join(".", folder).replace(/\/$/, ""))
-    .filter((folder) => !folder.startsWith("..") && !isAbsolute(folder));
+    .filter((folder) => !leadsOut(folder));
 }
 
 /** A file name no package has: asking where it resolves says where a folder's files are served from. */

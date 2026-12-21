@@ -440,6 +440,23 @@ describe("the components folder", () => {
     expect(components({ [`${ds}/components/ui/button.stories.tsx`]: "export const story = {};\n" })).toBe(`${ds}/components`);
   });
 
+  // `..ui` is a folder in the package; `..` alone would leave it.
+  it("follows an alias to a folder whose name begins with two dots, inside the package", () => {
+    const found = setupOf(installable, {
+      ...moved("..ui"),
+      [`${ds}/components.json`]: { aliases: { ui: "@/..ui" } },
+    }).designSystem;
+    expect(found).toMatchObject({ components: `${ds}/..ui`, strayAlias: null });
+  });
+
+  it("follows no alias that leads out of the package", () => {
+    const found = setupOf(installable, {
+      [`${ds}/components.json`]: { aliases: { ui: "@/../shared" } },
+      "packages/shared/button.tsx": "export function Button() {}\n",
+    }).designSystem;
+    expect(found).toMatchObject({ components: `${ds}/components`, strayAlias: "@/../shared" });
+  });
+
   it("follows the exports condition that leads to source", () => {
     expect(
       components({

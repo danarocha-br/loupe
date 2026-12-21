@@ -571,3 +571,16 @@ describe("hasUseClientDirective", () => {
     expect(hasUseClientDirective(source)).toBe(expected);
   });
 });
+
+// A folder named `..x` is inside its parent; only `..` leaves it.
+describe("transform: folders whose names begin with two dots", () => {
+  it("anchors a page under one, and leaves a page outside the repo alone", () => {
+    expect(run(page, "/repo/..x/page.tsx").callSites).toHaveLength(3);
+    expect(run(page, "/page.tsx").callSites).toEqual([]);
+    expect(run(page, "/x/page.tsx").callSites).toEqual([]);
+  });
+
+  it("leaves a file under one inside the Product layer alone", () => {
+    expect(run(page, "/repo/layer/..x/page.tsx").callSites).toEqual([]);
+  });
+});
