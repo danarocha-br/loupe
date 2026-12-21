@@ -392,10 +392,11 @@ card asks: the address `-H` gives, `localhost` with no `-H` or with
 
 An address `-H` gives is asked only while this machine holds it. Where it no
 longer does, as after a change of network, the card says so and asks nothing.
-Telling that for an address other than loopback takes Node 20.16 or 22.3. A name
-other than `localhost` is never asked, since it is looked up again for each
-request and may then lead to another machine: the card asks `127.0.0.1`, on the
-same port, which reaches the server where the name is this machine's loopback.
+Telling that for an address other than loopback takes Node 20.16 or 22.3: below
+those, such an address is never asked. A name other than `localhost` is never
+asked, since it is looked up again for each request and may then lead to another
+machine: the card asks `127.0.0.1`, on the same port, which reaches the server
+where the name is this machine's IPv4 loopback.
 
 A custom server (`next({ dev: true })` behind your own `http.createServer`) is
 the exception. Next records nothing there, and what its environment holds can

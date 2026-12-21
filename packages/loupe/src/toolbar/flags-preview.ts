@@ -149,7 +149,7 @@ export async function writePreview(
  * An address it records is asked only while this machine holds it (`isOwnAddress`), and
  * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
  * be. A name it records is never asked, as `fetch` would look it up again and it may then
- * lead elsewhere. 127.0.0.1 is, on the recorded port, which reaches a loopback name.
+ * lead elsewhere. 127.0.0.1 is, on the recorded port, which reaches a name for that address.
  *
  * Where there is none (a custom server, the Edge runtime), loopback at the port the
  * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
@@ -167,7 +167,7 @@ function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">)
     const address = addressOf(own.name);
     if (address === null) return [at("127.0.0.1")];
     if (isOwnAddress(address)) return [at(own.name)];
-    return `The dev server listens on ${address}, which this machine doesn't show as its own now, so it isn't asked. Restart \`next dev\`.`;
+    return `The dev server listens on ${address}, which can't be confirmed as this machine's, so nothing is asked. Restart \`next dev\`, without \`-H\` on a Node before 20.16 or 22.3.`;
   }
   const host = parseHost(incoming.get("host") ?? "");
   if (!host) return "The request's Host isn't a name and a port, so the discovery endpoint can't be reached.";
