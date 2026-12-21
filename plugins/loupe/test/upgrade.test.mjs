@@ -73,7 +73,7 @@ describe("versions", () => {
     assert.equal(plainVersion("^0.0.4"), "0.0.4");
     assert.equal(plainVersion("~0.0.4"), "0.0.4");
     assert.equal(plainVersion("0.0.5-beta.1"), "0.0.5-beta.1");
-    for (const spec of ["catalog:", "catalog:loupe", "workspace:*", "latest", ">=0.0.4", "0.0.x", "npm:@danarocha/loupe@0.0.4", "", undefined]) {
+    for (const spec of ["catalog:", "catalog:loupe", "workspace:*", "latest", ">=0.0.4", "0.0.x", "npm:@danarocha/loupe@0.0.4", "0.0.4+build", "0.0.04", "", undefined]) {
       assert.equal(plainVersion(spec), undefined, String(spec));
     }
   });

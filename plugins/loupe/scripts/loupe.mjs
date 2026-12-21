@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Refusal, checkApp, findRoot, installedCopy, readLedger } from "./ledger.mjs";
+import { Refusal, checkAppArgument, findRoot, installedCopy, readLedger } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
@@ -41,7 +41,7 @@ export function appArgument(args) {
 export function inspectRepo(root, args) {
   const ledger = readLedger(root);
   const given = appArgument(args);
-  const app = given === undefined ? ledger.app : checkApp(root, given, "--app");
+  const app = given === undefined ? ledger.app : checkAppArgument(root, given);
   const local = app === undefined ? undefined : installedCopy(root, app);
   return { app, ledgerVersion: ledger.version, local };
 }

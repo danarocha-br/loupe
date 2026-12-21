@@ -95,6 +95,8 @@ describe("the runner and a crafted ledger version", () => {
     "v0.0.7",
     "0.0.07",
     "0.0.7+build",
+    "0.0.7-01",
+    "0.0.7-beta..1",
     "",
     7,
     null,
@@ -109,7 +111,7 @@ describe("the runner and a crafted ledger version", () => {
       assert.equal(result.pnpm, undefined, `pnpm ran: ${result.pnpm?.join(" ")}`);
       assert.equal(result.status, 4, result.stderr);
       assert.match(result.stderr, new RegExp(`${LEDGER.replace(/[./]/g, "\\$&")}: loupe\\.version`));
-      assert.match(result.stderr, /Nothing was run\./);
+      assert.match(result.stderr, /Nothing was run or written\./);
     });
   }
 
@@ -135,7 +137,7 @@ describe("the runner and a crafted ledger version", () => {
   });
 
   it("runs pnpm dlx of an exact version the ledger records, a prerelease included, and of the pin with no ledger", () => {
-    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y"]) {
+    for (const version of ["0.0.1", "0.0.7", "1.2.3-beta.1", "10.20.30-rc.0.x-y", "1.0.0-0a.1"]) {
       const s = scratch();
       ledger(s.repo, { version });
       const result = run(s, RUNNER, ["doctor"]);
@@ -188,7 +190,18 @@ describe("the runner and a crafted app", () => {
     assert.deepEqual(ranUnder(s.top), []);
     assert.equal(result.pnpm, undefined);
     assert.equal(result.status, 4);
-    assert.match(result.stderr, /--app "\.\.\/outside"/);
+    assert.match(result.stderr, /--app is "\.\.\/outside"/);
+  });
+
+  it("refuses an app that is a symlink leading nowhere", () => {
+    const s = scratch();
+    mkdirSync(path.join(s.repo, "apps"), { recursive: true });
+    symlinkSync(path.join(s.outside, "gone"), path.join(s.repo, "apps/dangling"));
+    ledger(s.repo, { app: "apps/dangling/web" });
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.pnpm, undefined);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /leads outside this repo/);
   });
 
   it("refuses an app that isn't a non-empty string", () => {
@@ -250,6 +263,26 @@ describe("the runner and the app's installed copy", () => {
     const result = run(s, RUNNER, ["doctor"]);
     assert.deepEqual(ranUnder(s.top), []);
     assert.equal(result.status, 4);
+  });
+
+  it("refuses a bin that is a folder, and a package.json that is a symlink out of the package", () => {
+    const folder = scratch();
+    copy(folder.repo, "apps/web", { bin: { loupe: "dist" } });
+    ledger(folder.repo);
+    const one = run(folder, RUNNER, ["doctor"]);
+    assert.equal(one.status, 4);
+    assert.match(one.stderr, /not a file inside the package's folder/);
+
+    const s = scratch();
+    const dir = copy(s.repo, "apps/web");
+    write(s.top, "outside/package.json", { name: LOUPE_PACKAGE, version: "0.0.7", bin: { loupe: "dist/bin.js" } });
+    rmSync(path.join(dir, "package.json"));
+    symlinkSync(path.join(s.outside, "package.json"), path.join(dir, "package.json"));
+    ledger(s.repo);
+    const two = run(s, RUNNER, ["doctor"]);
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(two.status, 4);
+    assert.match(two.stderr, /outside the package's folder/);
   });
 
   it("refuses a copy whose folder is a symlink out of the repo", () => {
