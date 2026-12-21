@@ -381,13 +381,13 @@ server by needs no entry. Listing the host in `serverActions.allowedOrigins`
 instead lets the app's own actions through, not the Toolbar's.
 
 The Feature flags card reaches the app's discovery endpoint on the port the dev
-server listens on, which Next records as `PORT` once it is bound, so a tunnel or
-proxy that hides the port in the page's address changes nothing. A custom server
-(`next({ dev: true })` behind your own `http.createServer`) is the exception: Next
-records no port there, so the card takes the one in the page's address, as
+server listens on, which `next dev` records as it listens, so a tunnel or proxy
+that hides the port in the page's address changes nothing. A custom server
+(`next({ dev: true })` behind your own `http.createServer`) is the exception:
+Next records no port there, and a `PORT` in its environment can belong to
+something else, so the card takes the port in the page's address, as
 `192.168.1.20:3000` carries it, and behind a tunnel that hides it can't reach the
-endpoint. Start that server with `PORT` set to the port it listens on and the
-address no longer matters.
+endpoint.
 
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any

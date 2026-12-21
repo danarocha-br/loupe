@@ -17,7 +17,7 @@ import {
   readPreview,
   writePreview,
 } from "./flags-preview.js";
-import { refusal } from "./server-guard.js";
+import { parsePort, refusal } from "./server-guard.js";
 
 /** `readPreview`, over the request this action runs in. */
 export async function readFlags(): Promise<FlagsResult> {
@@ -37,11 +37,25 @@ export async function writeFlagOverrides(set: FlagOverrides, clear: string[] | "
 function nextRequest(): FlagRequest {
   return {
     secret: process.env.FLAGS_SECRET,
-    // Looked up as the process holds it, never written as `process.env.PORT`: Next replaces that
-    // expression with the app's `env.PORT` from next.config, when it has one, while compiling.
-    port: Reflect.get(process.env, "PORT"),
+    port: listenerPort(),
     cookies: async () => (await import("next/headers")).cookies(),
     headers: async () => (await import("next/headers")).headers(),
     fetch: (url, init) => fetch(url, init),
   };
+}
+
+/**
+ * The port Next's own listener bound, or undefined where none did. `next dev` records it
+ * twice as it listens, `PORT` and `__NEXT_PRIVATE_ORIGIN` (`start-server.js`), and a custom
+ * server records neither. A `PORT` alone is no proof: a custom server inherits one from its
+ * environment for some other service, and discovery would send its proof there. So the port
+ * counts only where the two agree. Both are looked up as the process holds them, never
+ * written as `process.env.PORT`: Next replaces that expression with the app's `env.PORT`
+ * from next.config, when it has one, while compiling.
+ */
+function listenerPort(): string | undefined {
+  const port = parsePort(Reflect.get(process.env, "PORT"));
+  const origin = Reflect.get(process.env, "__NEXT_PRIVATE_ORIGIN");
+  const named = typeof origin === "string" ? parsePort(/:(\d+)$/.exec(origin)?.[1]) : null;
+  return port !== null && port === named ? port : undefined;
 }

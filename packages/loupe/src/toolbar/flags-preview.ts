@@ -26,10 +26,10 @@ export type FlagRequest = {
   /** The app's `FLAGS_SECRET`; empty or undefined when it isn't set. */
   secret: string | undefined;
   /**
-   * The port the dev server listens on, as Next's `start-server` records it in
-   * `process.env.PORT` once it is bound (the port it moved to when the default was
-   * taken, the one `-p` named). Undefined where nothing records it, as under a custom
-   * server; then the request's Host names the port.
+   * The port Next's own listener bound, which `flags-server.ts` reads from what `next dev`
+   * records as it listens (the port it moved to when the default was taken, the one `-p`
+   * named). Undefined where nothing recorded it, as under a custom server; then the
+   * request's Host names the port.
    */
   port: string | undefined;
   /** The cookie jar, as Next's `cookies()` gives it in a Server Action. Asked for only once there is a secret. */
