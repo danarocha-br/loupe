@@ -27,6 +27,11 @@ export type CheckOptions = {
   nodeVersion: string;
   io: CheckIo;
   now?: () => Date;
+  /**
+   * The caller's own say on a Setup the grades let through, asked before the yes: what would stop it from going on
+   * is settled while nothing is recorded. It prints why, and answers false to stop.
+   */
+  proceed?: (setup: Setup) => boolean;
 };
 
 export type CheckResult = {
@@ -169,15 +174,19 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ...refuse(io, root, appDir, opts.mode), setup };
   }
 
+  const goesOn = () => opts.proceed?.(setup) ?? true;
+  const stopped: CheckResult = { ok: false, root, app: appDir, setup };
+  const passed = (): CheckResult => (goesOn() ? { ok: true, root, app: appDir, designSystem, setup } : stopped);
+
   const untested = items.filter((i) => i.grade === "untested");
   if (untested.length === 0) {
     io.out("Result: works here.");
-    return { ok: true, root, app: appDir, designSystem, setup };
+    return passed();
   }
   if (opts.mode === "versions" || untested.every(accepted)) {
     const before = opts.mode !== "versions" ? ", accepted before" : "";
     io.out(`Result: works here, with ${untestedCount(untested.length)}${before}.`);
-    return { ok: true, root, app: appDir, designSystem, setup };
+    return passed();
   }
 
   if (opts.mode === "report") {
@@ -187,10 +196,11 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ok: false, root, app: appDir, designSystem, setup };
   }
   io.out(`Result: works here, with ${untestedCount(untested.length)}.`);
+  if (!goesOn()) return stopped;
   const answer = await io.ask("Continue? (yes/no)");
   if (!/^y(es)?$/i.test(answer.trim())) {
     io.out(NOTHING_WRITTEN);
-    return { ok: false, root, app: appDir, setup };
+    return stopped;
   }
   recordAccepted(
     root,

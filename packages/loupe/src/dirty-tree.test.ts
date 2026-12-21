@@ -293,17 +293,4 @@ describe("the hints a command gives", () => {
     expect(result.err).toEqual(["Proceeding with uncommitted changes (--allow-dirty) in:", "  apps/web/next.config.ts", "  apps/web/package.json"]);
   });
 
-  it("leaves out a file this run wrote itself, and does not count it as another", () => {
-    const root = repo(files);
-    write(root, { [LEDGER_PATH]: '{"changed":true}\n' });
-    const alone = run("init", root, ["packages/loupe/"], { except: [LEDGER_PATH] });
-    expect(alone.refused).toBe(false);
-    expect(alone.said).toEqual([]);
-
-    write(root, { "packages/loupe/other.txt": "x\n" });
-    const withOther = run("init", root, ["packages/loupe/"], { except: [LEDGER_PATH] });
-    expect(withOther.refused).toBe(true);
-    expect(withOther.err).toContain("  packages/loupe/other.txt");
-    expect(withOther.err).not.toContain(`  ${LEDGER_PATH}`);
-  });
 });

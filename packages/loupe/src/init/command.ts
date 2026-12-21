@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type CheckIo, checkCompatibility } from "../compat/check.js";
 import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
-import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
@@ -125,37 +125,41 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   }
 
   const ledgerBefore = readText(root, LEDGER_PATH);
+  // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
+  let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
+  const proceed = (setup: Setup): boolean => {
+    const app = setup.app.dir;
+    // Only now is the app known, where the ledger and `--app` named none.
+    if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(asRecorded(root, setup, ledger), version), { pending: pendingFiles(ledger) })) {
+      return false;
+    }
+    const { designSystem } = setup;
+    const { react, next } = setup.app.declares;
+    if (!designSystem || !react || !next) {
+      io.err(designSystem ? `${app}/package.json must list react and next.` : `Couldn't tell which design system ${app} uses.`);
+      io.out(NOTHING_WRITTEN);
+      return false;
+    }
+    needs = { designSystem, react, next };
+    return true;
+  };
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
     mode: "full",
     nodeVersion: io.nodeVersion,
     io,
+    proceed,
   });
   const { setup } = check;
-  if (!check.ok || !setup) return 1;
+  if (!check.ok || !setup || !needs) return 1;
   const app = setup.app.dir;
   const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root);
-  // The ledger was clean before the check, which may have just written its yes there.
-  if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(asRecorded(root, setup, ledger), version), { except: [LEDGER_PATH], pending: pendingFiles(ledger) })) {
-    return 1;
-  }
-  const { designSystem } = setup;
-  if (!designSystem) {
-    io.err(`Couldn't tell which design system ${app} uses.`);
-    io.out(NOTHING_WRITTEN);
-    return 1;
-  }
+  const { designSystem, react, next } = needs;
   io.out("");
 
-  const { react, next } = setup.app.declares;
-  if (!react || !next) {
-    io.err(`${app}/package.json must list react and next.`);
-    io.out(NOTHING_WRITTEN);
-    return 1;
-  }
   const protocol = setup.app.workspaceProtocol ?? "workspace:*";
 
   const run = new Run(root, ledger, io, upgrade, options);

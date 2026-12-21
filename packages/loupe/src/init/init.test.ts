@@ -537,6 +537,46 @@ describe("a rerun on a layout an older init recorded under src/app", () => {
   });
 });
 
+// The check records a yes to an untested setup; anything init would refuse on is settled before it asks.
+describe("what init says it wrote when it can't go on after the check", () => {
+  // A Babel configuration is untested, so the check has a yes to ask for.
+  const untested = { "apps/web/.babelrc": "{}\n" };
+
+  it("asks nothing and records nothing when the app doesn't list react", async () => {
+    const web = { ...(installable["apps/web/package.json"] as { dependencies: object }), dependencies: { "@repo/design-system": "workspace:*", next: "16.3.6" } };
+    const root = committedRepo({ ...untested, "apps/web/package.json": web });
+    const before = snapshot(root);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(1);
+    expect(text).toContain("apps/web/package.json must list react and next.");
+    expect(text).toContain("Nothing was written.");
+    expect(text).not.toContain("Recorded your yes");
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("asks nothing and records nothing when a touch point of the app it just found is uncommitted", async () => {
+    const root = committedRepo(untested);
+    writeFileSync(path.join(root, "apps/web/next.config.ts"), `${nextConfig}// wip\n`);
+    const before = snapshot(root);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(code).toBe(1);
+    expect(text).toContain("  apps/web/next.config.ts");
+    expect(text).toContain("Nothing was written.");
+    expect(text).not.toContain("Recorded your yes");
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("asks once when --allow-dirty lets that file through", async () => {
+    const root = committedRepo(untested);
+    writeFileSync(path.join(root, "apps/web/next.config.ts"), `${nextConfig}// wip\n`);
+    const { code, questions } = await cli(root, ["init", "--allow-dirty"], { answers: ["yes"] });
+    expect(code).toBe(0);
+    expect(questions).toHaveLength(1);
+  });
+});
+
 describe("when loupe generate fails at the end of init", () => {
   const LIST = "packages/loupe/adapt-list.json";
 
