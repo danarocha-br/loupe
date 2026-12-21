@@ -66,7 +66,7 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   try {
     const incoming = await request.headers();
     const origins = originsOf(request.origin, incoming);
-    if (!origins) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
+    if (typeof origins === "string") return { ok: false, reason: origins };
     const [first, fallback] = origins;
     const init: RequestInit = {
       headers: {
@@ -146,35 +146,48 @@ export async function writePreview(
  * on the same port. The name is asked next, for `-H localhost`, which may listen on
  * [::1] alone, and for a certificate of the developer's own that names only `localhost`.
  *
- * Any other it records is asked only while it is an address of this machine's (`isHere`);
- * else 127.0.0.1 is, on the recorded port.
+ * An address it records is asked only while this machine holds it (`isOwnAddress`), and
+ * nothing is asked otherwise: the server isn't on 127.0.0.1 then, and another program may
+ * be. A name it records is never asked, as `fetch` would look it up again and it may then
+ * lead elsewhere. 127.0.0.1 is, on the recorded port, which reaches a loopback name.
  *
  * Where there is none (a custom server, the Edge runtime), loopback at the port the
  * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
- * dev server's own only where the page is opened on it directly. Null for a Host that
- * isn't a name and a port, since what this answers goes into the URL the proof is sent to.
+ * dev server's own only where the page is opened on it directly.
+ *
+ * A string says why nothing is asked, among them a Host that isn't a name and a port,
+ * since what this answers goes into the URL the proof is sent to.
  */
-function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | null {
+function originsOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | string {
   const [, scheme, authority] = /^(https?):\/\/(.*)$/.exec(recorded ?? "") ?? [];
   const own = parseHost(authority ?? "");
   if (own?.port) {
     const at = (name: string) => `${scheme}://${name}:${own.port}`;
     if (own.name === "localhost") return [at("127.0.0.1"), at("localhost")];
-    return [at(isHere(own.name) ? own.name : "127.0.0.1")];
+    const address = addressOf(own.name);
+    if (address === null) return [at("127.0.0.1")];
+    if (isOwnAddress(address)) return [at(own.name)];
+    return `The dev server listens on ${address}, which this machine doesn't show as its own now, so it isn't asked. Restart \`next dev\`.`;
   }
   const host = parseHost(incoming.get("host") ?? "");
-  return host && [`http://127.0.0.1:${host.port ?? "80"}`];
+  if (!host) return "The request's Host isn't a name and a port, so the discovery endpoint can't be reached.";
+  return [`http://127.0.0.1:${host.port ?? "80"}`];
+}
+
+/** The address an origin's host is, as the interfaces write it; null for a name. */
+function addressOf(host: string): string | null {
+  if (host.startsWith("[")) return new URL(`http://${host}`).hostname.slice(1, -1);
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ? host : null;
 }
 
 /**
- * Whether an origin's host is an address one of this machine's interfaces holds now. A
- * name never is, since `fetch` looks it up again and it may then lead elsewhere; nor is a
- * LAN address the machine has since lost, which another may hold. Node is asked through
- * `process`, so the Edge runtime's bundle imports nothing of it; where it can't say
- * (before 20.16 and 22.3), no address is.
+ * Whether an address is this machine's now: loopback, or one an interface holds, which a
+ * LAN address the machine has since lost isn't, and another may hold that. Node is asked
+ * through `process`, so the Edge runtime's bundle imports nothing of it; where it can't say
+ * (before 20.16 and 22.3), only loopback is.
  */
-function isHere(host: string): boolean {
-  const address = host.replace(/^\[|\]$/g, "");
+function isOwnAddress(address: string): boolean {
+  if (address === "::1" || address.startsWith("127.")) return true;
   const interfaces = process.getBuiltinModule?.("node:os").networkInterfaces() ?? {};
   return Object.values(interfaces).some((held) => held?.some((at) => at.address === address));
 }

@@ -109,22 +109,41 @@ describe("readPreview", () => {
       expect(asked(request)).toEqual([discovery(origin)]);
     });
 
-    // A name is looked up again at each request, and a LAN address can move to another machine.
-    it.each([
-      ["-H with a name", "http://app.test:3100", "http://127.0.0.1:3100"],
-      ["--experimental-https -H with a name", "https://app.test:3100", "https://127.0.0.1:3100"],
-      ["a LAN address this machine no longer holds", "http://192.168.1.77:3100", "http://127.0.0.1:3100"],
-    ])("never asks %s, only 127.0.0.1 on its port", async (_, origin, instead) => {
-      const request = memoryRequest({ ...declared, origin, headers: { host: "localhost:4000" } });
+    // A name is looked up again at each request, and may then lead to another machine.
+    it.each(["http", "https"])("asks 127.0.0.1 on the recorded port in place of a name, over %s", async (scheme) => {
+      const request = memoryRequest({ ...declared, origin: `${scheme}://app.test:3100`, headers: { host: "localhost:4000" } });
       await readPreview(request);
-      expect(asked(request)).toEqual([discovery(instead)]);
+      expect(asked(request)).toEqual([discovery(`${scheme}://127.0.0.1:3100`)]);
     });
 
-    it("asks no recorded address where Node can't list this machine's", async () => {
-      vi.spyOn(process, "getBuiltinModule").mockReturnValue({ networkInterfaces: () => ({}) } as never);
-      const request = memoryRequest({ ...declared, origin: "http://192.168.1.20:3100" });
-      await readPreview(request);
-      expect(asked(request)).toEqual([discovery("http://127.0.0.1:3100")]);
+    // Another machine may hold it now, and 127.0.0.1 is not where the server listens.
+    it("asks nothing, and says why, once this machine has lost the recorded address", async () => {
+      const request = memoryRequest({ ...declared, origin: "http://192.168.1.77:3100" });
+      expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("192.168.1.77") });
+      expect(asked(request)).toEqual([]);
+    });
+
+    it("knows loopback however `-H` spelled it", async () => {
+      const request = memoryRequest({ ...declared, origin: "http://[0:0:0:0:0:0:0:1]:3100" });
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      expect(asked(request)).toEqual([discovery("http://[0:0:0:0:0:0:0:1]:3100")]);
+    });
+
+    it("asks only loopback on a Node with no `process.getBuiltinModule`", async () => {
+      const own = process.getBuiltinModule;
+      Object.assign(process, { getBuiltinModule: undefined });
+      try {
+        for (const origin of ["http://[::1]:3100", "http://127.0.0.2:3100"]) {
+          const request = memoryRequest({ ...declared, origin });
+          await readPreview(request);
+          expect(asked(request)).toEqual([discovery(origin)]);
+        }
+        const request = memoryRequest({ ...declared, origin: "http://192.168.1.20:3100" });
+        expect(await readPreview(request)).toMatchObject({ ok: false });
+        expect(asked(request)).toEqual([]);
+      } finally {
+        Object.assign(process, { getBuiltinModule: own });
+      }
     });
 
     // No `-H`, `-H 0.0.0.0` and `-H localhost` all record `localhost`, which can reach a program holding [::1] beside the dev server.

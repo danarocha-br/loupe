@@ -388,12 +388,14 @@ port in the page's address changes nothing. With a certificate of your own
 `--experimental-https-ca` too: it is the only extra CA `next dev` gives the
 server, which verifies the certificate. That certificate has to name where the
 card asks: the address `-H` gives, `localhost` with no `-H` or with
-`-H 0.0.0.0`, and `::1` under `-H ::`.
+`-H 0.0.0.0`, `::1` under `-H ::`, and `127.0.0.1` where `-H` gives a name.
 
-An address `-H` gives is asked only while one of this machine's interfaces holds
-it, which takes Node 20.16 or 22.3 to tell. A name other than `localhost` is
-never asked, since it is looked up again for each request and may then lead to
-another machine. In either case the card asks `127.0.0.1`, on the same port.
+An address `-H` gives is asked only while this machine holds it. Where it no
+longer does, as after a change of network, the card says so and asks nothing.
+Telling that for an address other than loopback takes Node 20.16 or 22.3. A name
+other than `localhost` is never asked, since it is looked up again for each
+request and may then lead to another machine: the card asks `127.0.0.1`, on the
+same port, which reaches the server where the name is this machine's loopback.
 
 A custom server (`next({ dev: true })` behind your own `http.createServer`) is
 the exception. Next records nothing there, and what its environment holds can
