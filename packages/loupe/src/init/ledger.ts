@@ -99,13 +99,13 @@ export function pathRefusal(root: string, ledger: Ledger): string | undefined {
   if (app === undefined) return undefined;
   const leaves = appLeaves(root, app);
   if (leaves === "path") return NOT_INITS;
-  return leaves && `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+  return leaves && `${LEDGER_PATH} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
 }
 
 /** The refusal to edit a root layout that a link leads out of the repo, or undefined for one that stays inside it. */
 export function layoutRefusal(root: string, layout: string): string | undefined {
   if (!linksOut(root, path.join(root, layout))) return undefined;
-  return `${layout} is a link that leads out of the repo. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
+  return `${layout} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
 }
 
 /**
@@ -114,8 +114,8 @@ export function layoutRefusal(root: string, layout: string): string | undefined 
  */
 export function installRefusal(root: string, app: string): string | undefined {
   const leaves = appLeaves(root, app);
-  const how = leaves === "link" ? "is a link that leads" : "leads";
-  return leaves && `${app} ${how} out of the repo. ${ONLY_INSIDE} Put the app's folder in the repo, then rerun.`;
+  const how = leaves === "link" ? " through a link" : "";
+  return leaves && `${app} leads out of the repo${how}. ${ONLY_INSIDE} Put the app's folder in the repo, then rerun.`;
 }
 
 export function serialiseLedger(ledger: Ledger): string {
@@ -246,6 +246,11 @@ function recordedTheOldWay(claim: Claim, hash: string, ledger: Ledger): boolean 
   const version = ledger.loupe?.version;
   const legacy = claim.found.legacy;
   return version !== undefined && legacy !== undefined && sha256(legacy(version)) === hash;
+}
+
+/** Whether `init` answers a verdict by making the edit: the file has none of Loupe's to keep or record. */
+export function needsEdit(verdict: TouchPointVerdict): boolean {
+  return verdict.kind === "missing" || verdict.kind === "not-loupes" || (verdict.kind === "pending" && !verdict.claim);
 }
 
 /** The Loupe edit a verdict found, when it found one. */

@@ -24,6 +24,7 @@ import {
   LEDGER_PATH,
   type Ledger,
   LedgerError,
+  needsEdit,
   pathRefusal,
   pendingFiles,
   readLedger,
@@ -134,9 +135,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
-    // The layout init would edit: the one the ledger recorded, else the Setup's.
-    const layout = asRecorded(root, setup, ledger).app.rootLayout;
-    const outside = installRefusal(root, app) ?? (layout ? layoutRefusal(root, layout) : undefined);
+    const outside = installRefusal(root, app) ?? (options.adopt ? undefined : editedLayoutRefusal(root, setup, ledger, version));
     if (outside) {
       io.err(outside);
       io.out(NOTHING_WRITTEN);
@@ -486,6 +485,15 @@ class Run {
     if (rerun) io.out(rerun);
     return 0;
   }
+}
+
+/** `layoutRefusal`, for the layout this run would edit: the one the ledger recorded, else the Setup's. */
+function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string): string | undefined {
+  const points = touchPoints({ ...asRecorded(root, setup, ledger), version, workspaceProtocol: "" });
+  const layout = points.find((t) => t.id === "root-layout");
+  if (!layout) return undefined;
+  const entry = ledger.touchPoints?.find((t) => t.id === layout.id);
+  return needsEdit(judgeTouchPoint(root, ledger, entry, layout)) ? layoutRefusal(root, layout.file) : undefined;
 }
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */

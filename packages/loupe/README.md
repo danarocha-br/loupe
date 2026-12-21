@@ -74,7 +74,8 @@ Biome config), then runs `generate`. Each edit is recorded in
 `packages/loupe/loupe.ledger.json`. A rerun writes only what is missing; with a
 newer Loupe installed, it upgrades the install (see [Upgrading](#upgrading)).
 `init` won't install into an app that leads out of the repo, through a link or
-by its path, nor edit a root layout that links out of it.
+by its path. It also stops, writing nothing, when it would have to edit a root
+layout that a link leads out of the repo.
 
 The first run goes through `pnpm dlx`, as above. Once the app has its copy:
 
@@ -143,8 +144,8 @@ pnpm exec loupe generate --verbose  # lists every component and what it became
 `init` runs the first `generate`. Its other options (`--out`, `--design-system`,
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
 repo's CI does on the fixture; `loupe generate --help` lists them. Relative
-paths are read from the folder you run it in. It won't write to an `--out` other
-than the default that a link leads out of the repo. With `--design-system`, it finds the
+paths are read from the folder you run it in. An `--out` outside the repo is
+refused; when writing to one other than the default, links are followed. With `--design-system`, it finds the
 components folder as `loupe check` does.
 
 It writes only files whose bytes differ, deletes generated files that left the

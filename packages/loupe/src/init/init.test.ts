@@ -333,7 +333,7 @@ describe("a first install of an app that leaves the repo", () => {
     const before = snapshot(outside);
     const { code, text, questions } = await init(root, ...argv);
     expect(code).toBe(1);
-    expect(text).toContain("apps/web is a link that leads out of the repo. Loupe only edits files inside it.");
+    expect(text).toContain("apps/web leads out of the repo through a link. Loupe only edits files inside it.");
     expect(text.endsWith("Nothing was written.")).toBe(true);
     expect(questions).toEqual([]);
     expect(snapshot(outside)).toEqual(before);
@@ -353,17 +353,19 @@ describe("a first install of an app that leaves the repo", () => {
 });
 
 describe("a layout that is a link out of the repo", () => {
-  /** Moves `file` out of the repo and leaves a link to it, without the mount, so there is an edit to make there. */
-  const linkOut = (root: string, file: string): string => {
+  const unmounted = (text: string) => text.replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, "");
+
+  /** Moves `file` out of the repo and leaves a link to it, without the mount unless `keep`. */
+  const linkOut = (root: string, file: string, { keep = false } = {}): string => {
     const outside = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
-    writeFileSync(outside, read(root, file).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, ""));
+    writeFileSync(outside, keep ? read(root, file) : unmounted(read(root, file)));
     rmSync(path.join(root, file));
     symlinkSync(outside, path.join(root, file));
     commit(root, "link the layout out");
     return outside;
   };
   const refusal = (file: string) =>
-    `${file} is a link that leads out of the repo. Loupe only edits files inside it. Put the file in the repo, then rerun.`;
+    `${file} leads out of the repo through a link. Loupe only edits files inside it. Put the file in the repo, then rerun.`;
 
   const refuses = async (root: string, file: string) => {
     const outside = linkOut(root, file);
@@ -376,6 +378,17 @@ describe("a layout that is a link out of the repo", () => {
     expect(readFileSync(outside, "utf8")).toBe(before);
     expect(git(root, "status", "--porcelain")).toBe("");
   };
+
+  // One init only reads is left alone, as before: nothing is written outside the repo.
+  it.each([[], ["--adopt"]])("lets a rerun through that has no edit to make there, with %j", async (...argv) => {
+    const { root } = await installedRepo();
+    const outside = linkOut(root, "apps/web/app/layout.tsx", { keep: true });
+    const before = readFileSync(outside, "utf8");
+    const { code, text } = await init(root, ...argv);
+    expect(text).not.toContain("leads out of the repo");
+    expect(code).toBe(0);
+    expect(readFileSync(outside, "utf8")).toBe(before);
+  });
 
   // Untested, so the check has a question it mustn't reach.
   it("stops a first install", async () => {

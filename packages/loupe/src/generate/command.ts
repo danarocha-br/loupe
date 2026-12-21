@@ -92,7 +92,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const outDir = toRepo(outAbs);
   // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
   // is `init`'s own place, where a link is taken as before.
-  if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && linkedOut(repoRoot, outAbs))) {
+  if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && wouldWriteOutside(repoRoot, outAbs))) {
     throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
   }
 
@@ -178,7 +178,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 }
 
 /** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
-function linkedOut(root: string, abs: string): boolean {
+function wouldWriteOutside(root: string, abs: string): boolean {
   let at = abs;
   // A link to nothing is passed over: writing through it fails at the first folder.
   while (at !== root && !existsSync(at)) at = path.dirname(at);
