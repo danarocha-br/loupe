@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  APPS_OUTSIDE,
   cli as loupe,
   commit,
   committedRepo,
@@ -9,12 +10,15 @@ import {
   type Files,
   git,
   installable,
-  type InstallOptions,
   installedRepo,
+  type InstallOptions,
   LEDGER,
   linkAppOut,
+  LINKED_OUT,
   makeRepo,
   nextConfig,
+  NOT_INITS,
+  recordApp,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -421,19 +425,9 @@ describe("an app remove can't detect as init did", () => {
 });
 
 describe("loupe remove on a ledger whose app leaves the repo", () => {
-  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
-  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
-  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
-  const recordedAt = (root: string, app: string) => {
-    editLedger(root, (ledger) => {
-      ledger.productLayer.app = app;
-    });
-    commit(root, "a ledger no init wrote");
-  };
-
-  it.each(APPS)("refuses an app recorded as %s, and writes nothing", async (app) => {
+  it.each(APPS_OUTSIDE)("refuses an app recorded as %s, and writes nothing", async (app) => {
     const { root } = await installed();
-    recordedAt(root, app);
+    recordApp(root, app);
     const before = snapshot(root);
     const { code, text } = await cli(root, ["remove"]);
     expect(code).toBe(1);
@@ -448,7 +442,7 @@ describe("loupe remove on a ledger whose app leaves the repo", () => {
     const before = snapshot(outside);
     const { code, text } = await cli(root, ["remove"]);
     expect(code).toBe(1);
-    expect(text).toContain(LINKED);
+    expect(text).toContain(LINKED_OUT);
     expect(text).toContain("Nothing was written.");
     expect(snapshot(outside)).toEqual(before);
     expect(existsSync(path.join(root, "packages/loupe/mount.tsx"))).toBe(true);

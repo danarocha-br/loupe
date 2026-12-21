@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  APPS_OUTSIDE,
   biome,
   bump,
   cli,
@@ -15,8 +16,11 @@ import {
   type LedgerJson,
   link,
   linkAppOut,
+  LINKED_OUT,
   makeRepo,
   nextConfig,
+  NOT_INITS,
+  recordApp,
   rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
@@ -271,19 +275,9 @@ describe("the ledger", () => {
 });
 
 describe("a rerun on a ledger whose app leaves the repo", () => {
-  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
-  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
-  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
-  const recordedAt = (root: string, app: string) => {
-    editLedger(root, (ledger) => {
-      ledger.productLayer.app = app;
-    });
-    commit(root, "a ledger no init wrote");
-  };
-
-  it.each(APPS)("refuses an app recorded as %s before reading it, and writes nothing", async (app) => {
+  it.each(APPS_OUTSIDE)("refuses an app recorded as %s before reading it, and writes nothing", async (app) => {
     const { root } = await installedRepo();
-    recordedAt(root, app);
+    recordApp(root, app);
     const before = snapshot(root);
     const { code, text, questions } = await init(root);
     expect(code).toBe(1);
@@ -298,7 +292,7 @@ describe("a rerun on a ledger whose app leaves the repo", () => {
     const before = snapshot(outside);
     const { code, text } = await initAt(root, "0.0.5");
     expect(code).toBe(1);
-    expect(text).toBe(`${LINKED}\nNothing was written.`);
+    expect(text).toBe(`${LINKED_OUT}\nNothing was written.`);
     expect(snapshot(outside)).toEqual(before);
   });
 });
@@ -572,7 +566,7 @@ describe("a rerun on a layout an older init recorded under src/app", () => {
 });
 
 // The check records a yes to an untested setup; anything init would refuse on is settled before it asks.
-describe("what init says it wrote when it can't go on after the check", () => {
+describe("what init says it wrote when it can't go on", () => {
   // A Babel configuration is untested, so the check has a yes to ask for.
   const untested = { "apps/web/.babelrc": "{}\n" };
 

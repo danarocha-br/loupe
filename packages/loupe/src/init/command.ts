@@ -119,12 +119,13 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
       return 1;
     }
   }
+  // Guards the files a run would change, with the layout where the ledger recorded it: that is the one a rerun edits.
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
+  const refusesDirty = (files: SetupFiles, upgrading?: typeof bump): boolean =>
+    guard.refuses(protectedPaths(asRecorded(root, files, ledger), version), { upgrade: upgrading, pending: pendingFiles(ledger) });
   // Before the check, so a refusal records nothing, and again once the app is known.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
-  if (!options.adopt && guard.refuses(protectedPaths(asRecorded(root, setupFiles(root, knownApp), ledger), version), { upgrade: bump, pending: pendingFiles(ledger) })) {
-    return 1;
-  }
+  if (!options.adopt && refusesDirty(setupFiles(root, knownApp), bump)) return 1;
 
   const ledgerBefore = readText(root, LEDGER_PATH);
   // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
@@ -132,9 +133,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
     // Only now is the app known, where the ledger and `--app` named none.
-    if (!options.adopt && knownApp === undefined && guard.refuses(protectedPaths(asRecorded(root, setup, ledger), version), { pending: pendingFiles(ledger) })) {
-      return false;
-    }
+    if (!options.adopt && knownApp === undefined && refusesDirty(setup)) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {

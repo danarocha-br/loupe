@@ -176,17 +176,17 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
 
   const goesOn = () => opts.proceed?.(setup) ?? true;
   const stopped: CheckResult = { ok: false, root, app: appDir, setup };
-  const passed = (): CheckResult => (goesOn() ? { ok: true, root, app: appDir, designSystem, setup } : stopped);
+  const passUnlessStopped = (): CheckResult => (goesOn() ? { ok: true, root, app: appDir, designSystem, setup } : stopped);
 
   const untested = items.filter((i) => i.grade === "untested");
   if (untested.length === 0) {
     io.out("Result: works here.");
-    return passed();
+    return passUnlessStopped();
   }
   if (opts.mode === "versions" || untested.every(accepted)) {
     const before = opts.mode !== "versions" ? ", accepted before" : "";
     io.out(`Result: works here, with ${untestedCount(untested.length)}${before}.`);
-    return passed();
+    return passUnlessStopped();
   }
 
   if (opts.mode === "report") {

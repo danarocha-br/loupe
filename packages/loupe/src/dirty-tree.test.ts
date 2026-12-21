@@ -292,5 +292,4 @@ describe("the hints a command gives", () => {
     const result = run("init", root, ["apps/web/next.config.ts", "apps/web/package.json"], { upgrade, pending: ["apps/web/next.config.ts"] }, true);
     expect(result.err).toEqual(["Proceeding with uncommitted changes (--allow-dirty) in:", "  apps/web/next.config.ts", "  apps/web/package.json"]);
   });
-
 });

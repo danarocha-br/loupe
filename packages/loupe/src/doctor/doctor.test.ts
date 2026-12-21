@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  APPS_OUTSIDE,
   biome,
   cli,
   commit,
@@ -15,7 +16,10 @@ import {
   LEDGER,
   link,
   linkAppOut,
+  LINKED_OUT,
   makeRepo,
+  NOT_INITS,
+  recordApp,
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -459,19 +463,9 @@ describe("loupe doctor --build", () => {
 });
 
 describe("loupe doctor on a ledger whose app leaves the repo", () => {
-  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
-  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
-  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
-  const recordedAt = (root: string, app: string) => {
-    editLedger(root, (ledger) => {
-      ledger.productLayer.app = app;
-    });
-    commit(root, "a ledger no init wrote");
-  };
-
-  it.each(APPS)("refuses an app recorded as %s", async (app) => {
+  it.each(APPS_OUTSIDE)("refuses an app recorded as %s", async (app) => {
     const root = await installed();
-    recordedAt(root, app);
+    recordApp(root, app);
     const { code, text } = await doctor(root);
     expect(code).toBe(1);
     expect(text).toBe(NOT_INITS);
@@ -482,6 +476,6 @@ describe("loupe doctor on a ledger whose app leaves the repo", () => {
     linkAppOut(root);
     const { code, text } = await doctor(root);
     expect(code).toBe(1);
-    expect(text).toBe(LINKED);
+    expect(text).toBe(LINKED_OUT);
   });
 });

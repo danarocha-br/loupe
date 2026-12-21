@@ -497,6 +497,21 @@ export const ownComponentsRepo: Files = {
   "packages/design-system/components/ui/button.tsx": null,
 };
 
+/** Apps no init records, each leaving the repo by how it's written. */
+export const APPS_OUTSIDE = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
+
+/** What `init`, `remove` and `doctor` print for such an app, and for one recorded at a link that leads out. */
+export const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+export const LINKED_OUT = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+
+/** Edits the ledger to record `app`, and commits it. */
+export function recordApp(root: string, app: string): void {
+  editLedger(root, (ledger) => {
+    ledger.productLayer.app = app;
+  });
+  commit(root, "a ledger no init wrote");
+}
+
 /** Moves `apps/web` out of the repo and leaves a link to it, committed: a folder Loupe can read but git can't restore. */
 export function linkAppOut(root: string): string {
   const outside = mkdtempSync(join(tmpdir(), "loupe-outside-"));
