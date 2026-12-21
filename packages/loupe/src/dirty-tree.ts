@@ -3,7 +3,7 @@
 // uncommitted changes in a file the run would write, and it refuses before writing anything.
 // The guard owns git status, the offset between the git top and Loupe's root, what
 // `--allow-dirty` does and every word of its refusals; the commands decide which files they guard.
-// A command may ask it more than once in a run (`init` asks again once the app is known), so the
+// A command may ask it more than once in a run (`init` asks again once the app is known, and after a yes), so the
 // guard says each thing once: the Note, and each file `--allow-dirty` lets through.
 
 import { execFileSync } from "node:child_process";

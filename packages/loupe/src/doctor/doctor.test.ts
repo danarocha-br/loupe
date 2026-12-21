@@ -481,15 +481,15 @@ describe("loupe doctor on a ledger whose app leaves the repo", () => {
   });
 
   // A newer format's fields may mean something else, so it is what gets reported.
-  it("reports a newer ledger format, rather than how this one reads its app", async () => {
+  it.each([null, "/elsewhere"])("says to upgrade for a newer ledger format, not how this one reads an app of %j", async (app) => {
     const root = await installed();
     editLedger(root, (ledger) => {
       ledger.formatVersion = 2;
-      ledger.productLayer.app = path.join(root, "apps/web");
+      ledger.productLayer.app = app as string;
     });
     const { code, text } = await doctor(root);
     expect(code).toBe(1);
-    expect(text).toContain("formatVersion 2, this Loupe reads 1");
+    expect(text).toContain("has formatVersion 2");
     expect(text).toContain("Upgrade Loupe.");
     expect(text).not.toContain(NOT_INITS);
   });

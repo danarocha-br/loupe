@@ -118,10 +118,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
     return 1;
   }
-  // A newer format's fields may mean something else: the report below says to upgrade, so they aren't judged here.
-  const unusable = formatTooNew(ledger, version) ? undefined : pathRefusal(root, ledger);
+  const unusable = pathRefusal(root, ledger);
   if (unusable) {
-    io.err(unusable);
+    // A newer format's fields may mean something else, so there the thing to say is to upgrade.
+    io.err(formatTooNew(ledger, version) ?? unusable);
     return 1;
   }
   const report = new Report(io);

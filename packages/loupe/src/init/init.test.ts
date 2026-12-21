@@ -352,6 +352,53 @@ describe("a first install of an app that leaves the repo", () => {
   });
 });
 
+describe("a layout that is a link out of the repo", () => {
+  /** Moves `file` out of the repo and leaves a link to it, without the mount, so there is an edit to make there. */
+  const linkOut = (root: string, file: string): string => {
+    const outside = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
+    writeFileSync(outside, read(root, file).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, ""));
+    rmSync(path.join(root, file));
+    symlinkSync(outside, path.join(root, file));
+    commit(root, "link the layout out");
+    return outside;
+  };
+  const refusal = (file: string) =>
+    `${file} is a link that leads out of the repo. Loupe only edits files inside it. Put the file in the repo, then rerun.`;
+
+  const refuses = async (root: string, file: string) => {
+    const outside = linkOut(root, file);
+    const before = readFileSync(outside, "utf8");
+    const { code, text, questions } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toContain(refusal(file));
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(questions).toEqual([]);
+    expect(readFileSync(outside, "utf8")).toBe(before);
+    expect(git(root, "status", "--porcelain")).toBe("");
+  };
+
+  // Untested, so the check has a question it mustn't reach.
+  it("stops a first install", async () => {
+    await refuses(committedRepo({ "apps/web/.babelrc": "{}\n" }), "apps/web/app/layout.tsx");
+  });
+
+  it("stops a rerun", async () => {
+    const { root } = await installedRepo();
+    await refuses(root, "apps/web/app/layout.tsx");
+  });
+
+  it("stops a rerun on one an older init recorded under src/app", async () => {
+    const { root } = await installedRepo();
+    mkdirSync(path.join(root, "apps/web/src/app"), { recursive: true });
+    git(root, "mv", "apps/web/app/layout.tsx", "apps/web/src/app/layout.tsx");
+    editLedger(root, (l) => {
+      for (const entry of l.touchPoints) if (entry.id === "root-layout") entry.file = "apps/web/src/app/layout.tsx";
+    });
+    commit(root, "legacy layout");
+    await refuses(root, "apps/web/src/app/layout.tsx");
+  });
+});
+
 describe("a ledger whose touch point names no file", () => {
   it.each([null, 7])("is refused by a rerun, recorded as %j", async (file) => {
     const { root } = await installedRepo();
@@ -618,20 +665,6 @@ describe("a rerun on a layout an older init recorded under src/app", () => {
     expect(read(root, SRC_LAYOUT)).toContain("<LoupeMount />");
     expect(existsSync(path.join(root, LAYOUT))).toBe(false);
     expect(ledger(root).touchPoints.find((t) => t.id === "root-layout")?.file).toBe(SRC_LAYOUT);
-  });
-
-  it("leaves a recorded layout that is a link out of the repo, and what it points to", async () => {
-    const root = await legacy();
-    const outside = path.join(mkdtempSync(path.join(tmpdir(), "loupe-outside-")), "layout.tsx");
-    // Without the mount, so a rerun would have an edit to make there.
-    writeFileSync(outside, read(root, SRC_LAYOUT).replace(/import \{ LoupeMount \}.*\n|^.*<LoupeMount \/>.*\n/gm, ""));
-    rmSync(path.join(root, SRC_LAYOUT));
-    symlinkSync(outside, path.join(root, SRC_LAYOUT));
-    commit(root, "link the layout out");
-    const before = readFileSync(outside, "utf8");
-
-    await init(root);
-    expect(readFileSync(outside, "utf8")).toBe(before);
   });
 
   it("holds the recorded file to the dirty-tree rule", async () => {

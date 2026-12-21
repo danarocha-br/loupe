@@ -10,7 +10,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { realInside, type SetupFiles } from "../compat/setup.js";
+import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
 import { LEDGER_PATH } from "../names.js";
@@ -77,19 +77,18 @@ export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or rest
 /**
  * How `app` leaves the repo: by how it's written, through a link, or not at all. `init`, `remove` and `doctor` read,
  * and `init` and `remove` edit, under the app's folder. `init` writes it as the Setup does, a folder from the root or
- * ".", so anything but a string, an absolute path or a `..` isn't inside, and a link out holds files git can't restore.
+ * ".", so a non-string, an absolute path or a `..` isn't inside, and a link out holds files git can't restore.
  */
 function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
   if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return "path";
-  const folder = path.join(root, app);
-  return !existsSync(folder) || realInside(root, folder) !== null ? undefined : "link";
+  return linksOut(root, path.join(root, app)) ? "link" : undefined;
 }
 
 const ONLY_INSIDE = "Loupe only edits files inside it.";
 
 /**
  * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
- * no file. Undefined when every recorded path is one it can.
+ * no file. Undefined when neither is so.
  */
 export function pathRefusal(root: string, ledger: Ledger): string | undefined {
   const touchPoints: unknown = ledger.touchPoints;
@@ -101,6 +100,12 @@ export function pathRefusal(root: string, ledger: Ledger): string | undefined {
   const leaves = appLeaves(root, app);
   if (leaves === "path") return NOT_INITS;
   return leaves && `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+}
+
+/** The refusal to edit a root layout that a link leads out of the repo, or undefined for one that stays inside it. */
+export function layoutRefusal(root: string, layout: string): string | undefined {
+  if (!linksOut(root, path.join(root, layout))) return undefined;
+  return `${layout} is a link that leads out of the repo. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
 }
 
 /**
@@ -196,7 +201,7 @@ export type TouchPointVerdict =
  * `files`, with the root layout the ledger recorded where the Setup names another. Loupe 0.0.4 and earlier looked for
  * the layout in `app` and in `src/app` alike, so it could edit one under `src/app` while an `app` folder with none sat
  * beside it, which Next.js reads first. That edit is still the one to judge or take out, so the touch point is drawn
- * from it, so long as it is one of the app's two layouts, still there, and not a link out of the repo.
+ * from it, so long as it is one of the app's two layouts and still there.
  */
 export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger: Ledger): F {
   const { app } = files;
@@ -204,9 +209,7 @@ export function asRecorded<F extends SetupFiles>(root: string, files: F, ledger:
   if (!app || recorded === undefined) return files;
   const file = path.posix.normalize(recorded);
   const layouts = ["app", "src/app"].map((folder) => path.posix.join(app.dir, folder, "layout.tsx"));
-  if (!layouts.includes(file) || file === app.rootLayout) return files;
-  const abs = path.join(root, file);
-  if (!existsSync(abs) || realInside(root, abs) === null) return files;
+  if (!layouts.includes(file) || file === app.rootLayout || !existsSync(path.join(root, file))) return files;
   return { ...files, app: { ...app, rootLayout: file } };
 }
 

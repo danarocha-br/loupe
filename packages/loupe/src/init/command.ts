@@ -19,6 +19,7 @@ import {
   installRefusal,
   judgeLayerFile,
   judgeTouchPoint,
+  layoutRefusal,
   LEDGER_FORMAT_VERSION,
   LEDGER_PATH,
   type Ledger,
@@ -124,7 +125,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
   const refusesDirty = (files: SetupFiles): boolean =>
     guard.refuses(protectedPaths(asRecorded(root, files, ledger), version), { upgrade: bump, pending: pendingFiles(ledger) });
-  // Before the check, so a refusal records nothing, and again once the app is known.
+  // Before the check, so a refusal records nothing, and again from `proceed`: once the app is known, and after a yes.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
   if (!options.adopt && refusesDirty(setupFiles(root, knownApp))) return 1;
 
@@ -133,7 +134,9 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
   const proceed = (setup: Setup): boolean => {
     const app = setup.app.dir;
-    const outside = installRefusal(root, app);
+    // The layout init would edit: the one the ledger recorded, else the Setup's.
+    const layout = asRecorded(root, setup, ledger).app.rootLayout;
+    const outside = installRefusal(root, app) ?? (layout ? layoutRefusal(root, layout) : undefined);
     if (outside) {
       io.err(outside);
       io.out(NOTHING_WRITTEN);

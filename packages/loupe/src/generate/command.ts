@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf, realInside } from "../compat/setup.js";
+import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -90,9 +90,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const { root: repoRoot, layer: outAbs } = layerFromFlags(cwd, options);
   const toRepo = (absolute: string) => path.relative(repoRoot, absolute).split(path.sep).join("/");
   const outDir = toRepo(outAbs);
-  // By where it really is too: a link may lead a folder out however it is spelled. The default layer is `init`'s own
-  // place, where a link is taken as before.
-  if (leadsOut(outDir) || (outDir !== PRODUCT_LAYER.path && linkedOut(repoRoot, outAbs))) {
+  // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
+  // is `init`'s own place, where a link is taken as before.
+  if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && linkedOut(repoRoot, outAbs))) {
     throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
   }
 
@@ -180,8 +180,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 /** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
 function linkedOut(root: string, abs: string): boolean {
   let at = abs;
+  // A link to nothing is passed over: writing through it fails at the first folder.
   while (at !== root && !existsSync(at)) at = path.dirname(at);
-  return at !== root && realInside(root, at) === null;
+  return at !== root && linksOut(root, at);
 }
 
 /** Reads modules with the checker and rebases every path on the repo root. */

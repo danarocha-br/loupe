@@ -592,6 +592,8 @@ describe("loupe generate --design-system by hand", () => {
     const roots = { designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
     expect(() => runGenerate({ ...roots, out, check: false, verbose: false }, root)).toThrow("is outside the repo at");
     expect(readdirSync(outside)).toEqual([]);
+    // `--check` writes nothing, so it answers as before.
+    expect(runGenerate({ ...roots, out, check: true, verbose: false }, root).ok).toBe(false);
   });
 
   // A design system read whole, from its root, with the Product layer inside it: the layer isn't read back as source.
