@@ -390,6 +390,28 @@ describe("a layout that is a link out of the repo", () => {
     expect(readFileSync(outside, "utf8")).toBe(before);
   });
 
+  // Neither writes the layout: `--adopt` never does, and one init can't find where to edit gets a manual step.
+  it("lets --adopt through where the mount is gone", async () => {
+    const { root } = await installedRepo();
+    const outside = linkOut(root, "apps/web/app/layout.tsx");
+    const before = readFileSync(outside, "utf8");
+    const { code, text } = await init(root, "--adopt");
+    expect(text).not.toContain("leads out of the repo");
+    expect(code).toBe(0);
+    expect(readFileSync(outside, "utf8")).toBe(before);
+  });
+
+  it("leaves a layout it can't edit to the manual step", async () => {
+    const root = committedRepo();
+    const outside = linkOut(root, "apps/web/app/layout.tsx");
+    const before = "export default function RootLayout() {\n  return null;\n}\n";
+    writeFileSync(outside, before);
+    const { code, text } = await init(root);
+    expect(text).toContain("manual step needed");
+    expect(code).toBe(EXIT_MANUAL);
+    expect(readFileSync(outside, "utf8")).toBe(before);
+  });
+
   // Untested, so the check has a question it mustn't reach.
   it("stops a first install", async () => {
     await refuses(committedRepo({ "apps/web/.babelrc": "{}\n" }), "apps/web/app/layout.tsx");

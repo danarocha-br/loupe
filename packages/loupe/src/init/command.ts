@@ -487,13 +487,16 @@ class Run {
   }
 }
 
-/** `layoutRefusal`, for the layout this run would edit: the one the ledger recorded, else the Setup's. */
+/** `layoutRefusal`, for the layout this run would write: the one the ledger recorded, else the Setup's. */
 function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string): string | undefined {
   const points = touchPoints({ ...asRecorded(root, setup, ledger), version, workspaceProtocol: "" });
   const layout = points.find((t) => t.id === "root-layout");
   if (!layout) return undefined;
   const entry = ledger.touchPoints?.find((t) => t.id === layout.id);
-  return needsEdit(judgeTouchPoint(root, ledger, entry, layout)) ? layoutRefusal(root, layout.file) : undefined;
+  const verdict = judgeTouchPoint(root, ledger, entry, layout);
+  // A layout init can't edit gets a manual step, which writes nothing there.
+  if (!needsEdit(verdict) || "unexpected" in layout.apply("text" in verdict ? verdict.text : undefined)) return undefined;
+  return layoutRefusal(root, layout.file);
 }
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
