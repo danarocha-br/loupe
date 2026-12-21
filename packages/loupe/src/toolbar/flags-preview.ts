@@ -8,7 +8,7 @@
 
 import { accessProof, decryptOverrides, encryptOverrides } from "./flags-crypto.js";
 import { PREVIEW_SECONDS } from "./flags-lifetime.js";
-import { parseHost, parsePort } from "./server-guard.js";
+import { parseHost } from "./server-guard.js";
 
 export type FlagValue = string | number | boolean | null | FlagValue[] | { [key: string]: FlagValue };
 export type FlagOption = { value: FlagValue; label?: string };
@@ -26,12 +26,13 @@ export type FlagRequest = {
   /** The app's `FLAGS_SECRET`; empty or undefined when it isn't set. */
   secret: string | undefined;
   /**
-   * The port Next's own listener bound, which `flags-server.ts` reads from what `next dev`
-   * records as it listens (the port it moved to when the default was taken, the one `-p`
-   * named). Undefined where this process isn't that listener, as under a custom server
-   * or on the Edge runtime; then the request's Host names the port.
+   * The origin Next's own listener records as it listens, which `flags-server.ts` reads:
+   * `https` under `--experimental-https`; the name or address `-H` gave, or `localhost`
+   * where there is none; and the port it bound. Undefined where this process isn't that
+   * listener, as under a custom server or on the Edge runtime; then the request's Host
+   * names the port.
    */
-  port: string | undefined;
+  origin: string | undefined;
   /** The cookie jar, as Next's `cookies()` gives it in a Server Action. Asked for only once there is a secret. */
   cookies(): Promise<CookieJar>;
   /** The request's headers, as Next's `headers()` gives them. Asked for only once there is a secret. */
@@ -64,11 +65,10 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
   if (!secret) return { ok: false, reason: NO_SECRET };
   try {
     const incoming = await request.headers();
-    const port = portOf(request.port, incoming);
-    if (!port) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
-    // Loopback, never the Host header's name: a page that rebinds its own name to this
-    // server would otherwise receive the access proof and the session cookie.
-    const response = await request.fetch(`http://127.0.0.1:${port}${ENDPOINT}`, {
+    const servers = serversOf(request.origin, incoming);
+    if (!servers) return { ok: false, reason: "The request's Host isn't a name and a port, so the discovery endpoint can't be reached." };
+    const [first, then] = servers;
+    const init: RequestInit = {
       headers: {
         authorization: `Bearer ${await accessProof(secret)}`,
         // The signed-in session goes along, so an auth proxy treats it like the page.
@@ -77,6 +77,11 @@ export async function readPreview(request: FlagRequest): Promise<FlagsResult> {
       },
       cache: "no-store",
       redirect: "manual",
+    };
+    const response = await request.fetch(`${first}${ENDPOINT}`, init).catch((error: unknown) => {
+      // Refused: nothing listens there, so nothing was sent.
+      if (!then || !isRefused(error)) throw error;
+      return request.fetch(`${then}${ENDPOINT}`, init);
     });
     if (response.status === 404) {
       return { ok: false, reason: `The app has no flags discovery endpoint at ${ENDPOINT}.` };
@@ -130,20 +135,38 @@ export async function writePreview(
 }
 
 /**
- * The port the discovery request goes to, as its digits. The dev server's own, the
- * one it records as it listens, when that is one: nothing the caller sent can move
- * the request, which carries the access proof, to another port on this machine, and
- * a proxy or tunnel that hides the port doesn't matter. Where there is none (a
- * custom server, the Edge runtime), the request's Host header names it: its digits,
- * 1 to 65535, or 80 when it names none, which is the dev server's own only where the
- * page is opened on it directly. Null for a Host that isn't a name and a port, since
- * what this answers goes into the URL the access proof is sent to.
+ * Where the discovery request goes, which carries the access proof and the session
+ * cookie: an origin to ask first and, at times, one to ask when nothing listens there.
+ * Never the Host header's name: a page that rebinds its own name to this server would
+ * otherwise receive both.
+ *
+ * The dev server's own, where it records one: nothing the caller sent can move the
+ * request, and a proxy or tunnel that hides the port doesn't matter. It records
+ * `localhost` for no `-H`, `-H 0.0.0.0` and `-H localhost`. The first two listen on
+ * 127.0.0.1, which over `http` is asked first: the name can reach another program that
+ * holds [::1] on the same port. `-H localhost` may listen on [::1] alone, so the name
+ * is asked next. Over `https` the certificate says who answers, and need only name
+ * `localhost`.
+ *
+ * Where there is none (a custom server, the Edge runtime), loopback at the port the
+ * request's Host names: its digits, 1 to 65535, or 80 when it names none, which is the
+ * dev server's own only where the page is opened on it directly. Null for a Host that
+ * isn't a name and a port, since what this answers goes into the URL the proof is sent to.
  */
-function portOf(recorded: string | undefined, incoming: Pick<Headers, "get">): string | null {
-  const own = parsePort(recorded);
-  if (own) return own;
+function serversOf(recorded: string | undefined, incoming: Pick<Headers, "get">): [string, string?] | null {
+  const [, scheme, authority] = /^(https?):\/\/(.*)$/.exec(recorded ?? "") ?? [];
+  const own = parseHost(authority ?? "");
+  if (own?.port) {
+    if (scheme === "http" && own.name === "localhost") return [`http://127.0.0.1:${own.port}`, `http://localhost:${own.port}`];
+    return [`${scheme}://${own.name}:${own.port}`];
+  }
   const host = parseHost(incoming.get("host") ?? "");
-  return host && (host.port ?? "80");
+  return host && [`http://127.0.0.1:${host.port ?? "80"}`];
+}
+
+/** Whether `fetch` failed because nothing listens on the address. */
+function isRefused(error: unknown): boolean {
+  return (error as { cause?: { code?: unknown } } | null)?.cause?.code === "ECONNREFUSED";
 }
 
 /** The endpoint's `ApiData.definitions`, as a sorted list; anything malformed is dropped. */

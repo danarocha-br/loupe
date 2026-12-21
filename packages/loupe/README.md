@@ -380,15 +380,18 @@ to pass it on, as `Host` or as `X-Forwarded-Host`; the name it calls the dev
 server by needs no entry. Listing the host in `serverActions.allowedOrigins`
 instead lets the app's own actions through, not the Toolbar's.
 
-The Feature flags card reaches the app's discovery endpoint on the port the dev
-server listens on, which `next dev` records as it listens, so a tunnel or proxy
-that hides the port in the page's address changes nothing. A custom server
-(`next({ dev: true })` behind your own `http.createServer`) is the exception:
-Next records no port there, and a `PORT` in its environment can belong to
-something else, so the card takes the port in the page's address, as
-`192.168.1.20:3000` carries it, and behind a tunnel that hides it can't reach the
-endpoint. A page with `runtime = "edge"` takes it from the address too: the Edge
-runtime can't tell which process it runs in.
+The Feature flags card reaches the app's discovery endpoint where the dev server
+listens, which `next dev` records as it starts: the port, the address `-H` names,
+and `https` under `--experimental-https`. So a tunnel or proxy that hides the
+port in the page's address changes nothing. With a certificate of your own
+(`--experimental-https-key` and `--experimental-https-cert`), pass
+`--experimental-https-ca` too: the dev server trusts only that, and the card
+verifies the certificate. A custom server (`next({ dev: true })` behind your own
+`http.createServer`) is the exception: Next records nothing there, and what its
+environment holds can belong to something else, so the card asks `127.0.0.1`, on
+the port in the page's address, as `192.168.1.20:3000` carries it, and behind a
+tunnel that hides it can't reach the endpoint. A page with `runtime = "edge"`
+does the same: the Edge runtime can't tell which process it runs in.
 
 This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any

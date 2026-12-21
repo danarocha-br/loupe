@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { within } from "@testing-library/dom";
 import { decryptOverrides as sdkDecryptOverrides } from "flags";
 import { act } from "react";
@@ -68,47 +70,127 @@ describe("readPreview", () => {
     expect(request.calls.map((call) => call.url)).toEqual([`http://127.0.0.1:${port}/.well-known/vercel/flags`]);
   });
 
-  describe("when the dev server records its own port", () => {
-    it("goes to that port, whatever port the Host names", async () => {
-      const request = memoryRequest({ ...declared, port: "3100", headers: { host: "localhost:4000" } });
+  describe("when the dev server records its own origin", () => {
+    const discovery = (origin: string) => `${origin}/.well-known/vercel/flags`;
+    const asked = (request: MemoryRequest) => request.calls.map((call) => call.url);
+
+    /** Nothing listening on 127.0.0.1, as `next dev -H localhost` leaves it where it bound [::1]. Errors as Node's `fetch` gives them. */
+    function failing(seed: MemorySeed, code = "ECONNREFUSED", on = "//127.0.0.1:") {
+      const request = memoryRequest(seed);
+      const answer = request.fetch;
+      request.fetch = async (url, init) => {
+        const response = await answer(url, init);
+        if (url.includes(on)) throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+        return response;
+      };
+      return request;
+    }
+
+    it.each([
+      ["-H with a LAN address", "http://192.168.1.20:3100"],
+      ["-H ::1", "http://[::1]:3100"],
+      ["-H 127.0.0.1", "http://127.0.0.1:3100"],
+      ["-H with a name", "http://app.test:3100"],
+      ["--experimental-https", "https://localhost:3100"],
+      ["--experimental-https -H with a LAN address", "https://192.168.1.20:3100"],
+    ])("goes to the origin recorded under %s, whatever the Host names", async (_, origin) => {
+      const request = memoryRequest({ ...declared, origin, headers: { host: "rebound.example:4000", "x-forwarded-proto": "http" } });
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      expect(asked(request)).toEqual([discovery(origin)]);
+    });
+
+    // No `-H`, `-H 0.0.0.0` and `-H localhost` all record `localhost`, which can reach a program holding [::1] beside the dev server.
+    it("asks 127.0.0.1 first where the origin is http's localhost, and only it when it answers", async () => {
+      const request = memoryRequest({ ...declared, origin: "http://localhost:3100", headers: { host: "localhost:4000" } });
       await readPreview(request);
-      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+      expect(asked(request)).toEqual([url("3100")]);
+    });
+
+    it("asks localhost, with the same proof, when nothing listens on 127.0.0.1", async () => {
+      const request = failing({ ...declared, origin: "http://localhost:3100" });
+      expect(await readPreview(request)).toMatchObject({ ok: true });
+      expect(asked(request)).toEqual([url("3100"), discovery("http://localhost:3100")]);
+      expect(request.calls[1]?.init).toBe(request.calls[0]?.init);
+    });
+
+    // Only a refused connection says nothing was sent, and that no server is there.
+    it.each(["ECONNRESET", "ETIMEDOUT", "UND_ERR_SOCKET"])("doesn't ask elsewhere after %s", async (code) => {
+      const request = failing({ ...declared, origin: "http://localhost:3100" }, code);
+      expect(await readPreview(request)).toEqual({ ok: false, reason: "fetch failed" });
+      expect(asked(request)).toEqual([url("3100")]);
+    });
+
+    it("doesn't ask elsewhere when the recorded address refuses", async () => {
+      const request = failing({ ...declared, origin: "http://[::1]:3100" }, "ECONNREFUSED", "//[::1]:");
+      expect(await readPreview(request)).toEqual({ ok: false, reason: "fetch failed" });
+      expect(asked(request)).toEqual([discovery("http://[::1]:3100")]);
+    });
+
+    // The shape `isRefused` reads is Node's, so it is checked against the real `fetch`.
+    it("knows a refused connection as Node's fetch reports it", async () => {
+      const server = createServer();
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      const { port } = server.address() as AddressInfo;
+      await new Promise((done) => server.close(done));
+      const request = memoryRequest({ ...declared, origin: `http://localhost:${port}` });
+      const urls: string[] = [];
+      request.fetch = (url, init) => {
+        urls.push(url);
+        return fetch(url, init);
+      };
+      expect(await readPreview(request)).toEqual({ ok: false, reason: "fetch failed" });
+      expect(urls).toEqual([url(String(port)), discovery(`http://localhost:${port}`)]);
     });
 
     it.each([
       ["a Host with no port, as behind a tunnel that hides it", "tunnel.example.com"],
       ["a Host that isn't a name and a port", "localhost:99999"],
       ["no Host", ""],
-    ])("goes to that port for %s", async (_, host) => {
-      const request = memoryRequest({ ...declared, port: "3100", headers: { host } });
+    ])("goes to the recorded port for %s", async (_, host) => {
+      const request = memoryRequest({ ...declared, origin: "http://localhost:3100", headers: { host } });
       expect(await readPreview(request)).toMatchObject({ ok: true });
-      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+      expect(asked(request)).toEqual([url("3100")]);
     });
 
     it("ignores an x-forwarded-port the caller sent", async () => {
-      const request = memoryRequest({ ...declared, port: "3100", headers: { host: "localhost:4000", "x-forwarded-port": "6379" } });
+      const request = memoryRequest({
+        ...declared,
+        origin: "http://localhost:3100",
+        headers: { host: "localhost:4000", "x-forwarded-port": "6379" },
+      });
       await readPreview(request);
-      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+      expect(asked(request)).toEqual([url("3100")]);
     });
 
-    // The recorded port is a string from the process's environment, so it is held to the same rule.
+    // The recorded origin is a string from the process's environment, so it is held to the Host's rule.
     it("reads the recorded port as the number it is, without leading zeros", async () => {
-      const request = memoryRequest({ ...declared, port: "03100", headers: { host: "localhost:4000" } });
+      const request = memoryRequest({ ...declared, origin: "http://localhost:03100", headers: { host: "localhost:4000" } });
       await readPreview(request);
-      expect(request.calls.map((call) => call.url)).toEqual([url("3100")]);
+      expect(asked(request)).toEqual([url("3100")]);
     });
 
-    it.each(["", "0", "65536", "31a1", " 3100", "3100\n", "3100/elsewhere", "-3131", "3100.5"])(
-      "asks the Host instead when the recorded port isn't digits in range: %j",
-      async (port) => {
-        const request = memoryRequest({ ...declared, port, headers: { host: "localhost:3131" } });
-        await readPreview(request);
-        expect(request.calls.map((call) => call.url)).toEqual([url("3131")]);
-      },
-    );
+    it.each([
+      "",
+      "3100",
+      "localhost:3100",
+      "ftp://localhost:3100",
+      "http://localhost",
+      "http://localhost:0",
+      "http://localhost:65536",
+      "http://localhost:31a1",
+      "http://localhost:3100/elsewhere",
+      "http://localhost:3100\n",
+      "http://user@other.example:3100",
+      "http://localhost:3100@other.example",
+      " http://localhost:3100",
+    ])("asks 127.0.0.1 at the Host's port when the recorded origin reads %j", async (origin) => {
+      const request = memoryRequest({ ...declared, origin, headers: { host: "localhost:3131" } });
+      await readPreview(request);
+      expect(asked(request)).toEqual([url("3131")]);
+    });
 
-    it("asks the Host, strictly, when the recorded port isn't one", async () => {
-      const request = memoryRequest({ ...declared, port: "abc", headers: { host: "localhost:99999" } });
+    it("asks the Host, strictly, when the recorded origin isn't one", async () => {
+      const request = memoryRequest({ ...declared, origin: "abc", headers: { host: "localhost:99999" } });
       expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("isn't a name and a port") });
       expect(request.calls).toEqual([]);
     });

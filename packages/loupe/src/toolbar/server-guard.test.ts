@@ -264,10 +264,9 @@ describe("where readFlags sends the discovery request", () => {
   });
 
   /** The URLs `readFlags` fetches for a page on `host`, from a process running `entry` that holds these variables. */
-  async function discoveryFrom(host: string, entry: string, env: { PORT?: string; origin?: string }): Promise<string[]> {
+  async function discoveryFrom(host: string, entry: string, origin: string | undefined): Promise<string[]> {
     process.argv = [argv[0] as string, entry];
-    vi.stubEnv("PORT", env.PORT);
-    vi.stubEnv("__NEXT_PRIVATE_ORIGIN", env.origin);
+    vi.stubEnv("__NEXT_PRIVATE_ORIGIN", origin);
     const urls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       urls.push(url);
@@ -280,40 +279,41 @@ describe("where readFlags sends the discovery request", () => {
 
   // Holds the test of the process to the installed Next: were `next dev` to run its listener
   // as another module, discovery would quietly go back to the Host's port.
-  it("knows the module the installed `next dev` forks, which sets PORT as it listens", () => {
+  it("knows the module the installed `next dev` forks, which records its origin as it listens", () => {
     expect(readFileSync(installed.resolve("next/dist/cli/next-dev.js"), "utf8")).toContain("require.resolve('../server/lib/start-server')");
-    expect(readFileSync(NEXT, "utf8")).toContain("process.env.PORT = port + ''");
+    expect(readFileSync(NEXT, "utf8")).toContain("process.env.__NEXT_PRIVATE_ORIGIN = appUrl");
+    expect(readFileSync(NEXT, "utf8")).toContain("const appUrl = `${protocol}://${formattedHostname}:${port}`");
   });
 
-  it("is the port Next's listener recorded, not the one in the page's Host", async () => {
-    expect(await discoveryFrom("localhost:4000", NEXT, { PORT: "3100" })).toEqual([url("3100")]);
-    expect(await discoveryFrom("tunnel.localhost", NEXT, { PORT: "3100" })).toEqual([url("3100")]);
+  it("is the origin Next's listener recorded, not the one the page's Host names", async () => {
+    expect(await discoveryFrom("localhost:4000", NEXT, "http://localhost:3100")).toEqual([url("3100")]);
+    expect(await discoveryFrom("tunnel.localhost", NEXT, "https://localhost:3100")).toEqual(["https://localhost:3100/.well-known/vercel/flags"]);
+    expect(await discoveryFrom("localhost:4000", NEXT, "http://[::1]:3100")).toEqual(["http://[::1]:3100/.well-known/vercel/flags"]);
   });
 
   // Discovery, with its proof, would go to the service the inherited variables name.
   it.each([
-    ["nothing", {}],
-    ["a PORT for some other service", { PORT: "8080" }],
-    ["the environment of the `next dev` it was started from", { PORT: "8080", origin: "http://localhost:8080" }],
-  ])("is the Host's port under a custom server that inherits %s", async (_, env) => {
-    expect(await discoveryFrom("localhost:4000", CUSTOM, env)).toEqual([url("4000")]);
+    ["nothing", undefined],
+    ["the origin of the `next dev` it was started from", "http://192.168.1.20:8080"],
+  ])("is the Host's port on loopback under a custom server that inherits %s", async (_, origin) => {
+    expect(await discoveryFrom("localhost:4000", CUSTOM, origin)).toEqual([url("4000")]);
   });
 
   // On Windows a process that never set a title reads its console's, which a child shares.
   it("is the Host's port under a custom server whose console Next titled", async () => {
     vi.spyOn(process, "title", "get").mockReturnValue("next-server (v16.3.6)");
-    expect(await discoveryFrom("localhost:4000", CUSTOM, { PORT: "8080" })).toEqual([url("4000")]);
+    expect(await discoveryFrom("localhost:4000", CUSTOM, "http://localhost:8080")).toEqual([url("4000")]);
   });
 
   it("knows the listener by a Windows path too, and not another script of the same name", async () => {
     const windows = "C:\\app\\node_modules\\next\\dist\\server\\lib\\start-server.js";
-    expect(await discoveryFrom("localhost:4000", windows, { PORT: "3100" })).toEqual([url("3100")]);
-    expect(await discoveryFrom("localhost:4000", "/app/start-server.js", { PORT: "8080" })).toEqual([url("4000")]);
+    expect(await discoveryFrom("localhost:4000", windows, "http://localhost:3100")).toEqual([url("3100")]);
+    expect(await discoveryFrom("localhost:4000", "/app/start-server.js", "http://localhost:8080")).toEqual([url("4000")]);
   });
 
   // A page on the Edge runtime runs its Server Actions in Next's sandbox, whose `process` has no `argv`.
   it("is the Host's port where the process has no argv, as on the Edge runtime", async () => {
-    vi.stubEnv("PORT", "3100");
+    vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://localhost:3100");
     const urls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       urls.push(url);
@@ -325,24 +325,24 @@ describe("where readFlags sends the discovery request", () => {
     expect(urls).toEqual([url("4000")]);
   });
 
-  it.each([undefined, "", "0", "31a1"])("is the Host's port when the listener's PORT reads %j", async (PORT) => {
-    expect(await discoveryFrom("localhost:4000", NEXT, { PORT })).toEqual([url("4000")]);
+  it.each([undefined, "", "http://localhost", "31a1"])("is the Host's port when the listener's origin reads %j", async (origin) => {
+    expect(await discoveryFrom("localhost:4000", NEXT, origin)).toEqual([url("4000")]);
   });
 });
 
 describe("what Next compiles into flags-server.ts", () => {
-  // Next replaces `process.env.PORT` with the `env.PORT` an app sets in next.config, while it
-  // compiles, so that expression reads the app's value and never the port the listener bound
+  // Next replaces `process.env.X` with the `env.X` an app sets in next.config, while it
+  // compiles, so that expression reads the app's value and never what the listener recorded
   // (an app with `env: { PORT: "3000" }` on `next dev -p 3100` read "3000"). Only a Next
   // compilation of an app shows that, which these tests don't run, so this holds the module to
   // the two ways it may read the environment: its secret, and the lookup the fixture showed
   // Next leaves alone.
-  it("reads the listener's port at run time, never as a compiled expression", () => {
+  it("reads the listener's origin at run time, never as a compiled expression", () => {
     const code = readFileSync(path.join(toolbar, "flags-server.ts"), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
-    expect(code).toContain('Reflect.get(process.env, "PORT")');
-    const rest = code.replace('Reflect.get(process.env, "PORT")', "").replace("process.env.FLAGS_SECRET", "");
+    expect(code).toContain('Reflect.get(process.env, "__NEXT_PRIVATE_ORIGIN")');
+    const rest = code.replace('Reflect.get(process.env, "__NEXT_PRIVATE_ORIGIN")', "").replace("process.env.FLAGS_SECRET", "");
     expect(rest).not.toContain("process.env");
   });
 });
