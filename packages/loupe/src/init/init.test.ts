@@ -14,6 +14,7 @@ import {
   LEDGER,
   type LedgerJson,
   link,
+  linkAppOut,
   makeRepo,
   nextConfig,
   rootAppRepo,
@@ -266,6 +267,39 @@ describe("the ledger", () => {
     const root = committedRepo({ [LEDGER]: { formatVersion: 1, untestedAccepted: accepted } });
     await init(root);
     expect(JSON.parse(read(root, LEDGER)).untestedAccepted).toEqual(accepted);
+  });
+});
+
+describe("a rerun on a ledger whose app leaves the repo", () => {
+  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
+  const recordedAt = (root: string, app: string) => {
+    editLedger(root, (ledger) => {
+      ledger.productLayer.app = app;
+    });
+    commit(root, "a ledger no init wrote");
+  };
+
+  it.each(APPS)("refuses an app recorded as %s before reading it, and writes nothing", async (app) => {
+    const { root } = await installedRepo();
+    recordedAt(root, app);
+    const before = snapshot(root);
+    const { code, text, questions } = await init(root);
+    expect(code).toBe(1);
+    expect(text).toBe(`${NOT_INITS}\nNothing was written.`);
+    expect(questions).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses an upgrade of an app that is a link out of the repo", async () => {
+    const { root } = await installedRepo({ at: "0.0.4" });
+    const outside = linkAppOut(root);
+    const before = snapshot(outside);
+    const { code, text } = await initAt(root, "0.0.5");
+    expect(code).toBe(1);
+    expect(text).toBe(`${LINKED}\nNothing was written.`);
+    expect(snapshot(outside)).toEqual(before);
   });
 });
 

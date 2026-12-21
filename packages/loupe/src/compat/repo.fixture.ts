@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { afterAll } from "vitest";
@@ -496,6 +496,17 @@ export const ownComponentsRepo: Files = {
   "packages/design-system/tsconfig.json": null,
   "packages/design-system/components/ui/button.tsx": null,
 };
+
+/** Moves `apps/web` out of the repo and leaves a link to it, committed: a folder Loupe can read but git can't restore. */
+export function linkAppOut(root: string): string {
+  const outside = mkdtempSync(join(tmpdir(), "loupe-outside-"));
+  temps.push(outside);
+  cpSync(join(root, "apps/web"), outside, { recursive: true });
+  rmSync(join(root, "apps/web"), { recursive: true });
+  symlinkSync(outside, join(root, "apps/web"));
+  commit(root, "link the app out");
+  return outside;
+}
 
 /** `makeRepo`, then `git init` and one commit, so the touch points start clean. */
 export function committedRepo(files: Files = {}, base: Files = installable): string {

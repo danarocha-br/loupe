@@ -10,7 +10,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { SetupFiles } from "../compat/setup.js";
+import { realInside, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
 import { LEDGER_PATH } from "../names.js";
@@ -69,6 +69,23 @@ export function readLedger(root: string): Ledger {
 export function formatTooNew(ledger: Ledger, version: string): string | undefined {
   if ((ledger.formatVersion ?? LEDGER_FORMAT_VERSION) <= LEDGER_FORMAT_VERSION) return undefined;
   return `${LEDGER_PATH} has formatVersion ${ledger.formatVersion}; this Loupe (${version}) reads ${LEDGER_FORMAT_VERSION}. Upgrade Loupe.`;
+}
+
+/** The words for a ledger no `loupe init` could have written. */
+export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+
+/**
+ * The refusal for a ledger whose app leaves the repo, or undefined when it records one inside, or none. `init`, `remove`
+ * and `doctor` read, and `init` and `remove` edit, under that path. `init` writes it as the Setup does, a folder from the
+ * root or ".", so an absolute path or a `..` isn't its own, and a link out holds files git can't restore.
+ */
+export function appRefusal(root: string, ledger: Ledger): string | undefined {
+  const app: unknown = ledger.productLayer?.app;
+  if (app === undefined) return undefined;
+  if (typeof app !== "string" || path.isAbsolute(app) || app.split("/").includes("..")) return NOT_INITS;
+  const folder = path.join(root, app);
+  if (!existsSync(folder) || realInside(root, folder) !== null) return undefined;
+  return `${LEDGER_PATH} records the app at ${app}, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
 }
 
 export function serialiseLedger(ledger: Ledger): string {

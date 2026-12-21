@@ -5,13 +5,16 @@ import { describe, expect, it } from "vitest";
 import {
   biome,
   cli,
+  commit,
   committedRepo,
   editLedger,
   type Files,
   git,
   installable,
   installedRepo,
+  LEDGER,
   link,
+  linkAppOut,
   makeRepo,
   rootAppRepo,
   snapshot,
@@ -452,5 +455,33 @@ describe("loupe doctor --build", () => {
     const { code, text } = await doctor(process.cwd(), "--force");
     expect(text).toContain("Unknown option: --force");
     expect(code).toBe(1);
+  });
+});
+
+describe("loupe doctor on a ledger whose app leaves the repo", () => {
+  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
+  const recordedAt = (root: string, app: string) => {
+    editLedger(root, (ledger) => {
+      ledger.productLayer.app = app;
+    });
+    commit(root, "a ledger no init wrote");
+  };
+
+  it.each(APPS)("refuses an app recorded as %s", async (app) => {
+    const root = await installed();
+    recordedAt(root, app);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(NOT_INITS);
+  });
+
+  it("refuses an app that is a link out of the repo", async () => {
+    const root = await installed();
+    linkAppOut(root);
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(LINKED);
   });
 });

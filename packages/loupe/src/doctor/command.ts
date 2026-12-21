@@ -12,6 +12,7 @@ import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
 import {
+  appRefusal,
   asRecorded,
   judgeLayerFile,
   judgeTouchPoint,
@@ -114,6 +115,11 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
   const layer = ledger.productLayer;
   if (!layer) {
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
+    return 1;
+  }
+  const outside = appRefusal(root, ledger);
+  if (outside) {
+    io.err(outside);
     return 1;
   }
   const report = new Report(io);

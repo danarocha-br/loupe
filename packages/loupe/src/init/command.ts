@@ -12,6 +12,7 @@ import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
+  appRefusal,
   asRecorded,
   claimOf,
   type FileEntry,
@@ -88,9 +89,10 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
     io.err(error.message);
     return 1;
   }
-  const tooNew = formatTooNew(ledger, version);
-  if (tooNew) {
-    io.err(tooNew);
+  // A newer format is refused first: its fields may mean something else.
+  const refused = formatTooNew(ledger, version) ?? appRefusal(root, ledger);
+  if (refused) {
+    io.err(refused);
     io.out(NOTHING_WRITTEN);
     return 1;
   }

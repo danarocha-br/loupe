@@ -12,6 +12,7 @@ import {
   type InstallOptions,
   installedRepo,
   LEDGER,
+  linkAppOut,
   makeRepo,
   nextConfig,
   rootAppRepo,
@@ -416,5 +417,40 @@ describe("an app remove can't detect as init did", () => {
     expect(read(root, LAYOUT)).toBe(layout);
     expect(read(root, "apps/web/next.config.ts")).toBe(nextConfig);
     expect(read(root, file)).not.toContain("loupe");
+  });
+});
+
+describe("loupe remove on a ledger whose app leaves the repo", () => {
+  const NOT_INITS = `${LEDGER} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+  const LINKED = `${LEDGER} records the app at apps/web, a link that leads out of the repo. Loupe only edits files inside it. Put the app's folder back in the repo, then rerun.`;
+  const APPS = ["../elsewhere", "apps/web/../../..", "/elsewhere"];
+  const recordedAt = (root: string, app: string) => {
+    editLedger(root, (ledger) => {
+      ledger.productLayer.app = app;
+    });
+    commit(root, "a ledger no init wrote");
+  };
+
+  it.each(APPS)("refuses an app recorded as %s, and writes nothing", async (app) => {
+    const { root } = await installed();
+    recordedAt(root, app);
+    const before = snapshot(root);
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code).toBe(1);
+    expect(text).toContain(NOT_INITS);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses an app that is a link out of the repo, and leaves the files it leads to", async () => {
+    const { root } = await installed();
+    const outside = linkAppOut(root);
+    const before = snapshot(outside);
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code).toBe(1);
+    expect(text).toContain(LINKED);
+    expect(text).toContain("Nothing was written.");
+    expect(snapshot(outside)).toEqual(before);
+    expect(existsSync(path.join(root, "packages/loupe/mount.tsx"))).toBe(true);
   });
 });
