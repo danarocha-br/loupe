@@ -1,6 +1,6 @@
 import { type Answers, readAnswer } from "./answer-flags.js";
 import { checkCompatibility } from "./compat/check.js";
-import { checkFailed, checkRefusedAtFlags, checkResult } from "./compat/check-result.js";
+import { checkResult } from "./compat/check-result.js";
 import type { BuildRunner } from "./doctor/build.js";
 import { doctorUsage, parseDoctorArgs, runDoctor } from "./doctor/command.js";
 import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/command.js";
@@ -8,7 +8,7 @@ import { initUsage, parseInitArgs, runInit } from "./init/command.js";
 import { locateUsage, parseLocateArgs, runLocate } from "./locate/command.js";
 import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
-import { resultText } from "./result.js";
+import { assemble, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
 import { version } from "./version.js";
 
 export type Io = {
@@ -19,8 +19,8 @@ export type Io = {
   cwd?: string;
   /** The Node that runs the dev server; the one running this CLI by default. */
   nodeVersion?: string;
-  /** Runs `pnpm install` for `loupe remove`; the real one by default. */
-  install?: (root: string) => number;
+  /** Runs `pnpm install` for `loupe remove`; the real one by default. With `json`, its output goes to standard error. */
+  install?: (root: string, json: boolean) => number;
   /** Runs `next build` for `loupe doctor --build`; the real one by default. */
   build?: BuildRunner;
   /** Everything piped to standard input, for `loupe locate`; absent when nothing is piped. */
@@ -42,8 +42,9 @@ check and init take an answer as a flag instead of asking:
   --app <dir>                the app to install into
   --design-system <dir>      the design system to cover
   --accept-untested <items>  the untested items you say yes to, by key, comma-separated
-check --json writes one Result (result.schema.json) to standard output and its lines to
-standard error, and never asks: a question nobody answered comes back in the Result.
+check, init, doctor and remove take --json: one Result (result.schema.json) on standard
+output, their lines on standard error, and no question asked: one nobody answered comes
+back in the Result.
 
 Example:
   loupe check --json --app apps/web --accept-untested runtime,bundler
@@ -69,18 +70,52 @@ function parseCheckArgs(args: readonly string[]): (Answers & { json: boolean }) 
   return options;
 }
 
-async function check(args: readonly string[], io: Io): Promise<number> {
-  const options = parseCheckArgs(args);
-  if ("refused" in options) {
-    for (const line of options.refused) io.err(line);
-    // Refused before `--json` was reached, it is still asked for wherever it stands.
-    if (args.includes("--json")) io.out(resultText(checkRefusedAtFlags(version)));
+/** A run of a command that returns a Result: its exit code, and its Result, built only under `--json`. */
+type Ran = { code: number; result: () => Result };
+
+/**
+ * Runs `command`, given `out`, where its lines go: standard output, or with `--json` standard error, so that standard
+ * output carries the Result alone. Under `--json`, an error nobody expected still leaves one Result, `failed`. Its
+ * message goes where the bin would print it, once: caught here, it never reaches the bin.
+ */
+async function withResult(command: ResultCommand, json: boolean, io: Io, go: (out: Io["out"]) => Promise<Ran>): Promise<number> {
+  if (!json) return (await go(io.out)).code;
+  try {
+    const ran = await go(io.err);
+    io.out(resultText(ran.result()));
+    return ran.code;
+  } catch (error) {
+    io.err(errorText(error));
+    io.out(resultText(failedResult(command, version)));
     return 1;
   }
-  // With `--json`, standard output carries the Result alone: every line the check prints goes to standard error.
+}
+
+/** Flags a command couldn't read: said, with its usage, and with `--json` wherever it stands, a `refused` Result. */
+function refusedFlags(command: ResultCommand, args: readonly string[], lines: readonly string[], io: Io): number {
+  for (const line of lines) io.err(line);
+  // Refused before `--json` was reached, it is still asked for wherever it stands.
+  if (args.includes("--json")) io.out(resultText(refusedAtFlags(command, version)));
+  return 1;
+}
+
+/** `--help`: the usage, and with `--json` on standard error, beside an `ok` Result that read nothing. */
+function help(command: ResultCommand, json: boolean, text: string, io: Io): number {
+  if (!json) {
+    io.out(text);
+    return 0;
+  }
+  io.err(text);
+  io.out(resultText(assemble(command, version, { outcome: "ok" }, [], [], null)));
+  return 0;
+}
+
+async function check(args: readonly string[], io: Io): Promise<number> {
+  const options = parseCheckArgs(args);
+  if ("refused" in options) return refusedFlags("check", args, options.refused, io);
   const { json } = options;
-  const checked = () =>
-    checkCompatibility({
+  return withResult("check", json, io, async (out) => {
+    const checked = await checkCompatibility({
       cwd: io.cwd ?? process.cwd(),
       app: options.app,
       designSystem: options.designSystem,
@@ -88,21 +123,14 @@ async function check(args: readonly string[], io: Io): Promise<number> {
       asks: !json,
       mode: "full",
       nodeVersion: io.nodeVersion ?? process.versions.node,
-      io: { out: json ? io.err : io.out, err: io.err, ask: io.ask ?? (async () => "") },
+      io: { out, err: io.err, ask: io.ask ?? (async () => "") },
     });
-  if (!json) return (await checked()).ok ? 0 : 1;
-  // An error nobody expected still leaves one Result. Its message goes where the bin would print it, once: caught
-  // here, it never reaches the bin.
-  try {
-    const result = await checked();
-    io.out(resultText(checkResult(result, version)));
-    return result.ok ? 0 : 1;
-  } catch (error) {
-    io.err(errorText(error));
-    io.out(resultText(checkFailed(version)));
-    return 1;
-  }
+    return { code: checked.ok ? 0 : 1, result: () => checkResult(checked, version) };
+  });
 }
+
+/** With `--json` nothing reads standard input: a question would come back in the Result, never reach a prompt. */
+const noAnswer = async () => "";
 
 /** How the CLI prints an error it didn't expect: its message alone. */
 export function errorText(error: unknown): string {
@@ -147,56 +175,41 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
   if (first === "init") {
     const options = parseInitArgs(rest);
-    if (typeof options === "string") {
-      io.err(options);
-      io.err(initUsage);
-      return 1;
-    }
-    if (options.help) {
-      io.out(initUsage);
-      return 0;
-    }
-    return runInit(options, {
-      out: io.out,
-      err: io.err,
-      ask: io.ask ?? (async () => ""),
-      cwd: io.cwd ?? process.cwd(),
-      nodeVersion: io.nodeVersion ?? process.versions.node,
-    });
+    if (typeof options === "string") return refusedFlags("init", rest, [options, initUsage], io);
+    if (options.help) return help("init", options.json, initUsage, io);
+    return withResult("init", options.json, io, (out) =>
+      runInit(options, {
+        out,
+        err: io.err,
+        ask: options.json ? noAnswer : (io.ask ?? noAnswer),
+        cwd: io.cwd ?? process.cwd(),
+        nodeVersion: io.nodeVersion ?? process.versions.node,
+      }),
+    );
   }
 
   if (first === "remove") {
     const options = parseRemoveArgs(rest);
-    if (typeof options === "string") {
-      io.err(options);
-      io.err(removeUsage);
-      return 1;
-    }
-    if (options.help) {
-      io.out(removeUsage);
-      return 0;
-    }
-    return runRemove(options, { out: io.out, err: io.err, cwd: io.cwd ?? process.cwd(), install: io.install });
+    if (typeof options === "string") return refusedFlags("remove", rest, [options, removeUsage], io);
+    if (options.help) return help("remove", options.json, removeUsage, io);
+    return withResult("remove", options.json, io, (out) =>
+      runRemove(options, { out, err: io.err, cwd: io.cwd ?? process.cwd(), install: io.install }),
+    );
   }
 
   if (first === "doctor") {
     const options = parseDoctorArgs(rest);
-    if (typeof options === "string") {
-      io.err(options);
-      io.err(doctorUsage);
-      return 1;
-    }
-    if (options.help) {
-      io.out(doctorUsage);
-      return 0;
-    }
-    return runDoctor(options, {
-      out: io.out,
-      err: io.err,
-      cwd: io.cwd ?? process.cwd(),
-      nodeVersion: io.nodeVersion ?? process.versions.node,
-      build: io.build,
-    });
+    if (typeof options === "string") return refusedFlags("doctor", rest, [options, doctorUsage], io);
+    if (options.help) return help("doctor", options.json, doctorUsage, io);
+    return withResult("doctor", options.json, io, (out) =>
+      runDoctor(options, {
+        out,
+        err: io.err,
+        cwd: io.cwd ?? process.cwd(),
+        nodeVersion: io.nodeVersion ?? process.versions.node,
+        build: io.build,
+      }),
+    );
   }
 
   if (first === "locate") {

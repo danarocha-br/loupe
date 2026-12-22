@@ -39,6 +39,11 @@ export type Guard = {
    * Note nor a file it has already listed.
    */
   refuses(guarded: readonly string[], hints?: Hints): boolean;
+  /**
+   * The guarded files it has found with uncommitted changes in this run, sorted: those it refused for, or those
+   * `--allow-dirty` let through. A command's Result names them (ADR 0014).
+   */
+  uncommitted(): string[];
 };
 
 /** Where the two commands differ: how each says what git is for, how each puts its rule, and whether it remarks on other changes. */
@@ -59,11 +64,14 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
   // What this run has already said, so a second question doesn't say it again.
   let noted = false;
   const allowed = new Set<string>();
+  const met = new Set<string>();
 
   return {
+    uncommitted: () => [...met].sort(),
     refuses(guarded, hints = {}) {
       const dirty = dirtyPaths(root, prefix, guarded);
       const { blocking } = dirty;
+      for (const f of blocking) met.add(f);
       if (blocking.length === 0) {
         // `remove` leaves what an earlier run changed unremarked.
         if (PER_COMMAND[command].notesOthers && dirty.other.length > 0 && !noted) {

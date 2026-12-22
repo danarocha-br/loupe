@@ -4,7 +4,7 @@
 // listed. The ledger is only read, and deleted with the layer's node_modules
 // once nothing is left, so a second run picks up where the first stopped.
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, type StdioOptions, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { repoRootOrHere } from "../compat/repo.js";
@@ -26,9 +26,10 @@ import {
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { PRODUCT_LAYER } from "../names.js";
+import { assemble, type RemoveDetails, type RemoveResultData, type Step as NextStep, type Verdict } from "../result.js";
 import { version as installedVersion } from "../version.js";
 
-export type RemoveOptions = { allowDirty: boolean; help?: boolean };
+export type RemoveOptions = { allowDirty: boolean; json: boolean; help?: boolean };
 
 export const removeUsage = `Usage: loupe remove [options]
 
@@ -40,13 +41,16 @@ still builds. Rerun it after undoing what it lists. Works only inside git.
 
 Options:
   --allow-dirty    proceed although a file remove would change has uncommitted changes
+  --json           write one Result (result.schema.json) to standard output, and the lines,
+                   pnpm install's included, to standard error
 
 Exit codes: 0 everything removed · 1 refused, or something was left for you to undo`;
 
 export function parseRemoveArgs(argv: readonly string[]): RemoveOptions | string {
-  const options: RemoveOptions = { allowDirty: false };
+  const options: RemoveOptions = { allowDirty: false, json: false };
   for (const arg of argv) {
     if (arg === "--allow-dirty") options.allowDirty = true;
+    else if (arg === "--json") options.json = true;
     else if (arg === "-h" || arg === "--help") options.help = true;
     else return `Unknown option: ${arg}`;
   }
@@ -57,9 +61,15 @@ export type RemoveIo = {
   out: (line: string) => void;
   err: (line: string) => void;
   cwd: string;
-  /** Runs the package manager at the root; returns its exit status. */
-  install?: (root: string) => number;
+  /**
+   * Runs the package manager at the root; returns its exit status. With `json`, its output goes to standard error and
+   * it reads nothing, so standard output carries the Result alone.
+   */
+  install?: (root: string, json: boolean) => number;
 };
+
+/** How one `remove` run ended: its exit code, and the Result it returns, built only when asked for. */
+export type RemoveRun = { code: number; result: () => RemoveResultData };
 
 /** What `remove` does with one touch point. */
 type Removal = { kind: "absent" } | ({ kind: "revert" } & Change) | { kind: "kept"; why: string };
@@ -90,22 +100,34 @@ const isKept = (s: Step): s is Kept => s.kind === "kept";
 /** The touch points of `role` the plan reverts. */
 const reverted = (plan: Plan, role: Role): Revert[] => plan.steps.filter(isRevert).filter((s) => s.role === role);
 
-export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<number> {
+/**
+ * One `remove` run: its exit code, and its Result (ADR 0014), built from its plan and what it did. It never asks, so
+ * `--json` changes only where its lines go.
+ */
+export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<RemoveRun> {
   const root = repoRootOrHere(io.cwd);
   const guard = openGuard("remove", root, options.allowDirty, io);
-  if (!guard) return 1;
+  const details: RemoveDetails = { app: null, reverted: [], deleted: [], kept: [], install: null, uncommitted: null };
+  const end = (code: number, verdict: Verdict, next: NextStep[] = []): RemoveRun => ({
+    code,
+    result: () => assemble("remove", installedVersion, verdict, [], next, { ...details, uncommitted: guard?.uncommitted() ?? null }),
+  });
+  if (!guard) return end(1, { outcome: "refused", reason: "outside-git" });
   if (!existsSync(path.join(root, LEDGER_PATH))) {
     io.out(`Nothing to remove: there is no ${LEDGER_PATH}, so loupe init hasn't run here.`);
-    return 0;
+    return end(0, { outcome: "ok" });
   }
   let plan: Plan;
   try {
-    plan = planRemoval(root, readRemovableLedger(root));
+    const ledger = readRemovableLedger(root);
+    const app = ledger.productLayer?.app;
+    details.app = typeof app === "string" ? app : null;
+    plan = planRemoval(root, ledger);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
     io.out(NOTHING_WRITTEN);
-    return 1;
+    return end(1, { outcome: "refused", reason: error.reason });
   }
   const installs = reverted(plan, "adds-dependencies").length > 0;
 
@@ -117,18 +139,26 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<n
     ...(installs ? [LOCKFILE] : []),
     ...(plan.clear ? [LEDGER_PATH] : []),
   ];
-  if (guard.refuses(guarded)) return 1;
+  if (guard.refuses(guarded)) {
+    const files = guard.uncommitted();
+    return end(1, { outcome: "refused", reason: "uncommitted-files" }, [
+      ...(files.length > 0 ? [{ kind: "commit" as const, files }] : []),
+      { kind: "loupe", args: ["remove"] },
+    ]);
+  }
 
-  return execute(root, plan, io);
+  const code = execute(root, plan, io, options.json, details);
+  // Left as is, or the dependencies put back after a failed install: what the run couldn't remove.
+  return end(code, { outcome: code === 0 ? "ok" : "needs-attention" });
 }
 
 /** Reads the ledger and refuses one `remove` can't trust with deletes, or one recording touch points without their app. */
 function readRemovableLedger(root: string): Ledger {
   const ledger = readLedger(root);
   const tooNew = formatTooNew(ledger, installedVersion);
-  if (tooNew) throw new LedgerError(tooNew);
+  if (tooNew) throw new LedgerError(tooNew, "other-version");
   const unusable = pathRefusal(root, ledger);
-  if (unusable) throw new LedgerError(unusable);
+  if (unusable) throw unusable;
   const layer = ledger.productLayer?.path;
   // init records the app before any touch point, and the app says where each touch point is.
   const withoutApp = (ledger.touchPoints?.length ?? 0) > 0 && ledger.productLayer?.app === undefined;
@@ -246,15 +276,18 @@ function layerInventory(root: string, ledger: Ledger): LayerFile[] {
   return out;
 }
 
-function execute(root: string, plan: Plan, io: RemoveIo): number {
+/** Carries out `plan`, filling `found` with what it did, and returns the exit code. */
+function execute(root: string, plan: Plan, io: RemoveIo, json: boolean, found: RemoveDetails): number {
   const line = (mark: string, label: string, what: string) => io.out(`  ${mark} ${label.padEnd(13)}${what}`);
   /** Runs the steps under a heading, or says there is nothing left. */
   const report = (steps: Step[]) => {
     for (const s of steps) {
       if (isRevert(s)) {
         writeFileSync(path.join(root, s.file), s.text);
+        found.reverted.push(s.file);
         line("-", s.id, `${s.file}: ${s.summary}`);
       } else {
+        found.kept.push({ file: s.file, why: s.why });
         line("✗", s.id, `${s.file}: ${s.why}; left as is`);
         io.out(`      Undo your edit, or ${s.byHand}; then rerun loupe remove.`);
       }
@@ -278,9 +311,11 @@ function execute(root: string, plan: Plan, io: RemoveIo): number {
     const deletes = plan.layer.filter((f) => f.delete);
     const kept = plan.layer.filter((f) => !f.delete);
     for (const f of deletes) rmSync(path.join(root, f.path), { force: true });
+    found.deleted.push(...deletes.map((f) => f.path));
     pruneEmptyDirs(path.join(root, LAYER));
     if (deletes.length > 0) io.out(`  - ${deletes.length} file${deletes.length === 1 ? "" : "s"} removed`);
     for (const f of kept) io.out(`  ✗ ${f.path}: ${f.why}; left as is`);
+    found.kept.push(...kept.map((f) => ({ file: f.path, why: f.why ?? "left as is" })));
     if (kept.length > 0) {
       const them = kept.length === 1 ? "it" : "them";
       io.out(`      Delete or move ${them} once you have what you need from ${them}, then rerun loupe remove.`);
@@ -295,11 +330,13 @@ function execute(root: string, plan: Plan, io: RemoveIo): number {
     if (dependencies.length > 0) {
       io.out("");
       io.out("Running pnpm install, which updates the lockfile…");
-      const status = (io.install ?? pnpmInstall)(root);
+      const status = (io.install ?? pnpmInstall)(root, json);
+      found.install = status;
       if (status !== 0) {
         installFailed = true;
         // Put the dependencies back, so the next run retries the install instead of skipping it.
         for (const s of dependencies) writeFileSync(path.join(root, s.file), s.before);
+        found.reverted = found.reverted.filter((f) => !dependencies.some((s) => s.file === f));
         const files = dependencies.map((s) => s.file).join(" and ");
         io.err(`pnpm install exited with ${status}, so ${files} keep${dependencies.length === 1 ? "s" : ""} the Loupe dependencies. Fix pnpm, then rerun loupe remove.`);
       }
@@ -308,6 +345,7 @@ function execute(root: string, plan: Plan, io: RemoveIo): number {
 
   if (plan.clear && !installFailed) {
     rmSync(path.join(root, LEDGER_PATH), { force: true });
+    found.deleted.push(LEDGER_PATH);
     rmSync(path.join(root, LAYER, "node_modules"), { recursive: true, force: true });
     pruneEmptyDirs(path.join(root, LAYER));
   }
@@ -338,8 +376,10 @@ function pruneEmptyDirs(dir: string): boolean {
   return empty;
 }
 
-function pnpmInstall(root: string): number {
-  // pnpm defaults to a frozen lockfile under CI, which would refuse the change it exists to make.
-  const result = spawnSync("pnpm", ["install", "--no-frozen-lockfile"], { cwd: root, stdio: "inherit" });
+function pnpmInstall(root: string, json: boolean): number {
+  // pnpm defaults to a frozen lockfile under CI, which would refuse the change it exists to make. With `--json`,
+  // standard output is the Result's alone: pnpm's lines go to standard error, and it reads nothing.
+  const stdio: StdioOptions = json ? ["ignore", 2, "inherit"] : "inherit";
+  const result = spawnSync("pnpm", ["install", "--no-frozen-lockfile"], { cwd: root, stdio });
   return result.status ?? 1;
 }

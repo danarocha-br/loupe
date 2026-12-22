@@ -45,10 +45,21 @@ export type Outcome = (typeof OUTCOMES)[number];
  * Why a command refused, with outcome `refused` only:
  * - `uncommitted-files`: a file the command would write has uncommitted changes.
  * - `unusable-ledger`: the ledger can't be read, or isn't one Loupe wrote.
- * - `other-version`: the ledger was written by another Loupe version than this one.
+ * - `other-version`: the ledger, or the app's pin, names another Loupe version than this one.
  * - `bad-flag`: a flag is unknown, has no value, or names nothing here.
+ * - `outside-git`: the repo isn't in a git repository, and `init` and `remove` edit only files git can restore.
+ * - `outside-repo`: the app, or a file the command would edit, leads out of the repo.
+ * - `not-installed`: `doctor` found no install recorded in the ledger.
  */
-export const REASONS = ["uncommitted-files", "unusable-ledger", "other-version", "bad-flag"] as const;
+export const REASONS = [
+  "uncommitted-files",
+  "unusable-ledger",
+  "other-version",
+  "bad-flag",
+  "outside-git",
+  "outside-repo",
+  "not-installed",
+] as const;
 export type Reason = (typeof REASONS)[number];
 
 /** Each open question, and the flag that answers it. */
@@ -109,6 +120,35 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
     | { outcome: "failed"; details: null }
   );
 
+/** What a command decided, short of a failure: an outcome, and its reason when it refused. */
+export type Verdict = { outcome: Exclude<Outcome, "refused" | "failed"> } | { outcome: "refused"; reason: Reason };
+
+/** A Result, its fields in the order the schema lists them. */
+export function assemble<C extends ResultCommand, D>(
+  command: C,
+  version: string,
+  verdict: Verdict,
+  questions: Question[],
+  next: Step[],
+  details: D | null,
+): Result<C, D> {
+  const head = { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command } as const;
+  const tail = { questions, next, details };
+  return verdict.outcome === "refused"
+    ? { ...head, outcome: "refused", reason: verdict.reason, ...tail }
+    : { ...head, outcome: verdict.outcome, ...tail };
+}
+
+/** An error `command` didn't expect: its message is on standard error, and nothing is said of what was written. */
+export function failedResult<C extends ResultCommand>(command: C, version: string): Result<C, never> {
+  return { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command, outcome: "failed", questions: [], next: [], details: null };
+}
+
+/** A flag the command couldn't read: refused before it looked at the repo. */
+export function refusedAtFlags<C extends ResultCommand>(command: C, version: string): Result<C, never> {
+  return assemble(command, version, { outcome: "refused", reason: "bad-flag" }, [], [], null);
+}
+
 // ── check ────────────────────────────────────────────────────────────────────
 
 /** One graded item, as the check found it. */
@@ -147,6 +187,105 @@ export type CheckDetails = {
 };
 
 export type CheckResultData = Result<"check", CheckDetails>;
+
+// ── init ─────────────────────────────────────────────────────────────────────
+
+/** An install moving from the Loupe version the ledger records to the one that ran. */
+export type InitUpgrade = {
+  from: string;
+  to: string;
+  /** Whether the ledger now records `to`: false while an item is left as is, or a manual step waits. */
+  finished: boolean;
+};
+
+/** What `generate` did at the end of `init`, its paths from the repo root. */
+export type InitGenerate = {
+  /** Whether it finished: false when it refused a file, or stopped on an error. */
+  ok: boolean;
+  /** The files it wrote or deleted. */
+  changed: string[];
+  /** The files it refused to overwrite: edited by hand, or without its header. */
+  refused: string[];
+};
+
+export type InitDetails = {
+  /** The app installed into ("." for the root); null while it is an open question. */
+  app: string | null;
+  /** The design system's folder; null while it is an open question, or before the check settled it. */
+  designSystem: string | null;
+  /** Every item the check graded, as `check` names them; empty when init stopped before grading. */
+  items: ResultItem[];
+  /** The Loupe version the ledger recorded before this run; null for a first install, or when the ledger wasn't read. */
+  ledgerVersion: string | null;
+  /** The upgrade this run made or began; null when it isn't one. */
+  upgrade: InitUpgrade | null;
+  /**
+   * The files init guards that had uncommitted changes in this run: what stopped it (`uncommitted-files`), or what
+   * `--allow-dirty` let through. Null outside a git repository.
+   */
+  uncommitted: string[] | null;
+  /** The files init itself wrote in this run, sorted; `generate`'s are in `generate`. */
+  written: string[];
+  /** The files init left as they are: changed by hand since it wrote them, or not its own. */
+  leftAsIs: string[];
+  /** `generate`'s part; null when init stopped before it. */
+  generate: InitGenerate | null;
+};
+
+export type InitResultData = Result<"init", InitDetails>;
+
+// ── doctor ───────────────────────────────────────────────────────────────────
+
+/** Where `doctor` found something, in the order it checks. */
+export const DOCTOR_AREAS = ["check", "versions", "touch-points", "product-layer", "resolution", "build"] as const;
+export type DoctorArea = (typeof DOCTOR_AREAS)[number];
+
+/** One thing `doctor` found wrong, or warns about. */
+export type DoctorFinding = {
+  area: DoctorArea;
+  /** What it found, in one line: the printed line without its mark, or for the check, a line of its own. */
+  text: string;
+};
+
+export type DoctorDetails = {
+  /** The app the ledger records ("." for the root); null when it records no install. */
+  app: string | null;
+  /** Every item the check graded, as `check` names them; empty when it stopped before grading. */
+  items: ResultItem[];
+  /** What needs attention, in the order it was found; empty when the install is healthy. */
+  problems: DoctorFinding[];
+  /** What doesn't stop the install from working, such as generated files out of date. */
+  warnings: DoctorFinding[];
+  /** Whether `--build` ran `next build` and scanned it. */
+  build: boolean;
+};
+
+export type DoctorResultData = Result<"doctor", DoctorDetails>;
+
+// ── remove ───────────────────────────────────────────────────────────────────
+
+/** A file `remove` left as it is, and why. */
+export type RemoveKept = { file: string; why: string };
+
+export type RemoveDetails = {
+  /** The app the ledger records ("." for the root); null when there is no ledger. */
+  app: string | null;
+  /** The touch points' files whose Loupe edit was taken out. */
+  reverted: string[];
+  /** The files deleted: the Product layer's, and the ledger once nothing is left. */
+  deleted: string[];
+  /** What was left as is: a hand edit, or a file Loupe can't tell it wrote. */
+  kept: RemoveKept[];
+  /** `pnpm install`'s exit status; null when it didn't run. */
+  install: number | null;
+  /**
+   * The files remove would change that had uncommitted changes: what stopped it (`uncommitted-files`), or what
+   * `--allow-dirty` let through. Null outside a git repository.
+   */
+  uncommitted: string[] | null;
+};
+
+export type RemoveResultData = Result<"remove", RemoveDetails>;
 
 /** One Result, as standard output carries it. */
 export function resultText(result: Result): string {

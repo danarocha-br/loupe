@@ -45,7 +45,15 @@ export type Ledger = {
   [field: string]: unknown;
 };
 
-export class LedgerError extends Error {}
+/** A ledger a command can't go on with; `reason` is the Result's word for why (ADR 0014). */
+export class LedgerError extends Error {
+  constructor(
+    message: string,
+    readonly reason: "unusable-ledger" | "other-version" | "outside-repo" = "unusable-ledger",
+  ) {
+    super(message);
+  }
+}
 
 // ── Reading and writing ──────────────────────────────────────────────────────
 
@@ -90,16 +98,18 @@ const ONLY_INSIDE = "Loupe only edits files inside it.";
  * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
  * no file. Undefined when neither is so.
  */
-export function pathRefusal(root: string, ledger: Ledger): string | undefined {
+export function pathRefusal(root: string, ledger: Ledger): LedgerError | undefined {
   const touchPoints: unknown = ledger.touchPoints;
   if (Array.isArray(touchPoints) && touchPoints.some((t: Partial<TouchPointEntry> | null) => typeof t?.file !== "string")) {
-    return NOT_INITS;
+    return new LedgerError(NOT_INITS);
   }
   const app: unknown = ledger.productLayer?.app;
   if (app === undefined) return undefined;
   const leaves = appLeaves(root, app);
-  if (leaves === "path") return NOT_INITS;
-  return leaves && `${LEDGER_PATH} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+  if (leaves === "path") return new LedgerError(NOT_INITS);
+  if (!leaves) return undefined;
+  const text = `${LEDGER_PATH} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+  return new LedgerError(text, "outside-repo");
 }
 
 /** The refusal to edit a root layout that a link leads out of the repo, or undefined for one that stays inside it. */

@@ -683,12 +683,12 @@ async function runAs(pinned: string, argv: readonly string[], io: Parameters<typ
   if (command === "init") {
     const parsed = parseInitArgs(rest);
     if (typeof parsed === "string") throw new Error(parsed);
-    return runInit(parsed, { ...io, version: pinned });
+    return (await runInit(parsed, { ...io, version: pinned })).code;
   }
   if (command === "doctor") {
     const parsed = parseDoctorArgs(rest);
     if (typeof parsed === "string") throw new Error(parsed);
-    return runDoctor(parsed, { out: io.out, err: io.err, cwd: io.cwd, nodeVersion: io.nodeVersion, version: pinned, build });
+    return (await runDoctor(parsed, { out: io.out, err: io.err, cwd: io.cwd, nodeVersion: io.nodeVersion, version: pinned, build })).code;
   }
   throw new Error(`cli can pin a Loupe version for init and doctor, not for ${command}`);
 }

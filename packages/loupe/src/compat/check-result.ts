@@ -5,45 +5,25 @@ import { uncommittedGuarded } from "../dirty-tree.js";
 import { protectedPaths } from "../init/guarded.js";
 import { LEDGER_PATH } from "../init/ledger.js";
 import {
+  assemble as assembleAny,
   type CheckDetails,
   type CheckResultData,
-  type Outcome,
   type Question,
   QUESTION_FLAGS,
-  type Reason,
-  RESULT_FORMAT_VERSION,
   type ResultItem,
   type Step,
+  type Verdict,
 } from "../result.js";
 import { type CheckResult, likeliestApp, type OpenQuestion } from "./check.js";
 import { setupFiles } from "./setup.js";
 
 /** A Result of `check`, its fields in the order the schema lists them. */
-function assemble(
-  version: string,
-  verdict: { outcome: Exclude<Outcome, "refused" | "failed"> } | { outcome: "refused"; reason: Reason },
-  questions: Question[],
-  next: Step[],
-  details: CheckDetails | null,
-): CheckResultData {
-  const head = { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command: "check" } as const;
-  const tail = { questions, next, details };
-  return verdict.outcome === "refused"
-    ? { ...head, outcome: "refused", reason: verdict.reason, ...tail }
-    : { ...head, outcome: verdict.outcome, ...tail };
+function assemble(version: string, verdict: Verdict, questions: Question[], next: Step[], details: CheckDetails | null): CheckResultData {
+  return assembleAny("check", version, verdict, questions, next, details);
 }
 
-/** An error `check` didn't expect: its message is on standard error, and nothing is said of what was written. */
-export function checkFailed(version: string): CheckResultData {
-  return { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command: "check", outcome: "failed", questions: [], next: [], details: null };
-}
-
-/** A flag `check` couldn't read: refused before it looked at the repo. */
-export function checkRefusedAtFlags(version: string): CheckResultData {
-  return assemble(version, { outcome: "refused", reason: "bad-flag" }, [], [], null);
-}
-
-function question(open: OpenQuestion): Question {
+/** A question the check left open, as a Result names it: the flag that answers it, and its options. */
+export function question(open: OpenQuestion): Question {
   if (open.of === "app") {
     const marked = likeliestApp(open.candidates);
     return {
@@ -62,9 +42,10 @@ function question(open: OpenQuestion): Question {
   return { id: "untested", flag: QUESTION_FLAGS.untested, options: open.items.map((i) => ({ value: i.key, label: i.label })) };
 }
 
-function details(check: CheckResult, version: string): CheckDetails {
+/** Every item the check graded, as a Result names them; empty when it stopped before grading. */
+export function resultItems(check: Pick<CheckResult, "graded">): ResultItem[] {
   const { graded } = check;
-  const items = (graded?.items ?? []).map(({ key, grade, label, seen, detail, fix }): ResultItem => ({
+  return (graded?.items ?? []).map(({ key, grade, label, seen, detail, fix }): ResultItem => ({
     key,
     grade,
     label,
@@ -73,13 +54,16 @@ function details(check: CheckResult, version: string): CheckDetails {
     ...(fix === undefined ? {} : { fix }),
     ...(grade === "untested" ? { acceptedBefore: graded?.acceptedBefore.has(key) ?? false } : {}),
   }));
+}
+
+function details(check: CheckResult, version: string): CheckDetails {
   // What `init` would guard now: once the app is known, its own files too.
   const files = check.setup ?? setupFiles(check.root, check.app);
   return {
     app: check.app ?? null,
     designSystem: check.setup?.designSystem?.dir ?? null,
-    items,
-    react: graded?.react ?? null,
+    items: resultItems(check),
+    react: check.graded?.react ?? null,
     uncommitted: uncommittedGuarded(check.root, protectedPaths(files, version)) ?? null,
     written: check.recorded ? [LEDGER_PATH] : [],
   };

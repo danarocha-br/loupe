@@ -52,7 +52,8 @@ const SKIPPED = new Set(["cache", "dev"]);
 const SOURCE_MAP = /\.map$/;
 
 export type BuildResult = { code: number; describe: string };
-export type BuildRunner = (appAbs: string, io: { out: (line: string) => void }) => Promise<BuildResult>;
+/** With `json`, `next build`'s output goes to standard error, so standard output carries the Result alone. */
+export type BuildRunner = (appAbs: string, io: { out: (line: string) => void; json?: boolean }) => Promise<BuildResult>;
 
 /**
  * Runs the app's own `next` under Node, never the app's build script: on
@@ -69,7 +70,7 @@ export const nextBuild: BuildRunner = async (appAbs, io) => {
     const child = spawn(node, [path.join(dir, "dist", "bin", "next"), "build"], {
       cwd: appAbs,
       env: { ...process.env, NODE_ENV: "production" },
-      stdio: ["ignore", "inherit", "inherit"],
+      stdio: ["ignore", io.json ? 2 : "inherit", "inherit"],
     });
     child.on("error", () => resolve(127));
     child.on("close", (status) => resolve(status ?? 1));
