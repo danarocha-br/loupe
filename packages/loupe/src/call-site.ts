@@ -82,6 +82,17 @@ export function parseCallSiteId(id: string): CallSiteKey | null {
   return { path, enclosing, component, ordinal: Number(ordinal) };
 }
 
+/**
+ * The anchors this module writes, as one regular expression's source: a call
+ * site's (`callSiteId`), an unanchored Adapter's (`unanchoredId`) and a held page
+ * change's (`pageAnchor`). A reader that checks an anchor gives the patterns each
+ * part must match; the separators, the marker and the ordinal are this module's.
+ */
+export function anchorPattern(parts: { path: string; enclosing: string; component: string; route: string }): string {
+  const { path, enclosing, component, route } = parts;
+  return `(?:${path}${SEPARATOR}${enclosing}${SEPARATOR}${component}\\[[1-9]\\d*\\]|${UNANCHORED}${SEPARATOR}${component}|${route}${SEPARATOR}${component})`;
+}
+
 /** The anchor of an Adapter rendered where the loader added none. It names no call site. */
 export function unanchoredId(component: string): string {
   return `${UNANCHORED}${SEPARATOR}${component}`;

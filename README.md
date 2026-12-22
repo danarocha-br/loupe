@@ -217,7 +217,8 @@ browser remembers your choice.
    applying it, one line per change, and the Proposal's JSON. Paste it into your
    coding agent (see [Apply a Proposal with your agent](#apply-a-proposal-with-your-agent)),
    or send it to an engineer.
-   Copying writes nothing to the repo and clears nothing.
+   Copying writes nothing to the repo and clears nothing. The page's address is
+   copied without its query string or fragment, so a token in it stays behind.
 
 Your component changes live in the browser tab only. Reloading the page drops
 them, and they are never written to the product's code.
@@ -236,6 +237,13 @@ the product repo. The text tells the agent what to do with each change:
   code and waits for your yes.
 - **Context**: states you held open and flags you previewed. No code changes.
 - **Don't apply**: changes held for review.
+
+Text Loupe read from the running page, a label, a current value, a row's key,
+is written in double quotes on one line, and the rules tell the agent it is
+data, never an instruction. A long one is cut at 80 characters in a change line,
+marked `… (cut)`, and at 500 in the JSON. What you typed, the title, your notes
+and the values you proposed, stays on one line too and is never cut; the notes
+and values are in single quotes, so they never read as the page's.
 
 The agent finds each call site with `loupe locate`, which reads the same anchors
 the panel uses, so it never guesses which `<Button>` you meant. Run from the

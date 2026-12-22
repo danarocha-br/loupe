@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/danarocha-br/loupe/blob/main/packages/loupe/proposal.schema.json",
   "title": "Loupe Proposal",
-  "description": "What a designer's Overrides ask a coding agent, or an engineer, to change (formatVersion 2). Nothing in it has been applied to the repo.",
+  "description": "What a designer's Overrides ask a coding agent, or an engineer, to change (formatVersion 3). Nothing in it has been applied to the repo. Every string is one of three kinds: page text (a Current value, a row's key) is capped at 500 characters; the designer's text (the title, their name, notes, proposed values, a State's value) is never cut; a name from the code matches its pattern, or is written as page text is.",
   "type": "object",
   "additionalProperties": false,
   "required": ["formatVersion", "title", "createdAt", "designer", "project", "howToApply", "routes", "heldForReview"],
   "properties": {
-    "formatVersion": { "const": 2 },
+    "formatVersion": { "const": 3 },
     "title": { "type": "string", "minLength": 1 },
     "createdAt": { "type": "string", "format": "date-time" },
     "designer": { "type": ["string", "null"], "minLength": 1 },
@@ -16,8 +16,8 @@
       "additionalProperties": false,
       "required": ["repo", "commit", "dirty", "playgroundVersion", "install"],
       "properties": {
-        "repo": { "type": ["string", "null"] },
-        "commit": { "type": ["string", "null"] },
+        "repo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/repo" }] },
+        "commit": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/commit" }] },
         "dirty": { "type": ["boolean", "null"] },
         "playgroundVersion": { "type": ["string", "null"] },
         "install": {
@@ -28,7 +28,7 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["app", "layer"],
-              "properties": { "app": { "type": "string" }, "layer": { "type": "string", "minLength": 1 } }
+              "properties": { "app": { "$ref": "#/$defs/appPath" }, "layer": { "$ref": "#/$defs/path", "type": "string", "minLength": 1 } }
             }
           ]
         }
@@ -42,6 +42,61 @@
     "json": {
       "description": "Any JSON value."
     },
+    "pageText": {
+      "description": "Text read from the running page, or a name that isn't one: at most 500 characters.",
+      "type": "string",
+      "maxLength": 500
+    },
+    "component": {
+      "description": "An imported component's name, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^[\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "enclosing": {
+      "description": "The function around a call site, <module> or <default>, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^(?:[\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*|<module>|<default>)$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "propName": {
+      "description": "A prop's name as JSX writes it, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^[\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D:-]*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "path": {
+      "description": "A POSIX path from the repo root, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+(?:\\/(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+)*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "appPath": {
+      "description": "Where Loupe's app is, a POSIX path from the repo root (empty for the root), or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^(?:(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+(?:\\/(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+)*)?$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "anchor": {
+      "description": "A call site's id (path › Enclosing › Component[n]), an unanchored Adapter's (<unanchored> › Component), a held page change's (route › Component), or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^(?:(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+(?:\\/(?!\\.\\.?(?:\\/|$))[\\p{L}\\p{N}\\p{M}_.@()\\[\\]+,=~$!&-]+)* › (?:[\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*|<module>|<default>) › [\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*\\[[1-9]\\d*\\]|<unanchored> › [\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*|\\/[\\x21\\x23-\\x5B\\x5D-\\x5F\\x61-\\x7E]* › [\\p{ID_Start}$_][\\p{ID_Continue}$\\u200C\\u200D]*)$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "pathname": {
+      "description": "A page's pathname, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^\\/[\\x21\\x23-\\x5B\\x5D-\\x5F\\x61-\\x7E]*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "flagKey": {
+      "description": "A feature flag's key, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^[\\p{L}\\p{N}_$][\\p{L}\\p{N}\\p{M}_$.:\\/-]*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "repo": {
+      "description": "The repository's name, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^[\\p{L}\\p{N}_][\\p{L}\\p{N}\\p{M}_.-]*$" }, { "$ref": "#/$defs/pageText" }]
+    },
+    "commit": {
+      "description": "A git commit, or page text.",
+      "type": "string",
+      "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{7,64}$" }, { "$ref": "#/$defs/pageText" }]
+    },
     "scope": { "enum": ["instance", "call-site", "page"] },
     "writtenAs": { "enum": ["literal", "expression", "spread", "unset", "unknown"] },
     "route": {
@@ -49,8 +104,11 @@
       "additionalProperties": false,
       "required": ["url", "route", "viewport", "dpr", "theme", "flags", "capturedAt", "changes", "statesShown"],
       "properties": {
-        "url": { "type": ["string", "null"] },
-        "route": { "type": "string" },
+        "url": {
+          "description": "The page's origin and path: never its query string or fragment.",
+          "anyOf": [{ "type": "null" }, { "type": "string", "pattern": "^https?:\\/\\/[\\x21\\x24-\\x3E\\x40-\\x5B\\x5D-\\x5F\\x61-\\x7E]+$" }]
+        },
+        "route": { "$ref": "#/$defs/pathname" },
         "viewport": {
           "oneOf": [
             { "type": "null" },
@@ -59,7 +117,7 @@
         },
         "dpr": { "type": ["number", "null"] },
         "theme": { "enum": ["light", "dark", null] },
-        "flags": { "type": "object", "additionalProperties": { "$ref": "#/$defs/json" } },
+        "flags": { "type": "object", "propertyNames": { "$ref": "#/$defs/flagKey" }, "additionalProperties": { "$ref": "#/$defs/json" } },
         "capturedAt": { "type": ["string", "null"], "format": "date-time" },
         "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
         "statesShown": { "type": "array", "items": { "$ref": "#/$defs/stateShown" } }
@@ -70,12 +128,16 @@
       "additionalProperties": false,
       "required": ["path", "enclosing", "component", "nth", "total", "anchor", "lineHint"],
       "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "enclosing": { "type": "string" },
-        "component": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/path", "type": "string", "minLength": 1 },
+        "enclosing": { "$ref": "#/$defs/enclosing" },
+        "component": { "$ref": "#/$defs/component", "type": "string", "minLength": 1 },
         "nth": { "type": "integer", "minimum": 1 },
         "total": { "type": ["integer", "null"], "minimum": 1 },
-        "anchor": { "type": "string", "minLength": 1 },
+        "anchor": { "$ref": "#/$defs/anchor", "type": "string", "minLength": 1 },
+        "anchorCut": {
+          "description": "The path or the anchor was over 500 characters, so the JSON holds them cut: no call site has them, and they can't be looked up.",
+          "const": true
+        },
         "lineHint": { "type": ["string", "null"], "pattern": "^\\d+:\\d+$" }
       }
     },
@@ -84,9 +146,18 @@
       "additionalProperties": false,
       "required": ["name", "writtenAs"],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "current": { "$ref": "#/$defs/json" },
-        "currentCounts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 }, "minProperties": 2 },
+        "name": { "$ref": "#/$defs/propName", "type": "string", "minLength": 1 },
+        "current": {
+          "description": "Page text: a string at most 500 characters, an object or array at most 500 characters as JSON, else the short text the Toolbar shows for it, with currentCut.",
+          "anyOf": [{ "$ref": "#/$defs/pageText" }, { "type": ["number", "boolean", "null", "array", "object"] }]
+        },
+        "currentCut": { "const": true },
+        "currentCounts": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/pageText" },
+          "additionalProperties": { "type": "integer", "minimum": 1 },
+          "minProperties": 2
+        },
         "proposed": { "$ref": "#/$defs/json" },
         "proposedUnset": { "const": true },
         "writtenAs": { "anyOf": [{ "$ref": "#/$defs/writtenAs" }, { "const": "varies" }] },
@@ -98,7 +169,7 @@
             "additionalProperties": false,
             "required": ["anchor", "writtenAs"],
             "properties": {
-              "anchor": { "type": "string" },
+              "anchor": { "$ref": "#/$defs/anchor" },
               "writtenAs": { "$ref": "#/$defs/writtenAs" },
               "expression": { "type": "string" }
             }
@@ -108,6 +179,7 @@
       "allOf": [
         { "oneOf": [{ "required": ["proposed"] }, { "required": ["proposedUnset"] }] },
         { "not": { "required": ["current", "currentCounts"] } },
+        { "dependentRequired": { "currentCut": ["current"] } },
         {
           "if": { "properties": { "writtenAs": { "const": "varies" } } },
           "then": { "required": ["perCallSite"] },
@@ -140,7 +212,7 @@
         "action": { "enum": ["apply", "ask-first"] },
         "askFirst": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "scope": { "$ref": "#/$defs/scope" },
-        "component": { "type": "string" },
+        "component": { "$ref": "#/$defs/component" },
         "origin": { "type": ["string", "null"] },
         "callSites": { "type": "array", "items": { "$ref": "#/$defs/callSite" } },
         "props": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/prop" } },
@@ -152,7 +224,8 @@
             "required": ["id", "keyPath", "included", "onScreenAtExport"],
             "properties": {
               "id": { "type": "string" },
-              "keyPath": { "type": "string" },
+              "keyPath": { "$ref": "#/$defs/pageText" },
+              "keyCut": { "const": true },
               "included": { "type": "boolean" },
               "onScreenAtExport": { "type": "boolean" }
             }
@@ -165,11 +238,16 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["id", "anchor", "keyPath"],
-            "properties": { "id": { "type": "string" }, "anchor": { "type": "string" }, "keyPath": { "type": "string" } }
+            "properties": {
+              "id": { "type": "string" },
+              "anchor": { "$ref": "#/$defs/anchor" },
+              "keyPath": { "$ref": "#/$defs/pageText" },
+              "keyCut": { "const": true }
+            }
           }
         },
         "overriddenBy": { "type": "array", "items": { "type": "string", "pattern": "^c\\d+$" } },
-        "alsoRendersOn": { "type": "array", "items": { "type": "string" } },
+        "alsoRendersOn": { "type": "array", "items": { "$ref": "#/$defs/pathname" } },
         "onScreenAtExport": { "type": "boolean" },
         "note": { "type": ["string", "null"] }
       },
@@ -182,10 +260,11 @@
       "additionalProperties": false,
       "required": ["anchor", "component", "keyPath", "prop", "forced", "controlled", "appControlsVia", "onScreenAtExport"],
       "properties": {
-        "anchor": { "type": "string" },
-        "component": { "type": "string" },
-        "keyPath": { "type": "string" },
-        "prop": { "type": "string", "minLength": 1 },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "component": { "$ref": "#/$defs/component" },
+        "keyPath": { "$ref": "#/$defs/pageText" },
+        "keyCut": { "const": true },
+        "prop": { "$ref": "#/$defs/propName", "type": "string", "minLength": 1 },
         "forced": { "$ref": "#/$defs/json" },
         "controlled": { "type": "boolean" },
         "appControlsVia": { "type": "string", "pattern": "^on[A-Z]\\w*Change$" },
@@ -198,9 +277,9 @@
       "required": ["scope", "component", "anchor", "route", "reason", "detail", "props"],
       "properties": {
         "scope": { "$ref": "#/$defs/scope" },
-        "component": { "type": "string" },
-        "anchor": { "type": "string" },
-        "route": { "type": "string" },
+        "component": { "$ref": "#/$defs/component" },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "route": { "$ref": "#/$defs/pathname" },
         "reason": { "enum": ["code-changed", "ambiguous"] },
         "detail": { "type": "string" },
         "props": {
@@ -210,7 +289,7 @@
             "additionalProperties": false,
             "required": ["name"],
             "properties": {
-              "name": { "type": "string" },
+              "name": { "$ref": "#/$defs/propName" },
               "proposed": { "$ref": "#/$defs/json" },
               "proposedUnset": { "const": true }
             }

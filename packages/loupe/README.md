@@ -172,9 +172,22 @@ pnpm exec loupe locate --check < proposal.md  # also exits 1 while an Apply chan
 
 It exits 1 when a call site is gone or the number of uses around it changed
 since the Proposal was copied (the same check that suspends an Override), and
-reads only Proposals at `formatVersion` 2. `--out` and `--root` work as for
+reads only Proposals at `formatVersion` 3. `--out` and `--root` work as for
 `generate`. The copied Proposal names the exact command for its app, so a coding
 agent runs it before and after it edits.
+
+Format 3 writes each string by what it is, and `proposal.schema.json` says the
+same. Page text (a Current value, a row's key, so an Instance's id) is a JSON
+string on one line, cut at 80 characters in a change line and capped at 500 in
+the JSON, where a cut value sets `currentCut` or `keyCut`, and a call site whose
+path or anchor isn't a name and is over the cap sets `anchorCut`, since it can no
+longer be looked up. The designer's text
+(the title, the designer's name, notes, proposed values and a State's held value)
+is one line, never cut, its strings in single quotes as JavaScript writes them. A name from code (a component, a prop, a path, an anchor,
+a route, a flag's key) is checked against the pattern the loader writes, and one
+that doesn't match is written as page text. Direction controls, the Unicode line
+separators and control characters are written as `\u` escapes. A route's `url` is
+its origin and path alone.
 
 ## Removing Loupe
 

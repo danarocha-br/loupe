@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { callSiteId } from "../call-site.js";
 import { loaderContext } from "../loader-runtime.js";
+import { isName, nameInJson } from "../proposal/strings.js";
 import { howToApply, type Proposal, type ProposalChange } from "../proposal/types.js";
 import { applied, type ChangeReport, locateProposal } from "./locate.js";
 
@@ -41,7 +42,7 @@ function change({ anchor, total = null, ...draft }: Draft): ProposalChange {
 function proposalOf(...changes: ProposalChange[]): Proposal {
   const project = { repo: "loupe", commit: null, dirty: null, playgroundVersion: null, install: { app: "fixture/app", layer: "fixture/app/loupe" } };
   return {
-    formatVersion: 2,
+    formatVersion: 3,
     title: "Fixture",
     createdAt: "2026-11-20T10:00:00.000Z",
     designer: null,
@@ -95,6 +96,15 @@ describe("loupe locate", () => {
     const [site] = locate(proposalOf(toDefault), { [MENU]: edited }).changes[0]?.sites ?? [];
     expect(site).toMatchObject({ status: "code-changed", total: 3, props: [] });
     expect(site?.detail).toBe("Code changed here, review: this call site had 2 uses and now has 3.");
+  });
+
+  it("finds a call site whose path has a space in it: the Proposal holds that path whole, as page text", () => {
+    const spaced = "fixture/app/components/product/member row menu.tsx";
+    const anchor = callSiteId({ path: spaced, enclosing: "MemberRowMenu", component: "DropdownMenuItem", ordinal: 2 });
+    expect(isName("path", spaced)).toBe(false);
+    expect(nameInJson("anchor", anchor)).toBe(anchor);
+    const [site] = locate(proposalOf(change({ id: "c1", component: "DropdownMenuItem", anchor, total: 2, props: toDefault.props })), { [spaced]: menu() }).changes[0]?.sites ?? [];
+    expect(site).toMatchObject({ status: "found", path: spaced, line: 72, column: 11 });
   });
 
   it("says a call site is gone, and why", () => {

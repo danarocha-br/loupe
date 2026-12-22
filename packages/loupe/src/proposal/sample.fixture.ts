@@ -27,7 +27,7 @@ function acted(change: Unacted): ProposalChange {
 export function sampleProposal(): Proposal {
   const project = { repo: "orbix-ai", commit: "0123456789abcdef", dirty: true, playgroundVersion: "0.0.3", install: { app: "apps/app", layer: "packages/loupe" } };
   return {
-    formatVersion: 2,
+    formatVersion: 3,
     title: "Quieter member menus",
     createdAt: "2026-11-12T10:31:00.000Z",
     designer: "Dana",
@@ -35,7 +35,7 @@ export function sampleProposal(): Proposal {
     howToApply: howToApply(project.install),
     routes: [
       {
-        url: `http://localhost:3131${SAMPLE_ROUTE}?tab=ativos`,
+        url: `http://localhost:3131${SAMPLE_ROUTE}`,
         route: SAMPLE_ROUTE,
         viewport: [1440, 900],
         dpr: 2,
@@ -64,7 +64,7 @@ export function sampleProposal(): Proposal {
               { id: instanceId(TRIGGER, "user_2"), keyPath: "user_2", included: true, onScreenAtExport: true },
               { id: instanceId(TRIGGER, "user_4"), keyPath: "user_4", included: false, onScreenAtExport: true },
             ],
-            needsCondition: "Left out: 1 (user_4), needs a condition",
+            needsCondition: 'Left out: 1 ("user_4"), needs a condition',
             serverRendered: [],
             overriddenBy: ["c2"],
             alsoRendersOn: ["/org/acme/configuracoes/organizacao"],

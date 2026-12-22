@@ -1,7 +1,8 @@
-// How the Proposal names a call site and a change in words. A leaf: the builder, the
-// Copy Proposal text, the dialog and `loupe locate` all read from it, and it reads
-// nothing but the Proposal's own types.
+// How the Proposal names a call site and a change in words. The builder, the Copy
+// Proposal text, the dialog and `loupe locate` all read from it, and it reads nothing
+// but the Proposal's own types and strings.
 
+import { codeName } from "./strings.js";
 import type { ProposalCallSite, ProposalChange, ProposalProp } from "./types.js";
 
 /** "1st", "2nd", "3rd", "11th". */
@@ -19,9 +20,9 @@ export function siteCount(site: Pick<ProposalCallSite, "nth" | "total">): string
 /** What the agent does with each kind of entry (ADR 0002), as the Proposal and `loupe locate` label it. */
 export const ACTION_WORDS = { apply: "Apply", "ask-first": "Ask first", context: "Context", held: "Don't apply" } as const;
 
-/** "`variant`", or "Text" for a label's `children`: a prop as the Proposal names it. */
+/** "`variant`", or "Text" for a label's `children`: a prop as the Proposal names it. A name that isn't one is quoted. */
 export function propInWords(name: string): string {
-  return name === "children" ? "Text" : `\`${name}\``;
+  return name === "children" ? "Text" : codeName("prop", name);
 }
 
 /** What a change reaches at its call site: "every Instance", "Instance user_3", "1 Instance", or "every <Button> on the page". */
