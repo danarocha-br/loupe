@@ -2,7 +2,7 @@
 // modules, and hands everything to the pure `transform`. `loader.cts` is the
 // CommonJS shell Turbopack loads; it imports this module.
 
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { type AdaptList, parseAdaptList } from "./adapt-list.js";
 import { createResolver } from "./resolve.js";
@@ -41,6 +41,7 @@ export function loaderContext(options: LoaderOptions, onRead: (file: string) => 
       onRead(file);
       return resolver.isClientModule(file);
     },
+    isPackage: (dir) => existsSync(path.join(options.root, dir, "package.json")),
   };
 }
 

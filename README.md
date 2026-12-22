@@ -50,7 +50,7 @@ repo as one of three results:
 | Router | App Router | App Router and Pages Router together (Pages routes aren't covered) | Pages Router only |
 | Dev bundler | Turbopack, Next 16's default | `next dev --webpack` (`withLoupe` adds the loader as a webpack rule, proven on this repo's test app only); a Babel config, or the React Compiler; a `dev` script without `next dev` | |
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
-| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
+| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | the app at the workspace root, its `package.json` the root's | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
 | Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
 | Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template) | none in the workspace, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
 

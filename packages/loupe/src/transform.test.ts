@@ -32,6 +32,7 @@ const ctx: TransformContext = {
     return null; // react, third-party packages
   },
   isClientModule: (file) => clientModules.has(file),
+  isPackage: () => false,
 };
 
 const PAGE = "/repo/app/page.tsx";

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 export type SourceSet = {
@@ -19,7 +19,9 @@ const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
 /**
  * Every `.ts`/`.tsx` file `meta` reads under `dirs` (absolute), unordered. Skips
  * declarations, tests, stories, `node_modules`, dot directories, the `exclude`d
- * directories (absolute), and a directory in `dirs` that doesn't exist.
+ * directories (absolute), a directory in `dirs` that doesn't exist, and a directory
+ * below one of `dirs` with a package.json of its own: another package, as an app's
+ * root holds its workspace's packages when it is the workspace root (`isAppsOwn`).
  */
 export function sourceFiles(dirs: readonly string[], exclude: readonly string[] = []): string[] {
   const excluded = new Set(exclude.map((dir) => path.resolve(dir)));
@@ -29,7 +31,7 @@ export function sourceFiles(dirs: readonly string[], exclude: readonly string[] 
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!excluded.has(full)) walk(full);
+        if (!excluded.has(full) && !existsSync(path.join(full, "package.json"))) walk(full);
       } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name)) files.push(full);
     }
   };

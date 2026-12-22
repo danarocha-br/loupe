@@ -22,7 +22,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { parseAdaptList } from "../adapt-list.js";
 import { run } from "../cli.js";
 import { findWorkspace } from "../compat/repo.js";
-import { makeRepo, shadcnTemplateRepo } from "../compat/repo.fixture.js";
+import { makeRepo, rootAppRepo, shadcnTemplateRepo } from "../compat/repo.fixture.js";
 import { generateCommand, writeAgainCommand } from "../layer-status.js";
 import { runLoader } from "../loader-runtime.js";
 import { extract } from "../meta/command.js";
@@ -570,7 +570,7 @@ describe("loupe generate --design-system by hand", () => {
   });
 
   // A folder named `..x` is inside the repo: only `..` leads out of it.
-  it("takes a flag's folder whose name begins with two dots, and refuses one outside the repo or at its root", () => {
+  it("takes a flag's folder whose name begins with two dots, and refuses one outside the repo or a design system at its root", () => {
     const root = makeRepo({ "..ds/package.json": { name: "ds" }, "..app/package.json": { name: "app" } }, shadcnTemplateRepo);
     const run = (flags: { out: string; designSystem: string; app: string }) =>
       runGenerate({ ...flags, specifier: "@repo/loupe", check: false, verbose: false }, root);
@@ -579,9 +579,9 @@ describe("loupe generate --design-system by hand", () => {
     expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "..app" })).toThrow(`No tsconfig.json at ${path.join("..app", "tsconfig.json")}`);
     expect(() => run({ out: "../loupe", designSystem: "packages/ui", app: "apps/web" })).toThrow("is outside the repo at");
     expect(() => run({ out: "packages/loupe", designSystem: "..", app: "apps/web" })).toThrow("--design-system must be a directory inside the repo");
-    // The repo's root is no app's or design system's folder: `.` counts as not named.
-    expect(() => run({ out: "packages/loupe", designSystem: ".", app: "apps/web" })).toThrow("Name the design system and the app");
-    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: "." })).toThrow("Name the design system and the app");
+    // The repo's root is no design system's folder, as `loupe check` says too. It may be an app's: see below.
+    expect(() => run({ out: "packages/loupe", designSystem: ".", app: "apps/web" })).toThrow("--design-system must be a directory inside the repo, below its root");
+    expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: ".." })).toThrow("--app must be a directory inside the repo");
   });
 
   // By where it really is: a link on the way, to the folder or above it, leads out however the path is spelled.
@@ -671,5 +671,87 @@ describe("loupe generate --design-system by hand", () => {
     expect(() =>
       runGenerate({ out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe", check: false, verbose: false }, root),
     ).toThrow("Found no components folder in packages/ui: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.");
+  });
+});
+
+// The root is the app's package, less every package below it: the design system, the Product layer and any other.
+describe("loupe generate on an app at the workspace root", () => {
+  const badge = '"use client";\n\nexport function Badge(props: { tone?: "info" | "warn" }) {\n  return <span data-tone={props.tone} />;\n}\n';
+  const page = [
+    '"use client";',
+    'import { Button } from "../packages/design-system/components/ui/button";',
+    'import { Badge } from "../packages/utils/badge";',
+    'import { RowMenu } from "../components/row-menu";',
+    "",
+    "export function Page() {",
+    "  return <><Button /><Badge /><RowMenu /></>;",
+    "}",
+    "",
+  ].join("\n");
+  const root = makeRepo(
+    {
+      "app/page.tsx": page,
+      // Another workspace package, below the root as the design system is, and no file of the app's.
+      "packages/utils/package.json": { name: "@repo/utils" },
+      "packages/utils/badge.tsx": badge,
+      // A dependency's source, which only the root's node_modules holds.
+      "node_modules/@acme/menu/package.json": { name: "@acme/menu" },
+      "node_modules/@acme/menu/src/menu.tsx": badge.replace("Badge", "Menu"),
+    },
+    rootAppRepo,
+  );
+  const roots = { out: "packages/loupe", designSystem: "packages/design-system", app: ".", specifier: "@repo/loupe" };
+  const first = runGenerate({ ...roots, check: false, verbose: false }, root);
+  const layer = path.join(root, "packages/loupe");
+  const files = (dir: string): string[] =>
+    readdirSync(path.join(layer, dir), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.relative(layer, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+      .sort();
+
+  it("adapts the app's own component and the design system's, and reads no other package as the app", () => {
+    expect(first.ok).toBe(true);
+    const list = parseAdaptList(readFileSync(path.join(layer, "adapt-list.json"), "utf8"));
+    expect(list.app).toEqual([""]);
+    expect(JSON.parse(readFileSync(path.join(layer, "adapt-list.json"), "utf8")).app).toEqual(["."]);
+    expect(list.modules).toEqual({
+      "components/row-menu.tsx": { adapter: "@repo/loupe/adapters/app/components/row-menu", adapted: ["RowMenu"] },
+      "packages/design-system/components/ui/button.tsx": { adapter: "@repo/loupe/adapters/ds/ui/button", adapted: ["Button"] },
+    });
+    // The design system is mirrored under ds/ alone; nothing of packages/ or node_modules/ under app/.
+    expect(files("meta")).toEqual([
+      "meta/app/app/layout.tsx.json",
+      "meta/app/app/page.tsx.json",
+      "meta/app/components/row-menu.tsx.json",
+      "meta/ds/ui/button.tsx.json",
+    ]);
+    expect(readFileSync(path.join(layer, "adapters/app/components/row-menu.tsx"), "utf8")).toContain(
+      'from "../../../../../components/row-menu";',
+    );
+  });
+
+  it("is up to date on --check, reading the root back from adapt-list.json", () => {
+    expect(runGenerate({ out: roots.out, check: true, verbose: false }, root).ok).toBe(true);
+  });
+
+  it("swaps the app's and the design system's imports in the loader, and anchors no other package's component", () => {
+    const real = realpathSync(root);
+    const file = path.join(real, "app/page.tsx");
+    const { code } = runLoader(page, file, { root: real, adaptList: path.join(real, "packages/loupe/adapt-list.json") });
+    expect(code).toContain('import { RowMenu } from "@repo/loupe/adapters/app/components/row-menu";');
+    expect(code).toContain('import { Button } from "@repo/loupe/adapters/ds/ui/button";');
+    expect(code).toContain('import { Badge } from "../packages/utils/badge";');
+    expect(code).toContain('<RowMenu data-ds-anchor={"app/page.tsx › Page › RowMenu[1]"}');
+    expect(code).toContain('<Button data-ds-anchor={"app/page.tsx › Page › Button[1]"}');
+    expect(code).toContain("<Badge />");
+
+    // Inside the design system, its own imports are the design system's: anchored, never swapped, never the app's.
+    const card = path.join(real, "packages/design-system/components/ui/card.tsx");
+    const inside = runLoader('import { Button } from "./button";\nexport const Card = () => <Button />;\n', card, {
+      root: real,
+      adaptList: path.join(real, "packages/loupe/adapt-list.json"),
+    });
+    expect(inside.code).toContain('import { Button } from "./button";');
+    expect(inside.code).toContain('data-ds-anchor={"packages/design-system/components/ui/card.tsx › Card › Button[1]"}');
   });
 });

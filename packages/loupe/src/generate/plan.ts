@@ -3,7 +3,7 @@
 // byte for byte, is testable from `ModuleMeta` alone.
 
 import path from "node:path";
-import { ADAPT_LIST_FORMAT_VERSION, type AdaptList } from "../adapt-list.js";
+import { ADAPT_LIST_FORMAT_VERSION, type AdaptList, writtenAppRoot } from "../adapt-list.js";
 import { compare } from "../meta/sources.js";
 import type { ComponentExport, ComponentShape, ModuleMeta } from "../meta/types.js";
 import { stableJson } from "../meta/write.js";
@@ -31,6 +31,7 @@ export type PlanInput = {
     /** Set when `<name>/<path>` imports the package's files, i.e. the package has no `exports` map. */
     packageName?: string;
   };
+  /** App root, relative to the repo root: `""` for an app at the root. */
   app: { root: string };
   /** Metadata whose `source` and `files` are relative to the repo root. */
   modules: readonly ModuleMeta[];
@@ -70,13 +71,13 @@ export function coverageOf(module: ModuleMeta, entry: ComponentExport, side: Sid
 /**
  * Where a source module sits in the Product layer, `ds/<path under the components folder>` or
  * `app/<path under the app>`, as `meta/` and `adapters/` mirror it. `components` is the design
- * system's components folder, as `adapt-list.json` records it for its root.
- * Undefined for a module `generate` doesn't read. Paths are repo-relative POSIX.
+ * system's components folder, as `adapt-list.json` records it for its root, and `appRoot` is `""` for
+ * an app at the repo root. Undefined for a module `generate` doesn't read. Paths are repo-relative POSIX.
  */
 export function layerPathOf(source: string, components: string, appRoot: string): string | undefined {
   const ds = `${components}/`;
   if (source.startsWith(ds)) return `ds/${source.slice(ds.length)}`;
-  const app = `${appRoot}/`;
+  const app = appRoot === "" ? "" : `${appRoot}/`;
   if (source.startsWith(app)) return `app/${source.slice(app.length)}`;
   return undefined;
 }
@@ -92,7 +93,7 @@ export function plan(input: PlanInput): Plan {
     formatVersion: ADAPT_LIST_FORMAT_VERSION,
     designSystem: [input.designSystem.root],
     components: { [input.designSystem.root]: input.designSystem.components },
-    app: [input.app.root],
+    app: [writtenAppRoot(input.app.root)],
     modules: {},
   };
   for (const module of [...input.modules].sort((a, b) => compare(a.source, b.source))) {

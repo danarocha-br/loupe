@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
+import { appRoot as readAppRoot, isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
@@ -107,15 +107,14 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const notes: string[] = [];
   const previous = listText === undefined ? undefined : readPrevious(listText, notes);
   const dsRoot = rootFlag(options.designSystem, cwd, toRepo) ?? previous?.designSystem;
+  // `""` is the repo root: an app may be it, as in a repo whose root package.json is the Next app.
   const appRoot = rootFlag(options.app, cwd, toRepo) ?? previous?.app;
-  if (!dsRoot || !appRoot) {
+  if (dsRoot === undefined || appRoot === undefined) {
     throw new Error(`Name the design system and the app the first time: ${ROOT_FLAGS}`);
   }
-  for (const [flag, root] of [["--design-system", dsRoot], ["--app", appRoot]] as const) {
-    if (root === "" || leadsOut(root)) {
-      throw new Error(`${flag} must be a directory inside the repo, below its root`);
-    }
-  }
+  // A design system at the root would hold the app and every package: `loupe check` refuses it too.
+  if (dsRoot === "" || leadsOut(dsRoot)) throw new Error("--design-system must be a directory inside the repo, below its root");
+  if (leadsOut(appRoot)) throw new Error("--app must be a directory inside the repo");
   const components = realFolderIn(
     repoRoot,
     dsRoot,
@@ -129,7 +128,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
     // Product layer: one inside a design system read whole would be read back as source.
     ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
-    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot),
+    // The app's own files (`isAppsOwn`): never another package below it, which an app at the repo root holds, the
+    // design system and the Product layer among them. Each has its package.json, and `sourceFiles` passes them by.
+    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs, dsAbs], repoRoot),
   ];
   const dsPackage = readPackage(dsAbs);
   let planned: ReturnType<typeof plan>;
@@ -341,9 +342,9 @@ function rootsOf(text: string): Previous | undefined {
     const raw = JSON.parse(text) as { designSystem?: unknown; app?: unknown; modules?: Record<string, { adapter?: unknown }> };
     const first = (value: unknown) => (Array.isArray(value) && typeof value[0] === "string" ? value[0] : undefined);
     const designSystem = first(raw.designSystem);
-    const app = first(raw.app);
-    if (designSystem === undefined || app === undefined) return undefined;
-    return { designSystem, app, specifier: specifierOf(Object.values(raw.modules ?? {})[0]?.adapter) };
+    const written = first(raw.app);
+    if (designSystem === undefined || written === undefined) return undefined;
+    return { designSystem, app: readAppRoot(written), specifier: specifierOf(Object.values(raw.modules ?? {})[0]?.adapter) };
   } catch {
     return undefined;
   }
