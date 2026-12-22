@@ -131,7 +131,8 @@ export type CheckDetails = {
   react: string | null;
   /**
    * The files whose uncommitted changes would stop `loupe init` (without `--allow-dirty`), as far as the check got:
-   * the root's alone until the app is known. Null outside a git repository, where `init` refuses whatever the files.
+   * the root's alone until the app is known. Null outside a git repository, where `init` refuses whatever the files,
+   * and when git couldn't list the changes: not known either way.
    */
   uncommitted: string[] | null;
   /** The files this run wrote: the ledger, when `--accept-untested` recorded a yes; otherwise none. */

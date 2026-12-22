@@ -46,10 +46,9 @@
   ],
   "$defs": {
     "path": {
-      "description": "Relative to the repo root, with forward slashes.",
+      "description": "Relative to the repo root, with forward slashes between its folders. A backslash is part of a name, as macOS and Linux allow.",
       "type": "string",
-      "minLength": 1,
-      "not": { "pattern": "\\\\" }
+      "minLength": 1
     },
     "question": {
       "description": "An open question, the flag that answers it, and its options. app and design-system take one option's value; untested takes every option's value, comma-separated: the yes names what was seen.",
@@ -135,7 +134,7 @@
         "items": { "description": "Every item graded, in the order the check prints them; empty when it stopped before grading.", "type": "array", "items": { "$ref": "#/$defs/item" } },
         "react": { "description": "The React that Next bundles; null when it wasn't found or nothing was graded.", "type": ["string", "null"] },
         "uncommitted": {
-          "description": "The files whose uncommitted changes would stop loupe init (without --allow-dirty), as far as the check got: the root's alone until the app is known. Null outside a git repository, where init refuses whatever the files.",
+          "description": "The files whose uncommitted changes would stop loupe init (without --allow-dirty), as far as the check got: the root's alone until the app is known. Null outside a git repository, where init refuses whatever the files, and when git couldn't list the changes: not known either way.",
           "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]
         },
         "written": { "description": "The files this run wrote: the ledger, when --accept-untested recorded a yes.", "type": "array", "items": { "$ref": "#/$defs/path" } }

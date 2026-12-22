@@ -21,7 +21,8 @@ const FLAGS: Record<string, keyof Answers> = {
 
 /**
  * Reads the answer flag at `argv[i]` into `answers`: how many arguments it took, 0 when `argv[i]` isn't one, or the
- * sentence that refuses it. A value starting with `--` is the next flag, not a value.
+ * sentence that refuses it. After a space, an argument starting with `--` is the next flag, not a value; after `=`,
+ * the value is whatever follows, as written.
  */
 export function readAnswer(argv: readonly string[], i: number, answers: Answers): number | string {
   const arg = argv[i] ?? "";
@@ -31,7 +32,7 @@ export function readAnswer(argv: readonly string[], i: number, answers: Answers)
   if (field === undefined) return 0;
   const value = eq === -1 ? argv[i + 1] : arg.slice(eq + 1);
   const taken = eq === -1 ? 2 : 1;
-  if (value === undefined || value.startsWith("--")) return NEEDS[field];
+  if (value === undefined || (eq === -1 && value.startsWith("--"))) return NEEDS[field];
   if (field !== "acceptUntested") {
     answers[field] = value;
     return taken;

@@ -109,7 +109,8 @@ The package ships the Result's schema, `result.schema.json`
   every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
   and whether an untested one was `acceptedBefore`), the `react` Next bundles,
   the `uncommitted` files that would stop `init` (null outside a git
-  repository), and the files it wrote (`written`).
+  repository, and when git couldn't list the changes: not known either way),
+  and the files it wrote (`written`).
 
 Branch on `outcome`, never on the printed lines. Paths are relative to the repo
 root, with forward slashes. An additive change, such as a new detail field or

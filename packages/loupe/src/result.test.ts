@@ -200,12 +200,18 @@ describe("result.schema.json", () => {
     ["an untested item without acceptedBefore", (r) => delete r.details.items[1].acceptedBefore],
     ["acceptedBefore on a supported item", (r) => (r.details.items[0].acceptedBefore = false)],
     ["a check detail missing", (r) => delete r.details.uncommitted],
-    ["a Windows path", (r) => (r.details.written = ["packages\\loupe\\loupe.ledger.json"])],
+    ["an empty path", (r) => (r.details.written = [""])],
     ["check details of another shape", (r) => (r.details = { anything: true })],
   ])("refuses %s", (_, edit) => {
     const result = ok();
     edit(result);
     expect(validate(result)).toBe(false);
+  });
+
+  it("takes a backslash as part of a name, as macOS and Linux allow", () => {
+    const result = ok();
+    result.details.uncommitted = ["packages/loupe/a\\b.ts"];
+    expect(validate(result)).toBe(true);
   });
 
   it("leaves another command's details to it, and takes none from a command that stopped at its flags", () => {

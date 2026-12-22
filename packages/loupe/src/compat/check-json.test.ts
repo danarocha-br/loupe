@@ -2,7 +2,7 @@
 // Result on standard output, which must parse and pass `result.schema.json`, and on standard error exactly the lines
 // the same check prints without it, answering nothing. With `--json` the check never asks.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
@@ -297,6 +297,33 @@ describe("loupe check --json", () => {
     });
   });
 
+  it("keeps its Result and its exit code when git can't list the changes, and says what it wrote", async () => {
+    const [root, twin] = repos(UNTESTED);
+    // An index git can't read: the repo is still found, its status isn't.
+    for (const repo of [root, twin]) writeFileSync(join(repo, ".git/index"), "not an index");
+    const { code, result, text } = await checkJson(root, ["--accept-untested", "bundler,router"], twin);
+    expect(code).toBe(0);
+    expect(text).toContain(`Recorded your yes in ${LEDGER}.`);
+    expect(result).toMatchObject({ outcome: "ok", next: [], details: { uncommitted: null, written: [LEDGER] } });
+  });
+
+  it("lists the changes of a tree whose status passes git's default 1 MiB", async () => {
+    // About 1.2 MB of status: every untracked file is listed.
+    const many = Object.fromEntries(
+      Array.from({ length: 9000 }, (_, i) => [`packages/loupe/${"x".repeat(110)}-${i}.ts`, ""]),
+    );
+    const root = committedRepo();
+    const twin = committedRepo();
+    for (const repo of [root, twin]) {
+      mkdirSync(join(repo, "packages/loupe"), { recursive: true });
+      for (const file of Object.keys(many)) writeFileSync(join(repo, file), "");
+    }
+    const { code, result } = await checkJson(root, [], twin);
+    expect(code).toBe(0);
+    expect(result.details?.uncommitted).toHaveLength(9000);
+    expect(result.next[0]).toMatchObject({ kind: "commit" });
+  });
+
   it("refuses an unusable ledger", async () => {
     const [root, twin] = repos({ [LEDGER]: "[]" });
     const { code, result, text } = await checkJson(root, [], twin);
@@ -391,6 +418,22 @@ describe("the answer flags without --json", () => {
     expect(text).toContain("--accept-untested doesn't name router. Nothing was written.");
     expect(snapshot(root)).toEqual(before);
   });
+
+  it.each([["check"], ["init"]])(
+    "take a value after = as written, and after a space refuse one that starts with --, on %s",
+    async (command) => {
+      const root = committedRepo();
+      const before = snapshot(root);
+      const written = await cli(root, [command, "--app=--adopt"]);
+      expect(written.code).toBe(1);
+      expect(written.text).toContain("--adopt is not a Next.js app in this workspace.");
+      const spaced = await cli(root, [command, "--app", "--adopt"]);
+      expect(spaced.code).toBe(1);
+      expect(spaced.text).toContain("--app needs a directory, such as --app apps/app.");
+      expect(spaced.text).not.toContain("is not a Next.js app");
+      expect(snapshot(root)).toEqual(before);
+    },
+  );
 
   it("still take init's answers from standard input when no flag answers", async () => {
     const root = committedRepo(UNTESTED);
