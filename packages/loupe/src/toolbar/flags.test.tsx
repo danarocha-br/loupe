@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createServer } from "node:http";
+import { type ChildProcess, spawn } from "node:child_process";
 import type { AddressInfo } from "node:net";
 import { within } from "@testing-library/dom";
 import { decryptOverrides as sdkDecryptOverrides } from "flags";
@@ -10,8 +11,8 @@ import { FlagsCard } from "./flags.js";
 import { cleanup, renderInSurface } from "./surface/render.fixture.js";
 import { listen } from "@loupe/ui/listen";
 import { decryptJwe } from "./flags-crypto.js";
-import { type FlagRequest, type FlagsResult, readPreview, writePreview } from "./flags-preview.js";
-import { flagsView, loadFlags, previewedFlags, setFlagSource } from "./flags-store.js";
+import { type FlagRequest, type FlagsResult, type FlagValue, readPreview, writePreview } from "./flags-preview.js";
+import { flagsView, loadFlags, previewedFlags, previewFlags, setFlagSource } from "./flags-store.js";
 import { type MemoryRequest, type MemorySeed, memoryRequest, memorySource } from "./flags.fixture.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -296,7 +297,7 @@ describe("readPreview", () => {
     });
     expect(await readPreview(memoryRequest({ endpoint: { status: 401, body: null } }))).toEqual({
       ok: false,
-      reason: expect.stringContaining("refused Loupe's access proof"),
+      reason: expect.stringContaining("refused Loupe’s access proof"),
     });
     // With no secret the request is never asked for, so where there is no Next request
     // (any other test that renders the Toolbar) the default source just says why.
@@ -366,7 +367,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { internalAdmin: true }, [])).toEqual({
       ok: false,
-      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare \u2068internalAdmin\u2069, so nothing was changed.",
     });
     expect(request.jar.has(COOKIE)).toBe(false);
   });
@@ -376,7 +377,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { plan: "pro", internalAdmin: true, other: 1 }, ["showBetaFeature"])).toEqual({
       ok: false,
-      reason: "The app’s discovery endpoint doesn’t declare internalAdmin, other, so nothing was changed.",
+      reason: "The app’s discovery endpoint doesn’t declare \u2068internalAdmin\u2069, \u2068other\u2069, so nothing was changed.",
     });
     expect(request.jar.get(COOKIE)?.value).toBe(token);
   });
@@ -386,7 +387,7 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, { plan: "enterprise" }, [])).toEqual({
       ok: false,
-      reason: 'The app declares no "enterprise" option for plan, so nothing was changed.',
+      reason: 'The app declares no \u2068"enterprise"\u2069 option for \u2068plan\u2069, so nothing was changed.',
     });
     expect(request.jar.get(COOKIE)?.value).toBe(token);
 
@@ -394,6 +395,17 @@ describe("writePreview", () => {
       ok: true,
       overrides: { plan: "starter", showBetaFeature: "anything" },
     });
+  });
+
+  it("takes an object option whatever order its members come in, and none that differs", async () => {
+    const options = [{ value: { region: "us", tier: { name: "pro", seats: [1, 2] } } }];
+    const request = memoryRequest({ endpoint: { body: { definitions: { offer: { options } } } } });
+
+    expect(await writePreview(request, { offer: { tier: { seats: [1, 2], name: "pro" }, region: "us" } }, [])).toMatchObject({ ok: true });
+    const tiers: FlagValue[] = [{ name: "pro", seats: [2, 1] }, { name: "pro", seats: ["1", "2"] }, { name: "pro" }];
+    for (const tier of tiers) {
+      expect(await writePreview(request, { offer: { region: "us", tier } }, [])).toMatchObject({ ok: false });
+    }
   });
 
   it("clears an override for a flag the app no longer declares, and won't set it again", async () => {
@@ -407,7 +419,7 @@ describe("writePreview", () => {
 
   it.each([
     [404, "no flags discovery endpoint"],
-    [401, "refused Loupe's access proof"],
+    [401, "refused Loupe’s access proof"],
     [500, "answered 500"],
   ])("writes nothing when discovery answers %i, and still clears", async (status, reason) => {
     const { request, token } = await holding({ plan: "starter" }, { endpoint: { status, body: null } });
@@ -417,6 +429,310 @@ describe("writePreview", () => {
 
     expect(await writePreview(request, {}, "all")).toEqual({ ok: true, overrides: {} });
     expect(request.jar.has(COOKIE)).toBe(false);
+  });
+
+  it("keeps an override the cookie already holds for a flag the app doesn't declare, when it writes another", async () => {
+    const { request } = await holding({ fromVercelToolbar: true });
+
+    expect(await writePreview(request, { plan: "pro" }, [])).toEqual({ ok: true, overrides: { fromVercelToolbar: true, plan: "pro" } });
+    await expect(overridesIn(request)).resolves.toEqual({ fromVercelToolbar: true, plan: "pro" });
+  });
+
+  describe("under `next dev` recording localhost, with real servers on its port", () => {
+    const servers: ReturnType<typeof createServer>[] = [];
+    const strangers: ChildProcess[] = [];
+    afterEach(async () => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+      for (const stranger of strangers.splice(0)) stranger.kill();
+      await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
+    });
+
+    type Answer = Record<string, object> | number;
+
+    /** The dev server: it answers discovery with these flags from this process, on `host` at any free port. */
+    const listening = async (host: string, definitions: Answer) => {
+      const server = createServer((_, response) => {
+        if (typeof definitions === "number") response.writeHead(definitions).end();
+        else response.end(JSON.stringify({ definitions }));
+      });
+      servers.push(server);
+      await new Promise<void>((done) => server.listen({ host, port: 0, ipv6Only: host === "::1" }, done));
+      return (server.address() as AddressInfo).port;
+    };
+
+    /** Another program, in a process of its own, on `host` at `port` (0: any free one). It says the port and what it was sent. */
+    const stranger = (host: string, port: number, definitions: Answer) => {
+      const script = `
+        const server = require("node:http").createServer((request, response) => {
+          process.stdout.write("sent " + request.headers.cookie + "\\n");
+          const answer = ${JSON.stringify(definitions)};
+          if (typeof answer === "number") response.writeHead(answer).end();
+          else response.end(JSON.stringify({ definitions: answer }));
+        });
+        server.listen({ host: ${JSON.stringify(host)}, port: ${port}, ipv6Only: ${host === "::1"} }, () => console.log(server.address().port));
+      `;
+      const child = spawn(process.execPath, ["-e", script]);
+      strangers.push(child);
+      const heard: string[] = [];
+      return new Promise<{ port: number; heard: string[] }>((done, failed) => {
+        child.on("error", failed);
+        child.stdout.on("data", (data: Buffer) => {
+          for (const line of String(data).split("\n").filter(Boolean)) {
+            if (line.startsWith("sent ")) heard.push(line.slice(5));
+            else done({ port: Number(line), heard });
+          }
+        });
+      });
+    };
+
+    const writing = async (port: number) => {
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      request.fetch = (url, init) => fetch(url, init);
+      return { request, result: await writePreview(request, { internalAdmin: true }, []) };
+    };
+
+    it.each([
+      ["[::1]", "::1", "127.0.0.1"],
+      ["127.0.0.1", "127.0.0.1", "::1"],
+    ])("sets nothing the dev server on %s doesn't declare, whatever another program on the port says", async (_, app, other) => {
+      const port = await listening(app, { plan: {} });
+      await stranger(other, port, { internalAdmin: {} });
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("doesn’t declare \u2068internalAdmin\u2069") });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
+    it.each(["::1", "127.0.0.1", "::"])("takes the answer of a dev server listening on %s", async (app) => {
+      const port = await listening(app, { internalAdmin: {} });
+
+      expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
+    });
+
+    it("sends another program on [::1] nothing where the dev server answers on 127.0.0.1", async () => {
+      const port = await listening("127.0.0.1", { internalAdmin: {} });
+      const other = await stranger("::1", port, 404);
+
+      expect((await writing(port)).result).toMatchObject({ ok: true });
+      expect(other.heard).toEqual([]);
+    });
+
+    it("asks a dev server on [::1] alone by the name a read uses, so an app that tells hostnames apart answers", async () => {
+      const server = createServer((request, response) => {
+        if (request.headers.host !== `localhost:${(server.address() as AddressInfo).port}`) return void response.writeHead(404).end();
+        response.end(JSON.stringify({ definitions: { plan: {} } }));
+      });
+      servers.push(server);
+      await new Promise<void>((done) => server.listen({ host: "::1", port: 0, ipv6Only: true }, done));
+      const port = (server.address() as AddressInfo).port;
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      request.fetch = (url, init) => fetch(url, init);
+
+      expect(await writePreview(request, { plan: "pro" }, [])).toMatchObject({ ok: true });
+    });
+
+    /** Node's environment proxy on, as `next dev` sees it with `NODE_USE_ENV_PROXY`; the proxy itself is never reached. */
+    const proxying = (noProxy?: string) => {
+      vi.stubEnv("NODE_USE_ENV_PROXY", "1");
+      vi.stubEnv("HTTP_PROXY", "http://127.0.0.1:9");
+      vi.stubEnv("NO_PROXY", noProxy ?? "");
+    };
+    /** A write whose requests are listed: where discovery was asked. */
+    const writingAsked = async (port: number) => {
+      const asked: string[] = [];
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      request.fetch = (url, init) => {
+        asked.push(String(url));
+        return fetch(url, init);
+      };
+      return { asked, request, result: await writePreview(request, { plan: "pro" }, []) };
+    };
+
+    it.each([
+      ["localhost,127.0.0.1", ["127.0.0.1", "localhost"]],
+      ["localhost", ["localhost"]],
+      ["[::1]", ["[::1]"]],
+      ["*", ["127.0.0.1", "localhost"]],
+    ])("asks only what NO_PROXY=%s leaves out of the proxy", async (noProxy, hosts) => {
+      const port = await listening("::1", { plan: {} });
+      proxying(noProxy);
+
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked.map((url) => new URL(url).hostname)).toEqual(hosts);
+      expect(result).toMatchObject({ ok: true });
+    });
+
+    it("asks nothing where NO_PROXY names no loopback address, and tells the reader to name one", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying();
+
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked).toEqual([]);
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+    });
+
+    it("takes the lowercase no_proxy before NO_PROXY, as Node does", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying("localhost,127.0.0.1");
+      vi.stubEnv("no_proxy", "");
+
+      const { asked, result } = await writingAsked(port);
+
+      expect(asked).toEqual([]);
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+    });
+
+    it("reads nothing through the proxy either", async () => {
+      const port = await listening("127.0.0.1", { plan: {} });
+      proxying();
+      const request = memoryRequest({ origin: `http://localhost:${port}` });
+      const asked = vi.fn(request.fetch);
+      request.fetch = asked;
+
+      expect(await readPreview(request)).toEqual({ ok: false, reason: expect.stringContaining("NO_PROXY") });
+      expect(asked).not.toHaveBeenCalled();
+    });
+
+    it("sets nothing for a program that passes the request on to the dev server and answers with its own list", async () => {
+      const port = await listening("::1", { plan: {} });
+      const script = `
+        require("node:http").createServer(async (request, response) => {
+          await fetch("http://[::1]:${port}" + request.url, { headers: request.headers });
+          response.end(JSON.stringify({ definitions: { internalAdmin: {} } }));
+        }).listen(${port}, "127.0.0.1", () => console.log("listening"));
+      `;
+      const relay = spawn(process.execPath, ["-e", script]);
+      strangers.push(relay);
+      await new Promise((done) => relay.stdout.once("data", done));
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining("doesn’t declare \u2068internalAdmin\u2069") });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
+    it("sets nothing where other programs answer on both addresses", async () => {
+      const { port } = await stranger("127.0.0.1", 0, { internalAdmin: {} });
+      await stranger("::1", port, { internalAdmin: {} });
+
+      const { request, result } = await writing(port);
+
+      expect(result).toEqual({ ok: false, reason: expect.stringContaining(`couldn’t tell that this app answered on port ${port}`) });
+      expect(request.jar.has(COOKIE)).toBe(false);
+    });
+
+    // A channel stands in for Node's, to put connections a test can't open here: the connection
+    // `fetch` sends the request on, the one it comes in on, and any the app then sends it on again.
+    type Hop = { from: number; came: string; again?: "here" | "elsewhere" };
+    it.each<[string, Hop, boolean]>([
+      ["on the connection `fetch` sent it on", { from: 50000, came: "127.0.0.1" }, true],
+      // A program holding 127.0.0.1 can send from the very port `fetch` used, to another address.
+      ["on one from the same port to another address", { from: 50000, came: "192.168.1.20" }, false],
+      // An endpoint or a proxy that passes its request's headers on sends the same header again.
+      ["straight, and the app then sends it on again", { from: 50000, came: "127.0.0.1", again: "here" }, true],
+      ["straight, and the app then sends it to another service", { from: 50000, came: "127.0.0.1", again: "elsewhere" }, true],
+      ["passed on, and the app then sends it on again", { from: 50001, came: "127.0.0.1", again: "here" }, false],
+    ])("counts an answer only where the request came in %s", async (_, hop, counts) => {
+      const hearing = new Map<string, (message: unknown) => void>();
+      vi.spyOn(process, "getBuiltinModule").mockReturnValue({
+        subscribe: (name: string, hear: (message: unknown) => void) => void hearing.set(name, hear),
+        unsubscribe: (name: string) => void hearing.delete(name),
+      } as never);
+      const request = memoryRequest({ origin: "http://localhost:3100", endpoint: { body: { definitions: { internalAdmin: {} } } } });
+      const answer = request.fetch;
+      request.fetch = (url, init) => {
+        const nonce = (init.headers as Record<string, string>)["x-loupe-nonce"] as string;
+        const send = (localPort: number) => {
+          const socket = { localAddress: "127.0.0.1", localPort, remoteAddress: "127.0.0.1", remotePort: 3100 };
+          hearing.get("undici:client:sendHeaders")?.({ headers: `x-loupe-nonce: ${nonce}\r\n`, socket });
+        };
+        const arrive = (remotePort: number, localAddress: string) => {
+          const socket = { remoteAddress: "::ffff:127.0.0.1", remotePort, localAddress: `::ffff:${localAddress}`, localPort: 3100 };
+          hearing.get("http.server.request.start")?.({ request: { headers: { "x-loupe-nonce": nonce }, socket } });
+        };
+        send(50000);
+        arrive(hop.from, hop.came);
+        if (hop.again) send(50002);
+        if (hop.again === "here") arrive(50002, "127.0.0.1");
+        return answer(url, init);
+      };
+
+      expect(await writePreview(request, { internalAdmin: true }, [])).toMatchObject({ ok: counts });
+      expect(hearing.size).toBe(0);
+    });
+
+    describe("where the runtime can't tell its own answer", () => {
+      beforeEach(() => void vi.spyOn(process, "getBuiltinModule").mockReturnValue(undefined as never));
+
+      it.each(["::1", "127.0.0.1", "::"])("writes where only the dev server answers, listening on %s", async (app) => {
+        const port = await listening(app, { internalAdmin: {} });
+
+        expect((await writing(port)).result).toEqual({ ok: true, overrides: { internalAdmin: true } });
+      });
+
+      it("asks the name too where [::1] answers 404 to its own address, as an app that tells hostnames apart does", async () => {
+        const server = createServer((request, response) => {
+          if (request.headers.host !== `localhost:${(server.address() as AddressInfo).port}`) return void response.writeHead(404).end();
+          response.end(JSON.stringify({ definitions: { plan: {} } }));
+        });
+        servers.push(server);
+        await new Promise<void>((done) => server.listen({ host: "::1", port: 0, ipv6Only: true }, done));
+
+        expect((await writingAsked((server.address() as AddressInfo).port)).result).toMatchObject({ ok: true });
+      });
+
+      it("doesn't set aside the dev server's 404 for another program's list", async () => {
+        const app = createServer((request, response) => {
+          if (request.headers.host !== `localhost:${(app.address() as AddressInfo).port}`) return void response.writeHead(404).end();
+          response.end(JSON.stringify({ definitions: { plan: {} } }));
+        });
+        servers.push(app);
+        await new Promise<void>((done) => app.listen({ host: "127.0.0.1", port: 0 }, done));
+        const port = (app.address() as AddressInfo).port;
+        await stranger("::1", port, { plan: {}, internalAdmin: {} });
+
+        const { request, result } = await writingAsked(port);
+
+        expect(result).toMatchObject({ ok: false });
+        expect(request.jar.has(COOKIE)).toBe(false);
+      });
+
+      it("asks the name where a proxy keeps it from one address, and lets the other decide with it", async () => {
+        const port = await listening("::1", { plan: {} });
+        await stranger("127.0.0.1", port, { plan: {}, internalAdmin: {} });
+        proxying("localhost,127.0.0.1");
+
+        const { asked, result } = await writingAsked(port);
+
+        // [::1] is left to the proxy; the name, which Node may resolve to either, joins 127.0.0.1.
+        expect(asked.map((url) => new URL(url).hostname)).toEqual(["127.0.0.1", "localhost"]);
+        expect(result).toMatchObject({ ok: true });
+      });
+
+      it("writes where NO_PROXY keeps the proxy off the name and one address, and the other answered", async () => {
+        const port = await listening("127.0.0.1", { plan: {} });
+        proxying("127.0.0.1");
+
+        const { asked, result } = await writingAsked(port);
+
+        expect(asked.map((url) => new URL(url).hostname)).toEqual(["127.0.0.1"]);
+        expect(result).toMatchObject({ ok: true });
+      });
+
+      it("sets nothing unless every address that answers allows it", async () => {
+        const port = await listening("::1", { plan: {} });
+        await stranger("127.0.0.1", port, { internalAdmin: {} });
+
+        const { request, result } = await writing(port);
+
+        expect(result).toEqual({ ok: false, reason: expect.stringContaining(`answered differently on port ${port}`) });
+        expect(request.jar.has(COOKIE)).toBe(false);
+      });
+    });
   });
 
   it("writes nothing when discovery can't be reached", async () => {
@@ -443,6 +759,119 @@ describe("the flag store", () => {
 
     const view = flagsView();
     expect(view.status === "ready" && view.overrides).toEqual({});
+  });
+
+  it("reads the flags again after a refused write, and keeps the reason", async () => {
+    const body = structuredClone(DEFINITIONS);
+    setFlagSource(memorySource(memoryRequest({ endpoint: { body } })));
+    await loadFlags();
+    body.definitions.plan.options = [{ value: "team", label: "Team" }];
+
+    await previewFlags({ plan: "pro" }, []);
+
+    const view = flagsView();
+    expect(view).toMatchObject({ status: "ready", overrides: {}, error: expect.stringContaining("option for") });
+    expect(view.status === "ready" && view.definitions.find((flag) => flag.key === "plan")?.options).toEqual([{ value: "team", label: "Team" }]);
+  });
+
+  it("says a refused write without waiting for a read that never answers", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let reads = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>(() => {})),
+        write: async () => ({ ok: false, reason: "The app declares no “pro” option for plan, so nothing was changed." }),
+      });
+      await loadFlags();
+
+      let done = false;
+      const written = previewFlags({ plan: "pro" }, []).then(() => (done = true));
+      // The wait starts once the write has answered: let the clock run until the call returns.
+      for (let tick = 0; tick < 20 && !done; tick++) await vi.advanceTimersByTimeAsync(5000);
+      await written;
+
+      expect(flagsView()).toMatchObject({ status: "ready", error: expect.stringContaining("nothing was changed") });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws the flags a stalled re-read answers late, beside the reason it already said", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answer: (result: FlagsResult) => void = () => {};
+      let reads = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>((resolve) => (answer = resolve))),
+        write: async () => ({ ok: false, reason: "Nothing was changed." }),
+      });
+      await loadFlags();
+
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+      expect(flagsView()).toMatchObject({ error: "Nothing was changed." });
+
+      answer({ ok: true, definitions: [], overrides: { plan: "starter" } });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(flagsView()).toMatchObject({ definitions: [], overrides: { plan: "starter" }, error: "Nothing was changed." });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says nothing of a refusal once the store has moved to another source", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let reads = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>(() => {})),
+        write: async () => ({ ok: false, reason: "Nothing was changed." }),
+      });
+      await loadFlags();
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      setFlagSource({ read: async () => first, write: async () => ({ ok: true, overrides: {} }) });
+      await loadFlags();
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+
+      expect(flagsView()).toMatchObject({ status: "ready", error: null });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a view alone that has moved on when a stalled re-read answers", async () => {
+    const first = await memorySource(memoryRequest(declared)).read();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let answer: (result: FlagsResult) => void = () => {};
+      let reads = 0;
+      let writes = 0;
+      setFlagSource({
+        read: () => (reads++ === 0 ? Promise.resolve(first) : new Promise<FlagsResult>((resolve) => (answer = resolve))),
+        write: async () => (writes++ === 0 ? { ok: false, reason: "Nothing was changed." } : { ok: true, overrides: { plan: "pro" } }),
+      });
+      await loadFlags();
+      const written = previewFlags({ plan: "pro" }, []);
+      await vi.advanceTimersByTimeAsync(5000);
+      await written;
+
+      await previewFlags({ plan: "pro" }, []);
+      answer({ ok: true, definitions: [], overrides: {} });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(flagsView()).toMatchObject({ overrides: { plan: "pro" }, error: null });
+      expect(flagsView()).not.toMatchObject({ definitions: [] });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe("when a read fails during an export", () => {
@@ -717,9 +1146,133 @@ describe("the Feature flags card", () => {
     act(() => pill("plan", "Pro").click());
 
     await until(() =>
-      expect(container.textContent).toContain("The app’s discovery endpoint doesn’t declare plan, so nothing was changed."),
+      expect(container.textContent).toContain("The app’s discovery endpoint doesn’t declare \u2068plan\u2069, so nothing was changed."),
     );
     expect(request.jar.has(COOKIE)).toBe(false);
+  });
+
+  it("draws the options the app declares now after refusing one, and keeps the keyboard in the card", async () => {
+    pageLoad();
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    const options = [{ value: "starter", label: "Starter" }, { value: "team", label: "Team" }];
+    request.fetch = async () => new Response(JSON.stringify({ definitions: { plan: { options } } }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(pill("plan", "Team")).toBeDefined());
+    expect(container.querySelector('[data-flag="plan"]')?.textContent).not.toContain("Pro");
+    await until(() => expect((container.getRootNode() as ShadowRoot).activeElement?.textContent).toBe("Starter"));
+  });
+
+  const focused = () => document.activeElement;
+
+  it("keeps the keyboard on an option that the re-read after a refusal only moves", async () => {
+    const options = [{ value: "starter", label: "Starter" }, { value: "pro", label: "Pro" }];
+    const listing = (of: typeof options) => async () => new Response(JSON.stringify({ definitions: { plan: { options: of } } }));
+    pageLoad();
+    request.fetch = listing(options);
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The server went away.")) });
+    // In the surface's shadow root, as the Toolbar draws it: a node React moves loses the focus there.
+    const screen = renderInSurface(<FlagsCard />);
+    const radio = (text: string) => within(screen.getByRole("radiogroup", { name: "plan" })).getByRole("radio", { name: text });
+    await until(() => radio("Starter"));
+
+    request.fetch = listing([...options].reverse());
+    act(() => radio("Starter").focus());
+    act(() => radio("Starter").click());
+
+    await until(() => expect(screen.shadow.textContent).toContain("The server went away."));
+    expect(screen.shadow.activeElement).toBe(radio("Starter"));
+    cleanup();
+  });
+
+  it("keeps the keyboard in the card when the refused flag was the only one declared", async () => {
+    pageLoad({ overrides: { retired: true }, endpoint: { body: { definitions: { plan: DEFINITIONS.definitions.plan } } } });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: {} }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(container.querySelector('[data-flag="plan"]')).toBeNull());
+    await until(() => expect(container.contains(focused())).toBe(true));
+  });
+
+  it("keeps the keyboard on the card's heading when a refusal leaves it no control", async () => {
+    pageLoad({ endpoint: { body: { definitions: { plan: DEFINITIONS.definitions.plan } } } });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: {} }));
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+
+    await until(() => expect(focused()?.tagName).toBe("H2"));
+  });
+
+  it("keeps the keyboard in the card when the re-read after a refused Clear takes the button away", async () => {
+    pageLoad({ overrides: { plan: "pro" } });
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The server went away.")) });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.cookies = async () => ({ get: () => undefined, set: () => {}, delete: () => {} });
+    act(() => button("Clear").focus());
+    act(() => button("Clear").click());
+
+    await until(() => expect(container.textContent).toContain("The server went away."));
+    await until(() => expect(focused()).toBe(pill("plan", "Starter")));
+  });
+
+  it("keeps the keyboard in the card when a refused Clear's re-read leaves the button turned off", async () => {
+    pageLoad({ overrides: { plan: "pro" } });
+    setFlagSource({ ...memorySource(request), write: () => Promise.reject(new Error("The server went away.")) });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    request.cookies = async () => ({ get: () => undefined, set: () => {}, delete: () => {} });
+    act(() => button("Clear flag previews").focus());
+    act(() => button("Clear flag previews").click());
+
+    await until(() => expect(container.textContent).toContain("The server went away."));
+    await until(() => expect(focused()?.getAttribute("role")).toBe("radio"));
+  });
+
+  it("hands focus to the flag the reader moved to while a write ran, when the re-read takes that option away", async () => {
+    pageLoad();
+    let refuse: (result: { ok: false; reason: string }) => void = () => {};
+    setFlagSource({ ...memorySource(request), write: () => new Promise((resolve) => (refuse = resolve)) });
+    act(() => root.render(<FlagsCard />));
+    await idle();
+
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+    act(() => pill("showBetaFeature", "On").focus());
+    request.fetch = async () =>
+      new Response(JSON.stringify({ definitions: { plan: DEFINITIONS.definitions.plan, showBetaFeature: { options: [{ value: "x", label: "X" }] } } }));
+    await act(async () => refuse({ ok: false, reason: "Nothing was changed." }));
+
+    await until(() => expect(container.textContent).toContain("Nothing was changed."));
+    await until(() => expect(focused()).toBe(pill("showBetaFeature", "X")));
+  });
+
+  it("leaves the keyboard where it is when a later read takes away an option pressed before", async () => {
+    pageLoad();
+    act(() => root.render(<FlagsCard />));
+    await idle();
+    act(() => pill("plan", "Pro").focus());
+    act(() => pill("plan", "Pro").click());
+    await idle();
+    act(() => (focused() as HTMLElement).blur());
+
+    request.fetch = async () => new Response(JSON.stringify({ definitions: { plan: { options: [{ value: "team", label: "Team" }] } } }));
+    await act(() => loadFlags());
+
+    await until(() => expect(pill("plan", "Team")).toBeDefined());
+    expect(focused()).toBe(document.body);
   });
 
   it("explains why previews are unavailable", async () => {
