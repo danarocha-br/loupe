@@ -1,18 +1,21 @@
 // `loupe init --json` (ADR 0014), through the CLI's own `run`: one Result on standard output for every way init ends,
 // and on standard error exactly the lines the same init prints without it (`resultJson`).
 
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   bump,
   commit,
+  git,
   committedRepo,
   installedRepo,
   LEDGER,
   linkAppOut,
   makeRepo,
   installable,
+  NOT_INITS,
   ownComponentsRepo,
   severalAppsRepo,
   snapshot,
@@ -235,6 +238,56 @@ describe("loupe init --json", () => {
     const { result } = await initJson(root, [], twin);
     expect(result).toMatchObject({ outcome: "refused", reason: "uncommitted-files", details: { uncommitted: [LEDGER] } });
     expect(result.next[0]).toEqual({ kind: "commit", files: [LEDGER] });
+  });
+
+  // A branch switched as the check finishes replaces the ledger init read first. `proceed` reads it again, and its
+  // refusal stops the check there: said once, nothing written, the yes not recorded.
+  const LEDGER_OUT = `${LEDGER} records the app at apps/other, which leads out of the repo through a link.`;
+  const replaced: [string, (repo: string) => void, string, "unusable-ledger" | "outside-repo"][] = [
+    ["unreadable", (repo) => writeFileSync(join(repo, LEDGER), "not json\n"), `${LEDGER} isn't valid JSON`, "unusable-ledger"],
+    [
+      "recording an app outside the repo by its path",
+      (repo) => writeFileSync(join(repo, LEDGER), `${JSON.stringify({ formatVersion: 1, productLayer: { app: "../elsewhere" } })}\n`),
+      NOT_INITS,
+      "unusable-ledger",
+    ],
+    [
+      "recording an app a link leads out of the repo",
+      (repo) => {
+        symlinkSync(mkdtempSync(join(tmpdir(), "loupe-outside-")), join(repo, "apps/other"));
+        writeFileSync(join(repo, LEDGER), `${JSON.stringify({ formatVersion: 1, productLayer: { app: "apps/other" } })}\n`);
+      },
+      LEDGER_OUT,
+      "outside-repo",
+    ],
+  ];
+  it.each(replaced)("stops at a ledger replaced, %s, as the check finishes", async (_name, replace, words, reason) => {
+    const [root, twin] = repos(UNTESTED);
+    const switched: Record<string, string> = {};
+    /** On the check's result line, just before `proceed`: the other branch's ledger, committed. */
+    const onLine = (repo: string) => (line: string) => {
+      if (!line.startsWith("Result: works here") || switched[repo] !== undefined) return;
+      mkdirSync(join(repo, "packages/loupe"), { recursive: true });
+      replace(repo);
+      commit(repo, "another branch");
+      switched[repo] = readFileSync(join(repo, LEDGER), "utf8");
+    };
+    const plain = await loupe(twin, ["init", "--accept-untested", "router,bundler"], { onLine: onLine(twin) });
+    const json = await loupe(root, ["init", "--json", "--accept-untested", "router,bundler"], { onLine: onLine(root) });
+    expect(json.err).toEqual(plain.printed.map((line) => line.replaceAll(twin, root)));
+    expect(json.code).toBe(1);
+    expect(plain.code).toBe(1);
+    const said = plain.printed.filter((line) => line.includes(words));
+    expect(said).toHaveLength(1);
+    expect(plain.printed.at(-1)).toBe("Nothing was written.");
+    expect(plain.printed.some((line) => line.startsWith("Recorded"))).toBe(false);
+    for (const repo of [root, twin]) {
+      expect(readFileSync(join(repo, LEDGER), "utf8")).toBe(switched[repo]);
+      expect(git(repo, "status", "--porcelain")).toBe("");
+    }
+    const result = JSON.parse(json.out.join("\n"));
+    expect(validate(result)).toBe(true);
+    expect(result).toMatchObject({ outcome: "refused", reason, details: { written: [] } });
   });
 
   it("refuses a design system the app doesn't depend on", async () => {

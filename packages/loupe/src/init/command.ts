@@ -191,6 +191,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     const app = setup.app.dir;
     found.app = app;
     found.designSystem = setup.designSystem?.dir ?? null;
+    // Says why, and keeps the Result's reason, when there is a `why`: whether it refused. `proceed` then returns false.
     const refuse = (why: string | undefined, reason: Reason): boolean => {
       if (why === undefined) return false;
       io.err(why);
@@ -211,10 +212,14 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
       current = readLedger(root);
     } catch (error) {
       if (!(error instanceof LedgerError)) throw error;
-      return refuse(error.message, error.reason);
+      refuse(error.message, error.reason);
+      return false;
     }
     const unusable = pathRefusal(root, current);
-    if (unusable) return refuse(unusable.message, unusable.reason);
+    if (unusable) {
+      refuse(unusable.message, unusable.reason);
+      return false;
+    }
     if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version), "outside-repo")) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;

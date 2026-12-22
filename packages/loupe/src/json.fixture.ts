@@ -21,6 +21,8 @@ export type RunOptions = {
   install?: (root: string, json: boolean) => number;
   /** Stands in for `next build` during `loupe doctor --build`. */
   build?: BuildRunner;
+  /** Runs on each line printed, on either stream, before the run goes on: a change to the repo mid-run. */
+  onLine?: (line: string) => void;
 };
 
 /** `loupe <argv>` at `root`, with what went to each stream and every question it asked. */
@@ -31,8 +33,16 @@ export async function loupe(root: string, argv: readonly string[], options: RunO
   const questions: string[] = [];
   const answers = [...(options.answers ?? [])];
   const code = await run(argv, {
-    out: (line) => out.push(line) && printed.push(line),
-    err: (line) => err.push(line) && printed.push(line),
+    out: (line) => {
+      out.push(line);
+      printed.push(line);
+      options.onLine?.(line);
+    },
+    err: (line) => {
+      err.push(line);
+      printed.push(line);
+      options.onLine?.(line);
+    },
     ask: async (question) => {
       questions.push(question);
       return answers.shift() ?? "";
