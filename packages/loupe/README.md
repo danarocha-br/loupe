@@ -478,3 +478,9 @@ This keeps a web page that points a domain of its own at your machine from
 calling them. It doesn't keep out a program on your network, which can name any
 host it likes: `next dev` listens on every interface unless you start it with
 `-H 127.0.0.1`.
+
+## Licence
+
+MIT. The [LICENSE](LICENSE) file ships in this package. The font the Toolbar
+draws in, Geist Mono, keeps its own licence, the SIL Open Font License 1.1: its
+full text is `OFL.txt`, in the installed package's `dist/ui/surface/fonts/`.
