@@ -6,9 +6,11 @@ import { createInterface } from "node:readline";
  *
  * `ask` reads answers one line at a time, so piped answers ("printf '2\nyes\n' |
  * loupe check") reach successive questions, and resolves "" once input ends.
- * `readAll` drains what is left: the Proposal piped to `loupe locate`.
+ * `readAll` drains what is left: the Proposal piped to `loupe locate`. Given a
+ * `limit`, it stops once it holds more characters than that, so a reader that
+ * refuses past the limit never holds an endless input.
  */
-export function stdinPrompt(): { ask: (question: string) => Promise<string>; readAll: () => Promise<string>; close: () => void } {
+export function stdinPrompt(): { ask: (question: string) => Promise<string>; readAll: (limit?: number) => Promise<string>; close: () => void } {
   const rl = createInterface({ input: process.stdin });
   const lines = rl[Symbol.asyncIterator]();
   return {
@@ -19,9 +21,13 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
       if (!process.stdin.isTTY) process.stdout.write(`${answer}\n`);
       return answer;
     },
-    readAll: async () => {
+    readAll: async (limit = Number.POSITIVE_INFINITY) => {
       const all: string[] = [];
-      for (let next = await lines.next(); !next.done; next = await lines.next()) all.push(String(next.value));
+      let held = 0;
+      for (let next = await lines.next(); !next.done && held <= limit; next = await lines.next()) {
+        all.push(String(next.value));
+        held += String(next.value).length + 1;
+      }
       return all.join("\n");
     },
     close: () => rl.close(),

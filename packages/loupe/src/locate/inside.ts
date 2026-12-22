@@ -1,7 +1,7 @@
 // What `loupe locate` reads of the repo (ADR 0013): files inside it, and only those.
 // A path in a Proposal that is absolute, has `..` in it, or leads out through a link
 // refuses the whole Proposal, by the containment rule `init` and `remove` use
-// (`leadsOut`, `realInside`): Loupe never writes such a path, so the Proposal isn't
+// (`leadsOut`, `linksOut`): Loupe never writes such a path, so the Proposal isn't
 // one it wrote, and a report on the rest would look like a checked one. A source file
 // it reads is a regular file of 1 MiB at most.
 
@@ -9,12 +9,15 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { leadsOut } from "../adapt-list.js";
 import { parseCallSiteId } from "../call-site.js";
-import { realInside } from "../compat/setup.js";
+import { linksOut } from "../compat/setup.js";
 import { quotedLine } from "../proposal/strings.js";
 import type { Proposal } from "../proposal/types.js";
 
 /** The most a source file `loupe locate` reads can be, in bytes. */
-export const SOURCE_MAX_BYTES = 1024 * 1024;
+const SOURCE_MAX_BYTES = 1024 * 1024;
+
+/** Why `loupe locate` doesn't read a source file that is there. */
+export type Unread = { unread: string };
 
 type Named = { at: string; path: string };
 
@@ -31,6 +34,8 @@ function namedPaths(proposal: Proposal): Named[] {
     route.changes.forEach((change, c) => {
       const at = `routes[${r}].changes[${c}]`;
       change.callSites.forEach((site, s) => {
+        // A call site held cut isn't looked up (`anchorCut`): a cut can end its path at `..`.
+        if (site.anchorCut) return;
         named.push({ at: `${at}.callSites[${s}].path`, path: site.path }, ...anchored(`${at}.callSites[${s}].anchor`, site.anchor));
       });
       change.props.forEach((prop, p) => {
@@ -44,12 +49,19 @@ function namedPaths(proposal: Proposal): Named[] {
   return named;
 }
 
-/** Whether repo-relative `relative` leads out of `root`: absolute, `..` in it, or a link that leaves. */
-export function leavesRepo(root: string, relative: string): boolean {
-  if (path.posix.isAbsolute(relative) || path.win32.isAbsolute(relative) || leadsOut(relative)) return true;
+/**
+ * Whether repo-relative `relative` leads out of `root`: absolute on any system, `..`
+ * anywhere in it, or a link that leaves, as `init` and `remove` judge one. A path
+ * whose links can't be followed counts as leaving: Loupe can't tell where it goes.
+ */
+function leavesRepo(root: string, relative: string): boolean {
+  if (leadsOut(relative) || path.posix.isAbsolute(relative) || path.win32.isAbsolute(relative)) return true;
   if (relative.split(/[\\/]/).includes("..")) return true;
-  const abs = path.join(root, relative);
-  return existsSync(abs) && realInside(root, abs) === null;
+  try {
+    return linksOut(root, path.join(root, relative));
+  } catch {
+    return true;
+  }
 }
 
 /** Null when every path the Proposal names is inside `root`; else a sentence naming the first that isn't. */
@@ -60,10 +72,15 @@ export function pathOutOfRepo(proposal: Proposal, root: string): string | null {
 }
 
 /** A source file's text; null when it isn't there; or why `loupe locate` won't read it. */
-export function readSource(file: string): string | null | { unread: string } {
+export function readSource(file: string): string | null | Unread {
   if (!existsSync(file)) return null;
-  const stats = statSync(file);
-  if (!stats.isFile()) return { unread: "It isn't a regular file, so Loupe doesn't read it." };
-  if (stats.size > SOURCE_MAX_BYTES) return { unread: `It is over ${SOURCE_MAX_BYTES / 1024 / 1024} MiB, more than a source file Loupe reads.` };
-  return readFileSync(file, "utf8");
+  try {
+    const stats = statSync(file);
+    if (!stats.isFile()) return { unread: "It isn't a regular file, so Loupe doesn't read it." };
+    if (stats.size > SOURCE_MAX_BYTES) return { unread: `It is over ${SOURCE_MAX_BYTES / 1024 / 1024} MiB, more than a source file Loupe reads.` };
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return { unread: `Loupe can't read it${code ? ` (${code})` : ""}.` };
+  }
 }

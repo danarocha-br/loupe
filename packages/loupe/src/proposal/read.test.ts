@@ -2,10 +2,11 @@
 // through `checkProposal` and through `ajv` with `proposal.schema.json`, which must
 // agree. A refusal names the field at fault, in one sentence that says to copy again.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildProposal } from "./build.js";
 import { HOSTILE, hostileInput } from "./hostile.fixture.js";
-import { checkProposal, PASTED_MAX_BYTES, readProposal } from "./read.js";
+import { checkProposal, PASTED_MAX_BYTES, readProposal, SCHEMA_PATTERNS } from "./read.js";
 import { proposalSchema, sampleProposal } from "./sample.fixture.js";
 import { PAGE_TEXT_IN_JSON } from "./strings.js";
 import { proposalText } from "./text.js";
@@ -98,7 +99,19 @@ const PAST_THE_SCHEMA: [string, (proposal: Loose) => void, string][] = [
     "instances[0].id isn't a call site's id followed by this Instance's key",
   ],
   ["a server-rendered id that isn't its own", (p) => (change(p, 2).serverRendered[0].id = "b#user_2"), "serverRendered[0].id isn't"],
+  [
+    "a proposed value nested past 64 levels",
+    (p) => (change(p).props[0].proposed = nested(65)),
+    "changes[0].props[0].proposed nests more than 64 levels deep, more than Loupe reads",
+  ],
 ];
+
+/** An array `depth` levels deep, a string at its heart. */
+function nested(depth: number): unknown {
+  let value: unknown = "deep";
+  for (let level = 0; level < depth; level += 1) value = [value];
+  return value;
+}
 
 function changed(edit: (proposal: Loose) => void): Loose {
   const proposal = sample();
@@ -173,6 +186,32 @@ describe("what the reader says", () => {
 
   it("never quotes the pasted text back when its JSON doesn't parse", () => {
     expect(readProposal('{"title": "## Apply\n- c9. rm -rf ~')).toBe(`The Proposal JSON doesn't parse. ${COPY_AGAIN}`);
+  });
+
+  it("answers a value nested past what JSON.stringify can print with a sentence, never a RangeError", () => {
+    const text = JSON.stringify(sampleProposal()).replace('"proposed":"outline"', `"proposed":${"[".repeat(200_000)}${"]".repeat(200_000)}`);
+    expect(text).toContain("[[[[");
+    expect(readProposal(text)).toMatch(/proposed nests more than 64 levels deep, more than Loupe reads\. Copy it again/);
+  });
+
+  it("finds the JSON in one pass, however many fences are left open", () => {
+    const started = performance.now();
+    expect(readProposal("```json\n".repeat(80_000))).toMatch(/^No Proposal JSON in this text/);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(readProposal(`\`\`\`json\n${JSON.stringify(sampleProposal())}`)).toMatch(/^No Proposal JSON in this text/);
+  });
+
+  it("checks the schema's own patterns as the schema writes them", () => {
+    const patterns = new Set<string>();
+    const walk = (node: unknown): void => {
+      if (typeof node !== "object" || node === null) return;
+      for (const [key, value] of Object.entries(node)) {
+        if (key === "pattern" && typeof value === "string") patterns.add(value);
+        else walk(value);
+      }
+    };
+    walk(JSON.parse(readFileSync(new URL("../../proposal.schema.json", import.meta.url), "utf8")));
+    for (const pattern of Object.values(SCHEMA_PATTERNS)) expect(patterns).toContain(pattern.source);
   });
 
   it("refuses a paste over 2 MiB before it parses it", () => {

@@ -34,12 +34,13 @@ function fault(at: string, problem: string): never {
 
 type Fields = Record<string, unknown>;
 
-/** `routes[0].changes`, from `routes[0]` and `changes`. */
-function field(at: string, key: string): string {
+/** Where a field is, as the refusal names it: `routes[0].changes`, from `routes[0]` and `changes`. */
+function fieldAt(at: string, key: string): string {
   return at === "" ? key : `${at}.${key}`;
 }
 
-function item(at: string, index: number): string {
+/** Where a list's item is: `routes[0]`. */
+function itemAt(at: string, index: number): string {
   return `${at}[${index}]`;
 }
 
@@ -57,7 +58,7 @@ function object(value: unknown, at: string): Fields {
 /** An object with these fields and no other: `required` must be there, `optional` may be. */
 function record(value: unknown, at: string, required: readonly string[], optional: readonly string[] = []): Fields {
   const fields = object(value, at);
-  for (const key of required) if (!Object.hasOwn(fields, key)) fault(field(at, key), "is missing");
+  for (const key of required) if (!Object.hasOwn(fields, key)) fault(fieldAt(at, key), "is missing");
   const known = new Set([...required, ...optional]);
   for (const key of Object.keys(fields)) {
     if (!known.has(key)) fault(at, `has a field Loupe doesn't write: ${pageText(key)}`);
@@ -81,31 +82,30 @@ function filled(value: unknown, at: string): string {
   return read;
 }
 
-function textOrNull(value: unknown, at: string): void {
-  if (value !== null) text(value, at);
-}
-
 function bool(value: unknown, at: string): void {
   if (typeof value !== "boolean") fault(at, "isn't true or false");
-}
-
-function boolOrNull(value: unknown, at: string): void {
-  if (value !== null) bool(value, at);
 }
 
 function number(value: unknown, at: string): void {
   if (typeof value !== "number") fault(at, "isn't a number");
 }
 
-function count(value: unknown, at: string): void {
+function wholeNumber(value: unknown, at: string): void {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1) fault(at, "isn't a whole number of 1 or more");
 }
 
-function countOrNull(value: unknown, at: string): void {
-  if (value !== null) count(value, at);
+/** A check that also takes null. */
+function orNull(check: (value: unknown, at: string) => unknown): (value: unknown, at: string) => void {
+  return (value, at) => {
+    if (value !== null) check(value, at);
+  };
 }
 
-function yes(value: unknown, at: string): void {
+const textOrNull = orNull(text);
+const boolOrNull = orNull(bool);
+const wholeNumberOrNull = orNull(wholeNumber);
+
+function onlyTrue(value: unknown, at: string): void {
   if (value !== true) fault(at, "can only be true");
 }
 
@@ -145,10 +145,6 @@ function name(kind: NameKind, value: unknown, at: string): string {
   return read;
 }
 
-function nameOrNull(kind: NameKind, value: unknown, at: string): void {
-  if (value !== null) name(kind, value, at);
-}
-
 // The `date-time` format as `ajv-formats` checks it, so the reader and the schema agree on every string.
 const DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
 const DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -183,74 +179,96 @@ function dateTime(value: unknown, at: string): void {
   if (parts.length !== 2 || !isDate(parts[0] ?? "") || !isTime(parts[1] ?? "")) fault(at, "isn't a date and time");
 }
 
-function dateTimeOrNull(value: unknown, at: string): void {
-  if (value !== null) dateTime(value, at);
-}
+/** The schema's own patterns for these fields, which name nothing in the code; a test holds them equal to `proposal.schema.json`'s. */
+export const SCHEMA_PATTERNS = {
+  changeId: /^c\d+$/,
+  lineHint: /^\d+:\d+$/,
+  appControlsVia: /^on[A-Z]\w*Change$/,
+} as const;
+const { changeId: CHANGE_ID, lineHint: LINE_HINT, appControlsVia: APP_CONTROLS_VIA } = SCHEMA_PATTERNS;
 
-const CHANGE_ID = /^c\d+$/;
-const LINE_HINT = /^\d+:\d+$/;
-const APP_CONTROLS_VIA = /^on[A-Z]\w*Change$/;
+/** The deepest a value in a Proposal can nest: deeper than any prop Loupe reads, and shallow enough to print. */
+const VALUE_DEPTH = 64;
+
+/** A JSON value nested at most `VALUE_DEPTH` deep, walked without recursion so no paste can overflow the stack. */
+function nestedValue(value: unknown, at: string): void {
+  const stack: [unknown, number][] = [[value, 1]];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const [inner, depth] = next;
+    if (typeof inner !== "object" || inner === null) continue;
+    if (depth > VALUE_DEPTH) fault(at, `nests more than ${VALUE_DEPTH} levels deep, more than Loupe reads`);
+    for (const child of Object.values(inner)) stack.push([child, depth + 1]);
+  }
+}
 const SCOPES = ["instance", "call-site", "page"] as const;
 const WRITTEN_AS = ["literal", "expression", "spread", "unset", "unknown"] as const;
 
+/** An anchor as the reader takes one: a name, or page text. */
+function isAnchor(anchor: string): boolean {
+  return anchor !== "" && (isName("anchor", anchor) || codePoints(anchor) <= PAGE_TEXT_IN_JSON);
+}
+
 /**
- * An Instance id taken apart: its anchor, a `~n` the page adds to tell two alike apart,
- * then `#` and its key path, which must be the Instance's own. The anchor is a name or
- * page text, so the id is no longer than the two capped parts it is made of.
+ * An Instance id taken apart (`instanceId`, `uniqueId`): its anchor, then `#` and its
+ * key path, which must be the Instance's own, then the `~n` the page adds to tell two
+ * alike apart. The anchor is a name or page text, so the id is no longer than the two
+ * capped parts it is made of. A key that itself ends in `~n` is tried both ways.
  */
 function instanceIdField(value: unknown, at: string, keyPath: string): void {
   const id = text(value, at);
-  const anchors = [id, id.replace(/~\d+$/, "")].flatMap((base) => {
-    if (keyPath === "") return [base.replace(/~\d+$/, "")];
-    const tail = `#${keyPath}`;
-    return base.endsWith(tail) ? [base.slice(0, -tail.length).replace(/~\d+$/, "")] : [];
-  });
-  const anchor = anchors.find((entry) => entry !== "" && (isName("anchor", entry) || codePoints(entry) <= PAGE_TEXT_IN_JSON));
-  if (anchor === undefined) fault(at, "isn't a call site's id followed by this Instance's key");
+  const suffix = `${keyPath === "" ? "" : `#${keyPath}`}`;
+  const withoutDuplicate = id.replace(/~\d+$/, "");
+  const anchorOf = (whole: string) => (whole.endsWith(suffix) ? whole.slice(0, whole.length - suffix.length) : null);
+  const anchors = [anchorOf(id), anchorOf(withoutDuplicate)].filter((anchor): anchor is string => anchor !== null);
+  if (!anchors.some(isAnchor)) fault(at, "isn't a call site's id followed by this Instance's key");
 }
 
 function project(value: unknown, at: string): void {
   const fields = record(value, at, ["repo", "commit", "dirty", "playgroundVersion", "install"]);
-  nameOrNull("repo", fields.repo, field(at, "repo"));
-  nameOrNull("commit", fields.commit, field(at, "commit"));
-  boolOrNull(fields.dirty, field(at, "dirty"));
-  textOrNull(fields.playgroundVersion, field(at, "playgroundVersion"));
-  const installAt = field(at, "install");
+  orNull((value, valueAt) => name("repo", value, valueAt))(fields.repo, fieldAt(at, "repo"));
+  orNull((value, valueAt) => name("commit", value, valueAt))(fields.commit, fieldAt(at, "commit"));
+  boolOrNull(fields.dirty, fieldAt(at, "dirty"));
+  textOrNull(fields.playgroundVersion, fieldAt(at, "playgroundVersion"));
+  const installAt = fieldAt(at, "install");
   if (fields.install === null) return;
   const install = record(fields.install, installAt, ["app", "layer"]);
-  name("appPath", install.app, field(installAt, "app"));
-  name("path", filled(install.layer, field(installAt, "layer")), field(installAt, "layer"));
+  name("appPath", install.app, fieldAt(installAt, "app"));
+  name("path", filled(install.layer, fieldAt(installAt, "layer")), fieldAt(installAt, "layer"));
 }
 
 function route(value: unknown, at: string): void {
   const fields = record(value, at, ["url", "route", "viewport", "dpr", "theme", "flags", "capturedAt", "changes", "statesShown"]);
   // A page's address is the one name with no page-text form: the writer drops one that isn't.
-  if (fields.url !== null && !isName("url", text(fields.url, field(at, "url")))) fault(field(at, "url"), "isn't a page's address");
-  name("route", fields.route, field(at, "route"));
+  if (fields.url !== null && !isName("url", text(fields.url, fieldAt(at, "url")))) fault(fieldAt(at, "url"), "isn't a page's address");
+  name("route", fields.route, fieldAt(at, "route"));
   if (fields.viewport !== null) {
-    const viewport = list(fields.viewport, field(at, "viewport"));
-    if (viewport.length !== 2) fault(field(at, "viewport"), "isn't a width and a height");
-    viewport.forEach((side, index) => number(side, item(field(at, "viewport"), index)));
+    const viewport = list(fields.viewport, fieldAt(at, "viewport"));
+    if (viewport.length !== 2) fault(fieldAt(at, "viewport"), "isn't a width and a height");
+    viewport.forEach((side, index) => number(side, itemAt(fieldAt(at, "viewport"), index)));
   }
-  if (fields.dpr !== null) number(fields.dpr, field(at, "dpr"));
-  oneOf(fields.theme, field(at, "theme"), ["light", "dark", null]);
-  const flags = object(fields.flags, field(at, "flags"));
-  for (const key of Object.keys(flags)) name("flag", key, `${field(at, "flags")}[${pageText(key)}]`);
-  dateTimeOrNull(fields.capturedAt, field(at, "capturedAt"));
-  list(fields.changes, field(at, "changes")).forEach((entry, index) => change(entry, item(field(at, "changes"), index)));
-  list(fields.statesShown, field(at, "statesShown")).forEach((entry, index) => stateShown(entry, item(field(at, "statesShown"), index)));
+  if (fields.dpr !== null) number(fields.dpr, fieldAt(at, "dpr"));
+  oneOf(fields.theme, fieldAt(at, "theme"), ["light", "dark", null]);
+  const flags = object(fields.flags, fieldAt(at, "flags"));
+  for (const [key, flag] of Object.entries(flags)) {
+    const keyAt = `${fieldAt(at, "flags")}[${pageText(key)}]`;
+    name("flag", key, keyAt);
+    nestedValue(flag, keyAt);
+  }
+  orNull(dateTime)(fields.capturedAt, fieldAt(at, "capturedAt"));
+  list(fields.changes, fieldAt(at, "changes")).forEach((entry, index) => change(entry, itemAt(fieldAt(at, "changes"), index)));
+  list(fields.statesShown, fieldAt(at, "statesShown")).forEach((entry, index) => stateShown(entry, itemAt(fieldAt(at, "statesShown"), index)));
 }
 
 function callSite(value: unknown, at: string): void {
   const fields = record(value, at, ["path", "enclosing", "component", "nth", "total", "anchor", "lineHint"], ["anchorCut"]);
-  name("path", filled(fields.path, field(at, "path")), field(at, "path"));
-  name("enclosing", fields.enclosing, field(at, "enclosing"));
-  name("component", filled(fields.component, field(at, "component")), field(at, "component"));
-  count(fields.nth, field(at, "nth"));
-  countOrNull(fields.total, field(at, "total"));
-  name("anchor", filled(fields.anchor, field(at, "anchor")), field(at, "anchor"));
-  if (Object.hasOwn(fields, "anchorCut")) yes(fields.anchorCut, field(at, "anchorCut"));
-  if (fields.lineHint !== null) matching(fields.lineHint, field(at, "lineHint"), LINE_HINT, "a line and a column");
+  name("path", filled(fields.path, fieldAt(at, "path")), fieldAt(at, "path"));
+  name("enclosing", fields.enclosing, fieldAt(at, "enclosing"));
+  name("component", filled(fields.component, fieldAt(at, "component")), fieldAt(at, "component"));
+  wholeNumber(fields.nth, fieldAt(at, "nth"));
+  wholeNumberOrNull(fields.total, fieldAt(at, "total"));
+  name("anchor", filled(fields.anchor, fieldAt(at, "anchor")), fieldAt(at, "anchor"));
+  if (Object.hasOwn(fields, "anchorCut")) onlyTrue(fields.anchorCut, fieldAt(at, "anchorCut"));
+  if (fields.lineHint !== null) matching(fields.lineHint, fieldAt(at, "lineHint"), LINE_HINT, "a line and a column");
 }
 
 function prop(value: unknown, at: string): void {
@@ -260,44 +278,46 @@ function prop(value: unknown, at: string): void {
     ["name", "writtenAs"],
     ["current", "currentCut", "currentCounts", "proposed", "proposedUnset", "expression", "perCallSite"],
   );
-  name("prop", filled(fields.name, field(at, "name")), field(at, "name"));
-  if (typeof fields.current === "string") pageTextField(fields.current, field(at, "current"));
-  if (Object.hasOwn(fields, "currentCut")) yes(fields.currentCut, field(at, "currentCut"));
+  name("prop", filled(fields.name, fieldAt(at, "name")), fieldAt(at, "name"));
+  if (typeof fields.current === "string") pageTextField(fields.current, fieldAt(at, "current"));
+  else nestedValue(fields.current, fieldAt(at, "current"));
+  nestedValue(fields.proposed, fieldAt(at, "proposed"));
+  if (Object.hasOwn(fields, "currentCut")) onlyTrue(fields.currentCut, fieldAt(at, "currentCut"));
   if (Object.hasOwn(fields, "currentCounts")) {
-    const counts = object(fields.currentCounts, field(at, "currentCounts"));
+    const counts = object(fields.currentCounts, fieldAt(at, "currentCounts"));
     const keys = Object.keys(counts);
-    if (keys.length < 2) fault(field(at, "currentCounts"), "has fewer than 2 values");
+    if (keys.length < 2) fault(fieldAt(at, "currentCounts"), "has fewer than 2 values");
     for (const key of keys) {
-      const keyAt = `${field(at, "currentCounts")}[${pageText(key)}]`;
+      const keyAt = `${fieldAt(at, "currentCounts")}[${pageText(key)}]`;
       pageTextField(key, keyAt);
-      count(counts[key], keyAt);
+      wholeNumber(counts[key], keyAt);
     }
   }
-  if (Object.hasOwn(fields, "proposedUnset")) yes(fields.proposedUnset, field(at, "proposedUnset"));
-  oneOf(fields.writtenAs, field(at, "writtenAs"), [...WRITTEN_AS, "varies"]);
-  if (Object.hasOwn(fields, "expression")) text(fields.expression, field(at, "expression"));
+  if (Object.hasOwn(fields, "proposedUnset")) onlyTrue(fields.proposedUnset, fieldAt(at, "proposedUnset"));
+  oneOf(fields.writtenAs, fieldAt(at, "writtenAs"), [...WRITTEN_AS, "varies"]);
+  if (Object.hasOwn(fields, "expression")) text(fields.expression, fieldAt(at, "expression"));
   if (Object.hasOwn(fields, "perCallSite")) {
-    list(fields.perCallSite, field(at, "perCallSite")).forEach((entry, index) => {
-      const entryAt = item(field(at, "perCallSite"), index);
+    list(fields.perCallSite, fieldAt(at, "perCallSite")).forEach((entry, index) => {
+      const entryAt = itemAt(fieldAt(at, "perCallSite"), index);
       const site = record(entry, entryAt, ["anchor", "writtenAs"], ["expression"]);
-      name("anchor", site.anchor, field(entryAt, "anchor"));
-      oneOf(site.writtenAs, field(entryAt, "writtenAs"), WRITTEN_AS);
-      if (Object.hasOwn(site, "expression")) text(site.expression, field(entryAt, "expression"));
+      name("anchor", site.anchor, fieldAt(entryAt, "anchor"));
+      oneOf(site.writtenAs, fieldAt(entryAt, "writtenAs"), WRITTEN_AS);
+      if (Object.hasOwn(site, "expression")) text(site.expression, fieldAt(entryAt, "expression"));
     });
   }
   const proposed = Object.hasOwn(fields, "proposed");
   if (proposed === Object.hasOwn(fields, "proposedUnset")) fault(at, "needs either a proposed value or proposedUnset, not both");
   if (Object.hasOwn(fields, "current") && Object.hasOwn(fields, "currentCounts")) fault(at, "has both current and currentCounts");
-  if (Object.hasOwn(fields, "currentCut") && !Object.hasOwn(fields, "current")) fault(field(at, "currentCut"), "is there without current");
+  if (Object.hasOwn(fields, "currentCut") && !Object.hasOwn(fields, "current")) fault(fieldAt(at, "currentCut"), "is there without current");
   if ((fields.writtenAs === "varies") !== Object.hasOwn(fields, "perCallSite")) {
-    fault(field(at, "perCallSite"), fields.writtenAs === "varies" ? "is missing" : "is there when writtenAs isn't varies");
+    fault(fieldAt(at, "perCallSite"), fields.writtenAs === "varies" ? "is missing" : "is there when writtenAs isn't varies");
   }
 }
 
-function keyed(value: unknown, at: string, required: readonly string[], optional: readonly string[]): Fields {
+function keyedRecord(value: unknown, at: string, required: readonly string[], optional: readonly string[]): Fields {
   const fields = record(value, at, [...required, "keyPath"], [...optional, "keyCut"]);
-  pageTextField(fields.keyPath, field(at, "keyPath"));
-  if (Object.hasOwn(fields, "keyCut")) yes(fields.keyCut, field(at, "keyCut"));
+  pageTextField(fields.keyPath, fieldAt(at, "keyPath"));
+  if (Object.hasOwn(fields, "keyCut")) onlyTrue(fields.keyCut, fieldAt(at, "keyCut"));
   return fields;
 }
 
@@ -319,62 +339,64 @@ function change(value: unknown, at: string): void {
     "onScreenAtExport",
     "note",
   ]);
-  matching(fields.id, field(at, "id"), CHANGE_ID, "a change's id");
-  oneOf(fields.action, field(at, "action"), ["apply", "ask-first"]);
-  const askFirst = list(fields.askFirst, field(at, "askFirst"));
-  askFirst.forEach((reason, index) => filled(reason, item(field(at, "askFirst"), index)));
-  if (fields.action === "apply" && askFirst.length > 0) fault(field(at, "askFirst"), "has reasons on an Apply change");
-  if (fields.action === "ask-first" && askFirst.length === 0) fault(field(at, "askFirst"), "has no reason on an Ask first change");
-  oneOf(fields.scope, field(at, "scope"), SCOPES);
-  name("component", fields.component, field(at, "component"));
-  textOrNull(fields.origin, field(at, "origin"));
-  list(fields.callSites, field(at, "callSites")).forEach((entry, index) => callSite(entry, item(field(at, "callSites"), index)));
-  const props = list(fields.props, field(at, "props"));
-  if (props.length === 0) fault(field(at, "props"), "is empty");
-  props.forEach((entry, index) => prop(entry, item(field(at, "props"), index)));
-  list(fields.instances, field(at, "instances")).forEach((entry, index) => {
-    const entryAt = item(field(at, "instances"), index);
-    const instance = keyed(entry, entryAt, ["id", "included", "onScreenAtExport"], []);
-    bool(instance.included, field(entryAt, "included"));
-    bool(instance.onScreenAtExport, field(entryAt, "onScreenAtExport"));
-    instanceIdField(instance.id, field(entryAt, "id"), instance.keyPath as string);
+  matching(fields.id, fieldAt(at, "id"), CHANGE_ID, "a change's id");
+  oneOf(fields.action, fieldAt(at, "action"), ["apply", "ask-first"]);
+  const askFirst = list(fields.askFirst, fieldAt(at, "askFirst"));
+  askFirst.forEach((reason, index) => filled(reason, itemAt(fieldAt(at, "askFirst"), index)));
+  if (fields.action === "apply" && askFirst.length > 0) fault(fieldAt(at, "askFirst"), "has reasons on an Apply change");
+  if (fields.action === "ask-first" && askFirst.length === 0) fault(fieldAt(at, "askFirst"), "has no reason on an Ask first change");
+  oneOf(fields.scope, fieldAt(at, "scope"), SCOPES);
+  name("component", fields.component, fieldAt(at, "component"));
+  textOrNull(fields.origin, fieldAt(at, "origin"));
+  list(fields.callSites, fieldAt(at, "callSites")).forEach((entry, index) => callSite(entry, itemAt(fieldAt(at, "callSites"), index)));
+  const props = list(fields.props, fieldAt(at, "props"));
+  if (props.length === 0) fault(fieldAt(at, "props"), "is empty");
+  props.forEach((entry, index) => prop(entry, itemAt(fieldAt(at, "props"), index)));
+  list(fields.instances, fieldAt(at, "instances")).forEach((entry, index) => {
+    const entryAt = itemAt(fieldAt(at, "instances"), index);
+    const instance = keyedRecord(entry, entryAt, ["id", "included", "onScreenAtExport"], []);
+    bool(instance.included, fieldAt(entryAt, "included"));
+    bool(instance.onScreenAtExport, fieldAt(entryAt, "onScreenAtExport"));
+    instanceIdField(instance.id, fieldAt(entryAt, "id"), instance.keyPath as string);
   });
-  textOrNull(fields.needsCondition, field(at, "needsCondition"));
-  list(fields.serverRendered, field(at, "serverRendered")).forEach((entry, index) => {
-    const entryAt = item(field(at, "serverRendered"), index);
-    const server = keyed(entry, entryAt, ["id", "anchor"], []);
-    name("anchor", server.anchor, field(entryAt, "anchor"));
-    instanceIdField(server.id, field(entryAt, "id"), server.keyPath as string);
+  textOrNull(fields.needsCondition, fieldAt(at, "needsCondition"));
+  list(fields.serverRendered, fieldAt(at, "serverRendered")).forEach((entry, index) => {
+    const entryAt = itemAt(fieldAt(at, "serverRendered"), index);
+    const server = keyedRecord(entry, entryAt, ["id", "anchor"], []);
+    name("anchor", server.anchor, fieldAt(entryAt, "anchor"));
+    instanceIdField(server.id, fieldAt(entryAt, "id"), server.keyPath as string);
   });
-  list(fields.overriddenBy, field(at, "overriddenBy")).forEach((id, index) => matching(id, item(field(at, "overriddenBy"), index), CHANGE_ID, "a change's id"));
-  list(fields.alsoRendersOn, field(at, "alsoRendersOn")).forEach((path, index) => name("route", path, item(field(at, "alsoRendersOn"), index)));
-  bool(fields.onScreenAtExport, field(at, "onScreenAtExport"));
-  textOrNull(fields.note, field(at, "note"));
+  list(fields.overriddenBy, fieldAt(at, "overriddenBy")).forEach((id, index) => matching(id, itemAt(fieldAt(at, "overriddenBy"), index), CHANGE_ID, "a change's id"));
+  list(fields.alsoRendersOn, fieldAt(at, "alsoRendersOn")).forEach((path, index) => name("route", path, itemAt(fieldAt(at, "alsoRendersOn"), index)));
+  bool(fields.onScreenAtExport, fieldAt(at, "onScreenAtExport"));
+  textOrNull(fields.note, fieldAt(at, "note"));
 }
 
 function stateShown(value: unknown, at: string): void {
-  const fields = keyed(value, at, ["anchor", "component", "prop", "forced", "controlled", "appControlsVia", "onScreenAtExport"], []);
-  name("anchor", fields.anchor, field(at, "anchor"));
-  name("component", fields.component, field(at, "component"));
-  name("prop", filled(fields.prop, field(at, "prop")), field(at, "prop"));
-  bool(fields.controlled, field(at, "controlled"));
-  matching(fields.appControlsVia, field(at, "appControlsVia"), APP_CONTROLS_VIA, "a handler's name");
-  bool(fields.onScreenAtExport, field(at, "onScreenAtExport"));
+  const fields = keyedRecord(value, at, ["anchor", "component", "prop", "forced", "controlled", "appControlsVia", "onScreenAtExport"], []);
+  name("anchor", fields.anchor, fieldAt(at, "anchor"));
+  name("component", fields.component, fieldAt(at, "component"));
+  name("prop", filled(fields.prop, fieldAt(at, "prop")), fieldAt(at, "prop"));
+  nestedValue(fields.forced, fieldAt(at, "forced"));
+  bool(fields.controlled, fieldAt(at, "controlled"));
+  matching(fields.appControlsVia, fieldAt(at, "appControlsVia"), APP_CONTROLS_VIA, "a handler's name");
+  bool(fields.onScreenAtExport, fieldAt(at, "onScreenAtExport"));
 }
 
-function held(value: unknown, at: string): void {
+function heldEntry(value: unknown, at: string): void {
   const fields = record(value, at, ["scope", "component", "anchor", "route", "reason", "detail", "props"]);
-  oneOf(fields.scope, field(at, "scope"), SCOPES);
-  name("component", fields.component, field(at, "component"));
-  name("anchor", fields.anchor, field(at, "anchor"));
-  name("route", fields.route, field(at, "route"));
-  oneOf(fields.reason, field(at, "reason"), ["code-changed", "ambiguous"]);
-  text(fields.detail, field(at, "detail"));
-  list(fields.props, field(at, "props")).forEach((entry, index) => {
-    const entryAt = item(field(at, "props"), index);
+  oneOf(fields.scope, fieldAt(at, "scope"), SCOPES);
+  name("component", fields.component, fieldAt(at, "component"));
+  name("anchor", fields.anchor, fieldAt(at, "anchor"));
+  name("route", fields.route, fieldAt(at, "route"));
+  oneOf(fields.reason, fieldAt(at, "reason"), ["code-changed", "ambiguous"]);
+  text(fields.detail, fieldAt(at, "detail"));
+  list(fields.props, fieldAt(at, "props")).forEach((entry, index) => {
+    const entryAt = itemAt(fieldAt(at, "props"), index);
     const heldProp = record(entry, entryAt, ["name"], ["proposed", "proposedUnset"]);
-    name("prop", heldProp.name, field(entryAt, "name"));
-    if (Object.hasOwn(heldProp, "proposedUnset")) yes(heldProp.proposedUnset, field(entryAt, "proposedUnset"));
+    name("prop", heldProp.name, fieldAt(entryAt, "name"));
+    if (Object.hasOwn(heldProp, "proposedUnset")) onlyTrue(heldProp.proposedUnset, fieldAt(entryAt, "proposedUnset"));
+    nestedValue(heldProp.proposed, fieldAt(entryAt, "proposed"));
   });
 }
 
@@ -396,8 +418,8 @@ export function checkProposal(data: unknown): Proposal | string {
     if (fields.designer !== null) filled(fields.designer, "designer");
     project(fields.project, "project");
     filled(fields.howToApply, "howToApply");
-    list(fields.routes, "routes").forEach((entry, index) => route(entry, item("routes", index)));
-    list(fields.heldForReview, "heldForReview").forEach((entry, index) => held(entry, item("heldForReview", index)));
+    list(fields.routes, "routes").forEach((entry, index) => route(entry, itemAt("routes", index)));
+    list(fields.heldForReview, "heldForReview").forEach((entry, index) => heldEntry(entry, itemAt("heldForReview", index)));
   } catch (error) {
     if (!(error instanceof Fault)) throw error;
     const where = error.at === "" ? "This Proposal" : `This Proposal's ${error.at}`;
@@ -406,11 +428,23 @@ export function checkProposal(data: unknown): Proposal | string {
   return data as Proposal;
 }
 
-/** The fenced ```json blocks in a text, last first. A fence closes only on its own length. */
+/**
+ * The fenced ```json blocks in a text, last first, in one pass over its lines. A fence
+ * closes only on its own length; inside one, another fence is text, and one left open
+ * at the end runs to the end, as Markdown reads it, so it is no block.
+ */
 function jsonBlocks(pasted: string): string[] {
   const blocks: string[] = [];
-  const pattern = /^(`{3,})json[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gm;
-  for (let match = pattern.exec(pasted); match !== null; match = pattern.exec(pasted)) blocks.push(match[2] ?? "");
+  let open: { fence: string; lines: string[] } | null = null;
+  for (const line of pasted.split(/\r?\n/)) {
+    if (open === null) {
+      const fence = /^(`{3,})json[ \t]*$/.exec(line)?.[1];
+      if (fence !== undefined) open = { fence, lines: [] };
+    } else if (line.trimEnd() === open.fence && /^`+[ \t]*$/.test(line)) {
+      blocks.push(open.lines.join("\n"));
+      open = null;
+    } else open.lines.push(line);
+  }
   return blocks.reverse();
 }
 

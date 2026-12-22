@@ -9,7 +9,7 @@ import { layerFromFlags } from "../compat/repo.js";
 import { loaderContext } from "../loader-runtime.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { PASTED_MAX_BYTES, readProposal, TOO_LARGE } from "../proposal/read.js";
-import { codeSpan, nameLine, quotedLine } from "../proposal/strings.js";
+import { codeSpan, isName, nameLine, quotedLine } from "../proposal/strings.js";
 import { ACTION_WORDS, ordinal, propInWords, reachInWords } from "../proposal/words.js";
 import { plural } from "../toolbar/format.js";
 import { pathOutOfRepo, readSource } from "./inside.js";
@@ -28,8 +28,8 @@ export type LocateIo = {
   out: (line: string) => void;
   err: (line: string) => void;
   cwd: string;
-  /** Everything piped to standard input; absent when nothing is. */
-  read?: () => Promise<string>;
+  /** Everything piped to standard input, or as much as is past `limit` characters; absent when nothing is piped. */
+  read?: (limit?: number) => Promise<string>;
 };
 
 export const locateUsage = `Usage: loupe locate [file] [options]
@@ -93,6 +93,11 @@ function scopeWords(change: ChangeReport): string {
   return `${component}, ${reachInWords(change, key)}`;
 }
 
+/** "Text", `` `variant` ``, or a prop that isn't a name quoted whole, as the rest of the report quotes. */
+function propLine(name: string): string {
+  return isName("prop", name) ? propInWords(name) : quotedLine(name);
+}
+
 function siteLines(site: SiteReport): string[] {
   const enclosing = site.enclosing ? ` in ${nameLine("enclosing", site.enclosing)}` : "";
   const file = nameLine("path", site.path);
@@ -101,7 +106,7 @@ function siteLines(site: SiteReport): string[] {
   }
   const head = `  ${file}:${site.line}:${site.column} · ${ordinal(site.nth)} of ${site.total}${enclosing}`;
   if (site.status === "code-changed") return [`${head} · ${site.detail ?? ""} ${STOP_AND_ASK}`];
-  return [head, ...site.props.map((prop) => `    ${propInWords(prop.name)} → ${prop.proposed} · ${statusWords(prop.status)}`)];
+  return [head, ...site.props.map((prop) => `    ${propLine(prop.name)} → ${prop.proposed} · ${statusWords(prop.status)}`)];
 }
 
 /** The report as lines, and whether it passes: every call site found, and with `check`, every Apply change in the code. */
@@ -123,17 +128,17 @@ export function reportLines(report: LocateReport, check: boolean): { lines: stri
   const done = apply.filter(applied);
   const ask = report.changes.length - apply.length;
   const sites = report.changes.flatMap((change) => change.sites);
-  const cut = sites.filter((site) => site.status === "not-looked-up").length;
+  const notLookedUp = sites.filter((site) => site.status === "not-looked-up").length;
   const broken = sites.filter((site) => site.status !== "found" && site.status !== "not-looked-up").length;
   if (report.changes.length === 0) lines.push("No changes to apply.");
   else {
     lines.push(
-      `${ACTION_WORDS.apply}: ${done.length} of ${apply.length} in the code. ${ACTION_WORDS["ask-first"]}: ${ask}.${broken > 0 ? ` Gone or changed: ${plural(broken, "call site")}.` : ""}${cut > 0 ? ` Not looked up, cut in the Proposal: ${plural(cut, "call site")}.` : ""}`,
+      `${ACTION_WORDS.apply}: ${done.length} of ${apply.length} in the code. ${ACTION_WORDS["ask-first"]}: ${ask}.${broken > 0 ? ` Gone or changed: ${plural(broken, "call site")}.` : ""}${notLookedUp > 0 ? ` Not looked up, cut in the Proposal: ${plural(notLookedUp, "call site")}.` : ""}`,
     );
   }
   const left = apply.filter((change) => !applied(change)).map((change) => change.id);
   if (check) lines.push(left.length === 0 ? "Every Apply change is in the code." : `Not in the code yet: ${left.join(", ")}.`);
-  return { lines, ok: broken === 0 && cut === 0 && (!check || left.length === 0) };
+  return { lines, ok: broken === 0 && notLookedUp === 0 && (!check || left.length === 0) };
 }
 
 export async function runLocate(options: LocateCommandOptions, io: LocateIo): Promise<number> {
@@ -141,12 +146,17 @@ export async function runLocate(options: LocateCommandOptions, io: LocateIo): Pr
   try {
     if (options.file !== undefined) {
       const file = path.resolve(io.cwd, options.file);
-      if (statSync(file).size > PASTED_MAX_BYTES) {
+      const stats = statSync(file);
+      if (!stats.isFile()) {
+        io.err(`${options.file} isn't a file: pass the copied Proposal as a file, or pipe it on standard input.`);
+        return 1;
+      }
+      if (stats.size > PASTED_MAX_BYTES) {
         io.err(TOO_LARGE);
         return 1;
       }
       text = readFileSync(file, "utf8");
-    } else if (io.read) text = await io.read();
+    } else if (io.read) text = await io.read(PASTED_MAX_BYTES);
     else {
       io.err("Pass the copied Proposal as a file, or pipe it on standard input: loupe locate < proposal.md");
       return 1;

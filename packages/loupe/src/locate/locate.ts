@@ -15,6 +15,7 @@ import { codeChangedInWords, ordinal } from "../proposal/words.js";
 import { plural } from "../toolbar/format.js";
 import { type CallSite, type TransformContext, transform } from "../transform.js";
 import type { CallSiteWrites, LiteralValue } from "../writes.js";
+import type { Unread } from "./inside.js";
 
 export type PropStatus =
   /** The code writes the proposed value: nothing left to do here. */
@@ -75,7 +76,7 @@ export type LocateOptions = {
   /** What `transform` reads; build it with `loaderContext`. */
   context: TransformContext;
   /** The file's text; null when it isn't there; or why it isn't read (`readSource`). */
-  readFile: (file: string) => string | null | { unread: string };
+  readFile: (file: string) => string | null | Unread;
 };
 
 /** A value on one line of JSON, with what changes how a line reads escaped. */
@@ -138,7 +139,7 @@ function missing(site: ProposalCallSite, sites: readonly CallSite[]): string {
 /** Finds every call site the Proposal's changes name, and reads how each prop is written there. */
 export function locateProposal(proposal: Proposal, options: LocateOptions): LocateReport {
   const changes = proposal.routes.flatMap((route) => route.changes);
-  type Parsed = { sites: CallSite[]; error: string | null } | { unread: string } | null;
+  type Parsed = { sites: CallSite[]; error: string | null } | Unread | null;
   const parsed = new Map<string, Parsed>();
 
   const read = (relative: string): Parsed => {
@@ -190,7 +191,7 @@ export function locateProposal(proposal: Proposal, options: LocateOptions): Loca
       if ("unread" in file) return { ...base, ...none, status: "unreadable", detail: file.unread };
       if (file.error !== null) return { ...base, ...none, status: "unreadable", detail: `The file doesn't parse: ${oneLine(file.error)}` };
       const found = file.sites.find((entry) => entry.id === site.anchor);
-      if (!found) return { ...base, status: "not-found", line: null, column: null, total: null, detail: missing(site, file.sites), props: [] };
+      if (!found) return { ...base, ...none, status: "not-found", detail: missing(site, file.sites) };
       const where = { line: found.line, column: found.column, total: found.total };
       if (site.total !== null && site.total !== found.total) {
         return { ...base, ...where, status: "code-changed", detail: `${codeChangedInWords(site.total, found.total)}.`, props: [] };

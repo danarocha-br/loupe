@@ -255,6 +255,11 @@ describe("loupe locate, on a Proposal it didn't write", () => {
       `  ${MENU} · 2nd <DropdownMenuItem> in MemberRowMenu: The Proposal holds its path cut, so it isn't looked up. Stop and ask the designer.`,
     );
     expect(out.at(-1)).toBe("Apply: 0 of 1 in the code. Ask first: 0. Not looked up, cut in the Proposal: 1 call site.");
+
+    // A cut can end a path at `..`; Loupe wrote it, and it isn't looked up, so it doesn't refuse the Proposal.
+    const endsUp = await locate([], copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { anchorCut: true, path: "fixture/app/.." })));
+    expect(endsUp.err).toEqual([]);
+    expect(endsUp.out[1]).toMatch(/^ {2}"fixture\/app\/\.\." · 2nd <DropdownMenuItem> in MemberRowMenu: The Proposal holds its path cut/);
   });
 
   it("reads a source file only when it is a regular file of 1 MiB at most", async () => {
@@ -279,6 +284,9 @@ describe("loupe locate, on a Proposal it didn't write", () => {
     writeFileSync(file, huge);
     expect((await locate([file])).err).toEqual([TOO_LARGE]);
     expect((await locate([], huge)).err).toEqual([TOO_LARGE]);
+    const notFile = await locate([dir]);
+    expect(notFile.code).toBe(1);
+    expect(notFile.err).toEqual([`${dir} isn't a file: pass the copied Proposal as a file, or pipe it on standard input.`]);
   });
 
   it("answers a thin Proposal with a sentence, never a TypeError", async () => {
