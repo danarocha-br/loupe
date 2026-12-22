@@ -73,9 +73,11 @@ Every question the check asks has a flag, which answers it so it isn't asked:
 - `--accept-untested <items>`: the untested items you say yes to, by key,
   comma-separated (`runtime,bundler`). The yes names what was seen: an untested
   item not accepted before that the list leaves out stops the check, which then
-  writes nothing, and a key that names no untested item is refused. There is no
-  blanket yes. The keys are `next`, `router`, `bundler`, `runtime`, `workspace`,
-  `typescript` and `designSystem`.
+  writes nothing. There is no blanket yes. The keys are `next`, `router`,
+  `bundler`, `runtime`, `workspace`, `typescript` and `designSystem`. A key for
+  an item that isn't untested here is ignored, with a line on standard error,
+  so a fixed command line keeps working once an item is tested; a key that
+  names no item is refused, and nothing is written.
 
 `init` takes the same three flags.
 
@@ -96,9 +98,12 @@ The package ships the Result's schema, `result.schema.json`
 
 - `formatVersion` (1), `loupeVersion` and `command`;
 - `outcome`, one of `ok`, `needs-answer`, `unsupported`, `refused`,
-  `manual-step`, `needs-attention` and `generate-failed` (`check` returns the
-  first four), and with `refused` alone a `reason`: `uncommitted-files`,
-  `unusable-ledger`, `other-version` or `bad-flag`;
+  `manual-step`, `needs-attention`, `generate-failed` and `failed` (`check`
+  returns the first four, and `failed`), and with `refused` alone a `reason`:
+  `uncommitted-files`, `unusable-ledger`, `other-version` or `bad-flag`.
+  `failed` means the command stopped on an error it didn't expect: the message
+  is on standard error, the exit code is 1, and the Result doesn't say what was
+  written (`details` is null), so look at the repo before you rerun;
 - `questions`: each open question's `id` (`app`, `design-system` or
   `untested`), the `flag` that answers it and its `options`, the app that uses
   the design system most marked `likeliest`;

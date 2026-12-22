@@ -2,10 +2,10 @@
 // Result on standard output, which must parse and pass `result.schema.json`, and on standard error exactly the lines
 // the same check prints without it, answering nothing. With `--json` the check never asks.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { run } from "../cli.js";
+import { errorText, run } from "../cli.js";
 import type { CheckResultData } from "../result.js";
 import { resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
@@ -57,6 +57,8 @@ async function checkJson(root: string, argv: readonly string[], twin: string): P
 function repos(files: Parameters<typeof makeRepo>[0] = {}, base = installable): [string, string] {
   return [committedRepo(files, base), committedRepo(files, base)];
 }
+
+const ITEMS = "The items are next, router, bundler, runtime, workspace, typescript, designSystem.";
 
 /** Two untested items `run` can't avoid at Node 22: a Babel config, and the Pages Router beside the App Router. */
 const UNTESTED = { "apps/web/.babelrc": "{}\n", "apps/web/pages/index.tsx": "" };
@@ -264,21 +266,34 @@ describe("loupe check --json", () => {
     expect(snapshot(twin)).toEqual(before);
   });
 
-  it("refuses a key that names no untested item, and writes nothing", async () => {
+  it("leaves out a key for an item that isn't untested here, records nothing for it, and says so", async () => {
+    const [root, twin] = repos(UNTESTED);
+    // runtime is supported at Node 22: named, it is left out, and router and bundler are recorded as before.
+    const { code, result, text } = await checkJson(root, ["--accept-untested", "router,bundler,runtime"], twin);
+    expect(code).toBe(0);
+    expect(text).toContain("--accept-untested names runtime, which isn't untested here: nothing to accept, so it is left out.");
+    expect(text).toContain(`Recorded your yes in ${LEDGER}.`);
+    expect(result).toMatchObject({ outcome: "ok", details: { written: [LEDGER] } });
+    const ledger = JSON.parse(readFileSync(join(root, LEDGER), "utf8")) as { untestedAccepted: { item: string }[] };
+    expect(ledger.untestedAccepted.map((a) => a.item)).toEqual(["router", "bundler"]);
+
+    // Nothing untested at all: every key is left out, and nothing is written.
+    const [clean, cleanTwin] = repos();
+    const before = snapshot(clean);
+    const none = await checkJson(clean, ["--accept-untested", "runtime,next"], cleanTwin);
+    expect(none.code).toBe(0);
+    expect(none.text).toContain("--accept-untested names runtime, next, which aren't untested here: nothing to accept, so it is left out.");
+    expect(none.result).toMatchObject({ outcome: "ok", details: { written: [] } });
+    expect(snapshot(clean)).toEqual(before);
+  });
+
+  it("still stops at an untested item the list leaves out, whatever else it names", async () => {
     const [root, twin] = repos(UNTESTED);
     const before = snapshot(root);
-    const { code, result, text } = await checkJson(root, ["--accept-untested", "router,bundler,runtime"], twin);
+    const { code, result } = await checkJson(root, ["--accept-untested", "router,runtime"], twin);
     expect(code).toBe(1);
-    expect(text).toContain(
-      "--accept-untested names runtime, which isn't an untested item here. The untested items here are router, bundler.",
-    );
-    expect(result).toMatchObject({ outcome: "refused", reason: "bad-flag", questions: [], next: [] });
+    expect(result).toMatchObject({ outcome: "needs-answer", questions: [{ id: "untested" }], details: { written: [] } });
     expect(snapshot(root)).toEqual(before);
-
-    const [clean, cleanTwin] = repos();
-    const none = await checkJson(clean, ["--accept-untested", "runtime,next"], cleanTwin);
-    expect(none.text).toContain("--accept-untested names runtime, next, which aren't an untested item here. No item is untested here.");
-    expect(none.result).toMatchObject({ outcome: "refused", reason: "bad-flag" });
   });
 
   it("says unsupported where Loupe can't be installed, with what it found", async () => {
@@ -324,6 +339,63 @@ describe("loupe check --json", () => {
     expect(result.next[0]).toMatchObject({ kind: "commit" });
   });
 
+  it.each([
+    ["the ledger's folder is a file", (repo: string) => writeFileSync(join(repo, "packages/loupe"), "not a folder\n")],
+    [
+      "the ledger's folder can't be written",
+      (repo: string) => {
+        mkdirSync(join(repo, "packages/loupe"), { recursive: true });
+        chmodSync(join(repo, "packages/loupe"), 0o555);
+      },
+    ],
+  ])("fails with one Result, and the message once, when %s", async (name, unwritable) => {
+    // The superuser writes anywhere.
+    if (name.includes("can't be written") && process.getuid?.() === 0) return;
+    const [root, twin] = repos(UNTESTED);
+    try {
+      for (const repo of [root, twin]) unwritable(repo);
+      const argv = ["--accept-untested", "router,bundler"];
+
+      // Without --json the run throws, as before, and the bin prints its message.
+      const printed: string[] = [];
+      const plain = run(["check", ...argv], {
+        out: (line) => printed.push(line),
+        err: (line) => printed.push(line),
+        cwd: twin,
+        nodeVersion: "22.22.2",
+      });
+      const thrown = await plain.then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      expect(thrown).toBeInstanceOf(Error);
+      // The same error, named in the repo --json ran in.
+      const message = errorText(thrown).replaceAll(twin, root);
+
+      const json = await loupe(root, ["check", "--json", ...argv]);
+      expect(json.code).toBe(1);
+      expect(json.out).toHaveLength(1);
+      const result = JSON.parse(json.out[0] ?? "");
+      expect(validate(result), JSON.stringify(validate.errors)).toBe(true);
+      expect(result).toEqual({
+        formatVersion: 1,
+        loupeVersion: version,
+        command: "check",
+        outcome: "failed",
+        questions: [],
+        next: [],
+        details: null,
+      });
+      expect(json.err).toEqual([...printed, message]);
+    } finally {
+      for (const repo of [root, twin]) {
+        try {
+          chmodSync(join(repo, "packages/loupe"), 0o755);
+        } catch {}
+      }
+    }
+  });
+
   it("refuses an unusable ledger", async () => {
     const [root, twin] = repos({ [LEDGER]: "[]" });
     const { code, result, text } = await checkJson(root, [], twin);
@@ -348,6 +420,8 @@ describe("loupe check --json", () => {
     [["--app"], ["--app needs a directory, such as --app apps/app."]],
     [["--design-system", "--app", "apps/web"], ["--design-system needs a directory, such as --design-system packages/design-system."]],
     [["--accept-untested=,"], ["--accept-untested needs the untested items' keys, such as --accept-untested runtime,bundler."]],
+    [["--accept-untested", "runtme"], [`--accept-untested names runtme, which isn't an item Loupe checks. ${ITEMS}`]],
+    [["--accept-untested", "router,runtme,bundel"], [`--accept-untested names runtme, bundel, which aren't an item Loupe checks. ${ITEMS}`]],
   ])("refuses %j before it reads the repo", async (argv, words) => {
     const root = makeRepo({}, installable);
     const plain = await loupe(root, ["check", ...argv]);
@@ -434,6 +508,32 @@ describe("the answer flags without --json", () => {
       expect(snapshot(root)).toEqual(before);
     },
   );
+
+  it("leave out, on init, a key for an item that isn't untested here", async () => {
+    const root = committedRepo(UNTESTED);
+    const { code, text, questions } = await cli(root, ["init", "--accept-untested", "router,bundler,runtime"]);
+    expect(questions).toEqual([]);
+    expect(code).toBe(0);
+    expect(text).toContain("--accept-untested names runtime, which isn't untested here: nothing to accept, so it is left out.");
+    const ledger = JSON.parse(readFileSync(join(root, LEDGER), "utf8")) as { untestedAccepted: { item: string }[] };
+    expect(ledger.untestedAccepted.map((a) => a.item)).toEqual(["router", "bundler"]);
+  });
+
+  it.each([
+    [["runtme"], "--accept-untested names runtme, which isn't an item Loupe checks."],
+    [["router,bundler,runtme"], "--accept-untested names runtme, which isn't an item Loupe checks."],
+  ])("refuse, on check and init, a key %j that names no item, writing nothing", async (keys, words) => {
+    for (const command of ["check", "init"]) {
+      const root = committedRepo(UNTESTED);
+      const before = snapshot(root);
+      const { code, text, questions } = await cli(root, [command, "--accept-untested", ...keys], { answers: ["yes"] });
+      expect(code).toBe(1);
+      expect(questions).toEqual([]);
+      expect(text).toContain(words);
+      expect(text).toContain(ITEMS);
+      expect(snapshot(root)).toEqual(before);
+    }
+  });
 
   it("still take init's answers from standard input when no flag answers", async () => {
     const root = committedRepo(UNTESTED);

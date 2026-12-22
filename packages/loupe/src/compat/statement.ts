@@ -6,9 +6,12 @@ export const STATEMENT =
 
 export type Grade = "supported" | "untested" | "unsupported";
 
+/** Every item the check grades, by its stable key: what `--accept-untested` may name. */
+export const ITEM_KEYS = ["next", "router", "bundler", "runtime", "workspace", "typescript", "designSystem"] as const;
+
 export type Item = {
   /** Stable key, recorded in the ledger with `seen` when an untested item is accepted. */
-  key: "next" | "router" | "bundler" | "runtime" | "workspace" | "typescript" | "designSystem";
+  key: (typeof ITEM_KEYS)[number];
   grade: Grade;
   /** What was found, as the line prints it. */
   label: string;

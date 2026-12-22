@@ -177,11 +177,10 @@ function refuse(io: CheckIo, root: string, app: string | undefined, mode: CheckO
 }
 
 /** The refusal for `acceptUntested` keys that name no untested item found. */
-function strayKeys(stray: readonly string[], untested: readonly Item[]): string {
-  const names = stray.length === 1 ? `${stray[0]}, which isn't` : `${stray.join(", ")}, which aren't`;
-  const there =
-    untested.length === 0 ? "No item is untested here." : `The untested items here are ${untested.map((i) => i.key).join(", ")}.`;
-  return `--accept-untested names ${names} an untested item here. ${there}`;
+function ignoredKeys(given: readonly string[]): string {
+  const keys = [...new Set(given)];
+  const names = keys.length === 1 ? `${keys[0]}, which isn't` : `${keys.join(", ")}, which aren't`;
+  return `--accept-untested names ${names} untested here: nothing to accept, so it is left out.`;
 }
 
 /**
@@ -249,14 +248,11 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ...refuse(io, root, appDir, opts.mode, "unsupported"), setup, graded };
   }
 
-  // The yes names what was seen: a key for anything else is refused before a word of the result.
+  // The yes names what was seen. A key for an item that isn't untested here is ignored, so a fixed command line
+  // keeps working once that item is tested; a key for no item was refused with the flags.
   const acceptKeys = full ? opts.acceptUntested : undefined;
-  const stray = (acceptKeys ?? []).filter((key) => !untested.some((i) => i.key === key));
-  if (stray.length > 0) {
-    io.err(strayKeys(stray, untested));
-    io.out(NOTHING_WRITTEN);
-    return { ok: false, ...known, stopped: { by: "bad-flag" } };
-  }
+  const notUntested = (acceptKeys ?? []).filter((key) => !untested.some((i) => i.key === key));
+  if (notUntested.length > 0) io.err(ignoredKeys(notUntested));
 
   const goesOn = () => opts.proceed?.(setup) ?? true;
   const stopped: CheckResult = { ok: false, ...known, stopped: { by: "declined" } };

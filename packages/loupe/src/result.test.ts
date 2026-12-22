@@ -114,7 +114,13 @@ const checkDetails: CheckDetails = {
   written: ["packages/loupe/loupe.ledger.json"],
 };
 
-const common: Pick<Result, "formatVersion" | "loupeVersion" | "questions" | "next" | "details"> = {
+const common: {
+  formatVersion: typeof RESULT_FORMAT_VERSION;
+  loupeVersion: string;
+  questions: Question[];
+  next: Step[];
+  details: null;
+} = {
   formatVersion: RESULT_FORMAT_VERSION,
   loupeVersion: "0.0.8",
   questions: [],
@@ -167,6 +173,7 @@ const SAMPLES: Result[] = [
   { ...common, command: "doctor", outcome: "needs-attention", details: {} },
   { ...common, command: "remove", outcome: "ok", next: [{ kind: "install" }], details: {} },
   { ...common, command: "init", outcome: "generate-failed", next: [{ kind: "loupe", args: ["init"] }], details: {} },
+  { ...common, command: "check", outcome: "failed" },
 ];
 
 describe("result.schema.json", () => {
@@ -188,6 +195,7 @@ describe("result.schema.json", () => {
     ["a reason without refused", (r) => (r.reason = "bad-flag")],
     ["an outcome it doesn't know", (r) => (r.outcome = "maybe")],
     ["a reason it doesn't know", (r) => Object.assign(r, { outcome: "refused", reason: "tired" })],
+    ["a failed Result that says what was written", (r) => (r.outcome = "failed")],
     ["a higher format version", (r) => (r.formatVersion = 2)],
     ["a command that returns none", (r) => (r.command = "locate")],
     ["a field Loupe doesn't write", (r) => (r.extra = true)],

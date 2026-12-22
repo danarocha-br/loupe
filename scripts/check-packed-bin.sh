@@ -33,9 +33,9 @@ done
 echo "packed tarball ships proposal.schema.json and result.schema.json"
 
 # `check --json` as a process: the whole of standard output is one Result that passes the schema it ships with,
-# whatever the CLI or its bin wrote, on a check that passes and on a flag it refuses.
-repo="$work/repo"
-node -e '
+# whatever the CLI or its bin wrote: on a check that passes, on a flag it refuses, and on an error it did not expect.
+write_repo() { # <folder> [extra files as JSON]
+  node -e '
   const fs = require("fs"), path = require("path");
   const files = {
     "package.json": { name: "root", private: true },
@@ -50,15 +50,19 @@ node -e '
     "packages/design-system/tsconfig.json": {},
     "packages/design-system/components/ui/button.tsx": "export function Button() {}\n",
   };
+  Object.assign(files, JSON.parse(process.argv[2] || "{}"));
   for (const [file, content] of Object.entries(files)) {
     const full = path.join(process.argv[1], file);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, typeof content === "string" ? content : JSON.stringify(content));
   }
-' "$repo"
-git -C "$repo" init -q -b main
-git -C "$repo" -c user.name=t -c user.email=t@t add -A
-git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m start
+' "$1" "${2:-}"
+  git -C "$1" init -q -b main
+  git -C "$1" -c user.name=t -c user.email=t@t add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit -q -m start
+}
+repo="$work/repo"
+write_repo "$repo"
 check_json() { # <expected outcome> <expected exit code> <args…>
   local outcome="$1" code="$2"
   shift 2
@@ -96,7 +100,18 @@ if ! untested="$(check_json ok 0 --app apps/web 2>/dev/null)"; then
   check_json ok 0 --app apps/web --accept-untested "$untested" >/dev/null
 fi
 check_json refused 1 --app >/dev/null
-echo "packed check --json writes one Result to standard output: ok${untested:+ after needs-answer ($untested)}, and refused at a flag"
+# An error nobody expected: the ledger's folder is a file, so writing the yes fails. A Babel config makes an
+# untested item on any Node, so there is a yes to write.
+repo="$work/broken"
+write_repo "$repo" '{"apps/web/.babelrc": "{}\n", "packages/loupe": "not a folder\n"}'
+keys="$(check_json needs-answer 1 --app apps/web)"
+check_json failed 1 --app apps/web --accept-untested "$keys" >/dev/null
+if [ "$(grep -c "EEXIST" "$work/result.err")" != 1 ]; then
+  echo "packed check --json printed the failure's message other than once:" >&2
+  cat "$work/result.err" >&2
+  exit 1
+fi
+echo "packed check --json writes one Result to standard output: ok${untested:+ after needs-answer ($untested)}, refused at a flag, and failed at an error, its message printed once"
 
 # `meta` loads ts-morph and the TypeScript 6 alias lazily; only an installed
 # tarball shows they resolve outside this workspace.

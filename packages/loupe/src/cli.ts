@@ -1,6 +1,6 @@
 import { type Answers, readAnswer } from "./answer-flags.js";
 import { checkCompatibility } from "./compat/check.js";
-import { checkRefusedAtFlags, checkResult } from "./compat/check-result.js";
+import { checkFailed, checkRefusedAtFlags, checkResult } from "./compat/check-result.js";
 import type { BuildRunner } from "./doctor/build.js";
 import { doctorUsage, parseDoctorArgs, runDoctor } from "./doctor/command.js";
 import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/command.js";
@@ -79,19 +79,34 @@ async function check(args: readonly string[], io: Io): Promise<number> {
   }
   // With `--json`, standard output carries the Result alone: every line the check prints goes to standard error.
   const { json } = options;
-  const say = json ? io.err : io.out;
-  const result = await checkCompatibility({
-    cwd: io.cwd ?? process.cwd(),
-    app: options.app,
-    designSystem: options.designSystem,
-    acceptUntested: options.acceptUntested,
-    asks: !json,
-    mode: "full",
-    nodeVersion: io.nodeVersion ?? process.versions.node,
-    io: { out: say, err: io.err, ask: io.ask ?? (async () => "") },
-  });
-  if (json) io.out(resultText(checkResult(result, version)));
-  return result.ok ? 0 : 1;
+  const checked = () =>
+    checkCompatibility({
+      cwd: io.cwd ?? process.cwd(),
+      app: options.app,
+      designSystem: options.designSystem,
+      acceptUntested: options.acceptUntested,
+      asks: !json,
+      mode: "full",
+      nodeVersion: io.nodeVersion ?? process.versions.node,
+      io: { out: json ? io.err : io.out, err: io.err, ask: io.ask ?? (async () => "") },
+    });
+  if (!json) return (await checked()).ok ? 0 : 1;
+  // An error nobody expected still leaves one Result. Its message goes where the bin would print it, once: caught
+  // here, it never reaches the bin.
+  try {
+    const result = await checked();
+    io.out(resultText(checkResult(result, version)));
+    return result.ok ? 0 : 1;
+  } catch (error) {
+    io.err(errorText(error));
+    io.out(resultText(checkFailed(version)));
+    return 1;
+  }
+}
+
+/** How the CLI prints an error it didn't expect: its message alone. */
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export async function run(argv: readonly string[], io: Io): Promise<number> {

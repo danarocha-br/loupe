@@ -11,8 +11,8 @@
     "loupeVersion": { "description": "The Loupe that ran the command.", "type": "string", "minLength": 1 },
     "command": { "enum": ["check", "init", "doctor", "remove"] },
     "outcome": {
-      "description": "ok: done, healthy, works here, removed, or nothing to do (warnings are details). needs-answer: a question is open, and nothing was written. unsupported: the check found something Loupe can't install on. refused: nothing was written; `reason` says why. manual-step: init needs a hand edit, then init --adopt. needs-attention: something was left as is. generate-failed: init wrote its part and stopped at generate; a rerun picks up.",
-      "enum": ["ok", "needs-answer", "unsupported", "refused", "manual-step", "needs-attention", "generate-failed"]
+      "description": "ok: done, healthy, works here, removed, or nothing to do (warnings are details). needs-answer: a question is open, and nothing was written. unsupported: the check found something Loupe can't install on. refused: nothing was written; `reason` says why. manual-step: init needs a hand edit, then init --adopt. needs-attention: something was left as is. generate-failed: init wrote its part and stopped at generate; a rerun picks up. failed: the command stopped on an error it didn't expect, whose message is on standard error; it doesn't say what was written, so details is null: look at the repo before you rerun.",
+      "enum": ["ok", "needs-answer", "unsupported", "refused", "manual-step", "needs-attention", "generate-failed", "failed"]
     },
     "reason": {
       "description": "With outcome refused, and only with it. uncommitted-files: a file the command would write has uncommitted changes. unusable-ledger: the ledger can't be read, or isn't one Loupe wrote. other-version: the ledger was written by another Loupe version. bad-flag: a flag is unknown, has no value, or names nothing here.",
@@ -38,6 +38,10 @@
       "if": { "properties": { "outcome": { "const": "refused" } } },
       "then": { "required": ["reason"] },
       "else": { "not": { "required": ["reason"] } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "failed" } } },
+      "then": { "properties": { "details": { "type": "null" } } }
     },
     {
       "if": { "properties": { "command": { "const": "check" } } },

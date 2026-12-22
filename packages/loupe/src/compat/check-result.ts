@@ -21,7 +21,7 @@ import { setupFiles } from "./setup.js";
 /** A Result of `check`, its fields in the order the schema lists them. */
 function assemble(
   version: string,
-  verdict: { outcome: Exclude<Outcome, "refused"> } | { outcome: "refused"; reason: Reason },
+  verdict: { outcome: Exclude<Outcome, "refused" | "failed"> } | { outcome: "refused"; reason: Reason },
   questions: Question[],
   next: Step[],
   details: CheckDetails | null,
@@ -31,6 +31,11 @@ function assemble(
   return verdict.outcome === "refused"
     ? { ...head, outcome: "refused", reason: verdict.reason, ...tail }
     : { ...head, outcome: verdict.outcome, ...tail };
+}
+
+/** An error `check` didn't expect: its message is on standard error, and nothing is said of what was written. */
+export function checkFailed(version: string): CheckResultData {
+  return { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command: "check", outcome: "failed", questions: [], next: [], details: null };
 }
 
 /** A flag `check` couldn't read: refused before it looked at the repo. */

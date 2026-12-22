@@ -2,7 +2,7 @@
 // Standard output then carries this one JSON document and nothing else; the lines the command prints go to
 // standard error, unchanged. A command builds its Result from what it decided, never from what it printed.
 //
-// One shape for the four commands: the format version, the Loupe version, the command, an outcome (one of seven
+// One shape for the four commands: the format version, the Loupe version, the command, an outcome (one of eight
 // words), the questions still open, the next steps, and the command's own details. `result.schema.json`, shipped
 // beside `proposal.schema.json`, is the contract a caller reads; `result.test.ts` holds this type and the schema
 // together. An additive change (a new detail field, a new reason word) keeps the format version.
@@ -26,6 +26,8 @@ export type ResultCommand = (typeof COMMANDS)[number];
  * - `manual-step`: `init` needs a hand edit, then `init --adopt`.
  * - `needs-attention`: something was left as is (drift in `init`, problems in `doctor`, files `remove` kept).
  * - `generate-failed`: `init` wrote its part and stopped at `generate`; a rerun picks up.
+ * - `failed`: the command stopped on an error it didn't expect, whose message is on standard error. It doesn't say
+ *   what was written, so `details` is null: look at the repo before you rerun.
  */
 export const OUTCOMES = [
   "ok",
@@ -35,6 +37,7 @@ export const OUTCOMES = [
   "manual-step",
   "needs-attention",
   "generate-failed",
+  "failed",
 ] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
@@ -94,13 +97,17 @@ type Common<C extends ResultCommand, D> = {
   questions: Question[];
   /** What to do next, in order. */
   next: Step[];
-  /** The command's own details; null when it stopped before it read the repo. */
+  /** The command's own details; null when it stopped before it read the repo, and when it `failed`. */
   details: D | null;
 };
 
-/** `reason` comes with `refused`, and only with it. */
+/** `reason` comes with `refused`, and only with it; a `failed` Result says nothing of what was written. */
 export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Common<C, D> &
-  ({ outcome: Exclude<Outcome, "refused"> } | { outcome: "refused"; reason: Reason });
+  (
+    | { outcome: Exclude<Outcome, "refused" | "failed"> }
+    | { outcome: "refused"; reason: Reason }
+    | { outcome: "failed"; details: null }
+  );
 
 // ── check ────────────────────────────────────────────────────────────────────
 
