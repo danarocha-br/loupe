@@ -788,7 +788,8 @@ describe("the compatibility check", () => {
     const root = makeRepo({}, rootAppRepo);
     for (const app of [".", root]) {
       const result = await checkCompatibility({ cwd: root, app, mode: "report", nodeVersion: "22.22.2", io: quiet });
-      expect(result).toMatchObject({ ok: true, app: "." });
+      // Graded, not refused: an app at the root is not tested yet, and `report` leaves the yes to `init`.
+      expect(result).toMatchObject({ ok: false, app: ".", setup: { app: { dir: "." } } });
     }
   });
 

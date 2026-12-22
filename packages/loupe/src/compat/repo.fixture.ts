@@ -460,7 +460,10 @@ export const noWorkspaceRepo: Files = {
   "node_modules/next/package.json": { name: "next", version: "16.3.6" },
 };
 
-/** A pnpm workspace whose one app is the repo root itself, beside the design system in `packages/`: pnpm lists only the latter. */
+/**
+ * A pnpm workspace whose one app is the repo root itself, beside the design system in `packages/`: pnpm lists only the
+ * latter. The app has a component of its own that `generate` adapts, a client one with an Editable prop.
+ */
 export const rootAppRepo: Files = {
   ...installable,
   "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
@@ -468,8 +471,12 @@ export const rootAppRepo: Files = {
   "tsconfig.json": installable["apps/web/tsconfig.json"] ?? null,
   "next.config.ts": nextConfig,
   "app/layout.tsx": layout,
-  "app/page.tsx": supportedRepo["apps/web/app/page.tsx"] ?? null,
+  "app/page.tsx": `${supportedRepo["apps/web/app/page.tsx"]}import { RowMenu } from "../components/row-menu";\n`,
+  "components/row-menu.tsx":
+    '"use client";\n\nexport function RowMenu(props: { size?: "sm" | "lg" }) {\n  return <div data-size={props.size} />;\n}\n',
   "node_modules/next/package.json": { name: "next", version: "16.3.6" },
+  "node_modules/next/dist/compiled/react/cjs/react.development.js":
+    installable["apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js"] ?? null,
   "apps/web/package.json": null,
   "apps/web/tsconfig.json": null,
   "apps/web/next.config.ts": null,
@@ -578,13 +585,13 @@ export function editLedger(root: string, change: (ledger: LedgerJson) => void): 
 type Copies = { app: string; layer: string };
 
 /** What `pnpm install` leaves behind after `init`: the app's copy of Loupe, and the Product layer's own. */
-export function link(root: string, copies: Copies = { app: version, layer: version }): void {
+export function link(root: string, copies: Copies = { app: version, layer: version }, app = "apps/web"): void {
   const pkg = (dir: string, json: object) => {
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, "package.json"), JSON.stringify(json));
   };
-  pkg("apps/web/node_modules/@danarocha/loupe", { name: "@danarocha/loupe", version: copies.app });
-  pkg("apps/web/node_modules/@repo/loupe", { name: "@repo/loupe" });
+  pkg(join(app, "node_modules/@danarocha/loupe"), { name: "@danarocha/loupe", version: copies.app });
+  pkg(join(app, "node_modules/@repo/loupe"), { name: "@repo/loupe" });
   pkg("packages/loupe/node_modules/@danarocha/loupe", { name: "@danarocha/loupe", version: copies.layer });
   for (const name of ["@repo/design-system", "next", "react"]) pkg(`packages/loupe/node_modules/${name}`, { name });
 }

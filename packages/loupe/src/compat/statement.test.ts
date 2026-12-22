@@ -11,6 +11,7 @@ import {
   noWorkspaceRepo,
   ownComponentsRepo,
   radixRepo,
+  rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
 } from "./repo.fixture.js";
@@ -101,7 +102,7 @@ const ROWS: Row[] = [
     part: "Workspace",
     key: "workspace",
     supported: [["a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`", {}]],
-    untested: [],
+    untested: [["the app at the workspace root, its `package.json` the root's", { base: rootAppRepo }]],
     unsupported: [
       ["a pnpm workspace without `packages/*`;", { files: { "pnpm-workspace.yaml": "packages:\n  - apps/*\n" } }],
       [

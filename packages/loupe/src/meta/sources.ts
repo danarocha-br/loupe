@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 export type SourceSet = {
@@ -16,12 +16,27 @@ export type SourceSet = {
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
 
+export type SourceOptions = {
+  /**
+   * Skip a directory below one of `dirs` with a package.json of its own: another package, which an app at the
+   * workspace root holds and doesn't own (`isAppFile`).
+   */
+  ownPackageOnly?: boolean;
+  /** Hears each directory `ownPackageOnly` skipped, absolute. */
+  onPackage?: (dir: string) => void;
+};
+
 /**
  * Every `.ts`/`.tsx` file `meta` reads under `dirs` (absolute), unordered. Skips
  * declarations, tests, stories, `node_modules`, dot directories, the `exclude`d
- * directories (absolute), and a directory in `dirs` that doesn't exist.
+ * directories (absolute), a directory in `dirs` that doesn't exist, and with
+ * `ownPackageOnly` every other package below them.
  */
-export function sourceFiles(dirs: readonly string[], exclude: readonly string[] = []): string[] {
+export function sourceFiles(
+  dirs: readonly string[],
+  exclude: readonly string[] = [],
+  { ownPackageOnly = false, onPackage }: SourceOptions = {},
+): string[] {
   const excluded = new Set(exclude.map((dir) => path.resolve(dir)));
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -29,7 +44,9 @@ export function sourceFiles(dirs: readonly string[], exclude: readonly string[] 
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!excluded.has(full)) walk(full);
+        if (excluded.has(full)) continue;
+        if (ownPackageOnly && existsSync(path.join(full, "package.json"))) onPackage?.(full);
+        else walk(full);
       } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name)) files.push(full);
     }
   };
@@ -45,6 +62,7 @@ export function collectSources(
   tsconfig: string,
   include: readonly string[],
   exclude: readonly string[] = [],
+  options: SourceOptions = {},
 ): SourceSet {
   const tsconfigPath = path.resolve(tsconfig);
   const root = path.dirname(tsconfigPath);
@@ -57,7 +75,7 @@ export function collectSources(
     }
     return full;
   });
-  const files = sourceFiles(dirs, exclude);
+  const files = sourceFiles(dirs, exclude, options);
 
   const unique = [...new Set(files)].sort((a, b) => compare(relative(a), relative(b)));
   return {

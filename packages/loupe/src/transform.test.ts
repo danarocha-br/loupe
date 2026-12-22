@@ -32,6 +32,7 @@ const ctx: TransformContext = {
     return null; // react, third-party packages
   },
   isClientModule: (file) => clientModules.has(file),
+  isPackage: () => false,
 };
 
 const PAGE = "/repo/app/page.tsx";
@@ -582,5 +583,69 @@ describe("transform: folders whose names begin with two dots", () => {
 
   it("leaves a file under one inside the Product layer alone", () => {
     expect(run(page, "/repo/layer/..x/page.tsx").callSites).toEqual([]);
+  });
+});
+
+describe("transform: an app at the repo root", () => {
+  // The app is the root's package.json; the design system, a utils package and the Product layer are packages below it.
+  const packages = new Set(["packages/ui", "packages/utils", "packages/loupe"]);
+  const rootCtx: TransformContext = {
+    root,
+    adaptList: {
+      formatVersion: 2,
+      designSystem: ["packages/ui"],
+      components: { "packages/ui": "packages/ui/components" },
+      app: [""],
+      modules: {
+        "packages/ui/components/button.tsx": { adapter: "@layer/adapters/ds/button", adapted: ["Button"] },
+        "components/row-menu.tsx": { adapter: "@layer/adapters/app/components/row-menu", adapted: ["RowMenu"] },
+      },
+    },
+    layerDir: "/repo/packages/loupe",
+    resolve: (specifier, fromFile) => {
+      if (specifier === "@ui/button") return "/repo/packages/ui/components/button.tsx";
+      if (specifier === "@utils/badge") return "/repo/packages/utils/badge.tsx";
+      if (specifier === "lib") return "/repo/node_modules/lib/index.tsx";
+      if (specifier.startsWith("@/")) return `/repo/${specifier.slice(2)}.tsx`;
+      if (specifier.startsWith(".")) return `${path.resolve(path.dirname(fromFile), specifier)}.tsx`;
+      return null;
+    },
+    isClientModule: () => true,
+    isPackage: (dir) => packages.has(dir),
+  };
+  const importOf = (code: string, name: string) =>
+    code.split("\n").find((line) => line.startsWith(`import { ${name}`));
+
+  it("adapts the app's own components and the design system's, and leaves other packages' alone", () => {
+    const source = `import { Button } from "@ui/button";
+import { RowMenu } from "@/components/row-menu";
+import { Badge } from "@utils/badge";
+import { Lib } from "lib";
+import { Preview } from "./.storybook/preview";
+export const Page = () => <main><Button /><RowMenu /><Badge /><Lib /><Preview /></main>;
+`;
+    const { code, callSites } = transform(source, "/repo/app/page.tsx", rootCtx);
+    expect(callSites.map((site) => [site.id, site.module, site.adapted])).toEqual([
+      ["app/page.tsx › Page › Button[1]", "packages/ui/components/button.tsx", true],
+      ["app/page.tsx › Page › RowMenu[1]", "components/row-menu.tsx", true],
+    ]);
+    expect(importOf(code, "Button")).toBe('import { Button } from "@layer/adapters/ds/button";');
+    expect(importOf(code, "RowMenu")).toBe('import { RowMenu } from "@layer/adapters/app/components/row-menu";');
+    expect(importOf(code, "Badge")).toBe('import { Badge } from "@utils/badge";');
+  });
+
+  it("does not take a design-system file for the app's: it anchors there and never swaps", () => {
+    const source = '"use client";\nimport { Button } from "./button";\nexport const Card = () => <Button />;\n';
+    const { code, callSites } = transform(source, "/repo/packages/ui/components/card.tsx", rootCtx);
+    expect(callSites.map((site) => [site.id, site.adapted])).toEqual([
+      ["packages/ui/components/card.tsx › Card › Button[1]", false],
+    ]);
+    expect(importOf(code, "Button")).toBe('import { Button } from "./button";');
+  });
+
+  it("leaves an app below the root owning every file inside it, packages and all", () => {
+    const nested = { ...ctx, isPackage: () => true };
+    const source = 'import { Cell } from "./components/cell";\nexport const Row = () => <Cell />;\n';
+    expect(transform(source, PAGE, nested).callSites.map((site) => site.module)).toEqual(["app/components/cell.tsx"]);
   });
 });
