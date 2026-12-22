@@ -55,8 +55,7 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
     io.out(NOTHING_WRITTEN);
     return undefined;
   }
-  // Where the root sits inside the git top, so a monorepo's other packages stay out of it.
-  const prefix = path.relative(realpathSync(git), realpathSync(root)).split(path.sep).join("/");
+  const prefix = prefixOf(git, root);
   // What this run has already said, so a second question doesn't say it again.
   let noted = false;
   const allowed = new Set<string>();
@@ -101,6 +100,26 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
   };
 }
 
+/**
+ * The guarded paths under `root` with uncommitted changes, as the guard would list them, without a word printed:
+ * for a caller that says ahead of time what would stop a command. Undefined outside a git repository, or when git
+ * can't list the changes: the caller says it doesn't know, rather than fail for a question it only reports on.
+ */
+export function uncommittedGuarded(root: string, guarded: readonly string[]): string[] | undefined {
+  const git = gitTop(root);
+  if (!git) return undefined;
+  try {
+    return dirtyPaths(root, prefixOf(git, root), guarded).blocking;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where the root sits inside the git top, so a monorepo's other packages stay out of it. */
+function prefixOf(git: string, root: string): string {
+  return path.relative(realpathSync(git), realpathSync(root)).split(path.sep).join("/");
+}
+
 function gitTop(root: string): string | undefined {
   try {
     return execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -113,11 +132,18 @@ function gitTop(root: string): string | undefined {
   }
 }
 
+/** Room for `git status` of a tree with a few hundred thousand untracked files. */
+const STATUS_BUFFER = 256 * 1024 * 1024;
+
 /** The uncommitted paths under the root, relative to it, split by whether `guarded` covers them. */
 function dirtyPaths(root: string, prefix: string, guarded: readonly string[]): { blocking: string[]; other: string[] } {
   const out = execFileSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {
     cwd: root,
     encoding: "utf8",
+    // Every untracked file is listed: a big tree passes the default 1 MiB long before git is slow.
+    maxBuffer: STATUS_BUFFER,
+    // Piped, not inherited: a failure's words travel in the error, and stay off the command's own output.
+    stdio: ["ignore", "pipe", "pipe"],
   });
   const entries = out.split("\0");
   const dirty: string[] = [];

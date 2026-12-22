@@ -196,6 +196,7 @@ describe("dist", () => {
       "./next": { types: "./dist/next.d.cts", default: "./dist/next.cjs" },
       "./runtime": { types: "./dist/runtime/index.d.ts", default: "./dist/runtime/index.js" },
       "./proposal.schema.json": "./proposal.schema.json",
+      "./result.schema.json": "./result.schema.json",
       "./package.json": "./package.json",
     });
     for (const target of ["dist/bin.js", "dist/mount.d.ts", "dist/next.d.cts", "dist/runtime/index.d.ts"]) {

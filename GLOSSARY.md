@@ -104,6 +104,10 @@ To record a Loupe edit that a person made by hand, after the install asked for a
 Moving an install to a newer Loupe version. An install never moves to an older one.
 _Avoid_: update, migrate
 
+**Result**:
+What a command returns as data when run with `--json`: its outcome, the questions still open, the next steps and what it found or wrote.
+_Avoid_: report, output, response
+
 ### What Loupe concludes about a file it may have written
 
 **Intact**:

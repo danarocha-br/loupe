@@ -1,0 +1,15 @@
+// What `init` guards with the dirty-tree rule: the files a run may write, and the lockfile. `init` asks the guard
+// with it, and `loupe check` lists the ones with uncommitted changes in its Result, so a caller can say before the
+// yes that `init` would stop (ADR 0014: the CLI alone knows that list).
+
+import type { SetupFiles } from "../compat/setup.js";
+import { LOCKFILE } from "../dirty-tree.js";
+import { PRODUCT_LAYER } from "../names.js";
+import { touchPoints } from "./touch-points/list.js";
+
+/** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
+export function protectedPaths(files: SetupFiles, version: string): string[] {
+  // Without the app, only the touch points at the root are known yet.
+  const points = touchPoints({ ...files, version, workspaceProtocol: "" });
+  return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
+}
