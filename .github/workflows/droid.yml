@@ -61,9 +61,11 @@ jobs:
       pull-requests: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          # The action authenticates its own git calls, so the job's token stays out of the checkout.
+          persist-credentials: false
       - name: Run Droid Exec
         # A commit, since a tag or `main` can move.
         uses: Factory-AI/droid-action@c91d6276068e7f9bd8c2404829b05e54975ebf28 # main on 2026-12-17: the merge of release #375, ahead of the newest tag, v15.0.1
