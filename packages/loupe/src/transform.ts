@@ -11,7 +11,7 @@
 import path from "node:path";
 import { parse } from "@babel/parser";
 import MagicString from "magic-string";
-import { type AdaptList, isInside, leadsOut } from "./adapt-list.js";
+import { type AdaptList, isAppFile, isInside, leadsOut } from "./adapt-list.js";
 import {
   ANCHOR_ATTRIBUTE,
   assignOrdinals,
@@ -46,6 +46,8 @@ export type TransformContext = {
   resolve: (specifier: string, fromFile: string) => string | null;
   /** Whether the module at this absolute path starts with `'use client'`. */
   isClientModule: (file: string) => boolean;
+  /** Whether this repo-relative folder is a package of its own, one with a package.json: an app at the root owns none. */
+  isPackage: (dir: string) => boolean;
 };
 
 export type CallSite = {
@@ -140,7 +142,7 @@ export function transform(source: string, file: string, ctx: TransformContext): 
     const anchored =
       entry !== undefined ||
       isUnderAny(targetRel, adaptList.designSystem) ||
-      isUnderAny(targetRel, adaptList.app);
+      adaptList.app.some((app) => isAppFile(targetRel, app, ctx.isPackage));
     if (!anchored) continue;
 
     const specifiers = (statement.specifiers as Node[]).filter(

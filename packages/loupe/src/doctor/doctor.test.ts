@@ -278,13 +278,18 @@ describe("loupe doctor reporting drift", () => {
 });
 
 describe("loupe doctor on an app at the workspace root", () => {
-  it("checks the app the ledger records as .", async () => {
+  it("checks the app the ledger records as ., and finds a whole install healthy", async () => {
     const root = committedRepo(rootAppRepo);
-    await cli(root, ["init"]);
-    const { text } = await doctor(root);
+    expect((await cli(root, ["init"], { answers: ["yes"] })).code).toBe(0);
+    link(root, undefined, ".");
+    commit(root, "init");
+    const { code, text } = await doctor(root);
     expect(text).toContain("Loupe doctor — .");
     expect(text).not.toContain("is not a Next.js app");
     for (const id of ["next-config", "root-layout"]) expect(text).toMatch(new RegExp(`✓ ${id} `));
+    expect(text).toMatch(/! pnpm workspace, the app at its root +accepted, not tested/);
+    expect(text).toContain("Result: healthy. loupe doctor changed nothing.");
+    expect(code).toBe(0);
   });
 });
 

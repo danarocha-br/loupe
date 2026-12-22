@@ -382,8 +382,8 @@ describe("an app remove can't detect as init did", () => {
     for (const dotted of [false, true]) {
       const root = committedRepo(rootAppRepo);
       const start = git(root, "rev-parse", "HEAD").trim();
-      // Stops at generate, which can't adapt an app at the root yet, with the rest written.
-      expect((await cli(root, ["init"])).code).toBe(1);
+      // An app at the root is not tested yet: init asks once.
+      expect((await loupe(root, ["init"], { answers: ["yes"] })).code).toBe(0);
       if (dotted) {
         editLedger(root, (ledger) => {
           for (const entry of ledger.touchPoints) if (entry.id !== "biome-config") entry.file = `./${entry.file}`;

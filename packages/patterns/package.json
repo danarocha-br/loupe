@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Loupe's patterns: the Toolbar's product layer, primitives of @loupe/ui composed and drawn from their own view contract. Bundled into @danarocha/loupe's dist, never published (ADR 0012).",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

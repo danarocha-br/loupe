@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,6 +153,7 @@ describe("transform with the real resolver, on the fixture", () => {
       adaptList,
       layerDir: fixture("app/loupe"),
       ...resolver,
+      isPackage: (dir) => existsSync(path.join(repo, dir, "package.json")),
     });
     expect(code).toContain('import { Button } from "@/loupe/adapters/ds/ui/button";');
     expect(callSites.map((site) => `${site.id} ${site.adapted ? "adapted" : "anchored"}`)).toEqual([

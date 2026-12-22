@@ -25,6 +25,7 @@ makes and commits after a second yes.
 - [Troubleshooting](#troubleshooting)
 - [Demo](#demo)
 - [Working on Loupe](#working-on-loupe)
+- [Licence](#licence)
 
 ## Is your setup supported?
 
@@ -50,7 +51,7 @@ repo as one of three results:
 | Router | App Router | App Router and Pages Router together (Pages routes aren't covered) | Pages Router only |
 | Dev bundler | Turbopack, Next 16's default | `next dev --webpack` (`withLoupe` adds the loader as a webpack rule, proven on this repo's test app only); a Babel config, or the React Compiler; a `dev` script without `next dev` | |
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
-| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
+| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | the app at the workspace root, its `package.json` the root's | a pnpm workspace without `packages/*`; npm, yarn or bun workspaces; no workspace |
 | Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
 | Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template) | none in the workspace, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
 
@@ -68,6 +69,13 @@ A few more things to know:
 - **Production builds aren't part of the statement**, whether Node or Bun runs
   them. Loupe never runs in a build. `doctor --build` checks that, and it runs
   `next build` under Node.
+- **An app at the workspace root is the files of its own package.** Loupe reads
+  every file under the root as the app's, except those in `node_modules`, in a
+  dot folder, or in a folder with a `package.json` of its own. That leaves out
+  the design system, Loupe's own package and every other package, in the
+  workspace or not: a `package.json` that only sets `"type"` takes its folder
+  out too. The design system must be a package of its own.
+  `loupe generate --verbose` names each folder it left out that way.
 - **One install covers one app and one design system.** When a repo has several
   App Router apps, the check lists them, marks the one that imports the design
   system most and asks you which. When the app depends on more than one design
@@ -529,3 +537,18 @@ cd packages/loupe && npm publish --access public
 
 `prepack` builds `dist` first. The plugin pins the release it installs; see
 [Releasing](plugins/loupe/README.md#releasing) in the plugin's README.
+
+## Licence
+
+Loupe is released under the [MIT licence](LICENSE), Copyright (c) 2026 Dana
+Rocha. The published package, `@danarocha/loupe`, carries the same `LICENSE`.
+
+The font the Toolbar draws in, Geist Mono, keeps its own licence: the SIL Open
+Font License 1.1. Its full text, `OFL.txt`, ships beside the font in the
+package's `dist/ui/surface/fonts/`.
+
+The skill folder `.claude/skills/ui-sdk/` is a copy of UI SDK's own skill
+docs, from `@ui-sdk/core` and `@ui-sdk/react`. It is not Loupe's work: it keeps
+their licence, Apache-2.0, whose text is `.claude/skills/ui-sdk/LICENSE`. Neither
+package ships a NOTICE file, so the folder has none. The MIT licence above does
+not cover it.

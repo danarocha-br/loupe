@@ -235,8 +235,18 @@ function gradeRuntime(app: SetupApp, nodeVersion: string): Item {
   };
 }
 
-function gradeWorkspace(workspace: Setup["workspace"]): Item {
+function gradeWorkspace(workspace: Setup["workspace"], appDir: string): Item {
   if (workspace.kind === "pnpm") {
+    // The app is the root's package: `generate` and the loader read it as the root minus every package below it.
+    if (coversPackages(workspace) && appDir === ".") {
+      return {
+        key: "workspace",
+        grade: "untested",
+        label: "pnpm workspace, the app at its root",
+        seen: "pnpm app at root",
+        detail: "Loupe reads the app as every file at the root outside a package of its own, which no install has proven yet.",
+      };
+    }
     if (coversPackages(workspace)) return { key: "workspace", grade: "supported", label: "pnpm workspace", seen: "pnpm" };
     return {
       key: "workspace",
@@ -288,7 +298,7 @@ export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
       next.item,
       gradeRouter(app),
       gradeBundler(app),
-      gradeWorkspace(workspace),
+      gradeWorkspace(workspace, app.dir),
       gradeDesignSystem(designSystem, app.dir),
       gradeTypeScript(app),
       runtime,

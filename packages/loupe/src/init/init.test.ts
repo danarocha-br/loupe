@@ -1001,20 +1001,40 @@ describe("when loupe generate fails at the end of init", () => {
     expect(text).toContain("Nothing was written.");
     expect(snapshot(root)).toEqual(before);
   });
+});
 
+describe("an app at the workspace root", () => {
   it("finds an app at the workspace root again, by the name it recorded", async () => {
     const root = committedRepo(rootAppRepo);
-    const first = await init(root);
+    const first = await cli(root, ["init"], { answers: ["yes"] });
     expect(ledger(root).productLayer).toMatchObject({ app: "." });
     expect(ledger(root).touchPoints.map((t) => t.file)).toContain("next.config.ts");
     commit(root);
+    // The yes is recorded: the second run asks nothing, and has nothing to do.
     const second = await init(root);
     for (const run of [first, second]) {
-      expect(run.code).toBe(1);
-      // generate can't adapt an app at the root yet.
-      expect(run.text).toContain("loupe generate failed.");
+      expect(run.code).toBe(0);
       expect(run.text).not.toContain("is not a Next.js app");
     }
+    expect(second.text).toContain("Nothing to do: everything matches");
+  });
+
+  // The root is the app's package, less every package below it: generate adapts the app's own component, and reads
+  // the design system as the design system, never as the app.
+  it("installs an app at the workspace root end to end, and generate --check passes", async () => {
+    const root = committedRepo(rootAppRepo);
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"] });
+    expect(questions).toEqual(["Continue? (yes/no)"]);
+    expect(text).toMatch(/! pnpm workspace, the app at its root +not tested/);
+    expect(code).toBe(0);
+    const list = JSON.parse(read(root, "packages/loupe/adapt-list.json"));
+    expect(list.app).toEqual(["."]);
+    expect(list.designSystem).toEqual(["packages/design-system"]);
+    expect(Object.keys(list.modules).sort()).toEqual(["components/row-menu.tsx", "packages/design-system/components/ui/button.tsx"]);
+    expect(list.modules["components/row-menu.tsx"].adapter).toBe("@repo/loupe/adapters/app/components/row-menu");
+    expect(list.modules["packages/design-system/components/ui/button.tsx"].adapter).toBe("@repo/loupe/adapters/ds/ui/button");
+    commit(root);
+    expect((await cli(root, ["generate", "--check"])).code).toBe(0);
   });
 });
 

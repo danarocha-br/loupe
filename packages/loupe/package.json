@@ -2,7 +2,7 @@
   "name": "@danarocha/loupe",
   "version": "0.0.7",
   "description": "Inspect and override the props of real components in a running Next.js app.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     "./mount": {
@@ -40,6 +40,10 @@
     "type": "git",
     "url": "git+https://github.com/danarocha-br/loupe.git",
     "directory": "packages/loupe"
+  },
+  "homepage": "https://github.com/danarocha-br/loupe#readme",
+  "bugs": {
+    "url": "https://github.com/danarocha-br/loupe/issues"
   },
   "scripts": {
     "build": "pnpm --dir ../patterns build && rm -rf dist && tsc6 -p tsconfig.build.json && vite build && vitest run src/build.test.ts",

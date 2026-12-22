@@ -79,6 +79,24 @@ describe("readLayerStatus", () => {
     expect(readLayerStatus(paths).notGenerated).toEqual(["BadgeDot", "Card", "CardBody", "CardTitle", "MembersSummary"]);
   });
 
+  // Every package below an app at the root has its package.json: the design system's, the Product layer's, another's.
+  it("reads an app at the root as its own files alone", () => {
+    const { write, paths } = repo();
+    write(
+      "packages/loupe/adapt-list.json",
+      stampJson(stableJson({ app: ["."], components: { ds: "ds/components" }, designSystem: ["ds"], formatVersion: 2, modules: {} })),
+    );
+    write("ds/package.json", "{}\n");
+    write("packages/loupe/package.json", "{}\n");
+    write("packages/utils/package.json", "{}\n");
+    write("packages/utils/badge.tsx", `export function UtilsBadge() { return null; }\n`);
+    write("ds/providers/theme.tsx", `export function ThemeProvider() { return null; }\n`);
+    write("node_modules/acme/menu.tsx", `export function AcmeMenu() { return null; }\n`);
+    write("components/row-menu.tsx", `export function RowMenu() { return null; }\n`);
+    write("app/page.tsx", `export function Shell() { return null; }\n`);
+    expect(readLayerStatus(paths).notGenerated).toEqual(["RowMenu", "Shell"]);
+  });
+
   it("never reads the Product layer when it sits inside the app", () => {
     const { write, paths } = repo("apps/app/loupe");
     write("apps/app/loupe/adapters/ds/ui/badge.tsx", `export function Badge() { return null; }\nexport function BadgeAdapter() { return null; }\n`);

@@ -22,10 +22,22 @@
 // so a reader that only wants the roots reads them where every format put them. Format 1 recorded no folder:
 // `generate` read `<root>/components` then, and this Loupe still reads a format 1 file that way, so an install
 // keeps running until its next `generate` rewrites the file.
+//
+// An app below the repo root owns every file inside it. An app at the repo root, which `generate` writes as `"."`,
+// owns only its own package's files (`isAppFile`): none in a `node_modules`, a dot folder or a folder with a
+// package.json of its own. So it is the root minus the design system, the Product layer and every other workspace
+// package, each of which has its package.json. Nothing in the file lists them: every reader finds them on the disk,
+// as it finds the modules, and they stay right as packages come and go. Format 2 had no `"."` app before this Loupe,
+// and no released Loupe reads format 2. Only `"."` (or `"./"`) spells the root: an empty or odd path is refused,
+// not read as the root. A design system is never at the root: it would hold every app. Under an app at the root it
+// must be a package of its own, which `generate` checks, or the app would own it too.
 
 import { isAbsolute, sep } from "node:path";
 
 export const ADAPT_LIST_FORMAT_VERSION = 2;
+
+/** How the file writes an app at the repo root, which every reader takes as the repo-relative `""`. */
+export const ROOT_APP = ".";
 
 /** The components folder of every design-system root in a format 1 file, which recorded none: `<root>/components`. */
 export const FORMAT_1_COMPONENTS = "components";
@@ -47,7 +59,10 @@ export type AdaptList = {
   designSystem: string[];
   /** Each design-system root → its components folder, the root itself or a folder in it. */
   components: Record<string, string>;
-  /** App roots. JSX of components imported from them is anchored. */
+  /**
+   * App roots: `""` the repo root, which the file writes `ROOT_APP` (`writtenAppRoot`). JSX of components imported
+   * from an app's own files (`isAppFile`) is anchored.
+   */
   app: string[];
   /** Source module path → its Adapter. */
   modules: Record<string, AdaptedModule>;
@@ -82,6 +97,7 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
       : fail(`formatVersion is ${JSON.stringify(list.formatVersion)}, this Loupe reads 1 and ${ADAPT_LIST_FORMAT_VERSION}`);
   if (!isStringArray(list.designSystem)) fail("designSystem must be an array of paths");
   const designSystem = (list.designSystem as string[]).map(trimSlashes);
+  if (designSystem.some((root) => root === "" || root === ROOT_APP)) fail("designSystem must not name the repo root");
   const components = formatVersion === 1
     ? Object.fromEntries(designSystem.map((root) => [root, `${root}/${FORMAT_1_COMPONENTS}`]))
     : parseComponents(list.components, designSystem, fail);
@@ -105,13 +121,45 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
     };
   }
 
-  return {
-    formatVersion,
-    designSystem,
-    components,
-    app: (list.app as string[]).map(trimSlashes),
-    modules,
-  };
+  const app = (list.app as string[]).map((written) => {
+    const root = readAppRoot(written);
+    return root ?? fail(`app ${JSON.stringify(written)} must be a plain path inside the repo, or "${ROOT_APP}" for its root`);
+  });
+
+  return { formatVersion, designSystem, components, app, modules };
+}
+
+/** An app root as the file writes it: `ROOT_APP` for the repo root, `""`. */
+export function writtenAppRoot(root: string): string {
+  return root === "" ? ROOT_APP : root;
+}
+
+/**
+ * An app root as written, as every reader takes it: repo-relative, the root `""`. Only `ROOT_APP` and `./` spell the
+ * root; anything else must be a plain path, and is undefined when it isn't (`""`, `/`, `./.`, `a/../b`).
+ */
+export function readAppRoot(written: string): string | undefined {
+  if (written === ROOT_APP || written === `${ROOT_APP}/`) return "";
+  const root = trimSlashes(written);
+  return isPlain(root) ? root : undefined;
+}
+
+/**
+ * Whether repo-relative file `path` is app `root`'s own. An app below the repo root owns every file inside it, as it
+ * always has. An app at the repo root, `""`, owns only its own package's: none in a `node_modules`, a dot folder or a
+ * folder with a package.json of its own, which `isPackage` says of a repo-relative folder. So it holds neither the
+ * design system, nor the Product layer, nor another workspace package, and `generate` reads it the same way
+ * (`sourceFiles`' `ownPackageOnly`).
+ */
+export function isAppFile(path: string, root: string, isPackage: (dir: string) => boolean): boolean {
+  if (root !== "") return isInside(path, root);
+  let dir = "";
+  for (const folder of path.split("/").slice(0, -1)) {
+    if (folder === "node_modules" || folder.startsWith(".")) return false;
+    dir = dir === "" ? folder : `${dir}/${folder}`;
+    if (isPackage(dir)) return false;
+  }
+  return true;
 }
 
 /** The components folder of design-system `root`, which `parseAdaptList` names for every root it returns. */
@@ -121,9 +169,9 @@ export function componentsOfRoot(roots: AdaptListRoots, root: string): string {
   return folder;
 }
 
-/** Whether repo-relative `path`, a folder or a file, is `root` or inside it. */
+/** Whether repo-relative `path`, a folder or a file, is `root` or inside it. Everything is inside the repo root, `""`. */
 export function isInside(path: string, root: string): boolean {
-  return path === root || path.startsWith(`${root}/`);
+  return root === "" || path === root || path.startsWith(`${root}/`);
 }
 
 /**
@@ -156,7 +204,7 @@ function parseComponents(raw: unknown, roots: readonly string[], fail: (reason: 
 }
 
 /** A repo-relative path in the form `generate` writes: no leading `/`, and no empty, `.` or `..` part. */
-function isPlain(path: string): boolean {
+export function isPlain(path: string): boolean {
   return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 

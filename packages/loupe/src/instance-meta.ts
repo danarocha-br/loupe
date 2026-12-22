@@ -3,10 +3,10 @@
 // file. Read-only, and `generate` writes nothing for it: the lookup
 // is derived from the call site each time, so no index can drift from the source.
 
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
+import { type AdaptListRoots, componentsOfRoot, isAppFile, parseAdaptList } from "./adapt-list.js";
 import { layerPathOf } from "./generate/plan.js";
 import { formatOf } from "./layer-status.js";
 import { statStamp } from "./meta/sources.js";
@@ -80,6 +80,8 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
     return imports;
   };
 
+  const isPackage = (dir: string) => existsSync(path.join(root, dir, "package.json"));
+
   /** The `exports` of a module's `meta/` file, or null when there is none in this Loupe's format. */
   const exportsOf = (file: string, roots: AdaptListRoots): Record<string, unknown> | null => {
     const source = toPosix(path.relative(root, file));
@@ -87,6 +89,8 @@ export function createMetaLookup(paths: MetaLookupPaths): (requests: readonly Me
       for (const app of roots.app) {
         const mirrored = layerPathOf(source, componentsOfRoot(roots, ds), app);
         if (mirrored === undefined) continue;
+        // The app's own files alone, as the loader anchors them: an app at the root owns no other package's.
+        if (mirrored.startsWith("app/") && !isAppFile(source, app, isPackage)) continue;
         const metaFile = path.join(layer, "meta", ...`${mirrored}.json`.split("/"));
         const stamp = statStamp(metaFile);
         if (stamp === null) continue;
