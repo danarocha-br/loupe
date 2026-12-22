@@ -156,11 +156,11 @@ function notGenerated(paths: LayerPaths, adaptListText: string, bySource: Readon
     return null;
   }
   const layer = path.dirname(paths.adaptList);
-  // The components folder `generate` read for each root: what it reads on its next run too.
-  const files = sourceFiles([
-    ...roots.designSystem.map((root) => path.join(paths.root, componentsOfRoot(roots, root))),
-    ...roots.app.map((root) => path.join(paths.root, root)),
-  ], [layer]);
+  // The components folder `generate` read for each root, and each app's own files: what it reads on its next run too.
+  const files = [
+    ...sourceFiles(roots.designSystem.map((root) => path.join(paths.root, componentsOfRoot(roots, root))), [layer]),
+    ...roots.app.flatMap((root) => sourceFiles([path.join(paths.root, root)], [layer], { ownPackageOnly: root === "" })),
+  ];
   const found = new Set<string>();
   for (const file of files) {
     const relative = toPosix(path.relative(paths.root, file));

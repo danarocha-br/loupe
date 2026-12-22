@@ -23,11 +23,12 @@
 // `generate` read `<root>/components` then, and this Loupe still reads a format 1 file that way, so an install
 // keeps running until its next `generate` rewrites the file.
 //
-// An app is its own package: the files under its root that are in no `node_modules` and in no folder below it with
-// a package.json of its own (`isAppsOwn`). So an app at the repo root, which `generate` writes as `"."`, is the root
-// minus the design system, the Product layer and every other workspace package, each of which has its package.json.
-// Nothing in the file lists them: every reader finds them on the disk, as it finds the modules, and they stay right
-// as packages come and go. Format 2 had no `"."` app before this Loupe, and no released Loupe reads format 2.
+// An app below the repo root owns every file inside it. An app at the repo root, which `generate` writes as `"."`,
+// owns only its own package's files (`isAppFile`): none in a `node_modules`, a dot folder or a folder with a
+// package.json of its own. So it is the root minus the design system, the Product layer and every other workspace
+// package, each of which has its package.json. Nothing in the file lists them: every reader finds them on the disk,
+// as it finds the modules, and they stay right as packages come and go. Format 2 had no `"."` app before this Loupe,
+// and no released Loupe reads format 2. A design system is never at the root: it would hold every app.
 
 import { isAbsolute, sep } from "node:path";
 
@@ -58,7 +59,7 @@ export type AdaptList = {
   components: Record<string, string>;
   /**
    * App roots: `""` the repo root, which the file writes `ROOT_APP` (`writtenAppRoot`). JSX of components imported
-   * from an app's own files (`isAppsOwn`) is anchored.
+   * from an app's own files (`isAppFile`) is anchored.
    */
   app: string[];
   /** Source module path → its Adapter. */
@@ -94,6 +95,7 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
       : fail(`formatVersion is ${JSON.stringify(list.formatVersion)}, this Loupe reads 1 and ${ADAPT_LIST_FORMAT_VERSION}`);
   if (!isStringArray(list.designSystem)) fail("designSystem must be an array of paths");
   const designSystem = (list.designSystem as string[]).map(trimSlashes);
+  if (designSystem.some((root) => root === "" || root === ROOT_APP)) fail("designSystem must not name the repo root");
   const components = formatVersion === 1
     ? Object.fromEntries(designSystem.map((root) => [root, `${root}/${FORMAT_1_COMPONENTS}`]))
     : parseComponents(list.components, designSystem, fail);
@@ -121,7 +123,7 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
     formatVersion,
     designSystem,
     components,
-    app: (list.app as string[]).map(appRoot),
+    app: (list.app as string[]).map(readAppRoot),
     modules,
   };
 }
@@ -132,22 +134,23 @@ export function writtenAppRoot(root: string): string {
 }
 
 /** An app root as written, `ROOT_APP` or a path, as every reader takes it: repo-relative, the root `""`. */
-export function appRoot(written: string): string {
+export function readAppRoot(written: string): string {
   const root = trimSlashes(written);
   return root === ROOT_APP ? "" : root;
 }
 
 /**
- * Whether repo-relative file `path` is app `root`'s own: inside it, and in no `node_modules` nor any folder below the
- * root that is a package of its own, which `isPackage` says of a repo-relative folder (it holds a package.json). An
- * app at the repo root, `""`, so holds neither the design system, nor the Product layer, nor another workspace package.
+ * Whether repo-relative file `path` is app `root`'s own. An app below the repo root owns every file inside it, as it
+ * always has. An app at the repo root, `""`, owns only its own package's: none in a `node_modules`, a dot folder or a
+ * folder with a package.json of its own, which `isPackage` says of a repo-relative folder. So it holds neither the
+ * design system, nor the Product layer, nor another workspace package, and `generate` reads it the same way
+ * (`sourceFiles`' `ownPackageOnly`).
  */
-export function isAppsOwn(path: string, root: string, isPackage: (dir: string) => boolean): boolean {
-  if (!isInside(path, root)) return false;
-  const folders = (root === "" ? path : path.slice(root.length + 1)).split("/").slice(0, -1);
-  let dir = root;
-  for (const folder of folders) {
-    if (folder === "node_modules") return false;
+export function isAppFile(path: string, root: string, isPackage: (dir: string) => boolean): boolean {
+  if (root !== "") return isInside(path, root);
+  let dir = "";
+  for (const folder of path.split("/").slice(0, -1)) {
+    if (folder === "node_modules" || folder.startsWith(".")) return false;
     dir = dir === "" ? folder : `${dir}/${folder}`;
     if (isPackage(dir)) return false;
   }

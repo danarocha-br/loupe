@@ -41,8 +41,20 @@ export function loaderContext(options: LoaderOptions, onRead: (file: string) => 
       onRead(file);
       return resolver.isClientModule(file);
     },
-    isPackage: (dir) => existsSync(path.join(options.root, dir, "package.json")),
+    isPackage: (dir) => isPackage(path.join(options.root, dir)),
   };
+}
+
+// Whether an absolute folder holds a package.json, asked only for an app at the repo root and of each folder above an
+// import's target once a process. A package added while `next dev` runs is seen once it restarts.
+const packages = new Map<string, boolean>();
+function isPackage(dir: string): boolean {
+  let found = packages.get(dir);
+  if (found === undefined) {
+    found = existsSync(path.join(dir, "package.json"));
+    packages.set(dir, found);
+  }
+  return found;
 }
 
 export function runLoader(

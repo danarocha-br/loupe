@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { appRoot as readAppRoot, isInside, leadsOut, parseAdaptList } from "../adapt-list.js";
+import { isInside, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
-import { collectSources, compare } from "../meta/sources.js";
+import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { apply, type Change, diff, type Refusal } from "./apply.js";
@@ -128,9 +128,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
     // Product layer: one inside a design system read whole would be read back as source.
     ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
-    // The app's own files (`isAppsOwn`): never another package below it, which an app at the repo root holds, the
-    // design system and the Product layer among them. Each has its package.json, and `sourceFiles` passes them by.
-    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs, dsAbs], repoRoot),
+    // The app's own files (`isAppFile`): an app at the repo root holds every other package, the design system and
+    // the Product layer among them, and owns none of them. Each has its package.json, which `ownPackageOnly` skips.
+    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot, { ownPackageOnly: appRoot === "" }),
   ];
   const dsPackage = readPackage(dsAbs);
   let planned: ReturnType<typeof plan>;
@@ -192,9 +192,15 @@ function wouldWriteOutside(root: string, abs: string): boolean {
 }
 
 /** Reads modules with the checker and rebases every path on the repo root. */
-function readModules(tsconfig: string, include: string[], exclude: string[], repoRoot: string): ModuleMeta[] {
+function readModules(
+  tsconfig: string,
+  include: string[],
+  exclude: string[],
+  repoRoot: string,
+  options: SourceOptions = {},
+): ModuleMeta[] {
   if (!existsSync(tsconfig)) throw new Error(`No tsconfig.json at ${path.relative(repoRoot, tsconfig)}`);
-  const sources = collectSources(tsconfig, include, exclude);
+  const sources = collectSources(tsconfig, include, exclude, options);
   // Pinned: the docgen fallback reads differently, and output must not depend on the machine.
   const { modules } = extract(sources, "ts-morph");
   const rebase = (relative: string) =>
