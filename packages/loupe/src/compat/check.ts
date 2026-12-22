@@ -7,11 +7,11 @@ import {
   type AppCandidate,
   designSystemNamedNothing,
   detectSetup,
-  folderIn,
   ROUTER_NAME,
   type Setup,
   type SetupChoice,
   type Several,
+  sameFolder,
 } from "./setup.js";
 import { type Item, STATEMENT } from "./statement.js";
 
@@ -217,7 +217,7 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   const appDir = setup.app.dir;
   const designSystem = setup.designSystem?.dir;
   // Detection takes the only candidate whatever was named; a caller's flag must name it.
-  if (full && opts.designSystem !== undefined && designSystem !== folderIn(root, opts.designSystem)) {
+  if (full && opts.designSystem !== undefined && (designSystem === undefined || !sameFolder(root, designSystem, opts.designSystem))) {
     io.err(designSystemNamedNothing(opts.designSystem, appDir));
     return { ...refuse(io, root, appDir, opts.mode, "bad-flag"), setup };
   }

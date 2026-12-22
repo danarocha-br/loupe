@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
+import { componentsFolderOf, linksOut, realFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -106,15 +106,16 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   }
   const notes: string[] = [];
   const previous = listText === undefined ? undefined : readPrevious(listText, notes);
-  const dsRoot = rootFlag("--design-system", options.designSystem, cwd, toRepo) ?? previous?.designSystem;
+  const dsWritten = rootFlag("--design-system", options.designSystem, cwd, toRepo) ?? previous?.designSystem;
   // `""` is the repo root: an app may be it, as in a repo whose root package.json is the Next app.
   const appRoot = rootFlag("--app", options.app, cwd, toRepo) ?? previous?.app;
-  if (dsRoot === undefined || appRoot === undefined) {
+  if (dsWritten === undefined || appRoot === undefined) {
     throw new Error(`Name the design system and the app the first time: ${ROOT_FLAGS}`);
   }
   // A design system at the root would hold the app and every package: `loupe check` refuses it too.
-  if (!isPlain(dsRoot) || leadsOut(dsRoot)) throw new Error("--design-system must be a directory inside the repo, below its root");
+  if (!isPlain(dsWritten) || leadsOut(dsWritten)) throw new Error("--design-system must be a directory inside the repo, below its root");
   if (leadsOut(appRoot)) throw new Error("--app must be a directory inside the repo");
+  const dsRoot = realDesignSystem(repoRoot, dsWritten);
   // An app at the root owns every folder but a package's: a design system that isn't one would be read as the app too.
   if (appRoot === "" && !existsSync(path.join(repoRoot, dsRoot, "package.json"))) {
     throw new Error(`--design-system must be a package of its own, with a package.json, when the app is the repo root: ${dsRoot} has none`);
@@ -122,7 +123,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const components = realFolderIn(
     repoRoot,
     dsRoot,
-    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, previous, repoRoot, cwd, toRepo),
+    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, dsWritten, previous, repoRoot, cwd, toRepo),
   );
   const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs);
 
@@ -287,10 +288,22 @@ function rootFlag(flag: string, value: string | undefined, cwd: string, toRepo: 
 }
 
 /**
+ * The design system's folder where it really is, the way the loader and the meta lookup, which resolve every import to
+ * a real path, see it: a package whose own folder is a link, `vendor/ds` → `libs/ds`, is recorded as `libs/ds`.
+ * Refused when a link leads it out of the repo or to the repo's root, nothing of it read. As written when it doesn't exist.
+ */
+function realDesignSystem(repoRoot: string, written: string): string {
+  const real = realFolderOf(repoRoot, written);
+  if (real === null) throw new Error(`--design-system ${written} is a link that leads out of the repo at ${repoRoot}`);
+  if (real === ".") throw new Error(`--design-system ${written} is a link to the repo root: it must be a directory below it`);
+  return real;
+}
+
+/**
  * `folder` by its real path inside design system `dsRoot`, which is where the loader resolves an import to: a
  * components folder that is a link inside the package (`ui` → `src/ui`) is read, mirrored and recorded where it
  * leads, or the modules it records would never match an import. As written when it doesn't exist, or leads out of
- * `dsRoot`. The design system's own folder stays as written: one that is itself a link is a limit Loupe keeps.
+ * `dsRoot`, which is already where the design system really is (`realDesignSystem`).
  */
 function realFolderIn(repoRoot: string, dsRoot: string, folder: string): string {
   const abs = path.join(repoRoot, folder);
@@ -308,19 +321,23 @@ function componentsFolderToRead(
   told: string | undefined,
   rootsRecorded: boolean,
   dsRoot: string,
+  dsWritten: string,
   previous: Previous | undefined,
   repoRoot: string,
   cwd: string,
   toRepo: (abs: string) => string,
 ): string {
   const isDir = (folder: string) => statSync(path.join(repoRoot, folder), { throwIfNoEntry: false })?.isDirectory() === true;
-  const recorded = rootsRecorded && previous?.designSystem === dsRoot ? previous.components : undefined;
+  // An earlier Loupe recorded a design system that is a link by the link's path: its folder is read where it leads.
+  const recorded = rootsRecorded && (previous?.designSystem === dsRoot || previous?.designSystem === dsWritten) ? previous.components : undefined;
   if (told === undefined && recorded !== undefined) {
     // Moving it is a change to the Setup, which the check grades: `init` reads the new one.
     if (!isDir(recorded)) throw new Error(`${recorded}, the components folder adapt-list.json records, is gone. Run loupe init to read where it is now.`);
     return recorded;
   }
-  const folder = told === undefined ? componentsFolderOf(repoRoot, dsRoot) : toRepo(path.resolve(cwd, told));
+  // A folder told through the design system's link is the one it leads to.
+  const through = (folder: string) => (isInside(folder, dsWritten) ? `${dsRoot}${folder.slice(dsWritten.length)}` : folder);
+  const folder = told === undefined ? componentsFolderOf(repoRoot, dsRoot) : through(toRepo(path.resolve(cwd, told)));
   if (folder === null) {
     throw new Error(`Found no components folder in ${dsRoot}: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.`);
   }
