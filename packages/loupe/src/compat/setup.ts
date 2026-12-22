@@ -191,9 +191,9 @@ export function folderIn(root: string, path: string): string {
 }
 
 /**
- * Where the folder `dir` (absolute, or relative to the root) really is, as `folderIn` writes it: what the loader and
- * the meta lookup see an import of it as, since each resolves to real paths. `null` when a link leads it out of the
- * repo. As written when it doesn't exist, so a folder that isn't there yet is nothing's to follow.
+ * Where the folder `dir` (absolute, or relative to the root) really is, as `folderIn` writes it: the path the loader and
+ * the meta lookup know it by, since each resolves every import to a real path. `null` when a link leads it out of the
+ * repo. A folder that doesn't exist can't be followed, so it is returned as written.
  */
 export function realFolderOf(root: string, dir: string): string | null {
   const abs = resolve(root, dir);

@@ -19,7 +19,7 @@
 //
 // A design-system root is recorded by its real path, relative to the repo: a package whose own folder is a link is
 // recorded where the link leads, since the loader and the meta lookup resolve every import to a real path and find a
-// module by it. `generate` refuses a link that leads out of the repo or to its root, as it refuses a root outside.
+// module by it. Only the recorded values change, so the format stays 2. `generate` refuses a link that leads out of the repo or to its root, as it refuses a root outside.
 //
 // Format 2 added `components`, each design-system root's components folder: the one `generate` read, whose
 // layout `meta/` and `adapters/` mirror under `ds/`. It is a map beside `designSystem`, which keeps its shape,

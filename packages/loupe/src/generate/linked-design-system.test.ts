@@ -122,7 +122,7 @@ describe("a design-system package that is itself a link", () => {
     expect(Object.keys(list.modules)).toEqual([`${REAL}/src/components/button.tsx`]);
   });
 
-  it("writes, for a design system nothing links, what it wrote before, and the link's files differ only by that path", () => {
+  it("records a design system nothing links as the folder it is, and the link's files differ from those only by that path", () => {
     const plain = makeRepo({}, shadcnTemplateRepo);
     expect(run(plain).ok).toBe(true);
     const unlinked = listOf(plain);
@@ -167,6 +167,14 @@ describe("a design-system package that is itself a link", () => {
     expect(runGenerate({ out: ROOTS.out, check: true, verbose: false }, root).ok).toBe(true);
   });
 
+  it("reads a components folder told through the link when the design system is named by where it leads", () => {
+    const { root } = linkedRepo();
+    expect(run(root, { designSystem: REAL, components: "packages/ui/src/components" }).ok).toBe(true);
+    expect(listOf(root).components).toEqual({ [REAL]: `${REAL}/src/components` });
+    expect(run(root, { components: "packages/ui/src/components" }).ok).toBe(true);
+    expect(listOf(root).components).toEqual({ [REAL]: `${REAL}/src/components` });
+  });
+
   it("is refused where the link leads out of the repo, and nothing is read or written", () => {
     const outside = makeRepo(moved(shadcnTemplateRepo, "packages/ui", REAL), {});
     const root = makeRepo({ ...moved(shadcnTemplateRepo, "packages/ui", REAL), "pnpm-workspace.yaml": WORKSPACE }, shadcnTemplateRepo);
@@ -194,7 +202,10 @@ describe("a design-system package that is itself a link", () => {
     expect(() => run(root)).toThrow("is a link to the repo root");
   });
 
-  // The root app owns only its own package's files, and a design system behind a link is a package of its own.
+});
+
+// The root app owns only its own package's files, and a design system behind a link is a package of its own.
+describe("a design-system package that is a link, under an app at the workspace root", () => {
   it("leaves an app at the workspace root its own package's files alone", () => {
     const realDs = "libs/design-system-real";
     const root = makeRepo(
@@ -252,8 +263,7 @@ describe("the Setup of a design system that is a link", () => {
     });
     expect(detectSetup(root, { app: "apps/web" })).toMatchObject({ refused: "Several design systems; pass the one to check." });
     for (const named of ["packages/ui", REAL]) {
-      const found = detectSetup(root, { app: "apps/web", designSystem: named });
-      expect("setup" in found && found.setup.designSystem?.dir).toBe("packages/ui");
+      expect(detectSetup(root, { app: "apps/web", designSystem: named })).toMatchObject({ setup: { designSystem: { dir: "packages/ui" } } });
     }
   });
 
@@ -289,8 +299,7 @@ describe("loupe init, check and doctor on a design system that is a link", () =>
     expect(list.components).toEqual({ "libs/design-system": "libs/design-system/components" });
     expect(Object.keys(list.modules)).toEqual(["libs/design-system/components/ui/button.tsx"]);
     // The Setup is still the package as the workspace lists it.
-    const found = detectSetup(root);
-    expect("setup" in found && found.setup.designSystem?.dir).toBe("packages/design-system");
+    expect(detectSetup(root)).toMatchObject({ setup: { designSystem: { dir: "packages/design-system" } } });
 
     link(root);
     commit(root, "init");
