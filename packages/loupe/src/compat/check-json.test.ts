@@ -9,7 +9,7 @@ import { errorText, run } from "../cli.js";
 import type { CheckResultData } from "../result.js";
 import { resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
-import { cli, commit, committedRepo, installable, LEDGER, makeRepo, severalAppsRepo, snapshot } from "./repo.fixture.js";
+import { cli, commit, committedRepo, installable, LEDGER, makeRepo, rootAppRepo, severalAppsRepo, snapshot } from "./repo.fixture.js";
 
 const validate = resultSchema();
 
@@ -396,6 +396,25 @@ describe("loupe check --json", () => {
     }
   });
 
+  it("names an app at the workspace root as ., and init takes the next step it gives", async () => {
+    const [root, twin] = repos({}, rootAppRepo);
+    const first = await checkJson(root, [], twin);
+    expect(first.result).toMatchObject({ outcome: "needs-answer", details: { app: "." }, questions: [{ id: "untested" }] });
+    const keys = first.result.questions[0]?.options.map((o) => o.value) ?? [];
+
+    const [named, namedTwin] = repos({}, rootAppRepo);
+    const { code, result } = await checkJson(named, ["--app", ".", "--accept-untested", keys.join(",")], namedTwin);
+    expect(code).toBe(0);
+    expect(result).toMatchObject({ outcome: "ok", details: { app: ".", designSystem: "packages/design-system" } });
+    const step = result.next.at(-1);
+    expect(step).toEqual({ kind: "loupe", args: ["init", "--app", ".", "--design-system", "packages/design-system"] });
+
+    commit(named);
+    const init = await cli(named, step?.kind === "loupe" ? step.args : []);
+    expect(init.questions).toEqual([]);
+    expect(init.code).toBe(0);
+  });
+
   it("refuses an unusable ledger", async () => {
     const [root, twin] = repos({ [LEDGER]: "[]" });
     const { code, result, text } = await checkJson(root, [], twin);
@@ -420,6 +439,9 @@ describe("loupe check --json", () => {
     [["--app"], ["--app needs a directory, such as --app apps/app."]],
     [["--design-system", "--app", "apps/web"], ["--design-system needs a directory, such as --design-system packages/design-system."]],
     [["--accept-untested=,"], ["--accept-untested needs the untested items' keys, such as --accept-untested runtime,bundler."]],
+    [["--app="], ["--app needs a directory, such as --app apps/app."]],
+    [["--app", ""], ["--app needs a directory, such as --app apps/app."]],
+    [["--design-system= "], ["--design-system needs a directory, such as --design-system packages/design-system."]],
     [["--accept-untested", "runtme"], [`--accept-untested names runtme, which isn't an item Loupe checks. ${ITEMS}`]],
     [["--accept-untested", "router,runtme,bundel"], [`--accept-untested names runtme, bundel, which aren't an item Loupe checks. ${ITEMS}`]],
   ])("refuses %j before it reads the repo", async (argv, words) => {
@@ -494,13 +516,16 @@ describe("the answer flags without --json", () => {
   });
 
   it.each([["check"], ["init"]])(
-    "take a value after = as written, and after a space refuse one that starts with --, on %s",
+    "take a value after = as written, refuse an empty one, and after a space refuse one that starts with --, on %s",
     async (command) => {
       const root = committedRepo();
       const before = snapshot(root);
       const written = await cli(root, [command, "--app=--adopt"]);
       expect(written.code).toBe(1);
       expect(written.text).toContain("--adopt is not a Next.js app in this workspace.");
+      const empty = await cli(root, [command, "--app="]);
+      expect(empty.code).toBe(1);
+      expect(empty.text).toContain("--app needs a directory, such as --app apps/app.");
       const spaced = await cli(root, [command, "--app", "--adopt"]);
       expect(spaced.code).toBe(1);
       expect(spaced.text).toContain("--app needs a directory, such as --app apps/app.");

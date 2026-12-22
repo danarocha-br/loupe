@@ -68,7 +68,8 @@ Once installed, `pnpm exec loupe check` in the app's folder reruns it.
 
 Every question the check asks has a flag, which answers it so it isn't asked:
 
-- `--app <dir>`: the app, when the workspace has several;
+- `--app <dir>`: the app, when the workspace has several; `.` names an app at
+  the repo root, as the Result names it;
 - `--design-system <dir>`: the design system, when the app depends on several;
 - `--accept-untested <items>`: the untested items you say yes to, by key,
   comma-separated (`runtime,bundler`). The yes names what was seen: an untested

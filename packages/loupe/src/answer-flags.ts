@@ -28,7 +28,7 @@ function unknownKeys(unknown: readonly string[]): string {
 /**
  * Reads the answer flag at `argv[i]` into `answers`: how many arguments it took, 0 when `argv[i]` isn't one, or the
  * sentence that refuses it. After a space, an argument starting with `--` is the next flag, not a value; after `=`,
- * the value is whatever follows, as written.
+ * the value is whatever follows, as written. An empty directory is no value: the repo root is `.`.
  */
 export function readAnswer(argv: readonly string[], i: number, answers: Answers): number | string {
   const arg = argv[i] ?? "";
@@ -40,6 +40,8 @@ export function readAnswer(argv: readonly string[], i: number, answers: Answers)
   const taken = eq === -1 ? 2 : 1;
   if (value === undefined || (eq === -1 && value.startsWith("--"))) return NEEDS[field];
   if (field !== "acceptUntested") {
+    // An unset shell variable, `--app "$APP"`, names no folder: the root is spelled `.`, as `generate` takes it.
+    if (value.trim() === "") return NEEDS[field];
     answers[field] = value;
     return taken;
   }
