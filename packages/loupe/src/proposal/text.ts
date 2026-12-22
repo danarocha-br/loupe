@@ -9,7 +9,7 @@
 // closes a code span or the fence, or writes a heading: every line is Loupe's.
 
 import { plural } from "../toolbar/format.js";
-import { codeName, designerValue, isName, jsonBlock, nameText, oneLine, pageText, pageValue } from "./strings.js";
+import { backtickFence, codeName, designerValue, isName, jsonBlock, nameText, oneLine, pageText, pageValue } from "./strings.js";
 import type { Proposal, ProposalCallSite, ProposalChange, ProposalHeld, ProposalProp, ProposalRoute, ProposalStateShown } from "./types.js";
 import { ACTION_WORDS, propInWords, reachInWords, siteCount } from "./words.js";
 
@@ -40,7 +40,7 @@ export function locationInWords(site: ProposalCallSite): string {
 /** What a change reaches at its call site, a row's key quoted: "Instance "user_3"". */
 function reach(change: ProposalChange): string {
   const [instance] = change.instances;
-  if (change.scope === "instance" && instance?.keyPath) return `Instance ${pageText(instance.keyPath, instance.keyCut)}`;
+  if (change.scope === "instance" && instance && (instance.keyPath || instance.keyCut)) return `Instance ${pageText(instance.keyPath, instance.keyCut)}`;
   return reachInWords(change, null);
 }
 
@@ -86,7 +86,7 @@ function changeLine(change: ProposalChange, route: string | null): string {
 }
 
 function stateLine(state: ProposalStateShown, route: string | null): string {
-  const instance = state.keyPath ? `, Instance ${pageText(state.keyPath, state.keyCut)}` : "";
+  const instance = state.keyPath || state.keyCut ? `, Instance ${pageText(state.keyPath, state.keyCut)}` : "";
   const how = state.controlled ? `the app controls it via ${codeName("prop", state.appControlsVia)}` : "the component owns this state";
   const where = route ? ` on ${routeInWords(route)}` : "";
   return `- State shown: ${codeName("prop", state.prop)} held at ${designerValue(state.forced)} on ${componentInWords(state.component)}${instance}${where} (${how}).`;
@@ -97,12 +97,6 @@ function heldLine(held: ProposalHeld): string {
     .map((prop) => `${codeName("prop", prop.name)} → ${prop.proposedUnset ? "unset" : designerValue(prop.proposed)}`)
     .join(", ");
   return `- ${componentInWords(held.component)} at ${nameText("anchor", held.anchor)} (${props}). ${oneLine(held.detail)}.`;
-}
-
-/** A fence longer than any run of backticks inside, so a note can't close it. */
-function fenceFor(body: string): string {
-  const longest = Math.max(0, ...[...body.matchAll(/`+/g)].map((match) => match[0].length));
-  return "`".repeat(Math.max(3, longest + 1));
 }
 
 function section(title: string, lines: string[]): string[] {
@@ -141,7 +135,7 @@ export function proposalText(proposal: Proposal): string {
   lines.push(...section(SECTIONS.context, context), ...section(SECTIONS.held, held));
 
   const json = jsonBlock(proposal);
-  const fence = fenceFor(json);
+  const fence = backtickFence(json, 3);
   lines.push("", `## ${SECTIONS.json}`, `${fence}json`, json, fence);
   return `${lines.join("\n")}\n`;
 }

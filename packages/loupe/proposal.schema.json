@@ -134,6 +134,10 @@
         "nth": { "type": "integer", "minimum": 1 },
         "total": { "type": ["integer", "null"], "minimum": 1 },
         "anchor": { "$ref": "#/$defs/anchor", "type": "string", "minLength": 1 },
+        "anchorCut": {
+          "description": "The path or the anchor was over 500 characters, so the JSON holds them cut: no call site has them, and they can't be looked up.",
+          "const": true
+        },
         "lineHint": { "type": ["string", "null"], "pattern": "^\\d+:\\d+$" }
       }
     },
@@ -145,7 +149,7 @@
         "name": { "$ref": "#/$defs/propName", "type": "string", "minLength": 1 },
         "current": {
           "description": "Page text: a string at most 500 characters, an object or array at most 500 characters as JSON, else the short text the Toolbar shows for it, with currentCut.",
-          "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": ["number", "boolean", "null", "array", "object"] }]
+          "anyOf": [{ "$ref": "#/$defs/pageText" }, { "type": ["number", "boolean", "null", "array", "object"] }]
         },
         "currentCut": { "const": true },
         "currentCounts": {

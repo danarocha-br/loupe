@@ -142,3 +142,52 @@ describe("the schema", () => {
     expect(validate(cutAlone)).toBe(false);
   });
 });
+
+describe("page text the review found", () => {
+  it("keeps every Flag preview when a key capped as page text lands on another", () => {
+    const named = "a".repeat(PAGE_TEXT_IN_JSON);
+    const input = { ...hostileInput(), flags: { [`${named} x`]: true, [named]: false, [`${named} y`]: "on" } };
+    const flags = buildProposal(input).routes[0]?.flags ?? {};
+    expect(flags[named]).toBe(false);
+    expect(Object.values(flags).sort()).toEqual([false, "on", true].sort());
+    for (const key of Object.keys(flags)) expect(Array.from(key).length).toBeLessThanOrEqual(PAGE_TEXT_IN_JSON);
+  });
+
+  it("writes a key whose first character is longer than the cap, marked cut, never as an unkeyed Instance", () => {
+    const key = `a${"\u0301".repeat(600)}`;
+    const input = hostileInput();
+    const dialog = input.sightings.find((sighting) => sighting.component === "Dialog");
+    if (!dialog) throw new Error("the fixture has a Dialog");
+    const id = dialog.id.replace(HOSTILE.long, key);
+    input.sightings = input.sightings.map((sighting) => (sighting === dialog ? { ...dialog, id, keyPath: key } : sighting));
+    input.records = input.records.map((record) =>
+      record.target.scope === "instance" && record.target.id === dialog.id ? { ...record, target: { scope: "instance", id } } : record,
+    );
+    const built = buildProposal(input);
+    const [state] = built.routes[0]?.statesShown ?? [];
+    expect(state).toMatchObject({ keyCut: true });
+    expect(state?.keyPath.length).toBeGreaterThan(0);
+    expect(proposalText(built)).toMatch(/held at true on `<Dialog>`, Instance "a[^"]*"… \(cut\)/u);
+  });
+
+  it("marks a call site whose path isn't a name and is over the cap as cut, rather than name another", () => {
+    const long = `apps/app/${"deep folder/".repeat(50)}row.tsx`;
+    const input = hostileInput();
+    input.sightings = input.sightings.map((sighting) =>
+      sighting.component === "Label" ? { ...sighting, anchor: sighting.anchor.replace("apps/app/components/product/member-row.tsx", long) } : sighting,
+    );
+    const labelAnchor = input.sightings.find((sighting) => sighting.component === "Label")?.anchor ?? "";
+    input.records = input.records.map((record) =>
+      record.target.scope === "instance" && record.target.id.includes("Label[1]") ? { ...record, target: { scope: "instance", id: `${labelAnchor}#${HOSTILE.rowKey}` } } : record,
+    );
+    input.sightings = input.sightings.map((sighting) => (sighting.component === "Label" ? { ...sighting, id: `${labelAnchor}#${HOSTILE.rowKey}` } : sighting));
+    const built = buildProposal(input);
+    const site = built.routes[0]?.changes.find((change) => change.component === "Label")?.callSites[0];
+    expect(site).toMatchObject({ anchorCut: true });
+    expect(Array.from(site?.anchor ?? "").length).toBe(PAGE_TEXT_IN_JSON);
+    expect(proposalSchema()(built)).toBe(true);
+    // Under the cap, the same path (a space in it) is held whole: `loupe locate` can still find it.
+    const short = buildProposal(hostileInput());
+    expect(short.routes[0]?.changes.every((change) => change.callSites.every((entry) => !entry.anchorCut))).toBe(true);
+  });
+});

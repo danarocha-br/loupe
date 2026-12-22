@@ -18,7 +18,7 @@ import { stateSiblingName } from "../state-prop.js";
 import { plural } from "../toolbar/format.js";
 import type { CallSiteWrites } from "../writes.js";
 import { cappedCurrent, toJson } from "./json.js";
-import { capText, codeSpan, nameInJson, nameText, pageText, pageValue, urlInProposal } from "./strings.js";
+import { capText, codeSpan, isName, nameInJson, nameText, PAGE_TEXT_IN_JSON, pageText, pageValue, urlInProposal } from "./strings.js";
 import { codeChangedInWords, propInWords } from "./words.js";
 import {
   FORMAT_VERSION,
@@ -108,15 +108,37 @@ function proposedOf(value: unknown): Pick<ProposalProp, "proposed" | "proposedUn
 function callSiteOf(anchor: string, sighting: Sighting | undefined, component: string): ProposalCallSite {
   const key = parseCallSiteId(anchor);
   const hint = parseHint(sighting?.hint ?? null);
+  const path = key?.path ?? hint?.path ?? anchor;
+  // A path the loader took but that isn't a name (a space in it) keeps its identity
+  // up to 500 characters. Past that it is cut, and says so: never a different call site.
+  const cut = capText(anchor).cut || capText(path).cut;
   return {
-    path: nameInJson("path", key?.path ?? hint?.path ?? anchor),
+    path: nameInJson("path", path),
     enclosing: nameInJson("enclosing", key?.enclosing ?? ""),
     component: nameInJson("component", key?.component ?? component),
     nth: key?.ordinal ?? hint?.ordinal ?? 1,
     total: hint?.total ?? null,
     anchor: nameInJson("anchor", anchor),
+    ...(cut && !(isName("anchor", anchor) && isName("path", path)) ? { anchorCut: true as const } : {}),
     lineHint: hint ? `${hint.line}:${hint.column}` : null,
   };
+}
+
+/**
+ * The Flag previews as the JSON holds them, keys as names. A key that isn't one is
+ * capped as page text; where that lands on a key already there, it is numbered,
+ * so no preview is lost or takes another's value. Names go first, and keep theirs.
+ */
+function flagsInJson(flags: Record<string, JsonValue>): Record<string, JsonValue> {
+  const entries = Object.entries(flags);
+  const named = entries.filter(([key]) => isName("flag", key));
+  const out: Record<string, JsonValue> = Object.fromEntries(named);
+  for (const [key, flag] of entries.filter(([key]) => !isName("flag", key))) {
+    let kept = nameInJson("flag", key);
+    for (let n = 2; Object.hasOwn(out, kept); n++) kept = `${capText(key, PAGE_TEXT_IN_JSON - ` (${n})`.length).text} (${n})`;
+    out[kept] = flag;
+  }
+  return out;
 }
 
 /** An Instance in a sentence: its key quoted, as page text, or its call site when it has none. */
@@ -413,7 +435,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
         viewport: context?.viewport ?? null,
         dpr: context?.dpr ?? null,
         theme: context?.theme ?? null,
-        flags: Object.fromEntries(Object.entries(input.flags).map(([key, flag]) => [nameInJson("flag", key), flag])),
+        flags: flagsInJson(input.flags),
         capturedAt: context?.capturedAt ?? null,
         changes: drafts.filter((draft) => draft.route === route).map((draft) => draft.change),
         statesShown: shown.filter((entry) => entry.route === route).map((entry) => entry.state),

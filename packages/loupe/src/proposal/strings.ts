@@ -17,7 +17,9 @@
 // escapes wherever they land, the JSON block included: JSON reads them back as the
 // same character. Emoji joiners are left alone.
 //
-// A leaf: it imports nothing, so the reader (`loupe locate`) can share it.
+// It imports only the call-site grammar, so the reader (`loupe locate`) can share it.
+
+import { anchorPattern, DEFAULT_EXPORT_SCOPE, MODULE_SCOPE } from "../call-site.js";
 
 /** Where a change line cuts page text, in characters. */
 export const PAGE_TEXT_IN_LINE = 80;
@@ -65,6 +67,12 @@ function singleQuoted(text: string): string {
 
 const KEY = /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;
 
+/** An object's key in a literal: bare, quoted, or computed for `__proto__`, which bare or quoted sets the prototype instead. */
+function keyInLiteral(key: string): string {
+  if (key === "__proto__") return `[${singleQuoted(key)}]`;
+  return KEY.test(key) ? key : singleQuoted(key);
+}
+
 /**
  * The designer's value (a proposed value, a State's, a flag's, a note) as a
  * JavaScript literal on one line, never cut. Its strings are in single quotes:
@@ -74,27 +82,37 @@ export function designerValue(value: unknown): string {
   if (typeof value === "string") return singleQuoted(value);
   if (Array.isArray(value)) return `[${value.map(designerValue).join(", ")}]`;
   if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value).map(([key, entry]) => `${KEY.test(key) ? key : singleQuoted(key)}: ${designerValue(entry)}`);
+    const entries = Object.entries(value).map(([key, entry]) => `${keyInLiteral(key)}: ${designerValue(entry)}`);
     return entries.length === 0 ? "{}" : `{ ${entries.join(", ")} }`;
   }
   return jsonLine(value);
 }
 
-const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+// What reads as one character: a base and its marks, a joined emoji, a flag. A
+// browser without Intl.Segmenter (Firefox before 125) gets the same cut for these
+// from a pattern, so the Toolbar still opens there.
+const SEGMENTER = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+const CLUSTER = /\r\n|\p{Regional_Indicator}{2}|[^](?:[\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200D[^])*/gu;
+
+/** `text` as the characters it reads as, by `Intl.Segmenter`, or by a pattern where there is none. */
+export function graphemes(text: string, segmenter: Intl.Segmenter | null = SEGMENTER): string[] {
+  return segmenter ? Array.from(segmenter.segment(text), (entry) => entry.segment) : (text.match(CLUSTER) ?? []);
+}
 
 /**
  * `text` in at most `max` code points (what the schema's `maxLength` counts), cut
  * only between characters as one reads them, so a joined emoji or a letter and
- * its accent stay whole: what is kept, and whether any was dropped.
+ * its accent stay whole: what is kept, and whether any was dropped. A first
+ * character longer than `max` is cut by code point, so nothing cut is ever empty.
  */
 export function capText(text: string, max: number = PAGE_TEXT_IN_JSON): { text: string; cut: boolean } {
   if (text.length <= max) return { text, cut: false };
   let points = 0;
   let end = 0;
-  for (const { segment, index } of GRAPHEMES.segment(text)) {
+  for (const segment of graphemes(text)) {
     points += Array.from(segment).length;
-    if (points > max) return { text: text.slice(0, end), cut: true };
-    end = index + segment.length;
+    if (points > max) return { text: end === 0 ? Array.from(text).slice(0, max).join("") : text.slice(0, end), cut: true };
+    end += segment.length;
   }
   return { text, cut: false };
 }
@@ -119,14 +137,19 @@ export function pageValue(value: unknown, cut = false): string {
   return cut || capText(json, PAGE_TEXT_IN_LINE).cut ? pageText(json, true) : escapeInvisible(json);
 }
 
+/** Backticks longer than any run inside `text`, and at least `min`: a code span's (1) or a block's (3), which nothing inside can close. */
+export function backtickFence(text: string, min: number): string {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((match) => match[0].length));
+  return "`".repeat(Math.max(min, longest + 1));
+}
+
 /**
  * Code from the call site (an expression) in a code span: on one line, its
  * whitespace runs as one space, fenced longer than any run of backticks inside it.
  */
 export function codeSpan(code: string): string {
   const text = escapeInvisible(code.replace(/\s+/gu, " ").trim());
-  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((match) => match[0].length));
-  const fence = "`".repeat(longest + 1);
+  const fence = backtickFence(text, 1);
   const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
   return `${fence}${pad}${text}${pad}${fence}`;
 }
@@ -141,11 +164,13 @@ const PART = String.raw`(?!\.\.?(?:\/|$))[\p{L}\p{N}\p{M}_.@()\[\]+,=~$!&-]+`;
 const PATH = String.raw`${PART}(?:\/${PART})*`;
 /** A pathname as `location` gives it: percent-encoded, so printable ASCII, and no quote, backtick or backslash. */
 const ROUTE = String.raw`\/[\x21\x23-\x5B\x5D-\x5F\x61-\x7E]*`;
-const ENCLOSING = String.raw`(?:${IDENTIFIER}|<module>|<default>)`;
+const ENCLOSING = `(?:${IDENTIFIER}|${MODULE_SCOPE}|${DEFAULT_EXPORT_SCOPE})`;
 
 /**
- * Each kind of name, as the pattern the published schema (`proposal.schema.json`)
- * carries for it. A test holds the two equal.
+ * Each kind of name, as a pattern: the one authority. The published schema
+ * (`proposal.schema.json`) carries each, written there from here by
+ * `strings.test.ts`, which fails while they differ:
+ * `pnpm exec vitest run src/proposal/strings.test.ts -u` from packages/loupe writes it.
  */
 export const NAME_PATTERNS = {
   /** An imported component's name. */
@@ -159,7 +184,7 @@ export const NAME_PATTERNS = {
   /** Where Loupe's app is, from the repo root: empty for the root itself. */
   appPath: `^(?:${PATH})?$`,
   /** A call site's id, an unanchored Adapter's, or a held page change's route and component (`call-site.ts`). */
-  anchor: String.raw`^(?:${PATH} › ${ENCLOSING} › ${IDENTIFIER}\[[1-9]\d*\]|<unanchored> › ${IDENTIFIER}|${ROUTE} › ${IDENTIFIER})$`,
+  anchor: `^${anchorPattern({ path: PATH, enclosing: ENCLOSING, component: IDENTIFIER, route: ROUTE })}$`,
   /** A page's pathname. */
   route: `^${ROUTE}$`,
   /** A page's origin and path: no query string, no fragment. */

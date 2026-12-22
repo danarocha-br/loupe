@@ -91,6 +91,11 @@ export type ProposalCallSite = {
   total: number | null;
   /** The call-site id: `path › Enclosing › Component[n]`. */
   anchor: string;
+  /**
+   * Set when `path` or `anchor` wasn't a name and was over 500 characters, so the
+   * JSON holds it cut (ADR 0013): no call site has it, and it can't be looked up.
+   */
+  anchorCut?: true;
   /** `line:col` when the Proposal was copied. A hint, never a key. */
   lineHint: string | null;
 };
