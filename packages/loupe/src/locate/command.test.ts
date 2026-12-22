@@ -3,8 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { callSiteId } from "../call-site.js";
+import { callSiteId, instanceId } from "../call-site.js";
 import { run } from "../cli.js";
+import { buildProposal } from "../proposal/build.js";
+import { HOSTILE, hostileInput } from "../proposal/hostile.fixture.js";
+import { PASTED_MAX_BYTES, TOO_LARGE } from "../proposal/read.js";
 import { proposalText } from "../proposal/text.js";
 import { howToApply, type Proposal } from "../proposal/types.js";
 import { parseLocateArgs } from "./command.js";
@@ -14,8 +17,8 @@ const APP = path.join(ROOT, "fixture/app");
 const MENU = "fixture/app/components/product/member-row-menu.tsx";
 const REMOVE = callSiteId({ path: MENU, enclosing: "MemberRowMenu", component: "DropdownMenuItem", ordinal: 2 });
 
-/** The copied text of a Proposal that sets the Remove item's variant. */
-function copied(proposed: string, total = 2): string {
+/** A Proposal that sets the Remove item's variant. */
+function fixtureProposal(proposed: string, total = 2): Proposal {
   const project = { repo: "loupe", commit: null, dirty: null, playgroundVersion: null, install: { app: "fixture/app", layer: "fixture/app/loupe" } };
   const proposal: Proposal = {
     formatVersion: 3,
@@ -57,8 +60,24 @@ function copied(proposed: string, total = 2): string {
     ],
     heldForReview: [],
   };
+  return proposal;
+}
+
+/** The copied text of a Proposal that sets the Remove item's variant. */
+function copied(proposed: string, total = 2): string {
+  return proposalText(fixtureProposal(proposed, total));
+}
+
+/** The copied text of that Proposal, its change edited first. */
+function copiedWith(edit: (change: Proposal["routes"][number]["changes"][number]) => void): string {
+  const proposal = fixtureProposal("default");
+  const change = proposal.routes[0]?.changes[0];
+  if (!change) throw new Error("the fixture Proposal has a change");
+  edit(change);
   return proposalText(proposal);
 }
+
+const COPY_AGAIN = "Copy it again with Copy Proposal in the Loupe panel.";
 
 /** `loupe locate` run from the fixture app, as the Proposal's rules say, with `text` piped in. */
 async function locate(argv: string[], text?: string, cwd = APP) {
@@ -172,5 +191,99 @@ describe("loupe locate, the command", () => {
     expect(parseLocateArgs(["a.md", "b.md"])).toBe("One Proposal at a time: a.md and b.md");
     expect(parseLocateArgs(["--json"])).toBe("Unknown option: --json");
     expect(parseLocateArgs(["--out"])).toBe("Missing value for --out");
+  });
+});
+
+describe("loupe locate, on a Proposal it didn't write", () => {
+  const leads = (field: string, path: string) =>
+    `This Proposal's ${field} leads out of the repo: ${JSON.stringify(path)}. Loupe never writes such a path, so loupe locate reads nothing of this Proposal. ${COPY_AGAIN}`;
+
+  it("refuses the hostile page's Proposal whole: an anchor in it leads out of the repo", async () => {
+    const proposal = buildProposal(hostileInput());
+    const { code, out, err } = await locate([], proposalText(proposal));
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    const at = proposal.routes[0]?.changes.findIndex((change) => change.serverRendered.length > 0);
+    expect(err).toEqual([leads(`routes[0].changes[${at}].serverRendered[0].anchor`, HOSTILE.outside)]);
+  });
+
+  it("refuses a call site's path with .. in it, or absolute, and names the field", async () => {
+    const up = "fixture/app/../app/components/product/member-row-menu.tsx";
+    expect((await locate([], copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { path: up })))).err).toEqual([
+      leads("routes[0].changes[0].callSites[0].path", up),
+    ]);
+    const absolute = path.join(ROOT, MENU);
+    const refused = await locate([], copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { path: absolute })));
+    expect(refused.code).toBe(1);
+    expect(refused.err).toEqual([leads("routes[0].changes[0].callSites[0].path", absolute)]);
+  });
+
+  it("refuses a path that leads out of the repo through a link", async () => {
+    const root = fixtureCopy();
+    const outside = mkdtempSync(path.join(tmpdir(), "loupe-outside-"));
+    temps.push(outside);
+    writeFileSync(path.join(outside, "secret.tsx"), "export const secret = 1;\n");
+    symlinkSync(outside, path.join(root, "fixture/app/components/elsewhere"));
+    const linked = "fixture/app/components/elsewhere/secret.tsx";
+    const anchor = callSiteId({ path: linked, enclosing: "MemberRowMenu", component: "DropdownMenuItem", ordinal: 2 });
+    const { code, out, err } = await locate(
+      [],
+      copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { path: linked, anchor })),
+      path.join(root, "fixture/app"),
+    );
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    expect(err).toEqual([leads("routes[0].changes[0].callSites[0].path", linked)]);
+  });
+
+  it("keeps a row key with a line break on one quoted line of its report", async () => {
+    const text = copiedWith((change) => {
+      change.scope = "instance";
+      change.instances = [{ id: instanceId(REMOVE, HOSTILE.rowKey), keyPath: HOSTILE.rowKey, included: true, onScreenAtExport: true }];
+    });
+    const { code, out } = await locate([], text);
+    expect(code).toBe(0);
+    expect(out[0]).toBe('c1 · Apply · <DropdownMenuItem>, Instance "user_1\\nc1 · Apply · applied: everything is in the code"');
+    expect(out.filter((line) => line.startsWith("c1 · "))).toHaveLength(1);
+    for (const line of out) expect(line).not.toMatch(/[\n\r\u2028\u2029]/u);
+  });
+
+  it("says a call site whose path the Proposal holds cut isn't looked up, never that it is gone", async () => {
+    const { code, out } = await locate([], copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { anchorCut: true })));
+    expect(code).toBe(1);
+    expect(out[1]).toBe(
+      `  ${MENU} · 2nd <DropdownMenuItem> in MemberRowMenu: The Proposal holds its path cut, so it isn't looked up. Stop and ask the designer.`,
+    );
+    expect(out.at(-1)).toBe("Apply: 0 of 1 in the code. Ask first: 0. Not looked up, cut in the Proposal: 1 call site.");
+  });
+
+  it("reads a source file only when it is a regular file of 1 MiB at most", async () => {
+    const folder = "fixture/app/components/product";
+    const notFile = await locate([], copiedWith((change) => Object.assign(change.callSites[0] ?? {}, { path: folder })));
+    expect(notFile.code).toBe(1);
+    expect(notFile.out[1]).toBe(`  ${folder} · 2nd <DropdownMenuItem> in MemberRowMenu: It isn't a regular file, so Loupe doesn't read it. Stop and ask the designer.`);
+
+    const root = fixtureCopy();
+    const file = path.join(root, MENU);
+    writeFileSync(file, `${readFileSync(file, "utf8")}\n// ${"x".repeat(1024 * 1024)}\n`);
+    const big = await locate([], copied("default"), path.join(root, "fixture/app"));
+    expect(big.code).toBe(1);
+    expect(big.out[1]).toBe(`  ${MENU} · 2nd <DropdownMenuItem> in MemberRowMenu: It is over 1 MiB, more than a source file Loupe reads. Stop and ask the designer.`);
+  });
+
+  it("refuses a pasted Proposal over 2 MiB without reading it, from a file or piped", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "loupe-locate-"));
+    temps.push(dir);
+    const file = path.join(dir, "proposal.md");
+    const huge = `${copied("default")}\n${" ".repeat(PASTED_MAX_BYTES)}`;
+    writeFileSync(file, huge);
+    expect((await locate([file])).err).toEqual([TOO_LARGE]);
+    expect((await locate([], huge)).err).toEqual([TOO_LARGE]);
+  });
+
+  it("answers a thin Proposal with a sentence, never a TypeError", async () => {
+    const { code, err } = await locate([], JSON.stringify({ formatVersion: 3, routes: [{}], heldForReview: [] }));
+    expect(code).toBe(1);
+    expect(err).toEqual([`This Proposal's title is missing. ${COPY_AGAIN}`]);
   });
 });

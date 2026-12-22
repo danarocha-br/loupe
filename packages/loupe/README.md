@@ -163,7 +163,7 @@ There is no `--force`: delete the file (or `git restore` it) and rerun.
 `locate` reads a Proposal copied from the Toolbar (the whole text, or its JSON
 alone), from a file or piped on standard input, and finds each call site it
 names with the same `transform` the dev loader runs, so its anchors agree with
-the page's. It writes nothing.
+the page's. It writes nothing, and reads only inside the repo.
 
 ```bash
 pnpm exec loupe locate < proposal.md          # each call site's file:line:col, and how each prop is written there
@@ -171,9 +171,19 @@ pnpm exec loupe locate --check < proposal.md  # also exits 1 while an Apply chan
 ```
 
 It exits 1 when a call site is gone or the number of uses around it changed
-since the Proposal was copied (the same check that suspends an Override), and
-reads only Proposals at `formatVersion` 3. `--out` and `--root` work as for
-`generate`. The copied Proposal names the exact command for its app, so a coding
+since the Proposal was copied (the same check that suspends an Override), or
+when the Proposal holds a call site's path cut (`anchorCut`), which it says it
+didn't look up. `--out` and `--root` work as for `generate`.
+
+It reads a Proposal only once it passes every check `proposal.schema.json`
+makes, by a reader written by hand (`src/proposal/read.ts`, held to the schema
+by a test), and else says, in one sentence, which field is at fault. It refuses
+a Proposal of another `formatVersion`, a paste over 2 MiB, and, whole, one that
+names a path absolute, with `..` in it, or leading out of the repo through a
+link, as `init` and `remove` judge one. A source file it reads is a regular file
+of 1 MiB at most. It prints names by their pattern and anything else from the
+Proposal as JSON on one line, with the same `\u` escapes, so nothing in a
+Proposal can write a line of its report. The copied Proposal names the exact command for its app, so a coding
 agent runs it before and after it edits.
 
 Format 3 writes each string by what it is, and `proposal.schema.json` says the

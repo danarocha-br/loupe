@@ -3,7 +3,7 @@
 // whole, so a string that wrote a line anywhere would fail it.
 
 import { describe, expect, it } from "vitest";
-import { readProposal } from "../locate/input.js";
+import { readProposal } from "./read.js";
 import { buildProposal } from "./build.js";
 import { HOSTILE, HOSTILE_STRINGS, hostileInput } from "./hostile.fixture.js";
 import { proposalSchema } from "./sample.fixture.js";

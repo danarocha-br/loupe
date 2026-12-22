@@ -3,10 +3,13 @@
 // anchors. For each change it says where the call site is now, whether the code
 // around it changed since the Proposal was made, and how each prop is written
 // there: still to do, already in the code, or something the designer has to decide.
-// Read-only, and pure apart from reading files.
+// Read-only, and pure apart from reading files. What it says of the Proposal is
+// printed by name or quoted on one line (ADR 0013), so nothing in a Proposal can
+// write a line of the report.
 
 import path from "node:path";
 import { parseCallSiteId } from "../call-site.js";
+import { escapeInvisible, nameLine, oneLine } from "../proposal/strings.js";
 import { type Proposal, type ProposalCallSite, type ProposalChange, type ProposalProp, SCOPE_RANK } from "../proposal/types.js";
 import { codeChangedInWords, ordinal } from "../proposal/words.js";
 import { plural } from "../toolbar/format.js";
@@ -38,8 +41,12 @@ export type SiteReport = {
   enclosing: string;
   component: string;
   nth: number;
-  /** `found`, or why it can't be checked: the code around it changed, it is gone, or the file doesn't parse. */
-  status: "found" | "code-changed" | "not-found" | "unreadable";
+  /**
+   * `found`, or why it can't be checked: the code around it changed, it is gone, the
+   * file doesn't parse or isn't one Loupe reads, or the Proposal holds its path or
+   * anchor cut (`anchorCut`), so it isn't looked up at all.
+   */
+  status: "found" | "code-changed" | "not-found" | "unreadable" | "not-looked-up";
   /** Where it is now, when found or changed. */
   line: number | null;
   column: number | null;
@@ -52,6 +59,8 @@ export type SiteReport = {
 
 export type ChangeReport = Pick<ProposalChange, "id" | "action" | "scope" | "component"> & {
   keyPath: string | null;
+  /** The key path is cut in the Proposal (`keyCut`). */
+  keyCut: boolean;
   sites: SiteReport[];
 };
 
@@ -65,12 +74,23 @@ export type LocateReport = {
 export type LocateOptions = {
   /** What `transform` reads; build it with `loaderContext`. */
   context: TransformContext;
-  /** The file's text, or null when it isn't there. */
-  readFile: (file: string) => string | null;
+  /** The file's text; null when it isn't there; or why it isn't read (`readSource`). */
+  readFile: (file: string) => string | null | { unread: string };
 };
 
+/** A value on one line of JSON, with what changes how a line reads escaped. */
+function json(value: unknown): string {
+  return escapeInvisible(JSON.stringify(value) ?? "null");
+}
+
 function shown(value: unknown): string {
-  return value === undefined ? "unset" : JSON.stringify(value);
+  return value === undefined ? "unset" : json(value);
+}
+
+/** `<Button>`, or, for a component that isn't a name, its name quoted. */
+export function componentLine(component: string): string {
+  const named = nameLine("component", component);
+  return named === component ? `<${component}>` : named;
 }
 
 function same(a: unknown, b: unknown): boolean {
@@ -83,7 +103,7 @@ export function propStatus(prop: ProposalProp, writes: CallSiteWrites): PropStat
   if (prop.name === "children") {
     if (writes.children === "text") {
       const text = writes.text ?? "";
-      return proposed !== undefined && same(text, proposed) ? { kind: "in-code" } : { kind: "to-do", written: JSON.stringify(text) };
+      return proposed !== undefined && same(text, proposed) ? { kind: "in-code" } : { kind: "to-do", written: json(text) };
     }
     if (writes.children === "none") {
       if (proposed === undefined) return { kind: "in-code" };
@@ -100,7 +120,7 @@ export function propStatus(prop: ProposalProp, writes: CallSiteWrites): PropStat
   if (!("value" in attribute)) return { kind: "unreadable" };
   const written: LiteralValue | undefined = attribute.value;
   if (proposed !== undefined && same(written, proposed)) return { kind: "in-code" };
-  return { kind: "to-do", written: JSON.stringify(written) };
+  return { kind: "to-do", written: json(written) };
 }
 
 /** "MemberRowMenu has 3 uses of <Button> now, no 4th", or that it has none. */
@@ -109,21 +129,28 @@ function missing(site: ProposalCallSite, sites: readonly CallSite[]): string {
   const enclosing = key?.enclosing ?? site.enclosing;
   const component = key?.component ?? site.component;
   const peers = sites.filter((entry) => entry.enclosing === enclosing && entry.component === component);
-  if (peers.length === 0) return `No <${component}> in ${enclosing || "this file"} any more.`;
-  return `${enclosing || "This file"} has ${plural(peers.length, "use")} of <${component}> now, no ${ordinal(key?.ordinal ?? site.nth)}.`;
+  const named = componentLine(component);
+  const where = enclosing ? nameLine("enclosing", enclosing) : "";
+  if (peers.length === 0) return `No ${named} in ${where || "this file"} any more.`;
+  return `${where || "This file"} has ${plural(peers.length, "use")} of ${named} now, no ${ordinal(key?.ordinal ?? site.nth)}.`;
 }
 
 /** Finds every call site the Proposal's changes name, and reads how each prop is written there. */
 export function locateProposal(proposal: Proposal, options: LocateOptions): LocateReport {
   const changes = proposal.routes.flatMap((route) => route.changes);
-  const parsed = new Map<string, { sites: CallSite[]; error: string | null } | null>();
+  type Parsed = { sites: CallSite[]; error: string | null } | { unread: string } | null;
+  const parsed = new Map<string, Parsed>();
 
-  const read = (relative: string) => {
+  const read = (relative: string): Parsed => {
     if (parsed.has(relative)) return parsed.get(relative) ?? null;
     const file = path.join(options.context.root, relative);
     const source = options.readFile(file);
-    const result = source === null ? null : transform(source, file, options.context);
-    const entry = result === null ? null : { sites: result.callSites, error: result.parseError ?? null };
+    let entry: Parsed = null;
+    if (typeof source === "object" && source !== null) entry = source;
+    else if (source !== null) {
+      const result = transform(source, file, options.context);
+      entry = result === null ? null : { sites: result.callSites, error: result.parseError ?? null };
+    }
     parsed.set(relative, entry);
     return entry;
   };
@@ -151,13 +178,17 @@ export function locateProposal(proposal: Proposal, options: LocateOptions): Loca
     scope: change.scope,
     component: change.component,
     keyPath: change.scope === "instance" ? (change.instances[0]?.keyPath ?? null) : null,
+    keyCut: change.scope === "instance" && change.instances[0]?.keyCut === true,
     sites: change.callSites.map((site): SiteReport => {
       const base = { anchor: site.anchor, path: site.path, enclosing: site.enclosing, component: site.component, nth: site.nth };
-      const file = read(site.path);
-      if (file === null) return { ...base, status: "not-found", line: null, column: null, total: null, detail: "The file is gone.", props: [] };
-      if (file.error !== null) {
-        return { ...base, status: "unreadable", line: null, column: null, total: null, detail: `The file doesn't parse: ${file.error}`, props: [] };
+      const none = { line: null, column: null, total: null, props: [] };
+      if (site.anchorCut) {
+        return { ...base, ...none, status: "not-looked-up", detail: "The Proposal holds its path cut, so it isn't looked up." };
       }
+      const file = read(site.path);
+      if (file === null) return { ...base, ...none, status: "not-found", detail: "The file is gone." };
+      if ("unread" in file) return { ...base, ...none, status: "unreadable", detail: file.unread };
+      if (file.error !== null) return { ...base, ...none, status: "unreadable", detail: `The file doesn't parse: ${oneLine(file.error)}` };
       const found = file.sites.find((entry) => entry.id === site.anchor);
       if (!found) return { ...base, status: "not-found", line: null, column: null, total: null, detail: missing(site, file.sites), props: [] };
       const where = { line: found.line, column: found.column, total: found.total };

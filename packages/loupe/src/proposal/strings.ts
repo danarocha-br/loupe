@@ -218,6 +218,16 @@ export function nameText(kind: NameKind, text: string): string {
   return isName(kind, text) ? text : pageText(text);
 }
 
+/** Text from a Proposal on one line, quoted and whole, as `loupe locate` prints it, with the cut mark when it was cut. */
+export function quotedLine(text: string, cut = false): string {
+  return `${jsonLine(text)}${cut ? CUT_MARK : ""}`;
+}
+
+/** A name on a line of `loupe locate`'s report: itself, or, when it isn't one, quoted whole. */
+export function nameLine(kind: NameKind, text: string): string {
+  return isName(kind, text) ? text : quotedLine(text);
+}
+
 /** A name in a line, in a code span (`` `<Button>` ``, with `shape` for the brackets): or page text. */
 export function codeName(kind: NameKind, text: string, shape: (name: string) => string = (name) => name): string {
   return isName(kind, text) ? `\`${shape(text)}\`` : pageText(text);

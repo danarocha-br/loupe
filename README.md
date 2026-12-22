@@ -255,7 +255,11 @@ pnpm -C apps/app exec loupe locate < proposal.md
 
 It prints each call site's file and line, and how each prop is written there
 now. If the code around a call site changed since you copied the Proposal, it
-says so, and the agent stops and asks. When the agent is done, the same command
+says so, and the agent stops and asks. It reads only files inside your repo: a
+Proposal that names a path outside it, which Loupe never writes, is refused
+whole, as is one that doesn't match the format Loupe writes. What it prints
+from the Proposal is quoted on one line, so a label or a row key can't write a
+line of its report. When the agent is done, the same command
 with `--check` exits 0 only once every Apply change is in the code. The
 Proposal names the exact command, `--out` included when your Product layer
 isn't `packages/loupe`.

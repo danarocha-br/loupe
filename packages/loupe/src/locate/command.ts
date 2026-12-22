@@ -3,15 +3,17 @@
 // each Apply change is in the code. It writes nothing. The Proposal's rules name it,
 // with the app folder and `--out` it needs (`command-line.ts`).
 
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { layerFromFlags } from "../compat/repo.js";
 import { loaderContext } from "../loader-runtime.js";
 import { PRODUCT_LAYER } from "../names.js";
+import { PASTED_MAX_BYTES, readProposal, TOO_LARGE } from "../proposal/read.js";
+import { codeSpan, nameLine, quotedLine } from "../proposal/strings.js";
 import { ACTION_WORDS, ordinal, propInWords, reachInWords } from "../proposal/words.js";
 import { plural } from "../toolbar/format.js";
-import { readProposal } from "./input.js";
-import { applied, type ChangeReport, type LocateReport, locateProposal, type PropStatus, type SiteReport } from "./locate.js";
+import { pathOutOfRepo, readSource } from "./inside.js";
+import { applied, type ChangeReport, componentLine, type LocateReport, locateProposal, type PropStatus, type SiteReport } from "./locate.js";
 
 export type LocateCommandOptions = {
   /** The copied Proposal; standard input when absent. */
@@ -35,14 +37,15 @@ export const locateUsage = `Usage: loupe locate [file] [options]
 Reads a Proposal copied from the Loupe panel, from the file or piped on standard
 input, and finds each call site it names by the anchors the dev server uses. Says
 where each one is now, whether the code around it changed, and how each prop is
-written there. Writes nothing.
+written there. Reads files inside the repo only, and writes nothing.
 
 Options:
   --check        also exit 1 while an Apply change isn't in the code yet
   --out <dir>    Product layer directory (default: ${PRODUCT_LAYER.path})
   --root <dir>   repo root (default: found as loupe generate finds it)
 
-Exit codes: 0 every call site found · 1 unreadable, gone or changed (with --check, also an Apply change not in the code)`;
+Exit codes: 0 every call site found · 1 refused, or a call site unreadable, gone, changed or not looked up
+(with --check, also an Apply change not in the code)`;
 
 export function parseLocateArgs(argv: readonly string[]): LocateCommandOptions | string {
   const options: LocateCommandOptions = { check: false };
@@ -72,7 +75,7 @@ function statusWords(status: PropStatus): string {
     case "to-do":
       return status.written === null ? "to do: not written yet, add it" : `to do: written ${status.written}`;
     case "expression":
-      return `written as an expression${status.expression ? `: \`${status.expression}\`` : ""}; decide the code with the designer`;
+      return `written as an expression${status.expression ? `: ${codeSpan(status.expression)}` : ""}; decide the code with the designer`;
     case "spread":
       return "not written, but the call site spreads props that may set it; check with the designer";
     case "overridden":
@@ -82,17 +85,21 @@ function statusWords(status: PropStatus): string {
   }
 }
 
+/** "<Button>, Instance "user_1"", or "every <Button> on the page": the key quoted whole, as the rest of the report quotes page text. */
 function scopeWords(change: ChangeReport): string {
-  const reach = reachInWords(change, change.keyPath);
-  return change.scope === "page" ? reach : `<${change.component}>, ${reach}`;
+  const component = componentLine(change.component);
+  if (change.scope === "page") return `every ${component} on the page`;
+  const key = change.keyPath || change.keyCut ? quotedLine(change.keyPath ?? "", change.keyCut) : null;
+  return `${component}, ${reachInWords(change, key)}`;
 }
 
 function siteLines(site: SiteReport): string[] {
-  const enclosing = site.enclosing ? ` in ${site.enclosing}` : "";
-  if (site.status === "not-found" || site.status === "unreadable") {
-    return [`  ${site.path} · ${ordinal(site.nth)} <${site.component}>${enclosing}: ${site.detail ?? ""} ${STOP_AND_ASK}`];
+  const enclosing = site.enclosing ? ` in ${nameLine("enclosing", site.enclosing)}` : "";
+  const file = nameLine("path", site.path);
+  if (site.status !== "found" && site.status !== "code-changed") {
+    return [`  ${file} · ${ordinal(site.nth)} ${componentLine(site.component)}${enclosing}: ${site.detail ?? ""} ${STOP_AND_ASK}`];
   }
-  const head = `  ${site.path}:${site.line}:${site.column} · ${ordinal(site.nth)} of ${site.total}${enclosing}`;
+  const head = `  ${file}:${site.line}:${site.column} · ${ordinal(site.nth)} of ${site.total}${enclosing}`;
   if (site.status === "code-changed") return [`${head} · ${site.detail ?? ""} ${STOP_AND_ASK}`];
   return [head, ...site.props.map((prop) => `    ${propInWords(prop.name)} → ${prop.proposed} · ${statusWords(prop.status)}`)];
 }
@@ -115,23 +122,31 @@ export function reportLines(report: LocateReport, check: boolean): { lines: stri
   const apply = report.changes.filter((change) => change.action === "apply");
   const done = apply.filter(applied);
   const ask = report.changes.length - apply.length;
-  const broken = report.changes.flatMap((change) => change.sites).filter((site) => site.status !== "found").length;
+  const sites = report.changes.flatMap((change) => change.sites);
+  const cut = sites.filter((site) => site.status === "not-looked-up").length;
+  const broken = sites.filter((site) => site.status !== "found" && site.status !== "not-looked-up").length;
   if (report.changes.length === 0) lines.push("No changes to apply.");
   else {
     lines.push(
-      `${ACTION_WORDS.apply}: ${done.length} of ${apply.length} in the code. ${ACTION_WORDS["ask-first"]}: ${ask}.${broken > 0 ? ` Gone or changed: ${plural(broken, "call site")}.` : ""}`,
+      `${ACTION_WORDS.apply}: ${done.length} of ${apply.length} in the code. ${ACTION_WORDS["ask-first"]}: ${ask}.${broken > 0 ? ` Gone or changed: ${plural(broken, "call site")}.` : ""}${cut > 0 ? ` Not looked up, cut in the Proposal: ${plural(cut, "call site")}.` : ""}`,
     );
   }
   const left = apply.filter((change) => !applied(change)).map((change) => change.id);
   if (check) lines.push(left.length === 0 ? "Every Apply change is in the code." : `Not in the code yet: ${left.join(", ")}.`);
-  return { lines, ok: broken === 0 && (!check || left.length === 0) };
+  return { lines, ok: broken === 0 && cut === 0 && (!check || left.length === 0) };
 }
 
 export async function runLocate(options: LocateCommandOptions, io: LocateIo): Promise<number> {
   let text: string;
   try {
-    if (options.file !== undefined) text = readFileSync(path.resolve(io.cwd, options.file), "utf8");
-    else if (io.read) text = await io.read();
+    if (options.file !== undefined) {
+      const file = path.resolve(io.cwd, options.file);
+      if (statSync(file).size > PASTED_MAX_BYTES) {
+        io.err(TOO_LARGE);
+        return 1;
+      }
+      text = readFileSync(file, "utf8");
+    } else if (io.read) text = await io.read();
     else {
       io.err("Pass the copied Proposal as a file, or pipe it on standard input: loupe locate < proposal.md");
       return 1;
@@ -161,10 +176,12 @@ export async function runLocate(options: LocateCommandOptions, io: LocateIo): Pr
     return 1;
   }
 
-  const report = locateProposal(proposal, {
-    context: loaderContext({ root, adaptList }),
-    readFile: (file) => (existsSync(file) ? readFileSync(file, "utf8") : null),
-  });
+  const outside = pathOutOfRepo(proposal, root);
+  if (outside !== null) {
+    io.err(outside);
+    return 1;
+  }
+  const report = locateProposal(proposal, { context: loaderContext({ root, adaptList }), readFile: readSource });
   const { lines, ok } = reportLines(report, options.check);
   for (const line of lines) io.out(line);
   return ok ? 0 : 1;
