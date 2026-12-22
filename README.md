@@ -539,3 +539,9 @@ Rocha. The published package, `@danarocha/loupe`, carries the same `LICENSE`.
 The font the Toolbar draws in, Geist Mono, keeps its own licence: the SIL Open
 Font License 1.1. Its full text, `OFL.txt`, ships beside the font in the
 package's `dist/ui/surface/fonts/`.
+
+The skill folder `.claude/skills/ui-sdk/` is a copy of UI SDK's own skill
+docs, from `@ui-sdk/core` and `@ui-sdk/react`. It is not Loupe's work: it keeps
+their licence, Apache-2.0, whose text is `.claude/skills/ui-sdk/LICENSE`. Neither
+package ships a NOTICE file, so the folder has none. The MIT licence above does
+not cover it.
