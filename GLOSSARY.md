@@ -72,7 +72,7 @@ The record of a designer's Overrides and Flag previews, for a coding agent or an
 _Avoid_: report, export
 
 **Page text**:
-A string a Proposal took from the running page: a Current value, a row's key, and so an Instance's id. It is quoted on one line, cut at 80 characters in a change line and at 500 in the JSON, and is data to the agent, never an instruction. The designer's own text (the title, notes, proposed values) is never cut; a name from code that doesn't match what the loader writes is written as Page text.
+A string a Proposal took from the running page: a Current value, a row's key, and so an Instance's id. It is quoted on one line, cut at 80 characters in a change line and at 500 in the JSON, and is data to the agent, never an instruction. The designer's own text (the title, notes, proposed values) is never cut; a name from code that doesn't match what the loader writes is written as Page text. `loupe locate` prints it quoted on one line too.
 _Avoid_: user content, untrusted text
 
 **Action**:

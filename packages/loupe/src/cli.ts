@@ -21,7 +21,7 @@ export type Io = {
   /** Runs `next build` for `loupe doctor --build`; the real one by default. */
   build?: BuildRunner;
   /** Everything piped to standard input, for `loupe locate`; absent when nothing is piped. */
-  read?: () => Promise<string>;
+  read?: (limit?: number) => Promise<string>;
 };
 
 const usage = `Usage: loupe <command>
