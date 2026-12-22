@@ -105,6 +105,8 @@ export type Detection =
       app?: string;
       /** Present when a choice settles it: pass the folder chosen as `choice.app` or `choice.designSystem`. */
       several?: Several;
+      /** Present when the refusal is that the folder named as `choice.app` or `choice.designSystem` isn't one. */
+      named?: "app" | "designSystem";
     };
 
 /** `router`: what every app among the candidates has. An App Router app leaves the Pages Router ones out. */
@@ -178,8 +180,13 @@ export function componentsFolderOf(root: string, dir: string): string | null {
   return componentsFolder(ds).components ?? componentsFolder(ds, { tsxOnly: false }).components;
 }
 
-/** `path`, absolute or relative to the root, as the Setup writes a folder. */
-function folderIn(root: string, path: string): string {
+/** The refusal for a design system named that the app doesn't depend on. */
+export function designSystemNamedNothing(named: string, app: string): string {
+  return `${named} isn't a design system ${app} depends on.`;
+}
+
+/** `path`, absolute or relative to the root, as the Setup writes a folder: POSIX, "." for the root. */
+export function folderIn(root: string, path: string): string {
   return toPosix(relative(root, resolve(root, path))) || ".";
 }
 
@@ -198,14 +205,14 @@ function appFiles(root: string, dir: string): NonNullable<SetupFiles["app"]> {
   };
 }
 
-type Chosen<T> = { chosen: T } | { refused: string; several?: Several };
+type Chosen<T> = { chosen: T } | { refused: string; several?: Several; named?: "app" | "designSystem" };
 
 function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | undefined): Chosen<Pkg> {
   const apps = nextApps(pkgs);
   if (named !== undefined) {
     const dir = folderIn(root, named);
     const found = apps.find((a) => a.dir === dir);
-    return found ? { chosen: found } : { refused: `${named} is not a Next.js app in this workspace.` };
+    return found ? { chosen: found } : { refused: `${named} is not a Next.js app in this workspace.`, named: "app" };
   }
   const here = apps.find((a) => from === a.abs || from.startsWith(a.abs + sep));
   if (here) return { chosen: here };
@@ -249,7 +256,7 @@ function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string |
   const dir = named === undefined ? undefined : folderIn(root, named);
   const found = candidates.find((d) => d.pkg.dir === dir);
   if (found) return { chosen: found };
-  if (named !== undefined) return { refused: `${named} isn't a design system ${app.dir} depends on.` };
+  if (named !== undefined) return { refused: designSystemNamedNothing(named, app.dir), named: "designSystem" };
   return {
     refused: "Several design systems; pass the one to check.",
     several: { of: "designSystem", candidates: candidates.map((d) => ({ dir: d.pkg.dir, name: d.name })) },

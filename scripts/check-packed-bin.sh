@@ -23,6 +23,15 @@ if [ "$actual" != "$expected" ]; then
 fi
 echo "packed bin prints $actual"
 
+# The two schemas a caller reads ship in the tarball, at the paths `exports` names.
+for schema in proposal.schema.json result.schema.json; do
+  if ! node -e 'require.resolve(process.argv[1])' "@danarocha/loupe/$schema" 2>/dev/null; then
+    echo "the packed tarball has no @danarocha/loupe/$schema" >&2
+    exit 1
+  fi
+done
+echo "packed tarball ships proposal.schema.json and result.schema.json"
+
 # `meta` loads ts-morph and the TypeScript 6 alias lazily; only an installed
 # tarball shows they resolve outside this workspace.
 ./node_modules/.bin/loupe meta \

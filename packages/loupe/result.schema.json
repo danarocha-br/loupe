@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/danarocha-br/loupe/blob/main/packages/loupe/result.schema.json",
+  "title": "Loupe Result",
+  "description": "What `loupe check`, `init`, `doctor` and `remove` return on standard output when run with --json (formatVersion 1): the one JSON document there, while the lines the command prints go to standard error. Branch on `outcome`, never on the printed lines. An additive change (a new detail field, a new reason word) keeps the format version; a caller that meets a higher one than it knows should refuse, and say to upgrade what reads it. Paths are relative to the repo root, with forward slashes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "loupeVersion", "command", "outcome", "questions", "next", "details"],
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "loupeVersion": { "description": "The Loupe that ran the command.", "type": "string", "minLength": 1 },
+    "command": { "enum": ["check", "init", "doctor", "remove"] },
+    "outcome": {
+      "description": "ok: done, healthy, works here, removed, or nothing to do (warnings are details). needs-answer: a question is open, and nothing was written. unsupported: the check found something Loupe can't install on. refused: nothing was written; `reason` says why. manual-step: init needs a hand edit, then init --adopt. needs-attention: something was left as is. generate-failed: init wrote its part and stopped at generate; a rerun picks up.",
+      "enum": ["ok", "needs-answer", "unsupported", "refused", "manual-step", "needs-attention", "generate-failed"]
+    },
+    "reason": {
+      "description": "With outcome refused, and only with it. uncommitted-files: a file the command would write has uncommitted changes. unusable-ledger: the ledger can't be read, or isn't one Loupe wrote. other-version: the ledger was written by another Loupe version. bad-flag: a flag is unknown, has no value, or names nothing here.",
+      "enum": ["uncommitted-files", "unusable-ledger", "other-version", "bad-flag"]
+    },
+    "questions": {
+      "description": "The questions still open; empty unless the outcome is needs-answer.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/question" }
+    },
+    "next": {
+      "description": "What to do next, in order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "details": {
+      "description": "The command's own details; null when it stopped before it read the repo.",
+      "type": ["object", "null"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "refused" } } },
+      "then": { "required": ["reason"] },
+      "else": { "not": { "required": ["reason"] } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "check" } } },
+      "then": { "properties": { "details": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/checkDetails" }] } } }
+    }
+  ],
+  "$defs": {
+    "path": {
+      "description": "Relative to the repo root, with forward slashes.",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "\\\\" }
+    },
+    "question": {
+      "description": "An open question, the flag that answers it, and its options. app and design-system take one option's value; untested takes every option's value, comma-separated: the yes names what was seen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "flag", "options"],
+      "properties": {
+        "id": { "enum": ["app", "design-system", "untested"] },
+        "flag": { "enum": ["--app", "--design-system", "--accept-untested"] },
+        "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } }
+      },
+      "oneOf": [
+        { "properties": { "id": { "const": "app" }, "flag": { "const": "--app" } } },
+        { "properties": { "id": { "const": "design-system" }, "flag": { "const": "--design-system" } } },
+        { "properties": { "id": { "const": "untested" }, "flag": { "const": "--accept-untested" } } }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": {
+        "value": { "description": "What the flag takes: a folder for the app or the design system, an item's key for an untested item.", "type": "string", "minLength": 1 },
+        "label": { "description": "How the command names it to a person.", "type": "string", "minLength": 1 },
+        "likeliest": { "description": "The app that uses the design system most, as the printed list marks it.", "const": true }
+      }
+    },
+    "step": {
+      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit, the snippet going into the file; commit is committing these files.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "install" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "args"],
+          "properties": { "kind": { "const": "loupe" }, "args": { "type": "array", "items": { "type": "string" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "file", "snippet"],
+          "properties": { "kind": { "const": "edit" }, "file": { "$ref": "#/$defs/path" }, "snippet": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "files"],
+          "properties": { "kind": { "const": "commit" }, "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/path" } } }
+        }
+      ]
+    },
+    "item": {
+      "description": "One item the check graded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "grade", "label", "seen"],
+      "properties": {
+        "key": { "enum": ["next", "router", "bundler", "runtime", "workspace", "typescript", "designSystem"] },
+        "grade": { "enum": ["supported", "untested", "unsupported"] },
+        "label": { "description": "What was found, as the printed line names it.", "type": "string", "minLength": 1 },
+        "seen": { "description": "The value the ledger records with a yes; a changed value asks again.", "type": "string" },
+        "detail": { "description": "Untested: one sentence of risk. Unsupported: what Loupe needs.", "type": "string" },
+        "fix": { "description": "Unsupported only, when a fix exists.", "type": "string" },
+        "acceptedBefore": { "description": "Untested only: whether the ledger held a yes for exactly what was seen before this run.", "type": "boolean" }
+      },
+      "if": { "properties": { "grade": { "const": "untested" } } },
+      "then": { "required": ["acceptedBefore"] },
+      "else": { "not": { "required": ["acceptedBefore"] } }
+    },
+    "checkDetails": {
+      "description": "What loupe check found.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app", "designSystem", "items", "react", "uncommitted", "written"],
+      "properties": {
+        "app": { "description": "The app checked (\".\" for the root); null while it is an open question.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "designSystem": { "description": "The design system's folder; null while it is an open question, or when the app depends on none.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "items": { "description": "Every item graded, in the order the check prints them; empty when it stopped before grading.", "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "react": { "description": "The React that Next bundles; null when it wasn't found or nothing was graded.", "type": ["string", "null"] },
+        "uncommitted": {
+          "description": "The files whose uncommitted changes would stop loupe init (without --allow-dirty), as far as the check got: the root's alone until the app is known. Null outside a git repository, where init refuses whatever the files.",
+          "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]
+        },
+        "written": { "description": "The files this run wrote: the ledger, when --accept-untested recorded a yes.", "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    }
+  }
+}

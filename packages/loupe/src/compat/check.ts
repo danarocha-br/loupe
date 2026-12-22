@@ -1,9 +1,18 @@
 import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
-import { grade } from "./grade.js";
+import { grade, type Grading } from "./grade.js";
 import { isAccepted, LEDGER_PATH, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
 import { repoRootOrHere } from "./repo.js";
-import { detectSetup, ROUTER_NAME, type Setup, type SetupChoice, type Several } from "./setup.js";
+import {
+  type AppCandidate,
+  designSystemNamedNothing,
+  detectSetup,
+  folderIn,
+  ROUTER_NAME,
+  type Setup,
+  type SetupChoice,
+  type Several,
+} from "./setup.js";
 import { type Item, STATEMENT } from "./statement.js";
 
 export type CheckIo = {
@@ -22,8 +31,18 @@ export type CheckOptions = {
    * `report` is `doctor`'s: every item, and it never asks and never writes.
    */
   mode: "full" | "versions" | "report";
-  /** The design system's directory, relative to the root; picks one when several are candidates. */
+  /**
+   * The design system's directory, relative to the root; picks one when several are candidates. In `full` mode it
+   * must name the app's design system even when there is only one.
+   */
   designSystem?: string;
+  /**
+   * `full` mode: the keys of the untested items the caller says yes to, in place of the question. Each must name an
+   * untested item found; an untested item not yet accepted that the list leaves out stops the check, writing nothing.
+   */
+  acceptUntested?: readonly string[];
+  /** `full` mode: false to never ask, returning the open question in `stopped` instead. True by default. */
+  asks?: boolean;
   nodeVersion: string;
   io: CheckIo;
   now?: () => Date;
@@ -35,6 +54,21 @@ export type CheckOptions = {
   proceed?: (setup: Setup) => boolean;
 };
 
+/** A question the check left open: nobody answered it, or `acceptUntested` didn't cover it. */
+export type OpenQuestion = Several | { of: "untested"; items: Item[] };
+
+/**
+ * Why the check didn't pass, as it decided it:
+ * - `question`: a question is open (and in `report` mode, untested items not accepted yet);
+ * - `unsupported`: an item is unsupported, or detection found nothing Loupe can install on;
+ * - `bad-flag`: a folder or item key the caller named names nothing here;
+ * - `unusable-ledger`: the ledger can't be read;
+ * - `declined`: a no, or the caller's `proceed`.
+ */
+export type Stopped =
+  | { by: "question"; question: OpenQuestion }
+  | { by: "unsupported" | "bad-flag" | "unusable-ledger" | "declined" };
+
 export type CheckResult = {
   ok: boolean;
   root: string;
@@ -43,6 +77,12 @@ export type CheckResult = {
   designSystem?: string;
   /** What was detected, once the app and its design system are settled; in `versions` mode, the app alone. */
   setup?: Setup;
+  /** Why it didn't pass; absent when `ok`. */
+  stopped?: Stopped;
+  /** The grades, once the check got that far, and the untested items the ledger held a yes for before this run. */
+  graded?: Grading & { acceptedBefore: ReadonlySet<Item["key"]> };
+  /** True when this run recorded a yes in the ledger. */
+  recorded?: boolean;
 };
 
 const STATUS = {
@@ -58,24 +98,36 @@ function pickByNumberOrName<T>(answer: string, options: T[], name: (t: T) => str
   return options.find((o) => name(o) === trimmed.replace(/\/$/, ""));
 }
 
-/** Lists the candidates detection found, asks, and resolves to the folder of the one picked, if one was. */
-async function askWhich(io: CheckIo, several: Several, app: string | undefined): Promise<string | undefined> {
+/** The index of the app that uses its design system in the most files, which the list marks; -1 when none does. */
+export function likeliestApp(candidates: readonly AppCandidate[]): number {
+  const most = Math.max(...candidates.map((a) => a.importing));
+  return most > 0 ? candidates.findIndex((a) => a.importing === most) : -1;
+}
+
+/** Lists the candidates detection found. */
+function listCandidates(io: CheckIo, several: Several, app: string | undefined): void {
   if (several.of === "app") {
     const { candidates, router } = several;
-    // Mark the app that uses its design system in the most files, then ask.
-    const most = Math.max(...candidates.map((a) => a.importing));
-    const marked = most > 0 ? candidates.findIndex((a) => a.importing === most) : -1;
+    const marked = likeliestApp(candidates);
     io.out(`This workspace has several ${ROUTER_NAME[router]} apps. Loupe covers one per install:`);
     candidates.forEach((a, i) => {
       const note = i === marked ? `  (imports ${a.designSystems.join(", ")} most)` : "";
       io.out(`  ${i + 1}. ${a.dir}${note}`);
     });
+    return;
+  }
+  io.out(`${app} depends on several design systems. Loupe covers one:`);
+  several.candidates.forEach((d, i) => io.out(`  ${i + 1}. ${d.name} (${d.dir})`));
+}
+
+/** Asks which of the candidates listed, and resolves to the folder of the one picked, if one was. */
+async function askWhich(io: CheckIo, several: Several): Promise<string | undefined> {
+  if (several.of === "app") {
+    const { candidates } = several;
     const answer = await io.ask(`Which app should Loupe cover? (1-${candidates.length})`);
     return pickByNumberOrName(answer, candidates, (a) => a.dir)?.dir;
   }
   const { candidates } = several;
-  io.out(`${app} depends on several design systems. Loupe covers one:`);
-  candidates.forEach((d, i) => io.out(`  ${i + 1}. ${d.name} (${d.dir})`));
   const answer = await io.ask(`Which design system should Loupe cover? (1-${candidates.length})`);
   return pickByNumberOrName(answer, candidates, (d) => d.name)?.dir;
 }
@@ -113,7 +165,7 @@ function untestedCount(n: number): string {
   return `${n} untested item${n === 1 ? "" : "s"}`;
 }
 
-function refuse(io: CheckIo, root: string, app?: string, mode?: CheckOptions["mode"]): CheckResult {
+function refuse(io: CheckIo, root: string, app: string | undefined, mode: CheckOptions["mode"], by: "unsupported" | "bad-flag"): CheckResult {
   io.out("");
   // `report` never writes, so there is nothing to reassure about.
   if (mode !== "report") {
@@ -121,7 +173,15 @@ function refuse(io: CheckIo, root: string, app?: string, mode?: CheckOptions["mo
     io.out("");
   }
   io.out(STATEMENT);
-  return { ok: false, root, app };
+  return { ok: false, root, app, stopped: { by } };
+}
+
+/** The refusal for `acceptUntested` keys that name no untested item found. */
+function strayKeys(stray: readonly string[], untested: readonly Item[]): string {
+  const names = stray.length === 1 ? `${stray[0]}, which isn't` : `${stray.join(", ")}, which aren't`;
+  const there =
+    untested.length === 0 ? "No item is untested here." : `The untested items here are ${untested.map((i) => i.key).join(", ")}.`;
+  return `--accept-untested names ${names} an untested item here. ${there}`;
 }
 
 /**
@@ -131,27 +191,37 @@ function refuse(io: CheckIo, root: string, app?: string, mode?: CheckOptions["mo
 export async function checkCompatibility(opts: CheckOptions): Promise<CheckResult> {
   const { io } = opts;
   const root = repoRootOrHere(opts.cwd);
+  const full = opts.mode === "full";
+  const asks = full && opts.asks !== false;
   const choice: SetupChoice = { root, app: opts.app, designSystem: opts.designSystem, appOnly: opts.mode === "versions" };
   let found = detectSetup(opts.cwd, choice);
   // Only `full` asks. Each answer settles one of the two choices, so this runs twice at most.
-  while (!("setup" in found) && found.several && opts.mode === "full") {
-    const { of } = found.several;
-    const picked = await askWhich(io, found.several, found.app);
+  while (!("setup" in found) && found.several && full) {
+    const { several } = found;
+    listCandidates(io, several, found.app);
+    const picked = asks ? await askWhich(io, several) : undefined;
     if (picked === undefined) {
       // Nobody picked, which is not a compatibility refusal, so no statement.
-      io.out(`${NOT_CHOSEN[of]} ${NOTHING_WRITTEN}`);
-      return { ok: false, root, app: found.app };
+      io.out(`${NOT_CHOSEN[several.of]} ${NOTHING_WRITTEN}`);
+      return { ok: false, root, app: found.app, stopped: { by: "question", question: several } };
     }
-    choice[of] = picked;
+    choice[several.of] = picked;
     found = detectSetup(opts.cwd, choice);
   }
   if (!("setup" in found)) {
     io.err(found.refused);
-    return refuse(io, root, found.app, opts.mode);
+    const refused = refuse(io, root, found.app, opts.mode, found.named ? "bad-flag" : "unsupported");
+    // A choice no mode here asks for is still a question, not something Loupe can't install on.
+    return found.several ? { ...refused, stopped: { by: "question", question: found.several } } : refused;
   }
   const { setup } = found;
   const appDir = setup.app.dir;
   const designSystem = setup.designSystem?.dir;
+  // Detection takes the only candidate whatever was named; a caller's flag must name it.
+  if (full && opts.designSystem !== undefined && designSystem !== folderIn(root, opts.designSystem)) {
+    io.err(designSystemNamedNothing(opts.designSystem, appDir));
+    return { ...refuse(io, root, appDir, opts.mode, "bad-flag"), setup };
+  }
 
   let ledger: ReturnType<typeof readLedger>;
   try {
@@ -159,11 +229,15 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
-    return { ok: false, root, app: appDir, setup };
+    return { ok: false, root, app: appDir, setup, stopped: { by: "unusable-ledger" } };
   }
 
-  const { items, react } = grade({ setup, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
+  const grading = grade({ setup, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
+  const { items, react } = grading;
   const accepted = (i: Item) => isAccepted(ledger, { app: appDir, item: i.key, seen: i.seen });
+  const untested = items.filter((i) => i.grade === "untested");
+  const graded = { ...grading, acceptedBefore: new Set(untested.filter(accepted).map((i) => i.key)) };
+  const known = { root, app: appDir, setup, graded };
 
   io.out(`Compatibility check — ${appDir}`);
   io.out("");
@@ -172,14 +246,23 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
 
   if (items.some((i) => i.grade === "unsupported")) {
     io.out("Result: Loupe can't be installed here.");
-    return { ...refuse(io, root, appDir, opts.mode), setup };
+    return { ...refuse(io, root, appDir, opts.mode, "unsupported"), setup, graded };
+  }
+
+  // The yes names what was seen: a key for anything else is refused before a word of the result.
+  const acceptKeys = full ? opts.acceptUntested : undefined;
+  const stray = (acceptKeys ?? []).filter((key) => !untested.some((i) => i.key === key));
+  if (stray.length > 0) {
+    io.err(strayKeys(stray, untested));
+    io.out(NOTHING_WRITTEN);
+    return { ok: false, ...known, stopped: { by: "bad-flag" } };
   }
 
   const goesOn = () => opts.proceed?.(setup) ?? true;
-  const stopped: CheckResult = { ok: false, root, app: appDir, setup };
-  const passUnlessStopped = (): CheckResult => (goesOn() ? { ok: true, root, app: appDir, designSystem, setup } : stopped);
+  const stopped: CheckResult = { ok: false, ...known, stopped: { by: "declined" } };
+  const pass = (): CheckResult => ({ ok: true, ...known, designSystem });
+  const passUnlessStopped = (): CheckResult => (goesOn() ? pass() : stopped);
 
-  const untested = items.filter((i) => i.grade === "untested");
   if (untested.length === 0) {
     io.out("Result: works here.");
     return passUnlessStopped();
@@ -190,26 +273,40 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return passUnlessStopped();
   }
 
+  const fresh = untested.filter((i) => !accepted(i));
+  const notYet = (n: number) => `Result: works here, with ${untestedCount(untested.length)}; ${n} not accepted yet.`;
+  const open: CheckResult = { ok: false, ...known, stopped: { by: "question", question: { of: "untested", items: fresh } } };
   if (opts.mode === "report") {
-    const fresh = untested.filter((i) => !accepted(i)).length;
-    io.out(`Result: works here, with ${untestedCount(untested.length)}; ${fresh} not accepted yet.`);
+    io.out(notYet(fresh.length));
     io.out("Run loupe init to review them: it asks once and records the yes.");
-    return { ok: false, root, app: appDir, designSystem, setup };
+    return { ...open, designSystem };
+  }
+  const uncovered = acceptKeys === undefined ? [] : fresh.filter((i) => !acceptKeys.includes(i.key));
+  if (uncovered.length > 0) {
+    io.out(notYet(fresh.length));
+    io.out(`--accept-untested doesn't name ${uncovered.map((i) => i.key).join(", ")}. ${NOTHING_WRITTEN}`);
+    return open;
   }
   io.out(`Result: works here, with ${untestedCount(untested.length)}.`);
   if (!goesOn()) return stopped;
-  const answer = await io.ask("Continue? (yes/no)");
-  if (!/^y(es)?$/i.test(answer.trim())) {
-    io.out(NOTHING_WRITTEN);
-    return stopped;
+  if (acceptKeys === undefined) {
+    if (!asks) {
+      io.out(NOTHING_WRITTEN);
+      return open;
+    }
+    const answer = await io.ask("Continue? (yes/no)");
+    if (!/^y(es)?$/i.test(answer.trim())) {
+      io.out(NOTHING_WRITTEN);
+      return stopped;
+    }
+    // Asked again: the answer took a person's time, and they may have saved a file meanwhile.
+    if (!goesOn()) return stopped;
   }
-  // Asked again: the answer took a person's time, and they may have saved a file meanwhile.
-  if (!goesOn()) return stopped;
   recordAccepted(
     root,
     untested.map((i) => ({ app: appDir, item: i.key, seen: i.seen })),
     (opts.now ?? (() => new Date()))(),
   );
   io.out(`Recorded your yes in ${LEDGER_PATH}.`);
-  return { ok: true, root, app: appDir, designSystem, setup };
+  return { ...pass(), recorded: true };
 }

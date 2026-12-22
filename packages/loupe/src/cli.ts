@@ -1,4 +1,6 @@
+import { type Answers, readAnswer } from "./answer-flags.js";
 import { checkCompatibility } from "./compat/check.js";
+import { checkRefusedAtFlags, checkResult } from "./compat/check-result.js";
 import type { BuildRunner } from "./doctor/build.js";
 import { doctorUsage, parseDoctorArgs, runDoctor } from "./doctor/command.js";
 import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/command.js";
@@ -6,6 +8,7 @@ import { initUsage, parseInitArgs, runInit } from "./init/command.js";
 import { locateUsage, parseLocateArgs, runLocate } from "./locate/command.js";
 import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
+import { resultText } from "./result.js";
 import { version } from "./version.js";
 
 export type Io = {
@@ -27,7 +30,7 @@ export type Io = {
 const usage = `Usage: loupe <command>
 
 Commands:
-  check [--app <dir>]  Check this repo against Loupe's compatibility statement
+  check [--json]       Check this repo against Loupe's compatibility statement
   doctor [--build]     Check an install and write nothing; --build also scans a production build
   generate [--check]   Write Adapters, meta/ and adapt-list.json into the Product layer
   init [--adopt]       Install Loupe into an app: the Product layer and four edits, recorded in a ledger
@@ -35,34 +38,59 @@ Commands:
   remove               Undo loupe init, never overwriting a hand edit
   meta                 Read prop metadata from the TypeScript checker and cva (headless)
 
+check and init take an answer as a flag instead of asking:
+  --app <dir>                the app to install into
+  --design-system <dir>      the design system to cover
+  --accept-untested <items>  the untested items you say yes to, by key, comma-separated
+check --json writes one Result (result.schema.json) to standard output and its lines to
+standard error, and never asks: a question nobody answered comes back in the Result.
+
+Example:
+  loupe check --json --app apps/web --accept-untested runtime,bundler
+
 Options:
   -v, --version  Print the installed Loupe version`;
 
-async function check(args: readonly string[], io: Io): Promise<number> {
-  let app: string | undefined;
-  for (let i = 0; i < args.length; i++) {
+/** `loupe check`'s options: the answer flags, and `--json`. */
+function parseCheckArgs(args: readonly string[]): (Answers & { json: boolean }) | { refused: string[] } {
+  const options: Answers & { json: boolean } = { json: false };
+  for (let i = 0; i < args.length; ) {
     const arg = args[i] ?? "";
-    if (arg === "--app") {
-      app = args[++i];
-      if (app === undefined) {
-        io.err("--app needs a directory, such as --app apps/app.");
-        return 1;
-      }
+    if (arg === "--json") {
+      options.json = true;
+      i += 1;
+      continue;
     }
-    else if (arg.startsWith("--app=")) app = arg.slice("--app=".length);
-    else {
-      io.err(`Unknown option: ${arg}`);
-      io.err(usage);
-      return 1;
-    }
+    const taken = readAnswer(args, i, options);
+    if (typeof taken === "string") return { refused: [taken] };
+    if (taken === 0) return { refused: [`Unknown option: ${arg}`, usage] };
+    i += taken;
   }
+  return options;
+}
+
+async function check(args: readonly string[], io: Io): Promise<number> {
+  const options = parseCheckArgs(args);
+  if ("refused" in options) {
+    for (const line of options.refused) io.err(line);
+    // Refused before `--json` was reached, it is still asked for wherever it stands.
+    if (args.includes("--json")) io.out(resultText(checkRefusedAtFlags(version)));
+    return 1;
+  }
+  // With `--json`, standard output carries the Result alone: every line the check prints goes to standard error.
+  const { json } = options;
+  const say = json ? io.err : io.out;
   const result = await checkCompatibility({
     cwd: io.cwd ?? process.cwd(),
-    app,
+    app: options.app,
+    designSystem: options.designSystem,
+    acceptUntested: options.acceptUntested,
+    asks: !json,
     mode: "full",
     nodeVersion: io.nodeVersion ?? process.versions.node,
-    io: { out: io.out, err: io.err, ask: io.ask ?? (async () => "") },
+    io: { out: say, err: io.err, ask: io.ask ?? (async () => "") },
   });
+  if (json) io.out(resultText(checkResult(result, version)));
   return result.ok ? 0 : 1;
 }
 

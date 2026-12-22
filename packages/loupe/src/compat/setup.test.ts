@@ -321,6 +321,7 @@ describe("several apps", () => {
     expect(detectSetup(root, { app: "packages/design-system" })).toEqual({
       refused: "packages/design-system is not a Next.js app in this workspace.",
       root,
+      named: "app",
     });
   });
 
@@ -398,6 +399,7 @@ describe("several design systems", () => {
       refused: "packages/ui isn't a design system apps/web depends on.",
       root,
       app: "apps/web",
+      named: "designSystem",
     });
   });
 
@@ -763,6 +765,7 @@ describe("the compatibility check", () => {
       app: "apps/web",
       designSystem: "packages/design-system",
       setup: (detectSetup(root) as { setup: Setup }).setup,
+      graded: expect.objectContaining({ items: expect.any(Array), acceptedBefore: new Set() }),
     });
   });
 
@@ -778,7 +781,7 @@ describe("the compatibility check", () => {
   it("returns none when no app is settled, and no design system from the version recheck", async () => {
     const root = makeRepo({}, severalAppsRepo);
     const unsettled = await checkCompatibility({ cwd: root, mode: "report", nodeVersion: "22.22.2", io: quiet });
-    expect(unsettled).toEqual({ ok: false, root, app: undefined });
+    expect(unsettled).toEqual({ ok: false, root, app: undefined, stopped: { by: "question", question: expect.objectContaining({ of: "app" }) } });
 
     const versions = await checkCompatibility({ cwd: root, app: "apps/web", mode: "versions", nodeVersion: "22.22.2", io: quiet });
     expect(versions).toMatchObject({ ok: true, setup: { app: { dir: "apps/web" }, designSystem: null } });
@@ -798,6 +801,6 @@ describe("the compatibility check", () => {
     const root = makeRepo({}, installable);
     const result = await checkCompatibility({ cwd: root, app: ".", mode: "report", nodeVersion: "22.22.2", io });
     expect(errors).toEqual([". is not a Next.js app in this workspace."]);
-    expect(result).toEqual({ ok: false, root, app: undefined });
+    expect(result).toEqual({ ok: false, root, app: undefined, stopped: { by: "bad-flag" } });
   });
 });

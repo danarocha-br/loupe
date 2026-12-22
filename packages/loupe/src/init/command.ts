@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { type Answers, readAnswer } from "../answer-flags.js";
 import { type CheckIo, checkCompatibility } from "../compat/check.js";
 import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
@@ -34,12 +35,13 @@ import {
   saveLedger,
   type TouchPointEntry,
 } from "./ledger.js";
+import { protectedPaths } from "./guarded.js";
 import { productLayerFiles } from "./product-layer.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { TouchPoint } from "./touch-points.js";
 import { touchPoints } from "./touch-points/list.js";
 
-export type InitOptions = { app?: string; allowDirty: boolean; adopt: boolean; help?: boolean };
+export type InitOptions = Answers & { allowDirty: boolean; adopt: boolean; help?: boolean };
 
 /** A touch point needs a hand edit, then `loupe init --adopt`. */
 export const EXIT_MANUAL = 2;
@@ -53,10 +55,13 @@ A rerun writes only what is missing; with a newer Loupe installed, it upgrades
 the install. Loupe never writes the lockfile.
 
 Options:
-  --app <dir>      the app to install into (asked when there are several)
-  --adopt          record touch points you edited by hand after a "manual step" message,
-                   then run generate; edits nothing else
-  --allow-dirty    proceed although a touch point, the lockfile or the Product layer has uncommitted changes
+  --app <dir>                the app to install into (asked when there are several)
+  --design-system <dir>      the design system to cover (asked when the app depends on several)
+  --accept-untested <items>  say yes to these untested items, by key, comma-separated (runtime,bundler),
+                             instead of being asked; one the list leaves out stops init
+  --adopt                    record touch points you edited by hand after a "manual step" message,
+                             then run generate; edits nothing else
+  --allow-dirty              proceed although a touch point, the lockfile or the Product layer has uncommitted changes
 
 Exit codes: 0 done · 1 refused or something needs attention · ${EXIT_MANUAL} a manual step is needed`;
 
@@ -67,13 +72,12 @@ export function parseInitArgs(argv: readonly string[]): InitOptions | string {
     if (arg === "--allow-dirty") options.allowDirty = true;
     else if (arg === "--adopt") options.adopt = true;
     else if (arg === "-h" || arg === "--help") options.help = true;
-    else if (arg === "--app") {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith("--")) return "--app needs a directory, such as --app apps/app.";
-      options.app = value;
-      i += 1;
-    } else if (arg.startsWith("--app=")) options.app = arg.slice("--app=".length);
-    else return `Unknown option: ${arg}`;
+    else {
+      const taken = readAnswer(argv, i, options);
+      if (typeof taken === "string") return taken;
+      if (taken === 0) return `Unknown option: ${arg}`;
+      i += taken - 1;
+    }
   }
   return options;
 }
@@ -172,6 +176,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<number>
   const check = await checkCompatibility({
     cwd: root,
     app: knownApp,
+    designSystem: options.designSystem,
+    acceptUntested: options.acceptUntested,
     mode: "full",
     nodeVersion: io.nodeVersion,
     io,
@@ -560,11 +566,4 @@ function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version
   const edit = editOf(judgeTouchPoint(root, ledger, entry, layout));
   // A layout init can't edit gets a manual step, which writes nothing there.
   return edit && !("unexpected" in layout.apply(edit.text)) ? leaving : undefined;
-}
-
-/** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
-function protectedPaths(files: SetupFiles, version: string): string[] {
-  // Without the app, only the touch points at the root are known yet.
-  const points = touchPoints({ ...files, version, workspaceProtocol: "" });
-  return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
 }

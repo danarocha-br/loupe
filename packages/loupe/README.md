@@ -66,6 +66,55 @@ pnpm dlx @danarocha/loupe@<version> check --app apps/app
 
 Once installed, `pnpm exec loupe check` in the app's folder reruns it.
 
+Every question the check asks has a flag, which answers it so it isn't asked:
+
+- `--app <dir>`: the app, when the workspace has several;
+- `--design-system <dir>`: the design system, when the app depends on several;
+- `--accept-untested <items>`: the untested items you say yes to, by key,
+  comma-separated (`runtime,bundler`). The yes names what was seen: an untested
+  item not accepted before that the list leaves out stops the check, which then
+  writes nothing, and a key that names no untested item is refused. There is no
+  blanket yes. The keys are `next`, `router`, `bundler`, `runtime`, `workspace`,
+  `typescript` and `designSystem`.
+
+`init` takes the same three flags.
+
+### The Result: `--json`
+
+With `--json`, `check` returns a Result: standard output carries exactly one
+JSON document, and the lines it prints otherwise go to standard error,
+unchanged. It never asks: a question nobody answered comes back in the Result,
+and nothing is written. It writes only with `--accept-untested`, recording the
+yes as the prompt's yes does. Exit codes don't change.
+
+```bash
+pnpm dlx @danarocha/loupe@<version> check --json --app apps/app --accept-untested runtime
+```
+
+The package ships the Result's schema, `result.schema.json`
+(`@danarocha/loupe/result.schema.json`). A Result holds:
+
+- `formatVersion` (1), `loupeVersion` and `command`;
+- `outcome`, one of `ok`, `needs-answer`, `unsupported`, `refused`,
+  `manual-step`, `needs-attention` and `generate-failed` (`check` returns the
+  first four), and with `refused` alone a `reason`: `uncommitted-files`,
+  `unusable-ledger`, `other-version` or `bad-flag`;
+- `questions`: each open question's `id` (`app`, `design-system` or
+  `untested`), the `flag` that answers it and its `options`, the app that uses
+  the design system most marked `likeliest`;
+- `next`: the next steps, named, not spelled: `install` (the workspace's own
+  package manager), `loupe` with its `args`, `edit` with a `file` and a
+  `snippet`, `commit` with `files`;
+- `details`, the command's own. `check`'s: the `app` and `designSystem` chosen,
+  every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
+  and whether an untested one was `acceptedBefore`), the `react` Next bundles,
+  the `uncommitted` files that would stop `init` (null outside a git
+  repository), and the files it wrote (`written`).
+
+Branch on `outcome`, never on the printed lines. Paths are relative to the repo
+root, with forward slashes. An additive change, such as a new detail field or
+reason word, keeps the format version.
+
 ## Installing
 
 `init` runs the check, creates the Product layer (`packages/loupe`), makes the
@@ -88,7 +137,10 @@ pnpm exec loupe init --adopt          # after a "manual step": record the edit y
 pnpm exec loupe init --allow-dirty    # proceed although a file it would change has uncommitted changes
 ```
 
-`--adopt` and `--allow-dirty` work on the first run too.
+`--adopt` and `--allow-dirty` work on the first run too, and so do the check's
+answer flags, `--app`, `--design-system` and `--accept-untested`
+([above](#the-compatibility-check)). With all of them given, `init` asks
+nothing. Answers piped to standard input still work.
 
 Exit codes: 0 done · 1 refused or something needs attention · 2 a manual step is
 needed. On 2 it prints the file and the exact snippet; make that edit, then run

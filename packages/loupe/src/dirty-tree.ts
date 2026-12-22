@@ -55,8 +55,7 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
     io.out(NOTHING_WRITTEN);
     return undefined;
   }
-  // Where the root sits inside the git top, so a monorepo's other packages stay out of it.
-  const prefix = path.relative(realpathSync(git), realpathSync(root)).split(path.sep).join("/");
+  const prefix = prefixOf(git, root);
   // What this run has already said, so a second question doesn't say it again.
   let noted = false;
   const allowed = new Set<string>();
@@ -99,6 +98,21 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
       return true;
     },
   };
+}
+
+/**
+ * The guarded paths under `root` with uncommitted changes, as the guard would list them, without a word printed:
+ * for a caller that says ahead of time what would stop a command. Undefined outside a git repository.
+ */
+export function uncommittedGuarded(root: string, guarded: readonly string[]): string[] | undefined {
+  const git = gitTop(root);
+  if (!git) return undefined;
+  return dirtyPaths(root, prefixOf(git, root), guarded).blocking;
+}
+
+/** Where the root sits inside the git top, so a monorepo's other packages stay out of it. */
+function prefixOf(git: string, root: string): string {
+  return path.relative(realpathSync(git), realpathSync(root)).split(path.sep).join("/");
 }
 
 function gitTop(root: string): string | undefined {
