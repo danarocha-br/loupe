@@ -3,7 +3,7 @@
 // byte for byte, is testable from `ModuleMeta` alone.
 
 import path from "node:path";
-import { ADAPT_LIST_FORMAT_VERSION, type AdaptList, writtenAppRoot } from "../adapt-list.js";
+import { ADAPT_LIST_FORMAT_VERSION, type AdaptList, leadsOut, writtenAppRoot } from "../adapt-list.js";
 import { compare } from "../meta/sources.js";
 import type { ComponentExport, ComponentShape, ModuleMeta } from "../meta/types.js";
 import { stableJson } from "../meta/write.js";
@@ -72,9 +72,12 @@ export function coverageOf(module: ModuleMeta, entry: ComponentExport, side: Sid
  * Where a source module sits in the Product layer, `ds/<path under the components folder>` or
  * `app/<path under the app>`, as `meta/` and `adapters/` mirror it. `components` is the design
  * system's components folder, as `adapt-list.json` records it for its root, and `appRoot` is `""` for
- * an app at the repo root. Undefined for a module `generate` doesn't read. Paths are repo-relative POSIX.
+ * an app at the repo root. Undefined for a module `generate` doesn't read, and for a source outside the repo, which
+ * an app at the root would otherwise mirror out of `app/`. Paths are repo-relative POSIX. Which files an app at the
+ * root owns is `isAppFile`'s to say: this maps them, it doesn't choose them.
  */
 export function layerPathOf(source: string, components: string, appRoot: string): string | undefined {
+  if (leadsOut(source)) return undefined;
   const ds = `${components}/`;
   if (source.startsWith(ds)) return `ds/${source.slice(ds.length)}`;
   const app = appRoot === "" ? "" : `${appRoot}/`;

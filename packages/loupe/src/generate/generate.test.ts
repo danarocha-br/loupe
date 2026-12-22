@@ -584,6 +584,21 @@ describe("loupe generate --design-system by hand", () => {
     expect(() => run({ out: "packages/loupe", designSystem: "packages/ui", app: ".." })).toThrow("--app must be a directory inside the repo");
   });
 
+  // `generate` doesn't ask what the root is: `init` does. Here the root is the monorepo's, with its apps below it as
+  // packages of their own, so the root app owns no component and nothing of apps/web is read as it.
+  it("takes --app . in a repo whose root is no Next app, and reads no package below it as the app", () => {
+    const root = makeRepo({}, shadcnTemplateRepo);
+    const run = runGenerate(
+      { out: "packages/loupe", designSystem: "packages/ui", app: ".", specifier: "@repo/loupe", check: false, verbose: true },
+      root,
+    );
+    expect(run.ok).toBe(true);
+    const list = parseAdaptList(readFileSync(path.join(root, "packages/loupe/adapt-list.json"), "utf8"));
+    expect(list.app).toEqual([""]);
+    expect(Object.keys(list.modules).filter((source) => !source.startsWith("packages/ui/"))).toEqual([]);
+    expect(run.lines).toContain("apps/web/: not the app's, a package of its own (it has a package.json)");
+  });
+
   // By where it really is: a link on the way, to the folder or above it, leads out however the path is spelled.
   it.each(["..out/loupe", "linked/loupe", "linked"])("refuses --out %s, which a link leads out of the repo", (out) => {
     const root = makeRepo({}, shadcnTemplateRepo);
@@ -682,9 +697,10 @@ describe("loupe generate on an app at the workspace root", () => {
     'import { Button } from "../packages/design-system/components/ui/button";',
     'import { Badge } from "../packages/utils/badge";',
     'import { RowMenu } from "../components/row-menu";',
+    'import { Invoice } from "../features/billing/invoice";',
     "",
     "export function Page() {",
-    "  return <><Button /><Badge /><RowMenu /></>;",
+    "  return <><Button /><Badge /><RowMenu /><Invoice /></>;",
     "}",
     "",
   ].join("\n");
@@ -694,6 +710,9 @@ describe("loupe generate on an app at the workspace root", () => {
       // Another workspace package, below the root as the design system is, and no file of the app's.
       "packages/utils/package.json": { name: "@repo/utils" },
       "packages/utils/badge.tsx": badge,
+      // A folder outside the workspace's globs whose package.json only sets the module type: a package all the same.
+      "features/billing/package.json": { type: "module" },
+      "features/billing/invoice.tsx": badge.replace("Badge", "Invoice"),
       // A dependency's source, which only the root's node_modules holds.
       "node_modules/@acme/menu/package.json": { name: "@acme/menu" },
       "node_modules/@acme/menu/src/menu.tsx": badge.replace("Badge", "Menu"),
@@ -734,6 +753,12 @@ describe("loupe generate on an app at the workspace root", () => {
     expect(runGenerate({ out: roots.out, check: true, verbose: false }, root).ok).toBe(true);
   });
 
+  it("names on --verbose each folder it left out of the app as a package", () => {
+    const { lines } = runGenerate({ out: roots.out, check: true, verbose: true }, root);
+    const left = lines.filter((line) => line.endsWith("not the app's, a package of its own (it has a package.json)"));
+    expect(left.map((line) => line.split(":")[0])).toEqual(["features/billing/", "packages/design-system/", "packages/utils/"]);
+  });
+
   it("swaps the app's and the design system's imports in the loader, and anchors no other package's component", () => {
     const real = realpathSync(root);
     const file = path.join(real, "app/page.tsx");
@@ -744,6 +769,7 @@ describe("loupe generate on an app at the workspace root", () => {
     expect(code).toContain('<RowMenu data-ds-anchor={"app/page.tsx › Page › RowMenu[1]"}');
     expect(code).toContain('<Button data-ds-anchor={"app/page.tsx › Page › Button[1]"}');
     expect(code).toContain("<Badge />");
+    expect(code).toContain("<Invoice />");
 
     // Inside the design system, its own imports are the design system's: anchored, never swapped, never the app's.
     const card = path.join(real, "packages/design-system/components/ui/card.tsx");
@@ -753,5 +779,51 @@ describe("loupe generate on an app at the workspace root", () => {
     });
     expect(inside.code).toContain('import { Button } from "./button";');
     expect(inside.code).toContain('data-ds-anchor={"packages/design-system/components/ui/card.tsx › Card › Button[1]"}');
+  });
+
+  // Last: it adds a package to the repo the tests above read.
+  it("depends on each package.json it looked for, and reads a new one on its next run", () => {
+    const real = realpathSync(root);
+    const options = { root: real, adaptList: path.join(real, "packages/loupe/adapt-list.json") };
+    writeFileSync(path.join(real, "components/tile.tsx"), "export function Tile() {\n  return <div />;\n}\n");
+    const source = 'import { Tile } from "../components/tile";\nexport const P = () => <Tile />;\n';
+    const file = path.join(real, "app/other.tsx");
+    const before = runLoader(source, file, options);
+    expect(before.code).toContain("<Tile data-ds-anchor=");
+    expect(before.dependencies).toContain(path.join(real, "components/package.json"));
+
+    writeFileSync(path.join(real, "components/package.json"), "{}");
+    expect(runLoader(source, file, options).code).toContain("<Tile />");
+  });
+});
+
+describe("loupe generate refuses an app at the root it can't tell from its design system", () => {
+  it("refuses a design system with no package.json of its own, which the app would read too", () => {
+    const root = makeRepo(
+      { "ui/tsconfig.json": { compilerOptions: { jsx: "react-jsx" } }, "ui/components/ui/card.tsx": "export function Card() { return null; }\n" },
+      rootAppRepo,
+    );
+    expect(() =>
+      runGenerate({ out: "packages/loupe", designSystem: "ui", app: ".", specifier: "@repo/loupe", check: false, verbose: false }, root),
+    ).toThrow("--design-system must be a package of its own, with a package.json, when the app is the repo root: ui has none");
+  });
+
+  it("takes no empty flag for the folder it runs in", () => {
+    const root = makeRepo({}, rootAppRepo);
+    for (const flags of [{ designSystem: "packages/design-system", app: "" }, { designSystem: "", app: "." }]) {
+      expect(() => runGenerate({ out: "packages/loupe", ...flags, specifier: "@repo/loupe", check: false, verbose: false }, root)).toThrow(
+        "needs a directory: pass . for this one",
+      );
+    }
+  });
+
+  it("refuses a design system at the root in a file it can't read, as from a flag", () => {
+    const root = makeRepo(
+      { "packages/loupe/adapt-list.json": { formatVersion: 9, designSystem: ["."], app: ["apps/web"], modules: {} } },
+      shadcnTemplateRepo,
+    );
+    expect(() => runGenerate({ out: "packages/loupe", check: false, verbose: false }, root)).toThrow(
+      "--design-system must be a directory inside the repo, below its root",
+    );
   });
 });

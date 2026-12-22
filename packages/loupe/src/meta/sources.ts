@@ -22,6 +22,8 @@ export type SourceOptions = {
    * workspace root holds and doesn't own (`isAppFile`).
    */
   ownPackageOnly?: boolean;
+  /** Hears each directory `ownPackageOnly` skipped, absolute. */
+  onPackage?: (dir: string) => void;
 };
 
 /**
@@ -33,7 +35,7 @@ export type SourceOptions = {
 export function sourceFiles(
   dirs: readonly string[],
   exclude: readonly string[] = [],
-  { ownPackageOnly = false }: SourceOptions = {},
+  { ownPackageOnly = false, onPackage }: SourceOptions = {},
 ): string[] {
   const excluded = new Set(exclude.map((dir) => path.resolve(dir)));
   const files: string[] = [];
@@ -42,8 +44,9 @@ export function sourceFiles(
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (excluded.has(full) || (ownPackageOnly && existsSync(path.join(full, "package.json")))) continue;
-        walk(full);
+        if (excluded.has(full)) continue;
+        if (ownPackageOnly && existsSync(path.join(full, "package.json"))) onPackage?.(full);
+        else walk(full);
       } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name)) files.push(full);
     }
   };

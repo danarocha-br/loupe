@@ -68,6 +68,13 @@ A few more things to know:
 - **Production builds aren't part of the statement**, whether Node or Bun runs
   them. Loupe never runs in a build. `doctor --build` checks that, and it runs
   `next build` under Node.
+- **An app at the workspace root is the files of its own package.** Loupe reads
+  every file under the root as the app's, except those in `node_modules`, in a
+  dot folder, or in a folder with a `package.json` of its own. That leaves out
+  the design system, Loupe's own package and every other package, in the
+  workspace or not: a `package.json` that only sets `"type"` takes its folder
+  out too. The design system must be a package of its own.
+  `loupe generate --verbose` names each folder it left out that way.
 - **One install covers one app and one design system.** When a repo has several
   App Router apps, the check lists them, marks the one that imports the design
   system most and asks you which. When the app depends on more than one design

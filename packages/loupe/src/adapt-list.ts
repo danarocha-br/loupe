@@ -28,7 +28,9 @@
 // package.json of its own. So it is the root minus the design system, the Product layer and every other workspace
 // package, each of which has its package.json. Nothing in the file lists them: every reader finds them on the disk,
 // as it finds the modules, and they stay right as packages come and go. Format 2 had no `"."` app before this Loupe,
-// and no released Loupe reads format 2. A design system is never at the root: it would hold every app.
+// and no released Loupe reads format 2. Only `"."` (or `"./"`) spells the root: an empty or odd path is refused,
+// not read as the root. A design system is never at the root: it would hold every app. Under an app at the root it
+// must be a package of its own, which `generate` checks, or the app would own it too.
 
 import { isAbsolute, sep } from "node:path";
 
@@ -119,13 +121,12 @@ export function parseAdaptList(json: string, where = "adapt-list.json"): AdaptLi
     };
   }
 
-  return {
-    formatVersion,
-    designSystem,
-    components,
-    app: (list.app as string[]).map(readAppRoot),
-    modules,
-  };
+  const app = (list.app as string[]).map((written) => {
+    const root = readAppRoot(written);
+    return root ?? fail(`app ${JSON.stringify(written)} must be a plain path inside the repo, or "${ROOT_APP}" for its root`);
+  });
+
+  return { formatVersion, designSystem, components, app, modules };
 }
 
 /** An app root as the file writes it: `ROOT_APP` for the repo root, `""`. */
@@ -133,10 +134,14 @@ export function writtenAppRoot(root: string): string {
   return root === "" ? ROOT_APP : root;
 }
 
-/** An app root as written, `ROOT_APP` or a path, as every reader takes it: repo-relative, the root `""`. */
-export function readAppRoot(written: string): string {
+/**
+ * An app root as written, as every reader takes it: repo-relative, the root `""`. Only `ROOT_APP` and `./` spell the
+ * root; anything else must be a plain path, and is undefined when it isn't (`""`, `/`, `./.`, `a/../b`).
+ */
+export function readAppRoot(written: string): string | undefined {
+  if (written === ROOT_APP || written === `${ROOT_APP}/`) return "";
   const root = trimSlashes(written);
-  return root === ROOT_APP ? "" : root;
+  return isPlain(root) ? root : undefined;
 }
 
 /**
@@ -199,7 +204,7 @@ function parseComponents(raw: unknown, roots: readonly string[], fail: (reason: 
 }
 
 /** A repo-relative path in the form `generate` writes: no leading `/`, and no empty, `.` or `..` part. */
-function isPlain(path: string): boolean {
+export function isPlain(path: string): boolean {
   return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 

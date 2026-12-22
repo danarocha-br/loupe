@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { isInside, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
+import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, linksOut, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
@@ -106,15 +106,19 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   }
   const notes: string[] = [];
   const previous = listText === undefined ? undefined : readPrevious(listText, notes);
-  const dsRoot = rootFlag(options.designSystem, cwd, toRepo) ?? previous?.designSystem;
+  const dsRoot = rootFlag("--design-system", options.designSystem, cwd, toRepo) ?? previous?.designSystem;
   // `""` is the repo root: an app may be it, as in a repo whose root package.json is the Next app.
-  const appRoot = rootFlag(options.app, cwd, toRepo) ?? previous?.app;
+  const appRoot = rootFlag("--app", options.app, cwd, toRepo) ?? previous?.app;
   if (dsRoot === undefined || appRoot === undefined) {
     throw new Error(`Name the design system and the app the first time: ${ROOT_FLAGS}`);
   }
   // A design system at the root would hold the app and every package: `loupe check` refuses it too.
-  if (dsRoot === "" || leadsOut(dsRoot)) throw new Error("--design-system must be a directory inside the repo, below its root");
+  if (!isPlain(dsRoot) || leadsOut(dsRoot)) throw new Error("--design-system must be a directory inside the repo, below its root");
   if (leadsOut(appRoot)) throw new Error("--app must be a directory inside the repo");
+  // An app at the root owns every folder but a package's: a design system that isn't one would be read as the app too.
+  if (appRoot === "" && !existsSync(path.join(repoRoot, dsRoot, "package.json"))) {
+    throw new Error(`--design-system must be a package of its own, with a package.json, when the app is the repo root: ${dsRoot} has none`);
+  }
   const components = realFolderIn(
     repoRoot,
     dsRoot,
@@ -124,13 +128,17 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 
   const dsAbs = path.join(repoRoot, dsRoot);
   const appAbs = path.join(repoRoot, appRoot);
+  const packages: string[] = [];
   const modules = [
     // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
     // Product layer: one inside a design system read whole would be read back as source.
     ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
     // The app's own files (`isAppFile`): an app at the repo root holds every other package, the design system and
     // the Product layer among them, and owns none of them. Each has its package.json, which `ownPackageOnly` skips.
-    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot, { ownPackageOnly: appRoot === "" }),
+    ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot, {
+      ownPackageOnly: appRoot === "",
+      onPackage: (dir) => packages.push(toRepo(dir)),
+    }),
   ];
   const dsPackage = readPackage(dsAbs);
   let planned: ReturnType<typeof plan>;
@@ -152,7 +160,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
-  if (options.verbose) lines.push(...coverageList(coverage));
+  if (options.verbose) lines.push(...coverageList(coverage), ...packagesList(packages));
   lines.push(...summary(coverage));
 
   if (refusals.length > 0) {
@@ -245,6 +253,11 @@ function coverageList(coverage: readonly CoverageEntry[]): string[] {
   });
 }
 
+/** The folders an app at the root doesn't own, each a package of its own: a folder with a package.json drops out. */
+function packagesList(packages: readonly string[]): string[] {
+  return [...packages].sort(compare).map((dir) => `${dir}/: not the app's, a package of its own (it has a package.json)`);
+}
+
 function refusalLine(outDir: string, { file, why }: Refusal, check: boolean): string {
   // Deleting a hand-edited adapt-list.json would lose the roots a run without flags reads from it.
   const fix = file === "adapt-list.json"
@@ -264,8 +277,10 @@ function checkReason(change: Change): string {
   return "out of date";
 }
 
-function rootFlag(value: string | undefined, cwd: string, toRepo: (abs: string) => string): string | undefined {
+function rootFlag(flag: string, value: string | undefined, cwd: string, toRepo: (abs: string) => string): string | undefined {
   if (value === undefined) return undefined;
+  // An unset shell variable, `--app "$APP"`, would otherwise name the folder the command runs in.
+  if (value.trim() === "") throw new Error(`${flag} needs a directory: pass . for this one`);
   const absolute = path.resolve(cwd, value);
   if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a directory: ${value}`);
   return toRepo(absolute);
@@ -347,10 +362,12 @@ function rootsOf(text: string): Previous | undefined {
   try {
     const raw = JSON.parse(text) as { designSystem?: unknown; app?: unknown; modules?: Record<string, { adapter?: unknown }> };
     const first = (value: unknown) => (Array.isArray(value) && typeof value[0] === "string" ? value[0] : undefined);
-    const designSystem = first(raw.designSystem);
+    // As parseAdaptList reads them: a design system written `.` is refused as at the root, an odd app root as unnamed.
+    const designSystem = first(raw.designSystem)?.replace(/^\.\//, "").replace(/\/+$/, "");
     const written = first(raw.app);
-    if (designSystem === undefined || written === undefined) return undefined;
-    return { designSystem, app: readAppRoot(written), specifier: specifierOf(Object.values(raw.modules ?? {})[0]?.adapter) };
+    const app = written === undefined ? undefined : readAppRoot(written);
+    if (designSystem === undefined || app === undefined) return undefined;
+    return { designSystem, app, specifier: specifierOf(Object.values(raw.modules ?? {})[0]?.adapter) };
   } catch {
     return undefined;
   }
