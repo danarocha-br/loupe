@@ -206,6 +206,8 @@ describe("loupe init --json", () => {
     const { code, result } = await initJson(root, [], twin);
     expect(code).toBe(1);
     expect(result).toMatchObject({ outcome: "needs-attention", details: { leftAsIs: [LAYOUT] } });
+    // Once the edit is dealt with, a rerun.
+    expect(result.next).toEqual([{ kind: "loupe", args: ["init", ...ANSWERS] }]);
   });
 
   it("says generate-failed when generate throws, with what init wrote and the rerun", async () => {
@@ -214,7 +216,8 @@ describe("loupe init --json", () => {
     expect(code).toBe(1);
     expect(result).toMatchObject({ outcome: "generate-failed", details: { generate: { ok: false, changed: [], refused: [] } } });
     expect(result.details?.written).toContain(LEDGER);
-    expect(result.next).toEqual([{ kind: "loupe", args: ["init", ...ANSWERS, "--allow-dirty"] }]);
+    // The rerun, then the install this run made necessary, which the rerun won't say again.
+    expect(result.next).toEqual([{ kind: "loupe", args: ["init", ...ANSWERS, "--allow-dirty"] }, { kind: "install" }]);
   });
 
   it("says generate-failed when generate refuses, naming the file in the way", async () => {

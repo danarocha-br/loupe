@@ -63,11 +63,11 @@ describe("loupe remove --json", () => {
     expect(result).toMatchObject({ outcome: "ok", next: [], details: { app: null, reverted: [], deleted: [], install: null } });
   });
 
-  it("says needs-attention for a file it keeps, with why", async () => {
+  it("says needs-attention for a file it keeps, with why, and a rerun that allows what it changed", async () => {
     const [root, twin] = await installed((root) => writeFileSync(join(root, "packages/loupe/notes.md"), "mine\n"));
     const { code, result } = await removeJson(root, [], twin);
     expect(code).toBe(1);
-    expect(result).toMatchObject({ outcome: "needs-attention", next: [] });
+    expect(result).toMatchObject({ outcome: "needs-attention", next: [{ kind: "loupe", args: ["remove", "--allow-dirty"] }] });
     expect(result.details?.kept).toContainEqual({ file: "packages/loupe/notes.md", why: expect.stringContaining("not written by Loupe") });
     expect(result.details?.deleted).not.toContain(LEDGER);
   });
@@ -76,7 +76,11 @@ describe("loupe remove --json", () => {
     const [root, twin] = await installed();
     const { code, result } = await removeJson(root, [], twin, installer(1).install);
     expect(code).toBe(1);
-    expect(result).toMatchObject({ outcome: "needs-attention", details: { install: 1 } });
+    expect(result).toMatchObject({
+      outcome: "needs-attention",
+      details: { install: 1 },
+      next: [{ kind: "loupe", args: ["remove", "--allow-dirty"] }],
+    });
     expect(result.details?.reverted).not.toContain("apps/web/package.json");
     expect(result.details?.deleted).not.toContain(LEDGER);
   });

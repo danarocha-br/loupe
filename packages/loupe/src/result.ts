@@ -94,7 +94,7 @@ export type Step =
   | { kind: "install" }
   /** Run `loupe` with these arguments. */
   | { kind: "loupe"; args: string[] }
-  /** Make this edit by hand: `snippet` is what goes into `file`. */
+  /** Make this edit by hand: `snippet` says what to change in `file`, with the code to put there. */
   | { kind: "edit"; file: string; snippet: string }
   /** Commit these files. */
   | { kind: "commit"; files: string[] };
@@ -122,6 +122,12 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
 
 /** What a command decided, short of a failure: an outcome, and its reason when it refused. */
 export type Verdict = { outcome: Exclude<Outcome, "refused" | "failed"> } | { outcome: "refused"; reason: Reason };
+
+/** The verdict of a command that refused, for `reason`. */
+export const refusedFor = (reason: Reason): Verdict => ({ outcome: "refused", reason });
+
+/** How one run of a command ended: its exit code, and its Result, built only when `--json` asks for it. */
+export type CommandRun<R extends Result> = { code: number; result: () => R };
 
 /** A Result, its fields in the order the schema lists them. */
 export function assemble<C extends ResultCommand, D>(

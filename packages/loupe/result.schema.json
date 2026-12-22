@@ -93,7 +93,7 @@
       }
     },
     "step": {
-      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit, the snippet going into the file; commit is committing these files.",
+      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit to the file, the snippet saying what to change and the code to put there; commit is committing these files.",
       "oneOf": [
         {
           "type": "object",

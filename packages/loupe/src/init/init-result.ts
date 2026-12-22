@@ -6,18 +6,18 @@ import { question } from "../compat/check-result.js";
 import { PRODUCT_LAYER } from "../names.js";
 import {
   assemble,
+  type CommandRun,
   type InitDetails,
   type InitGenerate,
   type InitResultData,
   type InitUpgrade,
-  type Reason,
   type ResultItem,
   type Step,
   type Verdict,
 } from "../result.js";
 
-/** How one `init` run ended: its exit code, and the Result it returns, built only when asked for. */
-export type InitRun = { code: number; result: () => InitResultData };
+/** How one `init` run ended. */
+export type InitRun = CommandRun<InitResultData>;
 
 /** What `init` has found and done so far in one run, for its Result. Each field is filled as the run decides it. */
 export type InitFound = {
@@ -36,8 +36,7 @@ export type InitFound = {
 /** How a run ends: its verdict, the open question with `needs-answer`, and the next steps. */
 export type InitEnd = { verdict: Verdict; question?: OpenQuestion; next?: Step[] };
 
-export const refusedFor = (reason: Reason): Verdict => ({ outcome: "refused", reason });
-
+/** `init`'s Result: how the run ended, with what it found and did along the way as its details. */
 export function initResult(version: string, end: InitEnd, found: InitFound): InitResultData {
   const details: InitDetails = {
     app: found.app,
@@ -54,7 +53,7 @@ export function initResult(version: string, end: InitEnd, found: InitFound): Ini
   return assemble("init", version, end.verdict, questions, end.next ?? [], details);
 }
 
-/** `generate`'s run, its paths from the repo root. */
+/** What `generate` did at the end of `init`, for its details: its paths from the repo root. */
 export function generatePart(ok: boolean, changed: readonly { file: string }[], refused: readonly { file: string }[]): InitGenerate {
   const fromRoot = (f: { file: string }) => `${PRODUCT_LAYER.path}/${f.file}`;
   return { ok, changed: changed.map(fromRoot), refused: refused.map(fromRoot) };

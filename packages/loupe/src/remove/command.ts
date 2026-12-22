@@ -26,7 +26,15 @@ import {
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { PRODUCT_LAYER } from "../names.js";
-import { assemble, type RemoveDetails, type RemoveResultData, type Step as NextStep, type Verdict } from "../result.js";
+import {
+  assemble,
+  type CommandRun,
+  type RemoveDetails,
+  type RemoveResultData,
+  refusedFor,
+  type Step as NextStep,
+  type Verdict,
+} from "../result.js";
 import { version as installedVersion } from "../version.js";
 
 export type RemoveOptions = { allowDirty: boolean; json: boolean; help?: boolean };
@@ -69,7 +77,7 @@ export type RemoveIo = {
 };
 
 /** How one `remove` run ended: its exit code, and the Result it returns, built only when asked for. */
-export type RemoveRun = { code: number; result: () => RemoveResultData };
+export type RemoveRun = CommandRun<RemoveResultData>;
 
 /** What `remove` does with one touch point. */
 type Removal = { kind: "absent" } | ({ kind: "revert" } & Change) | { kind: "kept"; why: string };
@@ -112,7 +120,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     code,
     result: () => assemble("remove", installedVersion, verdict, [], next, { ...details, uncommitted: guard?.uncommitted() ?? null }),
   });
-  if (!guard) return end(1, { outcome: "refused", reason: "outside-git" });
+  if (!guard) return end(1, refusedFor("outside-git"));
   if (!existsSync(path.join(root, LEDGER_PATH))) {
     io.out(`Nothing to remove: there is no ${LEDGER_PATH}, so loupe init hasn't run here.`);
     return end(0, { outcome: "ok" });
@@ -127,7 +135,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
     io.out(NOTHING_WRITTEN);
-    return end(1, { outcome: "refused", reason: error.reason });
+    return end(1, refusedFor(error.reason));
   }
   const installs = reverted(plan, "adds-dependencies").length > 0;
 
@@ -141,15 +149,18 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
   ];
   if (guard.refuses(guarded)) {
     const files = guard.uncommitted();
-    return end(1, { outcome: "refused", reason: "uncommitted-files" }, [
+    return end(1, refusedFor("uncommitted-files"), [
       ...(files.length > 0 ? [{ kind: "commit" as const, files }] : []),
       { kind: "loupe", args: ["remove"] },
     ]);
   }
 
   const code = execute(root, plan, io, options.json, details);
-  // Left as is, or the dependencies put back after a failed install: what the run couldn't remove.
-  return end(code, { outcome: code === 0 ? "ok" : "needs-attention" });
+  if (code === 0) return end(0, { outcome: "ok" });
+  // Left as is, or the dependencies put back after a failed install: what the run couldn't remove, and a rerun once
+  // it is dealt with. What this run changed is uncommitted, so that rerun needs the flag.
+  const changed = details.reverted.length > 0 || details.deleted.length > 0 || options.allowDirty;
+  return end(code, { outcome: "needs-attention" }, [{ kind: "loupe", args: changed ? ["remove", "--allow-dirty"] : ["remove"] }]);
 }
 
 /** Reads the ledger and refuses one `remove` can't trust with deletes, or one recording touch points without their app. */

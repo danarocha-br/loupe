@@ -8,7 +8,7 @@ import { initUsage, parseInitArgs, runInit } from "./init/command.js";
 import { locateUsage, parseLocateArgs, runLocate } from "./locate/command.js";
 import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
-import { assemble, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
+import { assemble, type CommandRun, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
 import { version } from "./version.js";
 
 export type Io = {
@@ -70,15 +70,12 @@ function parseCheckArgs(args: readonly string[]): (Answers & { json: boolean }) 
   return options;
 }
 
-/** A run of a command that returns a Result: its exit code, and its Result, built only under `--json`. */
-type Ran = { code: number; result: () => Result };
-
 /**
  * Runs `command`, given `out`, where its lines go: standard output, or with `--json` standard error, so that standard
  * output carries the Result alone. Under `--json`, an error nobody expected still leaves one Result, `failed`. Its
  * message goes where the bin would print it, once: caught here, it never reaches the bin.
  */
-async function withResult(command: ResultCommand, json: boolean, io: Io, go: (out: Io["out"]) => Promise<Ran>): Promise<number> {
+async function withResult(command: ResultCommand, json: boolean, io: Io, go: (out: Io["out"]) => Promise<CommandRun<Result>>): Promise<number> {
   if (!json) return (await go(io.out)).code;
   try {
     const ran = await go(io.err);

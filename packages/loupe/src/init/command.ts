@@ -12,7 +12,7 @@ import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from 
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
-import type { Reason, Step } from "../result.js";
+import { type Reason, refusedFor, type Step } from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
   claimOf,
@@ -38,7 +38,7 @@ import {
   type TouchPointEntry,
 } from "./ledger.js";
 import { protectedPaths } from "./guarded.js";
-import { generatePart, type InitEnd, type InitFound, type InitRun, initResult, initStep, refusedFor } from "./init-result.js";
+import { generatePart, type InitEnd, type InitFound, type InitRun, initResult, initStep } from "./init-result.js";
 import { productLayerFiles } from "./product-layer.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { TouchPoint } from "./touch-points.js";
@@ -321,7 +321,8 @@ function checkStopped(check: CheckResult, end: (code: number, how: InitEnd) => I
     case "unusable-ledger":
       return end(1, { verdict: refusedFor(stopped.by) });
     default:
-      // A no at the prompt: `--json` never asks, and every stop of `proceed` says why, so no Result is asked for.
+      // A no at the prompt, which only a run without `--json` can give: there, no Result is asked for. Should one be,
+      // the throw ends as a `failed` Result.
       return {
         code: 1,
         result: () => {
@@ -610,14 +611,20 @@ class Run {
     }
     const flag = options.adopt ? " --adopt" : written.size > 0 || options.allowDirty ? " --allow-dirty" : "";
     io.err(`Nothing is lost. Fix what generate reported above, then run loupe init${flag} again: it picks up where it stopped.`);
-    return [1, { verdict: { outcome: "generate-failed" }, next: [initStep(this.found, ...(flag ? [flag.trim()] : []))] }];
+    // The rerun says again what is still to do by hand, but not the install this run made necessary.
+    const rerun = initStep(this.found, ...(flag ? [flag.trim()] : []));
+    return [1, { verdict: { outcome: "generate-failed" }, next: [rerun, ...this.linkSteps()] }];
   }
 
   finish(): [number, InitEnd] {
     const { io } = this;
     io.out("");
     const { upgrade } = this;
-    if (this.printProblems()) return [1, { verdict: { outcome: "needs-attention" }, next: this.manualSteps() }];
+    if (this.printProblems()) {
+      // Once they are resolved, a rerun: `--adopt` while manual steps wait too.
+      const next = this.manual > 0 ? this.manualSteps() : [initStep(this.found)];
+      return [1, { verdict: { outcome: "needs-attention" }, next }];
+    }
     const upgraded = upgrade !== undefined && this.manual === 0 && !this.options.adopt;
     if (upgraded) {
       this.ledger.loupe = { package: NPM_PACKAGE, version: upgrade.to };

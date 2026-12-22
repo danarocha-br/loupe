@@ -116,7 +116,7 @@ The package ships the Result's schema, `result.schema.json`
   the design system most marked `likeliest`;
 - `next`: the next steps, named, not spelled: `install` (the workspace's own
   package manager), `loupe` with its `args`, `edit` with a `file` and a
-  `snippet`, `commit` with `files`;
+  `snippet` (what to change there, with the code), `commit` with `files`;
 - `details`, the command's own. `check`'s: the `app` and `designSystem` chosen,
   every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
   and whether an untested one was `acceptedBefore`), the `react` Next bundles,

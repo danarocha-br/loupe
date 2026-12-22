@@ -8,9 +8,12 @@ import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { checkCompatibility } from "../compat/check.js";
 import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { resultItems } from "../compat/check-result.js";
+import { LOCKFILE } from "../dirty-tree.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
+import { initStep } from "../init/init-result.js";
 import {
   asRecorded,
   formatTooNew,
@@ -25,7 +28,6 @@ import {
   pathRefusal,
   readLedger,
 } from "../init/ledger.js";
-import { initStep } from "../init/init-result.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
@@ -35,12 +37,12 @@ import {
   type DoctorArea,
   type DoctorDetails,
   type DoctorFinding,
+  type CommandRun,
   type DoctorResultData,
+  refusedFor,
   type Step,
   type Verdict,
 } from "../result.js";
-import { resultItems } from "../compat/check-result.js";
-import { LOCKFILE } from "../dirty-tree.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import { type BuildRunner, nextBuild, scanBuild } from "./build.js";
 
@@ -138,7 +140,7 @@ class Report {
 }
 
 /** How one `doctor` run ended: its exit code, and the Result it returns, built only when asked for. */
-export type DoctorRun = { code: number; result: () => DoctorResultData };
+export type DoctorRun = CommandRun<DoctorResultData>;
 
 /** One `doctor` run: its exit code, and its Result (ADR 0014), built from what it found. It never asks or writes. */
 export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<DoctorRun> {
@@ -155,19 +157,19 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
-    return end(1, { outcome: "refused", reason: error.reason });
+    return end(1, refusedFor(error.reason));
   }
   const layer = ledger.productLayer;
   if (!layer) {
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
-    return end(1, { outcome: "refused", reason: "not-installed" }, [{ kind: "loupe", args: ["init"] }]);
+    return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
   const unusable = pathRefusal(root, ledger);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
     const tooNew = formatTooNew(ledger, version);
     io.err(tooNew ?? unusable.message);
-    return end(1, { outcome: "refused", reason: tooNew === undefined ? unusable.reason : "other-version" });
+    return end(1, refusedFor(tooNew === undefined ? unusable.reason : "other-version"));
   }
   details.app = layer.app;
   const report = new Report(io);

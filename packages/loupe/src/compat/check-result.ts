@@ -5,22 +5,16 @@ import { uncommittedGuarded } from "../dirty-tree.js";
 import { protectedPaths } from "../init/guarded.js";
 import { LEDGER_PATH } from "../init/ledger.js";
 import {
-  assemble as assembleAny,
+  assemble,
   type CheckDetails,
   type CheckResultData,
   type Question,
   QUESTION_FLAGS,
   type ResultItem,
   type Step,
-  type Verdict,
 } from "../result.js";
 import { type CheckResult, likeliestApp, type OpenQuestion } from "./check.js";
 import { setupFiles } from "./setup.js";
-
-/** A Result of `check`, its fields in the order the schema lists them. */
-function assemble(version: string, verdict: Verdict, questions: Question[], next: Step[], details: CheckDetails | null): CheckResultData {
-  return assembleAny("check", version, verdict, questions, next, details);
-}
 
 /** A question the check left open, as a Result names it: the flag that answers it, and its options. */
 export function question(open: OpenQuestion): Question {
@@ -82,15 +76,15 @@ function nextSteps(check: CheckResult, found: CheckDetails): Step[] {
 export function checkResult(check: CheckResult, version: string): CheckResultData {
   const found = details(check, version);
   const { stopped } = check;
-  if (check.ok) return assemble(version, { outcome: "ok" }, [], nextSteps(check, found), found);
+  if (check.ok) return assemble("check", version, { outcome: "ok" }, [], nextSteps(check, found), found);
   switch (stopped?.by) {
     case "question":
-      return assemble(version, { outcome: "needs-answer" }, [question(stopped.question)], [], found);
+      return assemble("check", version, { outcome: "needs-answer" }, [question(stopped.question)], [], found);
     case "unsupported":
-      return assemble(version, { outcome: "unsupported" }, [], [], found);
+      return assemble("check", version, { outcome: "unsupported" }, [], [], found);
     case "bad-flag":
     case "unusable-ledger":
-      return assemble(version, { outcome: "refused", reason: stopped.by }, [], [], found);
+      return assemble("check", version, { outcome: "refused", reason: stopped.by }, [], [], found);
     default:
       // `declined` and nothing else: a check run with `--json` never asks, and has no caller's say to go on.
       throw new Error("loupe check --json stopped without a reason it can return.");

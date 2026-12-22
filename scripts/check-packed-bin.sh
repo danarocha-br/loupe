@@ -136,6 +136,8 @@ if ! init_keys="$(loupe_json init ok 0 --app apps/web 2>/dev/null)"; then
 fi
 git -C "$repo" -c user.name=t -c user.email=t@t add -A
 git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m init
+# doctor before pnpm install: the layer resolves nothing yet, so it needs attention, with the install next.
+loupe_json doctor needs-attention 1 >/dev/null
 # remove runs `pnpm install`: a stand-in, first on the PATH, that writes a progress line to standard output as pnpm
 # does. Under --json that line must reach standard error, once, and standard output must stay the Result's.
 mkdir "$work/bin"
@@ -147,13 +149,14 @@ if [ -e "$repo/packages/loupe/loupe.ledger.json" ]; then
   echo "packed remove --json said ok and left the ledger" >&2
   exit 1
 fi
-echo "packed init and remove --json write one Result to standard output: init ok${init_keys:+ after needs-answer ($init_keys)} and refused at a flag, remove ok with pnpm's output on standard error"
+echo "packed init, doctor and remove --json write one Result to standard output: init ok${init_keys:+ after needs-answer ($init_keys)} and refused at a flag, doctor needs-attention, remove ok with pnpm's output on standard error"
 
 # An error nobody expected, for each: init, where the Product layer's folder is a file, and remove, where it can't be
 # written (the superuser writes anywhere, so there it is left out).
 repo="$work/init-broken"
 write_repo "$repo" "$(node -e 'const f = JSON.parse(process.argv[1]); f["packages/loupe"] = "not a folder\n"; console.log(JSON.stringify(f))' "$app_files")"
-loupe_json init failed 1 --app apps/web --accept-untested runtime,bundler >/dev/null
+# The keys the first init asked to accept, on this Node: none where it asked nothing.
+loupe_json init failed 1 --app apps/web ${init_keys:+--accept-untested "$init_keys"} >/dev/null
 once init EEXIST
 failed_runs="init"
 if [ "$(id -u)" != 0 ]; then
