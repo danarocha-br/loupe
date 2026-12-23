@@ -190,6 +190,25 @@ export function folderIn(root: string, path: string): string {
   return toPosix(relative(root, resolve(root, path))) || ".";
 }
 
+/**
+ * Where the folder `dir` (absolute, or relative to the root) really is, as `folderIn` writes it: the path the loader and
+ * the meta lookup know it by, since each resolves every import to a real path. `null` when a link leads it out of the
+ * repo. A folder that doesn't exist can't be followed, so it is returned as written.
+ */
+export function realFolderOf(root: string, dir: string): string | null {
+  const abs = resolve(root, dir);
+  if (!existsSync(abs)) return folderIn(root, dir);
+  const inside = realInside(root, abs);
+  return inside === null ? null : inside || ".";
+}
+
+/** Whether `a` and `b`, each absolute or relative to the root, are one folder: as written, or by where they really are. */
+export function sameFolder(root: string, a: string, b: string): boolean {
+  if (folderIn(root, a) === folderIn(root, b)) return true;
+  const real = realFolderOf(root, a);
+  return real !== null && real === realFolderOf(root, b);
+}
+
 function formatterConfig(root: string): string | null {
   return firstExisting(root, ["biome.jsonc", "biome.json"]);
 }
@@ -228,7 +247,7 @@ function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | unde
       of: "app",
       router,
       candidates: candidates.map((a) => {
-        const designSystems = designSystemCandidates(a, pkgs).map((d) => d.name);
+        const designSystems = designSystemCandidates(root, a, pkgs).map((d) => d.name);
         return { dir: a.dir, designSystems, importing: filesImporting(a.abs, designSystems) };
       }),
     },
@@ -237,12 +256,20 @@ function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | unde
 
 type Candidate = { pkg: Pkg; name: string; kind: SetupDesignSystem["kind"] };
 
-/** Workspace packages the app depends on that could be its design system. */
-function designSystemCandidates(app: Pkg, pkgs: Pkg[]): Candidate[] {
+/** The workspace packages the app depends on, other than itself. */
+function dependenciesOf(app: Pkg, pkgs: Pkg[]): Pkg[] {
   const deps = new Set(dependencyNames(app.json));
-  return pkgs.flatMap((pkg): Candidate[] => {
-    const { name } = pkg.json;
-    if (pkg === app || !name || !deps.has(name)) return [];
+  return pkgs.filter((pkg) => pkg !== app && pkg.json.name !== undefined && deps.has(pkg.json.name));
+}
+
+/**
+ * Workspace packages the app depends on that could be its design system. One whose folder a link leads out of the
+ * repo is none, and nothing in it is read: Loupe reads and records only what is inside the repo.
+ */
+function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[] {
+  return dependenciesOf(app, pkgs).flatMap((pkg): Candidate[] => {
+    const name = pkg.json.name as string;
+    if (linksOut(root, pkg.abs)) return [];
     if (existsSync(join(pkg.abs, "components.json"))) return [{ pkg, name, kind: "shadcn" }];
     const cva =
       dependencyNames(pkg.json).includes("class-variance-authority") && sourceFiles(pkg.abs, /\.tsx$/).length > 0;
@@ -251,10 +278,17 @@ function designSystemCandidates(app: Pkg, pkgs: Pkg[]): Candidate[] {
 }
 
 function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
-  const candidates = designSystemCandidates(app, pkgs);
-  if (candidates.length <= 1) return { chosen: candidates[0] };
-  const dir = named === undefined ? undefined : folderIn(root, named);
-  const found = candidates.find((d) => d.pkg.dir === dir);
+  const candidates = designSystemCandidates(root, app, pkgs);
+  if (candidates.length <= 1) {
+    const [only] = candidates;
+    const linkedOut = only ? undefined : dependenciesOf(app, pkgs).find((pkg) => linksOut(root, pkg.abs));
+    if (linkedOut) {
+      return { refused: `${linkedOut.dir} is a link that leads out of the repo, and Loupe reads only inside it: it can't be the design system.` };
+    }
+    return { chosen: only };
+  }
+  // A package the app names by its link or by where the link leads is the same one: `generate` records the latter.
+  const found = named === undefined ? undefined : candidates.find((d) => sameFolder(root, d.pkg.dir, named));
   if (found) return { chosen: found };
   if (named !== undefined) return { refused: designSystemNamedNothing(named, app.dir), named: "designSystem" };
   return {
