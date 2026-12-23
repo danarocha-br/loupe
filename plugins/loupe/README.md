@@ -38,10 +38,10 @@ lines, which they only relay.
 `scripts/loupe.mjs` passes `--json`, so the Result is on standard output and the
 CLI's lines are on standard error:
 
-- Standard output that isn't one JSON document is a bug: the runner leaves
-  standard output empty and says so, and the skill stops. A Result with a higher
-  `formatVersion` than the runner reads is refused the same way, saying to update
-  the plugin.
+- Standard output that isn't one JSON document, the Result of the command the
+  runner ran, is a bug: the runner leaves standard output empty and says so, and
+  the skill stops. A Result with a higher `formatVersion` than the runner reads is
+  refused the same way, saying to update the plugin.
 - A copy from before 0.0.8, the first release with `--json`, runs without it, its
   lines sent to standard error. The runner writes a thin Result from how it
   ended, marked `olderCopy`: an `outcome` and no details. This is how `doctor` and

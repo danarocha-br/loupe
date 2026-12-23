@@ -143,10 +143,16 @@ describe("the runner with standard output it won't pass on", () => {
     assert.equal(ran.status, 4);
   });
 
-  it("calls anything but one JSON Result a bug", () => {
-    for (const text of ["Everything is fine\n", '{"formatVersion":1,"outcome":"ok"}\n{}\n', '{"outcome":"ok"}\n']) {
-      assert.match(refused(text).stderr, /isn't one Result in JSON, which is a bug/);
-    }
+  it("calls anything but one JSON Result of the command it ran a bug", () => {
+    const doctor = '{"formatVersion":1,"command":"doctor","outcome":"ok"}\n';
+    const texts = [
+      "Everything is fine\n",
+      `${doctor}{}\n`,
+      '{"command":"doctor","outcome":"ok"}\n',
+      // Another command's Result, which the runner can't vouch for as doctor's.
+      '{"formatVersion":1,"command":"check","outcome":"ok"}\n',
+    ];
+    for (const text of texts) assert.match(refused(text).stderr, /isn't one Result of doctor in JSON, which is a bug/);
   });
 });
 

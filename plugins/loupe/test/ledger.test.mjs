@@ -44,7 +44,7 @@ function scratch() {
     bin,
     "pnpm",
     `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, "pnpm-ran"))}\n` +
-      `for arg in "$@"; do [ "$arg" != --json ] || echo '{"formatVersion":1,"outcome":"ok"}'; done\n`,
+      `for arg in "$@"; do [ "$arg" != --json ] || printf '{"formatVersion":1,"command":"%s","outcome":"ok"}\\n' "$3"; done\n`,
   );
   chmodSync(pnpm, 0o755);
   return { top, repo, outside: path.join(top, "outside"), bin };

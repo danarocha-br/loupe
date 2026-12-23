@@ -11,8 +11,8 @@
 //
 // `check`, `init`, `doctor` and `remove` leave one Result on standard output (ADR 0014, `result.schema.json` in
 // packages/loupe), which is what the skills read, and the lines they print on standard error:
-// - the runner passes `--json`, and relays the CLI's Result only when standard output is one JSON document in a
-//   format it knows. Otherwise it says so on standard error and leaves standard output empty;
+// - the runner passes `--json`, and relays the CLI's Result only when standard output is one JSON document, that
+//   command's, in a format it knows. Otherwise it says so on standard error and leaves standard output empty;
 // - a copy older than the first release with `--json` runs plain, its lines sent to standard error, and the runner
 //   writes a thin Result from the exit code, marked `olderCopy`;
 // - its own refusals (another version under `--pinned`, something it won't run from) are a Result too, `refused`.
@@ -85,9 +85,11 @@ export function olderCopyOutcome(command, code) {
   return code === 2 && command === "init" ? "manual-step" : "failed";
 }
 
-/** Whether `text` is a Result this plugin can pass on: `{ problem }` says why not. */
-export function readResult(text) {
-  const bug = { problem: "Loupe's standard output isn't one Result in JSON, which is a bug in Loupe or in this plugin." };
+/** Whether `text` is the Result of `command` this plugin can pass on: `{ problem }` says why not. */
+export function readResult(text, command) {
+  const bug = {
+    problem: `Loupe's standard output isn't one Result of ${command} in JSON, which is a bug in Loupe or in this plugin.`,
+  };
   let json;
   try {
     json = JSON.parse(text);
@@ -103,7 +105,7 @@ export function readResult(text) {
       newer: true,
     };
   }
-  return typeof json.outcome === "string" ? { result: json } : bug;
+  return json.command === command && typeof json.outcome === "string" ? { result: json } : bug;
 }
 
 /**
@@ -183,7 +185,7 @@ function runForResult(root, command, choice) {
     maxBuffer: 1 << 28,
   });
   if (!run) return 1;
-  const read = readResult(run.stdout);
+  const read = readResult(run.stdout, command);
   if (read.problem) {
     // Passed on as it came, for a person to read; nothing in it is acted on.
     if (run.stdout) process.stderr.write(run.stdout.endsWith("\n") ? run.stdout : `${run.stdout}\n`);
