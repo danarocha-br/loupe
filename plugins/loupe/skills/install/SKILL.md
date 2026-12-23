@@ -143,7 +143,8 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 Run `LOUPE doctor`. By `outcome`:
 
 - `outcome: ok`: healthy (`details.warnings[]` are allowed): say so in a line.
-- `outcome: needs-attention`: relay `details.problems[].text` word for word and stop.
+- `outcome: needs-attention`: relay the lines on standard error word for word (the files and the fix are only
+  there) and stop.
 - `outcome: refused`: relay the lines and stop.
 
 ## 7. Check in the browser that an Instance can be selected
