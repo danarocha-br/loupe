@@ -40,7 +40,18 @@
   "allOf": [
     {
       "if": { "required": ["olderCopy"] },
-      "then": { "properties": { "details": { "type": "null" } } }
+      "then": {
+        "properties": {
+          "outcome": { "enum": ["ok", "needs-attention", "manual-step", "failed"] },
+          "questions": { "type": "array", "maxItems": 0 },
+          "next": { "type": "array", "maxItems": 0 },
+          "details": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "required": ["olderCopy"], "properties": { "outcome": { "const": "manual-step" } } },
+      "then": { "properties": { "command": { "const": "init" } } }
     },
     {
       "if": { "properties": { "outcome": { "const": "refused" } } },

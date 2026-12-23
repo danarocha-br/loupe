@@ -257,7 +257,10 @@ const SAMPLES: Result[] = [
   { ...common, command: "check", outcome: "failed" },
   ...(["init", "doctor", "remove"] as const).map((command): Result => ({ ...common, command, outcome: "failed" })),
   // As the Installer plugin's runner writes one, for a copy from before --json.
-  { ...common, command: "remove", outcome: "needs-attention", olderCopy: true },
+  ...COMMANDS.flatMap((command) =>
+    (["ok", "needs-attention", "failed"] as const).map((outcome): Result => ({ ...common, command, outcome, olderCopy: true })),
+  ),
+  { ...common, command: "init", outcome: "manual-step", olderCopy: true },
 ];
 
 describe("result.schema.json", () => {
@@ -282,6 +285,10 @@ describe("result.schema.json", () => {
     ["a failed Result that says what was written", (r) => (r.outcome = "failed")],
     ["an older copy's Result that says what it found", (r) => (r.olderCopy = true)],
     ["olderCopy said as no", (r) => Object.assign(r, { olderCopy: false, details: null })],
+    ["an older copy refusing", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "refused", reason: "bad-flag" })],
+    ["an older copy asking", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "needs-answer" })],
+    ["an older copy naming a next step", (r) => Object.assign(r, { olderCopy: true, details: null, next: [{ kind: "install" }] })],
+    ["an older copy's manual step from check", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "manual-step" })],
     ["a higher format version", (r) => (r.formatVersion = 2)],
     ["a command that returns none", (r) => (r.command = "locate")],
     ["a field Loupe doesn't write", (r) => (r.extra = true)],
