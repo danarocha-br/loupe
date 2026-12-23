@@ -20,10 +20,10 @@ own copy once it is installed, `pnpm dlx` of that exact version before.
 standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
-- `next` is what comes after, in order. `step: install` is `pnpm install` (a plain install, 10-minute timeout),
-  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are
-  the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is
-  instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
+  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
+  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
+  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -42,9 +42,9 @@ files stop the install is the check's to say (step 2).
 Run `LOUPE --pinned check`. It writes nothing. Never give `check` the `--accept-untested` flag: it records the yes in
 the ledger and leaves it uncommitted, which makes the `init` after it refuse. Then by `outcome`:
 
-- `outcome: needs-answer`: a question is open, in `questions[]`. Ask the designer, then run the check again with the
-  question's `questions[].flag` and the chosen `questions[].options[].value`. Keep every answer: each later `check`
-  and `init` takes it again.
+- `outcome: needs-answer`: a question is open, in `questions[]`, and its `questions[].id` names it. Ask the designer,
+  then run the check again with the question's `questions[].flag` and the chosen `questions[].options[].value`. Keep
+  every answer: each later `check` and `init` takes it again.
   - `question: app`: show each `questions[].options[].label`. The one with `questions[].options[].likeliest` uses the
     design system most: say so.
   - `question: design-system`: show each `questions[].options[].label`.
@@ -52,7 +52,8 @@ the ledger and leaves it uncommitted, which makes the `init` after it refuse. Th
     are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
     the same): `details.items[].label` and `details.items[].detail`, its risk. Then ask "Loupe hasn't been proven on
     these yet. Continue anyway?" On no, stop. On yes, keep the options' values, the items' keys: you pass them to
-    `init` in step 4, and nobody is asked again. Don't run `check` again for this one; go on below.
+    `init` in step 4, and nobody is asked again. Go on below. A later run of `check` asks this again, since only
+    `init` records the yes: when the options' values are ones you already hold, don't ask the designer again.
 - `outcome: unsupported`: Loupe can't be installed here. Relay the ✗ lines on standard error word for word (each
   says what was found, what Loupe needs and the fix) and stop. Nothing was written.
 - `outcome: refused`: relay the lines and stop. With `reason: other-version` the app already has another Loupe
@@ -92,8 +93,8 @@ Run `LOUPE --pinned init --app <app>`, adding the answers from step 2: `--design
 `--accept-untested <keys>` (comma-separated) if the designer said yes to untested items, and `--allow-dirty` only as
 step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Then by `outcome`:
 
-- `outcome: ok`: done. Do what `next` names: its `step: install` is step 5. When `next` is empty, there was nothing
-  to do.
+- `outcome: ok`: `init` is done. Run a `step: loupe` in `next` first and read its Result the same way. Then go on to
+  step 5, and run its `pnpm install` whatever `next` names: after a hand edit `next` can be empty.
 - `outcome: needs-answer`: a question the check didn't ask. Ask it as in step 2 and run `init` again with the flag.
 - `outcome: unsupported`: relay the ✗ lines and stop.
 - `outcome: refused`: nothing was written. With `reason: uncommitted-files`, list `details.uncommitted` and ask the
@@ -104,8 +105,9 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   `step: edit`, show the file and the snippet, ask whether to apply it, and on yes make exactly the change it
   describes (these files are outside `packages/loupe`). Then run its `step: loupe`, which records the edits, and
   read that Result the same way.
-- `outcome: needs-attention`: `init` left the files in `details.leftAsIs` as they are, since they changed since it
-  wrote them. Relay the ✗ lines and what they say to do, and stop.
+- `outcome: needs-attention`: `init` left the files in `details.leftAsIs` as they are: each was changed by hand since
+  it wrote them, or isn't one it wrote, and its ✗ line says which. Relay the ✗ lines and what they say to do, and
+  stop.
 - `outcome: generate-failed`: the one stop that leaves work to finish. `init` wrote `details.written` (or had
   nothing else to write), nothing is lost, and Loupe isn't installed yet, whatever the ledger says. Relay what
   `generate` reported and that list. Then:

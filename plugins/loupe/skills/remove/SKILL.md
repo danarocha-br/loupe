@@ -18,10 +18,10 @@ the Product layer.
 standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
-- `next` is what comes after, in order. `step: install` is `pnpm install` (a plain install, 10-minute timeout),
-  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are
-  the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is
-  instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
+  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
+  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
+  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.

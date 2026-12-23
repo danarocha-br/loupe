@@ -46,18 +46,8 @@ const VALUES = {
   area: defs.finding.properties.area.enum,
 };
 
-/** The lockfile report's closing words, asked of the script itself. */
-const VERDICTS = (() => {
-  const none = { own: [], peers: [], moved: [], manifest: [] };
-  const rows = [{}];
-  return [
-    verdict({ ...none, own: rows }),
-    verdict({ ...none, own: rows, peers: rows }),
-    verdict({ ...none, moved: rows }),
-    verdict(none),
-    verdict({ ...none, peers: rows }),
-  ];
-})();
+/** The lockfile report's closing words: every string `verdict` can return, read from the function itself. */
+const VERDICTS = [...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
 
 /**
  * The single words a skill may put in backticks that are no part of a Result: commands, packages, the ledger's own
@@ -101,15 +91,15 @@ function resolves(field, commands) {
 
 /** What is wrong with one backticked span of a skill, or nothing. */
 function fault(span, commands) {
-  const value = span.match(/^(outcome|reason|step|question|grade|area):(.*)$/);
+  const value = span.match(/^(outcome|reason|step|question|grade|area)(?=[\s:=])(.*)$/);
   if (value) {
     const [, kind, rest] = value;
-    return rest.startsWith(" ") && VALUES[kind].includes(rest.slice(1)) ? undefined : `${span} isn't a ${kind} word`;
+    return rest.startsWith(": ") && VALUES[kind].includes(rest.slice(2)) ? undefined : `${span} isn't a ${kind} word`;
   }
   const first = span.match(/^([A-Za-z]+)(?=$|\.|\[)/)?.[1];
   if (first && Object.hasOwn(top, first)) {
-    const path_ = /^[A-Za-z]+(\[\])?(\.[A-Za-z]+(\[\])?)*$/.test(span);
-    return path_ && resolves(span, commands) ? undefined : `${span} isn't a field of its Results`;
+    const isPath = /^[A-Za-z]+(\[\])?(\.[A-Za-z]+(\[\])?)*$/.test(span);
+    return isPath && resolves(span, commands) ? undefined : `${span} isn't a field of its Results`;
   }
   if (/^[A-Za-z][A-Za-z-]*$/.test(span)) return OTHER_WORDS.has(span) ? undefined : `${span} is in no list of words`;
   return undefined;
@@ -133,6 +123,8 @@ describe("the words the skills read by", () => {
     for (const span of [
       "outcome: done",
       "outcome:ok",
+      "outcome done",
+      "reason=bad-flag",
       "reason: dirty",
       "step: run",
       "question: apps",
@@ -162,8 +154,8 @@ describe("the words the skills read by", () => {
 
   it("come from the Result: no skill reads an exit code, or answers on standard input", () => {
     for (const name of SKILLS) {
-      for (const read_ of [/\bexit code\b/i, /\(exit \d/, /<\/dev\/null/, /\bprintf\b/, /\| *LOUPE\b/]) {
-        assert.doesNotMatch(skill[name], read_, name);
+      for (const pattern of [/\bexit code\b/i, /\(exit \d/, /<\/dev\/null/, /\bprintf\b/, /\| *LOUPE\b/]) {
+        assert.doesNotMatch(skill[name], pattern, name);
       }
     }
   });
@@ -188,6 +180,7 @@ describe("the closing words the skills branch on", () => {
   });
 
   it("are every verdict `lockfile.mjs report` can give, wherever a skill asks for one before acting", () => {
+    assert.equal(VERDICTS.length, 5);
     for (const [name, n] of [["install", 5], ["upgrade", 6], ["remove", 4]]) {
       for (const word of VERDICTS) assert.ok(step(name, n).includes(`\`${word}\``), `${name} step ${n}: ${word}`);
     }
