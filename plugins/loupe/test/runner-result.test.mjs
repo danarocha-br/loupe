@@ -171,6 +171,10 @@ describe("the runner's own refusals", () => {
     assert.equal(json.loupeVersion, "9.9.9");
   });
 
+  it("leaves a --json that --app would take where it is, so nothing runs", () => {
+    refusal(run(repoWith(FIRST_JSON_VERSION, silent), ["init", "--app", "--json", "apps/web"]), "bad-flag", 4);
+  });
+
   it("refuses a ledger it won't run from", () => {
     const repo = repoWith(FIRST_JSON_VERSION, silent, { ledger: { ...installed, loupe: { version: "latest" } } });
     refusal(run(repo, ["doctor"]), "unusable-ledger", 4);

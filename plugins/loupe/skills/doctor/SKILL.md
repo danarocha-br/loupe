@@ -46,9 +46,10 @@ line or on how the command ended. The lines are for the designer: relay them wor
      would rather keep a hand edit (drift), say that `loupe remove` will leave that file behind;
    - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
      `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
-   - a problem in `area: versions` with a `step: loupe` in `next`: an upgrade stopped partway. Offer the **upgrade**
-     skill: it says where the upgrade stands and picks up where it stopped. If doctor also lists a file changed by
-     hand, restore it with git first. Loupe never moves an install to an older version;
+   - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
+     nothing. When its closing `Result: <word>` line says `upgrade` or `resume`, offer the **upgrade** skill: it picks
+     up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
+     restore it with git first. Loupe never moves an install to an older version;
    - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
      `step: commit` after it is the designer's to do;
    - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its

@@ -26,9 +26,10 @@ standard error. Branch on the Result's `outcome` and, under `outcome: refused`, 
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
 - `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
-  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
-  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
-  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+  install, 10-minute timeout), `step: loupe` is `LOUPE --pinned` with `next[].args`, `step: commit` names the
+  `next[].files` that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a
+  `next[].snippet`. The snippet is instructions with code inside them: show it to the designer, and never paste it
+  into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -114,9 +115,9 @@ the yes in the ledger and leaves it uncommitted, which makes the `init` after it
     are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
     the same): `details.items[].label` and `details.items[].detail`, its risk. Then ask "Loupe hasn't been proven on
     these yet. Continue anyway?" On no, stop and offer to put the two files back, as above. On yes, keep the options'
-    values, the items' keys: you pass them to `init` in step 7. Go on below. A later run of `check` asks this again,
-    since only `init` records the yes: when the options' values are ones you already hold, don't ask the designer
-    again.
+    values, the items' keys, each with its `details.items[].seen`: you pass the keys to `init` in step 7. Go on below.
+    A later run of `check` asks this again, since only `init` records the yes: don't ask the designer again about a
+    key whose `details.items[].seen` is what they accepted, and ask about any other.
 - `outcome: unsupported`: relay the ✗ lines word for word and stop. Nothing was written, and the bump isn't
   committed: offer to put the two files back, then run `pnpm install` again.
 - `outcome: refused`: relay the lines and stop. With `reason: other-version` the app's copy isn't `<new>`: the
@@ -168,26 +169,25 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 - `outcome: needs-answer`: a question the check didn't ask. Ask it as in step 5 and run `init` again with the flag.
 - `outcome: unsupported`: relay the ✗ lines and stop.
 - `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
-  `step: edit`, show the file and the snippet, ask whether to apply it, and on yes make exactly the change it
-  describes (these files are outside `packages/loupe`). Then run its `step: loupe`, which records the edits. The
-  `next` of that Result has `init` once more, to finish the upgrade: the edited file and the ledger now have
-  uncommitted changes, so it needs `--allow-dirty` after the same ask as in step 5.
+  `step: edit`, show the file, the snippet and what standard error says just above it about that file, which can ask
+  for more than the snippet does, such as moving a mount out of another layout. Ask whether to apply it, and on yes
+  make exactly the change they describe (these files are outside `packages/loupe`). Then run its `step: loupe`, which
+  records the edits. The `next` of that Result has `init` once more, to finish the upgrade: the edited file and the
+  ledger now have uncommitted changes, so it needs `--allow-dirty` after the same ask as in step 5.
 - `outcome: needs-attention` (**drift**): `details.leftAsIs` lists the files `init` left alone: changed by hand since
-  it wrote them, or not ones it wrote. Each ✗ line says which. Relay the ✗ lines and what they say to do, word for
-  word. Say plainly that the upgrade can't finish while a file differs from what Loupe recorded: `init` never
-  overwrites it, and `--adopt` only records manual steps that are pending.
-  - For a file changed by hand, offer to help restore it. `git log --oneline -- <file>` finds the hand edit, and
-    `git show <commit> -- <file>` shows it. Restore the file as it was before that commit
-    (`git restore --source=<commit>^ -- <file>`) only on a clear yes that names the file and the commit, since that
-    discards the hand edit. Then run this skill again: it resumes at step 2.
-  - A file `init` didn't write is the designer's to move aside, and you change nothing in `packages/loupe`. Once they
-    have, run this skill again.
+  it wrote them, or not ones it wrote. Relay the ✗ lines and what they say to do, word for word. Say plainly that the
+  upgrade can't finish while a file differs from what Loupe recorded: `init` never overwrites it, and `--adopt` only
+  records manual steps that are pending.
+  - Offer the designer two ways for each file, and let them choose. Move it aside themselves; you change nothing in
+    `packages/loupe`. Or restore it from before a hand edit: `git log --oneline -- <file>` finds the commits, and
+    `git show <commit> -- <file>` shows one. Run `git restore --source=<commit>^ -- <file>` only on a clear yes that
+    names the file and the commit, since that discards the edit. Then run this skill again: it resumes at step 2.
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is
     committed, the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: revert
     the bump commit, discard what `init` wrote since (list those files from `git status --short` first), and run
     `pnpm install`. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
-  `details.generate.refused` was changed by hand, or isn't one `generate` wrote: handle it as drift, above. For
+  `details.generate.refused` was changed by hand, or isn't one `generate` wrote: offer the two ways above. For
   anything else, relay what `generate` reported and help fix it, outside `packages/loupe`. Then run `next` in order:
   its `step: loupe` is the retry, and when its `next[].args` include `--allow-dirty`, ask first, since what `init`
   wrote isn't committed.

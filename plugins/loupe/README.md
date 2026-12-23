@@ -24,7 +24,8 @@ For how a designer installs, uses and removes Loupe, see the
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
 No `bin/` and no npm dependencies: the scripts need only Node, and
-`package.json` exists to run the tests (`pnpm --filter @danarocha/loupe-installer test`).
+`package.json` exists to run the tests (`pnpm --filter @danarocha/loupe-installer test`). Build the CLI first
+(`pnpm --filter @danarocha/loupe build`): the runner's tests run it.
 
 ## What a skill reads
 

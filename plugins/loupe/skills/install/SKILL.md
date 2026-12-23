@@ -21,9 +21,10 @@ standard error. Branch on the Result's `outcome` and, under `outcome: refused`, 
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
 - `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
-  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
-  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
-  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+  install, 10-minute timeout), `step: loupe` is `LOUPE --pinned` with `next[].args`, `step: commit` names the
+  `next[].files` that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a
+  `next[].snippet`. The snippet is instructions with code inside them: show it to the designer, and never paste it
+  into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -51,9 +52,10 @@ the ledger and leaves it uncommitted, which makes the `init` after it refuse. Th
   - `question: untested`: this is the **Untested question, and you ask it once, here**. The `questions[].options[]`
     are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
     the same): `details.items[].label` and `details.items[].detail`, its risk. Then ask "Loupe hasn't been proven on
-    these yet. Continue anyway?" On no, stop. On yes, keep the options' values, the items' keys: you pass them to
-    `init` in step 4, and nobody is asked again. Go on below. A later run of `check` asks this again, since only
-    `init` records the yes: when the options' values are ones you already hold, don't ask the designer again.
+    these yet. Continue anyway?" On no, stop. On yes, keep the options' values, the items' keys, each with its
+    `details.items[].seen`: you pass the keys to `init` in step 4. Go on below. A later run of `check` asks this
+    again, since only `init` records the yes: don't ask the designer again about a key whose `details.items[].seen` is
+    what they accepted, and ask about any other.
 - `outcome: unsupported`: Loupe can't be installed here. Relay the ✗ lines on standard error word for word (each
   says what was found, what Loupe needs and the fix) and stop. Nothing was written.
 - `outcome: refused`: relay the lines and stop. With `reason: other-version` the app already has another Loupe
@@ -102,9 +104,10 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   reason (`reason: other-version`, `reason: outside-git`, `reason: outside-repo`, `reason: unusable-ledger`,
   `reason: bad-flag`), relay the lines and stop.
 - `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
-  `step: edit`, show the file and the snippet, ask whether to apply it, and on yes make exactly the change it
-  describes (these files are outside `packages/loupe`). Then run its `step: loupe`, which records the edits, and
-  read that Result the same way.
+  `step: edit`, show the file, the snippet and what standard error says just above it about that file, which can ask
+  for more than the snippet does, such as moving a mount out of another layout. Ask whether to apply it, and on yes
+  make exactly the change they describe (these files are outside `packages/loupe`). Then run its `step: loupe`, which
+  records the edits, and read that Result the same way.
 - `outcome: needs-attention`: `init` left the files in `details.leftAsIs` as they are: each was changed by hand since
   it wrote them, or isn't one it wrote, and its ✗ line says which. Relay the ✗ lines and what they say to do, and
   stop.

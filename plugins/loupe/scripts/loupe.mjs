@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Refusal, checkAppArgument, findRoot, installedCopy, readLedger } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
+import { compareVersions } from "./upgrade.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
 export const EXIT_OTHER_VERSION = 3;
@@ -53,11 +54,7 @@ const UPDATE_PLUGIN =
 
 /** Whether the exact release `version` came before `--json`, by semver precedence. */
 export function predatesJson(version) {
-  const [core, ...prerelease] = version.split("-");
-  const first = FIRST_JSON_VERSION.split(".").map(Number);
-  const own = core.split(".").map(Number);
-  const at = own.findIndex((n, i) => n !== first[i]);
-  return at === -1 ? prerelease.length > 0 : own[at] < first[at];
+  return compareVersions(version, FIRST_JSON_VERSION) < 0;
 }
 
 /** A Result the runner writes itself: no question, no next step and no details. */
@@ -105,7 +102,7 @@ export function readResult(text, command) {
       newer: true,
     };
   }
-  return json.command === command && typeof json.outcome === "string" ? { result: json } : bug;
+  return json.command === command && typeof json.outcome === "string" ? {} : bug;
 }
 
 /**
@@ -174,12 +171,16 @@ function spawn(root, choice, argv, options) {
 function runForResult(root, command, choice) {
   // Nothing is answered on standard input: a question comes back in the Result, and a flag answers it.
   if (predatesJson(choice.version)) {
-    const run = spawn(root, choice, choice.argv, { stdio: ["ignore", 2, 2] });
+    // An older copy would refuse a --json the caller gave.
+    const plain = choice.argv.filter((arg) => arg !== "--json");
+    const run = spawn(root, choice, plain, { stdio: ["ignore", 2, 2] });
     if (!run) return 1;
     print(runnerResult(command, choice.version, olderCopyOutcome(command, run.status), { olderCopy: true }));
     return run.status ?? 1;
   }
-  const run = spawn(root, choice, [...choice.argv, "--json"], {
+  // Added only when the caller didn't: taking theirs out and adding it back would move what `--app` takes.
+  const argv = choice.argv.includes("--json") ? choice.argv : [...choice.argv, "--json"];
+  const run = spawn(root, choice, argv, {
     stdio: ["ignore", "pipe", 2],
     encoding: "utf8",
     maxBuffer: 1 << 28,
@@ -200,8 +201,6 @@ function main(argv) {
   const pinned = argv[0] === "--pinned";
   const given = pinned ? argv.slice(1) : argv;
   const command = RESULT_COMMANDS.includes(given[0]) ? given[0] : undefined;
-  // The runner passes --json itself, and an older copy would refuse it.
-  const args = command ? given.filter((arg) => arg !== "--json") : given;
   const root = findRoot(process.cwd());
   if (!root) {
     console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
@@ -215,15 +214,15 @@ function main(argv) {
   };
   let seen;
   try {
-    seen = inspectRepo(root, args);
+    seen = inspectRepo(root, given);
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     // No Loupe ran; the pin names the one this plugin would have.
     return refuse(error.message, LOUPE_VERSION, error.reason, EXIT_REFUSED);
   }
-  const choice = chooseCommand({ args, pinned, ...seen });
+  const choice = chooseCommand({ args: given, pinned, ...seen });
   if ("refuse" in choice) return refuse(choice.refuse, choice.version, OTHER_VERSION, EXIT_OTHER_VERSION);
-  console.error(`Running loupe ${args.join(" ")} with ${choice.label}`);
+  console.error(`Running loupe ${given.join(" ")} with ${choice.label}`);
   if (command) return runForResult(root, command, choice);
   const run = spawn(root, choice, choice.argv, { stdio: "inherit" });
   return run?.status ?? 1;
