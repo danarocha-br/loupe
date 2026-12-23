@@ -1,18 +1,27 @@
 // The Result's type against the published schema (ADR 0014): every word and every field the type names is the
 // schema's, and the other way round; a Result of each outcome and each step kind, typed as `Result`, passes the
-// schema; and the shapes the type rules out, the schema refuses. What `loupe check --json` prints is held to the
-// schema by `compat/check-json.test.ts`.
+// schema; and the shapes the type rules out, the schema refuses. What each command prints with `--json` is held to
+// the schema by its own test: `compat/check-json.test.ts`, `init/init-json.test.ts`, `doctor/doctor-json.test.ts` and
+// `remove/remove-json.test.ts`, all through `json.fixture.ts`.
 
 import { describe, expect, it } from "vitest";
 import type { Grade, Item } from "./compat/statement.js";
 import {
   type CheckDetails,
   COMMANDS,
+  DOCTOR_AREAS,
+  type DoctorDetails,
+  type DoctorFinding,
+  type InitDetails,
+  type InitGenerate,
+  type InitUpgrade,
   OUTCOMES,
   type Question,
   QUESTION_FLAGS,
   type QuestionOption,
   REASONS,
+  type RemoveDetails,
+  type RemoveKept,
   type Result,
   RESULT_FORMAT_VERSION,
   type ResultItem,
@@ -34,6 +43,23 @@ const QUESTION_FIELDS = ["id", "flag", "options"] as const;
 const OPTION_FIELDS = ["value", "label", "likeliest"] as const;
 const ITEM_FIELDS = ["key", "grade", "label", "seen", "detail", "fix", "acceptedBefore"] as const;
 const CHECK_DETAIL_FIELDS = ["app", "designSystem", "items", "react", "uncommitted", "written"] as const;
+const INIT_DETAIL_FIELDS = [
+  "app",
+  "designSystem",
+  "items",
+  "ledgerVersion",
+  "upgrade",
+  "uncommitted",
+  "written",
+  "leftAsIs",
+  "generate",
+] as const;
+const UPGRADE_FIELDS = ["from", "to", "finished"] as const;
+const GENERATE_FIELDS = ["ok", "changed", "refused"] as const;
+const DOCTOR_DETAIL_FIELDS = ["app", "items", "problems", "warnings", "build"] as const;
+const FINDING_FIELDS = ["area", "text"] as const;
+const REMOVE_DETAIL_FIELDS = ["app", "reverted", "deleted", "kept", "install", "uncommitted"] as const;
+const KEPT_FIELDS = ["file", "why"] as const;
 const ITEM_KEYS = ["next", "router", "bundler", "runtime", "workspace", "typescript", "designSystem"] as const;
 const GRADES = ["supported", "untested", "unsupported"] as const;
 const STEP_FIELDS = { install: ["kind"], loupe: ["kind", "args"], edit: ["kind", "file", "snippet"], commit: ["kind", "files"] } as const;
@@ -45,6 +71,13 @@ const lists: true[] = [
   true satisfies Same<keyof QuestionOption, (typeof OPTION_FIELDS)[number]>,
   true satisfies Same<keyof ResultItem, (typeof ITEM_FIELDS)[number]>,
   true satisfies Same<keyof CheckDetails, (typeof CHECK_DETAIL_FIELDS)[number]>,
+  true satisfies Same<keyof InitDetails, (typeof INIT_DETAIL_FIELDS)[number]>,
+  true satisfies Same<keyof InitUpgrade, (typeof UPGRADE_FIELDS)[number]>,
+  true satisfies Same<keyof InitGenerate, (typeof GENERATE_FIELDS)[number]>,
+  true satisfies Same<keyof DoctorDetails, (typeof DOCTOR_DETAIL_FIELDS)[number]>,
+  true satisfies Same<keyof DoctorFinding, (typeof FINDING_FIELDS)[number]>,
+  true satisfies Same<keyof RemoveDetails, (typeof REMOVE_DETAIL_FIELDS)[number]>,
+  true satisfies Same<keyof RemoveKept, (typeof KEPT_FIELDS)[number]>,
   true satisfies Same<Item["key"], (typeof ITEM_KEYS)[number]>,
   true satisfies Same<ResultItem["key"], (typeof ITEM_KEYS)[number]>,
   true satisfies Same<Grade, (typeof GRADES)[number]>,
@@ -76,6 +109,12 @@ describe("the Result's type and result.schema.json", () => {
     expect(schema.$defs.step.oneOf.map((s: any) => s.properties.kind.const)).toEqual(STEP_KINDS);
     expect(schema.$defs.item.properties.key.enum).toEqual(ITEM_KEYS);
     expect(schema.$defs.item.properties.grade.enum).toEqual(GRADES);
+    expect(schema.$defs.finding.properties.area.enum).toEqual(DOCTOR_AREAS);
+    // Each command's details, by its own branch.
+    const branches = schema.allOf
+      .filter((b: any) => b.if.properties.command)
+      .map((b: any) => [b.if.properties.command.const, b.then.properties.details.anyOf[1].$ref]);
+    expect(branches).toEqual(COMMANDS.map((c) => [c, `#/$defs/${c}Details`]));
   });
 
   it("name the same fields", () => {
@@ -86,6 +125,19 @@ describe("the Result's type and result.schema.json", () => {
     expect(fields(schema.$defs.item)).toEqual(sorted(ITEM_FIELDS));
     expect(fields(schema.$defs.checkDetails)).toEqual(sorted(CHECK_DETAIL_FIELDS));
     expect(sorted(schema.$defs.checkDetails.required)).toEqual(sorted(CHECK_DETAIL_FIELDS));
+    // Every field of every details shape is required: an absent value is null or empty, never missing.
+    for (const [def, names] of [
+      ["initDetails", INIT_DETAIL_FIELDS],
+      ["upgrade", UPGRADE_FIELDS],
+      ["generate", GENERATE_FIELDS],
+      ["doctorDetails", DOCTOR_DETAIL_FIELDS],
+      ["finding", FINDING_FIELDS],
+      ["removeDetails", REMOVE_DETAIL_FIELDS],
+      ["kept", KEPT_FIELDS],
+    ] as const) {
+      expect(fields(schema.$defs[def]), def).toEqual(sorted(names));
+      expect(sorted(schema.$defs[def].required), def).toEqual(sorted(names));
+    }
     for (const step of schema.$defs.step.oneOf) {
       const kind = step.properties.kind.const as keyof typeof STEP_FIELDS;
       expect(fields(step), kind).toEqual(sorted(STEP_FIELDS[kind]));
@@ -112,6 +164,35 @@ const checkDetails: CheckDetails = {
   react: "19.3.0",
   uncommitted: ["biome.jsonc", "packages/loupe/loupe.ledger.json"],
   written: ["packages/loupe/loupe.ledger.json"],
+};
+
+const initDetails: InitDetails = {
+  app: "apps/web",
+  designSystem: "packages/design-system",
+  items: checkDetails.items.slice(0, 2),
+  ledgerVersion: "0.0.7",
+  upgrade: { from: "0.0.7", to: "0.0.8", finished: false },
+  uncommitted: [],
+  written: ["apps/web/next.config.ts", "packages/loupe/loupe.ledger.json"],
+  leftAsIs: ["apps/web/app/layout.tsx"],
+  generate: { ok: true, changed: ["packages/loupe/adapt-list.json"], refused: [] },
+};
+
+const doctorDetails: DoctorDetails = {
+  app: ".",
+  items: checkDetails.items.slice(0, 1),
+  problems: [{ area: "touch-points", text: "root-layout  app/layout.tsx: drift, changed by hand since loupe init recorded it" }],
+  warnings: [{ area: "product-layer", text: "1 generated file out of date with the sources" }],
+  build: false,
+};
+
+const removeDetails: RemoveDetails = {
+  app: "apps/web",
+  reverted: ["apps/web/next.config.ts"],
+  deleted: ["packages/loupe/package.json", "packages/loupe/loupe.ledger.json"],
+  kept: [{ file: "apps/web/app/layout.tsx", why: "changed since loupe init recorded it" }],
+  install: 0,
+  uncommitted: null,
 };
 
 const common: {
@@ -168,12 +249,13 @@ const SAMPLES: Result[] = [
       { kind: "edit", file: "apps/web/next.config.ts", snippet: 'import { withLoupe } from "@danarocha/loupe/next";' },
       { kind: "loupe", args: ["init", "--adopt"] },
     ],
-    details: {},
+    details: initDetails,
   },
-  { ...common, command: "doctor", outcome: "needs-attention", details: {} },
-  { ...common, command: "remove", outcome: "ok", next: [{ kind: "install" }], details: {} },
-  { ...common, command: "init", outcome: "generate-failed", next: [{ kind: "loupe", args: ["init"] }], details: {} },
+  { ...common, command: "doctor", outcome: "needs-attention", next: [{ kind: "install" }], details: doctorDetails },
+  { ...common, command: "remove", outcome: "ok", details: removeDetails },
+  { ...common, command: "init", outcome: "generate-failed", next: [{ kind: "loupe", args: ["init"] }], details: initDetails },
   { ...common, command: "check", outcome: "failed" },
+  ...(["init", "doctor", "remove"] as const).map((command): Result => ({ ...common, command, outcome: "failed" })),
 ];
 
 describe("result.schema.json", () => {
@@ -210,6 +292,13 @@ describe("result.schema.json", () => {
     ["a check detail missing", (r) => delete r.details.uncommitted],
     ["an empty path", (r) => (r.details.written = [""])],
     ["check details of another shape", (r) => (r.details = { anything: true })],
+    ["init details of another shape", (r) => Object.assign(r, { command: "init", details: checkDetails })],
+    ["doctor details of another shape", (r) => Object.assign(r, { command: "doctor", details: initDetails })],
+    ["remove details of another shape", (r) => Object.assign(r, { command: "remove", details: doctorDetails })],
+    ["an init detail missing", (r) => Object.assign(r, { command: "init", details: { ...initDetails, generate: undefined } })],
+    ["a doctor finding of an area it doesn't check", (r) =>
+      Object.assign(r, { command: "doctor", details: { ...doctorDetails, problems: [{ area: "vibes", text: "off" }] } })],
+    ["a kept file without why", (r) => Object.assign(r, { command: "remove", details: { ...removeDetails, kept: [{ file: "a.ts" }] } })],
   ])("refuses %s", (_, edit) => {
     const result = ok();
     edit(result);
@@ -222,8 +311,10 @@ describe("result.schema.json", () => {
     expect(validate(result)).toBe(true);
   });
 
-  it("leaves another command's details to it, and takes none from a command that stopped at its flags", () => {
-    expect(validate({ ...ok(), command: "init", details: { anything: true } })).toBe(true);
-    expect(validate({ ...ok(), details: null })).toBe(true);
+  it("takes each command's own details, and none from a command that stopped at its flags", () => {
+    expect(validate({ ...ok(), command: "init", details: initDetails })).toBe(true);
+    expect(validate({ ...ok(), command: "doctor", details: doctorDetails })).toBe(true);
+    expect(validate({ ...ok(), command: "remove", details: removeDetails })).toBe(true);
+    for (const command of COMMANDS) expect(validate({ ...ok(), command, details: null }), command).toBe(true);
   });
 });

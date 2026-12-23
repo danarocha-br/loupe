@@ -5,53 +5,15 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { errorText, run } from "../cli.js";
-import type { CheckResultData } from "../result.js";
+import { failedJson, loupe, resultJson } from "../json.fixture.js";
 import { resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
 import { cli, commit, committedRepo, installable, LEDGER, makeRepo, rootAppRepo, severalAppsRepo, snapshot } from "./repo.fixture.js";
 
 const validate = resultSchema();
 
-/** `printed` is every line in the order it came, whichever stream it went to. */
-type Run = { code: number; out: string[]; err: string[]; printed: string[]; questions: string[] };
-
-async function loupe(root: string, argv: readonly string[], answers: string[] = []): Promise<Run> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const printed: string[] = [];
-  const questions: string[] = [];
-  const code = await run(argv, {
-    out: (line) => out.push(line) && printed.push(line),
-    err: (line) => err.push(line) && printed.push(line),
-    ask: async (question) => {
-      questions.push(question);
-      return answers.shift() ?? "";
-    },
-    cwd: root,
-    nodeVersion: "22.22.2",
-  });
-  return { code, out, err, printed, questions };
-}
-
-/**
- * `loupe check --json <argv>` at `root`: its Result, which passed the schema, and what it printed. Before it, at
- * `twin` (a copy of the repo, since a run may write) the same check without `--json`, answering nothing: standard
- * error must hold exactly its lines, in their order.
- */
-async function checkJson(root: string, argv: readonly string[], twin: string): Promise<Run & { result: CheckResultData; text: string }> {
-  const plain = await loupe(twin, ["check", ...argv]);
-  // Whatever it would be asked, nobody answers.
-  const json = await loupe(root, ["check", "--json", ...argv], ["1", "yes"]);
-  expect(json.questions).toEqual([]);
-  expect(json.out).toHaveLength(1);
-  const result = JSON.parse(json.out[0] ?? "") as CheckResultData;
-  expect(validate(result), JSON.stringify(validate.errors)).toBe(true);
-  expect(result).toMatchObject({ formatVersion: 1, loupeVersion: version, command: "check" });
-  expect(json.err).toEqual(plain.printed);
-  expect(json.code).toBe(plain.code);
-  return { ...json, result, text: json.err.join("\n") };
-}
+/** `loupe check --json <argv>` at `root`, held to the same run at `twin` without it (`resultJson`). */
+const checkJson = (root: string, argv: readonly string[], twin: string) => resultJson("check", root, argv, twin);
 
 /** Two copies of one repo, committed alike: the one `--json` runs on, and its twin. */
 function repos(files: Parameters<typeof makeRepo>[0] = {}, base = installable): [string, string] {
@@ -233,7 +195,7 @@ describe("loupe check --json", () => {
     expect(result.next[0]).toEqual({ kind: "commit", files: [LEDGER] });
 
     const prompted = committedRepo(UNTESTED);
-    await loupe(prompted, ["check"], ["yes"]);
+    await loupe(prompted, ["check"], { answers: ["yes"] });
     const recorded = (repo: string) =>
       (JSON.parse(readFileSync(join(repo, LEDGER), "utf8")) as { untestedAccepted: Record<string, unknown>[] }).untestedAccepted.map(
         ({ acceptedAt: _, ...rest }) => rest,
@@ -354,39 +316,7 @@ describe("loupe check --json", () => {
     const [root, twin] = repos(UNTESTED);
     try {
       for (const repo of [root, twin]) unwritable(repo);
-      const argv = ["--accept-untested", "router,bundler"];
-
-      // Without --json the run throws, as before, and the bin prints its message.
-      const printed: string[] = [];
-      const plain = run(["check", ...argv], {
-        out: (line) => printed.push(line),
-        err: (line) => printed.push(line),
-        cwd: twin,
-        nodeVersion: "22.22.2",
-      });
-      const thrown = await plain.then(
-        () => undefined,
-        (error: unknown) => error,
-      );
-      expect(thrown).toBeInstanceOf(Error);
-      // The same error, named in the repo --json ran in.
-      const message = errorText(thrown).replaceAll(twin, root);
-
-      const json = await loupe(root, ["check", "--json", ...argv]);
-      expect(json.code).toBe(1);
-      expect(json.out).toHaveLength(1);
-      const result = JSON.parse(json.out[0] ?? "");
-      expect(validate(result), JSON.stringify(validate.errors)).toBe(true);
-      expect(result).toEqual({
-        formatVersion: 1,
-        loupeVersion: version,
-        command: "check",
-        outcome: "failed",
-        questions: [],
-        next: [],
-        details: null,
-      });
-      expect(json.err).toEqual([...printed, message]);
+      await failedJson("check", root, ["--accept-untested", "router,bundler"], twin);
     } finally {
       for (const repo of [root, twin]) {
         try {
@@ -480,7 +410,7 @@ describe("the answer flags without --json", () => {
   it("stop at an item the list leaves out, asking nothing", async () => {
     const root = committedRepo(UNTESTED);
     const before = snapshot(root);
-    const { code, questions, out } = await loupe(root, ["check", "--accept-untested", "router"], ["yes"]);
+    const { code, questions, out } = await loupe(root, ["check", "--accept-untested", "router"], { answers: ["yes"] });
     expect(code).toBe(1);
     expect(questions).toEqual([]);
     expect(out.slice(-2)).toEqual([

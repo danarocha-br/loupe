@@ -362,6 +362,25 @@ describe("a ledger replaced while the check waits for its yes", () => {
   });
 });
 
+describe("a ledger init can't use, switched in while the check waits for its yes", () => {
+  it("stops the check after the yes, says so once, and records nothing", async () => {
+    const root = committedRepo({ "apps/web/.babelrc": "{}\n" });
+    const switchBranch = () => {
+      mkdirSync(path.join(root, "packages/loupe"), { recursive: true });
+      writeFileSync(path.join(root, LEDGER), "not json\n");
+      commit(root, "another branch");
+    };
+    const { code, text, questions } = await cli(root, ["init"], { answers: ["yes"], onAsk: switchBranch });
+    expect(questions).toHaveLength(1);
+    expect(code).toBe(1);
+    expect(text.split(`${LEDGER} isn't valid JSON`)).toHaveLength(2);
+    expect(text).not.toContain("Recorded your yes");
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(read(root, LEDGER)).toBe("not json\n");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+});
+
 describe("a first install of an app that leaves the repo", () => {
   /** A literal workspace entry: a glob such as `apps/*` skips links. */
   const listing = (entry: string) => ({ "pnpm-workspace.yaml": `packages:\n  - ${entry}\n  - packages/*\n` });

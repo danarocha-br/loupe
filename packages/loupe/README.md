@@ -84,11 +84,13 @@ Every question the check asks has a flag, which answers it so it isn't asked:
 
 ### The Result: `--json`
 
-With `--json`, `check` returns a Result: standard output carries exactly one
-JSON document, and the lines it prints otherwise go to standard error,
-unchanged. It never asks: a question nobody answered comes back in the Result,
-and nothing is written. It writes only with `--accept-untested`, recording the
-yes as the prompt's yes does. Exit codes don't change.
+With `--json`, `check`, `init`, `doctor` and `remove` return a Result:
+standard output carries exactly one JSON document, and the lines each prints
+otherwise go to standard error, unchanged, with the output of what it runs
+(`pnpm install` for `remove`, `next build` for `doctor --build`). None asks: a
+question nobody answered comes back in the Result. `check` writes only with
+`--accept-untested`, recording the yes as the prompt's yes does; `init` stops
+at an open question before it writes. Exit codes don't change.
 
 ```bash
 pnpm dlx @danarocha/loupe@<version> check --json --app apps/app --accept-untested runtime
@@ -100,8 +102,12 @@ The package ships the Result's schema, `result.schema.json`
 - `formatVersion` (1), `loupeVersion` and `command`;
 - `outcome`, one of `ok`, `needs-answer`, `unsupported`, `refused`,
   `manual-step`, `needs-attention`, `generate-failed` and `failed` (`check`
-  returns the first four, and `failed`), and with `refused` alone a `reason`:
-  `uncommitted-files`, `unusable-ledger`, `other-version` or `bad-flag`.
+  returns the first four; `init` all of them; `doctor` and `remove` `ok`,
+  `refused` and `needs-attention`; each can return `failed`), and with
+  `refused` alone a `reason`: `uncommitted-files`, `unusable-ledger`,
+  `other-version` (a ledger or a pin from another Loupe version), `bad-flag`,
+  `outside-git`, `outside-repo` (an app or a file that leads out of the repo)
+  or `not-installed` (`doctor` with no install to check).
   `failed` means the command stopped on an error it didn't expect: the message
   is on standard error, the exit code is 1, and the Result doesn't say what was
   written (`details` is null), so look at the repo before you rerun;
@@ -110,13 +116,23 @@ The package ships the Result's schema, `result.schema.json`
   the design system most marked `likeliest`;
 - `next`: the next steps, named, not spelled: `install` (the workspace's own
   package manager), `loupe` with its `args`, `edit` with a `file` and a
-  `snippet`, `commit` with `files`;
+  `snippet` (what to change there, with the code), `commit` with `files`;
 - `details`, the command's own. `check`'s: the `app` and `designSystem` chosen,
   every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
   and whether an untested one was `acceptedBefore`), the `react` Next bundles,
   the `uncommitted` files that would stop `init` (null outside a git
   repository, and when git couldn't list the changes: not known either way),
-  and the files it wrote (`written`).
+  and the files it wrote (`written`). `init`'s: the same `app`,
+  `designSystem`, `items`, `uncommitted` and `written`, the `ledgerVersion`
+  it found (null on a first install), the `upgrade` (`from`, `to`, and
+  whether it `finished`), the files it `leftAsIs` because they changed since
+  it wrote them, and what `generate` did (`ok`, the files `changed`, the ones
+  `refused`; null when it didn't run). `doctor`'s: the `app`, the `items`,
+  its `problems` and `warnings` (each an `area`, one of `check`, `versions`,
+  `touch-points`, `product-layer`, `resolution` and `build`, and its `text`),
+  and whether it ran the `build`. `remove`'s: the `app`, the files it
+  `reverted` and `deleted`, the ones it `kept` and why, `pnpm install`'s exit
+  code (`install`, null when it didn't run) and `uncommitted`.
 
 Branch on `outcome`, never on the printed lines. Paths are relative to the repo
 root, with forward slashes. An additive change, such as a new detail field or

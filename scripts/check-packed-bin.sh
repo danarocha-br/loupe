@@ -32,8 +32,9 @@ for schema in proposal.schema.json result.schema.json; do
 done
 echo "packed tarball ships proposal.schema.json and result.schema.json"
 
-# `check --json` as a process: the whole of standard output is one Result that passes the schema it ships with,
-# whatever the CLI or its bin wrote: on a check that passes, on a flag it refuses, and on an error it did not expect.
+# `check`, `init` and `remove --json` as processes: the whole of standard output is one Result that passes the
+# schema it ships with, whatever the CLI, its bin or a child process wrote: on a run that passes, on a flag it refuses,
+# and on an error it did not expect.
 write_repo() { # <folder> [extra files as JSON]
   node -e '
   const fs = require("fs"), path = require("path");
@@ -63,13 +64,13 @@ write_repo() { # <folder> [extra files as JSON]
 }
 repo="$work/repo"
 write_repo "$repo"
-check_json() { # <expected outcome> <expected exit code> <args…>
-  local outcome="$1" code="$2"
-  shift 2
+loupe_json() { # <command> <expected outcome> <expected exit code> <args…>
+  local command="$1" outcome="$2" code="$3"
+  shift 3
   local status=0
-  (cd "$repo" && "$work/consumer/node_modules/.bin/loupe" check --json "$@") >"$work/result.json" 2>"$work/result.err" || status=$?
+  (cd "$repo" && "$work/consumer/node_modules/.bin/loupe" "$command" --json "$@") >"$work/result.json" 2>"$work/result.err" || status=$?
   if [ "$status" != "$code" ]; then
-    echo "packed loupe check --json $* exited $status, expected $code" >&2
+    echo "packed loupe $command --json $* exited $status, expected $code" >&2
     cat "$work/result.err" >&2
     exit 1
   fi
@@ -77,7 +78,7 @@ check_json() { # <expected outcome> <expected exit code> <args…>
     import { readFileSync } from "node:fs";
     import { Ajv2020 } from "ajv/dist/2020.js";
     import addFormats from "ajv-formats";
-    const [file, schemaFile, outcome] = process.argv.slice(1);
+    const [file, schemaFile, command, outcome] = process.argv.slice(1);
     const text = readFileSync(file, "utf8");
     let result;
     try { result = JSON.parse(text); } catch { console.error(`standard output is not one JSON document:\n${text}`); process.exit(1); }
@@ -86,11 +87,20 @@ check_json() { # <expected outcome> <expected exit code> <args…>
     addFormats(ajv);
     const validate = ajv.compile(JSON.parse(readFileSync(schemaFile, "utf8")));
     if (!validate(result)) { console.error(JSON.stringify(validate.errors, null, 2)); process.exit(1); }
+    if (result.command !== command) { console.error(`command ${result.command}, expected ${command}`); process.exit(1); }
     if (result.outcome !== outcome) { console.error(`outcome ${result.outcome}, expected ${outcome}`); process.exit(1); }
     // The keys an untested question asks to accept, for the next run.
     const untested = result.questions.find((q) => q.id === "untested");
     console.log(untested ? untested.options.map((o) => o.value).join(",") : "");
-  ' "$work/result.json" "$work/consumer/node_modules/@danarocha/loupe/result.schema.json" "$outcome")
+  ' "$work/result.json" "$work/consumer/node_modules/@danarocha/loupe/result.schema.json" "$command" "$outcome")
+}
+check_json() { loupe_json check "$@"; }
+once() { # <command> <text>: the run's standard error holds <text> on exactly one line
+  if [ "$(grep -c -- "$2" "$work/result.err")" != 1 ]; then
+    echo "packed $1 --json printed \"$2\" other than once:" >&2
+    cat "$work/result.err" >&2
+    exit 1
+  fi
 }
 # Which items are untested depends on the Node this runs on: on one Loupe hasn't been proven with, the check asks
 # first, and its own question names what to accept.
@@ -106,12 +116,62 @@ repo="$work/broken"
 write_repo "$repo" '{"apps/web/.babelrc": "{}\n", "packages/loupe": "not a folder\n"}'
 keys="$(check_json needs-answer 1 --app apps/web)"
 check_json failed 1 --app apps/web --accept-untested "$keys" >/dev/null
-if [ "$(grep -c "EEXIST" "$work/result.err")" != 1 ]; then
-  echo "packed check --json printed the failure's message other than once:" >&2
-  cat "$work/result.err" >&2
+once check EEXIST
+echo "packed check --json writes one Result to standard output: ok${untested:+ after needs-answer ($untested)}, refused at a flag, and failed at an error, its message printed once"
+
+# `init --json`, then `remove --json`, on a repo Loupe installs into whole: an app that lists react, runs `next dev`,
+# and has a next.config.ts and a root layout init can edit.
+app_files='{
+  "apps/web/package.json": { "name": "web", "scripts": { "dev": "next dev" }, "dependencies": { "next": "16.3.6", "react": "19.2.4", "@repo/design-system": "workspace:*" } },
+  "apps/web/next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {};\n\nexport default nextConfig;\n",
+  "apps/web/app/layout.tsx": "import type { ReactNode } from \"react\";\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n"
+}'
+repo="$work/installed"
+write_repo "$repo" "$app_files"
+loupe_json init refused 1 --bogus >/dev/null
+init_keys=""
+if ! init_keys="$(loupe_json init ok 0 --app apps/web 2>/dev/null)"; then
+  init_keys="$(loupe_json init needs-answer 1 --app apps/web)"
+  loupe_json init ok 0 --app apps/web --accept-untested "$init_keys" >/dev/null
+fi
+git -C "$repo" -c user.name=t -c user.email=t@t add -A
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m init
+# doctor before pnpm install: the layer resolves nothing yet, so it needs attention, with the install next.
+loupe_json doctor needs-attention 1 >/dev/null
+# remove runs `pnpm install`: a stand-in, first on the PATH, that writes a progress line to standard output as pnpm
+# does. Under --json that line must reach standard error, once, and standard output must stay the Result's.
+mkdir "$work/bin"
+printf '#!/bin/sh\necho "Progress: resolved 1, reused 1, downloaded 0, added 0, done"\n' >"$work/bin/pnpm"
+chmod +x "$work/bin/pnpm"
+PATH="$work/bin:$PATH" loupe_json remove ok 0 >/dev/null
+once remove "Progress: resolved 1"
+if [ -e "$repo/packages/loupe/loupe.ledger.json" ]; then
+  echo "packed remove --json said ok and left the ledger" >&2
   exit 1
 fi
-echo "packed check --json writes one Result to standard output: ok${untested:+ after needs-answer ($untested)}, refused at a flag, and failed at an error, its message printed once"
+echo "packed init, doctor and remove --json write one Result to standard output: init ok${init_keys:+ after needs-answer ($init_keys)} and refused at a flag, doctor needs-attention, remove ok with pnpm's output on standard error"
+
+# An error nobody expected, for each: init, where the Product layer's folder is a file, and remove, where it can't be
+# written (the superuser writes anywhere, so there it is left out).
+repo="$work/init-broken"
+write_repo "$repo" "$(node -e 'const f = JSON.parse(process.argv[1]); f["packages/loupe"] = "not a folder\n"; console.log(JSON.stringify(f))' "$app_files")"
+# The keys the first init asked to accept, on this Node: none where it asked nothing.
+loupe_json init failed 1 --app apps/web ${init_keys:+--accept-untested "$init_keys"} >/dev/null
+once init EEXIST
+failed_runs="init"
+if [ "$(id -u)" != 0 ]; then
+  repo="$work/installed"
+  git -C "$repo" -c user.name=t -c user.email=t@t reset -q --hard
+  chmod 555 "$repo/packages/loupe"
+  status=0
+  # In a subshell, so a check that fails still makes the folder writable again before the script stops.
+  (PATH="$work/bin:$PATH" loupe_json remove failed 1 >/dev/null) || status=$?
+  chmod 755 "$repo/packages/loupe"
+  [ "$status" = 0 ] || exit "$status"
+  once remove EACCES
+  failed_runs="init and remove"
+fi
+echo "packed $failed_runs --json fail at an error with one Result, the message printed once"
 
 # `meta` loads ts-morph and the TypeScript 6 alias lazily; only an installed
 # tarball shows they resolve outside this workspace.

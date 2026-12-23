@@ -8,9 +8,12 @@ import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { checkCompatibility } from "../compat/check.js";
 import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { resultItems } from "../compat/check-result.js";
+import { LOCKFILE } from "../dirty-tree.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
+import { initStep } from "../init/init-result.js";
 import {
   asRecorded,
   formatTooNew,
@@ -29,10 +32,21 @@ import { touchPoints } from "../init/touch-points/list.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import {
+  assemble,
+  type DoctorArea,
+  type DoctorDetails,
+  type DoctorFinding,
+  type CommandRun,
+  type DoctorResultData,
+  refusedFor,
+  type Step,
+  type Verdict,
+} from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import { type BuildRunner, nextBuild, scanBuild } from "./build.js";
 
-export type DoctorOptions = { build: boolean; help?: boolean };
+export type DoctorOptions = { build: boolean; json: boolean; help?: boolean };
 
 export type DoctorIo = {
   out: (line: string) => void;
@@ -56,27 +70,37 @@ Options:
   --build   also run \`next build\` in the app, under Node, and scan .next for any
             trace of Loupe. This writes the app's .next, as any build does, and
             Next may also rewrite next-env.d.ts or tsconfig.json.
+  --json    write one Result (result.schema.json) to standard output, and the lines,
+            next build's included, to standard error
 
 Exit codes: 0 healthy · 1 something needs attention`;
 
 export function parseDoctorArgs(argv: readonly string[]): DoctorOptions | string {
-  const options: DoctorOptions = { build: false };
+  const options: DoctorOptions = { build: false, json: false };
   for (const arg of argv) {
     if (arg === "--build") options.build = true;
+    else if (arg === "--json") options.json = true;
     else if (arg === "-h" || arg === "--help") options.help = true;
     else return `Unknown option: ${arg}`;
   }
   return options;
 }
 
-/** Items listed under a heading; a failure is a problem, a warning is not. */
+/**
+ * Items listed under a heading; a failure is a problem, a warning is not. Each is kept for the Result too, under the
+ * heading's area, with the next steps its advice names where a step can say it.
+ */
 class Report {
-  problems = 0;
-  warnings = 0;
+  readonly problems: DoctorFinding[] = [];
+  readonly warnings: DoctorFinding[] = [];
+  private readonly steps: Step[] = [];
+  /** Until the first heading: the compatibility check's lines. */
+  private area: DoctorArea = "check";
 
   constructor(readonly io: DoctorIo) {}
 
-  heading(text: string): void {
+  heading(text: string, area: DoctorArea): void {
+    this.area = area;
     this.io.out("");
     this.io.out(text);
   }
@@ -85,14 +109,25 @@ class Report {
   }
   /** `advice` follows `details` and is never cut short with them: it says what to do about every one. */
   warn(text: string, details: string[] = [], advice: string[] = []): void {
-    this.warnings += 1;
+    this.warnings.push({ area: this.area, text });
     this.io.out(`  ! ${text}`);
     this.list(details, advice);
   }
-  fail(text: string, details: string[] = [], advice: string[] = []): void {
-    this.problems += 1;
+  fail(text: string, details: string[] = [], advice: string[] = [], steps: Step[] = []): void {
+    this.found(text, steps);
     this.io.out(`  ✗ ${text}`);
     this.list(details, advice);
+  }
+  /** A problem whose lines were printed already, as the check prints its own. */
+  found(text: string, steps: Step[] = []): void {
+    this.problems.push({ area: this.area, text });
+    for (const step of steps) {
+      if (!this.steps.some((s) => JSON.stringify(s) === JSON.stringify(step))) this.steps.push(step);
+    }
+  }
+  /** The steps the problems' advice names, each once, in the order found. */
+  next(): Step[] {
+    return [...this.steps];
   }
   note(text: string): void {
     this.io.out(`    ${text}`);
@@ -104,28 +139,39 @@ class Report {
   }
 }
 
-export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<number> {
+/** How one `doctor` run ended: its exit code, and the Result it returns, built only when asked for. */
+export type DoctorRun = CommandRun<DoctorResultData>;
+
+/** One `doctor` run: its exit code, and its Result (ADR 0014), built from what it found. It never asks or writes. */
+export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<DoctorRun> {
   const version = io.version ?? installedVersion;
   const root = repoRootOrHere(io.cwd);
+  const details: DoctorDetails = { app: null, items: [], problems: [], warnings: [], build: false };
+  const end = (code: number, verdict: Verdict, next: Step[] = []): DoctorRun => ({
+    code,
+    result: () => assemble("doctor", version, verdict, [], next, details),
+  });
   let ledger: Ledger;
   try {
     ledger = readLedger(root);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
-    return 1;
+    return end(1, refusedFor(error.reason));
   }
   const layer = ledger.productLayer;
   if (!layer) {
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
-    return 1;
+    return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
   const unusable = pathRefusal(root, ledger);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
-    io.err(formatTooNew(ledger, version) ?? unusable);
-    return 1;
+    const tooNew = formatTooNew(ledger, version);
+    io.err(tooNew ?? unusable.message);
+    return end(1, refusedFor(tooNew === undefined ? unusable.reason : "other-version"));
   }
+  details.app = layer.app;
   const report = new Report(io);
   io.out(`Loupe doctor — ${layer.app}`);
   io.out("");
@@ -140,30 +186,46 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<n
     nodeVersion: io.nodeVersion,
     io: { out: io.out, err: io.out, ask: async () => "" },
   });
-  if (!check.ok) report.problems += 1;
+  details.items = resultItems(check);
+  const answers = { app: layer.app, designSystem: check.setup?.designSystem?.dir };
+  if (!check.ok) {
+    const { stopped } = check;
+    if (stopped?.by === "question" && stopped.question.of === "untested") {
+      const n = stopped.question.items.length;
+      report.found(`${n} untested item${n === 1 ? "" : "s"} not accepted yet`, [initStep(answers)]);
+    } else if (stopped?.by === "unsupported") report.found("Loupe can't be installed here");
+    else report.found("The compatibility check didn't pass");
+  }
 
-  versions(report, root, ledger, layer.app, version, adaptList);
+  const init = initStep(answers);
+  versions(report, root, ledger, layer.app, version, adaptList, init);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
   const files = check.setup ?? setupFiles(root, layer.app);
-  touchPointChecks(report, root, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger));
+  touchPointChecks(report, root, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger), answers);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
-  productLayerChecks(report, ledger, layer.path, paths, command);
+  productLayerChecks(report, ledger, layer.path, paths, command, init);
   resolution(report, root, layer.path, layer.app, command);
 
-  if (options.build) await buildCheck(report, root, layer.app, io);
-
-  io.out("");
-  if (report.problems > 0) {
-    const n = report.problems;
-    io.err(`Result: ${n} problem${n === 1 ? "" : "s"}. loupe doctor changed nothing${options.build ? " but the app's .next" : ""}.`);
-    return 1;
+  if (options.build) {
+    await buildCheck(report, root, layer.app, io, options.json);
+    details.build = true;
   }
-  const warned = report.warnings > 0 ? `, with ${report.warnings} warning${report.warnings === 1 ? "" : "s"}` : "";
+
+  details.problems = report.problems;
+  details.warnings = report.warnings;
+  io.out("");
+  if (report.problems.length > 0) {
+    const n = report.problems.length;
+    io.err(`Result: ${n} problem${n === 1 ? "" : "s"}. loupe doctor changed nothing${options.build ? " but the app's .next" : ""}.`);
+    return end(1, { outcome: "needs-attention" }, report.next());
+  }
+  const w = report.warnings.length;
+  const warned = w > 0 ? `, with ${w} warning${w === 1 ? "" : "s"}` : "";
   io.out(`Result: healthy${warned}. loupe doctor changed nothing${options.build ? " but the app's .next" : ""}.`);
-  return 0;
+  return end(0, { outcome: "ok" });
 }
 
 type AdaptListRoots = { designSystem: string[]; app: string[]; formatVersion?: number };
@@ -193,8 +255,9 @@ function versions(
   app: string,
   cli: string,
   adaptList: AdaptListRoots | undefined,
+  init: Step,
 ): void {
-  report.heading("Versions");
+  report.heading("Versions", "versions");
   const appJson = readJson<PackageJson>(path.join(root, app, "package.json")) ?? {};
   const seen: [string, string | undefined][] = [
     [`${app}/package.json`, appJson.devDependencies?.[NPM_PACKAGE] ?? appJson.dependencies?.[NPM_PACKAGE]],
@@ -218,6 +281,8 @@ function versions(
             ? `Run loupe init to finish upgrading to ${cli}.`
             : `Install ${NPM_PACKAGE} exact-pinned, run pnpm install, and run the CLI from that copy.`,
         ),
+      [],
+      upgrading ? [init] : [],
     );
   }
 
@@ -242,12 +307,14 @@ function touchPointChecks(
   files: SetupFiles,
   version: string,
   ignored: IgnoredLayout | undefined,
+  answers: { app: string; designSystem?: string },
 ): void {
-  report.heading("Touch points");
+  report.heading("Touch points", "touch-points");
+  const init = initStep(answers);
   const points = touchPoints({ ...files, version, workspaceProtocol: "" });
   const recorded = ledger.touchPoints ?? [];
   const ids = new Set(points.map((t) => t.id));
-  const missing = (label: string) => report.fail(`${label}: Loupe's edit is missing`, ["Run loupe init to reapply it."]);
+  const missing = (label: string) => report.fail(`${label}: Loupe's edit is missing`, ["Run loupe init to reapply it."], [], [init]);
   const drift = (label: string) =>
     report.fail(`${label}: drift, changed by hand since loupe init recorded it`, [
       "Left as it is. Undo the change, or remove and reinstall Loupe.",
@@ -268,13 +335,15 @@ function touchPointChecks(
     switch (verdict.kind) {
       case "unclaimed":
       case "not-loupes":
-        report.fail(`${label}: not in the ledger`, ["Run loupe init."]);
+        report.fail(`${label}: not in the ledger`, ["Run loupe init."], [], [init]);
         break;
       case "pending":
         // Only a manual step is waiting for --adopt. An `auto` entry with no hash recorded an edit
         // its touch point couldn't find again: whatever is there now doesn't match the record.
         if (entry?.mode === "manual") {
-          report.fail(`${label}: manual step not recorded yet`, ["Make the edit loupe init printed, then run loupe init --adopt."]);
+          report.fail(`${label}: manual step not recorded yet`, ["Make the edit loupe init printed, then run loupe init --adopt."], [], [
+            initStep(answers, "--adopt"),
+          ]);
         } else if (verdict.claim) {
           drift(label);
         } else {
@@ -297,14 +366,14 @@ function touchPointChecks(
   if (!points.some((t) => t.role === "excludes-layer")) report.ok("No root Biome config, so no Biome exclusion is needed");
   // A ledger entry for a file that no longer exists, such as a deleted biome.jsonc.
   for (const entry of recorded) {
-    if (!ids.has(entry.id)) report.fail(`${entry.id.padEnd(13)}${entry.file}: the file is gone`, ["Restore it, or run loupe init."]);
+    if (!ids.has(entry.id)) report.fail(`${entry.id.padEnd(13)}${entry.file}: the file is gone`, ["Restore it, or run loupe init."], [], [init]);
   }
 }
 
 // 4 and 5. init's files match the ledger; generate's match their headers and their sources.
-function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, paths: LayerPaths, command: string): void {
+function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, paths: LayerPaths, command: string, init: Step): void {
   const { root } = paths;
-  report.heading(`Product layer ${layerPath}`);
+  report.heading(`Product layer ${layerPath}`, "product-layer");
   const files = ledger.files ?? [];
   const drift: string[] = [];
   const missing: string[] = [];
@@ -313,9 +382,9 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
     if (verdict.kind === "missing") missing.push(entry.path);
     else if (verdict.kind === "drift") drift.push(entry.path);
   }
-  if (files.length === 0) report.fail("The ledger lists none of loupe init's files", ["Run loupe init."]);
+  if (files.length === 0) report.fail("The ledger lists none of loupe init's files", ["Run loupe init."], [], [init]);
   else if (drift.length === 0 && missing.length === 0) report.ok(`${files.length} files from loupe init match the ledger`);
-  if (missing.length > 0) report.fail(`${missing.length} of loupe init's files missing`, missing, ["Run loupe init."]);
+  if (missing.length > 0) report.fail(`${missing.length} of loupe init's files missing`, missing, ["Run loupe init."], [init]);
   if (drift.length > 0) {
     report.fail(`${drift.length} of loupe init's files changed by hand (drift)`, drift, ["Left as they are: git restore them."]);
   }
@@ -398,7 +467,7 @@ const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFi
 
 // 6 and 7. The app Adapters' relative imports, and the packages each side needs.
 function resolution(report: Report, root: string, layerPath: string, app: string, command: string): void {
-  report.heading("Resolution");
+  report.heading("Resolution", "resolution");
   const layerAbs = path.join(root, layerPath);
   const appAdapters = path.join(layerAbs, "adapters", "app");
   const broken: string[] = [];
@@ -436,7 +505,7 @@ function resolution(report: Report, root: string, layerPath: string, app: string
     if (names.length === 0) continue;
     const unresolved = names.filter((name) => !packageDir(dir, name));
     if (unresolved.length === 0) report.ok(`${label} resolves ${names.join(", ")}`);
-    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, ["Run pnpm install."]);
+    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, ["Run pnpm install."], [], [{ kind: "install" }]);
   }
 
   // `init` pins Loupe's version as the layer's peer and never installs it, so an upgrade leaves the layer on
@@ -448,20 +517,22 @@ function resolution(report: Report, root: string, layerPath: string, app: string
   if (pinned !== undefined && /^\d/.test(pinned) && resolved !== undefined) {
     if (pinned === resolved) report.ok(`${layerPath} resolves Loupe ${resolved}, the version its peerDependencies pin`);
     else {
-      report.fail(`${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`, [
-        "A Loupe upgrade leaves the Product layer on the old copy until it is installed.",
-        "Run pnpm install, then commit pnpm-lock.yaml.",
-      ]);
+      report.fail(
+        `${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`,
+        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", "Run pnpm install, then commit pnpm-lock.yaml."],
+        [],
+        [{ kind: "install" }, { kind: "commit", files: [LOCKFILE] }],
+      );
     }
   }
 }
 
 // 10. Opt-in: a production build, scanned.
-async function buildCheck(report: Report, root: string, app: string, io: DoctorIo): Promise<void> {
-  report.heading("Production build");
+async function buildCheck(report: Report, root: string, app: string, io: DoctorIo, json: boolean): Promise<void> {
+  report.heading("Production build", "build");
   const appAbs = path.join(root, app);
   const runner = io.build ?? nextBuild;
-  const result = await runner(appAbs, io);
+  const result = await runner(appAbs, { out: io.out, json });
   if (result.code !== 0) {
     report.fail(`next build failed (${result.describe}); exit ${result.code}`);
     return;

@@ -15,8 +15,8 @@
       "enum": ["ok", "needs-answer", "unsupported", "refused", "manual-step", "needs-attention", "generate-failed", "failed"]
     },
     "reason": {
-      "description": "With outcome refused, and only with it. uncommitted-files: a file the command would write has uncommitted changes. unusable-ledger: the ledger can't be read, or isn't one Loupe wrote. other-version: the ledger was written by another Loupe version. bad-flag: a flag is unknown, has no value, or names nothing here.",
-      "enum": ["uncommitted-files", "unusable-ledger", "other-version", "bad-flag"]
+      "description": "With outcome refused, and only with it. uncommitted-files: a file the command would write has uncommitted changes. unusable-ledger: the ledger can't be read, or isn't one Loupe wrote. other-version: the ledger, or the app's pin, names another Loupe version than this one. bad-flag: a flag is unknown, has no value, or names nothing here. outside-git: the repo isn't in a git repository, and init and remove edit only files git can restore. outside-repo: the app, or a file the command would edit, leads out of the repo. not-installed: doctor found no install recorded in the ledger.",
+      "enum": ["uncommitted-files", "unusable-ledger", "other-version", "bad-flag", "outside-git", "outside-repo", "not-installed"]
     },
     "questions": {
       "description": "The questions still open; empty unless the outcome is needs-answer.",
@@ -29,7 +29,7 @@
       "items": { "$ref": "#/$defs/step" }
     },
     "details": {
-      "description": "The command's own details; null when it stopped before it read the repo.",
+      "description": "The command's own details; null when it stopped before it read the repo, and when it failed.",
       "type": ["object", "null"]
     }
   },
@@ -46,6 +46,18 @@
     {
       "if": { "properties": { "command": { "const": "check" } } },
       "then": { "properties": { "details": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/checkDetails" }] } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "init" } } },
+      "then": { "properties": { "details": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/initDetails" }] } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "doctor" } } },
+      "then": { "properties": { "details": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/doctorDetails" }] } } }
+    },
+    {
+      "if": { "properties": { "command": { "const": "remove" } } },
+      "then": { "properties": { "details": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/removeDetails" }] } } }
     }
   ],
   "$defs": {
@@ -81,7 +93,7 @@
       }
     },
     "step": {
-      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit, the snippet going into the file; commit is committing these files.",
+      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit to the file, the snippet saying what to change and the code to put there; commit is committing these files.",
       "oneOf": [
         {
           "type": "object",
@@ -142,6 +154,98 @@
           "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]
         },
         "written": { "description": "The files this run wrote: the ledger, when --accept-untested recorded a yes.", "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    },
+    "initDetails": {
+      "description": "What loupe init found and did.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app", "designSystem", "items", "ledgerVersion", "upgrade", "uncommitted", "written", "leftAsIs", "generate"],
+      "properties": {
+        "app": { "description": "The app installed into (\".\" for the root); null while it is an open question.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "designSystem": { "description": "The design system's folder; null while it is an open question, or before the check settled it.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "items": { "description": "Every item the check graded, as check names them; empty when init stopped before grading.", "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "ledgerVersion": { "description": "The Loupe version the ledger recorded before this run; null for a first install, or when the ledger wasn't read.", "type": ["string", "null"] },
+        "upgrade": { "description": "The upgrade this run made or began; null when it isn't one.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/upgrade" }] },
+        "uncommitted": {
+          "description": "The files init guards that had uncommitted changes in this run: what stopped it (uncommitted-files), or what --allow-dirty let through. Null outside a git repository.",
+          "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]
+        },
+        "written": { "description": "The files init itself wrote in this run, sorted; generate's are in generate.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "leftAsIs": { "description": "The files init left as they are: changed by hand since it wrote them, or not its own.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "generate": { "description": "generate's part; null when init stopped before it.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/generate" }] }
+      }
+    },
+    "upgrade": {
+      "description": "An install moving from the Loupe version the ledger records to the one that ran.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "finished"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "finished": { "description": "Whether the ledger now records to: false while an item is left as is, or a manual step waits.", "type": "boolean" }
+      }
+    },
+    "generate": {
+      "description": "What generate did at the end of init.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "changed", "refused"],
+      "properties": {
+        "ok": { "description": "Whether it finished: false when it refused a file, or stopped on an error.", "type": "boolean" },
+        "changed": { "description": "The files it wrote or deleted.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "refused": { "description": "The files it refused to overwrite: edited by hand, or without its header.", "type": "array", "items": { "$ref": "#/$defs/path" } }
+      }
+    },
+    "doctorDetails": {
+      "description": "What loupe doctor found. It writes nothing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app", "items", "problems", "warnings", "build"],
+      "properties": {
+        "app": { "description": "The app the ledger records (\".\" for the root); null when it records no install.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "items": { "description": "Every item the check graded, as check names them; empty when it stopped before grading.", "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "problems": { "description": "What needs attention, in the order it was found; empty when the install is healthy.", "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "warnings": { "description": "What doesn't stop the install from working, such as generated files out of date.", "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "build": { "description": "Whether --build ran next build and scanned it.", "type": "boolean" }
+      }
+    },
+    "finding": {
+      "description": "One thing doctor found wrong, or warns about.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "text"],
+      "properties": {
+        "area": { "description": "Where it was found, in the order doctor checks.", "enum": ["check", "versions", "touch-points", "product-layer", "resolution", "build"] },
+        "text": { "description": "What it found, in one line: the printed line without its mark, or for the check, a line of its own.", "type": "string", "minLength": 1 }
+      }
+    },
+    "removeDetails": {
+      "description": "What loupe remove did, and what it left.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app", "reverted", "deleted", "kept", "install", "uncommitted"],
+      "properties": {
+        "app": { "description": "The app the ledger records (\".\" for the root); null when there is no ledger.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "reverted": { "description": "The touch points' files whose Loupe edit was taken out.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "deleted": { "description": "The files deleted: the Product layer's, and the ledger once nothing is left.", "type": "array", "items": { "$ref": "#/$defs/path" } },
+        "kept": { "description": "What was left as is: a hand edit, or a file Loupe can't tell it wrote.", "type": "array", "items": { "$ref": "#/$defs/kept" } },
+        "install": { "description": "pnpm install's exit status; null when it didn't run.", "type": ["integer", "null"] },
+        "uncommitted": {
+          "description": "The files remove would change that had uncommitted changes: what stopped it (uncommitted-files), or what --allow-dirty let through. Null outside a git repository.",
+          "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]
+        }
+      }
+    },
+    "kept": {
+      "description": "A file remove left as it is, and why.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "why"],
+      "properties": {
+        "file": { "$ref": "#/$defs/path" },
+        "why": { "type": "string", "minLength": 1 }
       }
     }
   }
