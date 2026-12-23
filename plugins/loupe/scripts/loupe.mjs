@@ -25,9 +25,8 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Refusal, checkAppArgument, findRoot, installedCopy, readLedger } from "./ledger.mjs";
+import { Refusal, checkAppArgument, compareVersions, findRoot, installedCopy, readLedger } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
-import { compareVersions } from "./upgrade.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
 export const EXIT_OTHER_VERSION = 3;

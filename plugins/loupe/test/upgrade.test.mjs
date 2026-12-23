@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { compareVersions } from "../scripts/ledger.mjs";
 import { LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
-import { RESULTS, bump, compareVersions, plainVersion, render, setDependency, upgradeFacts, verdict } from "../scripts/upgrade.mjs";
+import { RESULTS, bump, plainVersion, render, setDependency, upgradeFacts, verdict } from "../scripts/upgrade.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/upgrade.mjs", import.meta.url));
 const CLI_VERSION_TEST = fileURLToPath(new URL("../../../packages/loupe/src/version.test.ts", import.meta.url));

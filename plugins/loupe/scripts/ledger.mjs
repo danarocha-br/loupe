@@ -37,6 +37,40 @@ export function isExactVersion(value) {
     .every((n) => Number(n) <= Number.MAX_SAFE_INTEGER);
 }
 
+/** Semver precedence, as the CLI orders versions (`compareVersions` in packages/loupe/src/version.ts). */
+export function compareVersions(a, b) {
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < 3; i += 1) {
+    const d = (x.core[i] ?? 0) - (y.core[i] ?? 0);
+    if (d !== 0) return Math.sign(d);
+  }
+  if (x.pre.length === 0 || y.pre.length === 0) return Math.sign(y.pre.length - x.pre.length);
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i += 1) {
+    const d = compareIdentifiers(x.pre[i], y.pre[i]);
+    if (d !== 0) return d;
+  }
+  return Math.sign(x.pre.length - y.pre.length);
+}
+
+function parts(version) {
+  const bare = version.split("+")[0];
+  const dash = bare.indexOf("-");
+  const core = dash === -1 ? bare : bare.slice(0, dash);
+  return {
+    core: core.split(".").map((n) => Number.parseInt(n, 10) || 0),
+    pre: dash === -1 ? [] : bare.slice(dash + 1).split("."),
+  };
+}
+
+function compareIdentifiers(p, q) {
+  const pn = /^\d+$/.test(p);
+  const qn = /^\d+$/.test(q);
+  if (pn && qn) return Math.sign(Number(p) - Number(q));
+  if (pn !== qn) return pn ? -1 : 1;
+  return p < q ? -1 : p > q ? 1 : 0;
+}
+
 /**
  * Why the plugin won't run, in the Result's reason words (`result.schema.json` in packages/loupe, ADR 0014). A copy
  * it can't trust counts as `unusable-ledger`, the ADR's "a ledger it won't run from", unless it leads out of the repo.
