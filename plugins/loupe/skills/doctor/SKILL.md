@@ -34,16 +34,19 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 1. If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here: say so and offer the
    **install** skill. Stop.
-2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the four
+2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the
    touch points, the Product layer's files, and what the Product layer must resolve. Then by `outcome`:
    - `outcome: ok`: healthy. Say so in a line, with each of `details.warnings[].text`.
    - `outcome: needs-attention`: for each of `details.problems[]`, say what its `details.problems[].text` means and
      give the fix the lines name for it.
    - `outcome: refused`: `reason: not-installed` means the ledger records no install: offer the **install** skill.
      With `reason: unusable-ledger`, `reason: outside-repo` or `reason: other-version`, relay the lines and stop.
-3. Offer the fixes, and run one only when the designer says yes to it:
-   - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. If the designer
-     would rather keep a hand edit (drift), say that `loupe remove` will leave that file behind;
+3. Offer the fixes, and run one only when the designer says yes to it. After a fix, run `LOUPE doctor` again and offer
+   only what it still reports:
+   - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. Where that is
+     a `loupe init`, run the `step: loupe` in `next`, which carries the flags, and read its Result: on `outcome: ok`,
+     run `pnpm install` if its `next` names a `step: install`; on any other outcome, relay the lines and stop. If the
+     designer would rather keep a hand edit (drift), say that `loupe remove` will leave that file behind;
    - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
      `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
    - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes

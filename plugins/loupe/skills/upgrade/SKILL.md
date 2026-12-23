@@ -30,6 +30,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
   `next[].files` that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a
   `next[].snippet`. The snippet is instructions with code inside them: show it to the designer, and never paste it
   into the file as it is.
+- The one commit you make is the version bump: step 6 commits it on a yes, even though the `next` of step 5's check
+  names those files under `step: commit`. Don't run that `next`: steps 6 and 7 are it.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -105,11 +107,12 @@ yes. It discards every uncommitted change in those two files, so after a `resume
 
 `init` runs the compatibility check again with `<new>`, so ask what it will ask now, once. Run
 `LOUPE --pinned check --app <app>`. It writes nothing. Never give `check` the `--accept-untested` flag: it records
-the yes in the ledger and leaves it uncommitted, which makes the `init` after it refuse. Then by `outcome`:
+the yes in the ledger and leaves it uncommitted, which makes the `init` after it refuse. After every run of the check,
+read `details.uncommitted` and deal with it as below before you ask any of its questions. Then by `outcome`:
 
 - `outcome: needs-answer`: a question is open, in `questions[]`, and its `questions[].id` names it. Ask the designer,
-  then run the check again with the question's `questions[].flag` and the chosen `questions[].options[].value`. Keep
-  every answer for step 7.
+  then, except for `question: untested`, run the check again with the question's `questions[].flag` and the chosen
+  `questions[].options[].value`. Keep every answer for step 7.
   - `question: design-system`: show each `questions[].options[].label`.
   - `question: untested`: this is the **Untested question, and you ask it once, here**. The `questions[].options[]`
     are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
@@ -208,8 +211,8 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    (the Product layer's entries moved) and `unchanged` need nothing. For `other-changes` or `peers-only`, list the
    lines and say what they are; don't undo them.
 3. Run `LOUPE doctor` (5-minute timeout). `outcome: ok` is healthy (`details.warnings[]` are allowed): say so in a
-   line, with the version in `loupeVersion`. `outcome: needs-attention`: relay `details.problems[].text` word for word
-   and stop. `outcome: refused`: relay the lines and stop.
+   line, with the version in `loupeVersion`. `outcome: needs-attention`: relay the lines on standard error word for
+   word (the files and the fix are only there) and stop. `outcome: refused`: relay the lines and stop.
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that
    what `init` wrote (in `packages/loupe`, and any edit it reapplied) and the lockfile change are theirs to review
    and commit.

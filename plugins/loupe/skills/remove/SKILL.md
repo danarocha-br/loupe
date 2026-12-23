@@ -39,8 +39,8 @@ Tell the designer that `loupe remove`:
 
 - takes out the `<LoupeMount />` block and the `withLoupe` wrapper first, and stops there if either was edited
   by hand, so the app still builds;
-- then deletes the Product layer files it wrote and can still recognise by hash, removes the Biome exclusion
-  and both devDependencies, and runs `pnpm install`;
+- then deletes the Product layer files it wrote and can still recognise by hash, removes both devDependencies
+  and the Biome exclusion if it added one, and runs `pnpm install`;
 - leaves anything changed by hand where it is and lists it, with what to undo by hand;
 - deletes its ledger last, only when nothing is left.
 
@@ -74,7 +74,8 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base auto`. `aut
 before Loupe's ledger was added (with `HEAD` if the install was never committed). By the word on its closing line, the
 script's own `Result: <word>`:
 
-- `unchanged`: the lockfile is as it was before the install.
+- `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
+  identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
 - `peers-only`: pnpm kept a peer it re-resolved while Loupe was installed (usually the TypeScript 6 one),
   because it still resolves. Offer to put the lockfile back:
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only `pnpm-lock.yaml`, from that
