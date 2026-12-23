@@ -43,8 +43,8 @@ files stop the install is the check's to say (step 2).
 Run `LOUPE --pinned check`. It writes nothing. Never give `check` the `--accept-untested` flag: it records the yes in
 the ledger and leaves it uncommitted, which makes the `init` after it refuse.
 
-After every run of the check, look at `details.uncommitted`, the files that would stop `init`, before you ask any of
-its questions. If it lists any, show them and ask the designer to commit or stash first, then run the check again.
+After every run of the check that ends `outcome: ok` or `outcome: needs-answer`, and before you ask any of its
+questions, look at `details.uncommitted`, the files that would stop `init`. If it lists any, show them and ask the designer to commit or stash first, then run the check again.
 Stop until they have. The one exception: when every file listed is under `packages/loupe/`, left by an earlier attempt
 that didn't finish, say so and ask whether to continue with `--allow-dirty`. When `details.uncommitted` is null, git
 couldn't be asked; `init` says why if it stops.
@@ -147,8 +147,7 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 Run `LOUPE doctor`. By `outcome`:
 
 - `outcome: ok`: healthy (`details.warnings[]` are allowed): say so in a line.
-- `outcome: needs-attention`: relay the lines on standard error word for word (the files and the fix are only
-  there) and stop.
+- `outcome: needs-attention`: relay the lines on standard error word for word (they name the files) and stop.
 - `outcome: refused`: relay the lines and stop.
 
 ## 7. Check in the browser that an Instance can be selected
@@ -156,8 +155,8 @@ Run `LOUPE doctor`. By `outcome`:
 1. Start the app's dev server the way this project does (its launch config, or its `dev` script for that app),
    and open the app in the browser tool you have (the Browser pane, or Claude in Chrome). If a page needs a
    sign-in, ask the designer to sign in; never type credentials.
-2. Open a page that renders design-system components. The Toolbar starts collapsed, as a "Show Loupe" pill: click it,
-   and wait for the panel. The script below finds nothing until the panel is open.
+2. Open a page that renders design-system components. On a first visit the Toolbar is collapsed, as a "Show Loupe" pill:
+   click it and wait for the panel. The script below finds nothing until the panel is open.
 3. Select an Instance, by clicking a component on the page or a row in the panel's list. To do it by script:
 
    ```js
@@ -171,7 +170,7 @@ Run `LOUPE doctor`. By `outcome`:
 4. If neither the pill nor the panel appears: read the console, check that `window.__loupe` exists, restart the dev server
    (Turbopack caches), and run `LOUPE doctor`. Report what you found; don't edit `packages/loupe`.
 
-If no browser tool is available, give the designer the URL, tell them to click any component, and say plainly
+If no browser tool is available, give the designer the URL, tell them to open the "Show Loupe" pill and click any component, and say plainly
 that you couldn't check this step.
 
 ## 8. Wrap up
