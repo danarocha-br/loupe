@@ -5,21 +5,33 @@ description: Remove Loupe from this repo - run loupe remove, which undoes loupe 
 
 # Loupe: remove
 
-The `loupe` CLI does the removal; this skill explains, asks, runs it and relays what it prints. **You never edit
+The `loupe` CLI does the removal; this skill explains, asks, runs it and relays what it says. **You never edit
 `packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), and you never commit.
 
 Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy, the one that wrote
 the Product layer.
 
+## The Result
+
+`LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on
+standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
+line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
+
+- `next` is what comes after, in order. `step: install` is `pnpm install` (a plain install, 10-minute timeout),
+  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are
+  the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is
+  instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
+  standard error, run `git status --short`, and stop.
+- Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
+- `olderCopy` is true: the app's Loupe is from before the Result, so the runner wrote one from how the command ended.
+  It has an `outcome` and nothing else: `details` is null and `next` is empty. What happened is in the lines.
+
 ## 1. Before anything
 
-1. If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here (or was already removed):
-   say so and stop.
-2. Run `git status --short`. `loupe remove` refuses when a file it would change has uncommitted changes. If the
-   install itself was never committed, those files are exactly the install's: say so, and ask whether to remove
-   it anyway, which passes `--allow-dirty`. Otherwise list the files and ask the designer to commit or stash
-   first.
+If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here (or was already removed): say so and
+stop.
 
 ## 2. Explain, and ask for the yes
 
@@ -36,27 +48,40 @@ Ask: "Shall I remove Loupe?" Continue only on a clear yes.
 
 ## 3. Run `loupe remove`
 
-Run `LOUPE remove` (add `--allow-dirty` only if the designer agreed in step 1), with a 10-minute timeout.
+Run `LOUPE remove`, with a 10-minute timeout. Add `--allow-dirty` only when the designer agreed to it below. Then by
+`outcome`:
 
-- **0**: everything Loupe wrote is gone.
-- **4**: the plugin refused what the ledger or the app's installed copy says (a version that isn't an exact release,
-  a path outside the repo or its package) and ran nothing. Relay the line and stop.
-- **1**: it refused, or kept something. Relay what it lists and what to undo by hand, word for word. Offer to
-  make those undo edits; make them only on a yes (touch-point files are outside `packages/loupe`; for a kept
-  file inside it, delete it only if the designer says so). Then run `LOUPE remove` again.
+- `outcome: ok`: everything Loupe wrote is gone. When `details.app` is null, there was nothing to remove.
+- `outcome: needs-attention`: something is left. Relay what `details.kept[]` names (`details.kept[].file` and
+  `details.kept[].why`) and what the lines say to undo by hand, word for word. When `details.install` isn't 0 or
+  null, `pnpm install` failed: relay its error. Offer to make those undo edits; make them only on a yes (touch-point
+  files are outside `packages/loupe`; for a kept file inside it, delete it only if the designer says so). Then run
+  `next`'s `step: loupe`; when its `next[].args` include `--allow-dirty`, ask first, since what this run changed
+  isn't committed.
+- `outcome: refused` with `reason: uncommitted-files`: nothing was written. List `details.uncommitted`. If the
+  install itself was never committed (`git log --oneline -1 -- packages/loupe/loupe.ledger.json` shows nothing),
+  those files are the install's: say so, and ask whether to remove it anyway, which passes `--allow-dirty`.
+  Otherwise ask the designer to commit or stash them first, then run `next`'s `step: loupe`.
+- `outcome: refused` with any other reason: relay the lines and stop.
+
+With `olderCopy`, `outcome: ok` means it is gone. On `outcome: needs-attention`, relay the lines word for word: they
+say what stopped it or what was kept. Ask the designer how to go on: commit or stash, run it with `--allow-dirty`
+(only on their say), or make the edits the lines name. Then run `LOUPE remove` again.
 
 ## 4. The lockfile
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base auto`. `auto` compares with the commit
-before Loupe's ledger was added (with `HEAD` if the install was never committed). By its `Result:` line:
+before Loupe's ledger was added (with `HEAD` if the install was never committed). By the word on its closing line, the
+script's own `Result: <word>`:
 
 - `unchanged`: the lockfile is as it was before the install.
 - `peers-only`: pnpm kept a peer it re-resolved while Loupe was installed (usually the TypeScript 6 one),
-  because it still resolves. Offer to put the lockfile back: `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`.
-  It writes only `pnpm-lock.yaml`, from that commit, and keeps it only if `pnpm install --frozen-lockfile`
-  accepts it; otherwise it puts the current one back. Run it only on a yes.
-- `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or Loupe's entries
-  are still there. Relay the lines; don't restore.
+  because it still resolves. Offer to put the lockfile back:
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only `pnpm-lock.yaml`, from that
+  commit, and keeps it only if `pnpm install --frozen-lockfile` accepts it; otherwise it puts the current one back.
+  Run it only on a yes.
+- `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or
+  Loupe's entries are still there. Relay the lines; don't restore.
 
 ## 5. Wrap up
 

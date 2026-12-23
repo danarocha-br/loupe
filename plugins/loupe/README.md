@@ -2,7 +2,7 @@
 
 The Claude Code plugin that installs, upgrades, removes and checks Loupe in a
 product. It explains each change, asks the designer, runs the pinned `loupe` CLI
-and relays what it prints. The CLI makes every edit to the product, except one:
+and goes by the Result it returns. The CLI makes every edit to the product, except one:
 the upgrade skill's script sets the app's `@danarocha/loupe` to the pinned
 version, and the skill commits that bump on the designer's yes. The plugin never
 edits the Product layer and makes no other commit.
@@ -19,12 +19,41 @@ For how a designer installs, uses and removes Loupe, see the
 | `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a pnpm workspace it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
 | `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root, the ledger's version and app, and the app's installed copy. It returns only what it has checked, and refuses the rest (below). |
-| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, `pnpm dlx` of the exact release before that. |
+| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, `pnpm dlx` of the exact release before that. It leaves one Result on standard output (below). |
 | `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
 No `bin/` and no npm dependencies: the scripts need only Node, and
 `package.json` exists to run the tests (`pnpm --filter @danarocha/loupe-installer test`).
+
+## What a skill reads
+
+`check`, `init`, `doctor` and `remove` return a Result: one JSON document with an
+`outcome`, the questions still open, the next steps and what was found or written
+(`packages/loupe/result.schema.json`). The skills branch on it, and answer a
+question with the flag it names (`--app`, `--design-system`,
+`--accept-untested`), never on standard input and never by reading the printed
+lines, which they only relay.
+
+`scripts/loupe.mjs` passes `--json`, so the Result is on standard output and the
+CLI's lines are on standard error:
+
+- Standard output that isn't one JSON document is a bug: the runner leaves
+  standard output empty and says so, and the skill stops. A Result with a higher
+  `formatVersion` than the runner reads is refused the same way, saying to update
+  the plugin.
+- A copy from before 0.0.8, the first release with `--json`, runs without it, its
+  lines sent to standard error. The runner writes a thin Result from how it
+  ended, marked `olderCopy`: an `outcome` and no details. This is how `doctor` and
+  `remove` still work on an older install.
+- The runner's own refusals (another version under `--pinned`, something it won't
+  run from) are a `refused` Result too.
+
+`test/result-words.test.mjs` holds every Result word and field the skills and the
+runner name against the schema, with the closing words of `upgrade.mjs status` and
+`lockfile.mjs report` and the browser check's three Toolbar selectors. A skill
+writes them so the test can find them: `outcome: ok`, `reason: bad-flag`,
+`step: edit`, and paths such as `details.kept[].why`.
 
 ## What the scripts run, and what they refuse
 
@@ -47,7 +76,7 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
 - a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.
 
 A refusal names the file and the field, says what to do, and neither runs nor writes anything: `loupe.mjs` exits 4,
-and `upgrade.mjs` exits 2. Nothing falls back to running something else. `--pinned` never runs the ledger's
+with a `refused` Result, and `upgrade.mjs` exits 2. Nothing falls back to running something else. `--pinned` never runs the ledger's
 version, but a ledger the reader refuses stops it too, since `loupe init` would read the same ledger next. The
 installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
 file does.
@@ -108,11 +137,6 @@ bump itself. It is also the one commit: `init` refuses to run while
 the app's `package.json` or the lockfile has uncommitted changes, so the bump has
 to be committed first. `bump` itself refuses while those two files have changes,
 so the commit holds the bump and nothing else.
-
-The skill quotes the CLI's messages (the dirty-tree refusal, "Upgraded from
-Loupe", "Rerun loupe init to finish upgrading to"). `test/upgrade-skill.test.mjs`
-checks each against the CLI's source, so rewording one there fails the plugin's
-tests until the skill follows.
 
 ## Releasing
 

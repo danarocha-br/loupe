@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { predatesJson } from "../scripts/loupe.mjs";
 import { LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
 
 // A cloned repo decides what its ledger and its node_modules say. These run the plugin's scripts as the skills do,
@@ -30,7 +31,7 @@ const marker = (dir) => `require("node:fs").writeFileSync(${JSON.stringify(path.
 
 /**
  * A scratch folder holding a pnpm workspace (`repo`), a folder beside it (`outside`) and a stand-in `pnpm` (`bin`)
- * that writes its arguments to `pnpm-ran` and exits 0.
+ * that writes its arguments to `pnpm-ran` and exits 0, printing a Result when the arguments ask for one.
  */
 function scratch() {
   const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-ledger-")));
@@ -39,7 +40,12 @@ function scratch() {
   write(repo, "pnpm-workspace.yaml", "packages:\n  - apps/*\n");
   write(repo, "apps/web/package.json", { name: "web" });
   const bin = path.join(top, "bin");
-  const pnpm = write(bin, "pnpm", `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, "pnpm-ran"))}\n`);
+  const pnpm = write(
+    bin,
+    "pnpm",
+    `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, "pnpm-ran"))}\n` +
+      `for arg in "$@"; do [ "$arg" != --json ] || echo '{"formatVersion":1,"outcome":"ok"}'; done\n`,
+  );
   chmodSync(pnpm, 0o755);
   return { top, repo, outside: path.join(top, "outside"), bin };
 }
@@ -156,7 +162,8 @@ describe("the runner and a crafted ledger version", () => {
       ledger(s.repo, { version });
       const result = run(s, RUNNER, ["doctor"]);
       assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(result.pnpm, ["dlx", `${LOUPE_PACKAGE}@${version}`, "doctor"]);
+      const json = predatesJson(version) ? [] : ["--json"];
+      assert.deepEqual(result.pnpm, ["dlx", `${LOUPE_PACKAGE}@${version}`, "doctor", ...json]);
     }
     const none = scratch();
     write(none.repo, LEDGER, { untestedAccepted: [] });

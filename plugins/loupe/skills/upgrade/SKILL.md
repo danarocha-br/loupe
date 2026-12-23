@@ -19,11 +19,26 @@ Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `L
 prints, `<old>` is the Loupe version the ledger records and `<new>` the one this plugin installs. When a command
 refuses for a reason no step below covers, relay what it printed word for word and stop; never work around it.
 
+## The Result
+
+`LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on
+standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
+line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
+
+- `next` is what comes after, in order. `step: install` is `pnpm install` (a plain install, 10-minute timeout),
+  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are
+  the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is
+  instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
+  standard error, run `git status --short`, and stop.
+- Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
+
 ## 1. Where the upgrade stands
 
 Run `UPGRADE status` (add `--app <dir>` only if the designer names the app; the ledger's app is used otherwise).
 It writes nothing. Tell the designer in a line which Loupe this plugin installs, which one the ledger records and
-which one the app has. Then by its `Result:` line:
+which one the app has. `status` ends with its own `Result: <word>` line, the script's and not a CLI Result. By
+that word:
 
 - `not-installed`: Loupe isn't installed here, so there is nothing to upgrade. Offer the **install** skill. Stop.
 - `up-to-date`: the ledger already records the release this plugin installs. Say so. If the designer expects a
@@ -43,19 +58,12 @@ which one the app has. Then by its `Result:` line:
 
 ## 2. Before anything
 
-Run `git status --short`. `loupe init` refuses to run while the app's `package.json`, `next.config.ts`, root
-`layout.tsx`, the root Biome config, `pnpm-lock.yaml` or `packages/loupe/` have uncommitted changes. Never pass
-`--allow-dirty` unless the designer asks for it by name, apart from the one case below.
+Run `git status --short`. Never pass `--allow-dirty` unless the designer asks for it by name, apart from the one case
+in step 5. Which uncommitted files stop `init` is the check's to say (step 5), before anything is committed.
 
-- `upgrade`: if any of those files has changes, list them and ask the designer to commit or stash first. Stop.
-  (Otherwise the bump commit would carry their own edits, and `init` would refuse right after.)
-- `resume`: changes in `<app>/package.json` and `pnpm-lock.yaml` are expected; step 6 commits them. For the other
-  files in that list:
-  - If there are none, go on.
-  - If they are only in `packages/loupe/` (what an earlier `init` wrote before it stopped), plus the one touch
-    point the designer fixed or edited through this skill, name them and ask whether to continue with
-    `--allow-dirty`. On a clear yes, pass it in step 7.
-  - If anything else has changes, list it and ask the designer to commit or stash it first. Stop.
+- `upgrade`: if `<app>/package.json` or `pnpm-lock.yaml` has changes, ask the designer to commit or stash first.
+  Stop. (Otherwise the bump commit would carry their own edits.)
+- `resume`: changes in those two files are expected; step 6 commits them.
 
 ## 3. Explain what will change, and ask for the yes
 
@@ -83,8 +91,8 @@ last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
 ## 4. Bump, and `pnpm install`
 
 1. For `upgrade` only, run `UPGRADE bump`. It sets that one dependency to `<new>`, exact, keeps the file's
-   formatting and writes nothing else. It refuses (exit 1) while `<app>/package.json` or the lockfile has
-   uncommitted changes. Relay a refusal and stop.
+   formatting and writes nothing else. It refuses while `<app>/package.json` or the lockfile has uncommitted changes.
+   Relay a refusal and stop.
 2. Run `pnpm install` (a plain install, 10-minute timeout). If it fails (`<new>` may not be on npm yet), relay the
    error and stop. Nothing is committed.
 
@@ -92,31 +100,42 @@ last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
 yes. It discards every uncommitted change in those two files, so after a `resume` show
 `git diff -- <app>/package.json pnpm-lock.yaml` first, since they may hold changes of the designer's own.
 
-## 5. The compatibility check, and the Untested question
+## 5. The compatibility check, and the open questions
 
 `init` runs the compatibility check again with `<new>`, so ask what it will ask now, once. Run
-`LOUPE --pinned check --app <app> </dev/null`. It writes nothing. Exit code 3 means the app's copy isn't `<new>`:
-relay the line and stop. Exit code 4, from any `LOUPE` command, means the plugin refused what the ledger, `--app` or
-the app's installed copy says (a version that isn't an exact release, a path outside the repo or its package) and ran
-nothing: relay the line and stop. `UPGRADE` refuses the same things with exit 2. Then:
+`LOUPE --pinned check --app <app>`. It writes nothing. Never give `check` the `--accept-untested` flag: it records
+the yes in the ledger and leaves it uncommitted, which makes the `init` after it refuse. Then by `outcome`:
 
-- If it lists several design systems and ends with "No design system was chosen.", show the list and ask which one.
-  There is no flag for it: rerun with that number on stdin, `printf '<n>\n' | LOUPE --pinned check --app <app>`,
-  and keep the number for step 7.
-- `Result: Loupe can't be installed here.`: relay the ✗ lines word for word and stop. Nothing was written, and the
-  bump isn't committed: offer to put the two files back, then run `pnpm install` again.
-- `Result: works here.`, or `… untested item(s), accepted before.`: nothing to ask.
-- `Result: works here, with N untested item(s).` (followed by "Continue? (yes/no)" and "Nothing was written."
-  because nobody answered): this is the **Untested question, and you ask it once, here**. Show each `!` line and
-  its risk sentence word for word, then ask "Loupe hasn't been proven on these yet. Continue anyway?" On no, stop
-  and offer to put the two files back, as above. On yes, remember it: you pass it to `init` in step 7.
+- `outcome: needs-answer`: a question is open, in `questions[]`. Ask the designer, then run the check again with the
+  question's `questions[].flag` and the chosen `questions[].options[].value`. Keep every answer for step 7.
+  - `question: design-system`: show each `questions[].options[].label`.
+  - `question: untested`: this is the **Untested question, and you ask it once, here**. The `questions[].options[]`
+    are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
+    the same): `details.items[].label` and `details.items[].detail`, its risk. Then ask "Loupe hasn't been proven on
+    these yet. Continue anyway?" On no, stop and offer to put the two files back, as above. On yes, keep the options'
+    values, the items' keys: you pass them to `init` in step 7. Don't run `check` again for this one; go on below.
+- `outcome: unsupported`: relay the ✗ lines word for word and stop. Nothing was written, and the bump isn't
+  committed: offer to put the two files back, then run `pnpm install` again.
+- `outcome: refused`: relay the lines and stop. With `reason: other-version` the app's copy isn't `<new>`: the
+  install in step 4 didn't take.
+- `outcome: ok`: nothing to ask. Go on.
+
+Then look at `details.uncommitted`, the files that would stop `init`. `<app>/package.json` and `pnpm-lock.yaml` there
+are the bump's, which step 6 commits. For any other file listed:
+
+- `upgrade`: ask the designer to commit or stash it, then run the check again. If they would rather not, offer to put
+  the two files back, and stop.
+- `resume`: if the others are only under `packages/loupe/` (what an earlier `init` wrote before it stopped), plus the
+  one file the designer fixed or edited through this skill, name them and ask whether to continue with
+  `--allow-dirty`. On a clear yes, pass it in step 7. Otherwise ask the designer to commit or stash them first. Stop.
 
 ## 6. The lockfile, and the commit
 
 Skip this step when `<app>/package.json` and `pnpm-lock.yaml` have no uncommitted changes (a `resume` after the
 commit was made).
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By its `Result:` line:
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
+   script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained in step 3. For `loupe-and-peers`, say in one line which
      packages had their peer re-resolved. Go to 2.
    - `other-changes`: a dependency moved that Loupe didn't ask for. List those lines, say it is a Loupe bug worth
@@ -136,48 +155,43 @@ commit was made).
 
 ## 7. Run `loupe init`
 
-`init` reruns the check and asks the same questions in the same order, so pipe the designer's answers from step 5,
-one per line: the design-system number if it was asked, then `yes` if there were untested items to accept. Add
-`--allow-dirty` only as step 2 allows.
+Run `LOUPE --pinned init --app <app>`, adding the answers from step 5: `--design-system <dir>` if it was asked,
+`--accept-untested <keys>` (comma-separated) if the designer said yes to untested items, and `--allow-dirty` only as
+step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Then by `outcome`:
 
-- Both: `printf '<n>\nyes\n' | LOUPE --pinned init --app <app>`.
-- Only untested items: `printf 'yes\n' | LOUPE --pinned init --app <app>`.
-- Neither: `LOUPE --pinned init --app <app> </dev/null`.
-
-Give it a 10-minute timeout; `generate` reads every component. Then by exit code:
-
-- **0**: it ends "Upgraded from Loupe <old> to <new>." Go to step 8. If that line is missing, relay what it
-  printed and stop.
-- **2, a manual step**: a file had a shape `init` won't guess at. It printed the file and the exact snippet, and
-  ended with "needed. After making it, run loupe init --adopt." and "stays at Loupe <old> until the manual steps
-  are recorded". Show them, ask whether to apply that snippet, and on yes make exactly that edit (these files are
-  outside `packages/loupe`). Run `LOUPE --pinned init --adopt --app <app> </dev/null`, which records the edit and
-  ends "Rerun loupe init to finish upgrading to <new>." Then run `init` again as above. The edited file and the
-  ledger now have uncommitted changes, so it needs `--allow-dirty` after the same ask as in step 2.
-- **1**: something was refused or needs attention. Relay the ✗ lines and what it says to do, word for word. Then:
-  - **Drift**: a line saying "changed since loupe init recorded it; left as is" or "edited by hand since loupe
-    init wrote it; left as is", or one from `generate`, "edited by hand since loupe generate wrote it". Loupe wrote
-    the file, and it was changed by hand since. The run ends "attention; loupe init never overwrites them." and the
-    ledger "stays at Loupe <old> until they are resolved". Say plainly that the upgrade can't finish while the file
-    differs from what Loupe recorded: `init` never overwrites it, and `--adopt` only records manual steps that are
-    pending. For a file in `packages/loupe`, "Restore <file> with git, or move it away, then rerun loupe init."
-    says the same.
-    - Offer to help restore it. `git log --oneline -- <file>` finds the hand edit, and `git show <commit> --
-      <file>` shows it. Restore the file as it was before that commit (`git restore --source=<commit>^ --
-      <file>`) only on a clear yes that names the file and the commit, since that discards the hand edit. Then run
-      this skill again: it resumes at step 2.
-    - If the designer would rather keep the edit, say that the install now sits between versions: the bump is
-      committed, the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade:
-      revert the bump commit, discard what `init` wrote since (list those files from `git status --short` first),
-      and run `pnpm install`. Do that only on a clear yes.
-  - **Uncommitted files**: "These files have uncommitted changes, and loupe init may write them:" means it wrote
-    nothing. Relay it, but its last line offers "Commit or stash them, or rerun with --allow-dirty.": ask the
-    designer to commit or stash, and don't take the second option unless step 2 allows it or they ask for it by
-    name. When it says "commit the version bump, then rerun loupe init.", the bump isn't committed yet: go back to
-    step 6.
-  - **Anything else**: relay it and stop. A line ending "To upgrade, set it to <new>, run pnpm install, commit,
-    then rerun loupe init." means the app's `package.json` doesn't ask for `<new>`: run this skill again, and
-    `UPGRADE status` says what is left.
+- `outcome: ok`: go on to step 8 when `details.upgrade.finished` is true: Loupe moved from `details.upgrade.from` to
+  `details.upgrade.to`. When `next` has a `step: loupe`, the upgrade has one run to go: run `next` in order and read
+  that run's Result the same way. With neither, relay the lines and stop.
+- `outcome: needs-answer`: a question the check didn't ask. Ask it as in step 5 and run `init` again with the flag.
+- `outcome: unsupported`: relay the ✗ lines and stop.
+- `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
+  `step: edit`, show the file and the snippet, ask whether to apply it, and on yes make exactly the change it
+  describes (these files are outside `packages/loupe`). Then run its `step: loupe`, which records the edits. The
+  `next` of that Result has `init` once more, to finish the upgrade: the edited file and the ledger now have
+  uncommitted changes, so it needs `--allow-dirty` after the same ask as in step 5.
+- `outcome: needs-attention` (**drift**): `details.leftAsIs` lists files Loupe wrote that were changed by hand
+  since. Relay the ✗ lines and what they say to do, word for word. Say plainly that the upgrade can't finish while a
+  file differs from what Loupe recorded: `init` never overwrites it, and `--adopt` only records manual steps that are
+  pending.
+  - Offer to help restore it. `git log --oneline -- <file>` finds the hand edit, and `git show <commit> -- <file>`
+    shows it. Restore the file as it was before that commit (`git restore --source=<commit>^ -- <file>`) only on a
+    clear yes that names the file and the commit, since that discards the hand edit. Then run this skill again: it
+    resumes at step 2.
+  - If the designer would rather keep the edit, say that the install now sits between versions: the bump is
+    committed, the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: revert
+    the bump commit, discard what `init` wrote since (list those files from `git status --short` first), and run
+    `pnpm install`. Do that only on a clear yes.
+- `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
+  `details.generate.refused` was changed by hand: handle it as drift, above. For anything else, relay what `generate`
+  reported and help fix it, outside `packages/loupe`. Then run `next` in order: its `step: loupe` is the retry, and
+  when its `next[].args` include `--allow-dirty`, ask first, since what `init` wrote isn't committed.
+- `outcome: refused`: nothing was written.
+  - `reason: uncommitted-files`: if `details.uncommitted` includes `<app>/package.json` or `pnpm-lock.yaml`, the
+    bump isn't committed yet: go back to step 6. Otherwise list the files and ask the designer to commit or stash
+    them (never `--allow-dirty` unless step 5 allows it or they ask for it by name), then run `next`'s `step: loupe`.
+  - `reason: other-version`: relay the lines and run this skill again: `UPGRADE status` says what is left.
+  - `reason: outside-git`, `reason: outside-repo`, `reason: unusable-ledger`, `reason: bad-flag`: relay the lines
+    and stop.
 
 ## 8. Install again, `loupe doctor`, and wrap up
 
@@ -187,8 +201,9 @@ Give it a 10-minute timeout; `generate` reads every component. Then by exit code
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. `loupe-only` or `loupe-and-peers`
    (the Product layer's entries moved) and `unchanged` need nothing. For `other-changes` or `peers-only`, list the
    lines and say what they are; don't undo them.
-3. Run `LOUPE doctor` (5-minute timeout). Exit 0 is healthy (warnings allowed): say so in a line, with the version
-   it now records. Exit 1: relay the failing lines and stop.
+3. Run `LOUPE doctor` (5-minute timeout). `outcome: ok` is healthy (`details.warnings[]` are allowed): say so in a
+   line, with the version in `loupeVersion`. `outcome: needs-attention`: relay `details.problems[].text` word for word
+   and stop. `outcome: refused`: relay the lines and stop.
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that
    what `init` wrote (in `packages/loupe`, and any edit it reapplied) and the lockfile change are theirs to review
    and commit.
