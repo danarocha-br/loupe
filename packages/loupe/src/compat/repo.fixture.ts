@@ -74,13 +74,13 @@ export function git(root: string, ...args: string[]): string {
   });
 }
 
-/** Every file under `root` with its contents, to prove a run wrote nothing. Skips `.git`. */
+/** Every file under `root` with its contents, to prove a run wrote nothing. Skips `.git`, and links: where one leads is read there. */
 export function snapshot(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
-      if (entry.isDirectory() && entry.name === ".git") continue;
+      if ((entry.isDirectory() && entry.name === ".git") || entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) walk(full);
       else out[relative(root, full)] = readFileSync(full, "utf8");
     }
@@ -584,14 +584,20 @@ export function editLedger(root: string, change: (ledger: LedgerJson) => void): 
 
 type Copies = { app: string; layer: string };
 
-/** What `pnpm install` leaves behind after `init`: the app's copy of Loupe, and the Product layer's own. */
+/**
+ * What `pnpm install` leaves behind after `init`: the app's copy of Loupe, its link to the Product layer, through which
+ * the checker resolves what the app imports from it, and the Product layer's own copies.
+ */
 export function link(root: string, copies: Copies = { app: version, layer: version }, app = "apps/web"): void {
   const pkg = (dir: string, json: object) => {
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, "package.json"), JSON.stringify(json));
   };
   pkg(join(app, "node_modules/@danarocha/loupe"), { name: "@danarocha/loupe", version: copies.app });
-  pkg(join(app, "node_modules/@repo/loupe"), { name: "@repo/loupe" });
+  const layer = join(root, app, "node_modules/@repo/loupe");
+  mkdirSync(dirname(layer), { recursive: true });
+  rmSync(layer, { force: true });
+  symlinkSync(join(root, "packages/loupe"), layer);
   pkg("packages/loupe/node_modules/@danarocha/loupe", { name: "@danarocha/loupe", version: copies.layer });
   for (const name of ["@repo/design-system", "next", "react"]) pkg(`packages/loupe/node_modules/${name}`, { name });
 }

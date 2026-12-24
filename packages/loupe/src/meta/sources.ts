@@ -15,6 +15,12 @@ export type SourceSet = {
 
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
+/**
+ * The app's Next config, never a component's module. Its default export is a function to the checker only while
+ * `withLoupe`, which `init` wraps it in, resolves: read as a source, it would join the output at `pnpm install`,
+ * after `init` has generated. `next.config.ts` is the one spelling of it that `SOURCE` matches.
+ */
+const NEXT_CONFIG = "next.config.ts";
 
 export type SourceOptions = {
   /**
@@ -28,7 +34,7 @@ export type SourceOptions = {
 
 /**
  * Every `.ts`/`.tsx` file `meta` reads under `dirs` (absolute), unordered. Skips
- * declarations, tests, stories, `node_modules`, dot directories, the `exclude`d
+ * declarations, tests, stories, the Next config, `node_modules`, dot directories, the `exclude`d
  * directories (absolute), a directory in `dirs` that doesn't exist, and with
  * `ownPackageOnly` every other package below them.
  */
@@ -47,7 +53,7 @@ export function sourceFiles(
         if (excluded.has(full)) continue;
         if (ownPackageOnly && existsSync(path.join(full, "package.json"))) onPackage?.(full);
         else walk(full);
-      } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name)) files.push(full);
+      } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name) && entry.name !== NEXT_CONFIG) files.push(full);
     }
   };
   for (const dir of dirs) {
