@@ -24,12 +24,14 @@ import {
   type RemoveKept,
   type Result,
   RESULT_FORMAT_VERSION,
+  installStep,
   type ResultItem,
   resultText,
   type Step,
   STEP_KINDS,
 } from "./result.js";
-import { resultSchema, resultSchemaJson } from "./result.fixture.js";
+import { pnpm } from "./package-manager/pnpm.js";
+import { PNPM_INSTALL, resultSchema, resultSchemaJson } from "./result.fixture.js";
 
 const schema = resultSchemaJson();
 const validate = resultSchema();
@@ -62,7 +64,12 @@ const REMOVE_DETAIL_FIELDS = ["app", "reverted", "deleted", "kept", "install", "
 const KEPT_FIELDS = ["file", "why"] as const;
 const ITEM_KEYS = ["next", "router", "bundler", "runtime", "workspace", "typescript", "designSystem"] as const;
 const GRADES = ["supported", "untested", "unsupported"] as const;
-const STEP_FIELDS = { install: ["kind"], loupe: ["kind", "args"], edit: ["kind", "file", "snippet"], commit: ["kind", "files"] } as const;
+const STEP_FIELDS = { install: ["kind", "argv", "cwd"], loupe: ["kind", "args"], edit: ["kind", "file", "snippet"], commit: ["kind", "files"] } as const;
+/**
+ * The step fields this Loupe always writes and the format doesn't require: Loupe 0.0.8 wrote `install` without its
+ * command, and its Results are format 1 too.
+ */
+const OPTIONAL_STEP_FIELDS: readonly string[] = ["argv", "cwd"];
 
 // Compiled, not run: each list is exactly its type's fields or words.
 const lists: true[] = [
@@ -141,8 +148,10 @@ describe("the Result's type and result.schema.json", () => {
     for (const step of schema.$defs.step.oneOf) {
       const kind = step.properties.kind.const as keyof typeof STEP_FIELDS;
       expect(fields(step), kind).toEqual(sorted(STEP_FIELDS[kind]));
-      expect(sorted(step.required), kind).toEqual(sorted(STEP_FIELDS[kind]));
+      expect(sorted(step.required), kind).toEqual(sorted(STEP_FIELDS[kind].filter((f) => !OPTIONAL_STEP_FIELDS.includes(f))));
     }
+    // The install's command is whole or absent.
+    expect(schema.$defs.step.oneOf[0].dependentRequired).toEqual({ argv: ["cwd"], cwd: ["argv"] });
   });
 });
 
@@ -251,7 +260,7 @@ const SAMPLES: Result[] = [
     ],
     details: initDetails,
   },
-  { ...common, command: "doctor", outcome: "needs-attention", next: [{ kind: "install" }], details: doctorDetails },
+  { ...common, command: "doctor", outcome: "needs-attention", next: [PNPM_INSTALL], details: doctorDetails },
   { ...common, command: "remove", outcome: "ok", details: removeDetails },
   { ...common, command: "init", outcome: "generate-failed", next: [{ kind: "loupe", args: ["init"] }], details: initDetails },
   { ...common, command: "check", outcome: "failed" },
@@ -296,6 +305,13 @@ describe("result.schema.json", () => {
     ["a step it doesn't know", (r) => r.next.push({ kind: "pray" })],
     ["a step without its fields", (r) => r.next.push({ kind: "edit", file: "a.ts" })],
     ["a commit of no files", (r) => r.next.push({ kind: "commit", files: [] })],
+    ["an install whose command is one string", (r) => r.next.push({ kind: "install", argv: "pnpm install", cwd: "." })],
+    ["an install whose command names no program", (r) => r.next.push({ kind: "install", argv: [], cwd: "." })],
+    ["an install whose command has no folder", (r) => r.next.push({ kind: "install", argv: ["pnpm", "install"] })],
+    ["an install with a folder and no command", (r) => r.next.push({ kind: "install", cwd: "." })],
+    ["an install with a field Loupe doesn't write", (r) => r.next.push({ ...PNPM_INSTALL, shell: true })],
+    ["an install's command nested in a field of its own", (r) => r.next.push({ kind: "install", command: { argv: ["pnpm", "install"], cwd: "." } })],
+    ["a command on a step that isn't an install", (r) => r.next.push({ kind: "commit", files: ["a.ts"], argv: ["pnpm", "install"], cwd: "." })],
     ["a question whose flag answers another", (r) => r.questions.push({ id: "app", flag: "--design-system", options: [{ value: "a", label: "a" }] })],
     ["a question without options", (r) => r.questions.push({ id: "app", flag: "--app", options: [] })],
     ["an untested item without acceptedBefore", (r) => delete r.details.items[1].acceptedBefore],
@@ -314,6 +330,16 @@ describe("result.schema.json", () => {
     const result = ok();
     edit(result);
     expect(validate(result)).toBe(false);
+  });
+
+  it("takes the install step as the CLI builds it: the Package manager's command, and the format still 1", () => {
+    expect(installStep(pnpm)).toEqual(PNPM_INSTALL);
+    expect(validate({ ...ok(), next: [installStep(pnpm)] })).toBe(true);
+    expect(RESULT_FORMAT_VERSION).toBe(1);
+  });
+
+  it("still takes the install step as Loupe 0.0.8 wrote it: named, without its command", () => {
+    expect(validate({ ...ok(), next: [{ kind: "install" }] })).toBe(true);
   });
 
   it("takes a backslash as part of a name, as macOS and Linux allow", () => {

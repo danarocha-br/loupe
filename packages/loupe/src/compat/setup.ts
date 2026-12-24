@@ -12,7 +12,9 @@ import {
   babelConfig,
   bundledReact,
   declaredRange,
+  type DetectedPackageManager,
   dependencyNames,
+  detectPackageManager,
   devCommand,
   filesImporting,
   findRepoRoot,
@@ -36,6 +38,11 @@ import {
 export type Setup = {
   root: string;
   workspace: { kind: "pnpm" | "npm" | "yarn" | "bun" | "none"; patterns: string[] };
+  /**
+   * Which package manager the repo uses, and what at the root says so. Its own answer, not the workspace's kind:
+   * a repo with no workspace has one too, and the two can disagree. The Package manager module turns it into commands.
+   */
+  packageManager: DetectedPackageManager;
   /** The root's formatter config: `biome.jsonc`, else `biome.json`. */
   formatterConfig: string | null;
   app: SetupApp;
@@ -142,6 +149,7 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
     setup: {
       root,
       workspace: { kind: workspace.kind, patterns: workspace.kind === "none" ? [] : workspace.patterns },
+      packageManager: detectPackageManager(root),
       formatterConfig: formatterConfig(root),
       app: appFacts(root, app.chosen),
       designSystem: designSystem.chosen ? designSystemFacts(root, designSystem.chosen) : null,

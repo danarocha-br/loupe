@@ -17,7 +17,7 @@
 // for `next dev --webpack`. Registering only the first left webpack running with
 // no anchors and no error, so the Toolbar found nothing to pick.
 
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 /** Next's `PHASE_DEVELOPMENT_SERVER`, inlined so Loupe needs no `next` import. */
@@ -38,7 +38,11 @@ export const DEV_HOSTS_ENV = "LOUPE_DEV_HOSTS";
 export type LoupeOptions = {
   /** Path of the Product layer's `adapt-list.json`, absolute or from the cwd. */
   adaptList: string;
-  /** Repo root the adapt list's paths are relative to. Default: the nearest pnpm workspace. */
+  /**
+   * Repo root the adapt list's paths are relative to. Default: the root the `loupe` CLI takes, found from the adapt
+   * list's folder: the nearest workspace file above it (a `pnpm-workspace.yaml` before a `package.json` with
+   * `workspaces`), else the top of the git repository.
+   */
   root?: string;
 };
 
@@ -62,7 +66,7 @@ export function withLoupe<C extends Config>(
     if (process.env.LOUPE === "0") return { ...base, env: { ...base.env, [SWITCH_ENV]: "off" } };
 
     const adaptList = path.resolve(options.adaptList);
-    const root = realpathSync(path.resolve(options.root ?? findWorkspaceRoot(path.dirname(adaptList))));
+    const root = realpathSync(path.resolve(options.root ?? (await defaultRoot(path.dirname(adaptList)))));
     // The Toolbar's notices read the Product layer through a Server Action. Its actions
     // answer a page on localhost, and on the hosts the app already lists for Next itself.
     const env = {
@@ -155,11 +159,13 @@ export function withLoupe<C extends Config>(
   };
 }
 
-function findWorkspaceRoot(from: string): string {
-  for (let dir = from; ; dir = path.dirname(dir)) {
-    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
-    if (path.dirname(dir) === dir) {
-      throw new Error(`withLoupe: no pnpm-workspace.yaml above ${from}; pass { root }.`);
-    }
-  }
+/**
+ * The CLI's own rule (`repoRootAbove`, ADR 0015), so `withLoupe` and `loupe` read one Product layer against one
+ * root. Imported when asked, as everything else here that isn't CommonJS.
+ */
+async function defaultRoot(from: string): Promise<string> {
+  const { repoRootAbove } = await import("./compat/repo.js");
+  const root = repoRootAbove(from);
+  if (root === undefined) throw new Error(`withLoupe: no workspace file or git repository above ${from}; pass { root }.`);
+  return root;
 }

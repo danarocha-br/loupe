@@ -9,6 +9,8 @@ export type PackageJson = {
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   workspaces?: string[] | { packages?: string[] };
+  /** Corepack's field, such as `pnpm@10.18.3`: which package manager the repo uses, and which version of it. */
+  packageManager?: string;
   /** Read as Node does, by the Setup, to find where a design system's components are. */
   exports?: unknown;
 };
@@ -24,6 +26,39 @@ export type Workspace =
   | { kind: "pnpm"; patterns: string[] }
   | { kind: "npm" | "yarn" | "bun"; patterns: string[] }
   | { kind: "none" };
+
+/** The package managers Loupe can tell apart. Which of them it installs with is the Package manager's to say (ADR 0015). */
+export type PackageManagerName = "pnpm" | "npm" | "yarn" | "bun";
+
+/** A file at the root that only one package manager writes or reads: its lockfile, or pnpm's workspace file. */
+export type PackageManagerSign = { file: string; name: PackageManagerName };
+
+/**
+ * Which package manager a repo uses, as its root says, and what was seen there. A fact, read from disk each run and
+ * never recorded; `package-manager/package-manager.ts` turns it into commands.
+ */
+export type DetectedPackageManager = {
+  /**
+   * The root `package.json`'s `packageManager` field wins. Without one, the signs decide when they all name the
+   * same package manager. `null` is not decided: a field that names none of the four, signs that disagree, or no
+   * sign at all.
+   */
+  name: PackageManagerName | null;
+  /** The `packageManager` field as written, such as `pnpm@10.18.3`; `null` when there is none, or it isn't a string. */
+  field: string | null;
+  /** Every sign at the root, in `PACKAGE_MANAGER_SIGNS`' order. */
+  signs: PackageManagerSign[];
+};
+
+/** The lockfile each package manager writes, and pnpm's workspace file, which no other reads. */
+const PACKAGE_MANAGER_SIGNS: readonly PackageManagerSign[] = [
+  { file: "pnpm-lock.yaml", name: "pnpm" },
+  { file: "pnpm-workspace.yaml", name: "pnpm" },
+  { file: "package-lock.json", name: "npm" },
+  { file: "yarn.lock", name: "yarn" },
+  { file: "bun.lock", name: "bun" },
+  { file: "bun.lockb", name: "bun" },
+];
 
 const SKIP = new Set(["node_modules", ".next", ".git", "dist", ".turbo"]);
 
@@ -55,11 +90,11 @@ export function findWorkspace(cwd: string): string | undefined {
 /**
  * The root `withLoupe`'s loader reads the Product layer against, so a run from the app
  * folder agrees with it even when the workspace sits inside a larger git checkout, or the
- * app's own package.json declares `workspaces`. The pnpm workspace comes first,
- * as in the loader; `findWorkspace` alone would stop at such an app.
+ * app's own package.json declares `workspaces`. The pnpm workspace comes first;
+ * `findWorkspace` alone would stop at such an app.
  */
 export function findRepoRoot(from: string): string {
-  const root = repoRootAbove(resolve(from));
+  const root = repoRootAbove(from);
   if (root === undefined) throw new Error(`No git repository above ${from}; pass --root <dir>`);
   return root;
 }
@@ -69,11 +104,16 @@ export function findRepoRoot(from: string): string {
  * it: each says in its own words what is wrong with a folder that no repo holds.
  */
 export function repoRootOrHere(from: string): string {
-  const start = resolve(from);
-  return repoRootAbove(start) ?? start;
+  return repoRootAbove(from) ?? resolve(from);
 }
 
-function repoRootAbove(start: string): string | undefined {
+/**
+ * The one rule for a repo's root (ADR 0015), which the CLI and `withLoupe` both take: the nearest workspace file
+ * above `from`, a `pnpm-workspace.yaml` before a `package.json` with `workspaces`, else the top of the git
+ * repository. `undefined` when `from` is under none of them.
+ */
+export function repoRootAbove(from: string): string | undefined {
+  const start = resolve(from);
   return nearestHolding(start, "pnpm-workspace.yaml") ?? findWorkspace(start) ?? nearestHolding(start, ".git");
 }
 
@@ -127,6 +167,25 @@ export function readWorkspace(root: string): Workspace {
     return { kind: "bun", patterns };
   }
   return { kind: "npm", patterns };
+}
+
+/**
+ * Which package manager the repo at `root` uses, by ADR 0015's rule: see `DetectedPackageManager`. It reads the
+ * root alone, so a command with no Setup (`remove`, or `init` before its check) can ask it too.
+ */
+export function detectPackageManager(root: string): DetectedPackageManager {
+  const written: unknown = readJson<PackageJson>(join(root, "package.json"))?.packageManager;
+  const field = typeof written === "string" ? written : null;
+  const signs = PACKAGE_MANAGER_SIGNS.filter((sign) => existsSync(join(root, sign.file))).map((sign) => ({ ...sign }));
+  if (field !== null) return { name: namedBy(field), field, signs };
+  const [only, ...others] = new Set(signs.map((sign) => sign.name));
+  return { name: only !== undefined && others.length === 0 ? only : null, field, signs };
+}
+
+/** The package manager a `packageManager` field names: `pnpm@10.18.3`, or the bare name some repos write. */
+function namedBy(field: string): PackageManagerName | null {
+  const name = field.split("@", 1)[0];
+  return PACKAGE_MANAGER_SIGNS.find((sign) => sign.name === name)?.name ?? null;
 }
 
 export function coversPackages(workspace: Workspace): boolean {

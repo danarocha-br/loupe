@@ -21,7 +21,7 @@ import {
   snapshot,
 } from "../compat/repo.fixture.js";
 import { failedJson, loupe, resultJson } from "../json.fixture.js";
-import { resultSchema } from "../result.fixture.js";
+import { PNPM_INSTALL, resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
 import { EXIT_MANUAL } from "./command.js";
 
@@ -52,7 +52,7 @@ describe("loupe init --json", () => {
     expect(result).toMatchObject({
       outcome: "ok",
       questions: [],
-      next: [{ kind: "install" }],
+      next: [PNPM_INSTALL],
       details: {
         app: "apps/web",
         designSystem: "packages/design-system",
@@ -159,7 +159,7 @@ describe("loupe init --json", () => {
     expect(result).toMatchObject({ outcome: "refused", reason: "other-version", details: { ledgerVersion: "0.0.4" } });
     expect(result.next).toEqual([
       { kind: "edit", file: "apps/web/package.json", snippet: `"@danarocha/loupe": "${version}"` },
-      { kind: "install" },
+      PNPM_INSTALL,
       { kind: "commit", files: ["apps/web/package.json", "pnpm-lock.yaml"] },
       expect.objectContaining({ kind: "loupe", args: expect.arrayContaining(["init"]) }),
     ]);
@@ -177,7 +177,7 @@ describe("loupe init --json", () => {
       outcome: "ok",
       details: { ledgerVersion: "0.0.4", upgrade: { from: "0.0.4", to: version, finished: true } },
     });
-    expect(result.next).toEqual([{ kind: "install" }, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
+    expect(result.next).toEqual([PNPM_INSTALL, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
   });
 
   it("refuses an app that is a link out of the repo", async () => {
@@ -220,7 +220,7 @@ describe("loupe init --json", () => {
     expect(result).toMatchObject({ outcome: "generate-failed", details: { generate: { ok: false, changed: [], refused: [] } } });
     expect(result.details?.written).toContain(LEDGER);
     // The rerun, then the install this run made necessary, which the rerun won't say again.
-    expect(result.next).toEqual([{ kind: "loupe", args: ["init", ...ANSWERS, "--allow-dirty"] }, { kind: "install" }]);
+    expect(result.next).toEqual([{ kind: "loupe", args: ["init", ...ANSWERS, "--allow-dirty"] }, PNPM_INSTALL]);
   });
 
   it("says generate-failed when generate refuses, naming the file in the way", async () => {
