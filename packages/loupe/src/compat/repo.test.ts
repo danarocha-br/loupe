@@ -6,6 +6,7 @@ import {
   devCommand,
   findRepoRoot,
   type PackageManagerName,
+  type PackageManagerSign,
   readWorkspace,
   repoRootAbove,
   repoRootOrHere,
@@ -108,16 +109,16 @@ describe("the root rule", () => {
 });
 
 describe("which package manager a repo uses", () => {
-  const WORKSPACE_FILE = { file: "pnpm-workspace.yaml", name: "pnpm" };
-  const PNPM_LOCK = { file: "pnpm-lock.yaml", name: "pnpm" };
-  const NPM_LOCK = { file: "package-lock.json", name: "npm" };
+  const WORKSPACE_FILE: PackageManagerSign = { file: "pnpm-workspace.yaml", name: "pnpm" };
+  const PNPM_LOCK: PackageManagerSign = { file: "pnpm-lock.yaml", name: "pnpm" };
+  const NPM_LOCK: PackageManagerSign = { file: "package-lock.json", name: "npm" };
   /** The root package.json of `repo`, with `packageManager` set. */
   const withField = (repo: Files, packageManager: unknown): Files => ({
     "package.json": { ...(repo["package.json"] as object), packageManager },
   });
   const npmWorkspaces: Files = { "package.json": { name: "root", private: true, workspaces: ["apps/*", "packages/*"] } };
 
-  type Row = [what: string, repo: Files, files: Files, name: PackageManagerName | null, field: string | null, signs: object[]];
+  type Row = [what: string, repo: Files, files: Files, name: PackageManagerName | null, field: string | null, signs: PackageManagerSign[]];
 
   // The fixture repos as they are: `supportedRepo` has pnpm's workspace file alone, and those built on `installable`
   // its lockfile too.
@@ -144,6 +145,7 @@ describe("which package manager a repo uses", () => {
     ["the field over a lockfile that disagrees", supportedRepo, { ...withField(supportedRepo, "pnpm@10.18.3"), "package-lock.json": "{}" }, "pnpm", "pnpm@10.18.3", [WORKSPACE_FILE, NPM_LOCK]],
     ["the field written without a version", supportedRepo, withField(supportedRepo, "pnpm"), "pnpm", "pnpm", [WORKSPACE_FILE]],
     ["a field that isn't a string, read as none", supportedRepo, withField(supportedRepo, 10), "pnpm", null, [WORKSPACE_FILE]],
+    ["an empty field, read as none", supportedRepo, withField(supportedRepo, ""), "pnpm", null, [WORKSPACE_FILE]],
     ["one app under pnpm", noWorkspaceRepo, { "pnpm-lock.yaml": "" }, "pnpm", null, [PNPM_LOCK]],
     ["one app under npm", noWorkspaceRepo, { "package-lock.json": "{}" }, "npm", null, [NPM_LOCK]],
     ["one app under yarn", noWorkspaceRepo, { "yarn.lock": "" }, "yarn", null, [{ file: "yarn.lock", name: "yarn" }]],
@@ -163,7 +165,7 @@ describe("which package manager a repo uses", () => {
     expect(detectPackageManager(makeRepo(files, repo))).toEqual({ name, field, signs });
   });
 
-  // Where the rule and today's Loupe disagree, today's Loupe holds until slice 4: pnpm's workspace file alone makes
+  // Where the rule and today's Loupe disagree, today's Loupe holds for now (ADR 0015): pnpm's workspace file alone makes
   // the repo a pnpm workspace, the Package manager is pnpm's, and the check grades it as before.
   it.each<Row>([
     ["a pnpm workspace beside a stray package-lock.json", supportedRepo, { "package-lock.json": "{}" }, null, null, [WORKSPACE_FILE, NPM_LOCK]],

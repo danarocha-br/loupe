@@ -44,7 +44,7 @@ export type DetectedPackageManager = {
    * sign at all.
    */
   name: PackageManagerName | null;
-  /** The `packageManager` field as written, such as `pnpm@10.18.3`; `null` when there is none, or it isn't a string. */
+  /** The `packageManager` field as written, such as `pnpm@10.18.3`; `null` when there is none, or it is no text. */
   field: string | null;
   /** Every sign at the root, in `PACKAGE_MANAGER_SIGNS`' order. */
   signs: PackageManagerSign[];
@@ -175,7 +175,7 @@ export function readWorkspace(root: string): Workspace {
  */
 export function detectPackageManager(root: string): DetectedPackageManager {
   const written: unknown = readJson<PackageJson>(join(root, "package.json"))?.packageManager;
-  const field = typeof written === "string" ? written : null;
+  const field = typeof written === "string" && written !== "" ? written : null;
   const signs = PACKAGE_MANAGER_SIGNS.filter((sign) => existsSync(join(root, sign.file))).map((sign) => ({ ...sign }));
   if (field !== null) return { name: namedBy(field), field, signs };
   const [only, ...others] = new Set(signs.map((sign) => sign.name));

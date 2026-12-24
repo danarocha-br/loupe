@@ -122,7 +122,7 @@
           "properties": {
             "kind": { "const": "install" },
             "argv": {
-              "description": "The install, for the package manager this repo uses: the program, then each of its arguments. A list, never one string to be split. Run it as it is, in cwd, and never name a package manager yourself. Absent, with cwd, in a Result from Loupe 0.0.8, which installs only with pnpm: there, run pnpm install at the repo root.",
+              "description": "The install, for the package manager this repo uses: the program, then each of its arguments. A list, never one string to be split. Run it as it is, in cwd, and never name a package manager yourself. Absent, with cwd, in a Result from a Loupe too old to carry the command, which installs only with pnpm: there, run pnpm install at the repo root.",
               "type": "array",
               "minItems": 1,
               "items": { "type": "string" }

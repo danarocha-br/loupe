@@ -1,5 +1,5 @@
 // The Package manager (ADR 0015): what pnpm's adapter answers, and that each answer is what the CLI spells out by
-// hand today, in the places slice 2 of the ADR moves onto it. Those tests go when their call site moves.
+// hand today, in the places the ADR moves onto it next. Those tests go when their call site moves.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -70,7 +70,7 @@ describe("the Package manager for what was detected", () => {
     expect(packageManagerFor(detected("pnpm", "pnpm@10.18.3"))).toBe(pnpm);
   });
 
-  // Until slice 4: Loupe installs only where there is a pnpm-workspace.yaml, so every command stays pnpm's.
+  // Until a second adapter comes: Loupe installs only where there is a pnpm-workspace.yaml, so every command stays pnpm's.
   it.each([null, "npm", "yarn", "bun"] as const)("is still pnpm's where %s was detected, as before the module", (name) => {
     expect(packageManagerFor(detected(name))).toBe(pnpm);
   });
@@ -83,9 +83,18 @@ describe("the module's own files", () => {
     const files = readdirSync(folder).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
     expect(files).toContain("pnpm.ts");
     for (const file of files) {
-      const imports = [...readFileSync(join(folder, file), "utf8").matchAll(/^import (type )?[^;]*? from "([^"]+)";/gm)];
-      expect(imports.length, file).toBeGreaterThan(0);
-      for (const [, typeOnly, from] of imports) expect(typeOnly !== undefined || from?.startsWith("./"), `${file}: ${from}`).toBe(true);
+      const text = readFileSync(join(folder, file), "utf8");
+      // Every module it names, however it names it: import, import type, a bare import, export from, import().
+      const named = [
+        ...text.matchAll(/^import (type )?(?:[^;"]*? from )?"([^"]+)";/gm),
+        ...text.matchAll(/^export (type )?[^;"]*? from "([^"]+)";/gm),
+        ...text.matchAll(/\bimport\(()"([^"]+)"\)/g),
+      ];
+      expect(named.length, file).toBeGreaterThan(0);
+      for (const [, typeOnly, module = ""] of named) {
+        expect(module.startsWith("node:"), `${file}: ${module}`).toBe(false);
+        expect(module.startsWith("./") || typeOnly === "type ", `${file}: ${module}`).toBe(true);
+      }
     }
   });
 });

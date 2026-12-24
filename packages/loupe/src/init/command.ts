@@ -568,7 +568,7 @@ class Run {
     return this.manual === 0 ? [] : [...this.edits, initStep(this.found, "--adopt")];
   }
 
-  /** `pnpm install`, when this run changed what the app or the Product layer depend on. */
+  /** The install, when this run changed what the app or the Product layer depend on. */
   private linkSteps(): Step[] {
     return this.dependenciesChanged || this.layerPackageJsonChanged ? [installStep(this.packageManager)] : [];
   }

@@ -209,8 +209,9 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
   productLayerChecks(report, ledger, layer.path, paths, command, init);
-  // The Setup's, else the root's own: the check refuses an app its install outlived, and the advice is still an install.
-  const install = installStep(packageManagerFor(check.setup?.packageManager ?? detectPackageManager(root)));
+  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
+  // advice is still an install.
+  const install = installStep(packageManagerFor(detectPackageManager(root)));
   resolution(report, root, layer.path, layer.app, command, install);
 
   if (options.build) {

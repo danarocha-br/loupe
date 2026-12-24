@@ -97,7 +97,8 @@ export type Step =
   /**
    * Install the repo's dependencies: run `argv`, the program and then its arguments, in `cwd`. The Package manager's
    * `Command`, flat on the step as every step's fields are. The format has both optional (`result.schema.json`):
-   * Loupe 0.0.8 wrote the step without them, and installs only with pnpm, so there it is `pnpm install` at the root.
+   * a Loupe too old to carry the command wrote the step without them, and installs only with pnpm, so there it is
+   * `pnpm install` at the root.
    */
   | { kind: "install"; argv: string[]; cwd: string }
   /** Run `loupe` with these arguments. */
@@ -135,7 +136,8 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
 
 /** The step that installs, carrying the command of the Package manager that acts in this repo. */
 export function installStep(packageManager: Pick<PackageManager, "install">): Step {
-  return { kind: "install", ...packageManager.install() };
+  const { argv, cwd } = packageManager.install();
+  return { kind: "install", argv, cwd };
 }
 
 /** What a command decided, short of a failure: an outcome, and its reason when it refused. */

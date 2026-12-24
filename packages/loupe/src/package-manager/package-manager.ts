@@ -5,11 +5,12 @@
 //
 // A caller asks for a `Command` and runs it, returns it in a Result, or prints it (`commandText`, in
 // `command-line.ts`); it never branches on `name`, and never spells a package manager's program or flags itself.
-// The Result's `install` step is on it. The rest of the CLI moves onto it in slice 2 of the ADR: `loupeCommand`,
-// the lockfile's name in `dirty-tree.ts`, the install `remove` runs, and each printed sentence that names pnpm.
+// The Result's `install` step is on it. The rest of the CLI still spells pnpm out itself and moves onto it next,
+// by the same ADR: `loupeCommand`, the lockfile's name in `dirty-tree.ts`, the install `remove` runs, and each
+// printed sentence that names pnpm.
 //
 // One adapter per package manager, each a file beside this one that exports a `PackageManager`. Adding one is that
-// file and its line in `ADAPTERS`. pnpm's is the only one so far; npm's comes with slice 4 of the ADR.
+// file and its line in `ADAPTERS`. pnpm's is the only one so far; the ADR has npm's come next.
 //
 // Like `command-line.ts`, this runs in the browser too (the Toolbar prints commands), so it and its adapters
 // import nothing from Node, and from the Setup's side only types.
@@ -65,10 +66,10 @@ const ADAPTERS: Partial<Record<PackageManagerName, PackageManager>> = { pnpm };
 /**
  * The Package manager for what was detected: its adapter.
  *
- * Until slice 4 of ADR 0015 it is pnpm's for every repo, as it was before this module, because Loupe installs only
- * where there is a `pnpm-workspace.yaml`. So a repo whose signs disagree (that file beside a stray
- * `package-lock.json`), or whose `packageManager` field names another, still gets pnpm's commands. Slice 4 takes the
- * fallback out, here alone: the check then refuses such a repo, and this returns no Package manager for it.
+ * For now it is pnpm's for every repo, as it was before this module, because Loupe installs only where there is a
+ * `pnpm-workspace.yaml`. So a repo whose signs disagree (that file beside a stray `package-lock.json`), or whose
+ * `packageManager` field names another, still gets pnpm's commands. The fallback goes when a second adapter comes
+ * (ADR 0015), here alone: the check then refuses such a repo, and this returns no Package manager for it.
  */
 export function packageManagerFor(detected: DetectedPackageManager): PackageManager {
   return (detected.name === null ? undefined : ADAPTERS[detected.name]) ?? pnpm;

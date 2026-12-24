@@ -15,6 +15,7 @@ import {
   type InitDetails,
   type InitGenerate,
   type InitUpgrade,
+  installStep,
   OUTCOMES,
   type Question,
   QUESTION_FLAGS,
@@ -24,7 +25,6 @@ import {
   type RemoveKept,
   type Result,
   RESULT_FORMAT_VERSION,
-  installStep,
   type ResultItem,
   resultText,
   type Step,
@@ -66,10 +66,10 @@ const ITEM_KEYS = ["next", "router", "bundler", "runtime", "workspace", "typescr
 const GRADES = ["supported", "untested", "unsupported"] as const;
 const STEP_FIELDS = { install: ["kind", "argv", "cwd"], loupe: ["kind", "args"], edit: ["kind", "file", "snippet"], commit: ["kind", "files"] } as const;
 /**
- * The step fields this Loupe always writes and the format doesn't require: Loupe 0.0.8 wrote `install` without its
- * command, and its Results are format 1 too.
+ * The step fields this Loupe always writes and the format doesn't require: a Loupe before them wrote `install`
+ * without its command, and its Results are format 1 too.
  */
-const OPTIONAL_STEP_FIELDS: readonly string[] = ["argv", "cwd"];
+const OPTIONAL_STEP_FIELDS: Partial<Record<keyof typeof STEP_FIELDS, readonly string[]>> = { install: ["argv", "cwd"] };
 
 // Compiled, not run: each list is exactly its type's fields or words.
 const lists: true[] = [
@@ -148,10 +148,11 @@ describe("the Result's type and result.schema.json", () => {
     for (const step of schema.$defs.step.oneOf) {
       const kind = step.properties.kind.const as keyof typeof STEP_FIELDS;
       expect(fields(step), kind).toEqual(sorted(STEP_FIELDS[kind]));
-      expect(sorted(step.required), kind).toEqual(sorted(STEP_FIELDS[kind].filter((f) => !OPTIONAL_STEP_FIELDS.includes(f))));
+      const optional = OPTIONAL_STEP_FIELDS[kind] ?? [];
+      expect(sorted(step.required), kind).toEqual(sorted(STEP_FIELDS[kind].filter((f) => !optional.includes(f))));
+      // The install's command is whole or absent.
+      expect(step.dependentRequired, kind).toEqual(kind === "install" ? { argv: ["cwd"], cwd: ["argv"] } : undefined);
     }
-    // The install's command is whole or absent.
-    expect(schema.$defs.step.oneOf[0].dependentRequired).toEqual({ argv: ["cwd"], cwd: ["argv"] });
   });
 });
 
@@ -338,7 +339,7 @@ describe("result.schema.json", () => {
     expect(RESULT_FORMAT_VERSION).toBe(1);
   });
 
-  it("still takes the install step as Loupe 0.0.8 wrote it: named, without its command", () => {
+  it("still takes the install step as a Loupe before the command wrote it: named, and nothing else", () => {
     expect(validate({ ...ok(), next: [{ kind: "install" }] })).toBe(true);
   });
 
