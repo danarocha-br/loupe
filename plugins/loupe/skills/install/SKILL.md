@@ -14,54 +14,77 @@ Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `L
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the exact Loupe release this plugin pins: the app's
 own copy once it is installed, `pnpm dlx` of that exact version before.
 
+## The Result
+
+`LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on
+standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
+line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
+
+- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
+  install, 10-minute timeout), `step: loupe` is `LOUPE --pinned` with `next[].args`, `step: commit` names the
+  `next[].files` that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a
+  `next[].snippet`. The snippet is instructions with code inside them: show it to the designer, and never paste it
+  into the file as it is.
+- `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
+  standard error, run `git status --short`, and stop.
+- Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
+
 ## 1. Before anything
 
-1. If `packages/loupe/loupe.ledger.json` exists and has a `"loupe"` field, Loupe is already installed: say so
-   and run the **doctor** skill instead. Stop. (A ledger holding only `untestedAccepted` is a yes recorded by an
-   earlier attempt that didn't finish; carry on.)
-2. Run `git status --short`. `loupe init` refuses to run while the app's `package.json`, `next.config.ts`,
-   root `layout.tsx`, the root Biome config, `pnpm-lock.yaml` or `packages/loupe/` have uncommitted changes. If
-   any of them do, list them and ask the designer to commit or stash first. Stop. Never pass `--allow-dirty`
-   unless the designer asks for it by name. Two exceptions to offer: when the only such change is
-   `packages/loupe/` left by an earlier attempt that didn't finish, say so and ask whether to continue with
-   `--allow-dirty`; and step 4's, after `loupe generate failed.`
+If `packages/loupe/loupe.ledger.json` exists and has a `"loupe"` field, Loupe is already installed: say so and run
+the **doctor** skill instead. Stop. (A ledger holding only `untestedAccepted` is a yes recorded by an earlier attempt
+that didn't finish; carry on.)
 
-## 2. The compatibility check, and the Untested question
+Never pass `--allow-dirty` unless the designer asks for it by name, or a step below offers it. Which uncommitted
+files stop the install is the check's to say (step 2).
 
-1. Run `LOUPE --pinned check </dev/null`. It writes nothing.
-   - Exit code 3: the app already has another Loupe version. Relay the line and stop.
-   - Exit code 4, from this or any `LOUPE` command below: the plugin refused what the ledger, `--app` or the app's
-     installed copy says (a version that isn't an exact release, a path outside the repo or its package) and ran
-     nothing. Relay the line and stop.
-   - If it lists several apps and ends with "No app was chosen", show the list (one is marked as the one that
-     uses the design system most) and ask which app. Rerun with `--app <dir>`. Use that `--app` from here on.
-   - If it lists several design systems and ends with "No design system was chosen", show the list and ask
-     which one. There is no flag for it: rerun with that number on stdin, `printf '<n>\n' | LOUPE --pinned check
-     --app <app>`, and keep the number for step 4.
-2. Read the `Result:` line.
-   - `Result: Loupe can't be installed here.` Relay the ✗ lines word for word (each says what was found, what
-     Loupe needs and the fix) and stop. Nothing was written.
-   - `Result: works here.`, or `… untested item(s), accepted before.` Nothing to ask. Go to step 3.
-   - `Result: works here, with N untested item(s).` (followed by "Continue? (yes/no)" and "Nothing was
-     written." because nobody answered). This is the **Untested question, and you ask it once, here**: show each
-     `!` line and its risk sentence word for word, then ask "Loupe hasn't been proven on these yet. Continue
-     anyway?" On no, stop. On yes, remember it: you will pass that yes to `init` in step 4, and nobody is asked
-     again.
+## 2. The compatibility check, and the open questions
+
+Run `LOUPE --pinned check`. It writes nothing. Never give `check` the `--accept-untested` flag: it records the yes in
+the ledger and leaves it uncommitted, which makes the `init` after it refuse.
+
+After every run of the check that ends `outcome: ok` or `outcome: needs-answer`, and before you ask any of its
+questions, look at `details.uncommitted`, the files that would stop `init`. If it lists any, show them and ask the designer to commit or stash first, then run the check again.
+Stop until they have. The one exception: when every file listed is under `packages/loupe/`, left by an earlier attempt
+that didn't finish, say so and ask whether to continue with `--allow-dirty`. When `details.uncommitted` is null, git
+couldn't be asked; `init` says why if it stops.
+
+Then by `outcome`:
+
+- `outcome: needs-answer`: a question is open, in `questions[]`, and its `questions[].id` names it. Ask the designer,
+  then, except for `question: untested`, run the check again with the question's `questions[].flag` and the chosen
+  `questions[].options[].value`. Keep each such answer: every later `check` and `init` takes it again.
+  - `question: app`: show each `questions[].options[].label`. The one with `questions[].options[].likeliest` uses the
+    design system most: say so.
+  - `question: design-system`: show each `questions[].options[].label`.
+  - `question: untested`: this is the **Untested question, and you ask it once, here**. The `questions[].options[]`
+    are the items not yet accepted. Show what `details.items[]` says of each one (the `!` lines on standard error say
+    the same): `details.items[].label` and `details.items[].detail`, its risk. Then ask "Loupe hasn't been proven on
+    these yet. Continue anyway?" On no, stop. On yes, keep the options' values, the items' keys, each with its
+    `details.items[].seen`: you pass the keys to `init` in step 4. Go on below. A later run of `check` asks this
+    again, since only `init` records the yes: don't ask the designer again about a key whose `details.items[].seen` is
+    what they accepted, and ask about any other.
+- `outcome: unsupported`: Loupe can't be installed here. Relay the ✗ lines on standard error word for word (each
+  says what was found, what Loupe needs and the fix) and stop. Nothing was written.
+- `outcome: refused`: relay the lines and stop. With `reason: other-version` the app already has another Loupe
+  version: offer the **doctor** skill.
+- `outcome: ok`: nothing to ask. Go on.
 
 ## 3. Explain what will change, and ask for the yes
 
-Tell the designer, for the chosen app (`<app>` below), that installing will:
+Tell the designer, for the app (`<app>` below: `details.app`, whether the designer chose it or the check didn't ask),
+that installing will:
 
 - create `packages/loupe` (`@repo/loupe`), a committed workspace package that `loupe init` and `loupe generate`
   write: Adapters, prop metadata, the mount and a ledger (`loupe.ledger.json`) recording what was written. Its
   files are generated and must not be edited by hand.
-- make four edits, each recorded in the ledger:
+- make these edits, each recorded in the ledger:
   - `<app>/package.json`: two devDependencies, `@danarocha/loupe` at exactly the pinned version and
     `@repo/loupe` from the workspace;
   - `<app>/next.config.ts`: wrap the default export in `withLoupe(...)`, which adds the dev loader only to
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
-  - the root Biome config: exclude `packages/loupe`.
+  - the root Biome config, where the repo has one: exclude `packages/loupe`.
 - run `pnpm install`, which adds Loupe's entries to `pnpm-lock.yaml`. Loupe brings TypeScript 6 (through
   ts-morph), so pnpm also re-resolves an optional `typescript` peer to 6.x in packages that don't depend on
   TypeScript themselves. It can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no
@@ -72,41 +95,45 @@ Nothing is committed. Ask: "Shall I make these changes?" Continue only on a clea
 
 ## 4. Run `loupe init`
 
-`init` reruns the check and asks the same questions in the same order, so pipe the designer's answers from
-step 2, one per line: the design-system number if it was asked, then `yes` if there were untested items to accept.
+Run `LOUPE --pinned init --app <app>`, adding the answers from step 2: `--design-system <dir>` if it was asked,
+`--accept-untested <keys>` (comma-separated) if the designer said yes to untested items, and `--allow-dirty` only as
+step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Then by `outcome`:
 
-- Both: `printf '<n>\nyes\n' | LOUPE --pinned init --app <app>`.
-- Only untested items: `printf 'yes\n' | LOUPE --pinned init --app <app>`.
-- Neither: `LOUPE --pinned init --app <app> </dev/null`.
+- `outcome: ok`: `init` is done. Run a `step: loupe` in `next` first and read its Result the same way. Then go on to
+  step 5, and run its `pnpm install` whatever `next` names: after a hand edit `next` can be empty.
+- `outcome: needs-answer`: a question the check didn't ask. Ask it as in step 2 and run `init` again with the flag.
+- `outcome: unsupported`: relay the ✗ lines and stop.
+- `outcome: refused`: nothing was written. With `reason: uncommitted-files`, list `details.uncommitted` and ask the
+  designer to commit or stash them, then run `next`'s `step: loupe`, which carries the answers. With any other
+  reason (`reason: other-version`, `reason: outside-git`, `reason: outside-repo`, `reason: unusable-ledger`,
+  `reason: bad-flag`), relay the lines and stop.
+- `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
+  `step: edit`, show the file, the snippet and what standard error says just above it about that file, which can ask
+  for more than the snippet does, such as moving a mount out of another layout. Ask whether to apply it, and on yes
+  make exactly the change they describe (these files are outside `packages/loupe`). Then run its `step: loupe`, which
+  records the edits, and read that Result the same way.
+- `outcome: needs-attention`: `init` left the files in `details.leftAsIs` as they are: each was changed by hand since
+  it wrote them, or isn't one it wrote, and its ✗ line says which. Relay the ✗ lines and what they say to do, and
+  stop.
+- `outcome: generate-failed`: the one stop that leaves work to finish. `init` wrote `details.written` (or had
+  nothing else to write), nothing is lost, and Loupe isn't installed yet, whatever the ledger says. Relay what
+  `generate` reported and that list. Then:
+  - a file in `details.generate.refused` inside `packages/loupe` (an `adapt-list.json` edited by hand, or one
+    `generate` didn't write) is the designer's to restore with git or move aside, and you edit nothing there. Say
+    which file, and wait until they say it is done.
+  - anything else: help fix it, outside `packages/loupe`.
 
-Give it a 10-minute timeout; `generate` reads every component. Then by exit code:
-
-- **0**: done. It ends "Next: run pnpm install …". Go to step 5.
-- **2, a manual step**: a file had a shape `init` won't guess at. It printed the file and the exact snippet.
-  Show them, ask whether to apply that snippet, and on yes make exactly that edit (these files are outside
-  `packages/loupe`). Then run `LOUPE --pinned init --adopt --app <app> </dev/null` and go to step 5.
-- **1**: something was refused or needs attention. Relay the ✗ lines and what it says to do, word for word,
-  and stop. If files had uncommitted changes, it wrote nothing.
-  - **`loupe generate failed.`** is the one exit 1 that leaves work to finish: `init` wrote the files it lists
-    there (or had nothing else to write), nothing is lost, and Loupe isn't installed yet, whatever the ledger
-    says. Relay what `generate` reported and that list word for word. Then by what `generate` names:
-    - a file inside `packages/loupe` (an `adapt-list.json` edited by hand, or one `generate` didn't write): it
-      is the designer's to restore with git or move aside, and you edit nothing there. Say which file, and
-      wait until they say it is done.
-    - anything else: help fix it, outside `packages/loupe`.
-
-    Then run `git status --short`: what is uncommitted should be the files listed and nothing of the designer's.
-    Offer the retry by `init`'s last line, `run loupe init[ flag] again`: the same command as above, the same
-    answers piped, and exactly the flag it names. When it names none, there is nothing uncommitted of its own,
-    so run it as it is and keep the dirty-tree rule. When it names `--allow-dirty`, ask first: "Run `loupe init
-    --allow-dirty` again? It needs the flag, since what it wrote isn't committed." Add it only on a yes. Either
-    way it picks up where it stopped. A manual step it also named comes after (the exit 2 bullet).
+  Then run `git status --short`: what is uncommitted should be the files listed and nothing of the designer's. Run
+  `next` in order: its `step: loupe` is the retry, with the flags it needs, and a `step: install` after it is step 5.
+  When the retry's `next[].args` include `--allow-dirty`, ask first: "Run `loupe init --allow-dirty` again? It needs
+  the flag, since what it wrote isn't committed." Run it only on a yes. Either way it picks up where it stopped.
 
 ## 5. `pnpm install`, and what it did to the lockfile
 
 1. Run `pnpm install` (a plain install, 10-minute timeout). If it fails, relay the error and stop; the edits stay
    and the remove skill undoes them.
-2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By its `Result:` line:
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
+   script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained. Say in one line which packages had their peer re-resolved.
    - `other-changes`: a dependency moved that Loupe didn't ask for, such as a `"latest"` specifier (orbix-ai's
      `radix-ui`) re-resolving. A plain install isn't expected to do that, since it re-resolves only the
@@ -117,15 +144,19 @@ Give it a 10-minute timeout; `generate` reads every component. Then by exit code
 
 ## 6. `loupe doctor`
 
-Run `LOUPE doctor`. Exit 0 is healthy (warnings allowed): say so in a line. Exit 1: relay the failing lines
-and stop.
+Run `LOUPE doctor`. By `outcome`:
+
+- `outcome: ok`: healthy (`details.warnings[]` are allowed): say so in a line.
+- `outcome: needs-attention`: relay the lines on standard error word for word (they name the files) and stop.
+- `outcome: refused`: relay the lines and stop.
 
 ## 7. Check in the browser that an Instance can be selected
 
 1. Start the app's dev server the way this project does (its launch config, or its `dev` script for that app),
    and open the app in the browser tool you have (the Browser pane, or Claude in Chrome). If a page needs a
    sign-in, ask the designer to sign in; never type credentials.
-2. Open a page that renders design-system components. The Loupe panel appears on the right.
+2. Open a page that renders design-system components. On a first visit the Toolbar is collapsed, as a "Show Loupe" pill:
+   click it and wait for the panel. The script below finds nothing until the panel is open.
 3. Select an Instance, by clicking a component on the page or a row in the panel's list. To do it by script:
 
    ```js
@@ -134,11 +165,12 @@ and stop.
    ui?.querySelector('[data-testid="instance-id"]')?.textContent;
    ```
 
-   The inspector then shows "Instance", the component's name and its id. Report the component you selected.
-4. If the panel never appears: read the console, check that `window.__loupe` exists, restart the dev server
+   The inspector then shows the component's name, and the script returns the file and line it is written at. Report
+   the component you selected.
+4. If neither the pill nor the panel appears: read the console, check that `window.__loupe` exists, restart the dev server
    (Turbopack caches), and run `LOUPE doctor`. Report what you found; don't edit `packages/loupe`.
 
-If no browser tool is available, give the designer the URL, tell them to click any component, and say plainly
+If no browser tool is available, give the designer the URL, tell them to open the "Show Loupe" pill and click any component, and say plainly
 that you couldn't check this step.
 
 ## 8. Wrap up

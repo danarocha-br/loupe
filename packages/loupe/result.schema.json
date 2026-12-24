@@ -31,9 +31,28 @@
     "details": {
       "description": "The command's own details; null when it stopped before it read the repo, and when it failed.",
       "type": ["object", "null"]
+    },
+    "olderCopy": {
+      "description": "Never set by the CLI. The Installer plugin's runner sets it on the Result it writes itself for a Loupe older than the first release with --json: the outcome is read from the exit code alone, and details is null.",
+      "const": true
     }
   },
   "allOf": [
+    {
+      "if": { "required": ["olderCopy"] },
+      "then": {
+        "properties": {
+          "outcome": { "enum": ["ok", "needs-attention", "manual-step", "failed"] },
+          "questions": { "type": "array", "maxItems": 0 },
+          "next": { "type": "array", "maxItems": 0 },
+          "details": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "required": ["olderCopy"], "properties": { "outcome": { "const": "manual-step" } } },
+      "then": { "properties": { "command": { "const": "init" } } }
+    },
     {
       "if": { "properties": { "outcome": { "const": "refused" } } },
       "then": { "required": ["reason"] },

@@ -5,29 +5,67 @@ description: Check a Loupe install without changing anything - run loupe doctor 
 
 # Loupe: doctor
 
-`loupe doctor` writes nothing. This skill runs it and relays the result. **You never edit `packages/loupe`
+`loupe doctor` writes nothing. This skill runs it and relays what it found. **You never edit `packages/loupe`
 yourself, by any tool** (a hook refuses Edit and Write there).
 
 Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy.
 
+## The Result
+
+`LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on
+standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
+line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
+
+- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
+  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
+  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
+  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
+  standard error, run `git status --short`, and stop.
+- Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
+- `olderCopy` is true: the app's Loupe is from before the Result, so the runner wrote one from how the command ended.
+  It has an `outcome` and nothing else: `details` is null and `next` is empty. `outcome: ok` is healthy: relay the
+  lines too, since a warning is only there. On `outcome: needs-attention`, relay the lines word for word: they name
+  the fix, which is the designer's to choose. Either way, offer the **upgrade** skill: a copy this old is behind the
+  plugin's Loupe.
+
+## Check the install
+
 1. If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here: say so and offer the
    **install** skill. Stop.
-2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the four
-   touch points, the Product layer's files, and what the Product layer must resolve. Exit code 4 means the plugin
-   refused what the ledger or the app's installed copy says (a version that isn't an exact release, a path outside
-   the repo or its package) and ran nothing: relay the line and stop.
-3. Relay the result in a few lines: exit 0 is healthy (warnings allowed), exit 1 needs attention. For each
-   problem, say what it means and the fix it names, for example:
-   - a touch point or generated file **changed by hand** (drift): restore it with git, or keep it and know that
-     `loupe remove` will leave it behind;
-   - **stale** generated files: run `LOUPE generate`, which rewrites only what changed;
-   - a version that doesn't match, with "Run loupe init to finish upgrading": an upgrade stopped partway. Offer
-     the **upgrade** skill: it says where the upgrade stands and picks up where it stopped. If doctor also lists
-     a file changed by hand, restore it with git first. Loupe never moves an install to an older version;
-   - an **untested** item not accepted yet: the install skill asks about it.
-   Run a fix only when the designer says yes to it.
+2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the
+   touch points, the Product layer's files, and what the Product layer must resolve. Then by `outcome`:
+   - `outcome: ok`: healthy. Say so in a line, with each of `details.warnings[].text`.
+   - `outcome: needs-attention`: for each of `details.problems[]`, say what its `details.problems[].text` means and
+     give the fix the lines name for it.
+   - `outcome: refused`: `reason: not-installed` means the ledger records no install: offer the **install** skill.
+     With `reason: unusable-ledger`, `reason: outside-repo` or `reason: other-version`, relay the lines and stop.
+3. Offer the fixes, and run one only when the designer says yes to it. After a fix, run `LOUPE doctor` again and offer
+   only what it still reports:
+   - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. When `next`
+     has a `step: loupe`, run that, since it carries the flags; one whose `next[].args` include `--adopt` records an
+     edit made by hand, so it runs only once that edit is made. Read its Result: on `outcome: needs-answer`, ask its
+     question and run it again with the question's `questions[].flag`; on `outcome: ok`, run `pnpm install` if its
+     `next` names a `step: install`; on any other outcome, relay the lines and stop. With no `step: loupe`, the fix is
+     the designer's to make. If they would rather keep a hand edit (drift), say that `loupe remove` will leave that
+     file behind;
+   - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
+     `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
+   - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
+     nothing. When its closing `Result: <word>` line says `upgrade` or `resume`, offer the **upgrade** skill: it picks
+     up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
+     restore it with git first. Loupe never moves an install to an older version;
+   - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
+     `step: commit` after it is the designer's to do;
+   - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its
+     `details.items[].label` and `details.items[].detail`, say that accepting it reruns `loupe init`, which also
+     rewrites Loupe's own files and reapplies a missing edit where it needs to, and ask "Loupe hasn't been proven on
+     this yet. Accept it?" On yes, run the `step: loupe` in `next` whose `next[].args` are an `init` without
+     `--adopt`, with `--accept-untested <keys>` added, the items' `details.items[].key` comma-separated. On
+     `outcome: ok`, run `pnpm install` if its `next` names a `step: install`, then `LOUPE doctor` again. On any other
+     outcome, relay the lines and stop.
 4. Run `LOUPE doctor --build` only when the designer asks for a production check. Say first that it runs
    `next build` for the app under Node, which takes minutes, needs the app's environment variables, writes
    `.next`, and may rewrite `next-env.d.ts`. It then scans the build for any trace of Loupe and must find none.
-   Relay the result the same way.
+   Read its Result the same way; `details.build` says the build was scanned.

@@ -110,6 +110,11 @@ type Common<C extends ResultCommand, D> = {
   next: Step[];
   /** The command's own details; null when it stopped before it read the repo, and when it `failed`. */
   details: D | null;
+  /**
+   * Never set here. The Installer plugin's runner sets it on the Result it writes for a Loupe older than the first
+   * release with `--json`, whose outcome it reads from the exit code.
+   */
+  olderCopy?: true;
 };
 
 /** `reason` comes with `refused`, and only with it; a `failed` Result says nothing of what was written. */

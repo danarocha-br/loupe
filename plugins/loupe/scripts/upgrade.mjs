@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appManifest, findRoot } from "./ledger.mjs";
+import { appManifest, compareVersions, findRoot } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
 import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
@@ -24,40 +24,6 @@ const DEPENDENCY_FIELDS = ["devDependencies", "dependencies"];
 
 /** The words `status` can end with, and what the skill does for each is in its step 1. */
 export const RESULTS = ["not-installed", "up-to-date", "plugin-behind", "app-pin-not-plain", "upgrade", "resume"];
-
-/** Semver precedence, as the CLI orders versions (`compareVersions` in packages/loupe/src/version.ts). */
-export function compareVersions(a, b) {
-  const x = parts(a);
-  const y = parts(b);
-  for (let i = 0; i < 3; i += 1) {
-    const d = (x.core[i] ?? 0) - (y.core[i] ?? 0);
-    if (d !== 0) return Math.sign(d);
-  }
-  if (x.pre.length === 0 || y.pre.length === 0) return Math.sign(y.pre.length - x.pre.length);
-  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i += 1) {
-    const d = compareIdentifiers(x.pre[i], y.pre[i]);
-    if (d !== 0) return d;
-  }
-  return Math.sign(x.pre.length - y.pre.length);
-}
-
-function parts(version) {
-  const bare = version.split("+")[0];
-  const dash = bare.indexOf("-");
-  const core = dash === -1 ? bare : bare.slice(0, dash);
-  return {
-    core: core.split(".").map((n) => Number.parseInt(n, 10) || 0),
-    pre: dash === -1 ? [] : bare.slice(dash + 1).split("."),
-  };
-}
-
-function compareIdentifiers(p, q) {
-  const pn = /^\d+$/.test(p);
-  const qn = /^\d+$/.test(q);
-  if (pn && qn) return Math.sign(Number(p) - Number(q));
-  if (pn !== qn) return pn ? -1 : 1;
-  return p < q ? -1 : p > q ? 1 : 0;
-}
 
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 

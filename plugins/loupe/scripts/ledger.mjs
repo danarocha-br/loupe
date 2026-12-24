@@ -37,8 +37,53 @@ export function isExactVersion(value) {
     .every((n) => Number(n) <= Number.MAX_SAFE_INTEGER);
 }
 
-/** What the plugin read and won't act on. Its message is the sentence to print. */
-export class Refusal extends Error {}
+/** Semver precedence, as the CLI orders versions (`compareVersions` in packages/loupe/src/version.ts). */
+export function compareVersions(a, b) {
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < 3; i += 1) {
+    const d = (x.core[i] ?? 0) - (y.core[i] ?? 0);
+    if (d !== 0) return Math.sign(d);
+  }
+  if (x.pre.length === 0 || y.pre.length === 0) return Math.sign(y.pre.length - x.pre.length);
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i += 1) {
+    const d = compareIdentifiers(x.pre[i], y.pre[i]);
+    if (d !== 0) return d;
+  }
+  return Math.sign(x.pre.length - y.pre.length);
+}
+
+function parts(version) {
+  const bare = version.split("+")[0];
+  const dash = bare.indexOf("-");
+  const core = dash === -1 ? bare : bare.slice(0, dash);
+  return {
+    core: core.split(".").map((n) => Number.parseInt(n, 10) || 0),
+    pre: dash === -1 ? [] : bare.slice(dash + 1).split("."),
+  };
+}
+
+function compareIdentifiers(p, q) {
+  const pn = /^\d+$/.test(p);
+  const qn = /^\d+$/.test(q);
+  if (pn && qn) return Math.sign(Number(p) - Number(q));
+  if (pn !== qn) return pn ? -1 : 1;
+  return p < q ? -1 : p > q ? 1 : 0;
+}
+
+/**
+ * Why the plugin won't run, in the Result's reason words (`result.schema.json` in packages/loupe, ADR 0014). A copy
+ * it can't trust counts as `unusable-ledger`, the ADR's "a ledger it won't run from", unless it leads out of the repo.
+ */
+export const REASONS = { ledger: "unusable-ledger", flag: "bad-flag", outside: "outside-repo" };
+
+/** What the plugin read and won't act on. Its message is the sentence to print, its `reason` the Result's word. */
+export class Refusal extends Error {
+  constructor(message, reason = REASONS.ledger) {
+    super(message);
+    this.reason = reason;
+  }
+}
 
 const NOTHING_DONE = "Nothing was run or written.";
 const RESTORE_LEDGER = `Restore the ledger to what loupe init wrote: \`git log -p -- ${LEDGER}\` shows who changed it.`;
@@ -140,16 +185,17 @@ function staysIn(root, abs) {
 /**
  * The app folder `app`, checked: a relative path that stays inside the repo once resolved, symlinks included.
  * Returns it as given. A refusal starts with `said` (where it came from: "<ledger>: productLayer.app is" or
- * "--app is"), then the value, and ends with `fix`.
+ * "--app is"), then the value, and ends with `fix`. `notAFolder` is its reason when the value names no folder here.
  */
-function checkedApp(root, app, said, fix) {
+function checkedApp(root, app, said, fix, notAFolder) {
   if (typeof app !== "string" || app === "" || app.includes("\0")) {
-    throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`);
+    throw new Refusal(`${said} ${quoted(app)}, not an app folder. ${NOTHING_DONE} ${fix}`, notAFolder);
   }
   if (path.isAbsolute(app) || path.win32.isAbsolute(app)) {
     throw new Refusal(
       `${said} ${quoted(app)}, an absolute path; Loupe records the app's folder relative to the repo root. ` +
         `${NOTHING_DONE} ${fix}`,
+      notAFolder,
     );
   }
   if (!staysIn(root, path.resolve(root, app))) {
@@ -157,6 +203,7 @@ function checkedApp(root, app, said, fix) {
       `${said} ${quoted(app)}, which leads outside this repo (${root}) or doesn't resolve, so the plugin won't run ` +
         "anything from it. " +
         `${NOTHING_DONE} ${fix}`,
+      REASONS.outside,
     );
   }
   return app;
@@ -171,9 +218,10 @@ export function checkAppArgument(root, app) {
     throw new Refusal(
       `--app is ${quoted(app)}, which reads as an option, not an app folder. ${NOTHING_DONE} ${fix} ` +
         `For a folder whose name starts with --, pass it as ./${app}.`,
+      REASONS.flag,
     );
   }
-  return checkedApp(root, app, "--app is", fix);
+  return checkedApp(root, app, "--app is", fix, REASONS.flag);
 }
 
 /**
@@ -186,6 +234,7 @@ export function appManifest(root, app) {
     throw new Refusal(
       `${forMessage(root, file)} leads outside this repo (${root}) or doesn't resolve, so the plugin won't read or ` +
         `write it. ${NOTHING_DONE} Check where that symlink came from.`,
+      REASONS.outside,
     );
   }
   return file;
@@ -228,7 +277,7 @@ export function readLedger(root) {
   }
   let app;
   if (json.productLayer !== undefined) {
-    app = checkedApp(root, json.productLayer?.app, `${LEDGER}: productLayer.app is`, RESTORE_LEDGER);
+    app = checkedApp(root, json.productLayer?.app, `${LEDGER}: productLayer.app is`, RESTORE_LEDGER, REASONS.ledger);
   }
   return { version, app };
 }
@@ -242,7 +291,7 @@ export function readLedger(root) {
 export function installedCopy(root, app) {
   const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
   const at = forMessage(root, path.join(dir, "package.json"));
-  const refuse = (what) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`);
+  const refuse = (what, reason) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`, reason);
   // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
   // refused, not taken for no copy and run with pnpm dlx; so is a folder that resolves outside the repo, with or
   // without a package.json in it.
@@ -253,7 +302,7 @@ export function installedCopy(root, app) {
     throw refuse(`${forMessage(root, dir)} ${whyUnresolved(error, "goes through a symlink that doesn't resolve")}.`);
   }
   if (!isInside(realpathSync(root), realDir)) {
-    throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`);
+    throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`, REASONS.outside);
   }
   let realManifest;
   try {

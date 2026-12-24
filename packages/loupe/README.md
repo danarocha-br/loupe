@@ -133,6 +133,13 @@ The package ships the Result's schema, `result.schema.json`
   and whether it ran the `build`. `remove`'s: the `app`, the files it
   `reverted` and `deleted`, the ones it `kept` and why, `pnpm install`'s exit
   code (`install`, null when it didn't run) and `uncommitted`.
+- `olderCopy`, in no Result the CLI writes. The Installer plugin's runner sets
+  it to `true` on the Result it writes itself for a Loupe older than the first
+  release with `--json`. Its `outcome` comes from the exit code alone, so what
+  `outcome` says above doesn't hold for it: 0 is `ok`, 1 `needs-attention`
+  (`check` included), `init`'s 2 `manual-step` and any other code `failed`,
+  whatever that code is. `questions` and `next` are empty, and `details` is
+  null.
 
 Branch on `outcome`, never on the printed lines. Paths are relative to the repo
 root, with forward slashes. An additive change, such as a new detail field or

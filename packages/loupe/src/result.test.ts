@@ -38,7 +38,7 @@ const validate = resultSchema();
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type KeysOf<T> = T extends unknown ? keyof T : never;
 
-const RESULT_FIELDS = ["formatVersion", "loupeVersion", "command", "outcome", "reason", "questions", "next", "details"] as const;
+const RESULT_FIELDS = ["formatVersion", "loupeVersion", "command", "outcome", "reason", "questions", "next", "details", "olderCopy"] as const;
 const QUESTION_FIELDS = ["id", "flag", "options"] as const;
 const OPTION_FIELDS = ["value", "label", "likeliest"] as const;
 const ITEM_FIELDS = ["key", "grade", "label", "seen", "detail", "fix", "acceptedBefore"] as const;
@@ -112,14 +112,14 @@ describe("the Result's type and result.schema.json", () => {
     expect(schema.$defs.finding.properties.area.enum).toEqual(DOCTOR_AREAS);
     // Each command's details, by its own branch.
     const branches = schema.allOf
-      .filter((b: any) => b.if.properties.command)
+      .filter((b: any) => b.if.properties?.command)
       .map((b: any) => [b.if.properties.command.const, b.then.properties.details.anyOf[1].$ref]);
     expect(branches).toEqual(COMMANDS.map((c) => [c, `#/$defs/${c}Details`]));
   });
 
   it("name the same fields", () => {
     expect(fields(schema)).toEqual(sorted(RESULT_FIELDS));
-    expect(sorted(schema.required)).toEqual(sorted(RESULT_FIELDS.filter((f) => f !== "reason")));
+    expect(sorted(schema.required)).toEqual(sorted(RESULT_FIELDS.filter((f) => f !== "reason" && f !== "olderCopy")));
     expect(fields(schema.$defs.question)).toEqual(sorted(QUESTION_FIELDS));
     expect(fields(schema.$defs.option)).toEqual(sorted(OPTION_FIELDS));
     expect(fields(schema.$defs.item)).toEqual(sorted(ITEM_FIELDS));
@@ -256,6 +256,11 @@ const SAMPLES: Result[] = [
   { ...common, command: "init", outcome: "generate-failed", next: [{ kind: "loupe", args: ["init"] }], details: initDetails },
   { ...common, command: "check", outcome: "failed" },
   ...(["init", "doctor", "remove"] as const).map((command): Result => ({ ...common, command, outcome: "failed" })),
+  // As the Installer plugin's runner writes one, for a copy from before --json.
+  ...COMMANDS.flatMap((command) =>
+    (["ok", "needs-attention", "failed"] as const).map((outcome): Result => ({ ...common, command, outcome, olderCopy: true })),
+  ),
+  { ...common, command: "init", outcome: "manual-step", olderCopy: true },
 ];
 
 describe("result.schema.json", () => {
@@ -278,6 +283,12 @@ describe("result.schema.json", () => {
     ["an outcome it doesn't know", (r) => (r.outcome = "maybe")],
     ["a reason it doesn't know", (r) => Object.assign(r, { outcome: "refused", reason: "tired" })],
     ["a failed Result that says what was written", (r) => (r.outcome = "failed")],
+    ["an older copy's Result that says what it found", (r) => (r.olderCopy = true)],
+    ["olderCopy said as no", (r) => Object.assign(r, { olderCopy: false, details: null })],
+    ["an older copy refusing", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "refused", reason: "bad-flag" })],
+    ["an older copy asking", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "needs-answer" })],
+    ["an older copy naming a next step", (r) => Object.assign(r, { olderCopy: true, details: null, next: [{ kind: "install" }] })],
+    ["an older copy's manual step from check", (r) => Object.assign(r, { olderCopy: true, details: null, outcome: "manual-step" })],
     ["a higher format version", (r) => (r.formatVersion = 2)],
     ["a command that returns none", (r) => (r.command = "locate")],
     ["a field Loupe doesn't write", (r) => (r.extra = true)],
