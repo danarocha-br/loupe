@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,6 +18,7 @@ import {
   linkAppOut,
   LINKED_OUT,
   makeRepo,
+  nextConfig,
   NOT_INITS,
   recordApp,
   recordTouchPointFile,
@@ -82,6 +83,19 @@ describe("loupe doctor on a healthy install", () => {
     expect(questions).toEqual([]);
     expect(snapshot(root)).toEqual(before);
     expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  // init writes through the link, so the file it leads to is the config, whatever its name.
+  it("passes when next.config.ts is a link to another file of the app", async () => {
+    const root = committedRepo({ "apps/web/next.config.ts": null, "apps/web/config/next.ts": nextConfig });
+    symlinkSync("config/next.ts", path.join(root, "apps/web/next.config.ts"));
+    commit(root, "link the config");
+    expect((await cli(root, ["init"])).code).toBe(0);
+    expect(read(root, "apps/web/config/next.ts")).toContain("withLoupe(nextConfig)");
+    link(root);
+    const { code, text } = await doctor(root);
+    expect(text).toContain("Result: healthy. loupe doctor changed nothing.");
+    expect(code).toBe(0);
   });
 
   it("lists a dev server on Bun as supported", async () => {
