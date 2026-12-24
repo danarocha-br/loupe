@@ -16,9 +16,9 @@ export type SourceSet = {
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
 /**
- * The app's Next config, never a component's module. Its default export is a function to the checker only while
- * `withLoupe`, which `init` wraps it in, resolves: read as a source, it would join the output at `pnpm install`,
- * after `init` has generated. `next.config.ts` is the one spelling of it that `SOURCE` matches.
+ * A Next config, never a component's module, in whatever folder. Once `init` wraps it in `withLoupe`, its default
+ * export is a function to the checker only while `withLoupe` resolves: read as a source, it would join the output at
+ * `pnpm install`, after `init` has generated. `next.config.ts` is the one spelling of it that `SOURCE` matches.
  */
 const NEXT_CONFIG = "next.config.ts";
 

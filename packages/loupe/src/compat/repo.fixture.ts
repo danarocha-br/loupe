@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { afterAll } from "vitest";
@@ -74,14 +74,15 @@ export function git(root: string, ...args: string[]): string {
   });
 }
 
-/** Every file under `root` with its contents, to prove a run wrote nothing. Skips `.git`, and links: where one leads is read there. */
+/** Every file under `root` with its contents, and every link with where it leads, to prove a run wrote nothing. Skips `.git`. */
 export function snapshot(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
-      if ((entry.isDirectory() && entry.name === ".git") || entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) walk(full);
+      if (entry.isDirectory() && entry.name === ".git") continue;
+      if (entry.isSymbolicLink()) out[relative(root, full)] = `-> ${readlinkSync(full)}`;
+      else if (entry.isDirectory()) walk(full);
       else out[relative(root, full)] = readFileSync(full, "utf8");
     }
   };
