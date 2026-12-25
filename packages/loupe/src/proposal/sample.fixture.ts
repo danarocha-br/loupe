@@ -32,7 +32,7 @@ export function sampleProposal(): Proposal {
     createdAt: "2026-11-12T10:31:00.000Z",
     designer: "Dana",
     project,
-    howToApply: howToApply(project.install),
+    howToApply: howToApply(project.install, "pnpm"),
     routes: [
       {
         url: `http://localhost:3131${SAMPLE_ROUTE}`,

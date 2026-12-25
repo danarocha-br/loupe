@@ -161,14 +161,20 @@ function pnpmPatterns(yaml: string): string[] {
   return patterns;
 }
 
-export function readWorkspace(root: string): Workspace {
+/**
+ * The workspace declared at `root`. A `pnpm-workspace.yaml` comes first, except where the repo says it uses another
+ * package manager (`named`) and lists `workspaces` too: only pnpm reads that file.
+ */
+export function readWorkspace(root: string, named: PackageManagerName | null = detectPackageManager(root).name): Workspace {
   const yaml = join(root, "pnpm-workspace.yaml");
-  if (existsSync(yaml)) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
   const ws = readJson<PackageJson>(join(root, "package.json"))?.workspaces;
+  if (existsSync(yaml) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
   if (!ws) return { kind: "none" };
   // Whatever else the field holds names no package, and the grades then refuse the workspace.
   const listed: unknown = Array.isArray(ws) ? ws : ws.packages;
   const patterns = (Array.isArray(listed) ? listed : []).filter((p): p is string => typeof p === "string").map(normalise);
+  // `workspaces` under pnpm, which doesn't read it, stays the package.json kind; the grades say so.
+  if (named !== null) return { kind: named === "pnpm" ? "npm" : named, patterns };
   if (existsSync(join(root, "yarn.lock"))) return { kind: "yarn", patterns };
   if (existsSync(join(root, "bun.lock")) || existsSync(join(root, "bun.lockb"))) {
     return { kind: "bun", patterns };
@@ -189,8 +195,8 @@ export function detectPackageManager(root: string): DetectedPackageManager {
   return { name: only !== undefined && others.length === 0 ? only : null, field, signs };
 }
 
-/** The Package manager of the repo at `root`, for a command with no Setup to read it from. */
-export function packageManagerAt(root: string): PackageManager {
+/** The Package manager of the repo at `root`, for a command with no Setup to read it from; `null` as `packageManagerFor` has it. */
+export function packageManagerAt(root: string): PackageManager | null {
   return packageManagerFor(detectPackageManager(root));
 }
 

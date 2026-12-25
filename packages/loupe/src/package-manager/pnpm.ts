@@ -14,7 +14,6 @@ export const pnpm: PackageManager = {
     cwd: ROOT,
   }),
   runBin: (app, bin, args) => ({ argv: ["pnpm", ...(app === ROOT ? [] : ["-C", app]), "exec", bin, ...args], cwd: ROOT }),
-  runRelease: (name, version, args) => ({ argv: ["pnpm", "dlx", `${name}@${version}`, ...args], cwd: ROOT }),
   // The app's own habit, else any version of the workspace's copy.
   workspaceRange: (used) => used ?? "workspace:*",
 };

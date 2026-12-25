@@ -1,6 +1,6 @@
 // Every command and sentence that names a package manager comes from the Package manager (ADR 0015). pnpm's words
-// are held by the tests of what each command prints. This one puts a second, made-up adapter behind a repo that
-// declares it, so anything still spelled "pnpm" by hand shows up.
+// are held by the tests of what each command prints. These run each command in an npm workspace, so anything still
+// spelled "pnpm" by hand shows up.
 
 import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,19 +23,22 @@ import { howToApply } from "../proposal/types.js";
 import { loupe } from "../json.fixture.js";
 import { readProjectContext } from "../toolbar/project-server.js";
 
-vi.mock("./package-manager.js", async (original) => (await import("./npm.fixture.js")).withFakeNpm(await original()));
 // The guard reads Next's request, which there is none of here.
 vi.mock("../toolbar/server-guard.js", () => ({ refusal: async () => null }));
 
-/** pnpm's words. A "pnpm workspace" is what Loupe supports, whatever runs the install, so it isn't one of them. */
+/** pnpm's words. A "pnpm workspace" is one Loupe supports, so it isn't one of them. */
 const PNPMS = /pnpm (install|exec|dlx|-C)\b|pnpm-lock\.yaml|Fix pnpm/;
 
-// The workspace Loupe installs into, in a repo that says it uses npm.
+// `installable` as an npm workspace.
 const npmRepo: Files = {
-  "package.json": { name: "root", private: true, packageManager: "npm@11.6.0" },
+  "package.json": { name: "root", private: true, packageManager: "npm@11.6.0", workspaces: ["apps/*", "packages/*"] },
+  "pnpm-workspace.yaml": null,
   "pnpm-lock.yaml": null,
   "package-lock.json": "{}\n",
 };
+
+/** `loupe init`, with the yes an npm workspace needs. */
+const INIT = ["init", "--accept-untested", "workspace"];
 
 const temps: string[] = [];
 afterAll(() => {
@@ -45,28 +48,28 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const installed = () => installedRepo({ files: npmRepo });
+const installed = () => installedRepo({ files: npmRepo, accept: "workspace" });
 
-describe("a second package manager, behind the same interface", () => {
+describe("npm, behind the same interface", () => {
   it("is what init links with and reports as its install step", async () => {
-    const run = await cli(committedRepo(npmRepo), ["init"]);
+    const run = await cli(committedRepo(npmRepo), INIT);
     expect(run.code, run.text).toBe(0);
     expect(run.text).toContain("Next: run npm install to link @repo/loupe.");
     expect(run.text).not.toMatch(PNPMS);
 
-    const json = await loupe(committedRepo(npmRepo), ["init", "--json"]);
-    expect(JSON.parse(json.out[0] ?? "").next).toContainEqual({ kind: "install", argv: ["npm", "install", "--rewrite"], cwd: "." });
+    const json = await loupe(committedRepo(npmRepo), [...INIT, "--json"]);
+    expect(JSON.parse(json.out[0] ?? "").next).toContainEqual({ kind: "install", argv: ["npm", "install"], cwd: "." });
   });
 
   it("is what init asks an upgrade to be installed with, before the check and after it", async () => {
     const { root } = await installed();
-    const refused = await cli(root, ["init"], { version: "9.9.9" });
+    const refused = await cli(root, INIT, { version: "9.9.9" });
     expect(refused.text).toContain("To upgrade, set it to 9.9.9, run npm install, commit, then rerun loupe init.");
     expect(refused.text).not.toMatch(PNPMS);
 
     bump(root, "9.9.9");
     commit(root);
-    const upgraded = await cli(root, ["init"], { version: "9.9.9" });
+    const upgraded = await cli(root, INIT, { version: "9.9.9" });
     expect(upgraded.text).toContain("Next: run npm install so @repo/loupe resolves Loupe 9.9.9, then commit package-lock.json.");
     expect(upgraded.text).not.toMatch(PNPMS);
   });
@@ -75,7 +78,7 @@ describe("a second package manager, behind the same interface", () => {
     const changed = (root: string) => writeFileSync(join(root, "package-lock.json"), '{ "lockfileVersion": 3 }\n');
     const before = committedRepo(npmRepo);
     changed(before);
-    const init = await cli(before, ["init"]);
+    const init = await cli(before, INIT);
     expect(init.code).toBe(1);
     expect(init.text).toContain("package-lock.json");
 
@@ -101,7 +104,7 @@ describe("a second package manager, behind the same interface", () => {
     // The `loupe` commands it prints are run by the same one.
     rmSync(join(root, "packages/loupe/adapt-list.json"));
     const missing = await cli(root, ["doctor"]);
-    expect(missing.text).toContain("npm exec -w apps/web -- loupe generate");
+    expect(missing.text).toContain("npm exec --no -w apps/web -- loupe generate");
     expect(missing.text).not.toMatch(PNPMS);
   });
 
@@ -124,7 +127,7 @@ describe("a second package manager, behind the same interface", () => {
 
     const run = await cli(root, ["remove"]);
     expect(run.code, run.text).toBe(1);
-    expect(readFileSync(join(bin, "ran"), "utf8")).toBe(`${realpathSync(root)}: install --rewrite\n`);
+    expect(readFileSync(join(bin, "ran"), "utf8")).toBe(`${realpathSync(root)}: install\n`);
     expect(run.text).toContain("Running npm install, which updates the lockfile…");
     expect(run.text).toMatch(/npm install exited with 3, so .* the Loupe dependencies\. Fix npm, then rerun loupe remove\./);
     expect(run.text).not.toMatch(PNPMS);
@@ -150,13 +153,13 @@ describe("a second package manager, behind the same interface", () => {
   it("is what the commands the Toolbar shows are run by", async () => {
     const root = makeRepo(npmRepo, installable);
     const adaptList = join(root, "packages/loupe/adapt-list.json");
-    expect(generateCommand({ root, adaptList, app: join(root, "apps/web") })).toBe("npm exec -w apps/web -- loupe generate");
+    expect(generateCommand({ root, adaptList, app: join(root, "apps/web") })).toBe("npm exec --no -w apps/web -- loupe generate");
 
     vi.stubEnv("LOUPE_ROOT", root);
     const { packageManager } = await readProjectContext();
     expect(packageManager).toBe("npm");
     const install = { app: "apps/web", layer: "packages/loupe" };
-    expect(howToApply(install, packageManager)).toContain("run `npm exec -w apps/web -- loupe locate` with this whole Proposal");
-    expect(howToApply(null, packageManager)).toContain("`npm exec -w <app> -- loupe locate < file`");
+    expect(howToApply(install, packageManager ?? null)).toContain("run `npm exec --no -w apps/web -- loupe locate` with this whole Proposal");
+    expect(howToApply(null, packageManager ?? null)).toContain("`npm exec --no -w <app> -- loupe locate < file`");
   });
 });

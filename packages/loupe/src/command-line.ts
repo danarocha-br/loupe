@@ -13,9 +13,19 @@ export type CommandPaths = { app: string; layer: string };
  * `--out` only when the layer isn't the default `packages/loupe`. No `--root`: run from the app, the command finds
  * the workspace root itself.
  */
-export function loupeCommand(sub: string, { app, layer }: CommandPaths, packageManager: PackageManager): string {
-  const out = clean(layer) === PRODUCT_LAYER.path ? [] : ["--out", relativePosix(app, layer) || "."];
-  return commandText(packageManager.runBin(clean(app) || ".", "loupe", [sub, ...out]));
+export function loupeCommand(sub: string, paths: CommandPaths, packageManager: PackageManager): string {
+  return commandText(packageManager.runBin(clean(paths.app) || ".", "loupe", [sub, ...outFlag(paths)]));
+}
+
+/** The same with no package manager to name: from the repo root, into the app, and the bin at `bin` from there. */
+export function installedBinCommand(sub: string, paths: CommandPaths, bin: string): string {
+  const run = [bin.startsWith(".") ? bin : `./${bin}`, sub, ...outFlag(paths)].map(quoteForShell).join(" ");
+  const app = clean(paths.app);
+  return app === "" ? run : `cd ${quoteForShell(app)} && ${run}`;
+}
+
+function outFlag({ app, layer }: CommandPaths): string[] {
+  return clean(layer) === PRODUCT_LAYER.path ? [] : ["--out", relativePosix(app, layer) || "."];
 }
 
 /**
@@ -24,6 +34,11 @@ export function loupeCommand(sub: string, { app, layer }: CommandPaths, packageM
  */
 export function commandText(command: Command): string {
   return command.argv.map(quoteForShell).join(" ");
+}
+
+/** The install as a sentence names it, also where there is no Package manager to name: that sentence can't be a command. */
+export function installText(packageManager: PackageManager | null): string {
+  return packageManager === null ? "your package manager's install" : commandText(packageManager.install());
 }
 
 /** As it is when the shell reads it back unchanged, else in single quotes, a `'` inside written `'\''`. */

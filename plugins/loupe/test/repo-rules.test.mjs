@@ -21,7 +21,6 @@ const cli = async (file) => {
   return import(pathToFileURL(built).href);
 };
 const { repoRootAbove, detectPackageManager: detectedByCli } = await cli("compat/repo.js");
-const { packageManagerFor } = await cli("package-manager/package-manager.js");
 
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -121,11 +120,9 @@ describe("running a release before there is a copy", () => {
   const args = ["init", "--app", "apps/web"];
   const choice = (packageManager) => chooseCommand({ args, pinned: true, packageManager });
 
-  it("is the release the Package manager's runRelease names, fetched with pnpm under pnpm", () => {
-    const release = packageManagerFor({ name: "pnpm", field: null, signs: [] }).runRelease(LOUPE_PACKAGE, LOUPE_VERSION, args);
+  it("is the pinned release, fetched with pnpm under pnpm", () => {
     const { tool, fetch, argv } = choice("pnpm");
-    // Not its command: `pnpm dlx` from the repo would read the checkout's own settings.
-    assert.deepEqual([tool, "dlx", fetch, ...argv], release.argv);
+    assert.deepEqual({ tool, fetch, argv }, { tool: "pnpm", fetch: `${LOUPE_PACKAGE}@${LOUPE_VERSION}`, argv: args });
   });
 
   it("is fetched with npm everywhere else", () => {

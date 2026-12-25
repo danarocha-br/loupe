@@ -86,7 +86,7 @@ What Loupe detected about a product's repo: the app, its config and layout files
 _Avoid_: environment, project, repo shape
 
 **Package manager**:
-What Loupe knows of the tool that installs a repo's dependencies, pnpm today: the install command, how to run a command in the app, the lockfile's name. The Setup says which tool it detected; the Package manager says what to run.
+What Loupe knows of the tool that installs a repo's dependencies, pnpm or npm: the install command, how to run a command in the app, the lockfile's name. The Setup says which tool it detected; the Package manager says what to run. A repo that says two, or none, or one Loupe doesn't install with, has no Package manager, and the check refuses it.
 _Avoid_: package tool, client
 
 **Product layer**:

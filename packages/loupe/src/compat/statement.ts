@@ -1,8 +1,8 @@
 // Names the minor series 0.x was tested on, never a range.
 export const STATEMENT =
   "Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in development, " +
-  "on Node 22 or Bun; a pnpm workspace; TypeScript; one design system kept as a " +
-  "workspace package with its source (shadcn on Base UI).";
+  "on Node 22 or Bun; a pnpm workspace (an npm one is not tested yet); " +
+  "TypeScript; one design system kept as a workspace package with its source (shadcn on Base UI).";
 
 export type Grade = "supported" | "untested" | "unsupported";
 

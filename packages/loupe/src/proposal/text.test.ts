@@ -30,7 +30,7 @@ function small(): Proposal {
     createdAt: "2026-11-20T10:00:00.000Z",
     designer: null,
     project,
-    howToApply: howToApply(project.install),
+    howToApply: howToApply(project.install, "pnpm"),
     routes: [
       {
         url: "http://localhost:3100/",
@@ -184,7 +184,7 @@ describe("Copy Proposal text", () => {
   it("still sends the agent to loupe locate when it doesn't know where Loupe is installed, never to counting by hand", () => {
     const proposal = small();
     proposal.project = { ...proposal.project, install: null };
-    proposal.howToApply = howToApply(proposal.project.install);
+    proposal.howToApply = howToApply(proposal.project.install, "pnpm");
     const text = proposalText(proposal);
     expect(text).toContain("run `loupe locate` from the app folder Loupe is installed in");
     expect(text).toContain("`pnpm -C <app> exec loupe locate < file`, adding `--out <dir>` when the Product layer isn't packages/loupe");
@@ -195,8 +195,8 @@ describe("Copy Proposal text", () => {
   });
 
   it("names the locate command without --out for the default Product layer", () => {
-    expect(howToApply({ app: "apps/app", layer: "packages/loupe" })).toContain("`pnpm -C apps/app exec loupe locate` with this whole Proposal");
-    expect(howToApply({ app: "", layer: "packages/loupe" })).toContain("`pnpm exec loupe locate` with this whole Proposal");
+    expect(howToApply({ app: "apps/app", layer: "packages/loupe" }, "pnpm")).toContain("`pnpm -C apps/app exec loupe locate` with this whole Proposal");
+    expect(howToApply({ app: "", layer: "packages/loupe" }, "pnpm")).toContain("`pnpm exec loupe locate` with this whole Proposal");
   });
 
   it("names a call site by its place among the uses", () => {

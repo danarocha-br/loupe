@@ -100,13 +100,16 @@ export type Step =
    * a Loupe too old to carry the command wrote the step without them, and installs only with pnpm, so there it is
    * `pnpm install` at the root.
    */
-  | { kind: "install"; argv: string[]; cwd: string }
+  | ({ kind: "install" } & InstallCommand)
   /** Run `loupe` with these arguments. */
   | { kind: "loupe"; args: string[] }
   /** Make this edit by hand: `snippet` says what to change in `file`, with the code to put there. */
   | { kind: "edit"; file: string; snippet: string }
   /** Commit these files. */
   | { kind: "commit"; files: string[] };
+
+/** A command that installs: the program and then its arguments, and the folder to run it in, from the repo root. */
+export type InstallCommand = { argv: string[]; cwd: string };
 
 type Common<C extends ResultCommand, D> = {
   formatVersion: typeof RESULT_FORMAT_VERSION;
@@ -119,6 +122,12 @@ type Common<C extends ResultCommand, D> = {
   next: Step[];
   /** The command's own details; null when it stopped before it read the repo, and when it `failed`. */
   details: D | null;
+  /**
+   * What installs this repo's dependencies, whether or not a step in `next` asks for it: the same command an `install`
+   * step carries, for a caller that changed a `package.json` itself. Absent when the command stopped before it read the
+   * repo, when it `failed`, and where the repo has no Package manager (ADR 0015).
+   */
+  installCommand?: InstallCommand;
   /**
    * Never set here. The Installer plugin's runner sets it on the Result it writes for a Loupe older than the first
    * release with `--json`, whose outcome it reads from the exit code.
@@ -135,14 +144,18 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
   );
 
 /**
- * The step that installs, carrying the command of the Package manager that acts in this repo: the install that may
- * rewrite the lockfile. Every install step follows a change to a `package.json`, or packages that don't resolve, and
- * a caller runs the command as it is; the plain install would refuse that change under CI, where pnpm freezes the
- * lockfile.
+ * The install a caller runs in this repo: the one that may rewrite the lockfile. Every one follows a change to a
+ * `package.json`, or packages that don't resolve, and a caller runs the command as it is; the plain install would
+ * refuse that change under CI, where pnpm freezes the lockfile.
  */
-export function installStep(packageManager: Pick<PackageManager, "install">): Step {
+function installCommand(packageManager: Pick<PackageManager, "install">): InstallCommand {
   const { argv, cwd } = packageManager.install({ rewritesLockfile: true });
-  return { kind: "install", argv, cwd };
+  return { argv, cwd };
+}
+
+/** The step that installs, carrying the command of the Package manager that acts in this repo. */
+export function installStep(packageManager: Pick<PackageManager, "install">): Step {
+  return { kind: "install", ...installCommand(packageManager) };
 }
 
 /** What a command decided, short of a failure: an outcome, and its reason when it refused. */
@@ -162,9 +175,11 @@ export function assemble<C extends ResultCommand, D>(
   questions: Question[],
   next: Step[],
   details: D | null,
+  /** The repo's, for `installCommand`; null where it has none, and left out where the repo wasn't read. */
+  packageManager: Pick<PackageManager, "install"> | null = null,
 ): Result<C, D> {
   const head = { formatVersion: RESULT_FORMAT_VERSION, loupeVersion: version, command } as const;
-  const tail = { questions, next, details };
+  const tail = { questions, next, details, ...(packageManager ? { installCommand: installCommand(packageManager) } : {}) };
   return verdict.outcome === "refused"
     ? { ...head, outcome: "refused", reason: verdict.reason, ...tail }
     : { ...head, outcome: verdict.outcome, ...tail };

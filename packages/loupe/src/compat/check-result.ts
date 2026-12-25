@@ -4,6 +4,7 @@
 import { uncommittedGuarded } from "../dirty-tree.js";
 import { protectedPaths } from "../init/guarded.js";
 import { LEDGER_PATH } from "../init/ledger.js";
+import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
   type CheckDetails,
@@ -12,6 +13,7 @@ import {
   QUESTION_FLAGS,
   type ResultItem,
   type Step,
+  type Verdict,
 } from "../result.js";
 import { type CheckResult, likeliestApp, type OpenQuestion } from "./check.js";
 import { packageManagerAt } from "./repo.js";
@@ -51,7 +53,7 @@ export function resultItems(check: Pick<CheckResult, "graded">): ResultItem[] {
   }));
 }
 
-function details(check: CheckResult, version: string): CheckDetails {
+function details(check: CheckResult, version: string, packageManager: PackageManager | null): CheckDetails {
   // What `init` would guard now: once the app is known, its own files too.
   const files = check.setup ?? setupFiles(check.root, check.app);
   return {
@@ -59,7 +61,7 @@ function details(check: CheckResult, version: string): CheckDetails {
     designSystem: check.setup?.designSystem?.dir ?? null,
     items: resultItems(check),
     react: check.graded?.react ?? null,
-    uncommitted: uncommittedGuarded(check.root, protectedPaths(packageManagerAt(check.root), files, version)) ?? null,
+    uncommitted: uncommittedGuarded(check.root, protectedPaths(packageManager, files, version)) ?? null,
     written: check.recorded ? [LEDGER_PATH] : [],
   };
 }
@@ -75,17 +77,20 @@ function nextSteps(check: CheckResult, found: CheckDetails): Step[] {
 
 /** The Result of one `check`. A check run with `--json` never asks, so it never ends on a no. */
 export function checkResult(check: CheckResult, version: string): CheckResultData {
-  const found = details(check, version);
+  const packageManager = packageManagerAt(check.root);
+  const found = details(check, version, packageManager);
+  const end = (verdict: Verdict, questions: Question[] = [], next: Step[] = []) =>
+    assemble("check", version, verdict, questions, next, found, packageManager);
   const { stopped } = check;
-  if (check.ok) return assemble("check", version, { outcome: "ok" }, [], nextSteps(check, found), found);
+  if (check.ok) return end({ outcome: "ok" }, [], nextSteps(check, found));
   switch (stopped?.by) {
     case "question":
-      return assemble("check", version, { outcome: "needs-answer" }, [question(stopped.question)], [], found);
+      return end({ outcome: "needs-answer" }, [question(stopped.question)]);
     case "unsupported":
-      return assemble("check", version, { outcome: "unsupported" }, [], [], found);
+      return end({ outcome: "unsupported" });
     case "bad-flag":
     case "unusable-ledger":
-      return assemble("check", version, { outcome: "refused", reason: stopped.by }, [], [], found);
+      return end({ outcome: "refused", reason: stopped.by });
     default:
       // `declined` and nothing else: a check run with `--json` never asks, and has no caller's say to go on.
       throw new Error("loupe check --json stopped without a reason it can return.");

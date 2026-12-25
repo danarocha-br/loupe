@@ -99,7 +99,8 @@ export type InitIo = CheckIo & { cwd: string; nodeVersion: string; version?: str
 export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun> {
   const version = io.version ?? installedVersion;
   const root = repoRootOrHere(io.cwd);
-  // For what comes before the check, when there is no Setup yet to say which package manager: the root says.
+  // For what comes before the check, when there is no Setup yet to say which package manager: the root says. Where there
+  // is none, the check refuses the repo and says why.
   const atRoot = packageManagerAt(root);
   const guard = openGuard("init", root, options.allowDirty, io);
   // What the Result says, filled in as the run decides it.
@@ -115,7 +116,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     leftAsIs: [],
     generate: null,
   };
-  const end = (code: number, how: InitEnd): InitRun => ({ code, result: () => initResult(version, how, found) });
+  const end = (code: number, how: InitEnd): InitRun => ({ code, result: () => initResult(version, how, found, atRoot) });
   /** The answers given, for a rerun after a refusal: the yes it would have recorded is still to record. */
   const rerunAfterRefusal = (): Step => {
     const accept = options.acceptUntested ? ["--accept-untested", options.acceptUntested.join(",")] : [];
@@ -162,7 +163,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   found.app = knownApp ?? null;
   // The bump comes first: a newer Loupe run through `pnpm dlx` must not move an app still pinned to the old one.
   // Only a plain version is checked; a `catalog:` or `workspace:` pin is the person's own way to name it.
-  if (upgrade && knownApp !== undefined) {
+  if (atRoot && upgrade && knownApp !== undefined) {
     const appJson = path.posix.join(knownApp, "package.json");
     const pin = declaredRange(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
     if (pin === undefined || (/^\d/.test(pin) && pin !== version)) {
@@ -179,7 +180,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     }
   }
   // Guards the files a run would change.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [atRoot.lockfile, path.posix.join(knownApp, "package.json")] } : undefined;
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [...(atRoot ? [atRoot.lockfile] : []), path.posix.join(knownApp, "package.json")] } : undefined;
   const refusesDirty = (files: SetupFiles): boolean =>
     guard.refuses(protectedPaths(atRoot, files, version), { upgrade: bump, pending: pendingFiles(ledger) });
   // Before the check, so a refusal records nothing, and again from `proceed`: once the app is known, and after a yes.
@@ -188,7 +189,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
 
   const ledgerBefore = readText(root, LEDGER_PATH);
   // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
-  let needs: { designSystem: SetupDesignSystem; react: string; next: string } | undefined;
+  let needs: { designSystem: SetupDesignSystem; react: string; next: string; packageManager: PackageManager } | undefined;
   // Why `proceed` said no: init's own stop, which the check only reports as declined.
   let stop: (() => InitRun) | undefined;
   const proceed = (setup: Setup): boolean => {
@@ -234,7 +235,9 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
       stop = () => end(1, { verdict: { outcome: "unsupported" } });
       return false;
     }
-    needs = { designSystem, react, next };
+    const packageManager = packageManagerFor(setup.packageManager);
+    if (!packageManager) throw new Error("The check let through a repo with no package manager to install with.");
+    needs = { designSystem, react, next, packageManager };
     return true;
   };
   const check = await checkCompatibility({
@@ -257,10 +260,9 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root);
-  const { designSystem, react, next } = needs;
+  const { designSystem, react, next, packageManager } = needs;
   io.out("");
 
-  const packageManager = packageManagerFor(setup.packageManager);
   const protocol = packageManager.workspaceRange(setup.app.workspaceProtocol);
 
   // A mount an older init put in a layout Next.js ignores: said, never moved.

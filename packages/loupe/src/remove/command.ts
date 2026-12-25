@@ -7,8 +7,8 @@
 import { execFileSync, type StdioOptions, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { commandText } from "../command-line.js";
-import { packageManagerAt, repoRootOrHere } from "../compat/repo.js";
+import { installText } from "../command-line.js";
+import { detectPackageManager, repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
@@ -27,7 +27,8 @@ import {
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { PRODUCT_LAYER } from "../names.js";
-import type { Command, PackageManager } from "../package-manager/package-manager.js";
+import { type Command, type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
+import { packageManagerRefusal } from "../package-manager/refusal.js";
 import {
   assemble,
   type CommandRun,
@@ -41,18 +42,18 @@ import { version as installedVersion } from "../version.js";
 
 export type RemoveOptions = { allowDirty: boolean; json: boolean; help?: boolean };
 
-export const removeUsage = (packageManager: PackageManager) => `Usage: loupe remove [options]
+export const removeUsage = (packageManager: PackageManager | null) => `Usage: loupe remove [options]
 
 Undoes loupe init, in this order: the mount and withLoupe, the Product layer
 (${PRODUCT_LAYER.path}), the Biome exclusion, then the dependencies, followed by
-${commandText(packageManager.install())}. Anything changed since Loupe wrote it is left alone and listed.
+${installText(packageManager)}. Anything changed since Loupe wrote it is left alone and listed.
 If the mount or withLoupe stays, it stops before the Product layer, so the app
 still builds. Rerun it after undoing what it lists. Works only inside git.
 
 Options:
   --allow-dirty    proceed although a file remove would change has uncommitted changes
   --json           write one Result (result.schema.json) to standard output, and the lines,
-                   ${commandText(packageManager.install())}'s included, to standard error
+                   ${packageManager ? `${installText(packageManager)}'s` : "the install's"} included, to standard error
 
 Exit codes: 0 everything removed · 1 refused, or something was left for you to undo`;
 
@@ -116,19 +117,21 @@ const reverted = (plan: Plan, role: Role): Revert[] => plan.steps.filter(isRever
  */
 export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<RemoveRun> {
   const root = repoRootOrHere(io.cwd);
+  // `remove` detects no Setup: the root says which package manager, before anything is changed.
+  const detected = detectPackageManager(root);
+  const packageManager = packageManagerFor(detected);
   const guard = openGuard("remove", root, options.allowDirty, io);
   const details: RemoveDetails = { app: null, reverted: [], deleted: [], kept: [], install: null, uncommitted: null };
   const end = (code: number, verdict: Verdict, next: NextStep[] = []): RemoveRun => ({
     code,
-    result: () => assemble("remove", installedVersion, verdict, [], next, { ...details, uncommitted: guard?.uncommitted() ?? null }),
+    result: () =>
+      assemble("remove", installedVersion, verdict, [], next, { ...details, uncommitted: guard?.uncommitted() ?? null }, packageManager),
   });
   if (!guard) return end(1, refusedFor("outside-git"));
   if (!existsSync(path.join(root, LEDGER_PATH))) {
     io.out(`Nothing to remove: there is no ${LEDGER_PATH}, so loupe init hasn't run here.`);
     return end(0, { outcome: "ok" });
   }
-  // `remove` detects no Setup: the root says which package manager, before anything is changed.
-  const packageManager = packageManagerAt(root);
   let plan: Plan;
   try {
     const ledger = readRemovableLedger(root);
@@ -142,13 +145,21 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     return end(1, refusedFor(error.reason));
   }
   const installs = reverted(plan, "adds-dependencies").length > 0;
+  // Stopped before the first write, not at the install: the dependencies would be put back with the rest already gone.
+  const refusal = installs ? packageManagerRefusal(detected) : undefined;
+  if (refusal) {
+    io.err(`${refusal.detail} loupe remove ends with an install, so it stops here.`);
+    if (refusal.fix) io.err(`Fix: ${refusal.fix}`);
+    io.out(NOTHING_WRITTEN);
+    return end(1, { outcome: "needs-attention" }, [{ kind: "loupe", args: ["remove", ...(options.allowDirty ? ["--allow-dirty"] : [])] }]);
+  }
 
   // The dirty-tree rule, for the files this run would change only, so a second
   // run isn't stopped by what the first one left uncommitted.
   const guarded = [
     ...plan.steps.filter(isRevert).map((s) => s.file),
     ...plan.layer.filter((f) => f.delete).map((f) => f.path),
-    ...(installs ? [packageManager.lockfile] : []),
+    ...(installs && packageManager ? [packageManager.lockfile] : []),
     ...(plan.clear ? [LEDGER_PATH] : []),
   ];
   if (guard.refuses(guarded)) {
@@ -199,7 +210,7 @@ function arrayOrMissing(value: unknown): boolean {
  * the layer, then the one that excludes it, then the dependencies), each role in the reverse of init's order.
  * Throws a LedgerError for a recorded touch point this Loupe doesn't list while its file is there.
  */
-function planRemoval(root: string, ledger: Ledger, packageManager: PackageManager): Plan {
+function planRemoval(root: string, ledger: Ledger, packageManager: PackageManager | null): Plan {
   const entries = ledger.touchPoints ?? [];
   const app = ledger.productLayer?.app;
   // The recorded app's files, not a detection that could refuse it: what init wrote there is undone even so.
@@ -222,7 +233,7 @@ function planRemoval(root: string, ledger: Ledger, packageManager: PackageManage
         plan.steps.push({ ...placed, kind: "revert", text: v.text, summary: v.summary, before });
       } else if (v.kind === "kept") {
         // Taking a dependency out by hand is done once it is installed without it.
-        const then = role === "adds-dependencies" ? `, then run ${commandText(packageManager.install())}` : "";
+        const then = role === "adds-dependencies" ? `, then run ${installText(packageManager)}` : "";
         plan.steps.push({ ...placed, kind: "kept", why: v.why, byHand: `${tp.revertByHand}${then}` });
       }
     }
@@ -285,7 +296,7 @@ function layerInventory(root: string, ledger: Ledger): LayerFile[] {
     else if (verdict.kind === "drift") out.push({ path: file, delete: false, why: `edited since loupe ${verdict.by} wrote it` });
     else out.push({ path: file, delete: false, why: "not written by Loupe" });
   }
-  // Ignored files carry no hash to check, so only pnpm's node_modules may go.
+  // Ignored files carry no hash to check, so only the package manager's node_modules may go.
   const nodeModules = `${LAYER}/node_modules/`;
   for (const file of list("--others", "--ignored").sort()) {
     if (!file.startsWith(nodeModules)) out.push({ path: file, delete: false, why: "ignored by git, so Loupe can't tell who wrote it" });
@@ -294,7 +305,7 @@ function layerInventory(root: string, ledger: Ledger): LayerFile[] {
 }
 
 /** Carries out `plan`, filling `found` with what it did, and returns the exit code. */
-function execute(root: string, plan: Plan, packageManager: PackageManager, io: RemoveIo, json: boolean, found: RemoveDetails): number {
+function execute(root: string, plan: Plan, packageManager: PackageManager | null, io: RemoveIo, json: boolean, found: RemoveDetails): number {
   const line = (mark: string, label: string, what: string) => io.out(`  ${mark} ${label.padEnd(13)}${what}`);
   /** Runs the steps under a heading, or says there is nothing left. */
   const report = (steps: Step[]) => {
@@ -344,10 +355,11 @@ function execute(root: string, plan: Plan, packageManager: PackageManager, io: R
     report(plan.steps.filter((s) => s.role !== "imports-layer"));
 
     const dependencies = reverted(plan, "adds-dependencies");
-    if (dependencies.length > 0) {
+    // `runRemove` refused already where there is an install to run and nothing to run it.
+    if (dependencies.length > 0 && packageManager) {
       io.out("");
       // The words name the plain install; what runs is the one that may rewrite the lockfile.
-      const install = commandText(packageManager.install());
+      const install = installText(packageManager);
       io.out(`Running ${install}, which updates the lockfile…`);
       const status = io.install ? io.install(root, json) : runInstall(packageManager.install({ rewritesLockfile: true }), root, json);
       found.install = status;
