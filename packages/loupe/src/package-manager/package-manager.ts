@@ -10,7 +10,8 @@
 // The Toolbar has no disk to read: the dev server tells it which package manager the repo uses.
 //
 // One adapter per package manager, each a file beside this one that exports a `PackageManager`. Adding one is that
-// file and its line in `ADAPTERS`.
+// file and its line in `ADAPTERS`, then what the check says of it: its grade and where it lists a workspace's packages
+// (`compat/grade.ts`), and the names in `refusal.ts`.
 //
 // None of them runs a release that isn't installed. `pnpm dlx` and `npx` run in a checkout take the checkout's own
 // settings, which can choose what is fetched and what runs, so the Installer plugin fetches one outside the repo.
@@ -39,6 +40,8 @@ export type PackageManager = {
   readonly name: PackageManagerName;
   /** Its lockfile, at the repo root: what an install rewrites, so what `init` and `remove` guard and a person commits. */
   readonly lockfile: string;
+  /** Whether its install puts what the app depends on in the root's `node_modules`, rather than in the app's. */
+  readonly hoists: boolean;
   /**
    * Installs the repo's dependencies: what a person is told to run after `init`. With `rewritesLockfile`, the
    * install a program runs after a `package.json` changed, one that may rewrite the lockfile wherever it runs, where
@@ -63,7 +66,7 @@ export type PackageManager = {
 /** What was detected, as far as it is known: the browser is told the name alone. */
 type Detected = Pick<DetectedPackageManager, "name"> & Partial<Pick<DetectedPackageManager, "signs">>;
 
-/** Every adapter there is, by the signs at the root. One without an adapter here can be detected, and not installed with. */
+/** Every adapter there is, by name, each given the signs at the root. One without an adapter here can be detected, and not installed with. */
 const ADAPTERS: Partial<Record<PackageManagerName, (signs: DetectedPackageManager["signs"]) => PackageManager>> = {
   pnpm: () => pnpm,
   npm: npmFor,

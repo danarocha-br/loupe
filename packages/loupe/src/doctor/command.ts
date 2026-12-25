@@ -589,14 +589,13 @@ export function packageDir(from: string, name: string): string | undefined {
 }
 
 /**
- * The folder the app's copy of Loupe is looked for in, as the versions name it. npm hoists a workspace's packages to
- * the root's `node_modules`, and leaves one in the app only where two versions meet.
+ * The folder the app's copy of Loupe is looked for in, as the versions name it. One that hoists puts it in the root's
+ * `node_modules`, and leaves one in the app only where two versions meet.
  */
 function copyFolder(root: string, app: string, packageManager: PackageManager | null): string {
-  const inApp = path.posix.join(app, "node_modules");
-  if (packageManager?.name !== "npm") return `${app}/node_modules`;
+  if (!packageManager?.hoists) return `${app}/node_modules`;
   const found = packageDir(path.join(root, app), NPM_PACKAGE);
-  return found === path.join(root, "node_modules", NPM_PACKAGE) ? "node_modules" : inApp;
+  return found === path.join(root, "node_modules", NPM_PACKAGE) ? "node_modules" : `${app}/node_modules`;
 }
 
 /** The version of the copy of `name` that Node resolves from `from`; undefined when none resolves or it names none. */

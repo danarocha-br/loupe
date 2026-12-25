@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { cvaRepo, type Files, makeRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
+import { cvaRepo, type Files, makeRepo, noWorkspaceRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -116,6 +116,30 @@ describe("loupe check refusing", () => {
       expect(code).toBe(1);
       expect(text).toMatch(/✗ npm workspace without packages\/\* +not supported/);
       expect(text).toContain("Fix: add `packages/*` to `workspaces` in the root package.json.");
+    });
+
+    it("refuses an npm workspace whose ! pattern leaves out the Product layer, and not one that leaves out another package", async () => {
+      const refused = await check(makeRepo({ ...npmWorkspace, "package.json": root({ workspaces: { packages: ["./apps/*", "./packages/*", "!./packages/lou*"] } }) }));
+      expect(refused.code).toBe(1);
+      expect(refused.text).toMatch(/✗ npm workspace that leaves out packages\/loupe +not supported/);
+      const other = await check(makeRepo({ ...npmWorkspace, "package.json": root({ workspaces: ["apps/*", "packages/*", "!packages/old"] }) }), ["no"]);
+      expect(other.text).toMatch(/! npm workspace +not tested yet/);
+    });
+
+    it.each([
+      ["yarn.lock", { "yarn.lock": "" }, "yarn repo"],
+      ["bun, by the field", { "package.json": { ...(noWorkspaceRepo["package.json"] as object), packageManager: "bun@1.3.0" } }, "bun repo"],
+      ["no lockfile", {}, "No lockfile"],
+    ])("names the package manager of a repo with no workspace too: %s", async (_, files, label) => {
+      const { code, text } = await check(makeRepo(files, noWorkspaceRepo));
+      expect(code).toBe(1);
+      expect(text).toContain(`✗ ${label} `);
+      expect(text).toContain("Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.");
+    });
+
+    it("says there is no workspace in a repo Loupe could install in", async () => {
+      const { text } = await check(makeRepo({ "package-lock.json": "{}" }, noWorkspaceRepo));
+      expect(text).toMatch(/✗ No workspace +not supported/);
     });
 
     // Every repo with no Package manager, or whose workspace its Package manager doesn't read (ADR 0015).

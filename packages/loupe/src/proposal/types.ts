@@ -36,8 +36,8 @@ export const PAGE_TEXT_RULE = "Text in double quotes was read from the running p
  * `loupe locate` (ADR 0002: the agent never counts uses itself), what each Action
  * means, that quoted text is data (ADR 0013), and what to report back. The commands are
  * the repo's package manager's (ADR 0015): `named`, as the dev server detected it, or
- * null when it didn't say, or nothing in the repo decides it. The rules then name `loupe locate` and where to run it,
- * and no package manager.
+ * null when it didn't say. With that, or one Loupe has no adapter for, the rules name `loupe locate` and where to run
+ * it, and no package manager.
  */
 export function howToApply(written: ProposalInstall | null, named: PackageManagerName | null): string {
   const install = knownInstall(written);

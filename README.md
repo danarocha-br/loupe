@@ -85,7 +85,8 @@ A few more things to know:
   `packageManager` field in the root `package.json` says which one, and wins.
   Without it, the lockfile at the root does (a `pnpm-workspace.yaml` counts for
   pnpm). When two of them disagree, or there is none, the check stops and says
-  what to fix. It doesn't read `devEngines`.
+  what to fix. It doesn't read `devEngines`. In an npm workspace the app has to
+  be one of the packages `workspaces` lists: one at the root isn't found yet.
 - **`next.config` must be TypeScript** (`next.config.ts` or `.mts`). With a
   `.js` or `.mjs` config, the install can't make that edit itself and shows you
   the snippet to add instead (see [Install](#install)).

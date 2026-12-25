@@ -84,7 +84,8 @@ refuse the repo and say what to fix. An npm workspace is not tested yet, so
   npm offers to fetch an unrelated package called `loupe` when Loupe isn't
   installed.
 
-npm keeps one copy of Loupe in the root's `node_modules`, not in the app's.
+npm keeps Loupe in the root's `node_modules`, not in the app's. Halfway through
+an upgrade there are two copies, the new one in the app's.
 
 ## The compatibility check
 
@@ -359,9 +360,10 @@ restart a running `next dev`; `.next` is left alone.
 It refuses when a file it would change has uncommitted changes (the lockfile
 counts when the dependencies go), and outside a git repository. Like `init` and
 `doctor`, it also refuses a ledger whose app leads out of the repo. If the
-install fails, it puts the dependencies back so the next run retries. Where
-nothing says which package manager the repo uses, it stops before it changes
-anything, and says what to fix.
+install fails, it puts the dependencies back so the next run retries. In a
+repo Loupe can't run an install in (it doesn't say which package manager it
+uses, or it uses yarn or bun), it stops before it changes anything, and says
+why.
 
 ## Upgrading
 

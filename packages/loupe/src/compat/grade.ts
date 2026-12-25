@@ -3,7 +3,8 @@ import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { packageManagerFor } from "../package-manager/package-manager.js";
 import { packageManagerRefusal } from "../package-manager/refusal.js";
-import { coversPackages } from "./repo.js";
+import { PRODUCT_LAYER } from "../names.js";
+import { coversPackages, leavesOut } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
 
@@ -245,9 +246,10 @@ const LISTED_IN = { pnpm: "pnpm-workspace.yaml", npm: "`workspaces` in the root 
 function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspace" | "packageManager" | "app">): Item {
   const key = "workspace";
   const { kind } = workspace;
-  if (kind === "none") return { key, grade: "unsupported", label: "No workspace", seen: "none", detail: NEEDS_WORKSPACE };
   const refusal = packageManagerRefusal(packageManager);
-  if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal };
+  // Both at once where there is no workspace either, so fixing the one doesn't only lead to the other.
+  if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal, detail: kind === "none" ? `${refusal.detail} ${NEEDS_WORKSPACE}` : refusal.detail };
+  if (kind === "none") return { key, grade: "unsupported", label: "No workspace", seen: "none", detail: NEEDS_WORKSPACE };
   if (packageManager.name !== kind) {
     // The packages are listed where the repo's own package manager doesn't read them.
     const [lists, reads] = kind === "pnpm" ? ([LISTED_IN.pnpm, "npm"] as const) : ([LISTED_IN.npm, "pnpm"] as const);
@@ -268,6 +270,16 @@ function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspa
       seen: kind,
       detail: "Loupe adds its Product layer as a workspace package under packages/.",
       fix: `add \`packages/*\` to ${kind === "pnpm" ? LISTED_IN.pnpm : LISTED_IN.npm}.`,
+    };
+  }
+  if (leavesOut(workspace, PRODUCT_LAYER.path)) {
+    return {
+      key,
+      grade: "unsupported",
+      label: `${kind} workspace that leaves out ${PRODUCT_LAYER.path}`,
+      seen: kind,
+      detail: `Loupe adds its Product layer as a workspace package at ${PRODUCT_LAYER.path}, and a \`!\` pattern leaves it out.`,
+      fix: `change that pattern in ${LISTED_IN.npm}.`,
     };
   }
   // The app is the root's package: `generate` and the loader read it as the root minus every package below it.

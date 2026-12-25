@@ -10,6 +10,7 @@ const SHRINKWRAP = "npm-shrinkwrap.json";
 export const npm: PackageManager = {
   name: "npm",
   lockfile: "package-lock.json",
+  hoists: true,
   // The one command, whatever it is for: `npm install` rewrites the lockfile under CI too. Only `npm ci` freezes it.
   install: () => ({ argv: ["npm", "install"], cwd: ROOT }),
   // `--no`: a bin that isn't installed is an error. Without it npm offers to fetch a package of the bin's name, and

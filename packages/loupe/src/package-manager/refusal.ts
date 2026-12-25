@@ -1,5 +1,6 @@
 // Why a repo has no Package manager (ADR 0015): its signs disagree, it has none, or it uses one Loupe has no adapter
-// for. There is no question for it and no flag, so each says what to fix in the repo. The check prints one as the
+// for. There is no question for it and no flag, so each says what was found, and what to fix in the repo where
+// a fix is more than another package manager. The check prints one as the
 // workspace item, and `remove` prints the same one. Pure, as the rest of the module is.
 
 import type { DetectedPackageManager } from "../compat/repo.js";

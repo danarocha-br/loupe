@@ -11,7 +11,7 @@
 // to the repo root, with forward slashes.
 
 import type { Grade, Item } from "./compat/statement.js";
-import type { PackageManager } from "./package-manager/package-manager.js";
+import type { Command, PackageManager } from "./package-manager/package-manager.js";
 
 export const RESULT_FORMAT_VERSION = 1;
 
@@ -109,7 +109,7 @@ export type Step =
   | { kind: "commit"; files: string[] };
 
 /** A command that installs: the program and then its arguments, and the folder to run it in, from the repo root. */
-export type InstallCommand = { argv: string[]; cwd: string };
+export type InstallCommand = Command;
 
 type Common<C extends ResultCommand, D> = {
   formatVersion: typeof RESULT_FORMAT_VERSION;

@@ -75,7 +75,7 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
  * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. Paths are quoted
  * for a POSIX shell when they need it, since the doctor's come from a ledger anyone can edit.
  *
- * Where nothing decides the package manager, it runs the installed bin by its path. The check refuses such a repo
+ * Where the repo has no Package manager, it runs the installed bin by its path. The check refuses such a repo
  * (ADR 0015), but one installed before it came to that still has a dev server to serve.
  */
 export function generateCommand(paths: LayerPaths): string {

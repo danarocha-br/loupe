@@ -8,6 +8,7 @@ const ROOT = ".";
 export const pnpm: PackageManager = {
   name: "pnpm",
   lockfile: "pnpm-lock.yaml",
+  hoists: false,
   // pnpm defaults to a frozen lockfile under CI, which would refuse the change the install is run to make.
   install: ({ rewritesLockfile = false } = {}) => ({
     argv: ["pnpm", "install", ...(rewritesLockfile ? ["--no-frozen-lockfile"] : [])],
