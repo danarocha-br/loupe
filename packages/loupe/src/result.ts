@@ -11,6 +11,7 @@
 // to the repo root, with forward slashes.
 
 import type { Grade, Item } from "./compat/statement.js";
+import type { PackageManager } from "./package-manager/package-manager.js";
 
 export const RESULT_FORMAT_VERSION = 1;
 
@@ -86,12 +87,20 @@ export type Question = {
   [Id in QuestionId]: { id: Id; flag: (typeof QUESTION_FLAGS)[Id]; options: QuestionOption[] };
 }[QuestionId];
 
-/** The kinds of next step. A step is named, not spelled: the caller turns `install` into its package manager's command. */
+/**
+ * The kinds of next step. A step is named, and `install` also carries its command (ADR 0015, amending ADR 0014): the
+ * CLI knows the repo's package manager, so a caller runs what the step says and never names one.
+ */
 export const STEP_KINDS = ["install", "loupe", "edit", "commit"] as const;
 
 export type Step =
-  /** Install the workspace's dependencies, with its own package manager. */
-  | { kind: "install" }
+  /**
+   * Install the repo's dependencies: run `argv`, the program and then its arguments, in `cwd`. The Package manager's
+   * `Command`, flat on the step as every step's fields are. The format has both optional (`result.schema.json`):
+   * a Loupe too old to carry the command wrote the step without them, and installs only with pnpm, so there it is
+   * `pnpm install` at the root.
+   */
+  | { kind: "install"; argv: string[]; cwd: string }
   /** Run `loupe` with these arguments. */
   | { kind: "loupe"; args: string[] }
   /** Make this edit by hand: `snippet` says what to change in `file`, with the code to put there. */
@@ -124,6 +133,17 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
     | { outcome: "refused"; reason: Reason }
     | { outcome: "failed"; details: null }
   );
+
+/**
+ * The step that installs, carrying the command of the Package manager that acts in this repo: the install that may
+ * rewrite the lockfile. Every install step follows a change to a `package.json`, or packages that don't resolve, and
+ * a caller runs the command as it is; the plain install would refuse that change under CI, where pnpm freezes the
+ * lockfile.
+ */
+export function installStep(packageManager: Pick<PackageManager, "install">): Step {
+  const { argv, cwd } = packageManager.install({ rewritesLockfile: true });
+  return { kind: "install", argv, cwd };
+}
 
 /** What a command decided, short of a failure: an outcome, and its reason when it refused. */
 export type Verdict = { outcome: Exclude<Outcome, "refused" | "failed"> } | { outcome: "refused"; reason: Reason };

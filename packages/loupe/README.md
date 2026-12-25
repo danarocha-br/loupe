@@ -114,9 +114,15 @@ The package ships the Result's schema, `result.schema.json`
 - `questions`: each open question's `id` (`app`, `design-system` or
   `untested`), the `flag` that answers it and its `options`, the app that uses
   the design system most marked `likeliest`;
-- `next`: the next steps, named, not spelled: `install` (the workspace's own
-  package manager), `loupe` with its `args`, `edit` with a `file` and a
-  `snippet` (what to change there, with the code), `commit` with `files`;
+- `next`: the next steps, each by its `kind`: `install` with the command to
+  run (the repo's own package manager installing: `argv`, the program and
+  then its arguments, and `cwd`, the folder to run it in, from the repo
+  root), `loupe` with its `args`, `edit` with a `file` and a `snippet` (what
+  to change there, with the code), `commit` with `files`. Run an `install`
+  step's `argv` as it is, in its `cwd`, and never name a package manager
+  yourself. A Result from a Loupe too old to carry the command has neither
+  field: such a Loupe installs only with pnpm, so run `pnpm install` at the
+  repo root;
 - `details`, the command's own. `check`'s: the `app` and `designSystem` chosen,
   every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
   and whether an untested one was `acceptedBefore`), the `react` Next bundles,

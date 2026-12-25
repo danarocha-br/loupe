@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { repoRootAbove } from "./compat/repo.js";
 import { missingLayerAdvice } from "./format-notice.js";
 import { writeAgainCommand } from "./layer-status.js";
 import { PHASE_DEVELOPMENT_SERVER, withLoupe } from "./next.cjs";
@@ -223,5 +224,47 @@ describe("withLoupe", () => {
     } finally {
       errors.mockRestore();
     }
+  });
+});
+
+describe("withLoupe's default root", () => {
+  const LIST = "packages/loupe/loupe.adapt-list.json";
+
+  /** A folder holding `files` and the adapt list, deep inside it; the list's path. */
+  function repoWith(files: Record<string, string>): { root: string; list: string } {
+    const root = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-next-root-")));
+    for (const [file, text] of Object.entries({ ...files, [LIST]: JSON.stringify({ formatVersion: 2, designSystem: ["ds"], components: { ds: "ds/components" }, app: ["app"], modules: {} }) })) {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    }
+    return { root, list: path.join(root, LIST) };
+  }
+
+  // One rule for the CLI and the wrapper (ADR 0015): the root `loupe init` wrote the adapt list under is the one
+  // `withLoupe` finds from it.
+  it.each([
+    ["pnpm's workspace file", { "pnpm-workspace.yaml": "packages:\n  - packages/*\n" }],
+    ["a package.json with workspaces", { "package.json": JSON.stringify({ workspaces: ["packages/*"] }) }],
+    ["the top of a git repository, for one app", { ".git/HEAD": "", "package.json": "{}" }],
+  ])("is the CLI's: %s", async (_, files) => {
+    const { root, list } = repoWith(files);
+    expect(repoRootAbove(path.dirname(list))).toBe(root);
+    const result = await withLoupe(config, { adaptList: list })(PHASE_DEVELOPMENT_SERVER);
+    const rules = result.turbopack.rules as Record<string, any>;
+    expect(rules["*.tsx"].loaders[0].options).toEqual({ root, adaptList: list });
+  });
+
+  it("takes pnpm's workspace file before a nearer package.json with workspaces, as the CLI does", async () => {
+    const { root, list } = repoWith({ "pnpm-workspace.yaml": "", ".git/HEAD": "", "packages/loupe/package.json": JSON.stringify({ workspaces: ["x/*"] }) });
+    expect(repoRootAbove(path.dirname(list))).toBe(root);
+    const result = await withLoupe(config, { adaptList: list })(PHASE_DEVELOPMENT_SERVER);
+    expect((result.turbopack.rules as Record<string, any>)["*.tsx"].loaders[0].options.root).toBe(root);
+  });
+
+  it("refuses to start with no workspace file or git repository above the adapt list, and asks for the root", async () => {
+    const { list } = repoWith({});
+    await expect(withLoupe(config, { adaptList: list })(PHASE_DEVELOPMENT_SERVER)).rejects.toThrow(
+      `withLoupe: no workspace file or git repository above ${path.dirname(list)}; pass { root }.`,
+    );
   });
 });

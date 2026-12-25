@@ -2,6 +2,14 @@ import { readFileSync } from "node:fs";
 import { URL as NodeUrl } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import type { Step } from "./result.js";
+
+/** The `install` step as every Result carries it in a pnpm repo: the install that may rewrite the lockfile, at the repo root. */
+export const PNPM_INSTALL: Extract<Step, { kind: "install" }> = {
+  kind: "install",
+  argv: ["pnpm", "install", "--no-frozen-lockfile"],
+  cwd: ".",
+};
 
 /** `result.schema.json`, as the file ships. */
 export function resultSchemaJson(): Record<string, any> {

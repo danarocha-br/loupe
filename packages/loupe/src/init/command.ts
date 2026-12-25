@@ -7,12 +7,13 @@ import path from "node:path";
 import { type Answers, readAnswer } from "../answer-flags.js";
 import { type CheckIo, type CheckResult, checkCompatibility } from "../compat/check.js";
 import { resultItems } from "../compat/check-result.js";
-import { declaredRange, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { declaredRange, detectPackageManager, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
-import { type Reason, refusedFor, type Step } from "../result.js";
+import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
+import { installStep, type Reason, refusedFor, type Step } from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import {
   claimOf,
@@ -167,7 +168,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
       io.out(NOTHING_WRITTEN);
       const next: Step[] = [
         { kind: "edit", file: appJson, snippet: `"${NPM_PACKAGE}": "${version}"` },
-        { kind: "install" },
+        // Before the check, so there is no Setup yet to say which package manager: the root says.
+        installStep(packageManagerFor(detectPackageManager(root))),
         { kind: "commit", files: [appJson, LOCKFILE] },
         initStep(found),
       ];
@@ -256,10 +258,11 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   const { designSystem, react, next } = needs;
   io.out("");
 
-  const protocol = setup.app.workspaceProtocol ?? "workspace:*";
+  const packageManager = packageManagerFor(setup.packageManager);
+  const protocol = packageManager.workspaceRange(setup.app.workspaceProtocol);
 
   // A mount an older init put in a layout Next.js ignores: said, never moved.
-  run = new Run(root, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found);
+  run = new Run(root, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager);
   // That yes is uncommitted too, so a stop after it names the ledger among what was written.
   if (checkWroteLedger) run.written.add(LEDGER_PATH);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
@@ -371,6 +374,8 @@ class Run {
     readonly ignored: IgnoredLayout | undefined,
     /** What the Result says: the files left as they are, and the upgrade once it finishes. */
     readonly found: InitFound,
+    /** What installs here: its command goes in the Result's `install` steps. */
+    readonly packageManager: PackageManager,
   ) {}
 
   private record(): void {
@@ -563,9 +568,9 @@ class Run {
     return this.manual === 0 ? [] : [...this.edits, initStep(this.found, "--adopt")];
   }
 
-  /** `pnpm install`, when this run changed what the app or the Product layer depend on. */
+  /** The install, when this run changed what the app or the Product layer depend on. */
   private linkSteps(): Step[] {
-    return this.dependenciesChanged || this.layerPackageJsonChanged ? [{ kind: "install" }] : [];
+    return this.dependenciesChanged || this.layerPackageJsonChanged ? [installStep(this.packageManager)] : [];
   }
 
   /** What an upgrade that can't finish yet says, and nothing otherwise. */
@@ -654,7 +659,7 @@ class Run {
     } else {
       this.printLinkStep();
     }
-    const install: Step[] = upgraded ? [{ kind: "install" }, { kind: "commit", files: [LOCKFILE] }] : this.linkSteps();
+    const install: Step[] = upgraded ? [installStep(this.packageManager), { kind: "commit", files: [LOCKFILE] }] : this.linkSteps();
     if (this.manual > 0) {
       this.printManualCount();
       const line = this.unfinished("until the manual steps are recorded");

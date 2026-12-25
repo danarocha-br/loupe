@@ -10,10 +10,14 @@ import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { LEDGER_PATH } from "./init/ledger.js";
+import { pnpm } from "./package-manager/pnpm.js";
 
 export const NOTHING_WRITTEN = "Nothing was written.";
-/** The one file both commands guard because a package manager rewrites it. */
-export const LOCKFILE = "pnpm-lock.yaml";
+/**
+ * The one file both commands guard because a package manager rewrites it: its lockfile. pnpm's, whatever the repo,
+ * until a second adapter comes (ADR 0015).
+ */
+export const LOCKFILE = pnpm.lockfile;
 
 /** The most files one list names; the rest are counted. */
 const MAX_LISTED = 20;
