@@ -4,10 +4,9 @@
 // how to run a pinned release, the lockfile's name, and the range one workspace package depends on another by.
 //
 // A caller asks for a `Command` and runs it, returns it in a Result, or prints it (`commandText`, in
-// `command-line.ts`); it never asks which package manager it is, and never spells one's program or flags itself.
-// The Result's `install` step is on it, and so are `loupeCommand` and the lockfile's name in `dirty-tree.ts`, both
-// with pnpm's adapter named outright. Next, by the same ADR: those two take the repo's own Package manager, and the
-// install `remove` runs and each printed sentence that names pnpm move onto it.
+// `command-line.ts`); it never asks which package manager it is, and never spells one's program, flags or
+// lockfile itself. A sentence that names the package manager, its install or its lockfile reads them from here.
+// The Toolbar has no disk to read: the dev server tells it which package manager the repo uses.
 //
 // One adapter per package manager, each a file beside this one that exports a `PackageManager`. Adding one is that
 // file and its line in `ADAPTERS`. pnpm's is the only one so far; the ADR has npm's come next.
@@ -31,6 +30,8 @@ export type Command = {
 
 /** What Loupe asks of a package manager. Every folder taken or returned is relative to the repo root, POSIX. */
 export type PackageManager = {
+  /** What a sentence calls it, as in "Fix pnpm". */
+  readonly name: PackageManagerName;
   /** Its lockfile, at the repo root: what an install rewrites, so what `init` and `remove` guard and a person commits. */
   readonly lockfile: string;
   /**
@@ -69,7 +70,9 @@ const ADAPTERS: Partial<Record<PackageManagerName, PackageManager>> = { pnpm };
  * `pnpm-workspace.yaml`. So a repo whose signs disagree (that file beside a stray `package-lock.json`), or whose
  * `packageManager` field names another, still gets pnpm's commands. The fallback goes when a second adapter comes
  * (ADR 0015), here alone: the check then refuses such a repo, and this returns no Package manager for it.
+ *
+ * It reads the detected name alone, which is all the browser is told.
  */
-export function packageManagerFor(detected: DetectedPackageManager): PackageManager {
+export function packageManagerFor(detected: Pick<DetectedPackageManager, "name">): PackageManager {
   return (detected.name === null ? undefined : ADAPTERS[detected.name]) ?? pnpm;
 }

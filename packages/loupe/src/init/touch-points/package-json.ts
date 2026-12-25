@@ -17,7 +17,7 @@ export function packageJson(file: string, wanted: Record<string, string>): Touch
       `In ${file}, add to "devDependencies", keeping its alphabetical order:`,
       ...names.map((n) => `  "${n}": "${wanted[n]}",`),
     ],
-    revertByHand: `remove ${names.join(" and ")} from "devDependencies", then run pnpm install`,
+    revertByHand: `remove ${names.join(" and ")} from "devDependencies"`,
     find(text) {
       const dev = readObject(text)?.devDependencies;
       if (!isRecord(dev) || !names.every((n) => typeof dev[n] === "string")) return undefined;

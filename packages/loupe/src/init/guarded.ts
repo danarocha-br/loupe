@@ -3,13 +3,13 @@
 // yes that `init` would stop (ADR 0014: the CLI alone knows that list).
 
 import type { SetupFiles } from "../compat/setup.js";
-import { LOCKFILE } from "../dirty-tree.js";
 import { PRODUCT_LAYER } from "../names.js";
+import type { PackageManager } from "../package-manager/package-manager.js";
 import { touchPoints } from "./touch-points/list.js";
 
 /** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
-export function protectedPaths(files: SetupFiles, version: string): string[] {
+export function protectedPaths(packageManager: Pick<PackageManager, "lockfile">, files: SetupFiles, version: string): string[] {
   // Without the app, only the touch points at the root are known yet.
   const points = touchPoints({ ...files, version, workspaceProtocol: "" });
-  return [LOCKFILE, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
+  return [packageManager.lockfile, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
 }

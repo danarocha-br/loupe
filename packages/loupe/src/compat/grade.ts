@@ -1,5 +1,7 @@
 import { posix } from "node:path";
 import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
+import { commandText } from "../command-line.js";
+import { packageManagerFor } from "../package-manager/package-manager.js";
 import { coversPackages } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
@@ -114,7 +116,7 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
   };
 }
 
-function gradeNext(app: SetupApp): { item: Item; react?: string } {
+function gradeNext(app: SetupApp, packageManager: Setup["packageManager"]): { item: Item; react?: string } {
   if (!app.next) {
     return {
       item: {
@@ -123,7 +125,7 @@ function gradeNext(app: SetupApp): { item: Item; react?: string } {
         label: `Next.js is not installed in ${app.dir}`,
         seen: "missing",
         detail: "Loupe reads the installed Next.js to grade it.",
-        fix: "run `pnpm install`.",
+        fix: `run \`${commandText(packageManagerFor(packageManager).install())}\`.`,
       },
     };
   }
@@ -290,7 +292,7 @@ export type GradeInput = {
 /** `versions` grades only what `generate` rechecks. */
 export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
   const { app, workspace, designSystem } = setup;
-  const next = gradeNext(app);
+  const next = gradeNext(app, setup.packageManager);
   const runtime = gradeRuntime(app, nodeVersion);
   if (mode === "versions") return { items: [next.item, runtime], react: next.react };
   return {

@@ -260,7 +260,7 @@
         "reverted": { "description": "The touch points' files whose Loupe edit was taken out.", "type": "array", "items": { "$ref": "#/$defs/path" } },
         "deleted": { "description": "The files deleted: the Product layer's, and the ledger once nothing is left.", "type": "array", "items": { "$ref": "#/$defs/path" } },
         "kept": { "description": "What was left as is: a hand edit, or a file Loupe can't tell it wrote.", "type": "array", "items": { "$ref": "#/$defs/kept" } },
-        "install": { "description": "pnpm install's exit status; null when it didn't run.", "type": ["integer", "null"] },
+        "install": { "description": "The install's exit status; null when it didn't run.", "type": ["integer", "null"] },
         "uncommitted": {
           "description": "The files remove would change that had uncommitted changes: what stopped it (uncommitted-files), or what --allow-dirty let through. Null outside a git repository.",
           "anyOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/path" } }]

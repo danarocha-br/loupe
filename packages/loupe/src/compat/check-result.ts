@@ -14,6 +14,7 @@ import {
   type Step,
 } from "../result.js";
 import { type CheckResult, likeliestApp, type OpenQuestion } from "./check.js";
+import { packageManagerAt } from "./repo.js";
 import { setupFiles } from "./setup.js";
 
 /** A question the check left open, as a Result names it: the flag that answers it, and its options. */
@@ -58,7 +59,7 @@ function details(check: CheckResult, version: string): CheckDetails {
     designSystem: check.setup?.designSystem?.dir ?? null,
     items: resultItems(check),
     react: check.graded?.react ?? null,
-    uncommitted: uncommittedGuarded(check.root, protectedPaths(files, version)) ?? null,
+    uncommitted: uncommittedGuarded(check.root, protectedPaths(packageManagerAt(check.root), files, version)) ?? null,
     written: check.recorded ? [LEDGER_PATH] : [],
   };
 }

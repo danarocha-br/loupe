@@ -6,6 +6,7 @@ import type { PackageManager } from "./package-manager.js";
 const ROOT = ".";
 
 export const pnpm: PackageManager = {
+  name: "pnpm",
   lockfile: "pnpm-lock.yaml",
   // pnpm defaults to a frozen lockfile under CI, which would refuse the change the install is run to make.
   install: ({ rewritesLockfile = false } = {}) => ({

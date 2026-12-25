@@ -3,8 +3,9 @@
 // The Proposal's project context: the repository, its commit, whether
 // the working tree had uncommitted changes, Loupe's version, and where the app and
 // the Product layer sit in the repo, so the Proposal can name `loupe locate`
-// (ADR 0002). The browser can't read any of it, so this Server Action reads git and
-// what `withLoupe` handed over on the dev server, when the Proposal is copied.
+// (ADR 0002), with the repo's package manager, which that command is run by (ADR
+// 0015). The browser can't read any of it, so this Server Action reads git, the repo
+// and what `withLoupe` handed over on the dev server, when the Proposal is copied.
 //
 // Only the Toolbar imports this module, and the Toolbar reaches the page through
 // `<LoupeMount />`'s development-only import, so a production build holds neither.
@@ -13,6 +14,7 @@ import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { detectPackageManager, type PackageManagerName } from "../compat/repo.js";
 import { commandPaths } from "../layer-status.js";
 import { type ProposalProject, UNKNOWN_PROJECT } from "../proposal/types.js";
 import { refusal } from "./server-guard.js";
@@ -59,7 +61,19 @@ function install(): ProposalProject["install"] {
   return { app: paths.app, layer: paths.layer || "." };
 }
 
-export async function readProjectContext(): Promise<ProposalProject> {
+/**
+ * The Proposal's project, and beside it the repo's package manager, which the Proposal's JSON doesn't hold. Absent
+ * for a refused call, and null where the dev server didn't say or nothing at the root decides it.
+ */
+export type ProjectContext = ProposalProject & { packageManager?: PackageManagerName | null };
+
+/** The package manager of the repo `withLoupe` exports under `next dev`. */
+function packageManager(): PackageManagerName | null {
+  const root = process.env.LOUPE_ROOT;
+  return root ? detectPackageManager(root).name : null;
+}
+
+export async function readProjectContext(): Promise<ProjectContext> {
   // Nothing read for a call `server-guard.ts` refuses: the Proposal then says "unknown commit".
   if (await refusal()) return UNKNOWN_PROJECT;
   const [commit, status, remote, top] = await Promise.all([
@@ -75,5 +89,6 @@ export async function readProjectContext(): Promise<ProposalProject> {
     dirty: status === null ? null : status !== "",
     playgroundVersion: loupeVersion(),
     install: install(),
+    packageManager: packageManager(),
   };
 }
