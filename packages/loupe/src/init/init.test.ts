@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   APPS_OUTSIDE,
   biome,
+  BOM,
   bump,
   cli,
   commit,
@@ -28,6 +29,8 @@ import {
   shadcnTemplateRepo,
   siblingAppRepo,
   snapshot,
+  withBom,
+  jsonSavedWithBom,
 } from "../compat/repo.fixture.js";
 import { stampJson } from "../generate/header.js";
 import { runLoader } from "../loader-runtime.js";
@@ -111,6 +114,44 @@ describe("loupe init on a clean repo", () => {
     expect(text).toMatch(/biome-config +biome\.jsonc: reapplied/);
     expect(text).toMatch(/root-layout +apps\/web\/app\/layout\.tsx: changed since loupe init recorded it; left as is/);
     expect(read(root, "apps/web/app/layout.tsx")).toBe(edited);
+  });
+});
+
+describe("loupe init on a repo whose JSON files are saved with a byte order mark", () => {
+  it("writes what it writes without one, the ledger's hashes included, and keeps each mark once", async () => {
+    const plain = committedRepo();
+    expect((await init(plain)).code).toBe(0);
+
+    const root = committedRepo(jsonSavedWithBom(installable));
+    const { code, text } = await init(root);
+    expect(text).toContain("Result: works here.");
+    expect(code).toBe(0);
+
+    // Every file as in the plain repo, the Product layer and its ledger too, with the mark still before each file that had one.
+    const marked = jsonSavedWithBom(installable);
+    const expected = Object.fromEntries(
+      Object.entries(snapshot(plain)).map(([file, content]) => [file, typeof marked[file] === "string" && marked[file] !== installable[file] ? withBom(content) : content]),
+    );
+    expect(snapshot(root)).toEqual(expected);
+    expect(read(root, "apps/web/package.json").startsWith(`${BOM}{\n  "name": "web"`)).toBe(true);
+    expect(read(root, "biome.jsonc").startsWith(`${BOM}{\n  "files"`)).toBe(true);
+    expect(read(root, LEDGER)).toBe(read(plain, LEDGER));
+
+    // A rerun finds its own edits and writes nothing.
+    commit(root);
+    const before = snapshot(root);
+    const again = await init(root);
+    expect(again.code).toBe(0);
+    expect(again.text).toContain("Nothing to do");
+    expect(snapshot(root)).toEqual(before);
+
+    // doctor says of it what it says of the plain repo.
+    link(root);
+    link(plain);
+    const doctor = await cli(root, ["doctor"]);
+    expect(doctor.text).toContain("Result: healthy.");
+    expect(doctor.code).toBe(0);
+    expect(doctor.text).toBe((await cli(plain, ["doctor"])).text);
   });
 });
 

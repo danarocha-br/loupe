@@ -17,6 +17,7 @@ import {
   shadcnTemplateRepo,
   snapshot,
   srcLayoutRepo,
+  jsonSavedWithBom,
 } from "./repo.fixture.js";
 import { detectSetup, type Setup, setupFiles } from "./setup.js";
 
@@ -105,6 +106,27 @@ describe("the Setup of the repo Loupe supports today", () => {
     expect(setupOf(installable, { "apps/web/node_modules/next/package.json": null }).app.next).toBeNull();
     const noReact = { "apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js": null };
     expect(setupOf(installable, noReact).app.next).toEqual({ version: "16.3.6", react: null });
+  });
+});
+
+describe("the Setup of a repo whose JSON files are saved with a byte order mark", () => {
+  // Every package.json, components.json and tsconfig.json, and the Biome config: Node, pnpm, shadcn and TypeScript read them so.
+  const repos = { "the supported repo": installable, "shadcn's template": shadcnTemplateRepo, "one app with no workspace": noWorkspaceRepo };
+  for (const [name, repo] of Object.entries(repos)) {
+    it(`is the Setup of the same repo without one: ${name}`, () => {
+      const plain = makeRepo({}, repo);
+      const marked = makeRepo({}, jsonSavedWithBom(repo));
+      const found = detectSetup(marked);
+      expect("setup" in found && found.setup.app.declares.next).toBeTruthy();
+      // The two roots as JSON writes them, so a Windows path's backslashes are found too.
+      const inJson = (root: string) => JSON.stringify(root).slice(1, -1);
+      expect(JSON.stringify(found).replaceAll(inJson(marked), inJson(plain))).toBe(JSON.stringify(detectSetup(plain)));
+    });
+  }
+
+  it("names the package manager the root's packageManager field names", () => {
+    const found = detectSetup(makeRepo({}, jsonSavedWithBom(shadcnTemplateRepo)));
+    expect("setup" in found && found.setup.packageManager).toMatchObject({ name: "pnpm", field: "pnpm@11.25.0" });
   });
 });
 

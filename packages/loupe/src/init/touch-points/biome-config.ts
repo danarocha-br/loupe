@@ -6,7 +6,7 @@ import jsonc from "jsonc-parser";
 import { PRODUCT_LAYER } from "../../names.js";
 import { indentAt, lineStart } from "../syntax.js";
 import type { TouchPoint } from "../touch-points.js";
-import { type Candidates, cut, lines, type Range, revertToCandidate } from "./shared.js";
+import { asideFromBom, type Candidates, cut, lines, type Range, revertToCandidate } from "./shared.js";
 
 const EXCLUSION = `!${PRODUCT_LAYER.path}`;
 /** The comment `apply` writes above the exclusion. */
@@ -49,7 +49,7 @@ export function biomeConfig(file: string): TouchPoint {
       return revertToCandidate(tp, text, candidates(text), `removed the ${EXCLUSION} exclusion`);
     },
   };
-  return tp;
+  return asideFromBom(tp);
 }
 
 function includesNode(text: string): jsonc.Node | undefined {

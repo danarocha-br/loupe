@@ -7,6 +7,7 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { parseJsonText } from "./bom.js";
 import { hasUseClientDirective } from "./transform.js";
 
 export type Resolver = {
@@ -197,7 +198,7 @@ function resolvePackage(specifier: string, fromDir: string): string | null {
     if (isFile(manifestFile)) {
       let manifest: { exports?: unknown; main?: string };
       try {
-        manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+        manifest = parseJsonText(readFileSync(manifestFile, "utf8")) as typeof manifest;
       } catch {
         return null;
       }

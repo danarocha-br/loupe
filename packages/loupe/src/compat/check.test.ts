@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { cvaRepo, makeRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo } from "./repo.fixture.js";
+import { cvaRepo, makeRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -40,6 +40,14 @@ describe("loupe check on a supported repo", () => {
     expect(text).toMatch(/✓ Dev server runs on Node 22\.22\.2 +supported/);
     expect(text).toContain("Result: works here.");
     expect(text).not.toContain(STATEMENT);
+  });
+
+  it("says the same of a repo whose JSON files are saved with a byte order mark", async () => {
+    const plain = await check(makeRepo());
+    const marked = await check(makeRepo({}, jsonSavedWithBom(supportedRepo)));
+    expect(marked.code).toBe(0);
+    expect(marked.text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
+    expect(marked).toEqual(plain);
   });
 
   it("supports a dev server on Bun", async () => {

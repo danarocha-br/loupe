@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { parseJsonText } from "../bom.js";
 import { PRODUCT_LAYER } from "../names.js";
 
 export type PackageJson = {
@@ -66,9 +67,10 @@ const PACKAGE_MANAGER_SIGNS: readonly PackageManagerSign[] = [
 
 const SKIP = new Set(["node_modules", ".next", ".git", "dist", ".turbo"]);
 
+/** The JSON in the file at `path`; undefined when there is no such file, or it isn't JSON. A byte order mark before it is skipped. */
 export function readJson<T>(path: string): T | undefined {
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as T;
+    return parseJsonText(readFileSync(path, "utf8")) as T;
   } catch {
     return undefined;
   }

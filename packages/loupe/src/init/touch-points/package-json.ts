@@ -4,7 +4,7 @@
 import jsonc from "jsonc-parser";
 import { NPM_PACKAGE } from "../../names.js";
 import type { Applied, TouchPoint } from "../touch-points.js";
-import { type Candidates, isRecord, jsonFormatting, readObject, revertToCandidate } from "./shared.js";
+import { asideFromBom, type Candidates, isRecord, jsonFormatting, readObject, revertToCandidate } from "./shared.js";
 
 /** `wanted`: each devDependency Loupe adds, and the version it adds. */
 export function packageJson(file: string, wanted: Record<string, string>): TouchPoint {
@@ -42,7 +42,7 @@ export function packageJson(file: string, wanted: Record<string, string>): Touch
       return revertToCandidate(redo, text, candidates(text, names), "removed the two Loupe devDependencies");
     },
   };
-  return tp;
+  return asideFromBom(tp);
 }
 
 /** Adds each of `wanted` to "devDependencies" that isn't there yet, in alphabetical order. */

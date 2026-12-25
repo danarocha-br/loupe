@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { afterAll } from "vitest";
+import { BOM } from "../bom.js";
 import { run } from "../cli.js";
 import type { BuildRunner } from "../doctor/build.js";
 import { parseDoctorArgs, runDoctor } from "../doctor/command.js";
@@ -53,12 +54,28 @@ export function makeRepo(files: Files = {}, base: Files = supportedRepo): string
     if (content === null) continue;
     const full = join(root, path);
     mkdirSync(dirname(full), { recursive: true });
-    writeFileSync(
-      full,
-      typeof content === "string" ? content : `${JSON.stringify(content, null, 2)}\n`,
-    );
+    writeFileSync(full, fileText(content));
   }
   return root;
+}
+
+/** A file's text: a string as it is, anything else as JSON. */
+function fileText(content: string | object): string {
+  return typeof content === "string" ? content : `${JSON.stringify(content, null, 2)}\n`;
+}
+
+export { BOM };
+
+/** `content` as `makeRepo` writes it, saved with a byte order mark, as Visual Studio and Notepad save a file. */
+export function withBom(content: string | object): string {
+  return `${BOM}${fileText(content)}`;
+}
+
+/** `repo` with every JSON file in it saved with a byte order mark: its `.json` and `.jsonc` files, wherever they are. */
+export function jsonSavedWithBom(repo: Files): Files {
+  return Object.fromEntries(
+    Object.entries(repo).map(([path, content]) => [path, content !== null && /\.jsonc?$/.test(path) ? withBom(content) : content]),
+  );
 }
 
 /**

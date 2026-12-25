@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { packageManagerFor } from "../package-manager/package-manager.js";
 import { pnpm } from "../package-manager/pnpm.js";
@@ -6,8 +7,10 @@ import {
   detectPackageManager,
   devCommand,
   findRepoRoot,
+  findWorkspace,
   type PackageManagerName,
   type PackageManagerSign,
+  readJson,
   readWorkspace,
   repoRootAbove,
   repoRootOrHere,
@@ -28,6 +31,7 @@ import {
   shadcnTemplateRepo,
   srcLayoutRepo,
   supportedRepo,
+  withBom,
 } from "./repo.fixture.js";
 
 describe("reading pnpm-workspace.yaml", () => {
@@ -184,6 +188,70 @@ describe("which package manager a repo uses", () => {
     expect(detected).toEqual({ name, field, signs });
     expect(readWorkspace(root).kind).toBe("pnpm");
     expect(packageManagerFor(detected)).toBe(pnpm);
+  });
+});
+
+// Visual Studio and Notepad save a UTF-8 file with one. Node, npm and pnpm read such a package.json; `JSON.parse` throws on it.
+describe("a package.json saved with a byte order mark", () => {
+  it("is read as it is without one, and one that isn't JSON still reads as missing", () => {
+    const json = { name: "shop", packageManager: "pnpm@10.18.3", dependencies: { next: "16.3.6" } };
+    const root = makeRepo({ "package.json": withBom(json), "plain/package.json": json, "broken/package.json": withBom("{ not json") }, {});
+    expect(readJson(`${root}/package.json`)).toEqual(json);
+    expect(readJson(`${root}/package.json`)).toEqual(readJson(`${root}/plain/package.json`));
+    expect(readJson(`${root}/broken/package.json`)).toBeUndefined();
+    expect(readJson(`${root}/none/package.json`)).toBeUndefined();
+  });
+
+  /** An npm workspace in `shop`, declared by a marked package.json, inside a larger git repository. */
+  const shopInside = () =>
+    makeRepo(
+      {
+        ".git/HEAD": "ref: refs/heads/main\n",
+        "shop/package.json": withBom({ name: "shop", workspaces: ["apps/*"] }),
+        "shop/apps/web/package.json": { name: "web" },
+        "shop/apps/web/app/page.tsx": "",
+      },
+      {},
+    );
+  const folders = ["shop", "shop/apps/web", "shop/apps/web/app"];
+
+  it("declares the workspace, from any folder of it", () => {
+    const root = shopInside();
+    for (const from of folders) expect(findWorkspace(`${root}/${from}`), from).toBe(`${root}/shop`);
+  });
+
+  // The root rule takes a pnpm workspace above first, so it only reaches this one where none sits above the temp folder.
+  it.skipIf(findWorkspace(tmpdir()) !== undefined)("declares the root a command takes, not the git repository around it", () => {
+    const root = shopInside();
+    for (const from of folders) {
+      expect(repoRootOrHere(`${root}/${from}`), from).toBe(`${root}/shop`);
+      expect(findRepoRoot(`${root}/${from}`), from).toBe(`${root}/shop`);
+    }
+  });
+
+  it("names the package manager, by its packageManager field over a lockfile that disagrees", () => {
+    const json = { ...(noWorkspaceRepo["package.json"] as object), packageManager: "npm@11.6.2" };
+    const marked = makeRepo({ "package.json": withBom(json), "yarn.lock": "" }, noWorkspaceRepo);
+    expect(detectPackageManager(marked)).toEqual({ name: "npm", field: "npm@11.6.2", signs: [{ file: "yarn.lock", name: "yarn" }] });
+    expect(detectPackageManager(marked)).toEqual(detectPackageManager(makeRepo({ "package.json": json, "yarn.lock": "" }, noWorkspaceRepo)));
+  });
+
+  it("names the workspace's packages, and is read as one of them", () => {
+    const web = { name: "web", dependencies: { next: "16.3.6" } };
+    const root = makeRepo(
+      {
+        "package.json": withBom({ name: "root", workspaces: { packages: ["./apps/*/"] } }),
+        "apps/web/package.json": withBom(web),
+        "apps/docs/package.json": { name: "docs" },
+      },
+      {},
+    );
+    const workspace = readWorkspace(root);
+    expect(workspace).toEqual({ kind: "npm", patterns: ["apps/*"] });
+    expect(workspacePackages(root, workspace).map((p) => [p.dir, p.json])).toEqual([
+      ["apps/docs", { name: "docs" }],
+      ["apps/web", web],
+    ]);
   });
 });
 

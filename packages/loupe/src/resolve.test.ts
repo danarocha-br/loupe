@@ -117,6 +117,19 @@ describe("resolve: tsconfig shapes from orbix-ai", () => {
     );
   });
 
+  it("reads a package.json saved with a byte order mark, as Node does", () => {
+    const dir = tree({
+      "node_modules/ui/package.json": `\uFEFF${JSON.stringify({ name: "ui", exports: { "./components/*": "./src/*.tsx" } })}`,
+      "node_modules/ui/src/card.tsx": "",
+      "node_modules/plain/package.json": `\uFEFF${JSON.stringify({ name: "plain", main: "./lib/entry.js" })}`,
+      "node_modules/plain/lib/entry.js": "",
+      "page.tsx": "",
+    });
+    const { resolve } = createResolver();
+    expect(resolve("ui/components/card", path.join(dir, "page.tsx"))).toBe(path.join(dir, "node_modules/ui/src/card.tsx"));
+    expect(resolve("plain", path.join(dir, "page.tsx"))).toBe(path.join(dir, "node_modules/plain/lib/entry.js"));
+  });
+
   it("matchPaths and stripJsonc", () => {
     expect(matchPaths({ "@repo/*": ["../*"], "@repo/ds/*": ["./*"] }, "@repo/ds/button")).toEqual([
       "./button",

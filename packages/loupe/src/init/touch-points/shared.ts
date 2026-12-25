@@ -6,8 +6,9 @@
 
 // jsonc-parser ships UMD as `main`, which Node can't read named exports from.
 import jsonc from "jsonc-parser";
+import { BOM, withoutBom } from "../../bom.js";
 import { lineStart } from "../syntax.js";
-import type { Reverted, TouchPoint } from "../touch-points.js";
+import type { Applied, Reverted, TouchPoint } from "../touch-points.js";
 
 // ── Reverting ────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,23 @@ export function lines(text: string, start: number, end: number): Range {
 }
 
 // ── JSON ─────────────────────────────────────────────────────────────────────
+
+/**
+ * `tp`, a JSON file's touch point, for a file that may be saved with a byte order mark: it finds, applies and reverts
+ * in the text after the mark, and gives back the text with the mark where it was. jsonc-parser reads the mark as an
+ * invalid symbol, and counts it as no indentation, so an edit made with the mark in place can differ from the same
+ * edit without it. This way the two are the same edit, and the mark is written back once.
+ */
+export function asideFromBom(tp: TouchPoint): TouchPoint {
+  const marked = <R extends Applied | Reverted>(text: string | undefined, result: R): R =>
+    text?.startsWith(BOM) && "text" in result ? { ...result, text: `${BOM}${result.text}` } : result;
+  return {
+    ...tp,
+    find: (text) => tp.find(withoutBom(text)),
+    apply: (text) => marked(text, tp.apply(text === undefined ? undefined : withoutBom(text))),
+    revert: (text) => marked(text, tp.revert(withoutBom(text))),
+  };
+}
 
 export type JsonObject = Record<string, unknown>;
 
