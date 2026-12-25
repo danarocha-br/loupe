@@ -30,15 +30,19 @@ No `bin/` and no npm dependencies: the scripts need only Node, and
 ## The repo root, and its package manager
 
 The plugin runs before Loupe is installed, so it can't import the CLI: `scripts/ledger.mjs` holds the CLI's two
-rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them, and the runner's `pnpm dlx` run,
-equal to the built CLI's.
+rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them, and the runner's `pnpm dlx` run, equal
+to the built CLI's.
 
-- **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the top
-  of the git repository. The runner, the guard and the scripts all use it.
+- **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the
+  top of the git repository. The runner, the guard and the scripts all use it.
 - **The package manager** is the one the root `package.json`'s `packageManager` field names, else the one whose
-  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the field names one the plugin doesn't know, it is undecided, and the runner treats it as it does any repo that isn't pnpm's.
+  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the
+  field names one the plugin doesn't know, it is undecided, and the runner treats it as it does any repo that isn't
+  pnpm's.
 
-A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
+A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names
+no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the
+command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
 
 ## What a skill reads
 
