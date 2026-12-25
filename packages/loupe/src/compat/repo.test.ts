@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packageManagerFor } from "../package-manager/package-manager.js";
 import { pnpm } from "../package-manager/pnpm.js";
@@ -6,6 +7,7 @@ import {
   declaredRange,
   detectPackageManager,
   devCommand,
+  filesImporting,
   findRepoRoot,
   findWorkspace,
   type PackageManagerName,
@@ -252,6 +254,29 @@ describe("a package.json saved with a byte order mark", () => {
       ["apps/docs", { name: "docs" }],
       ["apps/web", web],
     ]);
+  });
+});
+
+describe("the files that import a design system", () => {
+  const importing = 'import { Button } from "@repo/design-system";\n';
+  const files = {
+    "app/page.tsx": importing,
+    "components/row.tsx": importing,
+    "apps/web/package.json": { name: "web" },
+    "apps/web/app/page.tsx": importing,
+    "features/billing/package.json": {},
+    "features/billing/total.tsx": importing,
+    ".storybook/preview.tsx": importing,
+  };
+
+  it("are the app's own for an app at the workspace root: none of another package's, nor a dot folder's", () => {
+    const abs = makeRepo(files, {});
+    expect(filesImporting({ dir: ".", abs, json: {} }, ["@repo/design-system"])).toBe(2);
+  });
+
+  it("are every file inside an app below the root", () => {
+    const abs = join(makeRepo({ "apps/web/nested/package.json": {}, "apps/web/nested/a.tsx": importing }, files), "apps/web");
+    expect(filesImporting({ dir: "apps/web", abs, json: {} }, ["@repo/design-system"])).toBe(2);
   });
 });
 

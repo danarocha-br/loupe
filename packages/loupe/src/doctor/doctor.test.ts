@@ -307,6 +307,25 @@ describe("loupe doctor on an app at the workspace root", () => {
   });
 });
 
+describe("the folders doctor leaves out of an app at the workspace root", () => {
+  const LEFT_OUT = "not the app's, a package of its own (it has a package.json)";
+
+  it("are named, as generate --verbose names them", async () => {
+    const root = committedRepo({ "features/billing/package.json": {}, "features/billing/total.tsx": "export function Total() {}\n" }, rootAppRepo);
+    expect((await cli(root, ["init"], { answers: ["yes"] })).code).toBe(0);
+    link(root, undefined, ".");
+    commit(root, "init");
+    const { code, text } = await doctor(root);
+    expect(text).toContain(`  ✓ features/billing/: ${LEFT_OUT}\n  ✓ packages/design-system/: ${LEFT_OUT}\n`);
+    expect(code).toBe(0);
+  });
+
+  it("are none below the root, where an app owns every file inside it", async () => {
+    const { text } = await doctor(await installed({ "apps/web/features/package.json": {} }));
+    expect(text).not.toContain(LEFT_OUT);
+  });
+});
+
 describe("loupe doctor on a layout an older init recorded", () => {
   const LAYOUT = "apps/web/app/layout.tsx";
   const SRC_LAYOUT = "apps/web/src/app/layout.tsx";

@@ -14,6 +14,7 @@ import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
 import { LEDGER_PATH } from "../names.js";
+import { sortedKeys } from "../sorted-keys.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { Found, TouchPoint, TouchPointId } from "./touch-points.js";
 
@@ -143,7 +144,7 @@ export function serialiseLedger(ledger: Ledger): string {
     ...(ledger.touchPoints && { touchPoints: [...ledger.touchPoints].sort((a, b) => compare(a.id, b.id)) }),
     ...(ledger.files && { files: [...ledger.files].sort((a, b) => compare(a.path, b.path)) }),
   };
-  return `${JSON.stringify(sortKeys(sorted), null, 2)}\n`;
+  return `${JSON.stringify(sorted, sortedKeys, 2)}\n`;
 }
 
 /** Writes only when the bytes would change, so a rerun leaves the file and its mtime alone. */
@@ -174,16 +175,6 @@ export function recordAccepted(root: string, entries: Acceptance[], now: Date): 
     ...ledger,
     untestedAccepted: [...kept, ...entries.map((e) => ({ ...e, acceptedAt: now.toISOString() }))],
   });
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort(compare)
-      .map((k) => [k, sortKeys((value as Record<string, unknown>)[k])]),
-  );
 }
 
 // ── Verdicts ─────────────────────────────────────────────────────────────────

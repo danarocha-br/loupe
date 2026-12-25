@@ -532,7 +532,9 @@ class Run {
   private unread(tp: TouchPoint, ignored: IgnoredLayout, line: Line): void {
     this.manual += 1;
     line("!", `manual step needed: Next.js doesn't read ${ignored.recorded} while ${path.posix.dirname(tp.file)} exists`);
-    this.printManual(tp, `Move the mount there from ${ignored.recorded}, then run loupe init --adopt:`);
+    // The step names the layout to mount in, and stands alone in the Result: the old mount is named in its snippet.
+    const takeOut = `Then take the old mount out: in ${ignored.recorded}, ${tp.revertByHand}.`;
+    this.printManual(tp, `Move the mount there from ${ignored.recorded}, then run loupe init --adopt:`, [takeOut]);
   }
 
   /** The ledger recorded `entry` at another file than the one the Setup names, and the mount is there: the record follows it. */
@@ -559,10 +561,11 @@ class Run {
     line("+", verb ? `${verb}: ${applied.summary}` : applied.summary);
   }
 
-  private printManual(tp: TouchPoint, lead: string): void {
+  /** `stepOnly`: what the `edit` step's snippet says beside the edit, where `lead` says it for the lines. */
+  private printManual(tp: TouchPoint, lead: string, stepOnly: string[] = []): void {
     this.io.out(`    ${lead}`);
     for (const l of tp.applyByHand) this.io.out(`    ${l}`);
-    this.edits.push({ kind: "edit", file: tp.file, snippet: tp.applyByHand.join("\n") });
+    this.edits.push({ kind: "edit", file: tp.file, snippet: [...tp.applyByHand, ...stepOnly].join("\n") });
   }
 
   /** The Result's next steps for what is still to do by hand: each edit, then `--adopt` to record them. */

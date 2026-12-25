@@ -7,8 +7,8 @@ import { createInterface } from "node:readline";
  * `ask` reads answers one line at a time, so piped answers ("printf '2\nyes\n' |
  * loupe check") reach successive questions, and resolves "" once input ends.
  * `readAll` drains what is left: the Proposal piped to `loupe locate`. Given a
- * `limit`, it stops once it holds more characters than that, so a reader that
- * refuses past the limit never holds an endless input.
+ * `limit`, it stops at the first line that takes what it returns past that many
+ * characters, so a reader refuses it without holding the lines after.
  */
 export function stdinPrompt(): { ask: (question: string) => Promise<string>; readAll: (limit?: number) => Promise<string>; close: () => void } {
   const rl = createInterface({ input: process.stdin });
@@ -24,7 +24,7 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
     readAll: async (limit = Number.POSITIVE_INFINITY) => {
       const all: string[] = [];
       let held = 0;
-      for (let next = await lines.next(); !next.done && held <= limit; next = await lines.next()) {
+      for (let next = await lines.next(); !next.done && held <= limit + 1; next = await lines.next()) {
         all.push(String(next.value));
         held += String(next.value).length + 1;
       }

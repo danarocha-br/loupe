@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { editLedger, installable, installedRepo, LEDGER, link, linkAppOut, makeRepo, recordTouchPointFile } from "../compat/repo.fixture.js";
+import { NOT_INITS } from "../init/ledger.js";
 import { failedJson, resultJson, type RunOptions } from "../json.fixture.js";
 import { PNPM_INSTALL } from "../result.fixture.js";
 import { version } from "../version.js";
@@ -122,6 +123,30 @@ describe("loupe doctor --json", () => {
     const [root, twin] = await installed((root) => recordTouchPointFile(root, null));
     const { result } = await doctorJson(root, [], twin);
     expect(result).toMatchObject({ outcome: "refused", reason: "unusable-ledger" });
+  });
+
+  it("refuses a ledger whose install records no app, saying what is wrong and what to do", async () => {
+    const [root, twin] = await installed((root) =>
+      editLedger(root, (ledger) => {
+        Reflect.deleteProperty(ledger.productLayer, "app");
+      }),
+    );
+    const { code, result, text } = await doctorJson(root, [], twin);
+    expect(code).toBe(1);
+    expect(result).toMatchObject({ outcome: "refused", reason: "unusable-ledger", next: [], details: { app: null } });
+    expect(text).toBe(NOT_INITS);
+  });
+
+  it("says to upgrade for a newer Loupe's ledger that records no app", async () => {
+    const [root, twin] = await installed((root) =>
+      editLedger(root, (ledger) => {
+        ledger.formatVersion = 2;
+        Reflect.deleteProperty(ledger.productLayer, "app");
+      }),
+    );
+    const { result, text } = await doctorJson(root, [], twin);
+    expect(result).toMatchObject({ outcome: "refused", reason: "other-version" });
+    expect(text).toContain("Upgrade Loupe.");
   });
 
   it("refuses an app that is a link out of the repo", async () => {
