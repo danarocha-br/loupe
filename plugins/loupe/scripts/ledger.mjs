@@ -129,7 +129,7 @@ export function findRoot(start) {
   const has = (name) => (dir) => existsSync(path.join(dir, name));
   return (
     nearest(from, has("pnpm-workspace.yaml")) ??
-    nearest(from, (dir) => has("pnpm-workspace.yaml")(dir) || Boolean(packageJson(dir)?.workspaces)) ??
+    nearest(from, (dir) => Boolean(packageJson(dir)?.workspaces)) ??
     nearest(from, has(".git"))
   );
 }
@@ -153,7 +153,7 @@ export function detectPackageManager(root) {
   const field = packageJson(root)?.packageManager;
   if (typeof field === "string" && field !== "") {
     const name = field.split("@", 1)[0];
-    return PACKAGE_MANAGER_SIGNS.find(([, sign]) => sign === name)?.[1] ?? null;
+    return PACKAGE_MANAGER_SIGNS.find(([, manager]) => manager === name)?.[1] ?? null;
   }
   const [only, ...others] = new Set(
     PACKAGE_MANAGER_SIGNS.filter(([file]) => existsSync(path.join(root, file))).map(([, name]) => name),

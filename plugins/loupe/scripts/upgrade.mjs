@@ -23,7 +23,7 @@ import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 const DEPENDENCY_FIELDS = ["devDependencies", "dependencies"];
 
 /** pnpm writes to it during an install too (`minimumReleaseAgeExclude`), so the bump guards it as it does the lockfile. */
-const WORKSPACE_FILE = "pnpm-workspace.yaml";
+const PNPM_WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** The words `status` can end with, and what the skill does for each is in its step 1. */
 export const RESULTS = ["not-installed", "up-to-date", "plugin-behind", "app-pin-not-plain", "upgrade", "resume"];
@@ -156,7 +156,7 @@ export function bump(root, app, pin = LOUPE_VERSION) {
   }
   const { manifest } = facts;
   const rel = `${facts.appDir}/package.json`;
-  const dirty = dirtyFiles(root, [rel, LOCKFILE, WORKSPACE_FILE]);
+  const dirty = dirtyFiles(root, [rel, LOCKFILE, PNPM_WORKSPACE_FILE]);
   if (dirty.length > 0) {
     return {
       code: 1,

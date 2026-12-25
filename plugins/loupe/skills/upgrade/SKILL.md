@@ -10,8 +10,8 @@ the designer names. The `loupe` CLI does the real work: rerun with the newer ver
 reconciles the Product layer and its edits item by item and records the new version last. This skill bumps the one
 dependency, installs, commits that bump on a yes, runs `init` and relays what it prints. **You never edit
 `packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at `@latest`,
-add or update a dependency yourself or add an override, and the only commit you make is the version bump in step 6, on
-a clear yes. Loupe never moves an install to an older version.
+add or update a dependency other than by step 4's bump, or add an override, and the only commit you make is the
+version bump in step 6, on a clear yes. Loupe never moves an install to an older version.
 
 Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
 with `workspaces`), else the top of the git repository. `LOUPE` below means
@@ -87,10 +87,11 @@ Tell the designer that upgrading `<app>` from Loupe `<old>` to `<new>` will:
   version in `peerDependencies`, and `init` never runs the package manager itself;
 - change nothing in a production build.
 
-Say what git will see: the bump (those two files, and `pnpm-workspace.yaml` when the install changes it, nothing else)
-is committed by you on the current branch, after you show the diff and the designer says yes again, because `init`
-won't run while they have uncommitted changes. Everything after that stays uncommitted, for the designer to review and
-commit, as after an install: what `init` wrote, and the lockfile change from the second install.
+Say what git will see: the bump (`<app>/package.json`, `pnpm-lock.yaml`, and `pnpm-workspace.yaml` when the install
+changes it, nothing else) is committed by you on the current branch, after you show the diff and the designer says yes
+again, because `init` won't run while they have uncommitted changes. Everything after that stays uncommitted, for the
+designer to review and commit, as after an install: what `init` wrote, and the lockfile change from the second
+install.
 
 Ask: "Shall I upgrade Loupe from `<old>` to `<new>`?" Continue only on a clear yes. For `resume`, say where the
 last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
@@ -104,8 +105,8 @@ last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
 
 "Put the files back" in the steps below means `git restore -- <app>/package.json pnpm-lock.yaml`, on a clear yes, with
 `pnpm-workspace.yaml` added when `git status` lists it (a new one, listed as `??`, is deleted instead). It discards
-every uncommitted change in those files, so after a `resume` show their `git diff` first, since they may hold changes
-of the designer's own.
+every uncommitted change in those files, so after a `resume` show their `git diff` first, and the whole of a new file,
+which `git diff` leaves out: they may hold changes of the designer's own.
 
 ## 5. The compatibility check, and the open questions
 
@@ -144,8 +145,9 @@ Then by `outcome`:
 
 ## 6. The lockfile, and the commit
 
-Skip this step when `<app>/package.json` and `pnpm-lock.yaml` have no uncommitted changes (a `resume` after the
-commit was made).
+Skip this step when `<app>/package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` have no uncommitted changes (a
+`resume` after the commit was made). When only `pnpm-workspace.yaml` has any, go straight to 2: the lockfile has
+nothing to report.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:

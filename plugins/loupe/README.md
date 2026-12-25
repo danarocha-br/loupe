@@ -36,10 +36,9 @@ equal to the built CLI's.
 - **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the top
   of the git repository. The runner, the guard and the scripts all use it.
 - **The package manager** is the one the root `package.json`'s `packageManager` field names, else the one whose
-  lockfile or workspace file the root holds. With more than one, or none, it is undecided, and the runner uses `npx`.
+  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the field names one the plugin doesn't know, it is undecided, and the runner uses `npx`.
 
-A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names
-no package manager. Only a copy too old to carry it gets `pnpm install`, which is what those releases installed with.
+A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
 
 ## What a skill reads
 

@@ -63,6 +63,8 @@ describe("the upgrade skill", () => {
     assert.ok(text.includes("`git add pnpm-workspace.yaml` first when it is new"));
     const step2 = upgrade.split(/^## 2\./m)[1].split(/^## /m)[0];
     assert.ok(step2.includes("`pnpm-workspace.yaml` has changes"), "the file is clean before the bump");
+    const skip = upgrade.split(/^## 6\./m)[1].split(/^1\. /m)[0];
+    assert.ok(skip.includes("`pnpm-workspace.yaml` have no uncommitted changes"), "a resume still commits the file");
   });
 
   it("points only at steps that exist, in itself and in the install skill", () => {

@@ -61,7 +61,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
      up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
      restore it with git first. Loupe never moves an install to an older version;
    - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
-     `step: commit` after it is the designer's to do, and so is `pnpm-workspace.yaml` when the install changed it;
+     `step: commit` after it is the designer's to do, and so is committing `pnpm-workspace.yaml` when the install
+     changed it;
    - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its
      `details.items[].label` and `details.items[].detail`, say that accepting it reruns `loupe init`, which also
      rewrites Loupe's own files and reapplies a missing edit where it needs to, and ask "Loupe hasn't been proven on

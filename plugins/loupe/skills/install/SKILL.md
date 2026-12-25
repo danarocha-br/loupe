@@ -133,9 +133,9 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 
 ## 5. The install, and what it did to the lockfile
 
-1. Run the install. If it fails, relay the error and stop; the edits stay and the remove skill undoes them. Then, if
-   `git status --short -- pnpm-workspace.yaml` lists it, say that it is one of the files to commit: the install can
-   add to it.
+1. Run the install. If it fails, relay the error and stop; the edits stay and the remove skill undoes them. When it
+   passes and `git status --short -- pnpm-workspace.yaml` lists that file, say that it is one of the files to commit:
+   the install can add to it.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained. Say in one line which packages had their peer re-resolved.
@@ -180,4 +180,5 @@ that you couldn't check this step.
 ## 8. Wrap up
 
 Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
-(`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it.
+(`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it, but for
+what the install added to `pnpm-workspace.yaml`.
