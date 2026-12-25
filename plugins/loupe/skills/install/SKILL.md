@@ -182,6 +182,8 @@ If no browser tool is available, give the designer the URL, tell them to open th
 
 Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
 (`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it, but for
-what the install added to `pnpm-workspace.yaml`. `git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`:
-when it is untracked, or all that changed in it is Next's agent-rules block, `next dev` wrote that in step 7, not
-Loupe. Say so: the remove skill leaves it, and committing it is their call.
+what the install added to `pnpm-workspace.yaml`.
+
+`git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) writes an
+agent-rules block into one of them, or creates both, the `CLAUDE.md` holding only `@AGENTS.md`. Read the file, and
+when that is all that is new in it, say it is Next's: the remove skill leaves it, and committing it is their call.

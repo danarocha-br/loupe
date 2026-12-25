@@ -52,14 +52,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
      made by hand, so it runs only once that edit is made. Read its Result: on `outcome: needs-answer`, ask its
      question and run it again with the question's `questions[].flag`; on `outcome: ok`, run the install if its `next`
      names a `step: install`; on any other outcome, relay the lines and stop. With no `step: loupe`, the fix is the
-     designer's to make, unless it is to run `loupe generate` (next bullet). If they would rather keep a hand edit
-     (drift), say that `loupe remove` will leave that file behind;
-   - a problem whose lines say to run a `loupe generate` command, such as for a missing generated file: run
-     `LOUPE generate` on a yes. It writes nothing while a file edited by hand is in its way. Restoring, deleting or
-     moving a file, where the lines ask for that first, is the designer's: run it once they say that is done. When the
-     printed command has `--design-system` (`adapt-list.json` is missing), the whole fix is theirs;
-   - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
-     `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
+     designer's to make, but for what the next bullet gives you. If they would rather keep a hand edit (drift), say
+     that `loupe remove` will leave that file behind;
+   - generated files out of date (a warning in `area: product-layer`), or a problem whose `details.problems[].text`
+     says generated files are missing, or left by an interrupted `loupe generate`: run `LOUPE generate` on a yes. It
+     rewrites only what needs it, and nothing while a file edited by hand is in its way. Don't run it while a problem
+     says files were written by a newer Loupe: it would rewrite them in an older format. `generate` has no Result, so
+     run `LOUPE doctor` again afterwards and read that one;
    - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
      nothing. When its closing `Result: <word>` line says `upgrade` or `resume`, offer the **upgrade** skill: it picks
      up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,

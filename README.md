@@ -433,11 +433,11 @@ To upgrade by hand, without the skill, follow
 ### Install changed other lines in the lockfile
 
 `pnpm install` after the install changes more of `pnpm-lock.yaml` than Loupe's
-own entries, and that's expected. Loupe brings TypeScript 6 (through ts-morph),
-so pnpm re-resolves an optional `typescript` peer to 6.x in packages that don't
-depend on TypeScript themselves. It can move other peers too: on orbix-ai it
-also moved `@hookform/resolvers`' `ajv` from 6.15.0 to 8.20.0 in the Storybook
-app. None of this changes code.
+own entries, and that's expected. Loupe depends on TypeScript 6, so pnpm can also
+re-resolve an optional `typescript` peer to 6.x in packages that don't depend on
+TypeScript themselves. It can move other peers too: on orbix-ai it also moved
+`@hookform/resolvers`' `ajv` from 6.15.0 to 8.20.0 in the Storybook app. None of
+this changes code.
 
 Removing Loupe takes Loupe's entries out, and its `pnpm install` puts most of
 those peers back. When only peer changes are left, the remove skill offers to
