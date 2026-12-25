@@ -141,7 +141,8 @@ describe("fetching a release from a checkout that configures its own", { skip: p
     const from = await assertUntouched(
       "above",
       () => ({ "package.json": JSON.stringify({ name: "victim", private: true }), "pnpm-workspace.yaml": "packages: []\n" }),
-      { npm_config_enable_global_virtual_store: "true", pnpm_config_enable_global_virtual_store: "true" },
+      // pnpm keeps the global virtual store off where it detects CI.
+      { npm_config_enable_global_virtual_store: "true", pnpm_config_enable_global_virtual_store: "true", CI: "false" },
     );
     assert.equal(from[0], "store");
   });
