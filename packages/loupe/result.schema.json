@@ -32,6 +32,16 @@
       "description": "The command's own details; null when it stopped before it read the repo, and when it failed.",
       "type": ["object", "null"]
     },
+    "installCommand": {
+      "description": "What installs this repo's dependencies, whether or not a step in next asks for it: for a caller that changed a package.json itself. The same command an install step carries: run argv as it is, in cwd, and never name a package manager yourself. Absent when the command stopped before it read the repo, when it failed, and when Loupe can't tell which package manager the repo uses, or doesn't install with it: check says which. Absent too in every Result from a Loupe too old to carry it, which installs only with pnpm: there, run pnpm install at the repo root.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["argv", "cwd"],
+      "properties": {
+        "argv": { "description": "The program, then each of its arguments. A list, never one string to be split.", "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "cwd": { "description": "The folder to run argv in (\".\" for the repo root).", "$ref": "#/$defs/path" }
+      }
+    },
     "olderCopy": {
       "description": "Never set by the CLI. The Installer plugin's runner sets it on the Result it writes itself for a Loupe older than the first release with --json: the outcome is read from the exit code alone, and details is null.",
       "const": true

@@ -13,8 +13,9 @@ reference.
 ## Compatibility
 
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
-> development, on Node 22 or Bun; a pnpm workspace; TypeScript; one design
-> system kept as a workspace package with its source (shadcn on Base UI).
+> development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
+> yet); TypeScript; one design system kept as a workspace package with its
+> source (shadcn on Base UI).
 
 The package's peer ranges are what its code needs: `next` `^16.0.0` (the loader's
 Turbopack rule needs the `development` condition, new in Next 16.0) and `react`
@@ -55,6 +56,37 @@ pnpm -C apps/app exec loupe --version
 The examples below are run from the app's folder (`cd apps/app`). Every command
 finds the repo root on its own.
 
+### In an npm workspace
+
+Loupe installs with the repo's own package manager, pnpm or npm, and what it
+prints names that one's commands: the root `package.json`'s `packageManager`
+field decides, else the one lockfile at the root (a `pnpm-workspace.yaml`
+counts for pnpm). Where they disagree, or nothing says, `check` and `init`
+refuse the repo and say what to fix. An npm workspace is not tested yet, so
+`init` asks for a yes. The examples here are pnpm's; under npm:
+
+- **the first run**: don't use `npx` in the repo. It takes the repo's own
+  settings, as `pnpm dlx` does. Install the exact release in an empty folder
+  outside the repo, and run that copy from the repo:
+
+  ```bash
+  cd "$(mktemp -d)" && npm install --ignore-scripts @danarocha/loupe@<version> && pwd
+  ```
+
+  ```bash
+  <that folder>/node_modules/.bin/loupe check --app apps/app
+  ```
+
+- **the install after it** is `npm install`, and the lockfile is
+  `package-lock.json`, or `npm-shrinkwrap.json` where the repo has one;
+- **once installed**, from the repo root:
+  `npm exec --no -w apps/app -- loupe --version`. Keep the `--no`: without it,
+  npm offers to fetch an unrelated package called `loupe` when Loupe isn't
+  installed.
+
+npm keeps Loupe in the root's `node_modules`, not in the app's. Halfway through
+an upgrade there are two copies, the new one in the app's.
+
 ## The compatibility check
 
 Check the repo against the compatibility statement before anything else.
@@ -92,7 +124,7 @@ Every question the check asks has a flag, which answers it so it isn't asked:
 With `--json`, `check`, `init`, `doctor` and `remove` return a Result:
 standard output carries exactly one JSON document, and the lines each prints
 otherwise go to standard error, unchanged, with the output of what it runs
-(`pnpm install` for `remove`, `next build` for `doctor --build`). None asks: a
+(the install for `remove`, `next build` for `doctor --build`). None asks: a
 question nobody answered comes back in the Result. `check` writes only with
 `--accept-untested`, recording the yes as the prompt's yes does; `init` stops
 at an open question before it writes. Exit codes don't change.
@@ -128,6 +160,12 @@ The package ships the Result's schema, `result.schema.json`
   yourself. A Result from a Loupe too old to carry the command has neither
   field: such a Loupe installs only with pnpm, so run `pnpm install` at the
   repo root;
+- `installCommand`: the same command (`argv` and `cwd`), whether or not a step
+  asks for it, for when you changed a `package.json` yourself. It is absent
+  when the command stopped before it read the repo, when it failed, and when
+  Loupe can't tell which package manager the repo uses, or doesn't install with
+  it (`check` says which). It is absent too from a Loupe too old to carry it:
+  there, run `pnpm install` at the repo root;
 - `details`, the command's own. `check`'s: the `app` and `designSystem` chosen,
   every graded item (`key`, `grade`, `label`, `seen`, its `detail` and `fix`,
   and whether an untested one was `acceptedBefore`), the `react` Next bundles,
@@ -142,7 +180,7 @@ The package ships the Result's schema, `result.schema.json`
   its `problems` and `warnings` (each an `area`, one of `check`, `versions`,
   `touch-points`, `product-layer`, `resolution` and `build`, and its `text`),
   and whether it ran the `build`. `remove`'s: the `app`, the files it
-  `reverted` and `deleted`, the ones it `kept` and why, `pnpm install`'s exit
+  `reverted` and `deleted`, the ones it `kept` and why, the install's exit
   code (`install`, null when it didn't run) and `uncommitted`.
 - `olderCopy`, in no Result the CLI writes. The Installer plugin's runner sets
   it to `true` on the Result it writes itself for a Loupe older than the first
@@ -301,8 +339,8 @@ its origin and path alone.
 
 `remove` undoes `init` in a fixed order: the `<LoupeMount />` block and the
 `withLoupe` wrapper, then the Product layer, the Biome exclusion and the
-dependencies, followed by `pnpm install` (which updates the lockfile; Loupe
-itself never writes it). It reads `packages/loupe/loupe.ledger.json` and deletes
+dependencies, followed by the repo's install, `pnpm install` or `npm install`
+(which updates the lockfile; Loupe itself never writes it). It reads `packages/loupe/loupe.ledger.json` and deletes
 it last, once nothing is left.
 
 ```bash
@@ -321,8 +359,11 @@ restart a running `next dev`; `.next` is left alone.
 
 It refuses when a file it would change has uncommitted changes (the lockfile
 counts when the dependencies go), and outside a git repository. Like `init` and
-`doctor`, it also refuses a ledger whose app leads out of the repo. If
-`pnpm install` fails, it puts the dependencies back so the next run retries.
+`doctor`, it also refuses a ledger whose app leads out of the repo. If the
+install fails, it puts the dependencies back so the next run retries. In a
+repo Loupe can't run an install in (it doesn't say which package manager it
+uses, or it uses yarn or bun), it stops before it changes anything, and says
+why.
 
 ## Upgrading
 

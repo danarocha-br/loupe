@@ -18,11 +18,10 @@ import { loadPanel } from "./start.js";
 import { HOST_ATTRIBUTE } from "./styles.js";
 
 const project = vi.hoisted(() => ({
-  read: async (): Promise<unknown> => ({ repo: "orbix-ai", commit: "abcdef1234567", dirty: false, playgroundVersion: "0.0.3", install: { app: "apps/app", layer: "packages/loupe" } }),
+  read: async (): Promise<unknown> => ({ repo: "orbix-ai", commit: "abcdef1234567", dirty: false, playgroundVersion: "0.0.3", install: { app: "apps/app", layer: "packages/loupe" }, packageManager: "pnpm" }),
 }));
 const knownProject = project.read;
 vi.mock("./project-server.js", () => ({ readProjectContext: () => project.read() }));
-vi.mock("../package-manager/package-manager.js", async (original) => (await import("../package-manager/npm.fixture.js")).withFakeNpm(await original()));
 // The override cookie holds one flag preview, which the app doesn't declare.
 const cookieWithPreview = () => memorySource(memoryRequest({ overrides: { "new-roles": true } }));
 setFlagSource(cookieWithPreview());
@@ -150,7 +149,7 @@ describe("the Proposal from the page", () => {
     act(() => loupe.set(instanceId(ROW, "ana"), "variant", "outline", "group"));
 
     const proposal = await collectProposal();
-    expect(proposal.howToApply).toContain("`npm exec -w apps/app -- loupe locate`");
+    expect(proposal.howToApply).toContain("`npm exec --no -w apps/app -- loupe locate`");
     expect(proposal.howToApply).not.toContain("pnpm");
     // The Proposal's JSON admits no other field in its project.
     expect(proposal.project).not.toHaveProperty("packageManager");

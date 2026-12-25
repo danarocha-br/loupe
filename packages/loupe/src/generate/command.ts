@@ -29,7 +29,7 @@ export type GenerateOptions = {
   specifier?: string;
   /**
    * Repo root; when omitted, the root `withLoupe`'s loader reads every path from, found by
-   * the one rule they share (`repoRootAbove`): the nearest pnpm workspace, else the nearest
+   * the one rule they share (`repoRootAbove`): the nearest `pnpm-workspace.yaml`, else the nearest
    * package.json `workspaces`, else the nearest directory holding `.git`.
    */
   root?: string;
@@ -59,8 +59,8 @@ Options:
   --design-system <dir>   design-system package root (default: from adapt-list.json)
   --app <dir>             app root (default: from adapt-list.json)
   --specifier <name>      import specifier of the Product layer (default: its package.json name)
-  --root <dir>            repo root (default: the nearest pnpm workspace, else the nearest
-                          package.json workspaces, else the nearest directory holding .git)
+  --root <dir>            repo root (default: the nearest pnpm-workspace.yaml, else the nearest
+                          package.json with workspaces, else the nearest directory holding .git)
   --check                 write nothing; exit 1 when output would change or a file was edited
   --verbose               list every component and what it became`;
 

@@ -1,13 +1,14 @@
 import { posix } from "node:path";
 import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
-import { commandText } from "../command-line.js";
+import { installText } from "../command-line.js";
 import { packageManagerFor } from "../package-manager/package-manager.js";
-import { coversPackages } from "./repo.js";
+import { packageManagerRefusal } from "../package-manager/refusal.js";
+import { PRODUCT_LAYER } from "../names.js";
+import { coversPackages, leavesOut } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
 
-const NEEDS_PNPM =
-  "Loupe needs a pnpm workspace: its Product layer is a workspace package, and a clean lockfile change has only been proven with pnpm.";
+const NEEDS_WORKSPACE = "Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.";
 
 /**
  * Where every install proven so far keeps its design system's components, `<dir>/components`: the folder
@@ -118,6 +119,7 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
 
 function gradeNext(app: SetupApp, packageManager: Setup["packageManager"]): { item: Item; react?: string } {
   if (!app.next) {
+    const installs = packageManagerFor(packageManager);
     return {
       item: {
         key: "next",
@@ -125,7 +127,7 @@ function gradeNext(app: SetupApp, packageManager: Setup["packageManager"]): { it
         label: `Next.js is not installed in ${app.dir}`,
         seen: "missing",
         detail: "Loupe reads the installed Next.js to grade it.",
-        fix: `run \`${commandText(packageManagerFor(packageManager).install())}\`.`,
+        fix: installs === null ? `run ${installText(null)}.` : `run \`${installText(installs)}\`.`,
       },
     };
   }
@@ -237,34 +239,66 @@ function gradeRuntime(app: SetupApp, nodeVersion: string): Item {
   };
 }
 
-function gradeWorkspace(workspace: Setup["workspace"], appDir: string): Item {
-  if (workspace.kind === "pnpm") {
-    // The app is the root's package: `generate` and the loader read it as the root minus every package below it.
-    if (coversPackages(workspace) && appDir === ".") {
-      return {
-        key: "workspace",
-        grade: "untested",
-        label: "pnpm workspace, the app at its root",
-        seen: "pnpm app at root",
-        detail: "Loupe reads the app as every file at the root outside a package of its own, which no install has proven yet.",
-      };
-    }
-    if (coversPackages(workspace)) return { key: "workspace", grade: "supported", label: "pnpm workspace", seen: "pnpm" };
+/** Where each package manager with an adapter reads its workspace packages, as a fix names it. */
+const LISTED_IN = { pnpm: "pnpm-workspace.yaml", npm: "`workspaces` in the root package.json" } as const;
+
+/** The workspace, and what installs it: the Product layer is a package of the one, linked by the other. */
+function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspace" | "packageManager" | "app">): Item {
+  const key = "workspace";
+  const { kind } = workspace;
+  const refusal = packageManagerRefusal(packageManager);
+  // Both at once where there is no workspace either, so fixing the one doesn't only lead to the other.
+  if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal, detail: kind === "none" ? `${refusal.detail} ${NEEDS_WORKSPACE}` : refusal.detail };
+  if (kind === "none") return { key, grade: "unsupported", label: "No workspace", seen: "none", detail: NEEDS_WORKSPACE };
+  if (packageManager.name !== kind) {
+    // The packages are listed where the repo's own package manager doesn't read them.
+    const [lists, reads] = kind === "pnpm" ? ([LISTED_IN.pnpm, "npm"] as const) : ([LISTED_IN.npm, "pnpm"] as const);
     return {
-      key: "workspace",
+      key,
       grade: "unsupported",
-      label: "pnpm workspace without packages/*",
-      seen: "pnpm",
-      detail: "Loupe adds its Product layer as a workspace package under packages/.",
-      fix: "add `packages/*` to pnpm-workspace.yaml.",
+      label: `${kind} workspace in a repo that uses ${reads}`,
+      seen: kind,
+      detail: `The packages are listed in ${lists}, and ${reads} reads them from ${LISTED_IN[reads]} alone.`,
+      fix: `list the packages, \`packages/*\` among them, in ${LISTED_IN[reads]}.`,
     };
   }
+  if (!coversPackages(workspace)) {
+    return {
+      key,
+      grade: "unsupported",
+      label: `${kind} workspace without packages/*`,
+      seen: kind,
+      detail: "Loupe adds its Product layer as a workspace package under packages/.",
+      fix: `add \`packages/*\` to ${kind === "pnpm" ? LISTED_IN.pnpm : LISTED_IN.npm}.`,
+    };
+  }
+  if (leavesOut(workspace, PRODUCT_LAYER.path)) {
+    return {
+      key,
+      grade: "unsupported",
+      label: `${kind} workspace that leaves out ${PRODUCT_LAYER.path}`,
+      seen: kind,
+      detail: `Loupe adds its Product layer as a workspace package at ${PRODUCT_LAYER.path}, and a \`!\` pattern leaves it out.`,
+      fix: `change that pattern in ${LISTED_IN.npm}.`,
+    };
+  }
+  // The app is the root's package: `generate` and the loader read it as the root minus every package below it.
+  if (app.dir === ".") {
+    return {
+      key,
+      grade: "untested",
+      label: `${kind} workspace, the app at its root`,
+      seen: `${kind} app at root`,
+      detail: "Loupe reads the app as every file at the root outside a package of its own, which no install has proven yet.",
+    };
+  }
+  if (kind === "pnpm") return { key, grade: "supported", label: "pnpm workspace", seen: "pnpm" };
   return {
-    key: "workspace",
-    grade: "unsupported",
-    label: workspace.kind === "none" ? "No workspace" : `${workspace.kind} workspace`,
-    seen: workspace.kind,
-    detail: NEEDS_PNPM,
+    key,
+    grade: "untested",
+    label: "npm workspace",
+    seen: "npm",
+    detail: "Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.",
   };
 }
 
@@ -291,7 +325,7 @@ export type GradeInput = {
 
 /** `versions` grades only what `generate` rechecks. */
 export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
-  const { app, workspace, designSystem } = setup;
+  const { app, designSystem } = setup;
   const next = gradeNext(app, setup.packageManager);
   const runtime = gradeRuntime(app, nodeVersion);
   if (mode === "versions") return { items: [next.item, runtime], react: next.react };
@@ -300,7 +334,7 @@ export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
       next.item,
       gradeRouter(app),
       gradeBundler(app),
-      gradeWorkspace(workspace, app.dir),
+      gradeWorkspace(setup),
       gradeDesignSystem(designSystem, app.dir),
       gradeTypeScript(app),
       runtime,

@@ -29,6 +29,7 @@ import {
   resultText,
   type Step,
   STEP_KINDS,
+  type InstallCommand,
 } from "./result.js";
 import { pnpm } from "./package-manager/pnpm.js";
 import { PNPM_INSTALL, resultSchema, resultSchemaJson } from "./result.fixture.js";
@@ -40,7 +41,10 @@ const validate = resultSchema();
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type KeysOf<T> = T extends unknown ? keyof T : never;
 
-const RESULT_FIELDS = ["formatVersion", "loupeVersion", "command", "outcome", "reason", "questions", "next", "details", "olderCopy"] as const;
+const RESULT_FIELDS = ["formatVersion", "loupeVersion", "command", "outcome", "reason", "questions", "next", "details", "installCommand", "olderCopy"] as const;
+const INSTALL_COMMAND_FIELDS = ["argv", "cwd"] as const;
+/** The Result's own fields that aren't in every one. */
+const OPTIONAL_FIELDS: readonly string[] = ["reason", "installCommand", "olderCopy"] satisfies (typeof RESULT_FIELDS)[number][];
 const QUESTION_FIELDS = ["id", "flag", "options"] as const;
 const OPTION_FIELDS = ["value", "label", "likeliest"] as const;
 const ITEM_FIELDS = ["key", "grade", "label", "seen", "detail", "fix", "acceptedBefore"] as const;
@@ -74,6 +78,7 @@ const OPTIONAL_STEP_FIELDS: Partial<Record<keyof typeof STEP_FIELDS, readonly st
 // Compiled, not run: each list is exactly its type's fields or words.
 const lists: true[] = [
   true satisfies Same<KeysOf<Result>, (typeof RESULT_FIELDS)[number]>,
+  true satisfies Same<keyof InstallCommand, (typeof INSTALL_COMMAND_FIELDS)[number]>,
   true satisfies Same<keyof Question, (typeof QUESTION_FIELDS)[number]>,
   true satisfies Same<keyof QuestionOption, (typeof OPTION_FIELDS)[number]>,
   true satisfies Same<keyof ResultItem, (typeof ITEM_FIELDS)[number]>,
@@ -126,7 +131,10 @@ describe("the Result's type and result.schema.json", () => {
 
   it("name the same fields", () => {
     expect(fields(schema)).toEqual(sorted(RESULT_FIELDS));
-    expect(sorted(schema.required)).toEqual(sorted(RESULT_FIELDS.filter((f) => f !== "reason" && f !== "olderCopy")));
+    expect(sorted(schema.required)).toEqual(sorted(RESULT_FIELDS.filter((f) => !OPTIONAL_FIELDS.includes(f))));
+    // The command is whole or absent, and the fields an install step carries.
+    expect(fields(schema.properties.installCommand)).toEqual(sorted(INSTALL_COMMAND_FIELDS));
+    expect(sorted(schema.properties.installCommand.required)).toEqual(sorted(INSTALL_COMMAND_FIELDS));
     expect(fields(schema.$defs.question)).toEqual(sorted(QUESTION_FIELDS));
     expect(fields(schema.$defs.option)).toEqual(sorted(OPTION_FIELDS));
     expect(fields(schema.$defs.item)).toEqual(sorted(ITEM_FIELDS));
@@ -230,6 +238,7 @@ const SAMPLES: Result[] = [
       { kind: "loupe", args: ["init", "--app", "apps/web"] },
     ],
     details: checkDetails,
+    installCommand: { argv: ["npm", "install"], cwd: "." },
   },
   {
     ...common,

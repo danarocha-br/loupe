@@ -477,7 +477,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     createdAt: input.createdAt,
     designer: input.designer?.trim() ? input.designer.trim() : null,
     project: projectInJson(input.project),
-    howToApply: howToApply(input.project.install, input.packageManager),
+    howToApply: howToApply(input.project.install, input.packageManager ?? null),
     routes,
     heldForReview,
   };

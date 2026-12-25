@@ -2,7 +2,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packageManagerFor } from "../package-manager/package-manager.js";
-import { pnpm } from "../package-manager/pnpm.js";
+import { npm } from "../package-manager/npm.js";
 import {
   declaredRange,
   detectPackageManager,
@@ -176,20 +176,20 @@ describe("which package manager a repo uses", () => {
     expect(detectPackageManager(makeRepo(files, repo))).toEqual({ name, field, signs });
   });
 
-  // Where the rule and today's Loupe disagree, today's Loupe holds for now (ADR 0015): pnpm's workspace file alone makes
-  // the repo a pnpm workspace, the Package manager is pnpm's, and the check grades it as before.
+  // A pnpm-workspace.yaml beside another sign, or under a field that names another: still read as a pnpm workspace, and
+  // only npm's adapter comes back, for the field that names it. The check refuses each (ADR 0015).
   it.each<Row>([
     ["a pnpm workspace beside a stray package-lock.json", supportedRepo, { "package-lock.json": "{}" }, null, null, [WORKSPACE_FILE, NPM_LOCK]],
     ["a pnpm workspace beside a stray yarn.lock and bun.lock", supportedRepo, { "yarn.lock": "", "bun.lock": "" }, null, null, [WORKSPACE_FILE, { file: "yarn.lock", name: "yarn" }, { file: "bun.lock", name: "bun" }]],
     ["a pnpm workspace whose field names yarn", supportedRepo, withField(supportedRepo, "yarn@4.9.1"), "yarn", "yarn@4.9.1", [WORKSPACE_FILE]],
     ["a pnpm workspace whose field names npm", supportedRepo, withField(supportedRepo, "npm@11.6.2"), "npm", "npm@11.6.2", [WORKSPACE_FILE]],
     ["a pnpm workspace whose field names none Loupe knows", supportedRepo, withField(supportedRepo, "deno@2.5.0"), null, "deno@2.5.0", [WORKSPACE_FILE]],
-  ])("is detected for %s, which still installs with pnpm", (_, repo, files, name, field, signs) => {
+  ])("is detected for %s, which no longer installs with pnpm", (_, repo, files, name, field, signs) => {
     const root = makeRepo(files, repo);
     const detected = detectPackageManager(root);
     expect(detected).toEqual({ name, field, signs });
     expect(readWorkspace(root).kind).toBe("pnpm");
-    expect(packageManagerFor(detected)).toBe(pnpm);
+    expect(packageManagerFor(detected)).toBe(name === "npm" ? npm : null);
   });
 });
 

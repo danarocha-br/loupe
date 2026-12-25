@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { ADAPT_LIST_FORMAT_VERSION } from "./adapt-list.js";
 import { stampJson } from "./generate/header.js";
 import { formatOf, generateCommand, readLayerStatus, writeAgainCommand } from "./layer-status.js";
@@ -17,6 +17,7 @@ function repo(layer = "packages/loupe") {
     mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
     writeFileSync(path.join(root, relative), text);
   };
+  write("pnpm-workspace.yaml", "");
   write("ds/components/ui/button.tsx", `export function Button() { return null; }\n`);
   write("ds/components/ui/variants.ts", `export const variants = { size: ["sm"] };\n`);
   write("ds/components/ui/badge.tsx", `export function Badge() { return null; }\n`);
@@ -290,42 +291,46 @@ describe("formatOf", () => {
 });
 
 describe("generateCommand", () => {
+  // A pnpm repo, read for its package manager; none of the paths below it need exist.
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-command-")));
+  writeFileSync(path.join(root, "pnpm-workspace.yaml"), "");
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
   it("adds --out, relative to the app, for a layer outside packages/loupe", () => {
-    const root = "/repo";
-    expect(generateCommand({ root, adaptList: "/repo/fixture/app/loupe/adapt-list.json", app: "/repo/fixture/app" })).toBe(
+    expect(generateCommand({ root, adaptList: `${root}/fixture/app/loupe/adapt-list.json`, app: `${root}/fixture/app` })).toBe(
       "pnpm -C fixture/app exec loupe generate --out loupe",
     );
   });
 
   it("drops -C when the app is the repo root", () => {
-    expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo" })).toBe(
+    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: root })).toBe(
       "pnpm exec loupe generate",
     );
   });
 
   // `generate`, run from the app, finds the root itself (generate.test.ts), so no command names one.
   it("prints the commands for an orbix-shaped repo (apps/app, packages/loupe) and other plain paths as before, with no --root", () => {
-    expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo/apps/app" })).toBe(
+    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/app` })).toBe(
       "pnpm -C apps/app exec loupe generate",
     );
-    const app = "/repo/apps/@scope/web-app_v2.1";
-    expect(generateCommand({ root: "/repo", adaptList: `${app}/product.layer/adapt-list.json`, app })).toBe(
+    const app = `${root}/apps/@scope/web-app_v2.1`;
+    expect(generateCommand({ root, adaptList: `${app}/product.layer/adapt-list.json`, app })).toBe(
       "pnpm -C apps/@scope/web-app_v2.1 exec loupe generate --out product.layer",
     );
   });
 
   it("quotes a path with anything else in it, so it pastes as one argument", () => {
-    expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo/apps/Web App" })).toBe(
+    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/Web App` })).toBe(
       "pnpm -C 'apps/Web App' exec loupe generate",
     );
-    expect(generateCommand({ root: "/repo", adaptList: "/repo/packages/product layer/adapt-list.json", app: "/repo/apps/web" })).toBe(
+    expect(generateCommand({ root, adaptList: `${root}/packages/product layer/adapt-list.json`, app: `${root}/apps/web` })).toBe(
       "pnpm -C apps/web exec loupe generate --out '../../packages/product layer'",
     );
   });
 
   it("leaves the placeholders of the command that writes the file again bare beside a quoted path", () => {
     // No package.json at the layer to read a name from, so the specifier is asked for too.
-    expect(writeAgainCommand({ root: "/repo", adaptList: "/repo/packages/loupe/adapt-list.json", app: "/repo/apps/Web App" })).toBe(
+    expect(writeAgainCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/Web App` })).toBe(
       "pnpm -C 'apps/Web App' exec loupe generate --design-system <dir> --app <dir> --specifier <name>",
     );
   });
@@ -333,6 +338,7 @@ describe("generateCommand", () => {
   // The doctor's paths come from loupe.ledger.json, which anyone with the branch can edit.
   it("gives a shell each path back as written, running nothing in it", () => {
     const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-quote-")));
+    writeFileSync(path.join(dir, "pnpm-workspace.yaml"), "");
     try {
       for (const name of ["Web App", "it's", "$(touch ran)", "`touch ran`", "a;touch ran", "*", "~", "a\\b", "x'\"$HOME\"'y"]) {
         const app = path.join(dir, "apps", name);
@@ -342,7 +348,7 @@ describe("generateCommand", () => {
         const argv = execFileSync("/bin/sh", ["-c", `set -- ${command.replace(/^pnpm /, "")}; printf '%s\\n' "$@"`], { cwd: dir, encoding: "utf8" });
         expect(argv.split("\n").slice(0, -1)).toEqual(["-C", `apps/${name}`, "exec", "loupe", "generate", "--out", `../../layers/${name}`]);
       }
-      expect(readdirSync(dir)).toEqual([]);
+      expect(readdirSync(dir)).toEqual(["pnpm-workspace.yaml"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

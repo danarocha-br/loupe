@@ -8,13 +8,13 @@ const ROOT = ".";
 export const pnpm: PackageManager = {
   name: "pnpm",
   lockfile: "pnpm-lock.yaml",
+  hoists: false,
   // pnpm defaults to a frozen lockfile under CI, which would refuse the change the install is run to make.
   install: ({ rewritesLockfile = false } = {}) => ({
     argv: ["pnpm", "install", ...(rewritesLockfile ? ["--no-frozen-lockfile"] : [])],
     cwd: ROOT,
   }),
   runBin: (app, bin, args) => ({ argv: ["pnpm", ...(app === ROOT ? [] : ["-C", app]), "exec", bin, ...args], cwd: ROOT }),
-  runRelease: (name, version, args) => ({ argv: ["pnpm", "dlx", `${name}@${version}`, ...args], cwd: ROOT }),
   // The app's own habit, else any version of the workspace's copy.
   workspaceRange: (used) => used ?? "workspace:*",
 };

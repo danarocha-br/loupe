@@ -47,7 +47,7 @@ function proposalOf(...changes: ProposalChange[]): Proposal {
     createdAt: "2026-11-20T10:00:00.000Z",
     designer: null,
     project,
-    howToApply: howToApply(project.install),
+    howToApply: howToApply(project.install, "pnpm"),
     routes: [{ url: null, route: "/", viewport: null, dpr: null, theme: null, flags: {}, capturedAt: null, changes, statesShown: [] }],
     heldForReview: [],
   };

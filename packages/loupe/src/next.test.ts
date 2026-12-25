@@ -10,6 +10,7 @@ import { PHASE_DEVELOPMENT_SERVER, withLoupe } from "./next.cjs";
 
 const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-next-")));
 const adaptList = path.join(dir, "adapt-list.json");
+writeFileSync(path.join(dir, "pnpm-workspace.yaml"), "");
 writeFileSync(
   adaptList,
   JSON.stringify({ formatVersion: 2, designSystem: ["ds"], components: { ds: "ds/components" }, app: ["app"], modules: {} }),

@@ -1,5 +1,5 @@
-// The Package manager (ADR 0015): what pnpm's adapter answers, as literals, since each answer is what the CLI
-// spelled out by hand before the module.
+// The Package manager (ADR 0015): what each adapter answers, as literals. pnpm's answers are what the CLI spelled out
+// by hand before the module; npm's were run on Turborepo's starter.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,9 +7,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { commandText, loupeCommand } from "../command-line.js";
 import type { DetectedPackageManager } from "../compat/repo.js";
-import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { PRODUCT_LAYER } from "../names.js";
+import { npm } from "./npm.js";
 import { packageManagerFor } from "./package-manager.js";
 import { pnpm } from "./pnpm.js";
+import { packageManagerRefusal } from "./refusal.js";
 
 const detected = (name: DetectedPackageManager["name"], field: string | null = null): DetectedPackageManager => ({ name, field, signs: [] });
 
@@ -27,13 +29,6 @@ describe("pnpm, behind the Package manager", () => {
     });
     expect(pnpm.runBin(".", "loupe", ["check"]).argv).toEqual(["pnpm", "exec", "loupe", "check"]);
     expect(pnpm.runBin("apps/web", "next", ["build"]).argv).toEqual(["pnpm", "-C", "apps/web", "exec", "next", "build"]);
-  });
-
-  it("runs a pinned release without installing it, as the Installer plugin's runner spawns one", () => {
-    expect(pnpm.runRelease(NPM_PACKAGE, "0.0.8", ["check", "--json"])).toEqual({
-      argv: ["pnpm", "dlx", "@danarocha/loupe@0.0.8", "check", "--json"],
-      cwd: ".",
-    });
   });
 
   it("names itself, and its lockfile, the one init and remove guard", () => {
@@ -64,14 +59,49 @@ describe("pnpm, behind the Package manager", () => {
   });
 });
 
+describe("npm, behind the Package manager", () => {
+  it("installs from the root with one command, which rewrites the lockfile wherever it runs", () => {
+    expect(npm.install()).toEqual({ argv: ["npm", "install"], cwd: "." });
+    expect(npm.install({ rewritesLockfile: true })).toEqual({ argv: ["npm", "install"], cwd: "." });
+  });
+
+  it("runs an installed bin in the app from the root, and never fetches one that isn't there", () => {
+    expect(npm.runBin("apps/web", "loupe", ["doctor", "--json"])).toEqual({
+      argv: ["npm", "exec", "--no", "-w", "apps/web", "--", "loupe", "doctor", "--json"],
+      cwd: ".",
+    });
+    expect(npm.runBin(".", "loupe", ["check"]).argv).toEqual(["npm", "exec", "--no", "--", "loupe", "check"]);
+    expect(loupeCommand("generate", { app: "apps/my app", layer: "apps/my app/loupe" }, npm)).toBe(
+      "npm exec --no -w 'apps/my app' -- loupe generate --out loupe",
+    );
+  });
+
+  it("depends on a workspace package by *, the range npm takes, whatever the app uses", () => {
+    expect(npm.workspaceRange(null)).toBe("*");
+    expect(npm.workspaceRange("workspace:^")).toBe("*");
+  });
+});
+
 describe("the Package manager for what was detected", () => {
   it("is pnpm's adapter for a repo that says pnpm", () => {
     expect(packageManagerFor(detected("pnpm", "pnpm@10.18.3"))).toBe(pnpm);
   });
 
-  // Until a second adapter comes: Loupe installs only where there is a pnpm-workspace.yaml, so every command stays pnpm's.
-  it.each([null, "npm", "yarn", "bun"] as const)("is still pnpm's where %s was detected, as before the module", (name) => {
-    expect(packageManagerFor(detected(name))).toBe(pnpm);
+  it("is npm's for one that says npm, its lockfile the shrinkwrap where there is one: npm writes no other then", () => {
+    expect(packageManagerFor(detected("npm"))?.lockfile).toBe("package-lock.json");
+    // The browser is told the name alone.
+    expect(packageManagerFor({ name: "npm" })).toBe(npm);
+    const both = [{ file: "package-lock.json", name: "npm" }, { file: "npm-shrinkwrap.json", name: "npm" }] as const;
+    expect(packageManagerFor({ ...detected("npm"), signs: [...both] })).toEqual({ ...npm, lockfile: "npm-shrinkwrap.json" });
+  });
+
+  it.each([null, "yarn", "bun"] as const)("is none where %s was detected, and there is a sentence for why", (name) => {
+    expect(packageManagerFor(detected(name))).toBeNull();
+    expect(packageManagerRefusal(detected(name))?.detail).toMatch(/\.$/);
+  });
+
+  it("has no refusal where there is one", () => {
+    for (const name of ["pnpm", "npm"] as const) expect(packageManagerRefusal(detected(name))).toBeUndefined();
   });
 });
 

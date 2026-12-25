@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { cvaRepo, makeRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
+import { cvaRepo, type Files, makeRepo, noWorkspaceRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -100,14 +100,124 @@ describe("loupe check refusing", () => {
     expect(text).toMatch(/✗ Pages Router only +not supported/);
   });
 
-  it("refuses an npm workspace", async () => {
-    const root = makeRepo({
-      "pnpm-workspace.yaml": null,
-      "package.json": { name: "root", workspaces: ["apps/*", "packages/*"] },
+  describe("the workspace and its package manager", () => {
+    const root = (fields: object = {}) => ({ name: "root", workspaces: ["apps/*", "packages/*"], ...fields });
+    const npmWorkspace = { "pnpm-workspace.yaml": null, "package.json": root(), "package-lock.json": "{}" };
+
+    it("takes an npm workspace as not tested yet, asking for a yes", async () => {
+      const { code, text, questions } = await check(makeRepo(npmWorkspace), ["no"]);
+      expect(code).toBe(1);
+      expect(text).toMatch(/! npm workspace +not tested yet/);
+      expect(questions).toEqual(["Continue? (yes/no)"]);
     });
-    const { code, text } = await check(root);
-    expect(code).toBe(1);
-    expect(text).toMatch(/✗ npm workspace +not supported/);
+
+    it("refuses an npm workspace that doesn't cover packages/*, naming where npm lists them", async () => {
+      const { code, text } = await check(makeRepo({ ...npmWorkspace, "package.json": root({ workspaces: ["apps/*", "packages/design-system"] }) }));
+      expect(code).toBe(1);
+      expect(text).toMatch(/✗ npm workspace without packages\/\* +not supported/);
+      expect(text).toContain("Fix: add `packages/*` to `workspaces` in the root package.json.");
+    });
+
+    it("refuses an npm workspace whose ! pattern leaves out the Product layer, and not one that leaves out another package", async () => {
+      const refused = await check(makeRepo({ ...npmWorkspace, "package.json": root({ workspaces: { packages: ["./apps/*", "./packages/*", "!./packages/lou*"] } }) }));
+      expect(refused.code).toBe(1);
+      expect(refused.text).toMatch(/✗ npm workspace that leaves out packages\/loupe +not supported/);
+      const other = await check(makeRepo({ ...npmWorkspace, "package.json": root({ workspaces: ["apps/*", "packages/*", "!packages/old"] }) }), ["no"]);
+      expect(other.text).toMatch(/! npm workspace +not tested yet/);
+    });
+
+    it.each([
+      ["yarn.lock", { "yarn.lock": "" }, "yarn repo"],
+      ["bun, by the field", { "package.json": { ...(noWorkspaceRepo["package.json"] as object), packageManager: "bun@1.3.0" } }, "bun repo"],
+      ["no lockfile", {}, "No lockfile"],
+    ])("names the package manager of a repo with no workspace too: %s", async (_, files, label) => {
+      const { code, text } = await check(makeRepo(files, noWorkspaceRepo));
+      expect(code).toBe(1);
+      expect(text).toContain(`✗ ${label} `);
+      expect(text).toContain("Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.");
+    });
+
+    it("says there is no workspace in a repo Loupe could install in", async () => {
+      const { text } = await check(makeRepo({ "package-lock.json": "{}" }, noWorkspaceRepo));
+      expect(text).toMatch(/✗ No workspace +not supported/);
+    });
+
+    // Every repo with no Package manager, or whose workspace its Package manager doesn't read (ADR 0015).
+    it.each<[what: string, files: Files, label: string, ...says: string[]]>([
+      [
+        "a lockfile that disagrees with pnpm-workspace.yaml",
+        { "package-lock.json": "{}" },
+        "Several package managers",
+        "The repo root has pnpm-workspace.yaml (pnpm) and package-lock.json (npm), so Loupe can't tell which package manager installs it.",
+        "Fix: delete what the repo doesn't use, or name the one it uses in packageManager in the root package.json.",
+      ],
+      [
+        "three signs",
+        { "pnpm-lock.yaml": "", "yarn.lock": "" },
+        "Several package managers",
+        "The repo root has pnpm-lock.yaml (pnpm), pnpm-workspace.yaml (pnpm) and yarn.lock (yarn),",
+      ],
+      [
+        "no lockfile",
+        { ...npmWorkspace, "package-lock.json": null },
+        "No lockfile",
+        "The repo root has no lockfile, so Loupe can't tell which package manager installs it.",
+        "Fix: install the repo with pnpm or npm, or name the one it uses in packageManager in the root package.json.",
+      ],
+      [
+        "yarn, by its lockfile",
+        { ...npmWorkspace, "package-lock.json": null, "yarn.lock": "" },
+        "yarn repo",
+        "Loupe installs with pnpm or npm, and this repo uses yarn (yarn.lock).",
+      ],
+      [
+        "bun, by its lockfile",
+        { ...npmWorkspace, "package-lock.json": null, "bun.lock": "" },
+        "bun repo",
+        "Loupe installs with pnpm or npm, and this repo uses bun (bun.lock).",
+      ],
+      [
+        "yarn, by the field, in a pnpm workspace",
+        { "package.json": { name: "root", packageManager: "yarn@4.9.1" } },
+        "yarn repo",
+        "this repo uses yarn (packageManager in the root package.json).",
+      ],
+      [
+        "a field that names none Loupe knows",
+        { "package.json": { name: "root", packageManager: "deno@2.5.0" } },
+        "Unknown package manager",
+        "Loupe installs with pnpm or npm, and packageManager in the root package.json says deno@2.5.0.",
+      ],
+      [
+        "workspaces in package.json under pnpm",
+        { ...npmWorkspace, "package-lock.json": null, "pnpm-lock.yaml": "" },
+        "npm workspace in a repo that uses pnpm",
+        "The packages are listed in `workspaces` in the root package.json, and pnpm reads them from pnpm-workspace.yaml alone.",
+        "Fix: list the packages, `packages/*` among them, in pnpm-workspace.yaml.",
+      ],
+      [
+        "pnpm-workspace.yaml under npm",
+        { "package.json": { name: "root", packageManager: "npm@11.6.0" } },
+        "pnpm workspace in a repo that uses npm",
+        "Fix: list the packages, `packages/*` among them, in `workspaces` in the root package.json.",
+      ],
+    ])("refuses %s, and says what to fix", async (_, files, label, ...says) => {
+      const repo = makeRepo(files);
+      const before = snapshot(repo);
+      const { code, text, questions } = await check(repo);
+      expect(code).toBe(1);
+      expect(text).toContain(`✗ ${label} `);
+      for (const line of says) expect(text).toContain(line);
+      expect(questions).toEqual([]);
+      expect(snapshot(repo)).toEqual(before);
+    });
+
+    it("goes by the field where a stray lockfile disagrees", async () => {
+      const { code, text } = await check(makeRepo({ "package.json": { name: "root", packageManager: "pnpm@10.18.3" }, "package-lock.json": "{}" }));
+      expect(code, text).toBe(0);
+      const npm = await check(makeRepo({ ...npmWorkspace, "pnpm-workspace.yaml": "packages:\n  - other/*\n", "package.json": root({ packageManager: "npm@11.6.0" }) }), ["no"]);
+      expect(npm.text).toMatch(/! npm workspace +not tested yet/);
+    });
   });
 
   it("refuses a pnpm workspace that does not cover packages/*", async () => {

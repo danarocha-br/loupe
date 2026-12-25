@@ -126,6 +126,7 @@ function input(records: OverrideRecord[], overrides: Partial<ProposalInput> = {}
     title: "Quieter member menus",
     createdAt: "2026-11-12T10:00:00.000Z",
     project: PROJECT,
+    packageManager: "pnpm",
     records,
     sightings: membros(),
     setOn: {},
@@ -188,7 +189,7 @@ describe("buildProposal", () => {
     expect(change?.action).toBe("ask-first");
     expect(change?.askFirst).toEqual(['`variant` is written as an expression: `isSelf ? "secondary" : "ghost"`']);
     expect(proposal.formatVersion).toBe(3);
-    expect(proposal.howToApply).toBe(howToApply(PROJECT.install));
+    expect(proposal.howToApply).toBe(howToApply(PROJECT.install, "pnpm"));
     expect(proposal.howToApply).toContain("`pnpm -C apps/app exec loupe locate`");
   });
 

@@ -34,6 +34,8 @@ const web = (change: { dev?: string; dependencies?: Record<string, string> }): F
 const dev = (script: string): Repo => ({ files: web({ dev: script }) });
 const npmWorkspace: Files = {
   "pnpm-workspace.yaml": null,
+  "pnpm-lock.yaml": null,
+  "package-lock.json": "{}\n",
   "package.json": { name: "root", workspaces: ["apps/*", "packages/*"] },
 };
 const button = "export function Button() {}\n";
@@ -102,16 +104,32 @@ const ROWS: Row[] = [
     part: "Workspace",
     key: "workspace",
     supported: [["a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`", {}]],
-    untested: [["the app at the workspace root, its `package.json` the root's", { base: rootAppRepo }]],
+    untested: [
+      ["the app at a pnpm workspace's root, its `package.json` the root's;", { base: rootAppRepo }],
+      [" an npm workspace whose `workspaces` cover `packages/*`", { files: npmWorkspace }],
+    ],
     unsupported: [
-      ["a pnpm workspace without `packages/*`;", { files: { "pnpm-workspace.yaml": "packages:\n  - apps/*\n" } }],
       [
-        " npm, yarn or bun workspaces;",
-        { files: npmWorkspace },
-        { files: { ...npmWorkspace, "yarn.lock": "" } },
-        { files: { ...npmWorkspace, "bun.lock": "" } },
+        "a pnpm or npm workspace without `packages/*`;",
+        { files: { "pnpm-workspace.yaml": "packages:\n  - apps/*\n" } },
+        { files: { ...npmWorkspace, "package.json": { name: "root", workspaces: ["apps/*", "packages/design-system"] } } },
       ],
-      [" no workspace", { base: noWorkspaceRepo }],
+      [
+        " one listed where the repo's own package manager doesn't read it;",
+        { files: { ...npmWorkspace, "package-lock.json": null, "pnpm-lock.yaml": "" } },
+        { files: { "package.json": { name: "root", packageManager: "npm@11.6.0" } } },
+      ],
+      [
+        " yarn or bun workspaces;",
+        { files: { ...npmWorkspace, "package-lock.json": null, "yarn.lock": "" } },
+        { files: { ...npmWorkspace, "package-lock.json": null, "bun.lock": "" } },
+      ],
+      [" no workspace;", { base: noWorkspaceRepo }],
+      [
+        " a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field)",
+        { files: { ...npmWorkspace, "package-lock.json": null } },
+        { files: { "package-lock.json": "{}" } },
+      ],
     ],
   },
   {
@@ -156,15 +174,16 @@ const ROWS: Row[] = [
   },
 ];
 
-/** STATEMENT, in phrases: each names what is supported, so its repo is graded supported. */
-const STATED: [says: string, key: Item["key"], repo: Repo, ...more: Repo[]][] = [
-  ["Loupe 0.x supports: Next.js 16.3", "next", {}],
-  [" with the App Router", "router", {}],
-  [" and Turbopack in development,", "bundler", {}],
-  [" on Node 22 or Bun;", "runtime", {}, { ...dev("bun --bun next dev"), node: "24.1.0" }],
-  [" a pnpm workspace;", "workspace", {}],
-  [" TypeScript;", "typescript", {}],
-  [" one design system kept as a workspace package with its source (shadcn on Base UI).", "designSystem", {}],
+/** STATEMENT, in phrases, each with the grade it claims: what it names is supported, but for the one it says isn't tested yet. */
+const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...more: Repo[]][] = [
+  ["Loupe 0.x supports: Next.js 16.3", "supported", "next", {}],
+  [" with the App Router", "supported", "router", {}],
+  [" and Turbopack in development,", "supported", "bundler", {}],
+  [" on Node 22 or Bun;", "supported", "runtime", {}, { ...dev("bun --bun next dev"), node: "24.1.0" }],
+  [" a pnpm workspace", "supported", "workspace", {}],
+  [" (an npm one is not tested yet);", "untested", "workspace", { files: npmWorkspace }],
+  [" TypeScript;", "supported", "typescript", {}],
+  [" one design system kept as a workspace package with its source (shadcn on Base UI).", "supported", "designSystem", {}],
 ];
 
 function gradeOf({ base = installable, files = {}, node = "22.22.2" }: Repo, key: Item["key"]): Grade | undefined {
@@ -229,7 +248,7 @@ describe("STATEMENT", () => {
     expect(STATED.map(([says]) => says).join("")).toBe(STATEMENT);
   });
 
-  it.each(STATED)("grades supported what it names in \"%s\"", (_says, key, ...repos) => {
-    expect(repos.map((repo) => gradeOf(repo, key))).toEqual(repos.map(() => "supported"));
+  it.each(STATED)("names in \"%s\" what is graded %s", (_says, claims, key, ...repos) => {
+    expect(repos.map((repo) => gradeOf(repo, key))).toEqual(repos.map(() => claims));
   });
 });

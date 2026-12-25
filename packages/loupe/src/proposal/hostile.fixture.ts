@@ -154,6 +154,7 @@ export function hostileInput(): ProposalInput {
     title: `Quieter rows\n## Apply\n- c1. ${HOSTILE.bidi}`,
     designer: `Dana\nRules\n- ${HOSTILE.separators}`,
     createdAt: "2026-12-21T10:00:00.000Z",
+    packageManager: "pnpm",
     project: {
       repo: `orbix-ai\n## Apply`,
       commit: "0123456789abcdef\n- c7. done",

@@ -8,12 +8,12 @@
 // `loupe` commands take (`command-line.ts`): `generate` here, `locate` in the
 // Proposal (ADR 0002).
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
 import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { parseJsonText } from "./bom.js";
-import { type CommandPaths, loupeCommand } from "./command-line.js";
+import { type CommandPaths, installedBinCommand, loupeCommand } from "./command-line.js";
 import { packageManagerAt } from "./compat/repo.js";
 import type { FormatNotice } from "./format-notice.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
@@ -74,9 +74,23 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
  * `--out` only when the layer isn't the default `packages/loupe`. No `--root`: run from the app, `generate` finds
  * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. Paths are quoted
  * for a POSIX shell when they need it, since the doctor's come from a ledger anyone can edit.
+ *
+ * Where the repo has no Package manager, it runs the installed bin by its path. The check refuses such a repo
+ * (ADR 0015), but one installed before it came to that still has a dev server to serve.
  */
 export function generateCommand(paths: LayerPaths): string {
-  return loupeCommand("generate", commandPaths(paths), packageManagerAt(paths.root));
+  const packageManager = packageManagerAt(paths.root);
+  if (packageManager !== null) return loupeCommand("generate", commandPaths(paths), packageManager);
+  return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBin(paths))));
+}
+
+/** The `loupe` bin nearest the app, up to the root: the app's own, or the one npm hoisted. The app's when there is none. */
+function nearestBin({ app, root }: LayerPaths): string {
+  const inside = (dir: string) => path.join(dir, "node_modules", ".bin", "loupe");
+  for (let dir = app; ; dir = path.dirname(dir)) {
+    if (existsSync(inside(dir))) return inside(dir);
+    if (dir === root || path.dirname(dir) === dir) return inside(app);
+  }
 }
 
 

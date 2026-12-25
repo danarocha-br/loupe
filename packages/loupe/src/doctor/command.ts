@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
-import { commandText } from "../command-line.js";
+import { installText } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
 import { type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
@@ -150,9 +150,12 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const version = io.version ?? installedVersion;
   const root = repoRootOrHere(io.cwd);
   const details: DoctorDetails = { app: null, items: [], problems: [], warnings: [], build: false };
+  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
+  // advice is still an install.
+  const packageManager = packageManagerAt(root);
   const end = (code: number, verdict: Verdict, next: Step[] = []): DoctorRun => ({
     code,
-    result: () => assemble("doctor", version, verdict, [], next, details),
+    result: () => assemble("doctor", version, verdict, [], next, details, packageManager),
   });
   let ledger: Ledger;
   try {
@@ -177,9 +180,6 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   }
   details.app = layer.app;
   const report = new Report(io);
-  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
-  // advice is still an install.
-  const packageManager = packageManagerAt(root);
   io.out(`Loupe doctor — ${layer.app}`);
   io.out("");
 
@@ -263,14 +263,14 @@ function versions(
   cli: string,
   adaptList: AdaptListRoots | undefined,
   init: Step,
-  packageManager: PackageManager,
+  packageManager: PackageManager | null,
 ): void {
   report.heading("Versions", "versions");
   const appJson = readJson<PackageJson>(path.join(root, app, "package.json")) ?? {};
   const seen: [string, string | undefined][] = [
     [`${app}/package.json`, appJson.devDependencies?.[NPM_PACKAGE] ?? appJson.dependencies?.[NPM_PACKAGE]],
     ["the ledger", ledger.loupe?.version],
-    [`${app}/node_modules`, resolvedVersion(path.join(root, app), NPM_PACKAGE)],
+    [copyFolder(root, app, packageManager), resolvedVersion(path.join(root, app), NPM_PACKAGE)],
     ["this CLI", cli],
   ];
   const values = new Set(seen.map(([, v]) => v));
@@ -287,7 +287,7 @@ function versions(
         .concat(
           upgrading
             ? `Run loupe init to finish upgrading to ${cli}.`
-            : `Install ${NPM_PACKAGE} exact-pinned, run ${commandText(packageManager.install())}, and run the CLI from that copy.`,
+            : `Install ${NPM_PACKAGE} exact-pinned, run ${installText(packageManager)}, and run the CLI from that copy.`,
         ),
       [],
       upgrading ? [init] : [],
@@ -482,13 +482,13 @@ function resolution(
   layerPath: string,
   app: string,
   command: string,
-  packageManager: PackageManager,
+  packageManager: PackageManager | null,
 ): void {
   report.heading("Resolution", "resolution");
   // The sentences say the plain install a person types; the Result's step, the one that may rewrite the lockfile.
-  const { lockfile } = packageManager;
-  const run = `Run ${commandText(packageManager.install())}`;
-  const install = installStep(packageManager);
+  // With no package manager to name, the check's lines above say what to fix, and there is no step to run.
+  const run = `Run ${installText(packageManager)}`;
+  const install = packageManager ? [installStep(packageManager)] : [];
   const layerAbs = path.join(root, layerPath);
   const appAdapters = path.join(layerAbs, "adapters", "app");
   const broken: string[] = [];
@@ -526,7 +526,7 @@ function resolution(
     if (names.length === 0) continue;
     const unresolved = names.filter((name) => !packageDir(dir, name));
     if (unresolved.length === 0) report.ok(`${label} resolves ${names.join(", ")}`);
-    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, [`${run}.`], [], [install]);
+    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, [`${run}.`], [], install);
   }
 
   // `init` pins Loupe's version as the layer's peer and never installs it, so an upgrade leaves the layer on
@@ -540,9 +540,9 @@ function resolution(
     else {
       report.fail(
         `${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`,
-        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", `${run}, then commit ${lockfile}.`],
+        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", `${run}, then commit ${packageManager?.lockfile ?? "the lockfile"}.`],
         [],
-        [install, { kind: "commit", files: [lockfile] }],
+        packageManager ? [...install, { kind: "commit", files: [packageManager.lockfile] }] : [],
       );
     }
   }
@@ -590,6 +590,16 @@ export function packageDir(from: string, name: string): string | undefined {
     if (existsSync(path.join(candidate, "package.json"))) return candidate;
     if (path.dirname(dir) === dir) return undefined;
   }
+}
+
+/**
+ * The folder the app's copy of Loupe is looked for in, as the versions name it. One that hoists puts it in the root's
+ * `node_modules`, and leaves one in the app only where two versions meet.
+ */
+function copyFolder(root: string, app: string, packageManager: PackageManager | null): string {
+  if (!packageManager?.hoists) return `${app}/node_modules`;
+  const found = packageDir(path.join(root, app), NPM_PACKAGE);
+  return found === path.join(root, "node_modules", NPM_PACKAGE) ? "node_modules" : `${app}/node_modules`;
 }
 
 /** The version of the copy of `name` that Node resolves from `from`; undefined when none resolves or it names none. */

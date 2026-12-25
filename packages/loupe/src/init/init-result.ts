@@ -4,6 +4,7 @@
 import type { OpenQuestion } from "../compat/check.js";
 import { question } from "../compat/check-result.js";
 import { PRODUCT_LAYER } from "../names.js";
+import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
   type CommandRun,
@@ -37,7 +38,7 @@ export type InitFound = {
 export type InitEnd = { verdict: Verdict; question?: OpenQuestion; next?: Step[] };
 
 /** `init`'s Result: how the run ended, with what it found and did along the way as its details. */
-export function initResult(version: string, end: InitEnd, found: InitFound): InitResultData {
+export function initResult(version: string, end: InitEnd, found: InitFound, packageManager: PackageManager | null): InitResultData {
   const details: InitDetails = {
     app: found.app,
     designSystem: found.designSystem,
@@ -50,7 +51,7 @@ export function initResult(version: string, end: InitEnd, found: InitFound): Ini
     generate: found.generate,
   };
   const questions = end.question ? [question(end.question)] : [];
-  return assemble("init", version, end.verdict, questions, end.next ?? [], details);
+  return assemble("init", version, end.verdict, questions, end.next ?? [], details, packageManager);
 }
 
 /** What `generate` did at the end of `init`, for its details: its paths from the repo root. */

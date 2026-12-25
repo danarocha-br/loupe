@@ -631,6 +631,8 @@ export function bump(root: string, to: string): void {
 export type InstallOptions = {
   /** Written over `installable`, as `makeRepo` takes them; `null` deletes a path. */
   files?: Files;
+  /** The untested items `loupe init` is given a yes to, as `--accept-untested` names them. */
+  accept?: string;
   /** The Loupe version that runs `loupe init`; this build's by default. */
   at?: string;
   /** Records the package-json hash the way Loupe 0.0.4 and earlier did, with the Loupe version in it. */
@@ -647,7 +649,7 @@ export type InstallOptions = {
 export async function installedRepo(options: InstallOptions = {}): Promise<{ root: string; start: string }> {
   const root = committedRepo(options.files);
   const start = git(root, "rev-parse", "HEAD").trim();
-  const init = await cli(root, ["init"], { version: options.at });
+  const init = await cli(root, ["init", ...(options.accept ? ["--accept-untested", options.accept] : [])], { version: options.at });
   if (init.code !== 0) throw new Error(`loupe init exited with ${init.code}:\n${init.text}`);
   if (options.oldHash) recordHashTheOldWay(root);
   if (options.link) link(root, { app: options.at ?? version, layer: options.at ?? version });

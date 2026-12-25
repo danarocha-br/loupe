@@ -7,9 +7,9 @@ import { PRODUCT_LAYER } from "../names.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import { touchPoints } from "./touch-points/list.js";
 
-/** The files whose uncommitted changes stop `init`: what it may write, and the lockfile. */
-export function protectedPaths(packageManager: Pick<PackageManager, "lockfile">, files: SetupFiles, version: string): string[] {
+/** The files whose uncommitted changes stop `init`: what it may write, and the lockfile, where the repo has a Package manager to name it. */
+export function protectedPaths(packageManager: Pick<PackageManager, "lockfile"> | null, files: SetupFiles, version: string): string[] {
   // Without the app, only the touch points at the root are known yet.
   const points = touchPoints({ ...files, version, workspaceProtocol: "" });
-  return [packageManager.lockfile, `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
+  return [...(packageManager ? [packageManager.lockfile] : []), `${PRODUCT_LAYER.path}/`, ...points.map((t) => t.file)];
 }

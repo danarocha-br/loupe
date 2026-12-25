@@ -162,14 +162,21 @@ function pnpmPatterns(yaml: string): string[] {
   return patterns;
 }
 
+/**
+ * The workspace declared at `root`. A `pnpm-workspace.yaml` comes first, except where the repo says it uses another
+ * package manager (`named`) and lists `workspaces` too: only pnpm reads that file.
+ */
 export function readWorkspace(root: string): Workspace {
+  const named = detectPackageManager(root).name;
   const yaml = join(root, "pnpm-workspace.yaml");
-  if (existsSync(yaml)) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
   const ws = readJson<PackageJson>(join(root, "package.json"))?.workspaces;
+  if (existsSync(yaml) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
   if (!ws) return { kind: "none" };
   // Whatever else the field holds names no package, and the grades then refuse the workspace.
   const listed: unknown = Array.isArray(ws) ? ws : ws.packages;
   const patterns = (Array.isArray(listed) ? listed : []).filter((p): p is string => typeof p === "string").map(normalise);
+  // `workspaces` under pnpm, which doesn't read it, stays the package.json kind; the grades say so.
+  if (named !== null) return { kind: named === "pnpm" ? "npm" : named, patterns };
   if (existsSync(join(root, "yarn.lock"))) return { kind: "yarn", patterns };
   if (existsSync(join(root, "bun.lock")) || existsSync(join(root, "bun.lockb"))) {
     return { kind: "bun", patterns };
@@ -190,8 +197,8 @@ export function detectPackageManager(root: string): DetectedPackageManager {
   return { name: only !== undefined && others.length === 0 ? only : null, field, signs };
 }
 
-/** The Package manager of the repo at `root`, for a command with no Setup to read it from. */
-export function packageManagerAt(root: string): PackageManager {
+/** The Package manager of the repo at `root`, for a command with no Setup to read it from; `null` as `packageManagerFor` has it. */
+export function packageManagerAt(root: string): PackageManager | null {
   return packageManagerFor(detectPackageManager(root));
 }
 
@@ -206,6 +213,15 @@ export function coversPackages(workspace: Workspace): boolean {
     workspace.kind !== "none" &&
     workspace.patterns.some((p) => p === "packages/*" || p === "packages/**")
   );
+}
+
+/**
+ * Whether a `!` pattern leaves `dir` out of a workspace listed in the root `package.json`. One in `pnpm-workspace.yaml`
+ * isn't read: pnpm repos are graded as they were before npm's.
+ */
+export function leavesOut(workspace: Workspace, dir: string): boolean {
+  if (workspace.kind === "none" || workspace.kind === "pnpm") return false;
+  return workspace.patterns.some((p) => p.startsWith("!") && globRegex(normalise(p.slice(1))).test(dir));
 }
 
 function toPkg(root: string, abs: string): Pkg | undefined {
@@ -223,6 +239,12 @@ function subdirs(dir: string): string[] {
 
 function segmentRegex(segment: string): RegExp {
   const escaped = segment.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  return new RegExp(`^${escaped}$`);
+}
+
+/** A whole pattern: `*` stays within a segment, `**` crosses them. */
+function globRegex(pattern: string): RegExp {
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*+/g, (stars) => (stars === "*" ? "[^/]*" : ".*"));
   return new RegExp(`^${escaped}$`);
 }
 
@@ -256,7 +278,7 @@ export function workspacePackages(root: string, workspace: Workspace): Pkg[] {
     ...(workspace.kind === "pnpm" ? [root] : []),
     ...workspace.patterns.filter((p) => !p.startsWith("!")).flatMap((p) => expand(root, p.split("/"))),
   ]);
-  return [...dirs].flatMap((dir) => toPkg(root, dir) ?? []).sort((a, b) => a.dir.localeCompare(b.dir));
+  return [...dirs].flatMap((dir) => toPkg(root, dir) ?? []).filter((pkg) => !leavesOut(workspace, pkg.dir)).sort((a, b) => a.dir.localeCompare(b.dir));
 }
 
 /** The range `json` declares for `name`, in `dependencies` before `devDependencies`; a value that isn't a string names none. */
