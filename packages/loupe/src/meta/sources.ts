@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
 export type SourceSet = {
@@ -15,6 +15,13 @@ export type SourceSet = {
 
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED = /\.d\.ts$|\.(test|spec|stories)\.(ts|tsx)$/;
+/**
+ * A Next config, never a component's module, in whatever folder. Once `init` wraps it in `withLoupe`, its default
+ * export is a function to the checker only while `withLoupe` resolves: read as a source, it would join the output at
+ * `pnpm install`, after `init` has generated. `next.config.ts` is the one spelling of it that `SOURCE` matches. Where
+ * it is a link, the file it leads to is the config, since `init` writes through it.
+ */
+const NEXT_CONFIG = "next.config.ts";
 
 export type SourceOptions = {
   /**
@@ -28,7 +35,7 @@ export type SourceOptions = {
 
 /**
  * Every `.ts`/`.tsx` file `meta` reads under `dirs` (absolute), unordered. Skips
- * declarations, tests, stories, `node_modules`, dot directories, the `exclude`d
+ * declarations, tests, stories, the Next config, `node_modules`, dot directories, the `exclude`d
  * directories (absolute), a directory in `dirs` that doesn't exist, and with
  * `ownPackageOnly` every other package below them.
  */
@@ -39,6 +46,8 @@ export function sourceFiles(
 ): string[] {
   const excluded = new Set(exclude.map((dir) => path.resolve(dir)));
   const files: string[] = [];
+  const linkedConfigs = new Set<string>();
+  const real = (file: string) => (existsSync(file) ? realpathSync(file) : file);
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
@@ -47,6 +56,8 @@ export function sourceFiles(
         if (excluded.has(full)) continue;
         if (ownPackageOnly && existsSync(path.join(full, "package.json"))) onPackage?.(full);
         else walk(full);
+      } else if (entry.name === NEXT_CONFIG) {
+        if (entry.isSymbolicLink()) linkedConfigs.add(real(full));
       } else if (SOURCE.test(entry.name) && !SKIPPED.test(entry.name)) files.push(full);
     }
   };
@@ -54,7 +65,7 @@ export function sourceFiles(
     const full = path.resolve(dir);
     if (statSync(full, { throwIfNoEntry: false })?.isDirectory()) walk(full);
   }
-  return files;
+  return linkedConfigs.size === 0 ? files : files.filter((file) => !linkedConfigs.has(real(file)));
 }
 
 /** `exclude`: absolute directories never read, e.g. the Product layer inside an app. */

@@ -307,6 +307,22 @@ describe("loupe generate on the fixture", () => {
     expect(snapshot(root)).toEqual(after);
   });
 
+  // `init` generates before `pnpm install`, when nothing resolves the `withLoupe` it wraps the config in; after it, the
+  // config's default export is a function. Read as a source, that made a fresh install's own check fail.
+  it("never reads next.config.ts, so its output is the same before and after withLoupe resolves", () => {
+    const root = fixtureRepo();
+    writeFileSync(
+      path.join(root, "fixture/app/next.config.ts"),
+      'import { withLoupe } from "./with-loupe";\n\nexport default withLoupe({});\n',
+    );
+    expect(generate(root, FIRST_RUN).ok).toBe(true);
+    writeFileSync(
+      path.join(root, "fixture/app/with-loupe.d.ts"),
+      "export declare function withLoupe(config: object): (phase: string) => Promise<object>;\n",
+    );
+    expect(generate(root, [], true).changes).toEqual([]);
+  });
+
   it("is byte-identical from a second copy at another path", () => {
     const other = fixtureRepo();
     expect(generate(other, FIRST_RUN).ok).toBe(true);

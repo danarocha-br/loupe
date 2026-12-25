@@ -231,9 +231,9 @@ describe("a touch point with an unexpected shape", () => {
     const adopted = await init(root, "--adopt");
     expect(adopted.code).toBe(0);
     const after = snapshot(root);
-    // Only the ledger and generate's output move: its meta hashes the edited next.config.ts.
+    // Only the ledger moves: generate doesn't read next.config.ts.
     for (const file of Object.keys({ ...before, ...after })) {
-      if (file !== LEDGER && !file.startsWith("packages/loupe/meta/")) expect(after[file]).toBe(before[file]);
+      if (file !== LEDGER) expect(after[file]).toBe(before[file]);
     }
     expect(adopted.text).toMatch(/next-config +apps\/web\/next\.config\.ts: adopted \(manual\)/);
     const entry = ledger(root).touchPoints.find((t) => t.id === "next-config");
