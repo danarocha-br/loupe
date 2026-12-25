@@ -184,6 +184,7 @@ Show `git status --short`. Say that Loupe is installed and dev-only, that the ch
 (`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it, but for
 what the install added to `pnpm-workspace.yaml`.
 
-`git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) writes an
-agent-rules block into one of them, or creates both, the `CLAUDE.md` holding only `@AGENTS.md`. Read the file, and
-when that is all that is new in it, say it is Next's: the remove skill leaves it, and committing it is their call.
+`git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) adds an
+agent-rules block to one of them, or creates both: `AGENTS.md` holding the block, and `CLAUDE.md` holding only
+`@AGENTS.md`. See what is new in each (`git diff` for a tracked file, the whole file for an untracked one). When it
+is only that, say it is Next's: the remove skill leaves it, and committing it is their call.

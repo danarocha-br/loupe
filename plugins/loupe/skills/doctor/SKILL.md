@@ -57,7 +57,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
    - generated files out of date (a warning in `area: product-layer`), or a problem whose `details.problems[].text`
      says generated files are missing, or left by an interrupted `loupe generate`: run `LOUPE generate` on a yes. It
      rewrites only what needs it, and nothing while a file edited by hand is in its way. Don't run it while a problem
-     says files were written by a newer Loupe: it would rewrite them in an older format. `generate` has no Result, so
+     says files were written by a newer Loupe: it would rewrite them in an older format. A missing `adapt-list.json`
+     isn't one of these: its fix needs more than plain `generate`, and is the designer's. `generate` has no Result, so
      run `LOUPE doctor` again afterwards and read that one;
    - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
      nothing. When its closing `Result: <word>` line says `upgrade` or `resume`, offer the **upgrade** skill: it picks
