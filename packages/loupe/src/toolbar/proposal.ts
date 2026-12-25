@@ -15,7 +15,7 @@ import { debugOf } from "../runtime/debug.js";
 import { currentRoute, registry } from "../runtime/registry.js";
 import { previewedFlags } from "./flags-store.js";
 import { numberChanges } from "./numbers.js";
-import { readProjectContext } from "./project-server.js";
+import { type ProjectContext, readProjectContext } from "./project-server.js";
 import { refreshTracker, startTracking } from "./tracker.js";
 
 // The tracker (what each Instance last showed, the route each record was set on) is
@@ -77,12 +77,18 @@ export async function collectProposalKeyed(options: ProposalOptions = {}): Promi
   }
   // A restarting dev server refuses the project call: the Proposal says "unknown commit". Flags
   // never reject: `previewedFlags` answers a failed read with the previews it last read, or none.
-  const [project, flags] = await Promise.all([readProjectContext().catch(() => UNKNOWN_PROJECT), previewedFlags()]);
+  const [context, flags] = await Promise.all([
+    readProjectContext().catch((): ProjectContext => UNKNOWN_PROJECT),
+    previewedFlags(),
+  ]);
+  // The package manager shapes the rules' commands, and is no part of the Proposal's project.
+  const { packageManager, ...project } = context;
   const input = {
     title: options.title?.trim() || "Proposal",
     designer: options.designer ?? null,
     createdAt: new Date().toISOString(),
     project,
+    packageManager,
     records: reg.store.records(),
     sightings,
     setOn: tracker.setOn,

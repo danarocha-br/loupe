@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseJsonText } from "../bom.js";
 import { PRODUCT_LAYER } from "../names.js";
+import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 
 export type PackageJson = {
   name?: string;
@@ -186,6 +187,11 @@ export function detectPackageManager(root: string): DetectedPackageManager {
   if (field !== null) return { name: namedBy(field), field, signs };
   const [only, ...others] = new Set(signs.map((sign) => sign.name));
   return { name: only !== undefined && others.length === 0 ? only : null, field, signs };
+}
+
+/** The Package manager of the repo at `root`, for a command with no Setup to read it from. */
+export function packageManagerAt(root: string): PackageManager {
+  return packageManagerFor(detectPackageManager(root));
 }
 
 /** The package manager a `packageManager` field names: `pnpm@10.18.3`, or the bare name some repos write. */

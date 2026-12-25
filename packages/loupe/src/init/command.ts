@@ -5,11 +5,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type Answers, readAnswer } from "../answer-flags.js";
+import { commandText } from "../command-line.js";
 import { type CheckIo, type CheckResult, checkCompatibility } from "../compat/check.js";
 import { resultItems } from "../compat/check-result.js";
-import { declaredRange, detectPackageManager, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { declaredRange, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
-import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
+import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
@@ -98,6 +99,8 @@ export type InitIo = CheckIo & { cwd: string; nodeVersion: string; version?: str
 export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun> {
   const version = io.version ?? installedVersion;
   const root = repoRootOrHere(io.cwd);
+  // For what comes before the check, when there is no Setup yet to say which package manager: the root says.
+  const atRoot = packageManagerAt(root);
   const guard = openGuard("init", root, options.allowDirty, io);
   // What the Result says, filled in as the run decides it.
   let run: Run | undefined;
@@ -164,22 +167,21 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     const pin = declaredRange(readJson<PackageJson>(path.join(root, knownApp, "package.json")) ?? {}, NPM_PACKAGE);
     if (pin === undefined || (/^\d/.test(pin) && pin !== version)) {
       io.err(`${knownApp}/package.json has ${NPM_PACKAGE} ${pin ?? "missing"}, and this is Loupe ${version}.`);
-      io.err(`To upgrade, set it to ${version}, run pnpm install, commit, then rerun loupe init.`);
+      io.err(`To upgrade, set it to ${version}, run ${commandText(atRoot.install())}, commit, then rerun loupe init.`);
       io.out(NOTHING_WRITTEN);
       const next: Step[] = [
         { kind: "edit", file: appJson, snippet: `"${NPM_PACKAGE}": "${version}"` },
-        // Before the check, so there is no Setup yet to say which package manager: the root says.
-        installStep(packageManagerFor(detectPackageManager(root))),
-        { kind: "commit", files: [appJson, LOCKFILE] },
+        installStep(atRoot),
+        { kind: "commit", files: [appJson, atRoot.lockfile] },
         initStep(found),
       ];
       return end(1, { verdict: refusedFor("other-version"), next });
     }
   }
   // Guards the files a run would change.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [LOCKFILE, path.posix.join(knownApp, "package.json")] } : undefined;
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [atRoot.lockfile, path.posix.join(knownApp, "package.json")] } : undefined;
   const refusesDirty = (files: SetupFiles): boolean =>
-    guard.refuses(protectedPaths(files, version), { upgrade: bump, pending: pendingFiles(ledger) });
+    guard.refuses(protectedPaths(atRoot, files, version), { upgrade: bump, pending: pendingFiles(ledger) });
   // Before the check, so a refusal records nothing, and again from `proceed`: once the app is known, and after a yes.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
   if (!options.adopt && refusesDirty(setupFiles(root, knownApp))) return dirtyEnd();
@@ -598,7 +600,7 @@ class Run {
 
   private printLinkStep(): void {
     if (!this.dependenciesChanged && !this.layerPackageJsonChanged) return;
-    this.io.out(`Next: run pnpm install to link ${PRODUCT_LAYER.name}. Loupe never writes the lockfile.`);
+    this.io.out(`Next: run ${commandText(this.packageManager.install())} to link ${PRODUCT_LAYER.name}. Loupe never writes the lockfile.`);
   }
 
   /**
@@ -652,14 +654,18 @@ class Run {
     if (this.wrote) io.out(`Recorded in ${LEDGER_PATH}.`);
     if (upgraded) io.out(`Upgraded from Loupe ${upgrade.from} to ${upgrade.to}.`);
     if (upgraded) {
-      // The layer's package.json pins the new version as a peer, and nothing installs it: until pnpm install
-      // runs, the layer keeps resolving the old Loupe and `pnpm install --frozen-lockfile` fails. A rerun after
+      // The layer's package.json pins the new version as a peer, and nothing installs it: until an install
+      // runs, the layer keeps resolving the old Loupe and a frozen-lockfile install fails. A rerun after
       // a blocked upgrade writes nothing more, so this can't wait for a write to happen.
-      io.out(`Next: run pnpm install so ${PRODUCT_LAYER.name} resolves Loupe ${upgrade.to}, then commit pnpm-lock.yaml. Loupe never writes the lockfile.`);
+      const { lockfile } = this.packageManager;
+      const install = commandText(this.packageManager.install());
+      io.out(`Next: run ${install} so ${PRODUCT_LAYER.name} resolves Loupe ${upgrade.to}, then commit ${lockfile}. Loupe never writes the lockfile.`);
     } else {
       this.printLinkStep();
     }
-    const install: Step[] = upgraded ? [installStep(this.packageManager), { kind: "commit", files: [LOCKFILE] }] : this.linkSteps();
+    const install: Step[] = upgraded
+      ? [installStep(this.packageManager), { kind: "commit", files: [this.packageManager.lockfile] }]
+      : this.linkSteps();
     if (this.manual > 0) {
       this.printManualCount();
       const line = this.unfinished("until the manual steps are recorded");

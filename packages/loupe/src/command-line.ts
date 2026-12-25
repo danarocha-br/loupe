@@ -3,23 +3,19 @@
 // they share this. It runs in the browser too, so it imports nothing from Node.
 
 import { PRODUCT_LAYER } from "./names.js";
-import type { Command } from "./package-manager/package-manager.js";
-import { pnpm } from "./package-manager/pnpm.js";
+import type { Command, PackageManager } from "./package-manager/package-manager.js";
 
 /** Repo-relative POSIX paths: the app Loupe is installed in, and the Product layer. */
 export type CommandPaths = { app: string; layer: string };
 
 /**
- * `pnpm -C apps/app exec loupe <sub>`, with `--out` only when the layer isn't the
- * default `packages/loupe`. No `--root`: run from the app, the command finds the
- * workspace root itself.
- *
- * The Package manager builds it. pnpm's, whatever the repo, as every command of Loupe's is until a second adapter
- * comes (ADR 0015); its callers then pass the repo's own.
+ * The repo's package manager running `loupe <sub>` in the app, such as `pnpm -C apps/app exec loupe <sub>`, with
+ * `--out` only when the layer isn't the default `packages/loupe`. No `--root`: run from the app, the command finds
+ * the workspace root itself.
  */
-export function loupeCommand(sub: string, { app, layer }: CommandPaths): string {
+export function loupeCommand(sub: string, { app, layer }: CommandPaths, packageManager: PackageManager): string {
   const out = clean(layer) === PRODUCT_LAYER.path ? [] : ["--out", relativePosix(app, layer) || "."];
-  return commandText(pnpm.runBin(clean(app) || ".", "loupe", [sub, ...out]));
+  return commandText(packageManager.runBin(clean(app) || ".", "loupe", [sub, ...out]));
 }
 
 /**

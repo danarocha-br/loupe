@@ -1,6 +1,7 @@
 import { type Answers, readAnswer } from "./answer-flags.js";
 import { checkCompatibility } from "./compat/check.js";
 import { checkResult } from "./compat/check-result.js";
+import { packageManagerAt, repoRootOrHere } from "./compat/repo.js";
 import type { BuildRunner } from "./doctor/build.js";
 import { doctorUsage, parseDoctorArgs, runDoctor } from "./doctor/command.js";
 import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/command.js";
@@ -19,7 +20,7 @@ export type Io = {
   cwd?: string;
   /** The Node that runs the dev server; the one running this CLI by default. */
   nodeVersion?: string;
-  /** Runs `pnpm install` for `loupe remove`; the real one by default. With `json`, its output goes to standard error. */
+  /** Runs the package manager's install for `loupe remove`; the real one by default. With `json`, its output goes to standard error. */
   install?: (root: string, json: boolean) => number;
   /** Runs `next build` for `loupe doctor --build`; the real one by default. */
   build?: BuildRunner;
@@ -187,8 +188,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
   if (first === "remove") {
     const options = parseRemoveArgs(rest);
-    if (typeof options === "string") return refusedFlags("remove", rest, [options, removeUsage], io);
-    if (options.help) return help("remove", options.json, removeUsage, io);
+    // The usage names the install `remove` runs here, so it is read from the repo when asked for.
+    const text = () => removeUsage(packageManagerAt(repoRootOrHere(io.cwd ?? process.cwd())));
+    if (typeof options === "string") return refusedFlags("remove", rest, [options, text()], io);
+    if (options.help) return help("remove", options.json, text(), io);
     return withResult("remove", options.json, io, (out) =>
       runRemove(options, { out, err: io.err, cwd: io.cwd ?? process.cwd(), install: io.install }),
     );

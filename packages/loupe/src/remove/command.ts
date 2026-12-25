@@ -7,9 +7,10 @@
 import { execFileSync, type StdioOptions, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { repoRootOrHere } from "../compat/repo.js";
+import { commandText } from "../command-line.js";
+import { packageManagerAt, repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
-import { LOCKFILE, NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
+import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import {
   asRecorded,
   formatTooNew,
@@ -26,6 +27,7 @@ import {
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { PRODUCT_LAYER } from "../names.js";
+import type { Command, PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
   type CommandRun,
@@ -39,18 +41,18 @@ import { version as installedVersion } from "../version.js";
 
 export type RemoveOptions = { allowDirty: boolean; json: boolean; help?: boolean };
 
-export const removeUsage = `Usage: loupe remove [options]
+export const removeUsage = (packageManager: PackageManager) => `Usage: loupe remove [options]
 
 Undoes loupe init, in this order: the mount and withLoupe, the Product layer
 (${PRODUCT_LAYER.path}), the Biome exclusion, then the dependencies, followed by
-pnpm install. Anything changed since Loupe wrote it is left alone and listed.
+${commandText(packageManager.install())}. Anything changed since Loupe wrote it is left alone and listed.
 If the mount or withLoupe stays, it stops before the Product layer, so the app
 still builds. Rerun it after undoing what it lists. Works only inside git.
 
 Options:
   --allow-dirty    proceed although a file remove would change has uncommitted changes
   --json           write one Result (result.schema.json) to standard output, and the lines,
-                   pnpm install's included, to standard error
+                   ${commandText(packageManager.install())}'s included, to standard error
 
 Exit codes: 0 everything removed · 1 refused, or something was left for you to undo`;
 
@@ -125,12 +127,14 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     io.out(`Nothing to remove: there is no ${LEDGER_PATH}, so loupe init hasn't run here.`);
     return end(0, { outcome: "ok" });
   }
+  // `remove` detects no Setup: the root says which package manager, before anything is changed.
+  const packageManager = packageManagerAt(root);
   let plan: Plan;
   try {
     const ledger = readRemovableLedger(root);
     const app = ledger.productLayer?.app;
     details.app = typeof app === "string" ? app : null;
-    plan = planRemoval(root, ledger);
+    plan = planRemoval(root, ledger, packageManager);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
@@ -144,7 +148,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
   const guarded = [
     ...plan.steps.filter(isRevert).map((s) => s.file),
     ...plan.layer.filter((f) => f.delete).map((f) => f.path),
-    ...(installs ? [LOCKFILE] : []),
+    ...(installs ? [packageManager.lockfile] : []),
     ...(plan.clear ? [LEDGER_PATH] : []),
   ];
   if (guard.refuses(guarded)) {
@@ -155,7 +159,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     ]);
   }
 
-  const code = execute(root, plan, io, options.json, details);
+  const code = execute(root, plan, packageManager, io, options.json, details);
   if (code === 0) return end(0, { outcome: "ok" });
   // Left as is, or the dependencies put back after a failed install: what the run couldn't remove, and a rerun once
   // it is dealt with. What this run changed is uncommitted, so that rerun needs the flag.
@@ -195,7 +199,7 @@ function arrayOrMissing(value: unknown): boolean {
  * the layer, then the one that excludes it, then the dependencies), each role in the reverse of init's order.
  * Throws a LedgerError for a recorded touch point this Loupe doesn't list while its file is there.
  */
-function planRemoval(root: string, ledger: Ledger): Plan {
+function planRemoval(root: string, ledger: Ledger, packageManager: PackageManager): Plan {
   const entries = ledger.touchPoints ?? [];
   const app = ledger.productLayer?.app;
   // The recorded app's files, not a detection that could refuse it: what init wrote there is undone even so.
@@ -217,7 +221,9 @@ function planRemoval(root: string, ledger: Ledger): Plan {
         const before = readFileSync(path.join(root, entry.file), "utf8");
         plan.steps.push({ ...placed, kind: "revert", text: v.text, summary: v.summary, before });
       } else if (v.kind === "kept") {
-        plan.steps.push({ ...placed, kind: "kept", why: v.why, byHand: tp.revertByHand });
+        // Taking a dependency out by hand is done once it is installed without it.
+        const then = role === "adds-dependencies" ? `, then run ${commandText(packageManager.install())}` : "";
+        plan.steps.push({ ...placed, kind: "kept", why: v.why, byHand: `${tp.revertByHand}${then}` });
       }
     }
   };
@@ -288,7 +294,7 @@ function layerInventory(root: string, ledger: Ledger): LayerFile[] {
 }
 
 /** Carries out `plan`, filling `found` with what it did, and returns the exit code. */
-function execute(root: string, plan: Plan, io: RemoveIo, json: boolean, found: RemoveDetails): number {
+function execute(root: string, plan: Plan, packageManager: PackageManager, io: RemoveIo, json: boolean, found: RemoveDetails): number {
   const line = (mark: string, label: string, what: string) => io.out(`  ${mark} ${label.padEnd(13)}${what}`);
   /** Runs the steps under a heading, or says there is nothing left. */
   const report = (steps: Step[]) => {
@@ -340,8 +346,10 @@ function execute(root: string, plan: Plan, io: RemoveIo, json: boolean, found: R
     const dependencies = reverted(plan, "adds-dependencies");
     if (dependencies.length > 0) {
       io.out("");
-      io.out("Running pnpm install, which updates the lockfile…");
-      const status = (io.install ?? pnpmInstall)(root, json);
+      // The words name the plain install; what runs is the one that may rewrite the lockfile.
+      const install = commandText(packageManager.install());
+      io.out(`Running ${install}, which updates the lockfile…`);
+      const status = io.install ? io.install(root, json) : runInstall(packageManager.install({ rewritesLockfile: true }), root, json);
       found.install = status;
       if (status !== 0) {
         installFailed = true;
@@ -349,7 +357,7 @@ function execute(root: string, plan: Plan, io: RemoveIo, json: boolean, found: R
         for (const s of dependencies) writeFileSync(path.join(root, s.file), s.before);
         found.reverted = found.reverted.filter((f) => !dependencies.some((s) => s.file === f));
         const files = dependencies.map((s) => s.file).join(" and ");
-        io.err(`pnpm install exited with ${status}, so ${files} keep${dependencies.length === 1 ? "s" : ""} the Loupe dependencies. Fix pnpm, then rerun loupe remove.`);
+        io.err(`${install} exited with ${status}, so ${files} keep${dependencies.length === 1 ? "s" : ""} the Loupe dependencies. Fix ${packageManager.name}, then rerun loupe remove.`);
       }
     }
   }
@@ -387,10 +395,11 @@ function pruneEmptyDirs(dir: string): boolean {
   return empty;
 }
 
-function pnpmInstall(root: string, json: boolean): number {
-  // pnpm defaults to a frozen lockfile under CI, which would refuse the change it exists to make. With `--json`,
-  // standard output is the Result's alone: pnpm's lines go to standard error, and it reads nothing.
+/** Runs the Package manager's install and returns its exit status. */
+function runInstall(command: Command, root: string, json: boolean): number {
+  // With `--json`, standard output is the Result's alone: the install's lines go to standard error, and it reads nothing.
   const stdio: StdioOptions = json ? ["ignore", 2, "inherit"] : "inherit";
-  const result = spawnSync("pnpm", ["install", "--no-frozen-lockfile"], { cwd: root, stdio });
+  const [program = "", ...args] = command.argv;
+  const result = spawnSync(program, args, { cwd: path.join(root, command.cwd), stdio });
   return result.status ?? 1;
 }

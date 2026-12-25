@@ -5,11 +5,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
+import { commandText } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
-import { detectPackageManager, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
-import { LOCKFILE } from "../dirty-tree.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
@@ -32,7 +32,7 @@ import { touchPoints } from "../init/touch-points/list.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
-import { packageManagerFor } from "../package-manager/package-manager.js";
+import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
   type DoctorArea,
@@ -175,6 +175,9 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   }
   details.app = layer.app;
   const report = new Report(io);
+  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
+  // advice is still an install.
+  const packageManager = packageManagerAt(root);
   io.out(`Loupe doctor — ${layer.app}`);
   io.out("");
 
@@ -200,7 +203,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   }
 
   const init = initStep(answers);
-  versions(report, root, ledger, layer.app, version, adaptList, init);
+  versions(report, root, ledger, layer.app, version, adaptList, init, packageManager);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
   const files = check.setup ?? setupFiles(root, layer.app);
   touchPointChecks(report, root, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger), answers);
@@ -209,10 +212,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
   productLayerChecks(report, ledger, layer.path, paths, command, init);
-  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
-  // advice is still an install.
-  const install = installStep(packageManagerFor(detectPackageManager(root)));
-  resolution(report, root, layer.path, layer.app, command, install);
+  resolution(report, root, layer.path, layer.app, command, packageManager);
 
   if (options.build) {
     await buildCheck(report, root, layer.app, io, options.json);
@@ -261,6 +261,7 @@ function versions(
   cli: string,
   adaptList: AdaptListRoots | undefined,
   init: Step,
+  packageManager: PackageManager,
 ): void {
   report.heading("Versions", "versions");
   const appJson = readJson<PackageJson>(path.join(root, app, "package.json")) ?? {};
@@ -284,7 +285,7 @@ function versions(
         .concat(
           upgrading
             ? `Run loupe init to finish upgrading to ${cli}.`
-            : `Install ${NPM_PACKAGE} exact-pinned, run pnpm install, and run the CLI from that copy.`,
+            : `Install ${NPM_PACKAGE} exact-pinned, run ${commandText(packageManager.install())}, and run the CLI from that copy.`,
         ),
       [],
       upgrading ? [init] : [],
@@ -471,8 +472,19 @@ const EXTENSIONS = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts",
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
 // 6 and 7. The app Adapters' relative imports, and the packages each side needs.
-function resolution(report: Report, root: string, layerPath: string, app: string, command: string, install: Step): void {
+function resolution(
+  report: Report,
+  root: string,
+  layerPath: string,
+  app: string,
+  command: string,
+  packageManager: PackageManager,
+): void {
   report.heading("Resolution", "resolution");
+  // The sentences say the plain install a person types; the Result's step, the one that may rewrite the lockfile.
+  const { lockfile } = packageManager;
+  const run = `Run ${commandText(packageManager.install())}`;
+  const install = installStep(packageManager);
   const layerAbs = path.join(root, layerPath);
   const appAdapters = path.join(layerAbs, "adapters", "app");
   const broken: string[] = [];
@@ -510,11 +522,11 @@ function resolution(report: Report, root: string, layerPath: string, app: string
     if (names.length === 0) continue;
     const unresolved = names.filter((name) => !packageDir(dir, name));
     if (unresolved.length === 0) report.ok(`${label} resolves ${names.join(", ")}`);
-    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, ["Run pnpm install."], [], [install]);
+    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, [`${run}.`], [], [install]);
   }
 
   // `init` pins Loupe's version as the layer's peer and never installs it, so an upgrade leaves the layer on
-  // the old copy, and `pnpm install --frozen-lockfile` failing, until the next `pnpm install`.
+  // the old copy, and a frozen-lockfile install failing, until the next install.
   const pinned = layerJson?.peerDependencies?.[NPM_PACKAGE];
   const resolved = resolvedVersion(layerAbs, NPM_PACKAGE);
   // Only the exact version `init` writes; a range or `catalog:` is the person's own way to name it, and a
@@ -524,9 +536,9 @@ function resolution(report: Report, root: string, layerPath: string, app: string
     else {
       report.fail(
         `${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`,
-        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", "Run pnpm install, then commit pnpm-lock.yaml."],
+        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", `${run}, then commit ${lockfile}.`],
         [],
-        [install, { kind: "commit", files: [LOCKFILE] }],
+        [install, { kind: "commit", files: [lockfile] }],
       );
     }
   }

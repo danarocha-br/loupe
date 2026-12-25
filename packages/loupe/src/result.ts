@@ -307,7 +307,7 @@ export type RemoveDetails = {
   deleted: string[];
   /** What was left as is: a hand edit, or a file Loupe can't tell it wrote. */
   kept: RemoveKept[];
-  /** `pnpm install`'s exit status; null when it didn't run. */
+  /** The install's exit status; null when it didn't run. */
   install: number | null;
   /**
    * The files remove would change that had uncommitted changes: what stopped it (`uncommitted-files`), or what

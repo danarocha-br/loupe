@@ -14,7 +14,7 @@ export type FormatNotice = { layer: number | null; runtime: number; newer: boole
 /**
  * What to do about a missing `adapt-list.json`. `command` is the one that writes it
  * again, run from the repo root: a terminal that printed it may be in the app folder,
- * where `pnpm -C <app>` finds nothing. `reference` is how the surface points at it,
+ * where a command that names the app's folder finds nothing. `reference` is how the surface points at it,
  * "the command below" where a card shows it. Regenerating is for a Product layer that is otherwise intact: it
  * can't bring back the package a deleted layer folder held, git can.
  */

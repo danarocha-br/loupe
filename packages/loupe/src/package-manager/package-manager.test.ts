@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { commandText, loupeCommand } from "../command-line.js";
 import type { DetectedPackageManager } from "../compat/repo.js";
-import { LOCKFILE } from "../dirty-tree.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { packageManagerFor } from "./package-manager.js";
 import { pnpm } from "./pnpm.js";
@@ -37,9 +36,9 @@ describe("pnpm, behind the Package manager", () => {
     });
   });
 
-  it("names its lockfile, the one init and remove guard", () => {
+  it("names itself, and its lockfile, the one init and remove guard", () => {
+    expect(pnpm.name).toBe("pnpm");
     expect(pnpm.lockfile).toBe("pnpm-lock.yaml");
-    expect(LOCKFILE).toBe("pnpm-lock.yaml");
   });
 
   it("depends on a workspace package by the range the app uses already, else workspace:*", () => {
@@ -53,14 +52,14 @@ describe("pnpm, behind the Package manager", () => {
     expect(commandText(command)).toBe("pnpm -C 'apps/my app' exec loupe generate --out 'it'\\''s here'");
   });
 
-  // `loupeCommand` is built by it: the text is what the CLI and the Toolbar printed before the module.
+  // `loupeCommand` is the repo's own Package manager's: given pnpm's, the text is what the CLI and the Toolbar printed before the module.
   it("prints the loupe command, the app's folder cleaned by its caller", () => {
     const layer = PRODUCT_LAYER.path;
-    expect(loupeCommand("generate", { app: "apps/app", layer })).toBe("pnpm -C apps/app exec loupe generate");
-    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer }), app).toBe("pnpm exec loupe generate");
-    expect(loupeCommand("locate", { app: "./apps/web/", layer })).toBe("pnpm -C apps/web exec loupe locate");
-    expect(loupeCommand("generate", { app: "apps/my app", layer })).toBe("pnpm -C 'apps/my app' exec loupe generate");
-    expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" })).toBe("pnpm -C apps/app exec loupe generate --out loupe");
+    expect(loupeCommand("generate", { app: "apps/app", layer }, pnpm)).toBe("pnpm -C apps/app exec loupe generate");
+    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer }, pnpm), app).toBe("pnpm exec loupe generate");
+    expect(loupeCommand("locate", { app: "./apps/web/", layer }, pnpm)).toBe("pnpm -C apps/web exec loupe locate");
+    expect(loupeCommand("generate", { app: "apps/my app", layer }, pnpm)).toBe("pnpm -C 'apps/my app' exec loupe generate");
+    expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" }, pnpm)).toBe("pnpm -C apps/app exec loupe generate --out loupe");
     expect(commandText(pnpm.install())).toBe("pnpm install");
   });
 });

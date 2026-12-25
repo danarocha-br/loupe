@@ -13,6 +13,7 @@
 // origin and path, and page text inside a sentence of Loupe's quoted and cut at 80.
 
 import { instanceId, pageAnchor, parseCallSiteId, parseHint, parseInstanceId } from "../call-site.js";
+import type { PackageManagerName } from "../compat/repo.js";
 import { keyOf, type OverrideRecord, type Props, type ScopeTarget } from "../runtime/store.js";
 import { stateSiblingName } from "../state-prop.js";
 import { plural } from "../toolbar/format.js";
@@ -72,6 +73,8 @@ export type ProposalInput = {
   designer?: string | null;
   createdAt: string;
   project: ProposalProject;
+  /** The repo's package manager, for the command `howToApply` names; the Proposal doesn't hold it. Absent when the dev server didn't say. */
+  packageManager?: PackageManagerName | null;
   records: readonly OverrideRecord[];
   sightings: readonly Sighting[];
   /** Per record (`setOnKey`), the route it was set on. Page records carry their own. */
@@ -474,7 +477,7 @@ export function buildProposalKeyed(input: ProposalInput): { proposal: Proposal; 
     createdAt: input.createdAt,
     designer: input.designer?.trim() ? input.designer.trim() : null,
     project: projectInJson(input.project),
-    howToApply: howToApply(input.project.install),
+    howToApply: howToApply(input.project.install, input.packageManager),
     routes,
     heldForReview,
   };
