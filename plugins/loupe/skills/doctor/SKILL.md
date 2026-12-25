@@ -52,8 +52,12 @@ line or on how the command ended. The lines are for the designer: relay them wor
      made by hand, so it runs only once that edit is made. Read its Result: on `outcome: needs-answer`, ask its
      question and run it again with the question's `questions[].flag`; on `outcome: ok`, run the install if its `next`
      names a `step: install`; on any other outcome, relay the lines and stop. With no `step: loupe`, the fix is the
-     designer's to make. If they would rather keep a hand edit (drift), say that `loupe remove` will leave that file
-     behind;
+     designer's to make, unless it is to run `loupe generate` (next bullet). If they would rather keep a hand edit
+     (drift), say that `loupe remove` will leave that file behind;
+   - a problem whose lines say to run a `loupe generate` command, such as for a missing generated file: run
+     `LOUPE generate` on a yes. It writes nothing while a file edited by hand is in its way. Restoring, deleting or
+     moving a file, where the lines ask for that first, is the designer's: run it once they say that is done. When the
+     printed command has `--design-system` (`adapt-list.json` is missing), the whole fix is theirs;
    - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
      `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
    - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
