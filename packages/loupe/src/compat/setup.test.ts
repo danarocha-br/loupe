@@ -35,6 +35,14 @@ describe("the Setup of the repo Loupe supports today", () => {
       setup: {
         root,
         workspace: { kind: "pnpm", patterns: ["apps/*", "packages/*"] },
+        packageManager: {
+          name: "pnpm",
+          field: null,
+          signs: [
+            { file: "pnpm-lock.yaml", name: "pnpm" },
+            { file: "pnpm-workspace.yaml", name: "pnpm" },
+          ],
+        },
         formatterConfig: "biome.jsonc",
         app: {
           dir: "apps/web",
@@ -190,6 +198,25 @@ describe("the Setup of other repos", () => {
 
   it("has no design system for an app whose only components are its own", () => {
     expect(setupOf(ownComponentsRepo).designSystem).toBeNull();
+  });
+
+  it("says which package manager it detected, a fact beside the workspace's kind and not read from it", () => {
+    expect(setupOf(shadcnTemplateRepo).packageManager).toMatchObject({ name: "pnpm", field: "pnpm@11.25.0" });
+    const stray = setupOf(installable, { "package-lock.json": "{}" });
+    expect(stray.workspace.kind).toBe("pnpm");
+    expect(stray.packageManager).toEqual({
+      name: null,
+      field: null,
+      signs: [
+        { file: "pnpm-lock.yaml", name: "pnpm" },
+        { file: "pnpm-workspace.yaml", name: "pnpm" },
+        { file: "package-lock.json", name: "npm" },
+      ],
+    });
+    // `workspaces` in package.json beside pnpm's lockfile: the workspace is read as npm's, the lockfile says pnpm.
+    const npm = setupOf(installable, { "pnpm-workspace.yaml": null, "package.json": { name: "root", workspaces: ["apps/*", "packages/*"] } });
+    expect(npm.workspace.kind).toBe("npm");
+    expect(npm.packageManager.name).toBe("pnpm");
   });
 
   it("reads an npm, yarn or bun workspace from the root package.json", () => {

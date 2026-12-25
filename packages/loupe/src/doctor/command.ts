@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { checkCompatibility } from "../compat/check.js";
-import { type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
+import { detectPackageManager, type PackageJson, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
 import { LOCKFILE } from "../dirty-tree.js";
@@ -32,6 +32,7 @@ import { touchPoints } from "../init/touch-points/list.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { packageManagerFor } from "../package-manager/package-manager.js";
 import {
   assemble,
   type DoctorArea,
@@ -39,6 +40,7 @@ import {
   type DoctorFinding,
   type CommandRun,
   type DoctorResultData,
+  installStep,
   refusedFor,
   type Step,
   type Verdict,
@@ -207,7 +209,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
   productLayerChecks(report, ledger, layer.path, paths, command, init);
-  resolution(report, root, layer.path, layer.app, command);
+  // Read at the root, as the Setup reads it: the check refuses an app its install outlived, with no Setup, and the
+  // advice is still an install.
+  const install = installStep(packageManagerFor(detectPackageManager(root)));
+  resolution(report, root, layer.path, layer.app, command, install);
 
   if (options.build) {
     await buildCheck(report, root, layer.app, io, options.json);
@@ -466,7 +471,7 @@ const EXTENSIONS = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts",
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
 // 6 and 7. The app Adapters' relative imports, and the packages each side needs.
-function resolution(report: Report, root: string, layerPath: string, app: string, command: string): void {
+function resolution(report: Report, root: string, layerPath: string, app: string, command: string, install: Step): void {
   report.heading("Resolution", "resolution");
   const layerAbs = path.join(root, layerPath);
   const appAdapters = path.join(layerAbs, "adapters", "app");
@@ -505,7 +510,7 @@ function resolution(report: Report, root: string, layerPath: string, app: string
     if (names.length === 0) continue;
     const unresolved = names.filter((name) => !packageDir(dir, name));
     if (unresolved.length === 0) report.ok(`${label} resolves ${names.join(", ")}`);
-    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, ["Run pnpm install."], [], [{ kind: "install" }]);
+    else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, ["Run pnpm install."], [], [install]);
   }
 
   // `init` pins Loupe's version as the layer's peer and never installs it, so an upgrade leaves the layer on
@@ -521,7 +526,7 @@ function resolution(report: Report, root: string, layerPath: string, app: string
         `${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`,
         ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", "Run pnpm install, then commit pnpm-lock.yaml."],
         [],
-        [{ kind: "install" }, { kind: "commit", files: [LOCKFILE] }],
+        [install, { kind: "commit", files: [LOCKFILE] }],
       );
     }
   }

@@ -1,7 +1,38 @@
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { declaredRange, devCommand, findRepoRoot, findWorkspace, readJson, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
-import { makeRepo, withBom } from "./repo.fixture.js";
+import { packageManagerFor } from "../package-manager/package-manager.js";
+import { pnpm } from "../package-manager/pnpm.js";
+import {
+  declaredRange,
+  detectPackageManager,
+  devCommand,
+  findRepoRoot,
+  findWorkspace,
+  type PackageManagerName,
+  type PackageManagerSign,
+  readJson,
+  readWorkspace,
+  repoRootAbove,
+  repoRootOrHere,
+  workspacePackages,
+} from "./repo.js";
+import {
+  cvaRepo,
+  type Files,
+  installable,
+  makeRepo,
+  mjsConfigRepo,
+  noBiomeRepo,
+  noWorkspaceRepo,
+  ownComponentsRepo,
+  radixRepo,
+  rootAppRepo,
+  severalAppsRepo,
+  shadcnTemplateRepo,
+  srcLayoutRepo,
+  supportedRepo,
+  withBom,
+} from "./repo.fixture.js";
 
 describe("reading pnpm-workspace.yaml", () => {
   it("keeps going past comments and blank lines, and normalises patterns", () => {
@@ -67,6 +98,96 @@ describe("the root a command takes", () => {
       {},
     );
     for (const from of ["apps/web", "apps/web/app"]) expect(repoRootOrHere(`${root}/${from}`)).toBe(root);
+  });
+});
+
+describe("the root rule", () => {
+  it("is the nearest workspace file, a pnpm-workspace.yaml first, else the top of the git repository", () => {
+    const pnpm = makeRepo({ ".git/HEAD": "", "apps/web/package.json": { name: "web", workspaces: ["local/*"] } });
+    expect(repoRootAbove(`${pnpm}/apps/web/app`)).toBe(pnpm);
+    const npm = makeRepo({ ".git/HEAD": "", "tools/package.json": { workspaces: ["packages/*"] }, "tools/packages/a/x.ts": "" }, {});
+    expect(repoRootAbove(`${npm}/tools/packages/a`)).toBe(`${npm}/tools`);
+    const single = makeRepo({}, noWorkspaceRepo);
+    expect(repoRootAbove(`${single}/app`)).toBe(single);
+    expect(repoRootAbove(makeRepo({ "app/page.tsx": "" }, {}))).toBeUndefined();
+  });
+});
+
+describe("which package manager a repo uses", () => {
+  const WORKSPACE_FILE: PackageManagerSign = { file: "pnpm-workspace.yaml", name: "pnpm" };
+  const PNPM_LOCK: PackageManagerSign = { file: "pnpm-lock.yaml", name: "pnpm" };
+  const NPM_LOCK: PackageManagerSign = { file: "package-lock.json", name: "npm" };
+  const SHRINKWRAP: PackageManagerSign = { file: "npm-shrinkwrap.json", name: "npm" };
+  /** The root package.json of `repo`, with `packageManager` set. */
+  const withField = (repo: Files, packageManager: unknown): Files => ({
+    "package.json": { ...(repo["package.json"] as object), packageManager },
+  });
+  const npmWorkspaces: Files = { "package.json": { name: "root", private: true, workspaces: ["apps/*", "packages/*"] } };
+
+  type Row = [what: string, repo: Files, files: Files, name: PackageManagerName | null, field: string | null, signs: PackageManagerSign[]];
+
+  // The fixture repos as they are: `supportedRepo` has pnpm's workspace file alone, and those built on `installable`
+  // its lockfile too.
+  it.each<Row>([
+    ["supportedRepo", supportedRepo, {}, "pnpm", null, [WORKSPACE_FILE]],
+    ["installable", installable, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["shadcnTemplateRepo, by its field", shadcnTemplateRepo, {}, "pnpm", "pnpm@11.25.0", [PNPM_LOCK, WORKSPACE_FILE]],
+    ["cvaRepo", cvaRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["radixRepo", radixRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["mjsConfigRepo", mjsConfigRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["srcLayoutRepo", srcLayoutRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["noBiomeRepo", noBiomeRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["severalAppsRepo", severalAppsRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["rootAppRepo", rootAppRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["ownComponentsRepo", ownComponentsRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["noWorkspaceRepo, which has no sign at all", noWorkspaceRepo, {}, null, null, []],
+  ])("%s", (_, repo, files, name, field, signs) => {
+    expect(detectPackageManager(makeRepo(files, repo))).toEqual({ name, field, signs });
+  });
+
+  // The rule (ADR 0015): the field wins; without it the signs decide, when they agree.
+  it.each<Row>([
+    ["a pnpm workspace with its lockfile", supportedRepo, { "pnpm-lock.yaml": "" }, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["the field over a lockfile that disagrees", supportedRepo, { ...withField(supportedRepo, "pnpm@10.18.3"), "package-lock.json": "{}" }, "pnpm", "pnpm@10.18.3", [WORKSPACE_FILE, NPM_LOCK]],
+    ["the field written without a version", supportedRepo, withField(supportedRepo, "pnpm"), "pnpm", "pnpm", [WORKSPACE_FILE]],
+    ["a field that isn't a string, read as none", supportedRepo, withField(supportedRepo, 10), "pnpm", null, [WORKSPACE_FILE]],
+    ["an empty field, read as none", supportedRepo, withField(supportedRepo, ""), "pnpm", null, [WORKSPACE_FILE]],
+    ["one app under pnpm", noWorkspaceRepo, { "pnpm-lock.yaml": "" }, "pnpm", null, [PNPM_LOCK]],
+    ["one app under npm", noWorkspaceRepo, { "package-lock.json": "{}" }, "npm", null, [NPM_LOCK]],
+    ["one app under npm, by its shrinkwrap", noWorkspaceRepo, { "npm-shrinkwrap.json": "{}" }, "npm", null, [SHRINKWRAP]],
+    ["one app under npm, by both its lockfiles", noWorkspaceRepo, { "package-lock.json": "{}", "npm-shrinkwrap.json": "{}" }, "npm", null, [NPM_LOCK, SHRINKWRAP]],
+    ["one app under yarn", noWorkspaceRepo, { "yarn.lock": "" }, "yarn", null, [{ file: "yarn.lock", name: "yarn" }]],
+    ["one app under bun, by its text lockfile", noWorkspaceRepo, { "bun.lock": "" }, "bun", null, [{ file: "bun.lock", name: "bun" }]],
+    ["one app under bun, by both its lockfiles", noWorkspaceRepo, { "bun.lock": "", "bun.lockb": "" }, "bun", null, [{ file: "bun.lock", name: "bun" }, { file: "bun.lockb", name: "bun" }]],
+    ["one app by its field alone", noWorkspaceRepo, withField(noWorkspaceRepo, "npm@11.6.2"), "npm", "npm@11.6.2", []],
+    ["npm workspaces with npm's lockfile", supportedRepo, { ...npmWorkspaces, "pnpm-workspace.yaml": null, "package-lock.json": "{}" }, "npm", null, [NPM_LOCK]],
+  ])("is decided for %s", (_, repo, files, name, field, signs) => {
+    expect(detectPackageManager(makeRepo(files, repo))).toEqual({ name, field, signs });
+  });
+
+  it.each<Row>([
+    ["two lockfiles and no field", noWorkspaceRepo, { "package-lock.json": "{}", "yarn.lock": "" }, null, null, [NPM_LOCK, { file: "yarn.lock", name: "yarn" }]],
+    ["a shrinkwrap beside a yarn.lock", noWorkspaceRepo, { "npm-shrinkwrap.json": "{}", "yarn.lock": "" }, null, null, [SHRINKWRAP, { file: "yarn.lock", name: "yarn" }]],
+    ["workspaces in package.json and no lockfile", supportedRepo, { ...npmWorkspaces, "pnpm-workspace.yaml": null }, null, null, []],
+    ["a field that names a package manager Loupe doesn't know", noWorkspaceRepo, { ...withField(noWorkspaceRepo, "deno@2.5.0"), "package-lock.json": "{}" }, null, "deno@2.5.0", [NPM_LOCK]],
+  ])("is not decided for %s, and says what was seen", (_, repo, files, name, field, signs) => {
+    expect(detectPackageManager(makeRepo(files, repo))).toEqual({ name, field, signs });
+  });
+
+  // Where the rule and today's Loupe disagree, today's Loupe holds for now (ADR 0015): pnpm's workspace file alone makes
+  // the repo a pnpm workspace, the Package manager is pnpm's, and the check grades it as before.
+  it.each<Row>([
+    ["a pnpm workspace beside a stray package-lock.json", supportedRepo, { "package-lock.json": "{}" }, null, null, [WORKSPACE_FILE, NPM_LOCK]],
+    ["a pnpm workspace beside a stray yarn.lock and bun.lock", supportedRepo, { "yarn.lock": "", "bun.lock": "" }, null, null, [WORKSPACE_FILE, { file: "yarn.lock", name: "yarn" }, { file: "bun.lock", name: "bun" }]],
+    ["a pnpm workspace whose field names yarn", supportedRepo, withField(supportedRepo, "yarn@4.9.1"), "yarn", "yarn@4.9.1", [WORKSPACE_FILE]],
+    ["a pnpm workspace whose field names npm", supportedRepo, withField(supportedRepo, "npm@11.6.2"), "npm", "npm@11.6.2", [WORKSPACE_FILE]],
+    ["a pnpm workspace whose field names none Loupe knows", supportedRepo, withField(supportedRepo, "deno@2.5.0"), null, "deno@2.5.0", [WORKSPACE_FILE]],
+  ])("is detected for %s, which still installs with pnpm", (_, repo, files, name, field, signs) => {
+    const root = makeRepo(files, repo);
+    const detected = detectPackageManager(root);
+    expect(detected).toEqual({ name, field, signs });
+    expect(readWorkspace(root).kind).toBe("pnpm");
+    expect(packageManagerFor(detected)).toBe(pnpm);
   });
 });
 

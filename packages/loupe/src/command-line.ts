@@ -3,6 +3,8 @@
 // they share this. It runs in the browser too, so it imports nothing from Node.
 
 import { PRODUCT_LAYER } from "./names.js";
+import type { Command } from "./package-manager/package-manager.js";
+import { pnpm } from "./package-manager/pnpm.js";
 
 /** Repo-relative POSIX paths: the app Loupe is installed in, and the Product layer. */
 export type CommandPaths = { app: string; layer: string };
@@ -11,11 +13,21 @@ export type CommandPaths = { app: string; layer: string };
  * `pnpm -C apps/app exec loupe <sub>`, with `--out` only when the layer isn't the
  * default `packages/loupe`. No `--root`: run from the app, the command finds the
  * workspace root itself.
+ *
+ * The Package manager builds it. pnpm's, whatever the repo, as every command of Loupe's is until a second adapter
+ * comes (ADR 0015); its callers then pass the repo's own.
  */
 export function loupeCommand(sub: string, { app, layer }: CommandPaths): string {
-  const out = clean(layer) === PRODUCT_LAYER.path ? "" : ` --out ${quoteForShell(relativePosix(app, layer) || ".")}`;
-  const appRel = clean(app);
-  return `${appRel === "" ? "pnpm" : `pnpm -C ${quoteForShell(appRel)}`} exec loupe ${sub}${out}`;
+  const out = clean(layer) === PRODUCT_LAYER.path ? [] : ["--out", relativePosix(app, layer) || "."];
+  return commandText(pnpm.runBin(clean(app) || ".", "loupe", [sub, ...out]));
+}
+
+/**
+ * A `Command` of the Package manager as a person types it in the command's own folder: each argument quoted for the
+ * shell where it needs it. The folder isn't part of the text; a sentence that prints one says where to run it.
+ */
+export function commandText(command: Command): string {
+  return command.argv.map(quoteForShell).join(" ");
 }
 
 /** As it is when the shell reads it back unchanged, else in single quotes, a `'` inside written `'\''`. */

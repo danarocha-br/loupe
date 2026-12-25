@@ -112,13 +112,23 @@
       }
     },
     "step": {
-      "description": "A next step, named, not spelled: install is the workspace's own package manager installing its dependencies; loupe is the CLI with these arguments; edit is a hand edit to the file, the snippet saying what to change and the code to put there; commit is committing these files.",
+      "description": "A next step, by its kind: install is the repo's own package manager installing its dependencies, with the command to run; loupe is the CLI with these arguments; edit is a hand edit to the file, the snippet saying what to change and the code to put there; commit is committing these files.",
       "oneOf": [
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["kind"],
-          "properties": { "kind": { "const": "install" } }
+          "dependentRequired": { "argv": ["cwd"], "cwd": ["argv"] },
+          "properties": {
+            "kind": { "const": "install" },
+            "argv": {
+              "description": "The install, for the package manager this repo uses: the program, then each of its arguments. A list, never one string to be split. Run it as it is, in cwd, and never name a package manager yourself. Absent, with cwd, in a Result from a Loupe too old to carry the command, which installs only with pnpm: there, run pnpm install at the repo root.",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" }
+            },
+            "cwd": { "description": "The folder to run argv in (\".\" for the repo root).", "$ref": "#/$defs/path" }
+          }
         },
         {
           "type": "object",

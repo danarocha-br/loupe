@@ -82,8 +82,12 @@ _Avoid_: tag, status
 ## Install
 
 **Setup**:
-What Loupe detected about a product's repo: the app, its config and layout files, the design system and where its components are, the formatter, the workspace.
+What Loupe detected about a product's repo: the app, its config and layout files, the design system and where its components are, the formatter, the workspace, the package manager.
 _Avoid_: environment, project, repo shape
+
+**Package manager**:
+What Loupe knows of the tool that installs a repo's dependencies, pnpm today: the install command, how to run a command in the app, the lockfile's name. The Setup says which tool it detected; the Package manager says what to run.
+_Avoid_: package tool, client
 
 **Product layer**:
 The package Loupe creates in the product's repo. It holds the generated Adapters, the prop metadata and the ledger.

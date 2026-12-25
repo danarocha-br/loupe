@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { editLedger, installable, installedRepo, LEDGER, link, linkAppOut, makeRepo, recordTouchPointFile } from "../compat/repo.fixture.js";
 import { failedJson, resultJson, type RunOptions } from "../json.fixture.js";
+import { PNPM_INSTALL } from "../result.fixture.js";
 import { version } from "../version.js";
 import type { BuildRunner } from "./build.js";
 
@@ -54,7 +55,7 @@ describe("loupe doctor --json", () => {
       rmSync(join(root, "apps/web/node_modules/@repo"), { recursive: true });
     });
     const { result } = await doctorJson(root, [], twin);
-    expect(result).toMatchObject({ outcome: "needs-attention", next: [{ kind: "install" }] });
+    expect(result).toMatchObject({ outcome: "needs-attention", next: [PNPM_INSTALL] });
     expect(result.details?.problems.every((p) => p.area === "resolution")).toBe(true);
   });
 
@@ -73,7 +74,7 @@ describe("loupe doctor --json", () => {
     const [root, twin] = await installed((root) => link(root, { app: "9.9.9", layer: "9.9.9" }));
     const { result } = await doctorJson(root, [], twin);
     expect(result).toMatchObject({ outcome: "needs-attention" });
-    expect(result.next).toEqual([{ kind: "install" }, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
+    expect(result.next).toEqual([PNPM_INSTALL, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
     expect(result.details?.problems).toEqual([
       { area: "versions", text: "Loupe versions differ" },
       { area: "resolution", text: `packages/loupe pins Loupe ${version} in peerDependencies, and resolves 9.9.9` },
