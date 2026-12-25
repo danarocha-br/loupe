@@ -49,7 +49,10 @@ export type PackageManager = {
   runBin(app: string, bin: string, args: readonly string[]): Command;
   /**
    * Runs the release `version` of the npm package `name` with `args`, without adding it to the repo: how Loupe
-   * runs before `init` has put a copy in the app. The bin run is the package's own.
+   * runs before `init` has put a copy in the app. The bin run is the package's own. Run in the repo, this command
+   * takes the repo's settings, which can choose what is fetched and what runs, so it is only for a repo the person
+   * trusts. Before there is a copy, the Installer plugin fetches the release outside the repo instead, since nobody
+   * has said yes yet.
    */
   runRelease(name: string, version: string, args: readonly string[]): Command;
   /**
