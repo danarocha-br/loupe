@@ -1,5 +1,5 @@
 // The Package manager (ADR 0015): the one place that knows how a repo's package manager is spoken to. The Setup
-// says which one a repo uses (`setup.packageManager`, or `detectPackageManager(root)` for a command with no Setup),
+// says which one a repo uses (`setup.packageManager`; a command with no Setup asks `packageManagerAt(root)`),
 // a fact read from disk. This module turns that fact into what acts on it: the install, how to run a bin in the app,
 // how to run a pinned release, the lockfile's name, and the range one workspace package depends on another by.
 //

@@ -63,7 +63,7 @@ function install(): ProposalProject["install"] {
 
 /**
  * The Proposal's project, and beside it the repo's package manager, which the Proposal's JSON doesn't hold. Absent
- * for a refused call, and null where the dev server didn't say or nothing at the root decides it.
+ * for a refused call, and null without `LOUPE_ROOT` or where nothing at the root decides it.
  */
 export type ProjectContext = ProposalProject & { packageManager?: PackageManagerName | null };
 

@@ -22,20 +22,8 @@ import { generateCommand } from "../layer-status.js";
 import { howToApply } from "../proposal/types.js";
 import { loupe } from "../json.fixture.js";
 import { readProjectContext } from "../toolbar/project-server.js";
-import type { PackageManager } from "./package-manager.js";
 
-vi.mock("./package-manager.js", async (original) => {
-  const real = await original<typeof import("./package-manager.js")>();
-  const npm: PackageManager = {
-    name: "npm",
-    lockfile: "package-lock.json",
-    install: ({ rewritesLockfile = false } = {}) => ({ argv: ["npm", "install", ...(rewritesLockfile ? ["--rewrite"] : [])], cwd: "." }),
-    runBin: (app, bin, args) => ({ argv: ["npm", "exec", "-w", app, "--", bin, ...args], cwd: "." }),
-    runRelease: (name, version, args) => ({ argv: ["npx", `${name}@${version}`, ...args], cwd: "." }),
-    workspaceRange: () => "*",
-  };
-  return { ...real, packageManagerFor: (detected: Parameters<typeof real.packageManagerFor>[0]) => (detected.name === "npm" ? npm : real.packageManagerFor(detected)) };
-});
+vi.mock("./package-manager.js", async (original) => (await import("./npm.fixture.js")).withFakeNpm(await original()));
 // The guard reads Next's request, which there is none of here.
 vi.mock("../toolbar/server-guard.js", () => ({ refusal: async () => null }));
 

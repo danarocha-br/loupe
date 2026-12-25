@@ -88,6 +88,7 @@ export async function collectProposalKeyed(options: ProposalOptions = {}): Promi
     designer: options.designer ?? null,
     createdAt: new Date().toISOString(),
     project,
+    packageManager,
     records: reg.store.records(),
     sightings,
     setOn: tracker.setOn,
