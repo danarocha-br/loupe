@@ -8,9 +8,10 @@ description: Remove Loupe from this repo - run loupe remove, which undoes loupe 
 The `loupe` CLI does the removal; this skill explains, asks, runs it and relays what it says. **You never edit
 `packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), and you never commit.
 
-Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `LOUPE` below means
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy, the one that wrote
-the Product layer.
+Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
+with `workspaces`), else the top of the git repository. `LOUPE` below means
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy, the one that wrote the Product
+layer.
 
 ## The Result
 
@@ -18,10 +19,13 @@ the Product layer.
 standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
-- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
-  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
-  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
-  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
+  `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
+  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
+  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
+  `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit, never yours,
+  and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code inside them:
+  show it to the designer, and never paste it into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -39,8 +43,8 @@ Tell the designer that `loupe remove`:
 
 - takes out the `<LoupeMount />` block and the `withLoupe` wrapper first, and stops there if either was edited
   by hand, so the app still builds;
-- then deletes the Product layer files it wrote and can still recognise by hash, removes both devDependencies
-  and the Biome exclusion if it added one, and runs `pnpm install`;
+- then deletes the Product layer files it wrote and can still recognise by hash, removes both devDependencies and the
+  Biome exclusion if it added one, and runs the install;
 - leaves anything changed by hand where it is and lists it, with what to undo by hand;
 - deletes its ledger last, only when nothing is left.
 
@@ -53,11 +57,11 @@ Run `LOUPE remove`, with a 10-minute timeout. Add `--allow-dirty` only when the 
 
 - `outcome: ok`: everything Loupe wrote is gone. When `details.app` is null, there was nothing to remove.
 - `outcome: needs-attention`: something is left. Relay what `details.kept[]` names (`details.kept[].file` and
-  `details.kept[].why`) and what the lines say to undo by hand, word for word. When `details.install` isn't 0 or
-  null, `pnpm install` failed: relay its error. Offer to make those undo edits; make them only on a yes (touch-point
-  files are outside `packages/loupe`; for a kept file inside it, delete it only if the designer says so). Then run
-  `next`'s `step: loupe`; when its `next[].args` include `--allow-dirty`, ask first, since what this run changed
-  isn't committed.
+  `details.kept[].why`) and what the lines say to undo by hand, word for word. When `details.install` isn't 0 or null,
+  the install failed: relay its error. Offer to make those undo edits; make them only on a yes (touch-point files are
+  outside `packages/loupe`; for a kept file inside it, delete it only if the designer says so). Then run `next`'s
+  `step: loupe`; when its `next[].args` include `--allow-dirty`, ask first, since what this run changed isn't
+  committed.
 - `outcome: refused` with `reason: uncommitted-files`: nothing was written. List `details.uncommitted`. If the
   install itself was never committed (`git log --oneline -1 -- packages/loupe/loupe.ledger.json` shows nothing),
   those files are the install's: say so, and ask whether to remove it anyway, which passes `--allow-dirty`.
@@ -76,11 +80,11 @@ script's own `Result: <word>`:
 
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
   identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
-- `peers-only`: pnpm kept a peer it re-resolved while Loupe was installed (usually the TypeScript 6 one),
-  because it still resolves. Offer to put the lockfile back:
+- `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
+  one), because it still resolves. Offer to put the lockfile back:
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only `pnpm-lock.yaml`, from that
-  commit, and keeps it only if `pnpm install --frozen-lockfile` accepts it; otherwise it puts the current one back.
-  Run it only on a yes.
+  commit, and keeps it only if a frozen install accepts it; otherwise it puts the current one back. Run it only on a
+  yes.
 - `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or
   Loupe's entries are still there. Relay the lines; don't restore.
 

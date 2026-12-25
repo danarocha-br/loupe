@@ -1,18 +1,19 @@
 ---
 name: install
-description: Install Loupe into a Next.js app in this pnpm workspace - check compatibility, explain the edits, get a yes, run loupe init and pnpm install, then confirm in the browser that an Instance can be selected in the Loupe Toolbar.
+description: Install Loupe into a Next.js app in this repo - check compatibility, explain the edits, get a yes, run loupe init and the install, then confirm in the browser that an Instance can be selected in the Loupe Toolbar.
 ---
 
 # Loupe: install
 
-Loupe is a dev-only toolbar for inspecting and overriding the props of real components on a running page. The
-`loupe` CLI makes every write; this skill explains, asks, runs it and relays what it prints. **You never edit
-`packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), you never run `npx …@latest`,
-`pnpm add`, `pnpm update` or change `pnpm.overrides`, and you never commit.
+Loupe is a dev-only toolbar for inspecting and overriding the props of real components on a running page. The `loupe`
+CLI makes every write; this skill explains, asks, runs it and relays what it prints. **You never edit `packages/loupe`
+yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at `@latest`, add or update a
+dependency yourself or add an override, and you never commit.
 
-Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `LOUPE` below means
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the exact Loupe release this plugin pins: the app's
-own copy once it is installed, `pnpm dlx` of that exact version before.
+Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
+with `workspaces`), else the top of the git repository. `LOUPE` below means
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the exact Loupe release this plugin pins: the app's own
+copy once it is installed, and before that the exact version, run by the repo's package manager.
 
 ## The Result
 
@@ -20,11 +21,13 @@ own copy once it is installed, `pnpm dlx` of that exact version before.
 standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
-- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
-  install, 10-minute timeout), `step: loupe` is `LOUPE --pinned` with `next[].args`, `step: commit` names the
-  `next[].files` that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a
-  `next[].snippet`. The snippet is instructions with code inside them: show it to the designer, and never paste it
-  into the file as it is.
+- `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
+  `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
+  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
+  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
+  `LOUPE --pinned` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit,
+  never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code
+  inside them: show it to the designer, and never paste it into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -85,10 +88,10 @@ that installing will:
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `packages/loupe`.
-- run `pnpm install`, which adds Loupe's entries to `pnpm-lock.yaml`. Loupe brings TypeScript 6 (through
-  ts-morph), so pnpm also re-resolves an optional `typescript` peer to 6.x in packages that don't depend on
-  TypeScript themselves. It can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no
-  code; the remove skill can put them back.
+- run the install, which adds Loupe's entries to the lockfile. Loupe brings TypeScript 6 (through ts-morph), so the
+  install also re-resolves an optional `typescript` peer to 6.x in packages that don't depend on TypeScript
+  themselves. It can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no code; the remove
+  skill can put them back. It can also add an entry to `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`).
 - change nothing in a production build: the Toolbar loads only in development.
 
 Nothing is committed. Ask: "Shall I make these changes?" Continue only on a clear yes.
@@ -100,7 +103,7 @@ Run `LOUPE --pinned init --app <app>`, adding the answers from step 2: `--design
 step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Then by `outcome`:
 
 - `outcome: ok`: `init` is done. Run a `step: loupe` in `next` first and read its Result the same way. Then go on to
-  step 5, and run its `pnpm install` whatever `next` names: after a hand edit `next` can be empty.
+  step 5, and run the install whatever `next` names: after a hand edit `next` can be empty.
 - `outcome: needs-answer`: a question the check didn't ask. Ask it as in step 2 and run `init` again with the flag.
 - `outcome: unsupported`: relay the ✗ lines and stop.
 - `outcome: refused`: nothing was written. With `reason: uncommitted-files`, list `details.uncommitted` and ask the
@@ -128,10 +131,11 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   When the retry's `next[].args` include `--allow-dirty`, ask first: "Run `loupe init --allow-dirty` again? It needs
   the flag, since what it wrote isn't committed." Run it only on a yes. Either way it picks up where it stopped.
 
-## 5. `pnpm install`, and what it did to the lockfile
+## 5. The install, and what it did to the lockfile
 
-1. Run `pnpm install` (a plain install, 10-minute timeout). If it fails, relay the error and stop; the edits stay
-   and the remove skill undoes them.
+1. Run the install. If it fails, relay the error and stop; the edits stay and the remove skill undoes them. Then, if
+   `git status --short -- pnpm-workspace.yaml` lists it, say that it is one of the files to commit: the install can
+   add to it.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained. Say in one line which packages had their peer re-resolved.
@@ -139,8 +143,8 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
      `radix-ui`) re-resolving. A plain install isn't expected to do that, since it re-resolves only the
      importers whose `package.json` changed. List those lines, say it is a Loupe bug worth reporting, and ask
      the designer whether to keep the install or undo it with the remove skill. Don't fix them yourself.
-   - `unchanged` or `peers-only`: Loupe's entries are missing, so the install didn't take. Relay the pnpm
-     output and stop.
+   - `unchanged` or `peers-only`: Loupe's entries are missing, so the install didn't take. Relay the install's output
+     and stop.
 
 ## 6. `loupe doctor`
 
@@ -175,5 +179,5 @@ that you couldn't check this step.
 
 ## 8. Wrap up
 
-Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and
-commit, and that the remove skill undoes all of it.
+Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
+(`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it.

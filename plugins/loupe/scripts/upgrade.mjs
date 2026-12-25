@@ -14,13 +14,16 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appManifest, compareVersions, findRoot } from "./ledger.mjs";
+import { appManifest, compareVersions, findRoot, parseJson } from "./ledger.mjs";
 import { LOCKFILE } from "./lockfile.mjs";
 import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Where `loupe init` writes the dependency; any other of these that names Loupe is found too. */
 const DEPENDENCY_FIELDS = ["devDependencies", "dependencies"];
+
+/** pnpm writes to it during an install too (`minimumReleaseAgeExclude`), so the bump guards it as it does the lockfile. */
+const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** The words `status` can end with, and what the skill does for each is in its step 1. */
 export const RESULTS = ["not-installed", "up-to-date", "plugin-behind", "app-pin-not-plain", "upgrade", "resume"];
@@ -70,7 +73,7 @@ function readApp(root, app) {
   }
   let json;
   try {
-    json = JSON.parse(text);
+    json = parseJson(text);
   } catch {
     return { file, text };
   }
@@ -141,8 +144,9 @@ export function dirtyFiles(root, files) {
 
 /**
  * Sets the app's @danarocha/loupe dependency to the pin, in the field that already names it, and writes that file
- * only. Refuses unless `verdict` says `upgrade`, and while the app's package.json or the lockfile has uncommitted
- * changes: the bump is committed on its own, so it must be the only change in those two files.
+ * only. Refuses unless `verdict` says `upgrade`, and while the app's package.json, the lockfile or
+ * pnpm-workspace.yaml (an install can add to it) has uncommitted changes: the bump is committed on its own, so it
+ * must be the only change in those files.
  */
 export function bump(root, app, pin = LOUPE_VERSION) {
   const facts = upgradeFacts(root, app, pin);
@@ -152,14 +156,14 @@ export function bump(root, app, pin = LOUPE_VERSION) {
   }
   const { manifest } = facts;
   const rel = `${facts.appDir}/package.json`;
-  const dirty = dirtyFiles(root, [rel, LOCKFILE]);
+  const dirty = dirtyFiles(root, [rel, LOCKFILE, WORKSPACE_FILE]);
   if (dirty.length > 0) {
     return {
       code: 1,
       err: [
         "Uncommitted changes in:",
         ...dirty.map((f) => `  ${f}`),
-        "Commit or stash them first, so the bump is the only change in those two files. Nothing was written.",
+        "Commit or stash them first, so the bump is the only change in those files. Nothing was written.",
       ],
     };
   }
@@ -168,13 +172,13 @@ export function bump(root, app, pin = LOUPE_VERSION) {
   // Whatever the text edit did, the parsed file may differ from the old one in that one value only.
   const expected = structuredClone(manifest.json);
   expected[manifest.field][LOUPE_PACKAGE] = pin;
-  if (JSON.stringify(JSON.parse(edit.text)) !== JSON.stringify(expected)) {
+  if (JSON.stringify(parseJson(edit.text)) !== JSON.stringify(expected)) {
     return { code: 1, err: [`${rel}: the edit would have changed more than ${LOUPE_PACKAGE}. Nothing was written.`] };
   }
   writeFileSync(manifest.file, edit.text);
   return {
     code: 0,
-    out: [`${rel}: ${LOUPE_PACKAGE} ${edit.from} → ${pin} (${manifest.field})`, "Next: run pnpm install from the repo root."],
+    out: [`${rel}: ${LOUPE_PACKAGE} ${edit.from} → ${pin} (${manifest.field})`, "Next: install the dependencies from the repo root."],
   };
 }
 
@@ -188,7 +192,7 @@ function main(argv) {
   }
   const root = findRoot(process.cwd());
   if (!root) {
-    console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
+    console.error("No workspace file or git repository here or above, so there is no repo to upgrade.");
     return 2;
   }
   if (command === "status") {

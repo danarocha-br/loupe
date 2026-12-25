@@ -8,7 +8,8 @@ description: Check a Loupe install without changing anything - run loupe doctor 
 `loupe doctor` writes nothing. This skill runs it and relays what it found. **You never edit `packages/loupe`
 yourself, by any tool** (a hook refuses Edit and Write there).
 
-Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `LOUPE` below means
+Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
+with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy.
 
 ## The Result
@@ -17,10 +18,13 @@ Run every command from the repo root (the folder with `pnpm-workspace.yaml`). `L
 standard error. Branch on the Result's `outcome` and, under `outcome: refused`, on its `reason`: never on a printed
 line or on how the command ended. The lines are for the designer: relay them word for word where a step says to.
 
-- `next` is what comes after, in order. A step's `next[].kind` names it: `step: install` is `pnpm install` (a plain
-  install, 10-minute timeout), `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files`
-  that are the designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The
-  snippet is instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
+  `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
+  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
+  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
+  `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit, never yours,
+  and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code inside them:
+  show it to the designer, and never paste it into the file as it is.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -43,13 +47,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
      With `reason: unusable-ledger`, `reason: outside-repo` or `reason: other-version`, relay the lines and stop.
 3. Offer the fixes, and run one only when the designer says yes to it. After a fix, run `LOUPE doctor` again and offer
    only what it still reports:
-   - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. When `next`
-     has a `step: loupe`, run that, since it carries the flags; one whose `next[].args` include `--adopt` records an
-     edit made by hand, so it runs only once that edit is made. Read its Result: on `outcome: needs-answer`, ask its
-     question and run it again with the question's `questions[].flag`; on `outcome: ok`, run `pnpm install` if its
-     `next` names a `step: install`; on any other outcome, relay the lines and stop. With no `step: loupe`, the fix is
-     the designer's to make. If they would rather keep a hand edit (drift), say that `loupe remove` will leave that
-     file behind;
+   - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. When `next` has
+     a `step: loupe`, run that, since it carries the flags; one whose `next[].args` include `--adopt` records an edit
+     made by hand, so it runs only once that edit is made. Read its Result: on `outcome: needs-answer`, ask its
+     question and run it again with the question's `questions[].flag`; on `outcome: ok`, run the install if its `next`
+     names a `step: install`; on any other outcome, relay the lines and stop. With no `step: loupe`, the fix is the
+     designer's to make. If they would rather keep a hand edit (drift), say that `loupe remove` will leave that file
+     behind;
    - a warning in `area: product-layer` is generated files out of date: `LOUPE generate` rewrites only what changed.
      `generate` has no Result, so run `LOUPE doctor` again afterwards and read that one;
    - a problem in `area: versions`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs" status`, which writes
@@ -57,13 +61,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
      up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
      restore it with git first. Loupe never moves an install to an older version;
    - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
-     `step: commit` after it is the designer's to do;
+     `step: commit` after it is the designer's to do, and so is `pnpm-workspace.yaml` when the install changed it;
    - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its
      `details.items[].label` and `details.items[].detail`, say that accepting it reruns `loupe init`, which also
      rewrites Loupe's own files and reapplies a missing edit where it needs to, and ask "Loupe hasn't been proven on
      this yet. Accept it?" On yes, run the `step: loupe` in `next` whose `next[].args` are an `init` without
      `--adopt`, with `--accept-untested <keys>` added, the items' `details.items[].key` comma-separated. On
-     `outcome: ok`, run `pnpm install` if its `next` names a `step: install`, then `LOUPE doctor` again. On any other
+     `outcome: ok`, run the install if its `next` names a `step: install`, then `LOUPE doctor` again. On any other
      outcome, relay the lines and stop.
 4. Run `LOUPE doctor --build` only when the designer asks for a production check. Say first that it runs
    `next build` for the app under Node, which takes minutes, needs the app's environment variables, writes

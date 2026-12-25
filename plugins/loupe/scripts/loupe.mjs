@@ -5,8 +5,9 @@
 //
 // The product's own copy (<app>/node_modules/@danarocha/loupe) runs whenever it
 // is installed, so the CLI that reads the Product layer is the one that wrote it.
-// Before `loupe init` there is no copy yet, so `pnpm dlx` runs the exact release
-// (never "latest"): the pinned one, or the ledger's when the copy is missing.
+// Before `loupe init` there is no copy yet, so the repo's own package manager runs the exact release (never
+// "latest"): the pinned one, or the ledger's when the copy is missing. That is `pnpm dlx` under pnpm and `npx`
+// everywhere else (ADR 0015); the check, not the runner, says what Loupe can't install on.
 // `--pinned` (the install skill) refuses a copy of another version.
 //
 // `check`, `init`, `doctor` and `remove` leave one Result on standard output (ADR 0014, `result.schema.json` in
@@ -25,7 +26,15 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Refusal, checkAppArgument, compareVersions, findRoot, installedCopy, readLedger } from "./ledger.mjs";
+import {
+  Refusal,
+  checkAppArgument,
+  compareVersions,
+  detectPackageManager,
+  findRoot,
+  installedCopy,
+  readLedger,
+} from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
@@ -137,8 +146,9 @@ export function inspectRepo(root, args) {
 
 /**
  * Pure: which command runs loupe, and the version it runs. `{ refuse }` when `--pinned` meets another version.
+ * `packageManager` is what `detectPackageManager` found, and only says how a release is run before there is a copy.
  */
-export function chooseCommand({ args, pinned, app, ledgerVersion, local, pin = LOUPE_VERSION }) {
+export function chooseCommand({ args, pinned, app, ledgerVersion, local, packageManager, pin = LOUPE_VERSION }) {
   if (local) {
     if (pinned && local.version !== pin) {
       return {
@@ -153,7 +163,9 @@ export function chooseCommand({ args, pinned, app, ledgerVersion, local, pin = L
   }
   const version = pinned ? pin : (ledgerVersion ?? pin);
   const spec = `${LOUPE_PACKAGE}@${version}`;
-  return { command: "pnpm", argv: ["dlx", spec, ...args], label: `${spec} (pnpm dlx)`, version };
+  if (packageManager === "pnpm") return { command: "pnpm", argv: ["dlx", spec, ...args], label: `${spec} (pnpm dlx)`, version };
+  // --yes, as `pnpm dlx` never asks: npx otherwise stops at "Ok to proceed?" where there is a terminal to ask.
+  return { command: "npx", argv: ["--yes", spec, ...args], label: `${spec} (npx)`, version };
 }
 
 const print = (result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
@@ -200,11 +212,8 @@ function main(argv) {
   const pinned = argv[0] === "--pinned";
   const given = pinned ? argv.slice(1) : argv;
   const command = RESULT_COMMANDS.includes(given[0]) ? given[0] : undefined;
-  const root = findRoot(process.cwd());
-  if (!root) {
-    console.error("No pnpm-workspace.yaml here or above: Loupe installs only into a pnpm workspace.");
-    return 1;
-  }
+  // With no workspace file and no repository, the folder itself, as the CLI takes it: its check says what is wrong.
+  const root = findRoot(process.cwd()) ?? process.cwd();
   /** Says why nothing runs, and returns it as the command's Result. */
   const refuse = (message, loupeVersion, reason, code) => {
     console.error(message);
@@ -219,7 +228,7 @@ function main(argv) {
     // No Loupe ran; the pin names the one this plugin would have.
     return refuse(error.message, LOUPE_VERSION, error.reason, EXIT_REFUSED);
   }
-  const choice = chooseCommand({ args: given, pinned, ...seen });
+  const choice = chooseCommand({ args: given, pinned, ...seen, packageManager: detectPackageManager(root) });
   if ("refuse" in choice) return refuse(choice.refuse, choice.version, OTHER_VERSION, EXIT_OTHER_VERSION);
   console.error(`Running loupe ${given.join(" ")} with ${choice.label}`);
   if (command) return runForResult(root, command, choice);

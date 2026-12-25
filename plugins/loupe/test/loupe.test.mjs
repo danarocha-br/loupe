@@ -34,7 +34,7 @@ describe("the loupe runner", () => {
   });
 
   it("runs the pinned release with pnpm dlx before anything is installed, never latest", () => {
-    const choice = chooseCommand({ args: ["check"], pinned: true, ...inspectRepo(repo, ["check"]) });
+    const choice = chooseCommand({ args: ["check"], pinned: true, packageManager: "pnpm", ...inspectRepo(repo, ["check"]) });
     assert.deepEqual(choice.argv, ["dlx", `@danarocha/loupe@${LOUPE_VERSION}`, "check"]);
     assert.equal(choice.command, "pnpm");
   });
@@ -65,8 +65,21 @@ describe("the loupe runner", () => {
     assert.match(choice.refuse, /already has @danarocha\/loupe 0\.0\.1; this plugin installs 0\.0\.2/);
   });
 
+  it("reads a copy whose package.json was saved with a byte order mark", () => {
+    const manifest = "apps/app/node_modules/@danarocha/loupe/package.json";
+    write(manifest, `\uFEFF${JSON.stringify({ name: "@danarocha/loupe", version: "0.0.1", bin: { loupe: "dist/bin.js" } })}`);
+    assert.equal(inspectRepo(repo, ["doctor"]).local.version, "0.0.1");
+  });
+
   it("falls back to the ledger's version, not the pin, when the copy is missing", () => {
-    const choice = chooseCommand({ args: ["remove"], pinned: false, app: "apps/app", ledgerVersion: "0.0.1", pin: "0.0.2" });
+    const choice = chooseCommand({
+      args: ["remove"],
+      pinned: false,
+      app: "apps/app",
+      ledgerVersion: "0.0.1",
+      packageManager: "pnpm",
+      pin: "0.0.2",
+    });
     assert.deepEqual(choice.argv, ["dlx", "@danarocha/loupe@0.0.1", "remove"]);
   });
 });

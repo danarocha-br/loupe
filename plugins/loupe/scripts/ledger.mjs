@@ -1,6 +1,10 @@
-// The plugin's one reader of what a repo says about its Loupe install: the repo root, the ledger
-// (`packages/loupe/loupe.ledger.json`) and the app's installed copy of `@danarocha/loupe`. Every script that needs
-// one of them takes it from here.
+// The plugin's one reader of what a repo says about itself and its Loupe install: the repo root, its package
+// manager, the ledger (`packages/loupe/loupe.ledger.json`) and the app's installed copy of `@danarocha/loupe`. Every
+// script that needs one of them takes it from here.
+//
+// The root and the package manager are the CLI's own rules (ADR 0015; `packages/loupe/src/compat/repo.ts`), written
+// out again because the plugin has no npm dependencies and runs before any copy of Loupe is installed.
+// `test/repo-rules.test.mjs` holds them equal to the CLI's.
 //
 // A cloned repo decides what those files hold, and the runner turns them into a command: the ledger's version into
 // `pnpm dlx @danarocha/loupe@<version>`, the ledger's app into the bin Node runs. So this returns only fields it has
@@ -91,15 +95,70 @@ const CHECK_COPY =
   "Check where that copy came from. Reinstalling with pnpm install puts back the one pnpm resolves, but runs this " +
   "repo's install scripts, so do it only in a repo you trust.";
 
-/** The nearest directory, from `start` up, that holds pnpm-workspace.yaml: the repo root. */
-export function findRoot(start) {
-  let dir = path.resolve(start);
-  for (;;) {
-    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) return undefined;
-    dir = up;
+/**
+ * `JSON.parse` for the text of a file a person may have saved, which can start with a byte order mark: npm, pnpm and
+ * the CLI skip it, and `JSON.parse` throws on it.
+ */
+export function parseJson(text) {
+  return JSON.parse(text.startsWith("\uFEFF") ? text.slice(1) : text);
+}
+
+/** `<dir>/package.json`, parsed; undefined when there is none, or it isn't JSON. */
+function packageJson(dir) {
+  try {
+    return parseJson(readFileSync(path.join(dir, "package.json"), "utf8"));
+  } catch {
+    return undefined;
   }
+}
+
+/** The nearest directory, from `start` up, that `holds` accepts. */
+function nearest(start, holds) {
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    if (holds(dir)) return dir;
+    if (path.dirname(dir) === dir) return undefined;
+  }
+}
+
+/**
+ * The repo's root, from `start` up: the nearest workspace file, a `pnpm-workspace.yaml` before a `package.json` with
+ * `workspaces`, else the top of the git repository. Undefined when `start` is under none of them.
+ */
+export function findRoot(start) {
+  const from = path.resolve(start);
+  const has = (name) => (dir) => existsSync(path.join(dir, name));
+  return (
+    nearest(from, has("pnpm-workspace.yaml")) ??
+    nearest(from, (dir) => has("pnpm-workspace.yaml")(dir) || Boolean(packageJson(dir)?.workspaces)) ??
+    nearest(from, has(".git"))
+  );
+}
+
+/** A file at the root that only one package manager writes or reads, and which one. */
+const PACKAGE_MANAGER_SIGNS = [
+  ["pnpm-lock.yaml", "pnpm"],
+  ["pnpm-workspace.yaml", "pnpm"],
+  ["package-lock.json", "npm"],
+  ["npm-shrinkwrap.json", "npm"],
+  ["yarn.lock", "yarn"],
+  ["bun.lock", "bun"],
+  ["bun.lockb", "bun"],
+];
+
+/**
+ * Which package manager the repo at `root` uses: the one its `packageManager` field names, else the one every sign at
+ * the root names. `null` is not decided: a field that names none of the four, signs that disagree, or no sign at all.
+ */
+export function detectPackageManager(root) {
+  const field = packageJson(root)?.packageManager;
+  if (typeof field === "string" && field !== "") {
+    const name = field.split("@", 1)[0];
+    return PACKAGE_MANAGER_SIGNS.find(([, sign]) => sign === name)?.[1] ?? null;
+  }
+  const [only, ...others] = new Set(
+    PACKAGE_MANAGER_SIGNS.filter(([file]) => existsSync(path.join(root, file))).map(([, name]) => name),
+  );
+  return only !== undefined && others.length === 0 ? only : null;
 }
 
 /**
@@ -320,7 +379,7 @@ export function installedCopy(root, app) {
   }
   let pkg;
   try {
-    pkg = JSON.parse(text);
+    pkg = parseJson(text);
   } catch {
     throw refuse(`${at} isn't JSON.`);
   }

@@ -76,7 +76,24 @@ describe("guard", () => {
     }
   });
 
-  it("allows everything outside a pnpm workspace, where there is no Product layer", () => {
+  it("finds the layer of a repo with no pnpm-workspace.yaml, up to its workspace file or git top", () => {
+    for (const [name, rel, text] of [
+      ["npm", "package.json", JSON.stringify({ workspaces: ["apps/*"] })],
+      ["app", ".git/HEAD", "ref: refs/heads/main\n"],
+    ]) {
+      write(`${name}/${rel}`, text, top);
+      write(`${name}/packages/loupe/loupe.ledger.json`, "{}\n", top);
+      assert.ok(decide(edit(path.join(top, name, "packages/loupe/x.tsx"))), name);
+      assert.equal(decide(edit(path.join(top, name, "src/x.tsx"))), undefined, name);
+    }
+  });
+
+  it("knows a layer's package.json saved with a byte order mark", () => {
+    write("marked/packages/loupe/package.json", `\uFEFF${JSON.stringify({ name: "@repo/loupe" })}`);
+    assert.ok(decide(edit(path.join(repo, "marked/packages/loupe/x.tsx"))));
+  });
+
+  it("allows everything outside a workspace and a git repository, where there is no Product layer", () => {
     write("elsewhere/packages/loupe/loupe.ledger.json", "{}\n", top);
     assert.equal(decide(edit(path.join(top, "elsewhere/packages/loupe/x.tsx"))), undefined);
   });

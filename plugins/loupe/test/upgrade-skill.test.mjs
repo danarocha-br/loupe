@@ -52,12 +52,17 @@ describe("the upgrade skill", () => {
     assert.ok(cli.includes("It never runs the package manager"), "init no longer says it never runs the package manager");
     const step8 = upgrade.split(/^## 8\./m)[1];
     assert.ok(step8.includes("peerDependencies"));
-    assert.ok(step8.indexOf("`pnpm install`") !== -1 && step8.indexOf("`pnpm install`") < step8.indexOf("`LOUPE doctor`"));
+    assert.ok(step8.indexOf("Run the install") !== -1 && step8.indexOf("Run the install") < step8.indexOf("`LOUPE doctor`"));
   });
 
-  it("makes one commit, of the two files the bump changes", () => {
+  it("makes one commit, of the files the bump changes", () => {
     const commits = text.match(/git commit [^`]*/g) ?? [];
     assert.deepEqual(commits, ['git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json pnpm-lock.yaml']);
+    // pnpm can write its release-age exclusion there during the install, so the commit takes it then.
+    assert.ok(text.includes("with `pnpm-workspace.yaml` added at the end when that `git status` listed it"));
+    assert.ok(text.includes("`git add pnpm-workspace.yaml` first when it is new"));
+    const step2 = upgrade.split(/^## 2\./m)[1].split(/^## /m)[0];
+    assert.ok(step2.includes("`pnpm-workspace.yaml` has changes"), "the file is clean before the bump");
   });
 
   it("points only at steps that exist, in itself and in the install skill", () => {

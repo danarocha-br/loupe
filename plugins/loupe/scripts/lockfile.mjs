@@ -9,7 +9,7 @@
 // `auto`: the commit before the one that added the ledger, if HEAD has one; else HEAD.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot } from "./ledger.mjs";
@@ -156,7 +156,11 @@ function main(argv) {
   }
   const root = findRoot(process.cwd());
   if (!root) {
-    console.error("No pnpm-workspace.yaml here or above.");
+    console.error("No workspace file or git repository here or above.");
+    return 2;
+  }
+  if (!existsSync(path.join(root, LOCKFILE))) {
+    console.error(`No ${LOCKFILE} at ${root}: this report reads pnpm's lockfile only.`);
     return 2;
   }
   const ref = resolveBase(root, base);

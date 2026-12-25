@@ -187,6 +187,14 @@ describe("status", () => {
     }
   });
 
+  it("works in a repo with no pnpm-workspace.yaml, from below its root", () => {
+    const root = makeRepo();
+    rmSync(path.join(root, "pnpm-workspace.yaml"));
+    const out = run(path.join(root, "apps/app"), "status");
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(resultOf(out.stdout), "upgrade");
+  });
+
   it("works from a folder below the workspace root", () => {
     const root = makeRepo();
     const out = run(path.join(root, "apps/app"), "status");
@@ -194,12 +202,12 @@ describe("status", () => {
     assert.equal(resultOf(out.stdout), "upgrade");
   });
 
-  it("refuses outside a pnpm workspace, and unknown commands and options", () => {
+  it("refuses outside a repository, and unknown commands and options", () => {
     const empty = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-upgrade-")));
     made.push(empty);
     const outside = run(empty, "status");
     assert.equal(outside.status, 2);
-    assert.match(outside.stderr, /No pnpm-workspace\.yaml/);
+    assert.match(outside.stderr, /No workspace file or git repository/);
     const root = makeRepo();
     assert.equal(run(root, "restore").status, 2);
     assert.equal(run(root).status, 2);
@@ -248,7 +256,7 @@ describe("bump", () => {
     const root = makeRepo({ ledger: "0.0.4", installed: "0.0.4", spec: "^0.0.4" });
     const result = bump(root, undefined, pin);
     assert.equal(result.code, 0, result.err?.join("\n"));
-    assert.deepEqual(result.out, [`apps/app/package.json: ${LOUPE_PACKAGE} ^0.0.4 → ${pin} (devDependencies)`, "Next: run pnpm install from the repo root."]);
+    assert.deepEqual(result.out, [`apps/app/package.json: ${LOUPE_PACKAGE} ^0.0.4 → ${pin} (devDependencies)`, "Next: install the dependencies from the repo root."]);
     assert.equal(read(root, "apps/app/package.json"), appJson(pin));
     const changed = execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" });
     assert.equal(changed.trim(), "M apps/app/package.json");
@@ -261,7 +269,7 @@ describe("bump", () => {
   });
 
   it("refuses, writing nothing, while the app's package.json or the lockfile has uncommitted changes", () => {
-    for (const rel of ["apps/app/package.json", "pnpm-lock.yaml"]) {
+    for (const rel of ["apps/app/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]) {
       const root = makeRepo({ ledger: "0.0.4", installed: "0.0.4", spec: "0.0.4" });
       write(root, rel, read(root, rel).replace(/\n$/, "\n\n"));
       const before = read(root, "apps/app/package.json");
@@ -271,6 +279,16 @@ describe("bump", () => {
       assert.match(result.err.at(-1), /Nothing was written\.$/);
       assert.equal(read(root, "apps/app/package.json"), before);
     }
+  });
+
+  it("bumps a package.json saved with a byte order mark, and keeps the mark", () => {
+    const root = makeRepo({ ledger: "0.0.4", installed: "0.0.4", spec: "0.0.4" });
+    write(root, "apps/app/package.json", `\uFEFF${appJson("0.0.4")}`);
+    execFileSync("git", ["commit", "-qam", "saved with a mark"], { cwd: root });
+    assert.equal(upgradeFacts(root, undefined, pin).appSpec, "0.0.4");
+    const result = bump(root, undefined, pin);
+    assert.equal(result.code, 0, result.err?.join("\n"));
+    assert.equal(read(root, "apps/app/package.json"), `\uFEFF${appJson(pin)}`);
   });
 
   it("an uncommitted file elsewhere does not stop it", () => {
