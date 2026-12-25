@@ -5,9 +5,10 @@
 //
 // The product's own copy (<app>/node_modules/@danarocha/loupe) runs whenever it
 // is installed, so the CLI that reads the Product layer is the one that wrote it.
-// Before `loupe init` there is no copy yet, so the repo's own package manager runs the exact release (never
-// "latest"): the pinned one, or the ledger's when the copy is missing. That is `pnpm dlx` under pnpm and `npx`
-// everywhere else (ADR 0015); the check, not the runner, says what Loupe can't install on.
+// Before `loupe init` there is no copy yet, so the exact release is run (never "latest"): the pinned one, or the
+// ledger's when the copy is missing. Under pnpm that is `pnpm dlx` (ADR 0015). Everywhere else npm fetches it into a
+// temporary folder outside the repo, and Node runs it from the repo root: `npx` from the root would let the repo's
+// `.npmrc` and `node_modules/.bin` choose what runs. The check, not the runner, says what Loupe can't install on.
 // `--pinned` (the install skill) refuses a copy of another version.
 //
 // `check`, `init`, `doctor` and `remove` leave one Result on standard output (ADR 0014, `result.schema.json` in
@@ -24,6 +25,8 @@
 // with EXIT_REFUSED, and nothing runs.
 
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -146,7 +149,8 @@ export function inspectRepo(root, args) {
 
 /**
  * Pure: which command runs loupe, and the version it runs. `{ refuse }` when `--pinned` meets another version.
- * `packageManager` is what `detectPackageManager` found, and only says how a release is run before there is a copy.
+ * `packageManager` is what `detectPackageManager` found, and only says how a release is run before there is a copy:
+ * with `fetch`, the release npm has to get first, `argv` is loupe's own arguments.
  */
 export function chooseCommand({ args, pinned, app, ledgerVersion, local, packageManager, pin = LOUPE_VERSION }) {
   if (local) {
@@ -164,18 +168,40 @@ export function chooseCommand({ args, pinned, app, ledgerVersion, local, package
   const version = pinned ? pin : (ledgerVersion ?? pin);
   const spec = `${LOUPE_PACKAGE}@${version}`;
   if (packageManager === "pnpm") return { command: "pnpm", argv: ["dlx", spec, ...args], label: `${spec} (pnpm dlx)`, version };
-  // --yes, as `pnpm dlx` never asks: npx otherwise stops at "Ok to proceed?" where there is a terminal to ask.
-  return { command: "npx", argv: ["--yes", spec, ...args], label: `${spec} (npx)`, version };
+  return { fetch: spec, argv: args, label: `${spec} (npm)`, version };
 }
 
 const print = (result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 
-/** Spawns `choice` from the repo root. Undefined when it couldn't run, said on standard error. */
-function spawn(root, choice, argv, options) {
-  const run = spawnSync(choice.command, argv, { cwd: root, ...options });
+/** Spawns `choice` from `cwd`. Undefined when it couldn't run, said on standard error. */
+function spawn(cwd, choice, argv, options) {
+  const run = spawnSync(choice.command, argv, { cwd, ...options });
   if (!run.error) return run;
   console.error(`Couldn't run ${choice.command}: ${run.error.message}`);
   return undefined;
+}
+
+/**
+ * Gets the release `choice.fetch` with npm into a new temporary folder, where no repo's config or binaries reach, and
+ * calls `then` with the command that runs its bin. The folder is removed after.
+ */
+function withRelease(choice, then) {
+  const dir = mkdtempSync(path.join(tmpdir(), "loupe-release-"));
+  try {
+    // A package.json of its own, so npm looks no higher for one.
+    writeFileSync(path.join(dir, "package.json"), "{}\n");
+    const install = ["install", "--no-audit", "--no-fund", choice.fetch];
+    // npm's output goes to standard error: standard output is the Result's.
+    const got = spawn(dir, { command: "npm" }, install, { stdio: ["ignore", 2, 2] });
+    if (got?.status !== 0) {
+      console.error(`npm couldn't get ${choice.fetch}, so loupe wasn't run.`);
+      return 1;
+    }
+    const { bin } = installedCopy(dir, ".");
+    return then({ ...choice, command: process.execPath, argv: [bin, ...choice.argv] });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** A Result command: exactly one Result on standard output, or none and the reason on standard error. */
@@ -231,9 +257,9 @@ function main(argv) {
   const choice = chooseCommand({ args: given, pinned, ...seen, packageManager: detectPackageManager(root) });
   if ("refuse" in choice) return refuse(choice.refuse, choice.version, OTHER_VERSION, EXIT_OTHER_VERSION);
   console.error(`Running loupe ${given.join(" ")} with ${choice.label}`);
-  if (command) return runForResult(root, command, choice);
-  const run = spawn(root, choice, choice.argv, { stdio: "inherit" });
-  return run?.status ?? 1;
+  const start = (ready) =>
+    command ? runForResult(root, command, ready) : (spawn(root, ready, ready.argv, { stdio: "inherit" })?.status ?? 1);
+  return choice.fetch ? withRelease(choice, start) : start(choice);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

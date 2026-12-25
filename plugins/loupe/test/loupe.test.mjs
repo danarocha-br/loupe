@@ -67,6 +67,8 @@ describe("the loupe runner", () => {
 
   it("reads a copy whose package.json was saved with a byte order mark", () => {
     const manifest = "apps/app/node_modules/@danarocha/loupe/package.json";
+    write("packages/loupe/loupe.ledger.json", { loupe: { version: "0.0.1" }, productLayer: { app: "apps/app" } });
+    write("apps/app/node_modules/@danarocha/loupe/dist/bin.js", "");
     write(manifest, `\uFEFF${JSON.stringify({ name: "@danarocha/loupe", version: "0.0.1", bin: { loupe: "dist/bin.js" } })}`);
     assert.equal(inspectRepo(repo, ["doctor"]).local.version, "0.0.1");
   });

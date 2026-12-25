@@ -105,8 +105,8 @@ last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
 
 "Put the files back" in the steps below means `git restore -- <app>/package.json pnpm-lock.yaml`, on a clear yes, with
 `pnpm-workspace.yaml` added when `git status` lists it (a new one, listed as `??`, is deleted instead). It discards
-every uncommitted change in those files, so after a `resume` show their `git diff` first, and the whole of a new file,
-which `git diff` leaves out: they may hold changes of the designer's own.
+every uncommitted change in those files, so after a `resume` show their `git diff HEAD` first, and the whole of a new
+file, which `git diff` leaves out: they may hold changes of the designer's own.
 
 ## 5. The compatibility check, and the open questions
 
@@ -158,12 +158,13 @@ nothing to report.
      nothing: they were clean before the bump. On "put them back", do it and stop. On "commit anyway", go to 2.
    - `unchanged` or `peers-only`: Loupe's entries didn't move, so the install didn't take. Relay the install's output
      and stop.
-2. Show `git diff -- <app>/package.json` and `git diff --stat -- pnpm-lock.yaml`. When the install changed
-   `pnpm-workspace.yaml` (`git status --short -- pnpm-workspace.yaml` lists it), show its diff too, or the whole file
-   when it is new. The `package.json` diff should be the one `@danarocha/loupe` line, and `pnpm-workspace.yaml`'s only
-   what the install added. After a `resume`, if either holds anything else, say so and ask whether those changes
-   belong in the commit. Then ask: "Commit these files on branch `<branch>` as `chore: upgrade Loupe to <new>`?" (the
-   branch is `git branch --show-current`). On a clear yes, run
+2. Show `git diff HEAD -- <app>/package.json` and `git diff --stat HEAD -- pnpm-lock.yaml`: `HEAD`, so that what is
+   already staged shows too. When the install changed `pnpm-workspace.yaml`
+   (`git status --short -- pnpm-workspace.yaml` lists it), show `git diff HEAD -- pnpm-workspace.yaml` too, or the
+   whole file when it is new. The `package.json` diff should be the one `@danarocha/loupe` line, and
+   `pnpm-workspace.yaml`'s only what the install added. After a `resume`, if either holds anything else, say so and
+   ask whether those changes belong in the commit. Then ask: "Commit these files on branch `<branch>` as
+   `chore: upgrade Loupe to <new>`?" (the branch is `git branch --show-current`). On a clear yes, run
    `git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json pnpm-lock.yaml`, with `pnpm-workspace.yaml`
    added at the end when that `git status` listed it (`git add pnpm-workspace.yaml` first when it is new). It commits
    those paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files

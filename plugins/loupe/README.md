@@ -19,7 +19,7 @@ For how a designer installs, uses and removes Loupe, see the
 | `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a workspace and a git repository it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
 | `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root and its package manager (below), the ledger's version and app, and the app's installed copy. What the ledger and the copy say it returns only once checked, and refuses the rest (below). |
-| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, the exact release before that, through `pnpm dlx` in a pnpm repo and `npx` elsewhere. It leaves one Result on standard output (below). |
+| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, the exact release before that, through `pnpm dlx` in a pnpm repo, and elsewhere fetched by npm outside the repo (below). It leaves one Result on standard output (below). |
 | `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. It reads pnpm's lockfile only, and says so where there is none. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
@@ -36,7 +36,7 @@ equal to the built CLI's.
 - **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the top
   of the git repository. The runner, the guard and the scripts all use it.
 - **The package manager** is the one the root `package.json`'s `packageManager` field names, else the one whose
-  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the field names one the plugin doesn't know, it is undecided, and the runner uses `npx`.
+  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the field names one the plugin doesn't know, it is undecided, and the runner treats it as it does any repo that isn't pnpm's.
 
 A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
 
@@ -72,7 +72,7 @@ writes them so the test can find them: `outcome: ok`, `reason: bad-flag`,
 ## What the scripts run, and what they refuse
 
 A cloned repo decides what its ledger and its `node_modules` hold, and the runner turns them into a command:
-the ledger's `loupe.version` into `pnpm dlx` or `npx` of `@danarocha/loupe@<version>` while the app has no copy, and the
+the ledger's `loupe.version` into the `@danarocha/loupe@<version>` it fetches while the app has no copy, and the
 ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same fields, and that app's
 `package.json`. So every script reads them through `scripts/ledger.mjs`, which refuses, before anything runs:
 
@@ -94,6 +94,12 @@ with a `refused` Result, and `upgrade.mjs` exits 2. Nothing falls back to runnin
 version, but a ledger the reader refuses stops it too, since `loupe init` would read the same ledger next. The
 installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
 file does.
+
+Where the repo isn't pnpm's and the app has no copy yet, the runner doesn't use `npx`. Run from the repo, `npx`
+reads its `.npmrc`, whose `script-shell` and `node-options` run whatever the checkout names, and puts its
+`node_modules/.bin` on `PATH`, all before the designer has said yes to anything. So npm installs the release into a
+temporary folder outside the repo, the runner starts its bin with its own Node from the repo root, and removes the
+folder. A registry the repo alone configures isn't used for that fetch; the designer's own npm settings are.
 
 ## Installing the plugin
 

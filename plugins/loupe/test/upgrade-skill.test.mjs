@@ -67,6 +67,15 @@ describe("the upgrade skill", () => {
     assert.ok(skip.includes("`pnpm-workspace.yaml` have no uncommitted changes"), "a resume still commits the file");
   });
 
+  it("previews the commit against HEAD, since a staged change goes into it too", () => {
+    const step6 = text.slice(text.indexOf("## 6."), text.indexOf("## 7."));
+    assert.deepEqual(step6.match(/git diff [^`]*/g), [
+      "git diff HEAD -- <app>/package.json",
+      "git diff --stat HEAD -- pnpm-lock.yaml",
+      "git diff HEAD -- pnpm-workspace.yaml",
+    ]);
+  });
+
   it("points only at steps that exist, in itself and in the install skill", () => {
     const headings = [...upgrade.matchAll(/^## (\d+)\./gm)].map((m) => Number(m[1]));
     assert.deepEqual(headings, headings.map((_, i) => i + 1));
