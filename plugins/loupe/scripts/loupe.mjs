@@ -6,9 +6,12 @@
 // The product's own copy (<app>/node_modules/@danarocha/loupe) runs whenever it
 // is installed, so the CLI that reads the Product layer is the one that wrote it.
 // Before `loupe init` there is no copy yet, so the exact release is run (never "latest"): the pinned one, or the
-// ledger's when the copy is missing. Under pnpm that is `pnpm dlx` (ADR 0015). Everywhere else npm fetches it into a
-// temporary folder outside the repo, and Node runs it from the repo root: `npx` from the root would let the repo's
-// `.npmrc` and `node_modules/.bin` choose what runs. The check, not the runner, says what Loupe can't install on.
+// ledger's when the copy is missing. The tool is the repo's, pnpm under pnpm and npm everywhere else (ADR 0015), but
+// not its `dlx` or `npx`, which the ADR names: run from the root, they let the checkout choose what is fetched and what
+// runs, before the designer has said yes to anything (its `.npmrc` names registries and shells, its `.pnpmfile.cjs`
+// runs, its `node_modules/.bin` goes on `PATH`). The tool installs the release into a folder of its own in the
+// designer's cache, and Node runs it from the repo root. So registry, proxy and auth settings that only the repo names
+// have to be in the designer's own for this. The check, not the runner, says what Loupe can't install on.
 // `--pinned` (the install skill) refuses a copy of another version.
 //
 // `check`, `init`, `doctor` and `remove` leave one Result on standard output (ADR 0014, `result.schema.json` in
@@ -25,8 +28,8 @@
 // with EXIT_REFUSED, and nothing runs.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -36,6 +39,8 @@ import {
   detectPackageManager,
   findRoot,
   installedCopy,
+  loupeBin,
+  parseJson,
   readLedger,
 } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
@@ -149,8 +154,8 @@ export function inspectRepo(root, args) {
 
 /**
  * Pure: which command runs loupe, and the version it runs. `{ refuse }` when `--pinned` meets another version.
- * `packageManager` is what `detectPackageManager` found, and only says how a release is run before there is a copy:
- * with `fetch`, the release npm has to get first, `argv` is loupe's own arguments.
+ * `packageManager` is what `detectPackageManager` found, and only says what fetches a release before there is a copy:
+ * with `fetch`, the release `tool` has to get first, `argv` is loupe's own arguments.
  */
 export function chooseCommand({ args, pinned, app, ledgerVersion, local, packageManager, pin = LOUPE_VERSION }) {
   if (local) {
@@ -167,8 +172,8 @@ export function chooseCommand({ args, pinned, app, ledgerVersion, local, package
   }
   const version = pinned ? pin : (ledgerVersion ?? pin);
   const spec = `${LOUPE_PACKAGE}@${version}`;
-  if (packageManager === "pnpm") return { command: "pnpm", argv: ["dlx", spec, ...args], label: `${spec} (pnpm dlx)`, version };
-  return { fetch: spec, argv: args, label: `${spec} (npm)`, version };
+  const tool = packageManager === "pnpm" ? "pnpm" : "npm";
+  return { fetch: spec, tool, argv: args, label: `${spec} (${tool})`, version };
 }
 
 const print = (result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
@@ -182,23 +187,54 @@ function spawn(cwd, choice, argv, options) {
 }
 
 /**
- * Gets the release `choice.fetch` with npm into a new temporary folder, where no repo's config or binaries reach, and
- * calls `then` with the command that runs its bin. The folder is removed after.
+ * How each tool installs one release into the folder it runs in. pnpm gets `--ignore-workspace`, or a
+ * `pnpm-workspace.yaml` anywhere above that folder would configure it, and `--ignore-scripts`, without which `add` complains of each build script it skips.
+ */
+const INSTALL = {
+  pnpm: ["add", "--ignore-scripts", "--ignore-workspace"],
+  npm: ["install", "--no-audit", "--no-fund"],
+};
+
+/**
+ * The `loupe` bin of the release installed into `dir`. Not through `installedCopy`, which refuses a package that
+ * resolves outside its root, as pnpm's global virtual store does.
+ */
+function fetchedBin(dir) {
+  const copy = path.join(dir, "node_modules", ...LOUPE_PACKAGE.split("/"));
+  return path.join(copy, loupeBin(parseJson(readFileSync(path.join(copy, "package.json"), "utf8"))));
+}
+
+/**
+ * The designer's cache folder, where a release is fetched. Not the system's temporary folder: where that is another
+ * filesystem (a tmpfs `/tmp`), pnpm starts a store at its root, which outlives the fetch and which another user of the
+ * machine could have made first. A relative `XDG_CACHE_HOME` is ignored, as its spec says: it would lie in the repo.
+ */
+function cacheHome() {
+  const set = process.env.XDG_CACHE_HOME;
+  return set && path.isAbsolute(set) ? set : path.join(homedir(), ".cache");
+}
+
+/**
+ * Gets the release `choice.fetch` with `choice.tool` into a new folder in the designer's cache, where no repo's config
+ * or binaries reach, and calls `then` with the command that runs its bin. The folder is removed after.
  */
 function withRelease(choice, then) {
-  const dir = mkdtempSync(path.join(tmpdir(), "loupe-release-"));
+  mkdirSync(cacheHome(), { recursive: true });
+  const dir = mkdtempSync(path.join(cacheHome(), "loupe-release-"));
   try {
-    // A package.json of its own, so npm looks no higher for one.
+    // A package.json of its own, so the tool looks no higher for one.
     writeFileSync(path.join(dir, "package.json"), "{}\n");
-    const install = ["install", "--no-audit", "--no-fund", choice.fetch];
-    // npm's output goes to standard error: standard output is the Result's.
-    const got = spawn(dir, { command: "npm" }, install, { stdio: ["ignore", 2, 2] });
+    const install = [...INSTALL[choice.tool], choice.fetch];
+    // The tool's output goes to standard error: standard output is the Result's.
+    const got = spawn(dir, { command: choice.tool }, install, { stdio: ["ignore", 2, 2] });
     if (got?.status !== 0) {
-      console.error(`npm couldn't get ${choice.fetch}, so loupe wasn't run.`);
+      console.error(
+        `${choice.tool} couldn't get ${choice.fetch}, so loupe wasn't run. The repo's own registry settings aren't ` +
+          "read for this: if only they name the registry it needs, put it in your own .npmrc.",
+      );
       return 1;
     }
-    const { bin } = installedCopy(dir, ".");
-    return then({ ...choice, command: process.execPath, argv: [bin, ...choice.argv] });
+    return then({ ...choice, command: process.execPath, argv: [fetchedBin(dir), ...choice.argv] });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

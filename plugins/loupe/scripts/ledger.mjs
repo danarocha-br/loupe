@@ -7,8 +7,8 @@
 // `test/repo-rules.test.mjs` holds them equal to the CLI's.
 //
 // A cloned repo decides what those files hold, and the runner turns them into a command: the ledger's version into
-// `pnpm dlx @danarocha/loupe@<version>`, the ledger's app into the bin Node runs. So this returns only fields it has
-// checked, and refuses the rest by throwing a `Refusal`, whose message names the file and the field and says what to
+// the `@danarocha/loupe@<version>` it fetches, the ledger's app into the bin Node runs. So this returns only fields it
+// has checked, and refuses the rest by throwing a `Refusal`, whose message names the file and the field and says what to
 // do. A refused field stops the command: nothing falls back to running something else.
 //
 // The ledger's JSON shape is the CLI's contract with this plugin (ADR 0001). This reads it and changes nothing.
@@ -341,6 +341,9 @@ export function readLedger(root) {
   return { version, app };
 }
 
+/** The `loupe` bin a package.json of `@danarocha/loupe` names, as it is written. */
+export const loupeBin = (pkg) => (typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.loupe);
+
 /**
  * The app's installed copy of Loupe, checked: `<root>/<app>/node_modules/@danarocha/loupe` whose real folder is inside
  * the repo, whose package.json (inside that folder) names `@danarocha/loupe` at an exact version, and whose `loupe`
@@ -352,8 +355,8 @@ export function installedCopy(root, app) {
   const at = forMessage(root, path.join(dir, "package.json"));
   const refuse = (what, reason) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`, reason);
   // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
-  // refused, not taken for no copy and run with pnpm dlx; so is a folder that resolves outside the repo, with or
-  // without a package.json in it.
+  // refused, not taken for no copy and replaced by a fetched release; so is a folder that resolves outside the repo,
+  // with or without a package.json in it.
   let realDir;
   try {
     realDir = strictReal(dir);
@@ -389,7 +392,7 @@ export function installedCopy(root, app) {
   if (!isExactVersion(pkg.version)) {
     throw refuse(`${at}: "version" is ${quoted(pkg.version)}, not an exact release.`);
   }
-  const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.loupe;
+  const bin = loupeBin(pkg);
   if (typeof bin !== "string" || bin === "") throw refuse(`${at}: "bin" names no loupe command.`);
   let realBin;
   try {

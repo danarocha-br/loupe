@@ -19,7 +19,7 @@ For how a designer installs, uses and removes Loupe, see the
 | `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a workspace and a git repository it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
 | `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root and its package manager (below), the ledger's version and app, and the app's installed copy. What the ledger and the copy say it returns only once checked, and refuses the rest (below). |
-| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, the exact release before that, through `pnpm dlx` in a pnpm repo, and elsewhere fetched by npm outside the repo (below). It leaves one Result on standard output (below). |
+| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, and before that the exact release, fetched outside the repo by pnpm in a pnpm repo and by npm elsewhere (below). It leaves one Result on standard output (below). |
 | `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. It reads pnpm's lockfile only, and says so where there is none. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
@@ -30,8 +30,8 @@ No `bin/` and no npm dependencies: the scripts need only Node, and
 ## The repo root, and its package manager
 
 The plugin runs before Loupe is installed, so it can't import the CLI: `scripts/ledger.mjs` holds the CLI's two
-rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them, and the runner's `pnpm dlx` run, equal
-to the built CLI's.
+rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them equal to the built CLI's, and the release
+the runner fetches under pnpm to the one the CLI's `pnpm dlx` command names.
 
 - **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the
   top of the git repository. The runner, the guard and the scripts all use it.
@@ -99,11 +99,20 @@ version, but a ledger the reader refuses stops it too, since `loupe init` would 
 installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
 file does.
 
-Where the repo isn't pnpm's and the app has no copy yet, the runner doesn't use `npx`. Run from the repo, `npx`
-reads its `.npmrc`, whose `script-shell` and `node-options` run whatever the checkout names, and puts its
-`node_modules/.bin` on `PATH`, all before the designer has said yes to anything. So npm installs the release into a
-temporary folder outside the repo, the runner starts its bin with its own Node from the repo root, and removes the
-folder. A registry the repo alone configures isn't used for that fetch; the designer's own npm settings are.
+While the app has no copy yet, the runner uses neither `pnpm dlx` nor `npx`. Run from the repo, each lets the
+checkout choose what is fetched and what runs, before the designer has said yes to anything: `.npmrc` names
+registries, shells and Node options, `node_modules/.bin` goes on `PATH`, and `pnpm dlx` also reads
+`pnpm-workspace.yaml` and runs `.pnpmfile.cjs`. So pnpm, in a pnpm repo, or npm installs the release into a new folder
+in the designer's cache (`$XDG_CACHE_HOME`, else `~/.cache`), the runner starts its bin with its own Node from the
+repo root, and removes the folder. `test/release-fetch.test.mjs` does this with the real pnpm and npm, from a checkout
+that configures all of that.
+
+The cost: nothing the repo configures applies to that fetch, so these have to work outside the repo, in the designer's
+own setup:
+
+- a private or mirrored registry, a proxy or auth that only the repo's `.npmrc` or `pnpm-workspace.yaml` names;
+- pnpm itself: the version the `packageManager` field pins isn't used (Corepack falls back to its default), and a
+  per-folder version manager (mise, asdf, Volta) needs a global default, or there is no pnpm to run.
 
 ## Installing the plugin
 

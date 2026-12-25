@@ -10,7 +10,7 @@ import { chooseCommand } from "../scripts/loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 
 // The repo root and the package manager: the plugin's copies of the CLI's rules (ADR 0015), held equal to the CLI
-// built in this workspace, and what the runner spawns by them.
+// built in this workspace, and what the runner fetches and runs by them.
 
 const workspace = fileURLToPath(new URL("../../..", import.meta.url));
 const runner = fileURLToPath(new URL("../scripts/loupe.mjs", import.meta.url));
@@ -121,25 +121,24 @@ describe("running a release before there is a copy", () => {
   const args = ["init", "--app", "apps/web"];
   const choice = (packageManager) => chooseCommand({ args, pinned: true, packageManager });
 
-  it("is the Package manager's runRelease under pnpm", () => {
+  it("is the release the Package manager's runRelease names, fetched with pnpm under pnpm", () => {
     const release = packageManagerFor({ name: "pnpm", field: null, signs: [] }).runRelease(LOUPE_PACKAGE, LOUPE_VERSION, args);
-    const { command, argv } = choice("pnpm");
-    assert.deepEqual([command, ...argv], release.argv);
-    // The runner spawns from the repo root (below).
-    assert.equal(release.cwd, ".");
+    const { tool, fetch, argv } = choice("pnpm");
+    // Not its command: `pnpm dlx` from the repo would read the checkout's own settings.
+    assert.deepEqual([tool, "dlx", fetch, ...argv], release.argv);
   });
 
-  it("is fetched with npm everywhere else, and never run with npx", () => {
+  it("is fetched with npm everywhere else", () => {
     for (const packageManager of ["npm", "yarn", "bun", null]) {
-      const { command, fetch, argv } = choice(packageManager);
-      assert.deepEqual({ command, fetch, argv }, { command: undefined, fetch: `${LOUPE_PACKAGE}@${LOUPE_VERSION}`, argv: args });
+      const { tool, fetch, argv } = choice(packageManager);
+      assert.deepEqual({ tool, fetch, argv }, { tool: "npm", fetch: `${LOUPE_PACKAGE}@${LOUPE_VERSION}`, argv: args });
     }
   });
 
   /**
-   * Runs the runner in `from`, with stand-ins for pnpm and npm that record who ran, where and with what. The stand-in
-   * npm installs a loupe that records the same of its own run. Both `npx` and a `node` in the repo's
-   * `node_modules/.bin` record too, and neither may run.
+   * Runs the runner in `from`, with stand-ins for pnpm and npm that record who ran, where and with what, and install
+   * a loupe that records the same of its own run. Both `npx` and a `node` in the repo's `node_modules/.bin` record
+   * too, and neither may run.
    */
   function ran(files, from = ".") {
     const top = scratch(files);
@@ -157,7 +156,7 @@ describe("running a release before there is a copy", () => {
     const installs = `mkdir -p ${copy}/dist\necho '${manifest}' > ${copy}/package.json\ncp ${JSON.stringify(release)} ${copy}/dist/bin.cjs\n`;
     const shadows = path.join(top, "repo/node_modules/.bin");
     for (const [dir, name, body] of [
-      [bin, "pnpm", say("pnpm")],
+      [bin, "pnpm", say("pnpm") + installs],
       [bin, "npm", say("npm") + installs],
       [bin, "npx", say("npx")],
       [shadows, "node", say("the-repo's-node")],
@@ -168,7 +167,7 @@ describe("running a release before there is a copy", () => {
     const result = spawnSync(process.execPath, [runner, "generate"], {
       cwd: path.join(top, "repo", from),
       encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, XDG_CACHE_HOME: path.join(top, "cache") },
     });
     assert.equal(result.status, 0, result.stderr);
     const inRepo = (cwd) => path.relative(path.join(top, "repo"), cwd) || ".";
@@ -181,41 +180,39 @@ describe("running a release before there is a copy", () => {
       });
   }
 
-  /** One run of each program: npm's outside the repo, in a folder that is gone after, then loupe's at `root`. */
-  function assertFetched(runs, root) {
+  const spec = `${LOUPE_PACKAGE}@${LOUPE_VERSION}`;
+  const INSTALLS = { pnpm: ["add", "--ignore-scripts", "--ignore-workspace", spec], npm: ["install", "--no-audit", "--no-fund", spec] };
+
+  /** One run of each program: `tool`'s outside the repo, in a folder that is gone after, then loupe's at `root`. */
+  function assertFetched(runs, tool, root) {
     assert.deepEqual(
       runs.map((run) => run.program),
-      ["npm", "loupe"],
+      [tool, "loupe"],
     );
-    const [npm, loupe] = runs;
-    assert.ok(npm.cwd.startsWith(".."), `npm ran in the repo, at ${npm.cwd}`);
-    assert.equal(existsSync(npm.dir), false, "the folder npm installed into is left behind");
-    assert.deepEqual(npm.argv, ["install", "--no-audit", "--no-fund", `${LOUPE_PACKAGE}@${LOUPE_VERSION}`]);
+    const [got, loupe] = runs;
+    assert.ok(got.cwd.startsWith(".."), `${tool} ran in the repo, at ${got.cwd}`);
+    assert.equal(existsSync(got.dir), false, `the folder ${tool} installed into is left behind`);
+    assert.deepEqual(got.argv, INSTALLS[tool]);
     assert.deepEqual({ cwd: loupe.cwd, argv: loupe.argv }, { cwd: root, argv: ["generate"] });
   }
 
-  const spec = `${LOUPE_PACKAGE}@${LOUPE_VERSION}`;
-
-  const dlx = { program: "pnpm", cwd: ".", argv: ["dlx", spec, "generate"] };
-  const only = ([{ program, cwd, argv }, ...more]) => (assert.deepEqual(more, []), { program, cwd, argv });
-
-  it("runs pnpm dlx from the root of a pnpm workspace", () => {
+  it("fetches with pnpm outside a pnpm workspace, and runs loupe from its root", () => {
     const files = { "repo/pnpm-workspace.yaml": PNPM_WORKSPACE, "repo/apps/web/x": "" };
-    assert.deepEqual(only(ran(files, "apps/web")), dlx);
+    assertFetched(ran(files, "apps/web"), "pnpm", ".");
   });
 
-  it("runs pnpm dlx for one app with pnpm's lockfile and no workspace file, which it no longer refuses", () => {
+  it("does so for one app with pnpm's lockfile and no workspace file, which it no longer refuses", () => {
     const files = { "repo/.git/x": "", "repo/pnpm-lock.yaml": "", "repo/src/x": "" };
-    assert.deepEqual(only(ran(files, "src")), dlx);
+    assertFetched(ran(files, "src"), "pnpm", ".");
   });
 
-  it("fetches with npm outside an npm workspaces repo, and runs loupe from its root", () => {
+  it("fetches with npm outside an npm workspaces repo", () => {
     const files = { "repo/package.json": { workspaces: ["apps/*"] }, "repo/package-lock.json": "{}", "repo/apps/web/x": "" };
-    assertFetched(ran(files, "apps/web"), ".");
+    assertFetched(ran(files, "apps/web"), "npm", ".");
   });
 
   it("does the same, for the check to refuse, in a yarn repo and in a folder no repository holds", () => {
-    assertFetched(ran({ "repo/.git/x": "", "repo/yarn.lock": "" }), ".");
-    assertFetched(ran({ "repo/src/x": "" }, "src"), "src");
+    assertFetched(ran({ "repo/.git/x": "", "repo/yarn.lock": "" }), "npm", ".");
+    assertFetched(ran({ "repo/src/x": "" }, "src"), "npm", "src");
   });
 });

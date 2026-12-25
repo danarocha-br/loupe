@@ -9,7 +9,7 @@ import { predatesJson } from "../scripts/loupe.mjs";
 import { LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
 
 // A cloned repo decides what its ledger and its node_modules say. These run the plugin's scripts as the skills do,
-// on hostile values, with a stand-in `pnpm` on PATH that records what it was asked to run, and a stand-in bin that
+// on hostile values, with a stand-in `pnpm` on PATH that records what it was asked to install, and a stand-in bin that
 // records that it ran: nothing either records is something the person chose.
 
 const RUNNER = fileURLToPath(new URL("../scripts/loupe.mjs", import.meta.url));
@@ -31,7 +31,8 @@ const marker = (dir) => `require("node:fs").writeFileSync(${JSON.stringify(path.
 
 /**
  * A scratch folder holding a pnpm workspace (`repo`), a folder beside it (`outside`) and a stand-in `pnpm` (`bin`)
- * that writes its arguments to `pnpm-ran` and exits 0, printing a Result when the arguments ask for one.
+ * that writes its arguments to `pnpm-ran` and installs a release into the folder it runs in. That release's bin
+ * writes its own to `loupe-ran`, printing a Result when the arguments ask for one.
  */
 function scratch() {
   const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-ledger-")));
@@ -40,11 +41,20 @@ function scratch() {
   write(repo, "pnpm-workspace.yaml", "packages:\n  - apps/*\n");
   write(repo, "apps/web/package.json", { name: "web" });
   const bin = path.join(top, "bin");
+  write(top, "release/package.json", { name: LOUPE_PACKAGE, version: "0.0.7", bin: { loupe: "bin.cjs" } });
+  write(
+    top,
+    "release/bin.cjs",
+    `const args = process.argv.slice(2);\n` +
+      `require("node:fs").writeFileSync(${JSON.stringify(path.join(top, "loupe-ran"))}, args.join("\\n"));\n` +
+      `if (args.includes("--json")) console.log(JSON.stringify({ formatVersion: 1, command: args[0], outcome: "ok" }));\n`,
+  );
+  const into = `node_modules/${LOUPE_PACKAGE}`;
   const pnpm = write(
     bin,
     "pnpm",
     `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, "pnpm-ran"))}\n` +
-      `for arg in "$@"; do [ "$arg" != --json ] || printf '{"formatVersion":1,"command":"%s","outcome":"ok"}\\n' "$3"; done\n`,
+      `mkdir -p ${into}\ncp ${JSON.stringify(path.join(top, "release"))}/* ${into}/\n`,
   );
   chmodSync(pnpm, 0o755);
   return { top, repo, outside: path.join(top, "outside"), bin };
@@ -66,10 +76,13 @@ function run(s, script, args) {
   const result = spawnSync(process.execPath, [script, ...args], {
     cwd: s.repo,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${s.bin}${path.delimiter}${process.env.PATH}` },
+    env: { ...process.env, PATH: `${s.bin}${path.delimiter}${process.env.PATH}`, XDG_CACHE_HOME: path.join(s.top, "cache") },
   });
-  const pnpm = path.join(s.top, "pnpm-ran");
-  return { ...result, pnpm: existsSync(pnpm) ? readFileSync(pnpm, "utf8").trim().split("\n") : undefined };
+  const lines = (name) => {
+    const file = path.join(s.top, name);
+    return existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : undefined;
+  };
+  return { ...result, pnpm: lines("pnpm-ran"), loupe: lines("loupe-ran") };
 }
 
 /** Every `ran` marker under `dir`. */
@@ -115,7 +128,7 @@ describe("the runner and a crafted ledger version", () => {
   ];
 
   for (const version of hostile) {
-    it(`refuses ${JSON.stringify(version)} for doctor, before pnpm dlx, and names the file and the field`, () => {
+    it(`refuses ${JSON.stringify(version)} for doctor, before anything is fetched, and names the file and the field`, () => {
       const s = scratch();
       ledger(s.repo, { version });
       const result = run(s, RUNNER, ["doctor"]);
@@ -147,7 +160,7 @@ describe("the runner and a crafted ledger version", () => {
     assert.match(result.stderr, /isn't JSON/);
   });
 
-  it("runs pnpm dlx of an exact version the ledger records, a prerelease included, and of the pin with no ledger", () => {
+  it("fetches an exact version the ledger records, a prerelease included, and the pin with no ledger", () => {
     const accepted = [
       "0.0.1",
       "0.0.7",
@@ -163,7 +176,8 @@ describe("the runner and a crafted ledger version", () => {
       const result = run(s, RUNNER, ["doctor"]);
       assert.equal(result.status, 0, result.stderr);
       const json = predatesJson(version) ? [] : ["--json"];
-      assert.deepEqual(result.pnpm, ["dlx", `${LOUPE_PACKAGE}@${version}`, "doctor", ...json]);
+      assert.deepEqual(result.pnpm, ["add", "--ignore-scripts", "--ignore-workspace", `${LOUPE_PACKAGE}@${version}`]);
+      assert.deepEqual(result.loupe, ["doctor", ...json]);
     }
     const none = scratch();
     write(none.repo, LEDGER, { untestedAccepted: [] });
@@ -247,7 +261,7 @@ describe("the runner and a crafted app", () => {
     assert.equal(readFileSync(path.join(s.repo, "apps/web/package.json"), "utf8"), before);
   });
 
-  it("refuses an --app that reads as an option, as loupe init does, or names no folder, rather than run pnpm dlx", () => {
+  it("refuses an --app that reads as an option, as loupe init does, or names no folder, rather than fetch a release", () => {
     for (const [args, said] of [
       [["--app", "--app", "apps/web"], /--app is "--app", which reads as an option/],
       [["--app=--adopt"], /--app is "--adopt", which reads as an option.* pass it as \.\/--adopt/],
@@ -381,7 +395,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(two.stderr, /outside the package's folder/);
   });
 
-  it("refuses a copy that is a symlink leading nowhere, rather than running pnpm dlx", () => {
+  it("refuses a copy that is a symlink leading nowhere, rather than fetching a release", () => {
     const s = scratch();
     mkdirSync(path.join(s.repo, "apps/web/node_modules/@danarocha"), { recursive: true });
     symlinkSync(path.join(s.outside, "gone"), path.join(s.repo, "apps/web/node_modules/@danarocha/loupe"));
@@ -392,7 +406,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /goes through a symlink that doesn't resolve/);
   });
 
-  it("refuses a copy whose node_modules is a symlink leading nowhere, rather than running pnpm dlx", () => {
+  it("refuses a copy whose node_modules is a symlink leading nowhere, rather than fetching a release", () => {
     const s = scratch();
     symlinkSync(path.join(s.outside, "gone"), path.join(s.repo, "apps/web/node_modules"));
     ledger(s.repo);
@@ -413,7 +427,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /@danarocha\/loupe is .*, outside this repo/);
   });
 
-  it("refuses a copy folder symlinked out of the repo even with no package.json in it, rather than run pnpm dlx", () => {
+  it("refuses a copy folder symlinked out of the repo even with no package.json in it, rather than fetch a release", () => {
     const s = scratch();
     const dir = path.join(s.outside, "empty");
     mkdirSync(dir, { recursive: true });
@@ -426,7 +440,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /@danarocha\/loupe is .*, outside this repo/);
   });
 
-  it("refuses a copy whose package.json is a symlink that doesn't resolve, rather than run pnpm dlx", () => {
+  it("refuses a copy whose package.json is a symlink that doesn't resolve, rather than fetch a release", () => {
     const s = scratch();
     const dir = path.join(s.repo, "apps/web/node_modules/@danarocha/loupe");
     mkdirSync(dir, { recursive: true });
@@ -438,7 +452,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /package\.json can't be resolved to a file/);
   });
 
-  it("refuses a copy it can't look into, rather than take it for none and run pnpm dlx", { skip: process.getuid?.() === 0 }, () => {
+  it("refuses a copy it can't look into, rather than take it for none and fetch a release", { skip: process.getuid?.() === 0 }, () => {
     const s = scratch();
     const dir = copy(s.repo, "apps/web");
     ledger(s.repo);

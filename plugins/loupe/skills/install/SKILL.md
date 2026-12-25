@@ -13,7 +13,7 @@ dependency yourself or add an override, and you never commit.
 Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
 with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the exact Loupe release this plugin pins: the app's own
-copy once it is installed, and before that the exact version, run by the repo's package manager.
+copy once it is installed, and before that the exact version, fetched outside the repo.
 
 ## The Result
 

@@ -33,10 +33,11 @@ describe("the loupe runner", () => {
     assert.deepEqual(splitApp(["bump", "--app", "apps/a", "--app"]), { app: "", others: ["bump"] });
   });
 
-  it("runs the pinned release with pnpm dlx before anything is installed, never latest", () => {
+  it("fetches the pinned release with pnpm before anything is installed, never latest", () => {
     const choice = chooseCommand({ args: ["check"], pinned: true, packageManager: "pnpm", ...inspectRepo(repo, ["check"]) });
-    assert.deepEqual(choice.argv, ["dlx", `@danarocha/loupe@${LOUPE_VERSION}`, "check"]);
-    assert.equal(choice.command, "pnpm");
+    assert.equal(choice.tool, "pnpm");
+    assert.equal(choice.fetch, `@danarocha/loupe@${LOUPE_VERSION}`);
+    assert.deepEqual(choice.argv, ["check"]);
   });
 
   it("runs the app's own copy once it is installed, found through the ledger's app", () => {
@@ -82,6 +83,7 @@ describe("the loupe runner", () => {
       packageManager: "pnpm",
       pin: "0.0.2",
     });
-    assert.deepEqual(choice.argv, ["dlx", "@danarocha/loupe@0.0.1", "remove"]);
+    assert.equal(choice.fetch, "@danarocha/loupe@0.0.1");
+    assert.deepEqual(choice.argv, ["remove"]);
   });
 });
