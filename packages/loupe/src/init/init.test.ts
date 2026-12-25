@@ -33,8 +33,10 @@ import {
   jsonSavedWithBom,
 } from "../compat/repo.fixture.js";
 import { stampJson } from "../generate/header.js";
+import { loupe } from "../json.fixture.js";
 import { runLoader } from "../loader-runtime.js";
 import { stableJson } from "../meta/write.js";
+import type { InitResultData } from "../result.js";
 import { EXIT_MANUAL } from "./command.js";
 import { sha256 } from "./syntax.js";
 
@@ -846,6 +848,21 @@ describe("a mount an older init put under src/app, where Next.js reads app/", ()
       expect(changed(before, root)).toEqual([]);
     },
   );
+
+  it("says in its edit step to take the old mount out, as well as to add the new one", async () => {
+    const root = await legacy({ appLayout: true });
+    const { out } = await loupe(root, ["init", "--json"]);
+    const { next } = JSON.parse(out[0] ?? "") as InitResultData;
+    expect(next).toEqual([
+      { kind: "edit", file: LAYOUT, snippet: expect.stringContaining(`In ${LAYOUT}, import the mount:`) },
+      expect.objectContaining({ kind: "loupe" }),
+    ]);
+    expect(next[0]).toMatchObject({
+      snippet: expect.stringContaining(
+        `Then take the old mount out: in ${SRC_LAYOUT}, remove the LoupeMount import and the {process.env.NODE_ENV === "development" && <LoupeMount />} block`,
+      ),
+    });
+  });
 
   it("says the same again on every rerun, never editing the layout Next.js reads", async () => {
     const root = await legacy({ appLayout: true });

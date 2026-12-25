@@ -25,6 +25,7 @@ import {
   LEDGER_FORMAT_VERSION,
   LEDGER_PATH,
   LedgerError,
+  NOT_INITS,
   pathRefusal,
   readLedger,
 } from "../init/ledger.js";
@@ -166,7 +167,8 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
     return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
-  const unusable = pathRefusal(root, ledger);
+  // `init` records the app with the rest of `productLayer`, and every check here reads under it.
+  const unusable = pathRefusal(root, ledger) ?? (layer.app === undefined ? new LedgerError(NOT_INITS) : undefined);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
     const tooNew = formatTooNew(ledger, version);
@@ -423,6 +425,8 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
   if (edited.length === 0 && foreign.length === 0 && absent.length === 0 && leftover.length === 0 && newer.length === 0) {
     report.ok(`${generated.unchanged + stale.length} files from loupe generate, none edited by hand`);
   }
+  // Under an app at the root, what generate didn't read as the app's, so what nothing above speaks for.
+  for (const line of generated.leftOut) report.ok(line);
   if (newer.length > 0) {
     report.fail(`${newer.length} generated file${newer.length === 1 ? "" : "s"} written by a newer Loupe`, newer, ["Upgrade Loupe."]);
   }
