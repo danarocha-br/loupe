@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
+import { parseJsonText } from "../bom.js";
 import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, linksOut, realFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
@@ -397,7 +398,7 @@ function rootsOf(text: string): Previous | undefined {
 function readPackage(dir: string): { name?: string; exports?: unknown } | undefined {
   const file = path.join(dir, "package.json");
   if (!existsSync(file)) return undefined;
-  return JSON.parse(readFileSync(file, "utf8")) as { name?: string; exports?: unknown };
+  return parseJsonText(readFileSync(file, "utf8")) as { name?: string; exports?: unknown };
 }
 
 function packageName(dir: string): string | undefined {

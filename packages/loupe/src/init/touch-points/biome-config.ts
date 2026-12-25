@@ -3,6 +3,7 @@
 
 // jsonc-parser ships UMD as `main`, which Node can't read named exports from.
 import jsonc from "jsonc-parser";
+import { withoutBom } from "../../bom.js";
 import { PRODUCT_LAYER } from "../../names.js";
 import { indentAt, lineStart } from "../syntax.js";
 import type { TouchPoint } from "../touch-points.js";
@@ -28,7 +29,8 @@ export function biomeConfig(file: string): TouchPoint {
     apply(text) {
       if (text === undefined) return { unexpected: `${file} doesn't exist.` };
       const errors: jsonc.ParseError[] = [];
-      jsonc.parseTree(text, errors, { allowTrailingComma: true });
+      // Only whether it parses: the offsets below are read in `text` itself, byte order mark included.
+      jsonc.parseTree(withoutBom(text), errors, { allowTrailingComma: true });
       if (errors.length > 0) return { unexpected: `${file} doesn't parse.` };
       const includes = includesNode(text);
       const last = includes?.type === "array" ? includes.children?.at(-1) : undefined;

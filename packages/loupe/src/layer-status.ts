@@ -12,6 +12,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
 import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
+import { parseJsonText } from "./bom.js";
 import { type CommandPaths, loupeCommand } from "./command-line.js";
 import type { FormatNotice } from "./format-notice.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
@@ -92,7 +93,7 @@ export function writeAgainCommand(paths: LayerPaths): string {
 /** The rule `generate` follows: the specifier is the layer's package.json `name`, unless the run is told one. */
 function hasPackageName(layer: string): boolean {
   try {
-    const name = (JSON.parse(readFileSync(path.join(layer, "package.json"), "utf8")) as { name?: unknown }).name;
+    const name = (parseJsonText(readFileSync(path.join(layer, "package.json"), "utf8")) as { name?: unknown }).name;
     return typeof name === "string" && name !== "";
   } catch {
     return false;

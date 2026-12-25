@@ -237,6 +237,9 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
 
     write("packages/loupe/package.json", `{ "name": "@repo/loupe" }\n`);
     expect(command()).toBe(bare);
+    // Saved with a byte order mark, which `generate` reads past too.
+    write("packages/loupe/package.json", `\uFEFF{ "name": "@repo/loupe" }\n`);
+    expect(command()).toBe(bare);
 
     write("packages/loupe/package.json", `{ "private": true }\n`);
     expect(command()).toBe(`${bare} --specifier <name>`);

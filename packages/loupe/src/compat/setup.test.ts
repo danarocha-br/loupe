@@ -17,6 +17,7 @@ import {
   shadcnTemplateRepo,
   snapshot,
   srcLayoutRepo,
+  jsonSavedWithBom,
 } from "./repo.fixture.js";
 import { detectSetup, type Setup, setupFiles } from "./setup.js";
 
@@ -98,6 +99,20 @@ describe("the Setup of the repo Loupe supports today", () => {
     const noReact = { "apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js": null };
     expect(setupOf(installable, noReact).app.next).toEqual({ version: "16.3.6", react: null });
   });
+});
+
+describe("the Setup of a repo whose JSON files are saved with a byte order mark", () => {
+  // Every package.json, components.json and tsconfig.json, and the Biome config: Node, pnpm, shadcn and TypeScript read them so.
+  const repos = { "the supported repo": installable, "shadcn's template": shadcnTemplateRepo, "one app with no workspace": noWorkspaceRepo };
+  for (const [name, repo] of Object.entries(repos)) {
+    it(`is the Setup of the same repo without one: ${name}`, () => {
+      const plain = makeRepo({}, repo);
+      const marked = makeRepo({}, jsonSavedWithBom(repo));
+      const found = detectSetup(marked);
+      expect("setup" in found && found.setup.app.declares.next).toBeTruthy();
+      expect(JSON.stringify(found).replaceAll(marked, plain)).toBe(JSON.stringify(detectSetup(plain)));
+    });
+  }
 });
 
 describe("the Setup of other repos", () => {

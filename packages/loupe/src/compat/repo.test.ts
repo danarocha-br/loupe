@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { declaredRange, devCommand, findRepoRoot, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
-import { makeRepo } from "./repo.fixture.js";
+import { declaredRange, devCommand, findRepoRoot, findWorkspace, readJson, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
+import { makeRepo, withBom } from "./repo.fixture.js";
 
 describe("reading pnpm-workspace.yaml", () => {
   it("keeps going past comments and blank lines, and normalises patterns", () => {
@@ -66,6 +66,53 @@ describe("the root a command takes", () => {
       {},
     );
     for (const from of ["apps/web", "apps/web/app"]) expect(repoRootOrHere(`${root}/${from}`)).toBe(root);
+  });
+});
+
+// Visual Studio and Notepad save a UTF-8 file with one. Node, npm and pnpm read such a package.json; `JSON.parse` throws on it.
+describe("a package.json saved with a byte order mark", () => {
+  it("is read as it is without one, and one that isn't JSON still reads as missing", () => {
+    const json = { name: "shop", packageManager: "pnpm@10.18.3", dependencies: { next: "16.3.6" } };
+    const root = makeRepo({ "package.json": withBom(json), "plain/package.json": json, "broken/package.json": withBom("{ not json") }, {});
+    expect(readJson(`${root}/package.json`)).toEqual(json);
+    expect(readJson(`${root}/package.json`)).toEqual(readJson(`${root}/plain/package.json`));
+    expect(readJson(`${root}/broken/package.json`)).toBeUndefined();
+    expect(readJson(`${root}/none/package.json`)).toBeUndefined();
+  });
+
+  it("declares the workspace a command takes as its root, not the git repository around it", () => {
+    const root = makeRepo(
+      {
+        ".git/HEAD": "ref: refs/heads/main\n",
+        "shop/package.json": withBom({ name: "shop", workspaces: ["apps/*"] }),
+        "shop/apps/web/package.json": { name: "web" },
+        "shop/apps/web/app/page.tsx": "",
+      },
+      {},
+    );
+    for (const from of ["shop", "shop/apps/web", "shop/apps/web/app"]) {
+      expect(findWorkspace(`${root}/${from}`), from).toBe(`${root}/shop`);
+      expect(repoRootOrHere(`${root}/${from}`), from).toBe(`${root}/shop`);
+      expect(findRepoRoot(`${root}/${from}`), from).toBe(`${root}/shop`);
+    }
+  });
+
+  it("names the workspace's packages, and is read as one of them", () => {
+    const web = { name: "web", dependencies: { next: "16.3.6" } };
+    const root = makeRepo(
+      {
+        "package.json": withBom({ name: "root", workspaces: { packages: ["./apps/*/"] } }),
+        "apps/web/package.json": withBom(web),
+        "apps/docs/package.json": { name: "docs" },
+      },
+      {},
+    );
+    const workspace = readWorkspace(root);
+    expect(workspace).toEqual({ kind: "npm", patterns: ["apps/*"] });
+    expect(workspacePackages(root, workspace).map((p) => [p.dir, p.json])).toEqual([
+      ["apps/docs", { name: "docs" }],
+      ["apps/web", web],
+    ]);
   });
 });
 

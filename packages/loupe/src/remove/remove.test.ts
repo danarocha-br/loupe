@@ -3,6 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   APPS_OUTSIDE,
+  biome,
+  BOM,
   cli as loupe,
   commit,
   committedRepo,
@@ -22,6 +24,8 @@ import {
   recordTouchPointFile,
   rootAppRepo,
   snapshot,
+  withBom,
+  jsonSavedWithBom,
 } from "../compat/repo.fixture.js";
 
 const LAYOUT = "apps/web/app/layout.tsx";
@@ -116,6 +120,17 @@ describe("loupe remove after init", () => {
     const { code, text } = await cli(root, ["remove"]);
     expect(code, text).toBe(0);
     expect(diff(root, start)).toBe("");
+  });
+
+  it("gives back files saved with a byte order mark as they were, the mark included", async () => {
+    const { root, start } = await installed({ files: jsonSavedWithBom(installable) });
+    expect(read(root, "apps/web/package.json")).toContain('"@repo/loupe": "workspace:*"');
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code, text).toBe(0);
+    expect(diff(root, start)).toBe("");
+    expect(read(root, "apps/web/package.json")).toBe(withBom(installable["apps/web/package.json"] as object));
+    expect(read(root, "biome.jsonc")).toBe(withBom(biome));
+    expect(existsSync(path.join(root, "packages/loupe"))).toBe(false);
   });
 
   it("removes the layer's ignored leftovers, such as its node_modules", async () => {
@@ -248,6 +263,14 @@ describe("what stays", () => {
     expect(again.code, again.text).toBe(0);
     expect(installs).toHaveLength(2);
     expect(diff(root, start)).toBe("");
+  });
+
+  it("puts back a package.json saved with a byte order mark as init left it, the mark once", async () => {
+    const { root } = await installed({ files: jsonSavedWithBom(installable) });
+    const pkg = read(root, "apps/web/package.json");
+    expect(pkg.startsWith(`${BOM}{`)).toBe(true);
+    expect((await cli(root, ["remove"], [], 1)).code).toBe(1);
+    expect(read(root, "apps/web/package.json")).toBe(pkg);
   });
 
   it("keeps an edited file init wrote, and an ignored file it can't vouch for", async () => {

@@ -6,6 +6,7 @@
 
 // jsonc-parser ships UMD as `main`, which Node can't read named exports from.
 import jsonc from "jsonc-parser";
+import { withoutBom } from "../../bom.js";
 import { lineStart } from "../syntax.js";
 import type { Reverted, TouchPoint } from "../touch-points.js";
 
@@ -58,10 +59,10 @@ export function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** `text` parsed as JSON with comments, when it is an object. */
+/** `text` parsed as JSON with comments, when it is an object. A byte order mark before it is skipped. */
 export function readObject(text: string): JsonObject | undefined {
   const errors: jsonc.ParseError[] = [];
-  const value: unknown = jsonc.parse(text, errors);
+  const value: unknown = jsonc.parse(withoutBom(text), errors);
   return errors.length === 0 && isRecord(value) ? value : undefined;
 }
 
