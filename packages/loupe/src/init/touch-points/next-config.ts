@@ -18,7 +18,7 @@ import {
   unwrap,
 } from "../syntax.js";
 import type { TouchPoint } from "../touch-points.js";
-import { type Candidates, cut, lines, type Range, revertToCandidate } from "./shared.js";
+import { asideFromBom, type Candidates, cut, lines, type Range, revertToCandidate } from "./shared.js";
 
 const NEXT_MODULE = `${PRODUCT_LAYER.name}/next`;
 const NEXT_IMPORT = `import { withLoupe } from "${NEXT_MODULE}";`;
@@ -90,7 +90,7 @@ export function nextConfig(file: string): TouchPoint {
       return revertToCandidate(tp, text, candidates(file, text), "unwrapped the default export and removed the withLoupe import");
     },
   };
-  return tp;
+  return asideFromBom(tp);
 }
 
 function candidates(file: string, text: string): Candidates {

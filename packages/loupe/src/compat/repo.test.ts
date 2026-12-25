@@ -257,6 +257,20 @@ describe("a package.json saved with a byte order mark", () => {
   });
 });
 
+// pnpm reads such a file. With `packages:` on its first line, the mark would hide the key, and no package would be listed.
+describe("a pnpm-workspace.yaml saved with a byte order mark", () => {
+  const yaml = "packages:\n  - apps/*\n  - packages/*\n";
+
+  it.each([
+    ["LF", yaml],
+    ["CRLF", yaml.replaceAll("\n", "\r\n")],
+  ])("lists the packages it lists without one, with %s line endings", (_, text) => {
+    const marked = makeRepo({ "pnpm-workspace.yaml": withBom(text) });
+    expect(readWorkspace(marked)).toEqual({ kind: "pnpm", patterns: ["apps/*", "packages/*"] });
+    expect(workspacePackages(marked, readWorkspace(marked)).map((p) => p.dir)).toContain("apps/web");
+  });
+});
+
 describe("the files that import a design system", () => {
   const importing = 'import { Button } from "@repo/design-system";\n';
   const files = {

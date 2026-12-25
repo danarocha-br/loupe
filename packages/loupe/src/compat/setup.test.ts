@@ -18,6 +18,7 @@ import {
   snapshot,
   srcLayoutRepo,
   jsonSavedWithBom,
+  sourcesSavedWithBom,
 } from "./repo.fixture.js";
 import { detectSetup, type Setup, setupFiles } from "./setup.js";
 
@@ -128,6 +129,29 @@ describe("the Setup of a repo whose JSON files are saved with a byte order mark"
     const found = detectSetup(makeRepo({}, jsonSavedWithBom(shadcnTemplateRepo)));
     expect("setup" in found && found.setup.packageManager).toMatchObject({ name: "pnpm", field: "pnpm@11.25.0" });
   });
+});
+
+describe("the Setup of a repo whose workspace file, Next config and root layout are saved with a byte order mark", () => {
+  const compiled = { ...installable, "apps/web/next.config.ts": "export default { reactCompiler: true };\n" };
+  const repos = {
+    "the supported repo": installable,
+    "shadcn's template": shadcnTemplateRepo,
+    "a next.config.mjs": mjsConfigRepo,
+    "a layout under src/app": srcLayoutRepo,
+    "the React Compiler": compiled,
+  };
+  for (const [name, repo] of Object.entries(repos)) {
+    it(`is the Setup of the same repo without one: ${name}`, () => {
+      const plain = makeRepo({}, repo);
+      const marked = makeRepo({}, sourcesSavedWithBom(repo));
+      const found = detectSetup(marked);
+      expect("setup" in found && found.setup.app.nextConfig).toBeTruthy();
+      expect("setup" in found && found.setup.app.rootLayout).toBeTruthy();
+      expect("setup" in found && found.setup.app.reactCompiler).toBe(repo === compiled);
+      const inJson = (root: string) => JSON.stringify(root).slice(1, -1);
+      expect(JSON.stringify(found).replaceAll(inJson(marked), inJson(plain))).toBe(JSON.stringify(detectSetup(plain)));
+    });
+  }
 });
 
 describe("the Setup of other repos", () => {

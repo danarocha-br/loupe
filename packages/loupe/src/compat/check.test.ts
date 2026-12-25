@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
-import { cvaRepo, type Files, makeRepo, noWorkspaceRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom } from "./repo.fixture.js";
+import { cvaRepo, type Files, makeRepo, noWorkspaceRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom, installable, sourcesSavedWithBom } from "./repo.fixture.js";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -48,6 +48,16 @@ describe("loupe check on a supported repo", () => {
     expect(marked.code).toBe(0);
     expect(marked.text).toMatch(/✓ Design system @repo\/design-system \(shadcn on Base UI\) +supported/);
     expect(marked).toEqual(plain);
+  });
+
+  it("says the same of a repo whose workspace file, Next config and root layout are saved with a byte order mark", async () => {
+    const plain = await check(makeRepo({}, installable));
+    const root = makeRepo({}, sourcesSavedWithBom(installable));
+    const before = snapshot(root);
+    const marked = await check(root);
+    expect(marked.code).toBe(0);
+    expect(marked).toEqual(plain);
+    expect(snapshot(root)).toEqual(before);
   });
 
   it("supports a dev server on Bun", async () => {

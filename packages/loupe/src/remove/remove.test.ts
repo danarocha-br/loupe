@@ -26,6 +26,7 @@ import {
   snapshot,
   withBom,
   jsonSavedWithBom,
+  sourcesSavedWithBom,
 } from "../compat/repo.fixture.js";
 
 const LAYOUT = "apps/web/app/layout.tsx";
@@ -131,6 +132,31 @@ describe("loupe remove after init", () => {
     expect(read(root, "apps/web/package.json")).toBe(withBom(installable["apps/web/package.json"] as object));
     expect(read(root, "biome.jsonc")).toBe(withBom(biome));
     expect(existsSync(path.join(root, "packages/loupe"))).toBe(false);
+  });
+
+  it("gives back a workspace file, Next config and root layout saved with a byte order mark as they were", async () => {
+    const marked = sourcesSavedWithBom(installable);
+    const { root, start } = await installed({ files: marked });
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code, text).toBe(0);
+    expect(diff(root, start)).toBe("");
+    for (const file of ["pnpm-workspace.yaml", "apps/web/next.config.ts", "apps/web/app/layout.tsx"]) {
+      expect(read(root, file), file).toBe(marked[file]);
+    }
+  });
+
+  // An earlier Loupe wrote its import above the mark, which left the mark at the start of the second line.
+  it("gives back a Next config and root layout an earlier init left with the mark on the second line", async () => {
+    const marked = sourcesSavedWithBom(installable);
+    const { root, start } = await installed({ files: marked });
+    for (const file of ["apps/web/next.config.ts", "apps/web/app/layout.tsx"]) {
+      const [first, ...rest] = read(root, file).slice(BOM.length).split("\n");
+      writeFileSync(path.join(root, file), [first, `${BOM}${rest[0]}`, ...rest.slice(1)].join("\n"));
+    }
+    commit(root);
+    const { code, text } = await cli(root, ["remove"]);
+    expect(code, text).toBe(0);
+    expect(diff(root, start)).toBe("");
   });
 
   it("removes the layer's ignored leftovers, such as its node_modules", async () => {

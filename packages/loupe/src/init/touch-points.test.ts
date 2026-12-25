@@ -296,6 +296,22 @@ describe("biome.jsonc", () => {
   });
 });
 
+describe.each([
+  ["next-config", [orbixNextConfig, "export default {};\n", '"use strict";\nexport default {};\n']],
+  ["root-layout", [orbixLayout, inlineLayout, "export default function L() {\n  return <html><body></body></html>;\n}\n"]],
+] as const)("%s saved with a byte order mark", (id, shapes) => {
+  it("is edited as the same file without one, with the mark kept at its start", () => {
+    const tp = point(id);
+    for (const shape of shapes) {
+      const out = applied(tp.apply(withBom(shape)));
+      // The import goes on the first line, after the mark: not before it, which would leave the mark mid-file.
+      expect(out, shape).toBe(withBom(applied(tp.apply(shape))));
+      expect(tp.find(out), shape).toEqual(tp.find(applied(tp.apply(shape))));
+      expect(tp.find(withBom(shape)), shape).toBeUndefined();
+    }
+  });
+});
+
 describe("insertImport", () => {
   const add = (text: string) => insertImport(text, parse("a.ts", text), 'import { b } from "b";', "b");
 
@@ -326,6 +342,8 @@ const originals: Record<TouchPointId, Record<string, string>> = {
     "a reassigned config": orbixNextConfig,
     "no imports": "export default {};\n",
     "a call and comments": 'import type { NextConfig } from "next";\nimport { withX } from "x";\n\n// config\nexport default withX({ /* a */ });\n',
+    "a byte order mark": withBom(orbixNextConfig),
+    "a byte order mark and no imports": withBom("export default {};\n"),
   },
   "package-json": {
     "devDependencies around Loupe's": pkg,
@@ -341,6 +359,9 @@ const originals: Record<TouchPointId, Record<string, string>> = {
     "an inline </body>": inlineLayout,
     "an empty <body>": "export default function L() {\n  return (\n    <html>\n      <body></body>\n    </html>\n  );\n}\n",
     "a directive and no imports": '"use client";\nexport default function L({ children }) {\n  return <html><body>{children}</body></html>;\n}\n',
+    "a byte order mark": withBom(orbixLayout),
+    "a byte order mark before a one-line <body>": withBom(inlineLayout),
+    "a byte order mark and no imports": withBom("export default function L() {\n  return <html><body></body></html>;\n}\n"),
   },
 };
 

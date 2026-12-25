@@ -71,11 +71,18 @@ export function withBom(content: string | object): string {
   return `${BOM}${fileText(content)}`;
 }
 
+function savedWithBom(repo: Files, paths: RegExp): Files {
+  return Object.fromEntries(Object.entries(repo).map(([path, content]) => [path, content !== null && paths.test(path) ? withBom(content) : content]));
+}
+
 /** `repo` with every JSON file in it saved with a byte order mark: its `.json` and `.jsonc` files, wherever they are. */
 export function jsonSavedWithBom(repo: Files): Files {
-  return Object.fromEntries(
-    Object.entries(repo).map(([path, content]) => [path, content !== null && /\.jsonc?$/.test(path) ? withBom(content) : content]),
-  );
+  return savedWithBom(repo, /\.jsonc?$/);
+}
+
+/** `repo` with the files Loupe reads that aren't JSON saved with one: pnpm's workspace file, the Next config and the root layout. */
+export function sourcesSavedWithBom(repo: Files): Files {
+  return savedWithBom(repo, /(^|\/)(pnpm-workspace\.yaml|next\.config\.(ts|mts|js|mjs)|app\/layout\.tsx)$/);
 }
 
 /**
