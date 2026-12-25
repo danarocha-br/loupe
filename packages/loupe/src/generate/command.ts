@@ -27,9 +27,9 @@ export type GenerateOptions = {
   /** Import specifier of the Product layer; its package.json `name` when omitted. */
   specifier?: string;
   /**
-   * Repo root; when omitted, the nearest pnpm workspace, the one `withLoupe`'s loader reads
-   * every path from, else the nearest package.json `workspaces`, else the nearest
-   * directory holding `.git`.
+   * Repo root; when omitted, the root `withLoupe`'s loader reads every path from, found by
+   * the one rule they share (`repoRootAbove`): the nearest pnpm workspace, else the nearest
+   * package.json `workspaces`, else the nearest directory holding `.git`.
    */
   root?: string;
   check: boolean;
