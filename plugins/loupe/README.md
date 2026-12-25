@@ -141,7 +141,7 @@ orbix-ai, a pnpm workspace, that install changes only:
 
 - Loupe's own importer entries and packages;
 - an optional `typescript` peer in the packages that don't depend on TypeScript
-  themselves, re-resolved from 5.9.3 to the 6.0.3 that ts-morph brings;
+  themselves, re-resolved from 5.9.3 to the 6.0.3 that Loupe's TypeScript 6 dependency brings;
 - other peers, sometimes. On an install-and-remove round trip it also re-resolved
   `@hookform/resolvers`' peer `ajv` in apps/storybook from 6.15.0 to 8.20.0.
   `lockfile.mjs` counts it as a peer re-resolution, like the TypeScript ones.

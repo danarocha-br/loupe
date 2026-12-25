@@ -88,10 +88,10 @@ that installing will:
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `packages/loupe`.
-- run the install, which adds Loupe's entries to the lockfile. Loupe brings TypeScript 6 (through ts-morph), so the
-  install also re-resolves an optional `typescript` peer to 6.x in packages that don't depend on TypeScript
-  themselves. It can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no code; the remove
-  skill can put them back. It can also add an entry to `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`).
+- run the install, which adds Loupe's entries to the lockfile. Loupe depends on TypeScript 6, so the install can
+  also re-resolve an optional `typescript` peer to 6.x in packages that don't depend on TypeScript themselves. It
+  can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no code; the remove skill can put
+  them back. It can also add an entry to `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`).
 - change nothing in a production build: the Toolbar loads only in development.
 
 Nothing is committed. Ask: "Shall I make these changes?" Continue only on a clear yes.
@@ -161,7 +161,8 @@ Run `LOUPE doctor`. By `outcome`:
    sign-in, ask the designer to sign in; never type credentials.
 2. Open a page that renders design-system components. On a first visit the Toolbar is collapsed, as a "Show Loupe" pill:
    click it and wait for the panel. The script below finds nothing until the panel is open.
-3. Select an Instance, by clicking a component on the page or a row in the panel's list. To do it by script:
+3. Select an Instance: click a row in the panel's list, or turn on the panel's "Select one" tool and then click a
+   component on the page. With no tool on, a click on the page only goes to the app. To do it by script:
 
    ```js
    const ui = document.querySelector("[data-loupe-toolbar]")?.shadowRoot;
@@ -174,11 +175,16 @@ Run `LOUPE doctor`. By `outcome`:
 4. If neither the pill nor the panel appears: read the console, check that `window.__loupe` exists, restart the dev server
    (Turbopack caches), and run `LOUPE doctor`. Report what you found; don't edit `packages/loupe`.
 
-If no browser tool is available, give the designer the URL, tell them to open the "Show Loupe" pill and click any component, and say plainly
-that you couldn't check this step.
+If no browser tool is available, give the designer the URL, tell them to open the "Show Loupe" pill, turn on
+"Select one" and click any component, and say plainly that you couldn't check this step.
 
 ## 8. Wrap up
 
 Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
 (`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it, but for
 what the install added to `pnpm-workspace.yaml`.
+
+`git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) adds an
+agent-rules block to one of them, or creates both: `AGENTS.md` holding the block, and `CLAUDE.md` holding only
+`@AGENTS.md`. See what is new in each (`git diff` for a tracked file, the whole file for an untracked one). When it
+is only that, say it is Next's: the remove skill leaves it, and committing it is their call.
