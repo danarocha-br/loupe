@@ -3,6 +3,7 @@
 
 import { Readable } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PASTED_MAX_BYTES, readProposal, TOO_LARGE } from "./proposal/read.js";
 import { stdinPrompt } from "./prompt.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -34,5 +35,11 @@ describe("the size cap on standard input", () => {
   // Cut at exactly the cap, the text would pass as a whole input that fits it.
   it("returns more than the cap when it leaves lines unread", async () => {
     expect((await read("123456789\nmore\n", 9)).length).toBeGreaterThan(9);
+  });
+
+  it("leaves a paste at the Proposal's cap to be read, and one past it to be refused", async () => {
+    const full = `${"x".repeat(PASTED_MAX_BYTES)}\n`;
+    expect(readProposal(await read(full, PASTED_MAX_BYTES))).not.toBe(TOO_LARGE);
+    expect(readProposal(await read(`${full}y\n`, PASTED_MAX_BYTES))).toBe(TOO_LARGE);
   });
 });

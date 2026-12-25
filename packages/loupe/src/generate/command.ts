@@ -45,7 +45,7 @@ export type GenerateResult = {
   unchanged: number;
   coverage: CoverageEntry[];
   lines: string[];
-  /** A line for each folder an app at the root leaves out, as `--verbose` puts in `lines`; none below the root. */
+  /** A line for each folder with its own package.json that an app at the root leaves out, as `--verbose` puts in `lines`; none below the root. */
   leftOut: string[];
 };
 

@@ -24,7 +24,10 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
     readAll: async (limit = Number.POSITIVE_INFINITY) => {
       const all: string[] = [];
       let held = 0;
-      for (let next = await lines.next(); !next.done && held <= limit + 1; next = await lines.next()) {
+      // One past the limit for the newline counted after the last line, which what is returned doesn't end with.
+      while (held <= limit + 1) {
+        const next = await lines.next();
+        if (next.done) break;
         all.push(String(next.value));
         held += String(next.value).length + 1;
       }
