@@ -123,6 +123,11 @@ describe("the Setup of a repo whose JSON files are saved with a byte order mark"
       expect(JSON.stringify(found).replaceAll(inJson(marked), inJson(plain))).toBe(JSON.stringify(detectSetup(plain)));
     });
   }
+
+  it("names the package manager the root's packageManager field names", () => {
+    const found = detectSetup(makeRepo({}, jsonSavedWithBom(shadcnTemplateRepo)));
+    expect("setup" in found && found.setup.packageManager).toMatchObject({ name: "pnpm", field: "pnpm@11.25.0" });
+  });
 });
 
 describe("the Setup of other repos", () => {

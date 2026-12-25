@@ -229,6 +229,13 @@ describe("a package.json saved with a byte order mark", () => {
     }
   });
 
+  it("names the package manager, by its packageManager field over a lockfile that disagrees", () => {
+    const json = { ...(noWorkspaceRepo["package.json"] as object), packageManager: "npm@11.6.2" };
+    const marked = makeRepo({ "package.json": withBom(json), "yarn.lock": "" }, noWorkspaceRepo);
+    expect(detectPackageManager(marked)).toEqual({ name: "npm", field: "npm@11.6.2", signs: [{ file: "yarn.lock", name: "yarn" }] });
+    expect(detectPackageManager(marked)).toEqual(detectPackageManager(makeRepo({ "package.json": json, "yarn.lock": "" }, noWorkspaceRepo)));
+  });
+
   it("names the workspace's packages, and is read as one of them", () => {
     const web = { name: "web", dependencies: { next: "16.3.6" } };
     const root = makeRepo(
