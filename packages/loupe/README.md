@@ -40,6 +40,11 @@ pnpm dlx @danarocha/loupe@<version> init --app apps/app
 pnpm install                          # init never writes the lockfile
 ```
 
+Run from a repo, `pnpm dlx` takes that repo's own settings. Its `.npmrc` or
+`pnpm-workspace.yaml` can name the registry the release comes from, and pnpm can
+run the repo's own code before Loupe starts. So run it only in a repo whose code
+you trust, as you would `pnpm install`.
+
 Once installed, the CLI lives in the app, not at the repo root. Run it from the
 app's folder, or from the root with `pnpm -C`:
 
@@ -57,7 +62,7 @@ It writes nothing, except a yes to untested items, which it keeps in
 `packages/loupe/loupe.ledger.json` so a rerun doesn't ask again:
 
 Before the install the app has no copy yet, so run it from the repo root with
-`pnpm dlx`. `--app` is relative to the repo root:
+`pnpm dlx`, in a repo you trust (above). `--app` is relative to the repo root:
 
 ```bash
 pnpm dlx @danarocha/loupe@<version> check            # asks which app when there are several
