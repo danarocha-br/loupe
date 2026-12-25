@@ -8,6 +8,7 @@ import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/comman
 import { initUsage, parseInitArgs, runInit } from "./init/command.js";
 import { locateUsage, parseLocateArgs, runLocate } from "./locate/command.js";
 import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js";
+import { LEDGER_PATH } from "./names.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
 import { assemble, type CommandRun, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
 import { version } from "./version.js";
@@ -53,13 +54,35 @@ Example:
 Options:
   -v, --version  Print the installed Loupe version`;
 
-/** `loupe check`'s options: the answer flags, and `--json`. */
-function parseCheckArgs(args: readonly string[]): (Answers & { json: boolean }) | { refused: string[] } {
-  const options: Answers & { json: boolean } = { json: false };
+const checkUsage = `Usage: loupe check [options]
+
+Checks this repo against Loupe's compatibility statement. The one thing it writes
+is your yes to untested items, in ${LEDGER_PATH}.
+
+Options:
+  --app <dir>                the app to check (asked when there are several)
+  --design-system <dir>      the design system to cover (asked when the app depends on several)
+  --accept-untested <items>  say yes to these untested items, by key, comma-separated (runtime,bundler),
+                             instead of being asked; one the list leaves out stops check
+  --json                     write one Result (result.schema.json) to standard output, the lines to standard
+                             error, and never ask: a question nobody answered comes back in the Result
+
+Exit codes: 0 works here · 1 refused, declined or a question left open`;
+
+type CheckArgs = Answers & { json: boolean; help?: boolean };
+
+/** `loupe check`'s options: the answer flags, `--json` and `--help`. */
+function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string[] } {
+  const options: CheckArgs = { json: false };
   for (let i = 0; i < args.length; ) {
     const arg = args[i] ?? "";
     if (arg === "--json") {
       options.json = true;
+      i += 1;
+      continue;
+    }
+    if (arg === "-h" || arg === "--help") {
+      options.help = true;
       i += 1;
       continue;
     }
@@ -112,6 +135,7 @@ async function check(args: readonly string[], io: Io): Promise<number> {
   const options = parseCheckArgs(args);
   if ("refused" in options) return refusedFlags("check", args, options.refused, io);
   const { json } = options;
+  if (options.help) return help("check", json, checkUsage, io);
   return withResult("check", json, io, async (out) => {
     const checked = await checkCompatibility({
       cwd: io.cwd ?? process.cwd(),

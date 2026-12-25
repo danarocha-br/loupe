@@ -256,7 +256,7 @@ function chooseApp(root: string, from: string, pkgs: Pkg[], named: string | unde
       router,
       candidates: candidates.map((a) => {
         const designSystems = designSystemCandidates(root, a, pkgs).map((d) => d.name);
-        return { dir: a.dir, designSystems, importing: filesImporting(a.abs, designSystems) };
+        return { dir: a.dir, designSystems, importing: filesImporting(a, designSystems) };
       }),
     },
   };

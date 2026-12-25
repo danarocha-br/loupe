@@ -1,20 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { compare } from "./sources.js";
+import { sortedKeys } from "../sorted-keys.js";
 import type { ModuleMeta } from "./types.js";
 
 /** 2-space JSON with sorted object keys and a trailing newline; arrays keep their order. */
 export function stableJson(value: unknown): string {
-  return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (value === null || typeof value !== "object") return value;
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, v]) => v !== undefined)
-    .sort(([a], [b]) => compare(a, b));
-  return Object.fromEntries(entries.map(([k, v]) => [k, sortKeys(v)]));
+  return `${JSON.stringify(value, sortedKeys, 2)}\n`;
 }
 
 /** `meta/<source path>.json`, keeping the source extension so `x.ts` and `x.tsx` never collide. */

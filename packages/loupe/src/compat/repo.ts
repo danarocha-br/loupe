@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { isAppFile } from "../adapt-list.js";
 import { parseJsonText } from "../bom.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
@@ -388,9 +389,15 @@ export function sourceFiles(dir: string, extensions = /\.(tsx?|jsx?|mjs)$/): str
   return files;
 }
 
-export function filesImporting(appAbs: string, names: string[]): number {
+/**
+ * How many of `app`'s files import one of `names`. An app at the workspace root counts its own alone (`isAppFile`),
+ * not another package's, which the walk from its folder also reaches.
+ */
+export function filesImporting(app: Pkg, names: string[]): number {
   if (names.length === 0) return 0;
-  return sourceFiles(appAbs).filter((file) => {
+  const isPackage = (dir: string) => existsSync(join(app.abs, dir, "package.json"));
+  const own = (file: string) => app.dir !== "." || isAppFile(relative(app.abs, file).split(sep).join("/"), "", isPackage);
+  return sourceFiles(app.abs).filter(own).filter((file) => {
     // A file that can't be read, such as a link to nothing, imports nothing.
     let text: string;
     try {

@@ -45,6 +45,8 @@ export type GenerateResult = {
   unchanged: number;
   coverage: CoverageEntry[];
   lines: string[];
+  /** A line for each folder with its own package.json that an app at the root leaves out, as `--verbose` puts in `lines`; none below the root. */
+  leftOut: string[];
 };
 
 export const generateUsage = `Usage: loupe generate [options]
@@ -103,7 +105,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   if (listText !== undefined && readHeader(listText).kind === "edited") {
     const refusals: Refusal[] = [{ file: "adapt-list.json", why: "edited" }];
     const lines = [refusalLine(outDir, refusals[0] as Refusal, options.check), "Nothing written: 1 file in the way."];
-    return { ok: false, changes: [], refusals, unchanged: 0, coverage: [], lines };
+    return { ok: false, changes: [], refusals, unchanged: 0, coverage: [], lines, leftOut: [] };
   }
   const notes: string[] = [];
   const previous = listText === undefined ? undefined : readPrevious(listText, notes);
@@ -162,13 +164,14 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
-  if (options.verbose) lines.push(...coverageList(coverage), ...packagesList(packages));
+  const leftOut = packagesList(packages);
+  if (options.verbose) lines.push(...coverageList(coverage), ...leftOut);
   lines.push(...summary(coverage));
 
   if (refusals.length > 0) {
     for (const refusal of refusals) lines.push(refusalLine(outDir, refusal, options.check));
     lines.push(`Nothing written: ${refusals.length} file${refusals.length === 1 ? "" : "s"} in the way.`);
-    return { ok: false, changes, refusals, unchanged, coverage, lines };
+    return { ok: false, changes, refusals, unchanged, coverage, lines, leftOut };
   }
   if (options.check) {
     for (const change of changes) {
@@ -180,12 +183,12 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
         ? `Up to date: ${unchanged} files.`
         : `${changes.length} file${changes.length === 1 ? "" : "s"} out of date; nothing written.`,
     );
-    return { ok: changes.length === 0, changes, refusals, unchanged, coverage, lines };
+    return { ok: changes.length === 0, changes, refusals, unchanged, coverage, lines, leftOut };
   }
   apply(outAbs, files, changes);
   const written = changes.filter((c) => c.action === "write").length;
   lines.push(`${written} written · ${changes.length - written} deleted · ${unchanged} unchanged in ${outDir}`);
-  return { ok: true, changes, refusals, unchanged, coverage, lines };
+  return { ok: true, changes, refusals, unchanged, coverage, lines, leftOut };
 }
 
 /** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
