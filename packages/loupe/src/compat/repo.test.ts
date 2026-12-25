@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { packageManagerFor } from "../package-manager/package-manager.js";
+import { pnpm } from "../package-manager/pnpm.js";
 import {
   declaredRange,
   detectPackageManager,
@@ -112,6 +113,7 @@ describe("which package manager a repo uses", () => {
   const WORKSPACE_FILE: PackageManagerSign = { file: "pnpm-workspace.yaml", name: "pnpm" };
   const PNPM_LOCK: PackageManagerSign = { file: "pnpm-lock.yaml", name: "pnpm" };
   const NPM_LOCK: PackageManagerSign = { file: "package-lock.json", name: "npm" };
+  const SHRINKWRAP: PackageManagerSign = { file: "npm-shrinkwrap.json", name: "npm" };
   /** The root package.json of `repo`, with `packageManager` set. */
   const withField = (repo: Files, packageManager: unknown): Files => ({
     "package.json": { ...(repo["package.json"] as object), packageManager },
@@ -148,6 +150,8 @@ describe("which package manager a repo uses", () => {
     ["an empty field, read as none", supportedRepo, withField(supportedRepo, ""), "pnpm", null, [WORKSPACE_FILE]],
     ["one app under pnpm", noWorkspaceRepo, { "pnpm-lock.yaml": "" }, "pnpm", null, [PNPM_LOCK]],
     ["one app under npm", noWorkspaceRepo, { "package-lock.json": "{}" }, "npm", null, [NPM_LOCK]],
+    ["one app under npm, by its shrinkwrap", noWorkspaceRepo, { "npm-shrinkwrap.json": "{}" }, "npm", null, [SHRINKWRAP]],
+    ["one app under npm, by both its lockfiles", noWorkspaceRepo, { "package-lock.json": "{}", "npm-shrinkwrap.json": "{}" }, "npm", null, [NPM_LOCK, SHRINKWRAP]],
     ["one app under yarn", noWorkspaceRepo, { "yarn.lock": "" }, "yarn", null, [{ file: "yarn.lock", name: "yarn" }]],
     ["one app under bun, by its text lockfile", noWorkspaceRepo, { "bun.lock": "" }, "bun", null, [{ file: "bun.lock", name: "bun" }]],
     ["one app under bun, by both its lockfiles", noWorkspaceRepo, { "bun.lock": "", "bun.lockb": "" }, "bun", null, [{ file: "bun.lock", name: "bun" }, { file: "bun.lockb", name: "bun" }]],
@@ -159,6 +163,7 @@ describe("which package manager a repo uses", () => {
 
   it.each<Row>([
     ["two lockfiles and no field", noWorkspaceRepo, { "package-lock.json": "{}", "yarn.lock": "" }, null, null, [NPM_LOCK, { file: "yarn.lock", name: "yarn" }]],
+    ["a shrinkwrap beside a yarn.lock", noWorkspaceRepo, { "npm-shrinkwrap.json": "{}", "yarn.lock": "" }, null, null, [SHRINKWRAP, { file: "yarn.lock", name: "yarn" }]],
     ["workspaces in package.json and no lockfile", supportedRepo, { ...npmWorkspaces, "pnpm-workspace.yaml": null }, null, null, []],
     ["a field that names a package manager Loupe doesn't know", noWorkspaceRepo, { ...withField(noWorkspaceRepo, "deno@2.5.0"), "package-lock.json": "{}" }, null, "deno@2.5.0", [NPM_LOCK]],
   ])("is not decided for %s, and says what was seen", (_, repo, files, name, field, signs) => {
@@ -178,7 +183,7 @@ describe("which package manager a repo uses", () => {
     const detected = detectPackageManager(root);
     expect(detected).toEqual({ name, field, signs });
     expect(readWorkspace(root).kind).toBe("pnpm");
-    expect(packageManagerFor(detected).name).toBe("pnpm");
+    expect(packageManagerFor(detected)).toBe(pnpm);
   });
 });
 

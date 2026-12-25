@@ -50,11 +50,15 @@ export type DetectedPackageManager = {
   signs: PackageManagerSign[];
 };
 
-/** The lockfile each package manager writes, and pnpm's workspace file, which no other reads. */
+/**
+ * The lockfiles each package manager writes, and pnpm's workspace file, which no other reads. Detection's own list:
+ * it names package managers Loupe has no adapter for, so it asks no adapter for its lockfile.
+ */
 const PACKAGE_MANAGER_SIGNS: readonly PackageManagerSign[] = [
   { file: "pnpm-lock.yaml", name: "pnpm" },
   { file: "pnpm-workspace.yaml", name: "pnpm" },
   { file: "package-lock.json", name: "npm" },
+  { file: "npm-shrinkwrap.json", name: "npm" },
   { file: "yarn.lock", name: "yarn" },
   { file: "bun.lock", name: "bun" },
   { file: "bun.lockb", name: "bun" },

@@ -1,5 +1,5 @@
-// The Package manager (ADR 0015): what pnpm's adapter answers, and that each answer is what the CLI spells out by
-// hand today, in the places the ADR moves onto it next. Those tests go when their call site moves.
+// The Package manager (ADR 0015): what pnpm's adapter answers, as literals, since each answer is what the CLI
+// spelled out by hand before the module.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,8 +26,8 @@ describe("pnpm, behind the Package manager", () => {
       argv: ["pnpm", "-C", "apps/web", "exec", "loupe", "doctor", "--json"],
       cwd: ".",
     });
-    for (const root of [".", "", "./"]) expect(pnpm.runBin(root, "loupe", ["check"]).argv).toEqual(["pnpm", "exec", "loupe", "check"]);
-    expect(pnpm.runBin("./apps/web/", "next", ["build"]).argv).toEqual(["pnpm", "-C", "apps/web", "exec", "next", "build"]);
+    expect(pnpm.runBin(".", "loupe", ["check"]).argv).toEqual(["pnpm", "exec", "loupe", "check"]);
+    expect(pnpm.runBin("apps/web", "next", ["build"]).argv).toEqual(["pnpm", "-C", "apps/web", "exec", "next", "build"]);
   });
 
   it("runs a pinned release without installing it, as the Installer plugin's runner spawns one", () => {
@@ -39,7 +39,7 @@ describe("pnpm, behind the Package manager", () => {
 
   it("names its lockfile, the one init and remove guard", () => {
     expect(pnpm.lockfile).toBe("pnpm-lock.yaml");
-    expect(pnpm.lockfile).toBe(LOCKFILE);
+    expect(LOCKFILE).toBe("pnpm-lock.yaml");
   });
 
   it("depends on a workspace package by the range the app uses already, else workspace:*", () => {
@@ -53,14 +53,14 @@ describe("pnpm, behind the Package manager", () => {
     expect(commandText(command)).toBe("pnpm -C 'apps/my app' exec loupe generate --out 'it'\\''s here'");
   });
 
-  it("prints the loupe command as the CLI and the Toolbar spell it today", () => {
+  // `loupeCommand` is built by it: the text is what the CLI and the Toolbar printed before the module.
+  it("prints the loupe command, the app's folder cleaned by its caller", () => {
     const layer = PRODUCT_LAYER.path;
-    for (const app of ["apps/app", ".", "", "apps/my app", "./apps/web/"]) {
-      expect(commandText(pnpm.runBin(app, "loupe", ["generate"])), app).toBe(loupeCommand("generate", { app, layer }));
-    }
-    expect(commandText(pnpm.runBin("apps/app", "loupe", ["generate", "--out", "loupe"]))).toBe(
-      loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" }),
-    );
+    expect(loupeCommand("generate", { app: "apps/app", layer })).toBe("pnpm -C apps/app exec loupe generate");
+    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer }), app).toBe("pnpm exec loupe generate");
+    expect(loupeCommand("locate", { app: "./apps/web/", layer })).toBe("pnpm -C apps/web exec loupe locate");
+    expect(loupeCommand("generate", { app: "apps/my app", layer })).toBe("pnpm -C 'apps/my app' exec loupe generate");
+    expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" })).toBe("pnpm -C apps/app exec loupe generate --out loupe");
     expect(commandText(pnpm.install())).toBe("pnpm install");
   });
 });

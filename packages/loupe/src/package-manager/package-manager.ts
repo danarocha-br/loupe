@@ -4,10 +4,10 @@
 // how to run a pinned release, the lockfile's name, and the range one workspace package depends on another by.
 //
 // A caller asks for a `Command` and runs it, returns it in a Result, or prints it (`commandText`, in
-// `command-line.ts`); it never branches on `name`, and never spells a package manager's program or flags itself.
-// The Result's `install` step is on it. The rest of the CLI still spells pnpm out itself and moves onto it next,
-// by the same ADR: `loupeCommand`, the lockfile's name in `dirty-tree.ts`, the install `remove` runs, and each
-// printed sentence that names pnpm.
+// `command-line.ts`); it never asks which package manager it is, and never spells one's program or flags itself.
+// The Result's `install` step is on it, and so are `loupeCommand` and the lockfile's name in `dirty-tree.ts`, both
+// with pnpm's adapter named outright. Next, by the same ADR: those two take the repo's own Package manager, and the
+// install `remove` runs and each printed sentence that names pnpm move onto it.
 //
 // One adapter per package manager, each a file beside this one that exports a `PackageManager`. Adding one is that
 // file and its line in `ADAPTERS`. pnpm's is the only one so far; the ADR has npm's come next.
@@ -31,20 +31,19 @@ export type Command = {
 
 /** What Loupe asks of a package manager. Every folder taken or returned is relative to the repo root, POSIX. */
 export type PackageManager = {
-  /** For a sentence that names it ("Fix pnpm, then rerun"). Not for choosing a command: ask for the command. */
-  readonly name: PackageManagerName;
   /** Its lockfile, at the repo root: what an install rewrites, so what `init` and `remove` guard and a person commits. */
   readonly lockfile: string;
   /**
-   * Installs the repo's dependencies: what a person is told to run after `init`, and what a Result's `install`
-   * step carries. With `rewritesLockfile`, the install Loupe runs itself after it changed a `package.json`
-   * (`remove`): one that may rewrite the lockfile wherever it runs, where the plain one may refuse to (pnpm
-   * freezes the lockfile under CI).
+   * Installs the repo's dependencies: what a person is told to run after `init`. With `rewritesLockfile`, the
+   * install a program runs after a `package.json` changed, one that may rewrite the lockfile wherever it runs, where
+   * the plain one may refuse to (pnpm freezes the lockfile under CI): what a Result's `install` step carries, and
+   * what `remove` runs itself.
    */
   install(options?: { rewritesLockfile?: boolean }): Command;
   /**
    * Runs `bin`, which the package in `app` depends on, with `args`: the installed `loupe` is one, since it lives in
-   * the app and not at the root. `app` is the app's folder, "." for an app at the root.
+   * the app and not at the root. `app` is the app's folder, already clean: no `./`, no trailing slash, "." for an
+   * app at the root (`loupeCommand` cleans what it is given).
    */
   runBin(app: string, bin: string, args: readonly string[]): Command;
   /**

@@ -335,6 +335,8 @@ describe("result.schema.json", () => {
 
   it("takes the install step as the CLI builds it: the Package manager's command, and the format still 1", () => {
     expect(installStep(pnpm)).toEqual(PNPM_INSTALL);
+    // Run as it is, right after a package.json changed: under CI the plain `pnpm install` freezes the lockfile and refuses.
+    expect(installStep(pnpm)).toEqual({ kind: "install", argv: ["pnpm", "install", "--no-frozen-lockfile"], cwd: "." });
     expect(validate({ ...ok(), next: [installStep(pnpm)] })).toBe(true);
     expect(RESULT_FORMAT_VERSION).toBe(1);
   });

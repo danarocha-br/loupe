@@ -134,9 +134,14 @@ export type Result<C extends ResultCommand = ResultCommand, D = unknown> = Commo
     | { outcome: "failed"; details: null }
   );
 
-/** The step that installs, carrying the command of the Package manager that acts in this repo. */
+/**
+ * The step that installs, carrying the command of the Package manager that acts in this repo: the install that may
+ * rewrite the lockfile. Every install step follows a change to a `package.json`, or packages that don't resolve, and
+ * a caller runs the command as it is; the plain install would refuse that change under CI, where pnpm freezes the
+ * lockfile.
+ */
 export function installStep(packageManager: Pick<PackageManager, "install">): Step {
-  const { argv, cwd } = packageManager.install();
+  const { argv, cwd } = packageManager.install({ rewritesLockfile: true });
   return { kind: "install", argv, cwd };
 }
 
