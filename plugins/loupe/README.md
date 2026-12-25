@@ -12,20 +12,37 @@ For how a designer installs, uses and removes Loupe, see the
 
 | Path | What it is |
 | -- | -- |
-| `skills/install` | Compatibility check (asking its Untested question once), the yes to the edits, `loupe init`, `pnpm install`, `loupe doctor`, then a browser check that an Instance can be selected. |
-| `skills/upgrade` | Where the upgrade stands, the bump of `@danarocha/loupe` to this plugin's pin, `pnpm install`, the compatibility check, the commit of that bump on a yes, `loupe init`, a second `pnpm install` for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
+| `skills/install` | Compatibility check (asking its Untested question once), the yes to the edits, `loupe init`, the install, `loupe doctor`, then a browser check that an Instance can be selected. |
+| `skills/upgrade` | Where the upgrade stands, the bump of `@danarocha/loupe` to this plugin's pin, the install, the compatibility check, the commit of that bump on a yes, `loupe init`, a second install for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
 | `skills/remove` | `loupe remove`, what it kept, and putting back the lockfile peers that installing Loupe re-resolved. |
 | `skills/doctor` | `loupe doctor` and, on request, `doctor --build`. |
-| `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a pnpm workspace it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
+| `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a workspace and a git repository it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
-| `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root, the ledger's version and app, and the app's installed copy. It returns only what it has checked, and refuses the rest (below). |
-| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, `pnpm dlx` of the exact release before that. It leaves one Result on standard output (below). |
-| `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. |
+| `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root and its package manager (below), the ledger's version and app, and the app's installed copy. What the ledger and the copy say it returns only once checked, and refuses the rest (below). |
+| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, and before that the exact release, fetched outside the repo by pnpm in a pnpm repo and by npm elsewhere (below). It leaves one Result on standard output (below). |
+| `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. It reads pnpm's lockfile only, and says so where there is none. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
 No `bin/` and no npm dependencies: the scripts need only Node, and
 `package.json` exists to run the tests (`pnpm --filter @danarocha/loupe-installer test`). Build the CLI first
 (`pnpm --filter @danarocha/loupe build`): the runner's tests run it.
+
+## The repo root, and its package manager
+
+The plugin runs before Loupe is installed, so it can't import the CLI: `scripts/ledger.mjs` holds the CLI's two
+rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them equal to the built CLI's, and the release
+the runner fetches under pnpm to the one the CLI's `pnpm dlx` command names.
+
+- **The root** is the nearest `pnpm-workspace.yaml`, else the nearest `package.json` with `workspaces`, else the
+  top of the git repository. The runner, the guard and the scripts all use it.
+- **The package manager** is the one the root `package.json`'s `packageManager` field names, else the one whose
+  lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the
+  field names one the plugin doesn't know, it is undecided, and the runner treats it as it does any repo that isn't
+  pnpm's.
+
+A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names
+no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the
+command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
 
 ## What a skill reads
 
@@ -59,7 +76,7 @@ writes them so the test can find them: `outcome: ok`, `reason: bad-flag`,
 ## What the scripts run, and what they refuse
 
 A cloned repo decides what its ledger and its `node_modules` hold, and the runner turns them into a command:
-the ledger's `loupe.version` into `pnpm dlx @danarocha/loupe@<version>` while the app has no copy, and the
+the ledger's `loupe.version` into the `@danarocha/loupe@<version>` it fetches while the app has no copy, and the
 ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same fields, and that app's
 `package.json`. So every script reads them through `scripts/ledger.mjs`, which refuses, before anything runs:
 
@@ -82,6 +99,21 @@ version, but a ledger the reader refuses stops it too, since `loupe init` would 
 installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
 file does.
 
+While the app has no copy yet, the runner uses neither `pnpm dlx` nor `npx`. Run from the repo, each lets the
+checkout choose what is fetched and what runs, before the designer has said yes to anything: `.npmrc` names
+registries, shells and Node options, `node_modules/.bin` goes on `PATH`, and `pnpm dlx` also reads
+`pnpm-workspace.yaml` and runs `.pnpmfile.cjs`. So pnpm, in a pnpm repo, or npm installs the release into a new folder
+in the designer's cache (`$XDG_CACHE_HOME`, else `~/.cache`), the runner starts its bin with its own Node from the
+repo root, and removes the folder. `test/release-fetch.test.mjs` does this with the real pnpm and npm, from a checkout
+that configures all of that.
+
+The cost: nothing the repo configures applies to that fetch, so these have to work outside the repo, in the designer's
+own setup:
+
+- a private or mirrored registry, a proxy or auth that only the repo's `.npmrc` or `pnpm-workspace.yaml` names;
+- pnpm itself: the version the `packageManager` field pins isn't used (Corepack falls back to its default), and a
+  per-folder version manager (mise, asdf, Volta) needs a global default, or there is no pnpm to run.
+
 ## Installing the plugin
 
 ```bash
@@ -93,7 +125,7 @@ For a local checkout, `claude --plugin-dir plugins/loupe` loads it for one sessi
 
 ## Why `init` runs before the dependency is added
 
-The install skill runs `loupe init` through `pnpm dlx` of the exact pinned
+The install skill runs `loupe init` through a one-off run of the exact pinned
 release, and `init`'s `package.json` edit adds that same exact version. Adding
 the dependency first would write `package.json` and the lockfile before the
 designer's yes, and `init` refuses to run while those files have uncommitted
@@ -101,9 +133,11 @@ changes.
 
 ## The lockfile
 
-`loupe init` never writes the lockfile, so the install skill runs a plain
-`pnpm install` (never `pnpm add`, `pnpm update` or an override, which re-resolve
-more than Loupe). Measured on orbix-ai, that install changes only:
+`loupe init` never writes the lockfile, so the install skill runs the install
+step's plain install (never an add, an update or an override, which re-resolve
+more than Loupe). pnpm can also write a `minimumReleaseAgeExclude` entry into
+`pnpm-workspace.yaml` then, which the upgrade's commit takes. Measured on
+orbix-ai, a pnpm workspace, that install changes only:
 
 - Loupe's own importer entries and packages;
 - an optional `typescript` peer in the packages that don't depend on TypeScript
@@ -136,8 +170,9 @@ The bump is the one edit the skill makes outside the CLI, because Loupe has no
 `loupe upgrade` command: the project decided against one, so the skill makes the
 bump itself. It is also the one commit: `init` refuses to run while
 the app's `package.json` or the lockfile has uncommitted changes, so the bump has
-to be committed first. `bump` itself refuses while those two files have changes,
-so the commit holds the bump and nothing else.
+to be committed first. `bump` itself refuses while those two files or
+`pnpm-workspace.yaml` have changes, so the commit holds the bump and what its
+install wrote, and nothing else.
 
 ## Releasing
 

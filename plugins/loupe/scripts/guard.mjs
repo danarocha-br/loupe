@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot, realish } from "./ledger.mjs";
+import { findRoot, parseJson, realish } from "./ledger.mjs";
 import { LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
@@ -21,7 +21,7 @@ const LEDGER_FILE = path.posix.basename(LEDGER);
 function isLayer(dir) {
   if (existsSync(path.join(dir, LEDGER_FILE))) return true;
   try {
-    return JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")).name === PRODUCT_LAYER_PACKAGE;
+    return parseJson(readFileSync(path.join(dir, "package.json"), "utf8")).name === PRODUCT_LAYER_PACKAGE;
   } catch {
     return false;
   }
@@ -29,8 +29,8 @@ function isLayer(dir) {
 
 /**
  * The Product layer that contains `file` (absolute), if any. It looks from the file's folder up to the repo root
- * (the nearest pnpm-workspace.yaml, as the runner finds it) and no further, so a ledger or package in a folder above
- * the repo is not this repo's layer. Outside a pnpm workspace there is no Product layer.
+ * (`findRoot`, as the runner finds it) and no further, so a ledger or package in a folder above the repo is not this
+ * repo's layer. Outside a workspace and a git repository there is no Product layer.
  */
 export function productLayerOf(file) {
   let dir = path.dirname(realish(file));
