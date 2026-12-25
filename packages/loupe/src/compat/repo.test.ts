@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { declaredRange, devCommand, findRepoRoot, findWorkspace, readJson, readWorkspace, repoRootOrHere, workspacePackages } from "./repo.js";
 import { makeRepo, withBom } from "./repo.fixture.js";
@@ -80,8 +81,9 @@ describe("a package.json saved with a byte order mark", () => {
     expect(readJson(`${root}/none/package.json`)).toBeUndefined();
   });
 
-  it("declares the workspace a command takes as its root, not the git repository around it", () => {
-    const root = makeRepo(
+  /** An npm workspace in `shop`, declared by a marked package.json, inside a larger git repository. */
+  const shopInside = () =>
+    makeRepo(
       {
         ".git/HEAD": "ref: refs/heads/main\n",
         "shop/package.json": withBom({ name: "shop", workspaces: ["apps/*"] }),
@@ -90,8 +92,17 @@ describe("a package.json saved with a byte order mark", () => {
       },
       {},
     );
-    for (const from of ["shop", "shop/apps/web", "shop/apps/web/app"]) {
-      expect(findWorkspace(`${root}/${from}`), from).toBe(`${root}/shop`);
+  const folders = ["shop", "shop/apps/web", "shop/apps/web/app"];
+
+  it("declares the workspace, from any folder of it", () => {
+    const root = shopInside();
+    for (const from of folders) expect(findWorkspace(`${root}/${from}`), from).toBe(`${root}/shop`);
+  });
+
+  // The root rule takes a pnpm workspace above first, so it only reaches this one where none sits above the temp folder.
+  it.skipIf(findWorkspace(tmpdir()) !== undefined)("declares the root a command takes, not the git repository around it", () => {
+    const root = shopInside();
+    for (const from of folders) {
       expect(repoRootOrHere(`${root}/${from}`), from).toBe(`${root}/shop`);
       expect(findRepoRoot(`${root}/${from}`), from).toBe(`${root}/shop`);
     }

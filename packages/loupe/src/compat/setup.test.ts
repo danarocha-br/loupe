@@ -110,7 +110,9 @@ describe("the Setup of a repo whose JSON files are saved with a byte order mark"
       const marked = makeRepo({}, jsonSavedWithBom(repo));
       const found = detectSetup(marked);
       expect("setup" in found && found.setup.app.declares.next).toBeTruthy();
-      expect(JSON.stringify(found).replaceAll(marked, plain)).toBe(JSON.stringify(detectSetup(plain)));
+      // The two roots as JSON writes them, so a Windows path's backslashes are found too.
+      const inJson = (root: string) => JSON.stringify(root).slice(1, -1);
+      expect(JSON.stringify(found).replaceAll(inJson(marked), inJson(plain))).toBe(JSON.stringify(detectSetup(plain)));
     });
   }
 });

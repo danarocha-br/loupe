@@ -204,6 +204,10 @@ describe("package.json", () => {
   it("edits a file saved with a byte order mark as it edits the same file without one, and keeps the mark", () => {
     const out = applied(tp.apply(withBom(pkg)));
     expect(out).toBe(withBom(applied(tp.apply(pkg))));
+    // jsonc-parser indents from the first line, where the mark is: the edit is made without it, so it is the same edit.
+    for (const shape of ['  {"name":"web","dependencies":{"next":"16.3.6"}}\n', "{}", '\t{\r\n\t\t"name": "web"\r\n\t}\r\n']) {
+      expect(applied(tp.apply(withBom(shape))), shape).toBe(withBom(applied(tp.apply(shape))));
+    }
     // The same edit, so the same hash in the ledger.
     const plain = tp.find(applied(tp.apply(pkg)));
     expect(tp.find(out)).toMatchObject({ canonical: plain?.canonical, exact: true });
@@ -276,6 +280,9 @@ describe("biome.jsonc", () => {
   it("edits a file saved with a byte order mark as it edits the same file without one, and keeps the mark", () => {
     const out = applied(biome().apply(withBom(biomeJsonc)));
     expect(out).toBe(withBom(applied(biome().apply(biomeJsonc))));
+    for (const shape of ['  { "files": { "includes": ["**/*"] } }\n', '{\r\n\t"files": {\r\n\t\t"includes": [\r\n\t\t\t"**/*",\r\n\t\t]\r\n\t}\r\n}\r\n']) {
+      expect(applied(biome().apply(withBom(shape))), shape).toBe(withBom(applied(biome().apply(shape))));
+    }
     expect(biome().find(out)).toEqual(biome().find(applied(biome().apply(biomeJsonc))));
     expect(biome().find(withBom(biomeJsonc))).toBeUndefined();
     expect(biome().apply(`${BOM}{ "files": `)).toEqual({ unexpected: "biome.jsonc doesn't parse." });
@@ -313,6 +320,7 @@ const originals: Record<TouchPointId, Record<string, string>> = {
     "a trailing comma": '{\n  "files": {\n    "includes": [\n      "**/*",\n      "!dist",\n    ],\n  },\n}\n',
     "one line": '{ "files": { "includes": ["**/*"] } }\n',
     "a byte order mark": withBom(biomeJsonc),
+    "a byte order mark before one indented line": withBom('  { "files": { "includes": ["**/*"] } }\n'),
   },
   "next-config": {
     "a reassigned config": orbixNextConfig,

@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { afterAll } from "vitest";
+import { BOM } from "../bom.js";
 import { run } from "../cli.js";
 import type { BuildRunner } from "../doctor/build.js";
 import { parseDoctorArgs, runDoctor } from "../doctor/command.js";
@@ -63,8 +64,7 @@ function fileText(content: string | object): string {
   return typeof content === "string" ? content : `${JSON.stringify(content, null, 2)}\n`;
 }
 
-/** The byte order mark, as a file read as "utf8" starts with it. */
-export const BOM = "\uFEFF";
+export { BOM };
 
 /** `content` as `makeRepo` writes it, saved with a byte order mark, as Visual Studio and Notepad save a file. */
 export function withBom(content: string | object): string {
