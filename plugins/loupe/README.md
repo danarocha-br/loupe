@@ -14,13 +14,13 @@ For how a designer installs, uses and removes Loupe, see the
 | -- | -- |
 | `skills/install` | Compatibility check (asking its Untested question once), the yes to the edits, `loupe init`, the install, `loupe doctor`, then a browser check that an Instance can be selected. |
 | `skills/upgrade` | Where the upgrade stands, the bump of `@danarocha/loupe` to this plugin's pin, the install, the compatibility check, the commit of that bump on a yes, `loupe init`, a second install for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
-| `skills/remove` | `loupe remove`, what it kept, and putting back the lockfile peers that installing Loupe re-resolved. |
+| `skills/remove` | `loupe remove`, what it kept, and putting back what the removal leaves in the lockfile: peers that installing Loupe re-resolved, and in an npm repo the Product layer's entry. |
 | `skills/doctor` | `loupe doctor` and, on request, `doctor --build`. |
 | `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a workspace and a git repository it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
 | `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root and its package manager (below), the ledger's version and app, and the app's installed copy. What the ledger and the copy say it returns only once checked, and refuses the rest (below). |
-| `scripts/loupe.mjs` | Runs the right CLI: the app's own copy once installed, and before that the exact release, fetched outside the repo by pnpm in a pnpm repo and by npm elsewhere (below). It leaves one Result on standard output (below). |
-| `scripts/lockfile.mjs` | Reports what an install or removal did to `pnpm-lock.yaml` beyond Loupe's own entries, and restores a peer-only residue. It reads pnpm's lockfile only, and says so where there is none. |
+| `scripts/loupe.mjs` | Runs the right CLI: the installed copy once there is one, the app's or in an npm repo the one npm hoists to the root, and before that the exact release, fetched outside the repo by pnpm in a pnpm repo and by npm elsewhere (below). It leaves one Result on standard output (below). |
+| `scripts/lockfile.mjs` | Reports what an install or removal did to the repo's lockfile beyond Loupe's own entries, and restores a peer-only residue, or takes out the entry npm leaves for the removed Product layer. It reads `pnpm-lock.yaml`, and in an npm repo `package-lock.json`, or `npm-shrinkwrap.json` where there is one, and says so where there is none. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
 No `bin/` and no npm dependencies: the scripts need only Node, and
@@ -29,7 +29,7 @@ No `bin/` and no npm dependencies: the scripts need only Node, and
 
 ## The repo root, and its package manager
 
-The plugin runs before Loupe is installed, so it can't import the CLI: `scripts/ledger.mjs` holds the CLI's two
+The plugin runs before Loupe is installed, so it can't import the CLI: `scripts/ledger.mjs` holds the CLI's three
 rules in a few lines of its own, and `test/repo-rules.test.mjs` holds them equal to the built CLI's, and the release
 the runner fetches under pnpm to the one the CLI's `pnpm dlx` command names.
 
@@ -39,10 +39,16 @@ the runner fetches under pnpm to the one the CLI's `pnpm dlx` command names.
   lockfile or workspace file the root holds. When those files name more than one, when there is none, or when the
   field names one the plugin doesn't know, it is undecided, and the runner treats it as it does any repo that isn't
   pnpm's.
+- **The lockfile** is `package-lock.json` in an npm repo, or `npm-shrinkwrap.json` where there is one, since npm then
+  writes only that; and `pnpm-lock.yaml` everywhere else.
 
-A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), so it names
-no package manager. Where no Result has given it one, it runs `pnpm install`: with a copy too old to carry the
-command, and for an install that comes before any `install` step, as the upgrade's does right after its bump.
+A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), else with the
+Result's `installCommand`, which has it even when no `install` step is named: after a hand edit left `next` empty, or
+before the upgrade's bump, for which the skill runs the installed copy's `check` first. So it names no package manager.
+Only Loupe 0.0.9 and older have neither, and they install only in a pnpm repo, so there it runs `pnpm install`.
+
+An npm workspaces repo needs a Loupe newer than 0.0.9. This plugin still pins 0.0.9, whose check refuses one, so what
+this README says of npm starts with the plugin release that pins 0.1.0.
 
 ## What a skill reads
 
@@ -88,7 +94,7 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
   that leads outside the repo, by `..` or by a symlink, or through a symlink that doesn't resolve; an `--app` that
   starts with `--`, which reads as an option (`--app --app apps/web`); and the app's `package.json`, which `bump`
   writes, by the same rule as the app;
-- an installed copy reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder
+- an installed copy (which one, below) reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder
   resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that
   folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;
 - a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.
@@ -98,6 +104,16 @@ with a `refused` Result, and `upgrade.mjs` exits 2. Nothing falls back to runnin
 version, but a ledger the reader refuses stops it too, since `loupe init` would read the same ledger next. The
 installed copy is still the repo's own code, as `next dev` is: the runner bounds which file it runs, not what that
 file does.
+
+The installed copy is `<app>/node_modules/@danarocha/loupe`, and in a repo that isn't npm's nothing else. npm keeps one
+copy for the workspace, in the root's `node_modules`, and one in the app's only while the two need different versions, in
+the middle of an upgrade. So in an npm repo the runner looks in the app's `node_modules` first, then in each folder's
+above it, up to the repo root and never past it, as Node does. The first copy it finds is the one: when it refuses
+that one, it stops, and runs neither the next copy up nor a fetched release. An npm copy must also really be in the
+root's `node_modules`, or in that of the folder it was found from: npm links a workspace package that takes the name
+`@danarocha/loupe` there, and that folder is refused, as is a `node_modules` that is a link to another folder. It reads
+the bin from that copy's `package.json` and starts it with its own Node: never `node_modules/.bin/loupe`, and nothing
+found on `PATH`.
 
 While the app has no copy yet, the runner uses neither `pnpm dlx` nor `npx`. Run from the repo, each lets the
 checkout choose what is fetched and what runs, before the designer has said yes to anything: `.npmrc` names
@@ -135,7 +151,8 @@ changes.
 
 `loupe init` never writes the lockfile, so the install skill runs the install
 step's plain install (never an add, an update or an override, which re-resolve
-more than Loupe). pnpm can also write a `minimumReleaseAgeExclude` entry into
+more than Loupe). In an npm repo that is `npm install`, which adds only Loupe's own entries and packages, on the
+shadcn monorepo template. pnpm can also write a `minimumReleaseAgeExclude` entry into
 `pnpm-workspace.yaml` then, which the upgrade's commit takes. Measured on
 orbix-ai, a pnpm workspace, that install changes only:
 
@@ -155,7 +172,14 @@ re-resolves every importer.
 TypeScript 6 peers, since they still resolve. On that round trip it put the `ajv`
 peer back on its own. `scripts/lockfile.mjs restore` puts back the lockfile from the
 commit before the install, only when peer re-resolutions are the sole difference
-and `pnpm install --frozen-lockfile` accepts it.
+and `pnpm install --frozen-lockfile` accepts it, or `npm ci` in an npm repo.
+
+npm leaves something else: `loupe remove`'s own `npm install` keeps the entry for `packages/loupe`, marked
+`extraneous`, and no later `npm install` or `npm prune` takes it out. npm installs nothing from it and `npm ci`
+accepts it, so the report doesn't count it as a change: the result is `unchanged`, and a line of its own says it is
+there. `restore` then takes out that entry alone, rather than write the old commit's file over what changed since, and
+checks it with `npm ci --dry-run`, which compares the lockfile with every `package.json` as `npm ci` does and leaves
+`node_modules` as it is.
 
 ## Why an upgrade goes to the pin
 

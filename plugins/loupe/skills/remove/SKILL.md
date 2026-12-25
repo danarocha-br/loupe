@@ -21,11 +21,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 - `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
   `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
-  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
-  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
-  `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit, never yours,
-  and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code inside them:
-  show it to the designer, and never paste it into the file as it is.
+  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to
+  commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with
+  code inside them: show it to the designer, and never paste it into the file as it is.
+- **The install**, below, is the command of the latest `step: install` you were given in this run that has one. With
+  none, it is the latest Result's `installCommand.argv`, run in `installCommand.cwd` with the same timeout. With
+  neither, and a `loupeVersion` of 0.0.9 or older (those install only in a pnpm repo), it is `pnpm install` at the
+  repo root. With neither from a newer Loupe, there is no install to run: relay the lines and stop.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -79,14 +81,18 @@ before Loupe's ledger was added (with `HEAD` if the install was never committed)
 script's own `Result: <word>`:
 
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
-  identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
+  identical: the script compares what each workspace package depends on, so a transitive entry can still differ. When
+  the lines also have a `Left by` part, the file still has an entry for the deleted `packages/loupe`. Say that it
+  is harmless, that no later install takes it out, and offer to, with the command below.
 - `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
-  one), because it still resolves. Offer to put the lockfile back:
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only `pnpm-lock.yaml`, from that
-  commit, and keeps it only if a frozen install accepts it; otherwise it puts the current one back. Run it only on a
-  yes.
+  one), because it still resolves. Offer to put the lockfile back, with the command below.
 - `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or
   Loupe's entries are still there. Relay the lines; don't restore.
+
+The command for both offers, run only on a yes, is
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only the lockfile the report names
+(`pnpm-lock.yaml` or `package-lock.json`): the entry taken out and nothing else, or for `peers-only` the whole file from
+that commit. It keeps what it wrote only if a frozen install accepts it; otherwise it puts the current one back.
 
 ## 5. Wrap up
 

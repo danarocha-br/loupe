@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// What installing or removing Loupe did to pnpm-lock.yaml beyond Loupe's own
-// entries (the plugin README says why), and putting back a peer-only residue.
+// What installing or removing Loupe did to the repo's lockfile, pnpm's or npm's, beyond Loupe's own entries (the
+// plugin README says why), and putting back what a removal leaves in it.
 //
 //   node lockfile.mjs report  [--base <ref>|auto]   writes nothing
-//   node lockfile.mjs restore [--base <ref>|auto]   writes <ref>'s lockfile only when every difference is a
-//                                                   peer re-resolution, and keeps it only if pnpm accepts it frozen
+//   node lockfile.mjs restore [--base <ref>|auto]   writes <ref>'s lockfile only when every difference is a peer
+//                                                   re-resolution, or takes out only the entry npm leaves for the
+//                                                   removed Product layer. Keeps either only if a frozen install,
+//                                                   the package manager's own, accepts it
 //
 // `auto`: the commit before the one that added the ledger, if HEAD has one; else HEAD.
 
@@ -12,10 +14,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRoot } from "./ledger.mjs";
+import { findRoot, lockfileName, parseJson } from "./ledger.mjs";
 import { LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
-export const LOCKFILE = "pnpm-lock.yaml";
 const OWN = new Set([LOUPE_PACKAGE, PRODUCT_LAYER_PACKAGE]);
 const LAYER_IMPORTER = PRODUCT_LAYER;
 
@@ -57,16 +58,109 @@ function unquote(text) {
   return text.replace(/^'(.*)'$/, "$1").replace(/^"(.*)"$/, "$1");
 }
 
+/** Where a package.json names what npm installs for it. An optional peer isn't: npm records none it didn't need. */
+const NPM_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+
+/** An npm lockfile's `packages`: every folder npm knows, by its path from the root (`""`), and what is in it. */
+function npmPackages(text) {
+  let json;
+  try {
+    json = parseJson(text);
+  } catch {
+    throw new Error("npm's lockfile isn't JSON, so there is nothing to compare. Nothing was written.");
+  }
+  if (json?.packages === null || typeof json?.packages !== "object") {
+    throw new Error(
+      'npm\'s lockfile has no "packages", so it is from an npm older than 7, which has no workspaces. Nothing was written.',
+    );
+  }
+  return new Map(Object.entries(json.packages));
+}
+
+/** The entry `name` resolves to from the folder `from`: the nearest `node_modules` above it that holds one. */
+function resolveNpm(packages, from, name) {
+  for (let dir = from; ; dir = path.posix.dirname(dir)) {
+    const at = path.posix.join(dir, "node_modules", name);
+    if (packages.has(at)) return { at, entry: packages.get(at) };
+    if (dir === "" || dir === ".") return undefined;
+  }
+}
+
+/** What an entry holds: its version, or for a link or a git or file package where it comes from. */
+function npmVersion(entry) {
+  if (entry.link) return `link:${entry.resolved}`;
+  return /^(git|file)\b/.test(entry.resolved ?? "") ? entry.resolved : entry.version;
+}
+
+/**
+ * The same map as `importers`, from npm's lockfile. npm has no importers section: a workspace package is an entry
+ * outside any `node_modules`, holding what its package.json names, and each name resolves by folder. A version carries
+ * the peers it resolves in parentheses, as pnpm writes them, so that a peer that moved reads the same in both.
+ * An entry npm marks `extraneous` is in no workspace, so it is left out (`npmLeftovers`).
+ */
+export function npmImporters(text) {
+  const packages = npmPackages(text);
+  const out = new Map();
+  for (const [folder, pkg] of packages) {
+    if (pkg.extraneous || folder.split("/").includes("node_modules")) continue;
+    for (const field of NPM_FIELDS) {
+      for (const [name, specifier] of Object.entries(pkg[field] ?? {})) {
+        if (field === "peerDependencies" && pkg.peerDependenciesMeta?.[name]?.optional) continue;
+        const found = resolveNpm(packages, folder, name);
+        const version = found && `${npmVersion(found.entry)}${npmPeers(packages, found)}`;
+        out.set(`${folder || "."}\t${field}\t${name}`, { specifier, version });
+      }
+    }
+  }
+  return out;
+}
+
+/** "(react@19.3.1)(typescript@6.0.2)": the peers a package resolves, those it finds none for left out. */
+function npmPeers(packages, { at, entry }) {
+  return Object.keys(entry.peerDependencies ?? {})
+    .sort()
+    .map((name) => [name, resolveNpm(packages, at, name)])
+    .map(([name, peer]) => (peer ? `(${name}@${npmVersion(peer.entry)})` : ""))
+    .join("");
+}
+
+/**
+ * The entries npm's lockfile still has for the Product layer after `loupe remove` took its folder away: the folder's
+ * own and any package under it. npm keeps them, marked `extraneous`, through every later install and prune, and
+ * installs nothing from them.
+ */
+export function npmLeftovers(text) {
+  return [...npmPackages(text)]
+    .filter(([at, entry]) => entry.extraneous && (at === LAYER_IMPORTER || at.startsWith(`${LAYER_IMPORTER}/`)))
+    .map(([at]) => at);
+}
+
+/** `text` without the entries `at`, and the same byte for byte besides. Undefined when it isn't laid out as npm writes it. */
+export function withoutEntries(text, at) {
+  const json = parseJson(text);
+  const indent = text.match(/^\{\r?\n([ \t]+)/)?.[1];
+  const end = text.match(/\s*$/)[0];
+  const write = () => `${JSON.stringify(json, null, indent)}${end}`;
+  if (write() !== text) return undefined;
+  for (const entry of at) delete json.packages[entry];
+  return write();
+}
+
+/** How each package manager's lockfile is read, and the frozen install that says whether it fits the package.json files. */
+const PNPM = { read: importers, leftovers: () => [], install: ["pnpm", "install", "--frozen-lockfile"] };
+const NPM = { read: npmImporters, leftovers: npmLeftovers, install: ["npm", "ci"] };
+const formatOf = (lockfile) => (lockfile === "pnpm-lock.yaml" ? PNPM : NPM);
+
 /** The resolved version without its peer suffix: "0.13.11(typescript@6.0.3)" → "0.13.11". */
 function bare(version = "") {
   const at = version.indexOf("(");
   return at === -1 ? version : version.slice(0, at);
 }
 
-/** Pure: sorts every importer difference into own, peers, moved, manifest. */
-export function classify(beforeText, afterText) {
-  const before = importers(beforeText);
-  const after = importers(afterText);
+/** Pure: sorts every importer difference into own, peers, moved, manifest. `read` is the lockfile's reader. */
+export function classify(beforeText, afterText, read = importers) {
+  const before = read(beforeText);
+  const after = read(afterText);
   const result = { own: [], peers: [], moved: [], manifest: [] };
   for (const key of new Set([...before.keys(), ...after.keys()])) {
     const [importer, field, name] = key.split("\t");
@@ -90,20 +184,27 @@ export function verdict(c) {
   return "unchanged";
 }
 
-export function render(c, baseLabel) {
-  const lines = [`${LOCKFILE} against ${baseLabel}:`];
+export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = [] } = {}) {
+  const lines = [`${lockfile} against ${baseLabel}:`];
   const show = (title, rows, fmt) => {
     if (rows.length === 0) return;
     lines.push(`  ${title} (${rows.length})`);
     for (const r of rows.slice(0, 30)) lines.push(`    ${r.importer} ${r.name}: ${fmt(r)}`);
     if (rows.length > 30) lines.push(`    … and ${rows.length - 30} more`);
   };
-  const v = (e) => (e ? e.version : "absent");
+  const v = (e) => e?.version ?? "absent";
   show("Loupe's own entries", c.own, (r) => `${v(r.was)} → ${v(r.now)}`);
-  show("Peer re-resolved, same version", c.peers, (r) => `${r.was.version} → ${r.now.version}`);
-  show("Moved without a package.json change", c.moved, (r) => `${r.was.version} → ${r.now.version} (specifier ${r.now.specifier})`);
+  show("Peer re-resolved, same version", c.peers, (r) => `${v(r.was)} → ${v(r.now)}`);
+  show("Moved without a package.json change", c.moved, (r) => `${v(r.was)} → ${v(r.now)} (specifier ${r.now.specifier})`);
   show("Changed in a package.json", c.manifest, (r) => `${r.was?.specifier ?? "absent"} → ${r.now?.specifier ?? "absent"}`);
   if (lines.length === 1) lines.push("  no importer changes");
+  if (leftovers.length > 0) {
+    lines.push(
+      `  Left by npm (${leftovers.length})`,
+      ...leftovers.map((at) => `    ${at}: marked "extraneous", so npm installs nothing from it`),
+      "    No install or prune takes that out of the file. restore does, when the result is unchanged or peers-only.",
+    );
+  }
   lines.push(`Result: ${verdict(c)}`);
   return lines;
 }
@@ -126,14 +227,14 @@ export function resolveBase(root, base) {
   return git(root, ["rev-parse", "--verify", `${added}^`]);
 }
 
-function lockfileAt(root, ref) {
+function lockfileAt(root, ref, lockfile) {
   const prefix = git(root, ["rev-parse", "--show-prefix"]);
-  return execFileSync("git", ["show", `${ref}:${prefix}${LOCKFILE}`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+  return execFileSync("git", ["show", `${ref}:${prefix}${lockfile}`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 }
 
-/** Prints pnpm's output only when it fails: a passing install lists every unmet peer in the workspace. */
-function frozenInstall(root) {
-  const result = spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
+/** Prints the install's output only when it fails: a passing one can list every unmet peer in the workspace. */
+function passes(root, [program, ...args]) {
+  const result = spawnSync(program, args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
   if (result.status === 0) return true;
   process.stderr.write(`${result.stdout ?? ""}${result.stderr ?? ""}`.split("\n").slice(-40).join("\n"));
   return false;
@@ -159,21 +260,46 @@ function main(argv) {
     console.error("No workspace file or git repository here or above.");
     return 2;
   }
-  if (!existsSync(path.join(root, LOCKFILE))) {
-    console.error(`No ${LOCKFILE} at ${root}: this report reads pnpm's lockfile only.`);
+  const lockfile = lockfileName(root);
+  const file = path.join(root, lockfile);
+  if (!existsSync(file)) {
+    console.error(`No ${lockfile} at ${root}: this report reads pnpm's lockfile, and npm's in a repo that uses npm.`);
     return 2;
   }
+  const { read, leftovers: leftoversIn, install } = formatOf(lockfile);
   const ref = resolveBase(root, base);
   const label = `${git(root, ["log", "-1", "--format=%h %s", ref])}`;
-  const file = path.join(root, LOCKFILE);
   const current = readFileSync(file, "utf8");
-  const baseText = lockfileAt(root, ref);
-  const c = classify(baseText, current);
-  for (const line of render(c, label)) console.log(line);
+  const baseText = lockfileAt(root, ref, lockfile);
+  const c = classify(baseText, current, read);
+  const leftovers = leftoversIn(current);
+  for (const line of render(c, label, { lockfile, leftovers })) console.log(line);
   if (command === "report") return 0;
 
+  /** Writes `text`, and puts `current` back unless `check` passes on it. */
+  const keeps = (text, check) => {
+    writeFileSync(file, text);
+    if (passes(root, check)) return true;
+    writeFileSync(file, current);
+    return false;
+  };
+  const back = "so the previous one is back.";
+  if (leftovers.length > 0 && verdict(c) === "unchanged") {
+    const text = withoutEntries(current, leftovers);
+    if (text === undefined) {
+      console.error(`${lockfile} isn't laid out as npm writes it, so npm's leftover can't be taken out alone. Nothing was written.`);
+      return 1;
+    }
+    // Nothing npm installs changes, so npm only checks it: a real `npm ci` starts by emptying node_modules.
+    if (keeps(text, [...install, "--dry-run"])) {
+      console.log(`${lockfile} no longer has what npm left for ${LAYER_IMPORTER}, and npm ci accepts it as is.`);
+      return 0;
+    }
+    console.error(`npm ci refused ${lockfile} without what npm left for ${LAYER_IMPORTER}, ${back}`);
+    return 1;
+  }
   if (current === baseText) {
-    console.log(`${LOCKFILE} already matches ${label}. Nothing was written.`);
+    console.log(`${lockfile} already matches ${label}. Nothing was written.`);
     return 0;
   }
   if (verdict(c) !== "peers-only") {
@@ -182,16 +308,14 @@ function main(argv) {
     );
     return 1;
   }
-  writeFileSync(file, baseText);
-  console.log(`Wrote ${LOCKFILE} from ${label}; checking it with pnpm install --frozen-lockfile.`);
-  if (frozenInstall(root)) {
-    console.log(`${LOCKFILE} is back to ${label}, and pnpm accepts it as is.`);
+  console.log(`Writing ${lockfile} from ${label}, and checking it with ${install.join(" ")}.`);
+  if (keeps(baseText, install)) {
+    console.log(`${lockfile} is back to ${label}, and ${install[0]} accepts it as is.`);
     return 0;
   }
-  writeFileSync(file, current);
-  // The failed install may have relinked node_modules for the old lockfile.
-  frozenInstall(root);
-  console.error(`pnpm refused ${label}'s lockfile against today's package.json files, so the previous one is back.`);
+  // The failed install may have changed node_modules for the old lockfile.
+  passes(root, install);
+  console.error(`${install[0]} refused ${label}'s lockfile against today's package.json files, ${back}`);
   return 1;
 }
 

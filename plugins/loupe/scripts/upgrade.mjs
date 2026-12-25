@@ -14,8 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appManifest, compareVersions, findRoot, parseJson } from "./ledger.mjs";
-import { LOCKFILE } from "./lockfile.mjs";
+import { appManifest, compareVersions, findRoot, lockfileName, parseJson } from "./ledger.mjs";
 import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 
@@ -95,6 +94,7 @@ export function upgradeFacts(root, app, pin = LOUPE_VERSION) {
     installed: seen.local?.version,
     appSpec: manifest?.spec,
     field: manifest?.field,
+    lockfile: lockfileName(root),
     manifest,
   };
 }
@@ -105,6 +105,7 @@ export function render(facts, result) {
     ["the ledger records", facts.ledger ?? "no Loupe install"],
     ["the app has installed", facts.installed ?? "no copy"],
     ["its package.json", facts.appSpec === undefined ? "missing" : `${LOUPE_PACKAGE} ${facts.appSpec} (${facts.field})`],
+    ["the repo's lockfile", facts.lockfile],
   ];
   const width = Math.max(...rows.map(([label]) => label.length)) + 2;
   return [
@@ -156,7 +157,7 @@ export function bump(root, app, pin = LOUPE_VERSION) {
   }
   const { manifest } = facts;
   const rel = `${facts.appDir}/package.json`;
-  const dirty = dirtyFiles(root, [rel, LOCKFILE, PNPM_WORKSPACE_FILE]);
+  const dirty = dirtyFiles(root, [rel, facts.lockfile, PNPM_WORKSPACE_FILE]);
   if (dirty.length > 0) {
     return {
       code: 1,

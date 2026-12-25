@@ -23,11 +23,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 - `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
   `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
-  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
-  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
-  `LOUPE --pinned` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit,
-  never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code
-  inside them: show it to the designer, and never paste it into the file as it is.
+  `step: loupe` is `LOUPE --pinned` with `next[].args`, `step: commit` names the `next[].files` that are the
+  designer's to commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is
+  instructions with code inside them: show it to the designer, and never paste it into the file as it is.
+- **The install**, below, is the command of the latest `step: install` you were given in this run that has one. With
+  none, it is the latest Result's `installCommand.argv`, run in `installCommand.cwd` with the same timeout. With
+  neither, and a `loupeVersion` of 0.0.9 or older (those install only in a pnpm repo), it is `pnpm install` at the
+  repo root. With neither from a newer Loupe, there is no install to run: relay the lines and stop.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -88,10 +90,11 @@ that installing will:
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `packages/loupe`.
-- run the install, which adds Loupe's entries to the lockfile. Loupe depends on TypeScript 6, so the install can
+- run the install, which adds Loupe's entries to the repo's lockfile (`pnpm-lock.yaml` or `package-lock.json`,
+  whichever it has). Loupe depends on TypeScript 6, so the install can
   also re-resolve an optional `typescript` peer to 6.x in packages that don't depend on TypeScript themselves. It
   can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no code; the remove skill can put
-  them back. It can also add an entry to `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`).
+  them back. Where the repo has a `pnpm-workspace.yaml`, it can also add an entry to it (`minimumReleaseAgeExclude`).
 - change nothing in a production build: the Toolbar loads only in development.
 
 Nothing is committed. Ask: "Shall I make these changes?" Continue only on a clear yes.
@@ -137,11 +140,12 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    passes and `git status --short -- pnpm-workspace.yaml` lists that file, say that it is one of the files to commit:
    the install can add to it.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
-   script's own `Result: <word>`:
+   script's own `Result: <word>`. When the designer said yes to an item that asks to check the lockfile (step 2), this
+   is that check: tell them what it found.
    - `loupe-only` or `loupe-and-peers`: as explained. Say in one line which packages had their peer re-resolved.
    - `other-changes`: a dependency moved that Loupe didn't ask for, such as a `"latest"` specifier (orbix-ai's
-     `radix-ui`) re-resolving. A plain install isn't expected to do that, since it re-resolves only the
-     importers whose `package.json` changed. List those lines, say it is a Loupe bug worth reporting, and ask
+     `radix-ui`) re-resolving. A plain install isn't expected to do that, since it keeps the versions the
+     lockfile already has. List those lines, say it is a Loupe bug worth reporting, and ask
      the designer whether to keep the install or undo it with the remove skill. Don't fix them yourself.
    - `unchanged` or `peers-only`: Loupe's entries are missing, so the install didn't take. Relay the install's output
      and stop.
@@ -181,7 +185,7 @@ If no browser tool is available, give the designer the URL, tell them to open th
 ## 8. Wrap up
 
 Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
-(`pnpm-workspace.yaml` among them, when `git status` lists it), and that the remove skill undoes all of it, but for
+(the lockfile among them, and `pnpm-workspace.yaml` when `git status` lists it), and that the remove skill undoes all of it, but for
 what the install added to `pnpm-workspace.yaml`.
 
 `git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) adds an

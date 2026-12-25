@@ -91,9 +91,12 @@ export class Refusal extends Error {
 
 const NOTHING_DONE = "Nothing was run or written.";
 const RESTORE_LEDGER = `Restore the ledger to what loupe init wrote: \`git log -p -- ${LEDGER}\` shows who changed it.`;
-const CHECK_COPY =
-  "Check where that copy came from. Reinstalling with pnpm install puts back the one pnpm resolves, but runs this " +
+const checkCopy = (reinstall, tool) =>
+  `Check where that copy came from. Reinstalling with ${reinstall} puts back the one ${tool} resolves, but runs this ` +
   "repo's install scripts, so do it only in a repo you trust.";
+const CHECK_COPY = checkCopy("pnpm install", "pnpm");
+/** `npm ci`, not `npm install`, which leaves a folder it takes for installed as it is. */
+const CHECK_NPM_COPY = checkCopy("npm ci", "npm");
 
 /**
  * `JSON.parse` for the text of a file a person may have saved, which can start with a byte order mark: npm, pnpm and
@@ -159,6 +162,15 @@ export function detectPackageManager(root) {
     PACKAGE_MANAGER_SIGNS.filter(([file]) => existsSync(path.join(root, file))).map(([, name]) => name),
   );
   return only !== undefined && others.length === 0 ? only : null;
+}
+
+/**
+ * The lockfile of the repo at `root`, there or not, as the CLI names it: npm's, which is `npm-shrinkwrap.json` where
+ * there is one (npm then writes only that), and pnpm's everywhere else.
+ */
+export function lockfileName(root) {
+  if (detectPackageManager(root) !== "npm") return "pnpm-lock.yaml";
+  return existsSync(path.join(root, "npm-shrinkwrap.json")) ? "npm-shrinkwrap.json" : "package-lock.json";
 }
 
 /**
@@ -345,15 +357,36 @@ export function readLedger(root) {
 export const loupeBin = (pkg) => (typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.loupe);
 
 /**
- * The app's installed copy of Loupe, checked: `<root>/<app>/node_modules/@danarocha/loupe` whose real folder is inside
- * the repo, whose package.json (inside that folder) names `@danarocha/loupe` at an exact version, and whose `loupe`
- * bin is a file inside that folder, real paths included. `{ version, bin }`, bin absolute and real; undefined when
- * there is no copy, its folder resolving inside the repo. `app` must have been checked.
+ * The app's installed copy of Loupe, checked (`copyIn`): `{ version, bin }`, bin absolute and real. Undefined when
+ * there is none. `app` must have been checked.
+ *
+ * It is the app's own, `<app>/node_modules/@danarocha/loupe`. npm puts it in the root's `node_modules` instead, and
+ * in the app's only while the two need different versions, in the middle of an upgrade. So in an npm repo, and in no
+ * other, the folders above the app are looked in next, the nearest first, as Node does and the CLI's doctor with it,
+ * but never above the repo root. The first copy found is the one: when it is refused, no other stands in for it.
  */
 export function installedCopy(root, app) {
-  const dir = path.join(root, app, "node_modules", ...LOUPE_PACKAGE.split("/"));
+  const own = path.join(root, app);
+  if (detectPackageManager(root) !== "npm") return copyIn(root, own);
+  for (let dir = own; isInside(root, dir); dir = path.dirname(dir)) {
+    const copy = copyIn(root, dir, { npm: true });
+    if (copy) return copy;
+  }
+  return undefined;
+}
+
+/**
+ * The copy of Loupe in `<holder>/node_modules`, checked: its real folder is inside the repo, its package.json (inside
+ * that folder) names `@danarocha/loupe` at an exact version, and its `loupe` bin is a file inside that folder, real
+ * paths included. Undefined when there is none, its folder resolving inside the repo.
+ *
+ * With `npm`, the real folder must also be in that `node_modules` or the root's: npm links a workspace package of
+ * that name there, and a folder the repo's authors wrote isn't an installed release.
+ */
+function copyIn(root, holder, { npm = false } = {}) {
+  const dir = path.join(holder, "node_modules", ...LOUPE_PACKAGE.split("/"));
   const at = forMessage(root, path.join(dir, "package.json"));
-  const refuse = (what, reason) => new Refusal(`${what} ${NOTHING_DONE} ${CHECK_COPY}`, reason);
+  const refuse = (what, reason) => new Refusal(`${what} ${NOTHING_DONE} ${npm ? CHECK_NPM_COPY : CHECK_COPY}`, reason);
   // A path to the copy through a symlink that doesn't resolve (the copy's folder, node_modules or @danarocha) is
   // refused, not taken for no copy and replaced by a fetched release; so is a folder that resolves outside the repo,
   // with or without a package.json in it.
@@ -365,6 +398,12 @@ export function installedCopy(root, app) {
   }
   if (!isInside(realpathSync(root), realDir)) {
     throw refuse(`${forMessage(root, dir)} is ${realDir}, outside this repo, so the plugin won't run it.`, REASONS.outside);
+  }
+  if (npm && ![root, holder].some((from) => isInside(path.join(strictReal(from), "node_modules"), realDir))) {
+    throw refuse(
+      `${forMessage(root, dir)} is ${realDir}, a folder of this repo's own and not one npm installed, so the plugin ` +
+        "won't run it.",
+    );
   }
   let realManifest;
   try {

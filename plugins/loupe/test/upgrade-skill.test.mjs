@@ -57,7 +57,7 @@ describe("the upgrade skill", () => {
 
   it("makes one commit, of the files the bump changes", () => {
     const commits = text.match(/git commit [^`]*/g) ?? [];
-    assert.deepEqual(commits, ['git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json pnpm-lock.yaml']);
+    assert.deepEqual(commits, ['git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json <lockfile>']);
     // pnpm can write its release-age exclusion there during the install, so the commit takes it then.
     assert.ok(text.includes("with `pnpm-workspace.yaml` added at the end when that `git status` listed it"));
     assert.ok(text.includes("`git add pnpm-workspace.yaml` first when it is new"));
@@ -71,7 +71,7 @@ describe("the upgrade skill", () => {
     const step6 = text.slice(text.indexOf("## 6."), text.indexOf("## 7."));
     assert.deepEqual(step6.match(/git diff [^`]*/g), [
       "git diff HEAD -- <app>/package.json",
-      "git diff --stat HEAD -- pnpm-lock.yaml",
+      "git diff --stat HEAD -- <lockfile>",
       "git diff HEAD -- pnpm-workspace.yaml",
     ]);
   });

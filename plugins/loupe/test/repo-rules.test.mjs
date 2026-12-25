@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { detectPackageManager, findRoot } from "../scripts/ledger.mjs";
+import { detectPackageManager, findRoot, lockfileName } from "../scripts/ledger.mjs";
 import { chooseCommand } from "../scripts/loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 
@@ -21,6 +21,8 @@ const cli = async (file) => {
   return import(pathToFileURL(built).href);
 };
 const { repoRootAbove, detectPackageManager: detectedByCli } = await cli("compat/repo.js");
+
+const { packageManagerFor } = await cli("package-manager/package-manager.js");
 
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -112,6 +114,22 @@ describe("the package manager", () => {
           assert.equal(mine, theirs, `${JSON.stringify(field)} with ${present.join(" + ") || "no sign"}`);
         }
       }
+    }
+  });
+});
+
+describe("the lockfile", () => {
+  it("is the one the CLI names, for pnpm and for npm, npm-shrinkwrap.json first", () => {
+    for (const [present, want] of [
+      [["pnpm-lock.yaml"], "pnpm-lock.yaml"],
+      [["pnpm-workspace.yaml"], "pnpm-lock.yaml"],
+      [["package-lock.json"], "package-lock.json"],
+      [["npm-shrinkwrap.json"], "npm-shrinkwrap.json"],
+      [["package-lock.json", "npm-shrinkwrap.json"], "npm-shrinkwrap.json"],
+    ]) {
+      const root = scratch(Object.fromEntries(present.map((file) => [file, ""])));
+      assert.equal(lockfileName(root), want, present.join(" + "));
+      assert.equal(packageManagerFor(detectedByCli(root))?.lockfile, want, present.join(" + "));
     }
   });
 });

@@ -26,22 +26,29 @@ const appJson = (spec, field = "devDependencies") =>
   `${JSON.stringify({ name: "app", [field]: { [LOUPE_PACKAGE]: spec, "@repo/loupe": "workspace:*" } }, null, 2)}\n`;
 
 /**
- * A committed pnpm workspace with one app. `ledger` is the version the ledger records (null: no ledger),
+ * A committed pnpm workspace with one app; an npm one when `npm` names its lockfile, `hoisted` then being the copy in
+ * the root's node_modules. `ledger` is the version the ledger records (null: no ledger),
  * `installed` the copy in the app's node_modules (null: no copy) and `spec` what the app's package.json asks for.
  */
-function makeRepo({ ledger = "0.0.1", installed = "0.0.1", spec = "0.0.1", field = "devDependencies" } = {}) {
+function makeRepo({ ledger = "0.0.1", installed = "0.0.1", spec = "0.0.1", field = "devDependencies", npm, hoisted } = {}) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-upgrade-")));
   made.push(root);
-  write(root, "pnpm-workspace.yaml", "packages:\n  - apps/*\n");
-  write(root, "pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
+  if (npm) {
+    write(root, "package.json", { name: "repo", workspaces: ["apps/*"], packageManager: "npm@11.11.0" });
+    write(root, npm, `${JSON.stringify({ lockfileVersion: 3, packages: {} }, null, 2)}\n`);
+  } else {
+    write(root, "pnpm-workspace.yaml", "packages:\n  - apps/*\n");
+    write(root, "pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
+  }
   write(root, ".gitignore", "node_modules/\n");
   if (ledger !== null) {
     write(root, LEDGER, { loupe: { package: LOUPE_PACKAGE, version: ledger }, productLayer: { app: "apps/app" } });
   }
   write(root, "apps/app/package.json", appJson(spec, field));
-  if (installed !== null) {
-    const copy = "apps/app/node_modules/@danarocha/loupe";
-    write(root, `${copy}/package.json`, { name: LOUPE_PACKAGE, version: installed, bin: { loupe: "dist/bin.js" } });
+  for (const [holder, version] of [["apps/app/", installed], ["", hoisted ?? null]]) {
+    if (version === null) continue;
+    const copy = `${holder}node_modules/@danarocha/loupe`;
+    write(root, `${copy}/package.json`, { name: LOUPE_PACKAGE, version, bin: { loupe: "dist/bin.js" } });
     write(root, `${copy}/dist/bin.js`, "");
   }
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
@@ -140,13 +147,14 @@ describe("status", () => {
     const root = makeRepo({ ledger: "0.0.1", installed: "0.0.2", spec: "^0.0.3", field: "dependencies" });
     const { manifest, ...facts } = upgradeFacts(root, undefined, "0.0.9");
     assert.equal(manifest.file, path.join(root, "apps/app/package.json"));
-    assert.deepEqual(facts, { pin: "0.0.9", appDir: "apps/app", ledger: "0.0.1", installed: "0.0.2", appSpec: "^0.0.3", field: "dependencies" });
+    assert.deepEqual(facts, { pin: "0.0.9", appDir: "apps/app", ledger: "0.0.1", installed: "0.0.2", appSpec: "^0.0.3", field: "dependencies", lockfile: "pnpm-lock.yaml" });
     assert.deepEqual(render({ ...facts, manifest }, "upgrade"), [
       "Loupe upgrade — apps/app",
       "  this plugin installs   @danarocha/loupe 0.0.9",
       "  the ledger records     0.0.1",
       "  the app has installed  0.0.2",
       "  its package.json       @danarocha/loupe ^0.0.3 (dependencies)",
+      "  the repo's lockfile    pnpm-lock.yaml",
       "Result: upgrade",
     ]);
   });
@@ -175,6 +183,24 @@ describe("status", () => {
   it("says plugin-behind when the install is ahead of this plugin", () => {
     const root = makeRepo({ ledger: "99.0.0", installed: "99.0.0", spec: "99.0.0" });
     assert.equal(resultOf(run(root, "status").stdout), "plugin-behind");
+  });
+
+  it("follows an npm upgrade through the stretch where the app and the root hold different copies", () => {
+    const at = (repo) => {
+      const facts = upgradeFacts(makeRepo({ npm: "package-lock.json", ...repo }), undefined, "0.0.5");
+      return [facts.installed, facts.lockfile, verdict(facts)];
+    };
+    const lockfile = "package-lock.json";
+    // Before the bump: npm keeps one copy, at the root.
+    assert.deepEqual(at({ ledger: "0.0.4", installed: null, hoisted: "0.0.4", spec: "0.0.4" }), ["0.0.4", lockfile, "upgrade"]);
+    // Bumped, not installed.
+    assert.deepEqual(at({ ledger: "0.0.4", installed: null, hoisted: "0.0.4", spec: "0.0.5" }), ["0.0.4", lockfile, "resume"]);
+    // Installed: the app's is the new one, the root's still what packages/loupe asks for.
+    assert.deepEqual(at({ ledger: "0.0.4", installed: "0.0.5", hoisted: "0.0.4", spec: "0.0.5" }), ["0.0.5", lockfile, "resume"]);
+    // loupe init has written the ledger and packages/loupe; the second install hasn't run.
+    assert.deepEqual(at({ ledger: "0.0.5", installed: "0.0.5", hoisted: "0.0.4", spec: "0.0.5" }), ["0.0.5", lockfile, "up-to-date"]);
+    // Done: one copy again.
+    assert.deepEqual(at({ ledger: "0.0.5", installed: null, hoisted: "0.0.5", spec: "0.0.5" }), ["0.0.5", lockfile, "up-to-date"]);
   });
 
   it("takes the app from --app, in both spellings", () => {
@@ -278,6 +304,20 @@ describe("bump", () => {
       assert.match(result.err.join("\n"), new RegExp(`Uncommitted changes in:\\n  ${lit(rel)}`));
       assert.match(result.err.at(-1), /Nothing was written\.$/);
       assert.equal(read(root, "apps/app/package.json"), before);
+    }
+  });
+
+  it("guards npm's lockfile in an npm repo, npm-shrinkwrap.json where there is one", () => {
+    for (const npm of ["package-lock.json", "npm-shrinkwrap.json"]) {
+      const root = makeRepo({ ledger: "0.0.4", installed: null, hoisted: "0.0.4", spec: "0.0.4", npm });
+      write(root, npm, `${read(root, npm)}\n`);
+      const before = read(root, "apps/app/package.json");
+      const refused = bump(root, undefined, pin);
+      assert.equal(refused.code, 1);
+      assert.match(refused.err.join("\n"), new RegExp(`Uncommitted changes in:\\n  ${lit(npm)}\\n`));
+      assert.equal(read(root, "apps/app/package.json"), before);
+      execFileSync("git", ["commit", "-qam", "lockfile"], { cwd: root });
+      assert.equal(bump(root, undefined, pin).code, 0);
     }
   });
 

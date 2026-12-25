@@ -3,8 +3,8 @@
 //
 //   node loupe.mjs [--pinned] <loupe arguments…>
 //
-// The product's own copy (<app>/node_modules/@danarocha/loupe) runs whenever it
-// is installed, so the CLI that reads the Product layer is the one that wrote it.
+// The product's own copy (<app>/node_modules/@danarocha/loupe, or in an npm repo the root's, where npm hoists it)
+// runs whenever it is installed, so the CLI that reads the Product layer is the one that wrote it.
 // Before `loupe init` there is no copy yet, so the exact release is run (never "latest"): the pinned one, or the
 // ledger's when the copy is missing. The tool is the repo's, pnpm under pnpm and npm everywhere else (ADR 0015), but
 // not its `dlx` or `npx`, which the ADR names: run from the root, they let the checkout choose what is fetched and what
