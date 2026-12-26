@@ -172,7 +172,7 @@ describe("loupe init on a repo whose workspace file, Next config and root layout
     const expected = Object.fromEntries(
       Object.entries(snapshot(plain)).map(([file, content]) => [file, marked[file] !== installable[file] ? withBom(content) : content]),
     );
-    // `generate`'s meta records each source's bytes, so the marked layout's hash, and the file's own, are theirs.
+    // The layout's meta records a hash of the layout's bytes, which the mark changes, and so a hash of itself that differs too.
     const unhashed = (files: Record<string, string>) =>
       Object.fromEntries(
         Object.entries(files).map(([file, content]) => [file, file.endsWith("layout.tsx.json") ? content.replace(/sha256:[0-9a-f]+/g, "sha256:…") : content]),

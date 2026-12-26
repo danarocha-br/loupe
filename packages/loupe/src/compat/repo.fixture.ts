@@ -80,7 +80,7 @@ export function jsonSavedWithBom(repo: Files): Files {
   return savedWithBom(repo, /\.jsonc?$/);
 }
 
-/** `repo` with the files Loupe reads that aren't JSON saved with one: pnpm's workspace file, the Next config and the root layout. */
+/** `repo` with its pnpm workspace file, Next config and root layout saved with a byte order mark: what a person owns that isn't JSON. */
 export function sourcesSavedWithBom(repo: Files): Files {
   return savedWithBom(repo, /(^|\/)(pnpm-workspace\.yaml|next\.config\.(ts|mts|js|mjs)|app\/layout\.tsx)$/);
 }
