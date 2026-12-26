@@ -127,8 +127,8 @@ After every run of the check that ends `outcome: ok` or `outcome: needs-answer`,
 questions, look at `details.uncommitted`, the files that would stop `init`. `<app>/package.json`, `<lockfile>` and
 `pnpm-workspace.yaml` there are the bump's, which step 6 commits. For any other file listed:
 
-- `upgrade`: ask the designer to commit or stash it, then run the check again. If they would rather not, offer to put
-  the files back, and stop.
+- `upgrade`: ask the designer to commit or stash it, then run the install (what was stashed may be in `<lockfile>`)
+  and the check again. If they would rather not, offer to put the files back, and stop.
 - `resume`: if the others are only under `packages/loupe/` (what an earlier `init` wrote before it stopped), plus the
   one file the designer fixed or edited through this skill, name them and ask whether to continue with
   `--allow-dirty`. On a clear yes, pass it in step 7. Otherwise ask the designer to commit or stash them first. Stop.
@@ -162,8 +162,9 @@ The commit has to install on its own, and `<lockfile>` records what every `packa
 first run `git status --short --untracked-files=all -- '*package.json'`. `<app>/package.json` goes in the commit, and
 so does `packages/loupe/package.json` when listed: after a `resume`, `init` can have rewritten it before it stopped,
 and the install in step 4 put that in `<lockfile>`. Any other one listed is the designer's own. When its change is to
-what it depends on or overrides, or it is a new package in the workspace, ask them to commit or stash it, then run the
-install and start this step again. If they won't, stop: a commit without it would fail a frozen install.
+what it depends on or overrides, or to its name or version, or it adds, removes or renames a package in the workspace,
+ask them to stash it, then run the install and start this step again. If they won't, stop: a commit without it would
+fail a frozen install.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:
@@ -187,9 +188,10 @@ install and start this step again. If they won't, stop: a commit without it woul
    `chore: upgrade Loupe to <new>`?" (the branch is `git branch --show-current`). On a clear yes, run
    `git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json <lockfile>`, with `pnpm-workspace.yaml`
    added at the end when that `git status` listed it (`git add pnpm-workspace.yaml` first when it is new), and
-   `packages/loupe/package.json` added when it was listed above. It commits those paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files
-   stay as they are, and a hook is never skipped. On no, stop: the files stay as they are, `init` won't run until they
-   are committed, and this skill resumes from here.
+   `packages/loupe/package.json` added when it was listed above (`git add` it first when it is new). It commits those
+   paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files stay
+   as they are, and a hook is never skipped. On no, stop: the files stay as they are, `init` won't run until they are
+   committed, and this skill resumes from here.
 
 ## 7. Run `loupe init`
 
@@ -218,8 +220,9 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
     names the file and the commit, since that discards the edit. Then run this skill again: it resumes at step 2.
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is committed,
     the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: discard what `init`
-    wrote since (list those files from `git status --short` first; `<app>/package.json` can be one), revert the bump
-    commit (both, newest first, when a resumed run made a second), and run the install. Do that only on a clear yes.
+    wrote since (list those files from `git status --short` first; `<app>/package.json` can be one), revert every
+    `chore: upgrade Loupe to <new>` commit of this upgrade, newest first (a resumed run can have made more than one),
+    and run the install. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
   `details.generate.refused` was changed by hand, or isn't one `generate` wrote: offer the two ways above. For
   anything else, relay what `generate` reported and help fix it, outside `packages/loupe`. Then run `next` in order:

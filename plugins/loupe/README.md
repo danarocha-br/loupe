@@ -207,7 +207,7 @@ isn't that release, and it never goes back: an install ahead of the plugin gets
 
 The bump is the one edit the skill makes outside the CLI, because Loupe has no
 `loupe upgrade` command: the project decided against one, so the skill makes the
-bump itself. It is also the one commit: `init` refuses to run while
+bump itself. It is also the one thing the skill commits: `init` refuses to run while
 the app's `package.json` or the lockfile has uncommitted changes, so the bump has
 to be committed first. `bump` itself refuses while those two files or
 `pnpm-workspace.yaml` have changes, so the commit holds the bump and what its

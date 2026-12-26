@@ -15,6 +15,7 @@ const raw = (skill) => readFileSync(path.join(plugin, "skills", skill, "SKILL.md
 const upgrade = raw("upgrade");
 // Lines wrap in the file; a quote is one run of words.
 const text = upgrade.replace(/\s+/g, " ");
+const step6 = text.slice(text.indexOf("## 6."), text.indexOf("## 7."));
 
 /** Every non-test source file of the CLI, whichever module holds the message today. */
 function cliSource() {
@@ -70,7 +71,6 @@ describe("the upgrade skill", () => {
   });
 
   it("previews the commit against HEAD, since a staged change goes into it too", () => {
-    const step6 = text.slice(text.indexOf("## 6."), text.indexOf("## 7."));
     assert.deepEqual(step6.match(/git diff [^`]*/g), [
       "git diff HEAD -- <app>/package.json",
       "git diff --stat HEAD -- <lockfile>",
@@ -82,9 +82,7 @@ describe("the upgrade skill", () => {
   it("commits the layer's package.json with the lockfile, so a resumed run's commit installs on its own", () => {
     // The premise, in the CLI: init rewrites the layer's package.json (after generate succeeds) before it can stop for
     // a manual step or drift, and the resumed run's install puts that in the lockfile.
-    const init = readFileSync(path.join(repo, "packages/loupe/src/init/command.ts"), "utf8");
-    assert.match(init, /run\.releaseHeld\(\);\s+return end\(\.\.\.run\.finish\(\)\);/, "init no longer writes it before it can stop");
-    const step6 = text.slice(text.indexOf("## 6."), text.indexOf("## 7."));
+    assert.match(cliSource(), /run\.releaseHeld\(\);\s+return end\(\.\.\.run\.finish\(\)\);/, "init no longer writes it before it can stop");
     assert.ok(step6.includes("so does `packages/loupe/package.json` when listed"));
     assert.ok(step6.includes("`packages/loupe/package.json` added when it was listed above"));
     assert.ok(step6.includes("a commit without it would fail a frozen install"));
@@ -98,7 +96,9 @@ describe("the upgrade skill", () => {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), body);
     };
-    const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, encoding: "utf8" });
+    // Without the machine's own git config, whose hooks, signing or ignore file would change what this sees.
+    const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+    const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, encoding: "utf8", env });
     write(".gitignore", "node_modules\n");
     for (const file of ["package.json", "apps/web/package.json", "packages/loupe/package.json"]) write(file, "{}\n");
     git("init", "-q");
