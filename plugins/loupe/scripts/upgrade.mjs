@@ -8,12 +8,13 @@
 //
 // `status` ends with a `Result:` word that the upgrade skill branches on (RESULTS).
 // Exit codes: 0 done · 1 `bump` refused · 2 bad usage, or a repo this can't read or won't trust (`ledger.mjs`
-// refuses a ledger version that isn't an exact release, or an app outside the repo).
+// refuses a ledger version that isn't an exact release, or an app outside the repo; `git.mjs`, a bare repository
+// the checkout holds).
 
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { git, refuseEmbedded } from "./git.mjs";
 import { appManifest, compareVersions, findRoot, lockfileName, parseJson } from "./ledger.mjs";
 import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
@@ -132,12 +133,7 @@ export function setDependency(text, name, to) {
 
 /** Uncommitted changes under `files` (relative to `root`), as git lists them. Throws when `root` isn't in a git repository. */
 export function dirtyFiles(root, files) {
-  const out = execFileSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...files], {
-    cwd: root,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return out
+  return git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...files])
     .split("\0")
     .filter((entry) => entry.length >= 4)
     .map((entry) => entry.slice(3));
@@ -191,6 +187,7 @@ function main(argv) {
     console.error(stray === undefined ? "Usage: upgrade.mjs status|bump [--app <dir>]" : `Unknown option: ${stray}`);
     return 2;
   }
+  refuseEmbedded(process.cwd());
   const root = findRoot(process.cwd());
   if (!root) {
     console.error("No workspace file or git repository here or above, so there is no repo to upgrade.");

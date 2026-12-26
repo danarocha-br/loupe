@@ -48,7 +48,7 @@ line or on how the command ended. The lines are for the designer: relay them wor
 Run `UPGRADE status` (add `--app <dir>` only if the designer names the app; the ledger's app is used otherwise).
 It writes nothing. Tell the designer in a line which Loupe this plugin installs, which one the ledger records and
 which one the app has. `status` ends with its own `Result: <word>` line, the script's and not a CLI Result. By
-that word:
+that word. With no such line, relay what standard error says and stop, without running git:
 
 - `not-installed`: Loupe isn't installed here, so there is nothing to upgrade. Offer the **install** skill. Stop.
 - `up-to-date`: the ledger already records the release this plugin installs. Say so. If the designer expects a

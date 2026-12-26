@@ -32,6 +32,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { refuseEmbedded } from "./git.mjs";
 import {
   Refusal,
   checkAppArgument,
@@ -284,6 +285,7 @@ function main(argv) {
   };
   let seen;
   try {
+    refuseEmbedded(process.cwd());
     seen = inspectRepo(root, given);
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;

@@ -4,13 +4,14 @@
 // listed. The ledger is only read, and deleted with the layer's node_modules
 // once nothing is left, so a second run picks up where the first stopped.
 
-import { execFileSync, type StdioOptions, spawnSync } from "node:child_process";
+import { type StdioOptions, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { installText } from "../command-line.js";
 import { detectPackageManager, repoRootOrHere } from "../compat/repo.js";
 import { setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
+import { git } from "../git.js";
 import {
   asRecorded,
   formatTooNew,
@@ -281,7 +282,7 @@ function judge(root: string, ledger: Ledger, entry: TouchPointEntry, tp: TouchPo
 /** Every file in the Product layer, with whether it is still Loupe's own to delete. */
 function layerInventory(root: string, ledger: Ledger): LayerFile[] {
   const list = (...args: string[]) =>
-    execFileSync("git", ["ls-files", "-z", ...args, "--exclude-standard", "--", LAYER], { cwd: root, encoding: "utf8" })
+    git(root, ["ls-files", "-z", ...args, "--exclude-standard", "--", LAYER])
       .split("\0")
       .filter(Boolean);
   const out: LayerFile[] = [];

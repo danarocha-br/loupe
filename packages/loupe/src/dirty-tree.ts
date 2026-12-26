@@ -6,9 +6,9 @@
 // A command may ask it more than once in a run (`init` asks again once the app is known, and after a yes), so the
 // guard says each thing once: the Note, and each file `--allow-dirty` lets through.
 
-import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import path from "node:path";
+import { embeddedRepo, embeddedText, git } from "./git.js";
 import { LEDGER_PATH } from "./init/ledger.js";
 
 export const NOTHING_WRITTEN = "Nothing was written.";
@@ -52,13 +52,15 @@ const PER_COMMAND = {
 
 /** Opens the guard for one run at `root`. Outside a git repository it refuses at once, and returns nothing. */
 export function openGuard(command: GuardCommand, root: string, allowDirty: boolean, io: GuardIo): Guard | undefined {
-  const git = gitTop(root);
-  if (!git) {
-    io.err(`${root} isn't inside a git repository. Loupe ${PER_COMMAND[command].restores}.`);
+  const top = gitTop(root);
+  if (!top) {
+    const embedded = embeddedRepo(root);
+    if (embedded !== undefined) io.err(embeddedText(embedded));
+    else io.err(`${root} isn't inside a git repository. Loupe ${PER_COMMAND[command].restores}.`);
     io.out(NOTHING_WRITTEN);
     return undefined;
   }
-  const prefix = prefixOf(git, root);
+  const prefix = prefixOf(top, root);
   // What this run has already said, so a second question doesn't say it again.
   let noted = false;
   const allowed = new Set<string>();
@@ -112,46 +114,31 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
  * can't list the changes: the caller says it doesn't know, rather than fail for a question it only reports on.
  */
 export function uncommittedGuarded(root: string, guarded: readonly string[]): string[] | undefined {
-  const git = gitTop(root);
-  if (!git) return undefined;
+  const top = gitTop(root);
+  if (!top) return undefined;
   try {
-    return dirtyPaths(root, prefixOf(git, root), guarded).blocking;
+    return dirtyPaths(root, prefixOf(top, root), guarded).blocking;
   } catch {
     return undefined;
   }
 }
 
 /** Where the root sits inside the git top, so a monorepo's other packages stay out of it. */
-function prefixOf(git: string, root: string): string {
-  return path.relative(realpathSync(git), realpathSync(root)).split(path.sep).join("/");
+function prefixOf(top: string, root: string): string {
+  return path.relative(realpathSync(top), realpathSync(root)).split(path.sep).join("/");
 }
 
 function gitTop(root: string): string | undefined {
   try {
-    return execFileSync("git", ["rev-parse", "--show-toplevel"], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    return git(root, ["rev-parse", "--show-toplevel"]).trim();
   } catch {
     return undefined;
   }
 }
 
-/** Room for `git status` of a tree with a few hundred thousand untracked files. */
-const STATUS_BUFFER = 256 * 1024 * 1024;
-
 /** The uncommitted paths under the root, relative to it, split by whether `guarded` covers them. */
 function dirtyPaths(root: string, prefix: string, guarded: readonly string[]): { blocking: string[]; other: string[] } {
-  const out = execFileSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {
-    cwd: root,
-    encoding: "utf8",
-    // Every untracked file is listed: a big tree passes the default 1 MiB long before git is slow.
-    maxBuffer: STATUS_BUFFER,
-    // Piped, not inherited: a failure's words travel in the error, and stay off the command's own output.
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const entries = out.split("\0");
+  const entries = git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]).split("\0");
   const dirty: string[] = [];
   for (let i = 0; i < entries.length; i += 1) {
     const entry = entries[i] ?? "";
