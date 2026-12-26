@@ -20,8 +20,9 @@ export function configImport(file: string): ConfigImport {
 }
 
 /**
- * Next compiles a `next.config.ts` to CommonJS, whatever the package says, and leaves the others to Node: `.mts` and
- * `.mjs` are ES modules, and a `.js` is what the package's `type` says, or what its own syntax does where it says nothing.
+ * Next compiles a `next.config.ts` to CommonJS by default, whatever the package says, and leaves the others to Node:
+ * `.mts` and `.mjs` are ES modules, and a `.js` is what the package's `type` says, or what its own syntax does where it
+ * says nothing.
  */
 function loadedAsModule(file: string): boolean {
   const extension = path.extname(file);

@@ -22,7 +22,8 @@ afterAll(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
 
-type Stub = "installed" | "missing" | "broken";
+/** "broken" lacks a dependency of its own, and "unbuilt" the file it exports. */
+type Stub = "installed" | "missing" | "broken" | "unbuilt";
 
 /** An app that links the layer, as a package manager leaves it; `loupe` is what it finds of Loupe. */
 function app(loupe: Stub): string {
@@ -37,7 +38,9 @@ function app(loupe: Stub): string {
   mkdirSync(path.join(root, "node_modules/@repo"), { recursive: true });
   symlinkSync(path.join(root, "packages/loupe"), path.join(root, "node_modules/@repo/loupe"));
   if (loupe !== "missing") {
-    write("node_modules/@danarocha/loupe/package.json", JSON.stringify({ exports: { "./next": "./next.cjs" } }));
+    write("node_modules/@danarocha/loupe/package.json", JSON.stringify({ exports: { "./next": "./next.cjs", "./package.json": "./package.json" } }));
+  }
+  if (loupe === "installed" || loupe === "broken") {
     write(
       "node_modules/@danarocha/loupe/next.cjs",
       loupe === "broken"
@@ -165,10 +168,14 @@ describe("the Product layer's next.js", () => {
     expect(plain).toEqual({ resolve: { alias: { "@danarocha/loupe/mount": off } } });
   });
 
-  it("still throws under next dev when Loupe is there and can't load", () => {
-    const { status, stderr } = run(app("broken"), `await withLoupe({})("${DEV}")`);
+  it.each([
+    ["broken", "'a-dependency-that-is-gone'"],
+    ["unbuilt", "next.cjs"],
+  ] as const)("still throws under next dev when Loupe is there and %s", (loupe, missing) => {
+    const { status, stderr } = run(app(loupe), `await withLoupe({})("${DEV}")`);
     expect(status).toBe(1);
-    expect(stderr).toContain("Cannot find module 'a-dependency-that-is-gone'");
+    expect(stderr).toMatch(/Cannot find module/);
+    expect(stderr).toContain(missing);
     expect(stderr).not.toContain(MISSING_LOUPE);
   });
 });

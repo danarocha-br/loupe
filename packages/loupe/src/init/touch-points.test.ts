@@ -260,7 +260,7 @@ describe("package.json", () => {
       'and to "devDependencies":',
       '  "@danarocha/loupe": "0.0.1",',
     ]);
-    expect(tp.revertByHand).toBe('remove @repo/loupe from "dependencies" and @danarocha/loupe from "devDependencies"');
+    expect(tp.revertByHand).toBe('remove @repo/loupe and @danarocha/loupe from "dependencies" and "devDependencies"');
   });
 
   it("edits a file saved with a byte order mark as it edits the same file without one, and keeps the mark", () => {

@@ -1,13 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { configImport } from "./config-import.js";
 
 const temps: string[] = [];
 afterAll(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 const ESM = 'import { withLoupe } from "@repo/loupe/next";\nexport default withLoupe({});\n';
 const CJS = 'const { withLoupe } = require("@repo/loupe/next");\nmodule.exports = withLoupe({});\n';
@@ -55,6 +57,5 @@ describe("the Next config's import of the Product layer", () => {
     const without = app("next.config.ts", undefined, ESM, {}, []);
     vi.stubEnv("NODE_PATH", elsewhere);
     expect(configImport(without).resolves).toBe(false);
-    vi.unstubAllEnvs();
   });
 });

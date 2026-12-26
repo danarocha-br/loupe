@@ -7,7 +7,8 @@ import { NPM_PACKAGE, PRODUCT_LAYER } from "../../names.js";
 import type { Applied, TouchPoint } from "../touch-points.js";
 import { asideFromBom, type Candidates, isRecord, type JsonObject, jsonFormatting, readObject, revertToCandidate } from "./shared.js";
 
-type Field = "dependencies" | "devDependencies";
+const FIELDS = ["dependencies", "devDependencies"] as const;
+type Field = (typeof FIELDS)[number];
 
 /** Each package Loupe adds, and the field it goes in. In this order, so a "dependencies" made here comes first. */
 const PLACES: readonly { name: string; field: Field }[] = [
@@ -31,7 +32,8 @@ export function packageJson(file: string, wanted: Wanted): TouchPoint {
       `and to "devDependencies":`,
       `  "${NPM_PACKAGE}": "${wanted.version}",`,
     ],
-    revertByHand: `remove ${PLACES.map(({ name, field }) => `${name} from "${field}"`).join(" and ")}`,
+    // True of either shape: the text can't say which one the file holds.
+    revertByHand: `remove ${PRODUCT_LAYER.name} and ${NPM_PACKAGE} from "dependencies" and "devDependencies"`,
     find(text) {
       const json = readObject(text);
       const loupe = rangeIn(json, "devDependencies", NPM_PACKAGE);
@@ -83,27 +85,27 @@ function edit(file: string, ranges: Record<string, string>, text: string | undef
   if (text === undefined) return { unexpected: `${file} doesn't exist.` };
   const json = readObject(text);
   if (!json) return { unexpected: `${file} isn't a JSON object.` };
-  for (const field of ["dependencies", "devDependencies"] as const) {
+  for (const field of FIELDS) {
     if (json[field] !== undefined && !isRecord(json[field])) return { unexpected: `"${field}" in ${file} isn't an object.` };
   }
   const moved = rangeIn(json, "devDependencies", PRODUCT_LAYER.name);
   const loupe = rangeIn(json, "devDependencies", NPM_PACKAGE);
   // An older install, whole: the ranges in the file are the ones it recorded, so they stay as they are.
-  const ours = moved !== undefined && loupe !== undefined ? { [PRODUCT_LAYER.name]: moved, [NPM_PACKAGE]: loupe } : ranges;
+  const wanted = moved !== undefined && loupe !== undefined ? { [PRODUCT_LAYER.name]: moved, [NPM_PACKAGE]: loupe } : ranges;
   if (moved !== undefined && rangeIn(json, "dependencies", PRODUCT_LAYER.name) !== undefined) {
     return { unexpected: `${PRODUCT_LAYER.name} is in both "dependencies" and "devDependencies".` };
   }
   let next = text;
   const added: string[] = [];
   for (const { name, field } of PLACES) {
-    for (const at of ["dependencies", "devDependencies"] as const) {
+    for (const at of FIELDS) {
       const range = (json[at] as JsonObject | undefined)?.[name];
       if (range === undefined) continue;
       if (name === NPM_PACKAGE && at === "dependencies") return { unexpected: `${name} is already in "dependencies".` };
-      if (range !== ours[name]) return { unexpected: `${name} is already "${String(range)}".` };
+      if (range !== wanted[name]) return { unexpected: `${name} is already "${String(range)}".` };
     }
     if (rangeIn(json, field, name) !== undefined) continue;
-    next = insert(next, field, name, ours[name] ?? "");
+    next = insert(next, field, name, wanted[name] ?? "");
     if (name !== PRODUCT_LAYER.name || moved === undefined) added.push(`${name} to ${field}`);
   }
   if (moved !== undefined) next = without(next, "devDependencies", [PRODUCT_LAYER.name]);
@@ -144,11 +146,10 @@ function without(text: string, field: Field, names: readonly string[]): string {
 
 function candidates(text: string): Candidates {
   const options = { formattingOptions: jsonFormatting(text) };
-  const fields = ["dependencies", "devDependencies"] as const;
-  const next = fields.reduce((t, field) => without(t, field, NAMES), text);
+  const next = FIELDS.reduce((t, field) => without(t, field, NAMES), text);
   // An emptied field redoes the same as none at all; none is likelier, as apply creates it.
   let proposed = [next];
-  for (const field of fields) {
+  for (const field of FIELDS) {
     const deps = readObject(next)?.[field];
     if (!isRecord(deps) || Object.keys(deps).length > 0) continue;
     proposed = proposed.flatMap((t) => [jsonc.applyEdits(t, jsonc.modify(t, [field], undefined, options)), t]);

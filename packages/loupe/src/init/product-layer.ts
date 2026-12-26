@@ -39,8 +39,9 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
     peerDependencies: { next: input.next },
     // Not a peer: a package manager installs a workspace package's peers for production too (ADR 0016).
     devDependencies: { [NPM_PACKAGE]: input.version },
-    // Every path the app, Next's config loader and the dev loader import from the layer. Node's ESM resolver adds no
-    // extension, so without it a config loaded as an ES module can't import `next`.
+    // Every path the app, Next's config loader and the dev loader import from the layer, and its package.json, which
+    // tools read. Node's ESM resolver adds no extension, so without it a config loaded as an ES module can't import
+    // `next`.
     exports: {
       "./next": { types: "./next.d.ts", default: "./next.js" },
       "./mount": "./mount.tsx",
@@ -85,33 +86,35 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
 }
 
 /**
- * `next.js`: CommonJS, which Next's config loads by `require` and by `import` alike. It is the one place that knows which
- * phase Loupe runs in, so every other phase requires nothing of it, and starts without it installed.
+ * `next.js`: CommonJS, which Next's config loads by `require` and by `import` alike. It checks the phase before it loads
+ * Loupe, whose own `withLoupe` checks it again, so every other phase requires nothing of it, and starts without it.
  *
  * Under `next dev` with Loupe missing, the layout still imports the mount, so its module is swapped for the empty one
- * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: it is
- * looked for first, and loaded outside the `try`, so a broken copy still throws.
+ * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: its
+ * package.json is looked for first, and it is loaded outside the `try`, so a broken copy still throws.
  */
 function nextModule(): string {
   return `// ${NOTE}
 const path = require("node:path");
+
+const DEV = "phase-development-server";
 
 /** Whether the line below was printed: Next can load the config more than once. */
 let said = false;
 
 /** Wraps the app's Next config. Loads Loupe, and adds its loader, under \`next dev\` only. */
 exports.withLoupe = (config) => async (phase, context) => {
-  if (phase === "phase-development-server" && installed()) {
+  if (phase === DEV && installed()) {
     const loupe = require("${NPM_PACKAGE}/next");
     return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
   }
   const app = typeof config === "function" ? await config(phase, context) : config;
-  return phase === "phase-development-server" ? withoutToolbar(app) : app;
+  return phase === DEV ? withoutToolbar(app) : app;
 };
 
 function installed() {
   try {
-    require.resolve("${NPM_PACKAGE}/next");
+    require.resolve("${NPM_PACKAGE}/package.json");
     return true;
   } catch (error) {
     if (error.code !== "MODULE_NOT_FOUND") throw error;

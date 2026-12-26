@@ -90,7 +90,7 @@ What Loupe knows of the tool that installs a repo's dependencies, pnpm or npm: t
 _Avoid_: package tool, client
 
 **Product layer**:
-The package Loupe creates in the product's repo. It holds the generated Adapters, the prop metadata and the ledger. Where it is a package, it is the app's dependency, and Loupe is a dev dependency of both.
+What Loupe creates in the product's repo: the generated Adapters, the prop metadata and the ledger. Where it is a package, it is the app's dependency, and Loupe is a dev dependency of both.
 _Avoid_: Loupe folder
 
 **Touch point**:

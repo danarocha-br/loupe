@@ -38,6 +38,7 @@ import { loupe } from "../json.fixture.js";
 import { runLoader } from "../loader-runtime.js";
 import { stableJson } from "../meta/write.js";
 import type { InitResultData } from "../result.js";
+import { version } from "../version.js";
 import { EXIT_MANUAL } from "./command.js";
 import { sha256 } from "./syntax.js";
 
@@ -291,6 +292,29 @@ describe("the dirty-tree rule", () => {
 });
 
 describe("a touch point with an unexpected shape", () => {
+  it("doesn't adopt a package.json edited by hand the way an older Loupe did, and moves it on the next init", async () => {
+    // A version init didn't write stops the edit, so it is the person's to make.
+    const root = committedRepo();
+    const file = path.join(root, "apps/web/package.json");
+    const devDependencies = (more: object) => {
+      const json = JSON.parse(readFileSync(file, "utf8"));
+      writeFileSync(file, `${JSON.stringify({ ...json, devDependencies: { ...json.devDependencies, ...more } }, null, 2)}\n`);
+    };
+    devDependencies({ "@danarocha/loupe": "9.9.9" });
+    commit(root);
+    expect((await init(root)).code).toBe(EXIT_MANUAL);
+    devDependencies({ "@danarocha/loupe": version, "@repo/loupe": "workspace:*" });
+
+    const adopted = await init(root, "--adopt");
+    expect(adopted.code).toBe(EXIT_MANUAL);
+    expect(adopted.text).toContain("an older Loupe's edit, not this one's");
+
+    commit(root);
+    const next = await init(root);
+    expect(next.code).toBe(0);
+    expect(next.text).toContain("moved @repo/loupe from devDependencies to dependencies");
+  });
+
   it("is recorded manual with the snippet printed, then adopted with --adopt", async () => {
     const fnConfig = 'import type { NextConfig } from "next";\n\nexport default (phase: string): NextConfig => ({});\n';
     const root = committedRepo({ "apps/web/next.config.ts": fnConfig });

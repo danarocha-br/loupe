@@ -506,9 +506,9 @@ class Run {
       : verdict.kind === "unclaimed" && !verdict.claim.found.exact;
     if (!pending) return;
     const claim = claimOf(verdict);
-    if (!claim) {
+    if (!claim || claim.found.outdated) {
       this.manual += 1;
-      line("!", "no Loupe edit found to adopt");
+      line("!", claim ? "an older Loupe's edit, not this one's" : "no Loupe edit found to adopt");
       this.printManual(tp, "Make this edit by hand, then rerun loupe init --adopt:");
       return;
     }
