@@ -44,13 +44,14 @@ describe("the upgrade skill", () => {
     assert.ok(text.includes('node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"'));
   });
 
-  it("installs again after init, before doctor, because init pins the version in the layer's peerDependencies", () => {
-    // The premise, in the CLI: init writes the Product layer's package.json with the version as a peer, and
-    // never runs the package manager. If either changes, step 8.1 needs another look.
+  it("installs again after init, before doctor, because init pins the version in the layer's devDependencies", () => {
+    // The premise, in the CLI: init writes the Product layer's package.json with the version in devDependencies,
+    // and never runs the package manager. If either changes, step 8.1 needs another look.
     const cli = cliSource();
-    assert.match(cli, /peerDependencies: \{\s*\[NPM_PACKAGE\]: input\.version/);
+    assert.match(cli, /devDependencies: \{\s*\[NPM_PACKAGE\]: input\.version/);
     assert.ok(cli.includes("It never runs the package manager"), "init no longer says it never runs the package manager");
     const step8 = upgrade.split(/^## 8\./m)[1];
+    // The release pull request changes the skill's sentence and this assertion together.
     assert.ok(step8.includes("peerDependencies"));
     assert.ok(step8.indexOf("Run the install") !== -1 && step8.indexOf("Run the install") < step8.indexOf("`LOUPE doctor`"));
   });
