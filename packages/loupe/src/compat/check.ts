@@ -73,7 +73,7 @@ export type CheckResult = {
   ok: boolean;
   root: string;
   app?: string;
-  /** The design system package directory, relative to the root; `full` mode only. */
+  /** The design system's folder, a package or the app's own components, relative to the root; `full` mode only. */
   designSystem?: string;
   /** What was detected, once the app and its design system are settled; in `versions` mode, the app alone. */
   setup?: Setup;

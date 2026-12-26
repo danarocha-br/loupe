@@ -8,7 +8,7 @@ import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
 import { type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
-import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { isRecordedOwn, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
@@ -215,7 +215,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
   productLayerChecks(report, ledger, layer.path, paths, command, init);
-  resolution(report, root, layer.path, layer.app, command, packageManager);
+  const designSystem = adaptList?.designSystem[0];
+  // A newer format's list, which this Loupe can't read, has no `components` here, and isn't taken for anything.
+  const ownComponents = isRecordedOwn(root, designSystem, adaptList?.components?.[designSystem ?? ""], layer.app);
+  resolution(report, root, layer.path, layer.app, ownComponents, command, packageManager);
 
   if (options.build) {
     await buildCheck(report, root, layer.app, io, options.json);
@@ -236,7 +239,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   return end(0, { outcome: "ok" });
 }
 
-type AdaptListRoots = { designSystem: string[]; app: string[]; formatVersion?: number };
+type AdaptListRoots = { designSystem: string[]; app: string[]; components?: Record<string, string>; formatVersion?: number };
 
 function readAdaptList(root: string, layerPath: string): AdaptListRoots | undefined {
   const file = path.join(root, layerPath, "adapt-list.json");
@@ -476,12 +479,14 @@ const RELATIVE_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
 const EXTENSIONS = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.jsx", "/index.js"];
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
-// 6 and 7. The app Adapters' relative imports, and the packages each side needs.
+// 6 and 7. The relative imports of the Adapters that import by path, the app's, and the packages each side needs.
 function resolution(
   report: Report,
   root: string,
   layerPath: string,
   app: string,
+  /** The design system is the app's own components folder, whose Adapters import it by path as the app's others do. */
+  ownComponents: boolean,
   command: string,
   packageManager: PackageManager | null,
 ): void {
@@ -491,10 +496,11 @@ function resolution(
   const run = `Run ${installText(packageManager)}`;
   const install = packageManager ? [installStep(packageManager)] : [];
   const layerAbs = path.join(root, layerPath);
-  const appAdapters = path.join(layerAbs, "adapters", "app");
+  const byPath = ["app", ...(ownComponents ? ["ds"] : [])].map((side) => path.join(layerAbs, "adapters", side));
+  const whose = ownComponents ? "Adapters" : "app Adapters";
   const broken: string[] = [];
   let count = 0;
-  for (const file of walk(appAdapters)) {
+  for (const file of byPath.flatMap(walk)) {
     if (!/\.[jt]sx?$/.test(file)) continue;
     const text = readFileSync(file, "utf8");
     for (const [, specifier] of text.matchAll(RELATIVE_IMPORT)) {
@@ -508,11 +514,11 @@ function resolution(
   }
   if (broken.length > 0) {
     report.fail(
-      `${broken.length} relative import${broken.length === 1 ? "" : "s"} of app Adapters don't resolve`,
+      `${broken.length} relative import${broken.length === 1 ? "" : "s"} of ${whose} don't resolve`,
       broken,
       commandBelow("The component moved: run", command),
     );
-  } else report.ok(`${count} relative import${count === 1 ? "" : "s"} of app Adapters resolve`);
+  } else report.ok(`${count} relative import${count === 1 ? "" : "s"} of ${whose} resolve`);
 
   const layerJson = readJson<PackageJson & { peerDependencies?: Record<string, string> }>(path.join(layerAbs, "package.json"));
   const needs: [string, string, string[]][] = [

@@ -511,8 +511,8 @@ export const rootAppRepo: Files = {
   "apps/web/node_modules/next/dist/compiled/react/cjs/react.development.js": null,
 };
 
-/** An app in a pnpm workspace whose only components are its own `components/ui`: it depends on no design system. */
-export const ownComponentsRepo: Files = {
+/** An app in a pnpm workspace that depends on no design system, and has no components of its own either. */
+export const noDesignSystemRepo: Files = {
   ...installable,
   "apps/web/package.json": {
     name: "web",
@@ -520,13 +520,73 @@ export const ownComponentsRepo: Files = {
     dependencies: { next: "16.3.6", react: "19.2.4" },
     devDependencies: { typescript: "^5.9.3" },
   },
-  "apps/web/components.json": { aliases: { components: "@/components", ui: "@/components/ui" } },
-  "apps/web/components/ui/button.tsx": "export function Button() {}\n",
-  "apps/web/app/page.tsx": 'import { Button } from "@/components/ui/button";\n',
+  "apps/web/app/page.tsx": "export default function Page() {\n  return null;\n}\n",
   "packages/design-system/package.json": null,
   "packages/design-system/components.json": null,
   "packages/design-system/tsconfig.json": null,
   "packages/design-system/components/ui/button.tsx": null,
+};
+
+/**
+ * What `shadcn init` leaves in an app, `at` its folder ("" for the root), as `ownComponentsRepo` says: its
+ * `components.json`, the `@/*` alias shadcn asks for, a button, and beside the `ui` folder a component the app wrote.
+ */
+export function ownComponents(at: string): Files {
+  const files: Files = {
+    "components.json": {
+      $schema: "https://ui.shadcn.com/schema.json",
+      style: "base-nova",
+      rsc: true,
+      tsx: true,
+      tailwind: { config: "", css: "app/globals.css", baseColor: "neutral", cssVariables: true, prefix: "" },
+      iconLibrary: "lucide",
+      aliases: { components: "@/components", utils: "@/lib/utils", ui: "@/components/ui", lib: "@/lib", hooks: "@/hooks" },
+    },
+    "components/ui/button.tsx": `"use client"\n\n${installable["packages/design-system/components/ui/button.tsx"]}`,
+    "components/save-bar.tsx": `"use client"
+
+import { Button } from "@/components/ui/button"
+
+export function SaveBar(props: { tone?: "info" | "warn" }) {
+  return (
+    <div data-tone={props.tone}>
+      <Button variant="ghost" />
+    </div>
+  )
+}
+`,
+    "lib/utils.ts": "export function cn() {}\n",
+    "app/page.tsx": `import { SaveBar } from "@/components/save-bar"
+import { Button } from "@/components/ui/button"
+
+export default function Page() {
+  return (
+    <>
+      <Button variant="default" />
+      <SaveBar tone="info" />
+    </>
+  )
+}
+`,
+  };
+  return Object.fromEntries(Object.entries(files).map(([file, content]) => [at === "" ? file : `${at}/${file}`, content]));
+}
+
+/**
+ * An app in a pnpm workspace whose design system is its own `components/ui`: it depends on no package that is one.
+ * Its `components.json` and folders are as `shadcn init` (4.24.1, `--defaults --base base`) left them in an app of
+ * Turborepo's starter.
+ */
+export const ownComponentsRepo: Files = {
+  ...noDesignSystemRepo,
+  "apps/web/package.json": {
+    name: "web",
+    scripts: { dev: "next dev -p 3000" },
+    dependencies: { "@base-ui/react": "^1.6.0", "class-variance-authority": "^0.7.1", next: "16.3.6", react: "19.2.4" },
+    devDependencies: { typescript: "^5.9.3" },
+  },
+  "apps/web/tsconfig.json": { compilerOptions: { jsx: "preserve", strict: true, paths: { "@/*": ["./*"] } } },
+  ...ownComponents("apps/web"),
 };
 
 /** Apps no init records, each leaving the repo by how it's written. */

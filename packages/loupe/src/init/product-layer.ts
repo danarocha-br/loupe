@@ -6,8 +6,8 @@ import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 
 export type ProductLayerInput = {
   version: string;
-  /** The design system's package name, which the Adapters import. */
-  designSystem: string;
+  /** The design system's package name, which the Adapters import; `null` for the app's own components, imported by path. */
+  designSystem: string | null;
   workspaceProtocol: string;
   /** The app's own `react` and `next` ranges, so the workspace keeps one copy of each. */
   react: string;
@@ -25,7 +25,7 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
     description: NOTE,
     sideEffects: false,
     dependencies: {
-      [input.designSystem]: input.workspaceProtocol,
+      ...(input.designSystem === null ? {} : { [input.designSystem]: input.workspaceProtocol }),
       react: input.react,
     },
     // One runtime copy: the app's own devDependency satisfies both.

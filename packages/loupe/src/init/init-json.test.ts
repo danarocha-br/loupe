@@ -16,7 +16,7 @@ import {
   makeRepo,
   installable,
   NOT_INITS,
-  ownComponentsRepo,
+  noDesignSystemRepo,
   severalAppsRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
@@ -113,7 +113,7 @@ describe("loupe init --json", () => {
   });
 
   it("says unsupported where the app depends on no design system it can read", async () => {
-    const [root, twin] = repos({}, ownComponentsRepo);
+    const [root, twin] = repos({}, noDesignSystemRepo);
     const { result } = await initJson(root, [], twin);
     expect(result).toMatchObject({ outcome: "unsupported", details: { designSystem: null, written: [] } });
   });
