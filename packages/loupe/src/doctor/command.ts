@@ -170,8 +170,9 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
     io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
     return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
-  // `init` records the app with the rest of `productLayer`, and every check here reads under it.
-  const unusable = pathRefusal(root, ledger) ?? (layer.app === undefined ? new LedgerError(NOT_INITS) : undefined);
+  // `init` records the app and the layer's path with the rest of `productLayer`, and the checks here read under both.
+  const incomplete = layer.app === undefined || typeof layer.path !== "string";
+  const unusable = pathRefusal(root, ledger) ?? (incomplete ? new LedgerError(NOT_INITS) : undefined);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
     const tooNew = formatTooNew(ledger, version);
