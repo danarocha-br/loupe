@@ -187,7 +187,8 @@ export type Claim = { found: Found; hash: string };
 
 /**
  * - `intact`: recorded, and Loupe's edit is there unchanged. `claim.hash` is the hash to record: it differs from the
- *   entry's when the entry holds a hash written by Loupe 0.0.4 or earlier, which carried the Loupe version.
+ *   entry's when an earlier Loupe recorded the edit in another form (`Found`'s `aliases`). With `claim.found.outdated`,
+ *   the edit is an older Loupe's, which `init` brings up to date.
  * - `drift`: recorded, and the edit was changed by hand since.
  * - `missing`: recorded, and the edit (or the file) is gone.
  * - `pending`: recorded without a hash (a manual step not adopted yet); `claim` is the edit if one is there.
@@ -259,7 +260,7 @@ export function judgeTouchPoint(
   const claim = found ? { found, hash: sha256(found.canonical) } : undefined;
   if (entry?.sha256) {
     if (text === undefined || !claim) return { kind: "missing", text };
-    return claim.hash === entry.sha256 || recordedTheOldWay(claim, entry.sha256, ledger)
+    return claim.hash === entry.sha256 || recordedAnotherWay(claim, entry.sha256, ledger)
       ? { kind: "intact", text, claim }
       : { kind: "drift", text };
   }
@@ -268,11 +269,13 @@ export function judgeTouchPoint(
   return { kind: "not-loupes", text };
 }
 
-/** Whether `hash` is the old form of `claim`: what Loupe 0.0.4 and earlier recorded, the ledger's version included. */
-function recordedTheOldWay(claim: Claim, hash: string, ledger: Ledger): boolean {
+/**
+ * Whether `hash` is another form of `claim`: one an earlier Loupe recorded, the ledger's version included, or, for an
+ * edit in an older shape, today's, which `init` records just before it writes the file.
+ */
+function recordedAnotherWay(claim: Claim, hash: string, ledger: Ledger): boolean {
   const version = ledger.loupe?.version;
-  const legacy = claim.found.legacy;
-  return version !== undefined && legacy !== undefined && sha256(legacy(version)) === hash;
+  return version !== undefined && claim.found.aliases?.(version).some((form) => sha256(form) === hash) === true;
 }
 
 /** The edit `init` makes in answer to a verdict: to `text`, the file as it is, and the word for the line it prints. */
@@ -280,7 +283,7 @@ export type Edit = { text: string | undefined; verb: string };
 
 /**
  * What `init` does with a verdict, decided here for the run that writes and for the checks before it: an edit when
- * the file has none of Loupe's to keep or record, and nothing otherwise.
+ * the file has none of Loupe's to keep or record, or has an older Loupe's to bring up to date, and nothing otherwise.
  */
 export function editOf(verdict: TouchPointVerdict): Edit | undefined {
   switch (verdict.kind) {
@@ -288,10 +291,13 @@ export function editOf(verdict: TouchPointVerdict): Edit | undefined {
       return { text: verdict.text, verb: "reapplied" };
     case "not-loupes":
       return { text: verdict.text, verb: "" };
+    case "intact":
+      return verdict.claim.found.outdated ? { text: verdict.text, verb: "" } : undefined;
     case "pending":
     case "unclaimed":
-      // A pending step with no edit made yet: init makes it.
-      return verdict.claim ? undefined : { text: verdict.text, verb: "" };
+      // A pending step with no edit made yet: init makes it. An older Loupe's, whole: init brings it up to date.
+      if (verdict.claim && !(verdict.claim.found.exact && verdict.claim.found.outdated)) return undefined;
+      return { text: verdict.text, verb: "" };
     default:
       return undefined;
   }

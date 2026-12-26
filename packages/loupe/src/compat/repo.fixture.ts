@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
@@ -9,6 +8,7 @@ import { run } from "../cli.js";
 import type { BuildRunner } from "../doctor/build.js";
 import { parseDoctorArgs, runDoctor } from "../doctor/command.js";
 import { parseInitArgs, runInit } from "../init/command.js";
+import { fileHash, sha256 } from "../init/syntax.js";
 import { version } from "../version.js";
 
 export type Files = Record<string, string | object | null>;
@@ -702,8 +702,11 @@ export type InstallOptions = {
   accept?: string;
   /** The Loupe version that runs `loupe init`; this build's by default. */
   at?: string;
-  /** Records the package-json hash the way Loupe 0.0.4 and earlier did, with the Loupe version in it. */
-  oldHash?: boolean;
+  /**
+   * Leaves the install as an older Loupe did: both packages in the app's "devDependencies", and a Product layer with
+   * Loupe as a peer and no `exports`. "0.0.4" also records the package-json hash with the Loupe version in it.
+   */
+  older?: "0.1.0" | "0.0.4";
   /** Leaves what `pnpm install` leaves in node_modules, at the version that ran init. */
   link?: boolean;
 };
@@ -718,20 +721,44 @@ export async function installedRepo(options: InstallOptions = {}): Promise<{ roo
   const start = git(root, "rev-parse", "HEAD").trim();
   const init = await cli(root, ["init", ...(options.accept ? ["--accept-untested", options.accept] : [])], { version: options.at });
   if (init.code !== 0) throw new Error(`loupe init exited with ${init.code}:\n${init.text}`);
-  if (options.oldHash) recordHashTheOldWay(root);
+  if (options.older) asOlderInit(root, options.older);
   if (options.link) link(root, { app: options.at ?? version, layer: options.at ?? version });
   commit(root, "init");
   return { root, start };
 }
 
-function recordHashTheOldWay(root: string): void {
+/** Turns a fresh install into what the Loupe the ledger records left, as `older` wrote it. */
+function asOlderInit(root: string, older: "0.1.0" | "0.0.4"): void {
+  const app = "apps/web/package.json";
+  const web = JSON.parse(readFileSync(join(root, app), "utf8"));
+  const { "@repo/loupe": range, ...dependencies } = web.dependencies;
+  const dev = Object.entries({ ...web.devDependencies, "@repo/loupe": range }).sort(([a], [b]) => (a < b ? -1 : 1));
+  writeFileSync(join(root, app), `${JSON.stringify({ ...web, dependencies, devDependencies: Object.fromEntries(dev) }, null, 2)}\n`);
+
+  const layer = join(root, "packages/loupe");
+  const { devDependencies, exports: _, ...pkg } = JSON.parse(readFileSync(join(layer, "package.json"), "utf8"));
+  const peerDependencies = { ...devDependencies, ...pkg.peerDependencies };
+  const files = {
+    "package.json": `${JSON.stringify({ ...pkg, peerDependencies }, null, 2)}\n`,
+    "next.js": `// ${pkg.description}
+const path = require("node:path");
+const loupe = require("@danarocha/loupe/next");
+
+/** Wraps the app's Next config. Adds Loupe's loader under \`next dev\` only. */
+exports.withLoupe = (config) =>
+  loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") });
+`,
+  };
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(layer, file), text);
+  rmSync(join(layer, "mount-off.tsx"));
   editLedger(root, (ledger) => {
     const recorded = ledger.loupe?.version;
     if (recorded === undefined) throw new Error("the ledger records no Loupe version");
-    const hash = createHash("sha256")
-      .update(JSON.stringify([["@danarocha/loupe", recorded], ["@repo/loupe", "workspace:*"]]))
-      .digest("hex");
-    for (const entry of ledger.touchPoints) if (entry.id === "package-json") entry.sha256 = hash;
+    const loupe = older === "0.0.4" ? ["@danarocha/loupe", recorded] : ["@danarocha/loupe"];
+    for (const entry of ledger.touchPoints) if (entry.id === "package-json") entry.sha256 = sha256(JSON.stringify([loupe, ["@repo/loupe", range]]));
+    ledger.files = ledger.files
+      .filter((f) => f.path !== "mount-off.tsx")
+      .map((f) => (f.path in files ? { ...f, sha256: fileHash(files[f.path as keyof typeof files]) } : f));
   });
 }
 

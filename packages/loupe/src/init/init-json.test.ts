@@ -153,7 +153,7 @@ describe("loupe init --json", () => {
   });
 
   it("refuses an upgrade while the app still pins the old version, with the bump, install, commit and rerun", async () => {
-    const [root, twin] = await installed({ at: "0.0.4", oldHash: true });
+    const [root, twin] = await installed({ at: "0.0.4", older: "0.0.4" });
     const { code, result } = await initJson(root, [], twin);
     expect(code).toBe(1);
     expect(result).toMatchObject({ outcome: "refused", reason: "other-version", details: { ledgerVersion: "0.0.4" } });
@@ -166,7 +166,7 @@ describe("loupe init --json", () => {
   });
 
   it("says ok on an upgrade, finished, with install and the lockfile's commit next", async () => {
-    const [root, twin] = await installed({ at: "0.0.4", oldHash: true });
+    const [root, twin] = await installed({ at: "0.0.4", older: "0.0.4" });
     for (const repo of [root, twin]) {
       bump(repo, version);
       commit(repo);

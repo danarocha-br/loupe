@@ -9,11 +9,14 @@ export type TouchPointId = "biome-config" | "next-config" | "package-json" | "ro
  * `exact`: the insertion is exactly what `apply` writes, so it can be adopted
  * without asking. Otherwise it is Loupe's, but shaped by someone else.
  *
- * `legacy`: the form Loupe 0.0.4 and earlier hashed, rebuilt with the Loupe
- * version the ledger recorded. Only a touch point whose hash used to carry the
- * version has one (ADR 0001).
+ * `aliases`: every form some Loupe has hashed the same edit in, rebuilt with the
+ * Loupe version the ledger recorded (Loupe 0.0.4 and earlier hashed it too). Only a
+ * touch point whose edit or hash has changed since has them (ADR 0001, ADR 0016).
+ *
+ * `outdated`: an older Loupe's edit is there, so it can't be adopted as today's. `apply` turns it into today's, or says
+ * why it can't.
  */
-export type Found = { canonical: string; exact: boolean; legacy?: (version: string) => string };
+export type Found = { canonical: string; exact: boolean; aliases?: (version: string) => string[]; outdated?: true };
 
 /** A file's new text, and what changed in it, as one line. */
 export type Change = { text: string; summary: string };

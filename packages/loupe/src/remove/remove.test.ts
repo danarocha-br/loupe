@@ -107,7 +107,7 @@ describe("loupe remove after init", () => {
     expect(installs).toHaveLength(1);
   });
 
-  it("takes out the devDependencies init created, when the app had none", async () => {
+  it("takes out the fields init created, when the app had none", async () => {
     const app = { ...(installable["apps/web/package.json"] as Record<string, unknown>) };
     delete app.devDependencies;
     const { root, start } = await installed({ files: { "apps/web/package.json": app } });
@@ -116,10 +116,11 @@ describe("loupe remove after init", () => {
     expect(diff(root, start)).toBe("");
   });
 
-  it("undoes a package.json edit whose hash Loupe 0.0.4 recorded, with the version in it", async () => {
-    const { root, start } = await installed({ oldHash: true });
+  it.each(["0.1.0", "0.0.4"] as const)("undoes the package.json edit as Loupe %s left it", async (older) => {
+    const { root, start } = await installed({ older });
     const { code, text } = await cli(root, ["remove"]);
     expect(code, text).toBe(0);
+    expect(text).toContain("removed Loupe's dependency and devDependency");
     expect(diff(root, start)).toBe("");
   });
 

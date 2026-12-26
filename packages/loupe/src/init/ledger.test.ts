@@ -49,7 +49,14 @@ function write(root: string, file: string, text: string): void {
   writeFileSync(path.join(root, file), text);
 }
 
-const packageJson = (dev: Record<string, string>) => `${JSON.stringify({ name: "web", devDependencies: dev }, null, 2)}\n`;
+/** The app's package.json with `packages` where init puts them: the Product layer in "dependencies", the rest beside Loupe. */
+function packageJson({ "@repo/loupe": layer, ...dev }: Record<string, string>): string {
+  const dependencies = { ...(layer !== undefined && { "@repo/loupe": layer }) };
+  return `${JSON.stringify({ name: "web", dependencies, devDependencies: dev }, null, 2)}\n`;
+}
+
+/** The same as Loupe 0.1.0 and earlier left it: both in "devDependencies". */
+const olderJson = (dev: Record<string, string>) => `${JSON.stringify({ name: "web", devDependencies: dev }, null, 2)}\n`;
 
 function packageJsonPoint(root: string): TouchPoint {
   const files = setupFiles(root, APP);
@@ -58,7 +65,7 @@ function packageJsonPoint(root: string): TouchPoint {
   return tp;
 }
 
-/** The hash init records for Loupe's two devDependencies, as written. */
+/** The hash init records for Loupe's two packages, as written. */
 function recorded(dev: Record<string, string>): string {
   const found = packageJsonPoint(repo()).find(packageJson(dev));
   if (!found) throw new Error("no Loupe edit in that package.json");
@@ -67,6 +74,9 @@ function recorded(dev: Record<string, string>): string {
 
 /** A ledger that recorded Loupe 0.0.4. */
 const AT_004: Ledger = { formatVersion: 1, loupe: { package: "@danarocha/loupe", version: "0.0.4" } };
+
+/** The hash Loupe 0.1.0 recorded, both packages in "devDependencies". */
+const olderHash = (layer: string) => sha256(JSON.stringify([["@danarocha/loupe"], ["@repo/loupe", layer]]));
 
 /** The hash Loupe 0.0.4 and earlier recorded: the Loupe version was part of it. */
 const oldHash = (dev: Record<string, string>) => sha256(JSON.stringify(Object.entries(dev).sort(([a], [b]) => (a < b ? -1 : 1))));
@@ -149,6 +159,29 @@ describe("judgeTouchPoint", () => {
     // The hash to record from now on: the new form.
     expect(verdict.claim.hash).toBe(recorded(OURS));
     expect(verdict.claim.hash).not.toBe(oldHash(OURS));
+  });
+
+  it("reads an older Loupe's edit as intact and outdated, whichever of its forms the ledger recorded", () => {
+    const root = repo({ [PKG]: olderJson(OURS) });
+    const tp = packageJsonPoint(root);
+    // Today's form too: init records it just before it writes the file.
+    for (const hash of [olderHash("workspace:*"), oldHash(OURS), recorded(OURS)]) {
+      const verdict = judgeTouchPoint(root, AT_004, auto(hash), tp);
+      expect(verdict).toMatchObject({ kind: "intact", claim: { found: { outdated: true } } });
+      expect(editOf(verdict)).toEqual({ text: olderJson(OURS), verb: "" });
+    }
+    expect(judgeTouchPoint(root, AT_004, auto(olderHash("workspace:^")), tp).kind).toBe("drift");
+    // Moved by hand before the upgrade: nothing to edit, and recorded in today's form.
+    const moved = repo({ [PKG]: packageJson(OURS) });
+    const verdict = judgeTouchPoint(moved, AT_004, auto(olderHash("workspace:*")), packageJsonPoint(moved));
+    expect(verdict).toMatchObject({ kind: "intact", claim: { hash: recorded(OURS) } });
+    expect(editOf(verdict)).toBeUndefined();
+  });
+
+  it("calls a second Product layer left in devDependencies drift", () => {
+    const json = { name: "web", dependencies: { "@repo/loupe": "workspace:*" }, devDependencies: OURS };
+    const root = repo({ [PKG]: JSON.stringify(json) });
+    expect(judgeTouchPoint(root, AT_004, auto(recorded(OURS)), packageJsonPoint(root)).kind).toBe("drift");
   });
 
   it("calls an old-format hash drift when it doesn't match the version the ledger recorded", () => {
@@ -274,6 +307,7 @@ describe("writing the ledger", () => {
 
 const found = { canonical: "", exact: true };
 const claim = { found, hash: "h" };
+const outdated = (exact: boolean) => ({ found: { ...found, exact, outdated: true as const }, hash: "h" });
 
 describe("the edit init makes of a verdict", () => {
   const verdicts: [string, TouchPointVerdict, { text: string | undefined; verb: string } | undefined][] = [
@@ -284,6 +318,9 @@ describe("the edit init makes of a verdict", () => {
     ["a pending step with a hand-made edit", { kind: "pending", text: "t", claim }, undefined],
     ["an edit no record claims", { kind: "unclaimed", text: "t", claim }, undefined],
     ["an intact edit", { kind: "intact", text: "t", claim }, undefined],
+    ["an intact edit an older Loupe made", { kind: "intact", text: "t", claim: outdated(true) }, { text: "t", verb: "" }],
+    ["an older Loupe's edit no record claims", { kind: "unclaimed", text: "t", claim: outdated(true) }, { text: "t", verb: "" }],
+    ["one of those shaped by hand", { kind: "unclaimed", text: "t", claim: outdated(false) }, undefined],
     ["an edit changed since it was recorded", { kind: "drift", text: "t" }, undefined],
     ["a recorded file with no touch point", { kind: "unrecognised" }, undefined],
   ];

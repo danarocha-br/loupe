@@ -1,0 +1,191 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { adapterModule, plan } from "../generate/plan.js";
+import type { ModuleMeta } from "../meta/types.js";
+import { MISSING_LOUPE, productLayerFiles } from "./product-layer.js";
+import { touchPoints } from "./touch-points/list.js";
+
+const files = productLayerFiles({
+  version: "0.1.1",
+  designSystem: "@repo/design-system",
+  workspaceProtocol: "workspace:*",
+  react: "19.2.4",
+  next: "16.3.6",
+});
+const pkg = JSON.parse(files.get("package.json") ?? "");
+
+const temps: string[] = [];
+afterAll(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
+
+/** "broken" lacks a dependency of its own, and "unbuilt" the file it exports. */
+type Stub = "installed" | "missing" | "broken" | "unbuilt";
+
+/** An app that links the layer, as a package manager leaves it; `loupe` is what it finds of Loupe. */
+function app(loupe: Stub): string {
+  const root = mkdtempSync(path.join(tmpdir(), "loupe-layer-"));
+  temps.push(root);
+  const write = (file: string, text: string) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  };
+  for (const [file, text] of files) write(`packages/loupe/${file}`, text);
+  write("apps/web/package.json", "{}");
+  mkdirSync(path.join(root, "node_modules/@repo"), { recursive: true });
+  symlinkSync(path.join(root, "packages/loupe"), path.join(root, "node_modules/@repo/loupe"));
+  if (loupe !== "missing") {
+    write("node_modules/@danarocha/loupe/package.json", JSON.stringify({ exports: { "./next": "./next.cjs", "./package.json": "./package.json" } }));
+  }
+  if (loupe === "installed" || loupe === "broken") {
+    write(
+      "node_modules/@danarocha/loupe/next.cjs",
+      loupe === "broken"
+        ? 'require("a-dependency-that-is-gone");'
+        : "exports.withLoupe = (config, options) => async (phase, context) => ({ loupe: true, config, options, phase, context });",
+    );
+  }
+  return path.join(root, "apps/web");
+}
+
+/** Runs `code` as the app's config would, with `withLoupe` in scope, and returns what it logged as JSON. */
+function run(cwd: string, code: string, as: "commonjs" | "module" = "commonjs") {
+  const imported = as === "module" ? 'import { withLoupe } from "@repo/loupe/next";' : 'const { withLoupe } = require("@repo/loupe/next");';
+  const body = `${imported}\n(async () => { ${code} })().catch((e) => { console.error(e); process.exit(1); });`;
+  // `pnpm exec` sets NODE_PATH, which would find this repo's own Loupe once it is built.
+  const { NODE_PATH: _, ...env } = process.env;
+  const { status, stdout, stderr } = spawnSync(process.execPath, [`--input-type=${as}`, "-e", body], { cwd, env, encoding: "utf8" });
+  return { status, stderr, value: status === 0 && stdout !== "" ? JSON.parse(stdout) : undefined };
+}
+
+const DEV = "phase-development-server";
+const OTHERS = ["phase-production-build", "phase-production-server", "phase-export", "phase-test", "phase-info"];
+
+describe("the Product layer's package.json", () => {
+  it("has Loupe as a devDependency at the exact version, and only next as a peer", () => {
+    expect(pkg.devDependencies).toEqual({ "@danarocha/loupe": "0.1.1" });
+    expect(pkg.peerDependencies).toEqual({ next: "16.3.6" });
+    expect(pkg.dependencies).toEqual({ "@repo/design-system": "workspace:*", react: "19.2.4" });
+  });
+
+  it("exports a file the layer has for every entry but the Adapters', which generate writes", () => {
+    const targets = Object.entries(pkg.exports as Record<string, string | { types: string; default: string }>)
+      .filter(([entry]) => !entry.includes("*"))
+      .flatMap(([, target]) => (typeof target === "string" ? [target] : [target.types, target.default]));
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) expect(files.has(target.slice(2)), target).toBe(true);
+  });
+
+  /** The file the map gives `specifier`, as Node picks it: the longest key that matches. */
+  const exported = (specifier: string): string | undefined => {
+    const entry = `.${specifier.slice("@repo/loupe".length)}`;
+    const [key] = Object.keys(pkg.exports)
+      .filter((k) => k === entry || (k.includes("*") && entry.startsWith(k.split("*")[0] ?? "") && entry.endsWith(k.split("*")[1] ?? "")))
+      .sort((a, b) => b.length - a.length);
+    if (key === undefined) return undefined;
+    const target = pkg.exports[key];
+    const matched = entry.slice(key.indexOf("*"), entry.length - (key.length - key.indexOf("*") - 1));
+    return (target.default ?? target).replace("*", matched);
+  };
+
+  it("covers what the app and next.js import from the layer", () => {
+    const context = { app: { dir: "apps/web", nextConfig: null, rootLayout: null }, formatterConfig: null, version: "0.1.1", workspaceProtocol: "*" };
+    const byHand = touchPoints(context).flatMap((t) => t.applyByHand).join("\n");
+    const imports = [...`${byHand}\n${files.get("next.js")}`.matchAll(/"(@repo\/loupe\/[^"]+)"/g)].map(([, s]) => s as string);
+    expect(new Set(imports)).toEqual(new Set(["@repo/loupe/next", "@repo/loupe/mount", "@repo/loupe/mount-off"]));
+    for (const specifier of imports) expect(files.has(exported(specifier)?.slice(2) ?? ""), specifier).toBe(true);
+  });
+
+  it("covers every Adapter adapt-list.json names, whose component is in a .tsx file or a .ts one", () => {
+    const module = (source: string): ModuleMeta => ({
+      source,
+      client: true,
+      exports: { Chip: { kind: "component", shape: "function", props: { tone: { editable: true } } } },
+    }) as unknown as ModuleMeta;
+    const { files: generated } = plan({
+      modules: ["packages/ds/src/a.tsx", "packages/ds/src/b.ts", "packages/ds/src/deep/c.ts", "apps/web/components/d.tsx"].map(module),
+      designSystem: { root: "packages/ds", components: "packages/ds/src", packageName: "@repo/ds" },
+      app: { root: "apps/web" },
+      outDir: "packages/loupe",
+      specifier: "@repo/loupe",
+    } as unknown as Parameters<typeof plan>[0]);
+    const { modules } = JSON.parse(generated.get("adapt-list.json") ?? "") as { modules: Record<string, { adapter: string }> };
+    const adapters = Object.values(modules).map((m) => m.adapter);
+    expect(adapters).toHaveLength(4);
+    for (const adapter of adapters) expect(generated.has(exported(adapter)?.slice(2) ?? ""), adapter).toBe(true);
+    // And an Adapter imports nothing from the layer itself.
+    expect(adapterModule(module("packages/ds/src/a.tsx"), ["Chip"], "@repo/ds/a")).not.toContain("@repo/loupe");
+  });
+});
+
+describe("the Product layer's next.js", () => {
+  it("returns the app's config as it is in every phase but next dev, with Loupe missing or there", () => {
+    for (const loupe of ["missing", "installed"] as const) {
+      const cwd = app(loupe);
+      const { value, stderr } = run(
+        cwd,
+        `const config = { a: 1 }; const out = [];
+         for (const phase of ${JSON.stringify(OTHERS)}) {
+           out.push((await withLoupe(config)(phase)) === config);
+           out.push(await withLoupe((p, c) => ({ p, c }))(phase, "context"));
+         }
+         console.log(JSON.stringify([out, Object.keys(require.cache).some((f) => f.includes("danarocha"))]));`,
+      );
+      expect(value, stderr).toEqual([OTHERS.flatMap((p) => [true, { p, c: "context" }]), false]);
+      expect(stderr).toBe("");
+    }
+  });
+
+  it("hands the config to Loupe under next dev, with the layer's adapt-list.json", () => {
+    const { value, stderr } = run(app("installed"), `console.log(JSON.stringify(await withLoupe({ a: 1 })("${DEV}", "context")))`);
+    expect(value, stderr).toMatchObject({ loupe: true, config: { a: 1 }, phase: DEV, context: "context" });
+    expect(value.options).toEqual({ adaptList: expect.stringMatching(/packages\/loupe\/adapt-list\.json$/) });
+  });
+
+  it("loads as an ES module too, by its name", () => {
+    const { value, stderr } = run(app("missing"), `console.log(JSON.stringify(await withLoupe({ a: 1 })("phase-production-build")))`, "module");
+    expect(value, stderr).toEqual({ a: 1 });
+  });
+
+  it("starts next dev without the Toolbar when Loupe is missing, and says so once", () => {
+    const { value, stderr } = run(
+      app("missing"),
+      `const config = { a: 1, turbopack: { root: "/r", resolveAlias: { x: "y" } }, webpack: (c) => ({ ...c, own: true }) };
+       const got = await withLoupe(() => config)("${DEV}");
+       await withLoupe({})("${DEV}");
+       const bundled = got.webpack({ resolve: { alias: { z: "z" } } }, {});
+       const plain = (await withLoupe({ webpack: null })("${DEV}")).webpack({ resolve: {} }, {});
+       console.log(JSON.stringify([got, bundled, plain]));`,
+    );
+    const [got, bundled, plain] = value;
+    expect(stderr).toBe(`${MISSING_LOUPE}\n`);
+    expect(got).toMatchObject({ a: 1, turbopack: { root: "/r", resolveAlias: { x: "y", "@danarocha/loupe/mount": "@repo/loupe/mount-off" } } });
+    const off = expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/);
+    expect(bundled).toEqual({ own: true, resolve: { alias: { z: "z", "@danarocha/loupe/mount": off } } });
+    expect(plain).toEqual({ resolve: { alias: { "@danarocha/loupe/mount": off } } });
+  });
+
+  it("puts the empty mount ahead of the app's own aliases when its webpack hook returns an array of them", () => {
+    const own = [{ name: "@app/data", alias: "/workspace/data.ts" }];
+    const { value, stderr } = run(
+      app("missing"),
+      `const webpack = (c) => ({ ...c, resolve: { alias: ${JSON.stringify(own)} } });
+       console.log(JSON.stringify((await withLoupe({ webpack })("${DEV}")).webpack({ resolve: {} }, {}).resolve.alias));`,
+    );
+    expect(value, stderr).toEqual([{ name: "@danarocha/loupe/mount", alias: expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/) }, ...own]);
+  });
+
+  it.each([
+    ["broken", "'a-dependency-that-is-gone'"],
+    ["unbuilt", "next.cjs"],
+  ] as const)("still throws under next dev when Loupe is there and %s", (loupe, missing) => {
+    const { status, stderr } = run(app(loupe), `await withLoupe({})("${DEV}")`);
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/Cannot find module/);
+    expect(stderr).toContain(missing);
+    expect(stderr).not.toContain(MISSING_LOUPE);
+  });
+});
