@@ -196,7 +196,7 @@ describe("running a release before there is a copy", () => {
   }
 
   const spec = `${LOUPE_PACKAGE}@${LOUPE_VERSION}`;
-  const INSTALLS = { pnpm: ["add", "--ignore-scripts", "--ignore-workspace", spec], npm: ["install", "--no-audit", "--no-fund", spec] };
+  const INSTALLS = { pnpm: ["add", "--ignore-scripts", "--ignore-workspace", spec], npm: ["install", "--ignore-scripts", "--no-audit", "--no-fund", spec] };
 
   /** One run of each program: `tool`'s outside the repo, in a folder that is gone after, then loupe's at `root`. */
   function assertFetched(runs, tool, root) {

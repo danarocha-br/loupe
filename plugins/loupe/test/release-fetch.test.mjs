@@ -25,10 +25,22 @@ function write(rel, text, mode) {
   return file;
 }
 
-/** The release: a loupe that prints where it ran, with what, and from which folder. */
+/** The release: a loupe that prints where it ran, with what, and from which folder. Its postinstall records that it ran. */
 function release() {
-  write("release/package.json", JSON.stringify({ name: LOUPE_PACKAGE, version: LOUPE_VERSION, bin: { loupe: "bin.js" } }));
+  write(
+    "release/package.json",
+    JSON.stringify({
+      name: LOUPE_PACKAGE,
+      version: LOUPE_VERSION,
+      bin: { loupe: "bin.js" },
+      scripts: { postinstall: "node postinstall.js" },
+    }),
+  );
   write("release/bin.js", `#!/usr/bin/env node\nconsole.log(JSON.stringify({ cwd: process.cwd(), args: process.argv.slice(2), from: __dirname }));\n`);
+  write(
+    "release/postinstall.js",
+    `require("node:fs").writeFileSync(require("node:path").join(require("node:os").homedir(), "postinstall-ran"), "ran\\n");\n`,
+  );
   const made = execFileSync("npm", ["pack", "--json", "--pack-destination", top], {
     cwd: path.join(top, "release"),
     encoding: "utf8",
@@ -45,7 +57,13 @@ before(async () => {
   server = createServer((request, response) => {
     if (decodeURIComponent(request.url) === `/${LOUPE_PACKAGE}`) {
       const dist = { tarball: `${registry}release.tgz`, integrity: `sha512-${createHash("sha512").update(tgz).digest("base64")}` };
-      const version = { name: LOUPE_PACKAGE, version: LOUPE_VERSION, bin: { loupe: "bin.js" }, dist };
+      const version = {
+        name: LOUPE_PACKAGE,
+        version: LOUPE_VERSION,
+        bin: { loupe: "bin.js" },
+        scripts: { postinstall: "node postinstall.js" },
+        dist,
+      };
       response.setHeader("content-type", "application/json");
       response.end(JSON.stringify({ name: LOUPE_PACKAGE, "dist-tags": { latest: LOUPE_VERSION }, versions: { [LOUPE_VERSION]: version } }));
     } else if (request.url === "/release.tgz") response.end(tgz);
@@ -153,5 +171,21 @@ describe("fetching a release from a checkout that configures its own", { skip: p
       "package-lock.json": "{}",
     });
     assert.equal((await assertUntouched("npm", files, { XDG_CACHE_HOME: "cache" }))[0], ".cache");
+  });
+
+  it("runs no install script of the release under pnpm", async () => {
+    await assertUntouched("scripts-pnpm", () => ({
+      "package.json": JSON.stringify({ name: "victim", private: true, packageManager: "pnpm@0.0.1" }),
+      "pnpm-workspace.yaml": "packages: []\n",
+    }));
+    assert.equal(existsSync(path.join(top, "scripts-pnpm", "own", "postinstall-ran")), false, "the release's postinstall ran");
+  });
+
+  it("runs no install script of the release under npm", async () => {
+    await assertUntouched("scripts-npm", () => ({
+      "package.json": JSON.stringify({ name: "victim", private: true, workspaces: [] }),
+      "package-lock.json": "{}",
+    }));
+    assert.equal(existsSync(path.join(top, "scripts-npm", "own", "postinstall-ran")), false, "the release's postinstall ran");
   });
 });
