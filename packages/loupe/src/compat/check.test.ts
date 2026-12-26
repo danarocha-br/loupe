@@ -376,7 +376,7 @@ describe("loupe check refusing", () => {
     const { text } = await check(root);
     expect(text).toContain(`It depends on ${said}, which hold .tsx files but have no components.json and no class-variance-authority dependency, so ${counts}.`);
     expect(text).toContain(
-      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and put its components in its components or src/components folder. If that moves them, its `exports` and the app's imports have to follow. packages/kit has no tsconfig.json, which Loupe needs too.",
+      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and put its components in its components or src/components folder. If that moves them, update its `exports` and any import the move breaks. packages/kit has no tsconfig.json, which Loupe needs too.",
     );
     expect(text).not.toContain("@repo/utils");
   });

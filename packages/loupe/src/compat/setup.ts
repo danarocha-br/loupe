@@ -310,7 +310,7 @@ function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): UncountedPackag
     .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string, tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]) }));
 }
 
-/** Whether `dir` is seen to hold a `.tsx`. A folder that can't be read is left out of a sentence, not fatal to the check. */
+/** Whether `dir` holds a `.tsx`, or false where a folder in it can't be read: that package goes unnamed, and the check goes on. */
 function holdsReadableTsx(dir: string): boolean {
   try {
     return sourceFiles(dir, /\.tsx$/).length > 0;

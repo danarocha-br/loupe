@@ -136,8 +136,8 @@ function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Ite
     ...item,
     detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${listed(uncounted.map((pkg) => pkg.name))}, ${words.found} no components.json and no class-variance-authority dependency, so ${words.counts}.`,
     // Where the components are is part of it: a package that counts with none in those folders is refused for no source.
-    // Moving them alone would break the app: a package's `exports` says where an import of one leads.
-    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}. If that moves them, its \`exports\` and the app's imports have to follow.${tsconfig}`,
+    // Moving them alone would break imports of them: a package's `exports` says where one leads.
+    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}. If that moves them, update its \`exports\` and any import the move breaks.${tsconfig}`,
   };
 }
 
