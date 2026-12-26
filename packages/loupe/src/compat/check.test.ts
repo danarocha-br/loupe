@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../cli.js";
@@ -376,9 +376,36 @@ describe("loupe check refusing", () => {
     const { text } = await check(root);
     expect(text).toContain(`It depends on ${said}, which hold .tsx files but have no components.json and no class-variance-authority dependency, so ${counts}.`);
     expect(text).toContain(
-      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and put its components in its components or src/components folder. packages/kit has no tsconfig.json, which Loupe needs too.",
+      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and put its components in its components or src/components folder. If that moves them, its `exports` and the app's imports have to follow. packages/kit has no tsconfig.json, which Loupe needs too.",
     );
     expect(text).not.toContain("@repo/utils");
+  });
+
+  // The list only feeds a sentence, so a package the check can't walk is left out of it (root reads any folder).
+  it.skipIf(process.getuid?.() === 0)("still refuses, leaving out a dependency with a folder it can't read", async () => {
+    const card = "export function Card() {\n  return null;\n}\n";
+    const root = makeRepo({
+      "packages/emails/package.json": { name: "@repo/emails" },
+      "packages/emails/src/card.tsx": card,
+      "packages/kit/package.json": { name: "@repo/kit" },
+      "packages/kit/src/private/card.tsx": card,
+      "apps/web/package.json": {
+        name: "web",
+        scripts: { dev: "next dev" },
+        dependencies: { next: "16.3.6", "@repo/emails": "workspace:*", "@repo/kit": "workspace:*" },
+      },
+    });
+    const sealed = join(root, "packages/kit/src/private");
+    chmodSync(sealed, 0o000);
+    try {
+      const { code, text } = await check(root);
+      expect(code, text).toBe(1);
+      expect(text).toMatch(/✗ No workspace design system +not supported/);
+      expect(text).toContain("It depends on @repo/emails, which holds .tsx files");
+      expect(text).not.toContain("@repo/kit");
+    } finally {
+      chmodSync(sealed, 0o755);
+    }
   });
 });
 

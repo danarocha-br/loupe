@@ -5,7 +5,7 @@ import { packageManagerFor } from "../package-manager/package-manager.js";
 import { listed, packageManagerRefusal } from "../package-manager/refusal.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { coversPackages, leavesOut } from "./repo.js";
-import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
+import { DEFAULT_COMPONENTS, type Setup, type SetupApp, type SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
 
 const NEEDS_WORKSPACE = "Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.";
@@ -121,13 +121,13 @@ function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Ite
           found: "which holds .tsx files but has",
           counts: "it doesn't count",
           to: first.name,
-          folders: `${posix.join(first.dir, "components")} or ${posix.join(first.dir, "src/components")}`,
+          folders: DEFAULT_COMPONENTS.map((folder) => posix.join(first.dir, folder)).join(" or "),
         }
       : {
           found: "which hold .tsx files but have",
           counts: uncounted.length === 2 ? "neither counts" : "none of them counts",
           to: "the one that is your design system",
-          folders: "its components or src/components folder",
+          folders: `its ${DEFAULT_COMPONENTS.join(" or ")} folder`,
         };
   const bare = uncounted.filter((pkg) => pkg.tsconfig === null).map((pkg) => pkg.dir);
   // Said now, or a package that comes to count is refused next for it.
@@ -136,7 +136,8 @@ function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Ite
     ...item,
     detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${listed(uncounted.map((pkg) => pkg.name))}, ${words.found} no components.json and no class-variance-authority dependency, so ${words.counts}.`,
     // Where the components are is part of it: a package that counts with none in those folders is refused for no source.
-    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}.${tsconfig}`,
+    // Moving them alone would break the app: a package's `exports` says where an import of one leads.
+    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}. If that moves them, its \`exports\` and the app's imports have to follow.${tsconfig}`,
   };
 }
 

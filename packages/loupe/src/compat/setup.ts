@@ -306,8 +306,17 @@ function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[
  */
 function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): UncountedPackage[] {
   return dependenciesOf(app, pkgs)
-    .filter((pkg) => pkg.dir !== "." && !linksOut(root, pkg.abs) && sourceFiles(pkg.abs, /\.tsx$/).length > 0)
+    .filter((pkg) => pkg.dir !== "." && !linksOut(root, pkg.abs) && holdsReadableTsx(pkg.abs))
     .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string, tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]) }));
+}
+
+/** Whether `dir` is seen to hold a `.tsx`. A folder that can't be read is left out of a sentence, not fatal to the check. */
+function holdsReadableTsx(dir: string): boolean {
+  try {
+    return sourceFiles(dir, /\.tsx$/).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<SetupDesignSystem | undefined> {
@@ -481,7 +490,7 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 type ComponentsJson = { aliases?: { ui?: unknown; components?: unknown } };
 
 /** Where a design system's components are when its `components.json` says nowhere that holds them. */
-const DEFAULT_COMPONENTS = ["components", "src/components"];
+export const DEFAULT_COMPONENTS = ["components", "src/components"];
 
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
