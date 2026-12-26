@@ -167,6 +167,50 @@ describe("npm lockfile classification", () => {
     assert.equal(verdict(to(npmLockfile())), "unchanged");
   });
 
+  // The upgrade skill's step 8.2 after an install made by 0.1.0: `init` moves `@repo/loupe` to "dependencies" and the
+  // layer's pin to "devDependencies", which must not read as a dependency that moved on its own.
+  it("calls what init moves in a 0.1.0 install Loupe's own, in npm's lockfile and in pnpm's", () => {
+    const app = { "@repo/ui": "*", next: "16.3.6" };
+    const npm = (web, layer, copy) =>
+      npmLockfile({
+        "apps/web": web,
+        "packages/loupe": { name: "@repo/loupe", ...layer },
+        "node_modules/@danarocha/loupe": { version: copy },
+        "node_modules/@repo/loupe": { resolved: "packages/loupe", link: true },
+        "apps/web/node_modules/@danarocha/loupe": { version: "0.1.1" },
+      });
+    const pnpm = (fields) =>
+      ["lockfileVersion: '9.0'", "", "importers:", ""]
+        .concat(
+          Object.entries(fields).flatMap(([importer, byField]) => [
+            `  ${importer}:`,
+            ...Object.entries(byField).flatMap(([field, deps]) => [
+              `    ${field}:`,
+              ...Object.entries(deps).flatMap(([name, version]) => [`      '${name}':`, `        specifier: ${version}`, `        version: ${version}`]),
+            ]),
+          ]),
+        )
+        .join("\n");
+    const fromNpm = classify(
+      npm({ dependencies: app, devDependencies: { "@danarocha/loupe": "0.1.1", "@repo/loupe": "*" } }, { peerDependencies: { "@danarocha/loupe": "0.1.0" } }, "0.1.0"),
+      npm({ dependencies: { "@repo/loupe": "*", ...app }, devDependencies: { "@danarocha/loupe": "0.1.1" } }, { devDependencies: { "@danarocha/loupe": "0.1.1" } }, "0.1.1"),
+      npmImporters,
+    );
+    const link = "link:../../packages/loupe";
+    // pnpm lists a peer it installed for a workspace package under that package's "dependencies".
+    const fromPnpm = classify(
+      pnpm({ "apps/web": { devDependencies: { "@danarocha/loupe": "0.1.1", "@repo/loupe": link } }, "packages/loupe": { dependencies: { "@danarocha/loupe": "0.1.0" } } }),
+      pnpm({ "apps/web": { dependencies: { "@repo/loupe": link }, devDependencies: { "@danarocha/loupe": "0.1.1" } }, "packages/loupe": { devDependencies: { "@danarocha/loupe": "0.1.1" } } }),
+    );
+    for (const [c, ...layerFields] of [[fromNpm, "peerDependencies", "devDependencies"], [fromPnpm, "dependencies", "devDependencies"]]) {
+      assert.deepEqual(
+        c.own.map((r) => `${r.importer} ${r.field} ${r.name}`).sort(),
+        ["apps/web dependencies @repo/loupe", "apps/web devDependencies @repo/loupe", ...layerFields.map((field) => `packages/loupe ${field} @danarocha/loupe`)].sort(),
+      );
+      assert.equal(verdict(c), "loupe-only");
+    }
+  });
+
   it("calls a removal unchanged when all that is left is the entry npm keeps for the Product layer, and says so", () => {
     const after = npmLockfile(LEFT);
     const c = classify(npmLockfile(), after, npmImporters);

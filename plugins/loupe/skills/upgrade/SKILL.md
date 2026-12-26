@@ -88,7 +88,7 @@ Tell the designer that upgrading `<app>` from Loupe `<old>` to `<new>` will:
   reapplies an edit of its own that went missing; regenerates the Adapters and prop metadata; and records
   `<new>` in the ledger last, only if nothing was left blocked. It never overwrites a file edited by hand;
 - run the install once more, because `init` rewrites the Product layer's own `package.json`, which pins the Loupe
-  version in `peerDependencies`, and `init` never runs the package manager itself;
+  version in `devDependencies`, and `init` never runs the package manager itself;
 - change nothing in a production build.
 
 Say what git will see: the bump (`<app>/package.json`, `<lockfile>`, and `pnpm-workspace.yaml` when the install
@@ -223,7 +223,7 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 
 ## 8. Install again, `loupe doctor`, and wrap up
 
-1. `init` rewrote `packages/loupe/package.json`, whose `peerDependencies` pins `@danarocha/loupe` to `<new>`. Until an
+1. `init` rewrote `packages/loupe/package.json`, whose `devDependencies` pins `@danarocha/loupe` to `<new>`. Until an
    install picks that up, the Product layer keeps resolving `<old>` and a frozen install fails. Run the install. If it
    fails, relay the error and stop.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. `loupe-only` or `loupe-and-peers`
@@ -233,8 +233,9 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    line, with the version in `loupeVersion`. `outcome: needs-attention`: relay the lines on standard error word for
    word (they name the files) and stop. `outcome: refused`: relay the lines and stop.
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that what
-   `init` wrote (in `packages/loupe`, and any edit it reapplied), the lockfile change and, when `git status` lists it,
-   `pnpm-workspace.yaml` are theirs to review and commit.
+   `init` wrote (in `packages/loupe`, and any edit it reapplied or moved, such as `@repo/loupe` in
+   `<app>/package.json`), the lockfile change and, when `git status` lists it, `pnpm-workspace.yaml` are theirs to
+   review and commit.
 5. Tell the designer to restart `next dev`, since a running dev server still has the old Loupe loaded.
 6. Offer the browser check: "Want me to check in the browser that an Instance can still be selected?" On yes,
    follow step 7 of the install skill, `${CLAUDE_PLUGIN_ROOT}/skills/install/SKILL.md`, after the restart. On no,

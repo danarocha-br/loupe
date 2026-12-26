@@ -84,8 +84,9 @@ that installing will:
   write: Adapters, prop metadata, the mount and a ledger (`loupe.ledger.json`) recording what was written. Its
   files are generated and must not be edited by hand.
 - make these edits, each recorded in the ledger:
-  - `<app>/package.json`: two devDependencies, `@danarocha/loupe` at exactly the pinned version and
-    `@repo/loupe` from the workspace;
+  - `<app>/package.json`: one dependency, `@repo/loupe` from the workspace (the generated package above, files in
+    your repo), and one devDependency, `@danarocha/loupe` at exactly the pinned version. A production-only install
+    gets neither Loupe nor anything Loupe depends on. A build still needs a full install.
   - `<app>/next.config.ts`: wrap the default export in `withLoupe(...)`, which adds the dev loader only to
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
