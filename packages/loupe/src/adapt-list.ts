@@ -29,8 +29,8 @@
 //
 // An app below the repo root owns every file inside it. An app at the repo root, which `generate` writes as `"."`,
 // owns only its own package's files (`isAppFile`): none in a `node_modules`, a dot folder or a folder with a
-// package.json of its own. So it is the root minus the design system, the Product layer and every other workspace
-// package, each of which has its package.json. Nothing in the file lists them: every reader finds them on the disk,
+// package.json of its own. So it is the root minus the Product layer and every other workspace package,
+// a design-system package among them, each of which has its package.json. Nothing in the file lists them: every reader finds them on the disk,
 // as it finds the modules, and they stay right as packages come and go. Format 2 had no `"."` app before this Loupe,
 // and no released Loupe reads format 2. Only `"."` (or `"./"`) spells the root: an empty or odd path is refused,
 // not read as the root. A design system is never at the root: it would hold every app. Under an app at the root it
@@ -155,9 +155,9 @@ export function readAppRoot(written: string): string | undefined {
 /**
  * Whether repo-relative file `path` is app `root`'s own. An app below the repo root owns every file inside it, as it
  * always has. An app at the repo root, `""`, owns only its own package's: none in a `node_modules`, a dot folder or a
- * folder with a package.json of its own, which `isPackage` says of a repo-relative folder. So it holds neither the
- * design system, nor the Product layer, nor another workspace package, and `generate` reads it the same way
- * (`sourceFiles`' `ownPackageOnly`).
+ * folder with a package.json of its own, which `isPackage` says of a repo-relative folder. So it holds
+ * neither the Product layer nor another workspace package, a design system's among them, and `generate` reads it the
+ * same way (`sourceFiles`' `ownPackageOnly`). A design system that is the app's own folder, it does hold.
  */
 export function isAppFile(path: string, root: string, isPackage: (dir: string) => boolean): boolean {
   if (root !== "") return isInside(path, root);

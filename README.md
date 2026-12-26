@@ -34,7 +34,7 @@ Loupe 0.x supports one setup, the one it was proven on:
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
 > yet); TypeScript; one design system kept as a workspace package with its
-> source (shadcn on Base UI).
+> source (shadcn on Base UI; an app's own components are not tested yet).
 
 The install starts with a compatibility check that grades each part of your
 repo as one of three results:
@@ -73,7 +73,7 @@ A few more things to know:
 - **An app at the workspace root is the files of its own package.** Loupe reads
   every file under the root as the app's, except those in `node_modules`, in a
   dot folder, or in a folder with a `package.json` of its own. That leaves out
-  the design system, Loupe's own package and every other package, in the
+  a design-system package, Loupe's own package and every other package, in the
   workspace or not: a `package.json` that only sets `"type"` takes its folder
   out too. The design system must be a package of its own, or the app's own
   components folder.
@@ -84,7 +84,8 @@ A few more things to know:
   system, it asks which one too. It never guesses.
 - **An app's own components can be its design system.** When the app depends on
   no design-system package, Loupe reads the folder the app's `components.json`
-  names for `ui` (`components/ui`, with shadcn's defaults), through the `paths`
+  names for `ui`, else the `ui` folder inside the one it names for `components`
+  (`components/ui`, with shadcn's defaults), through the `paths`
   in the app's `tsconfig.json`. That folder alone is the design system; the
   rest of the app is product code. A package wins when there is one. The folder
   has to be the app's: one that leads out of it, by `..` or through a link, is

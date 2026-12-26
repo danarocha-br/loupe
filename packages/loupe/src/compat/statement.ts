@@ -2,7 +2,8 @@
 export const STATEMENT =
   "Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in development, " +
   "on Node 22 or Bun; a pnpm workspace (an npm one is not tested yet); " +
-  "TypeScript; one design system kept as a workspace package with its source (shadcn on Base UI).";
+  "TypeScript; one design system kept as a workspace package with its source (shadcn on Base UI; " +
+  "an app's own components are not tested yet).";
 
 export type Grade = "supported" | "untested" | "unsupported";
 

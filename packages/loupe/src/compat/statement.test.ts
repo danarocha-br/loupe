@@ -176,7 +176,7 @@ const ROWS: Row[] = [
   },
 ];
 
-/** STATEMENT, in phrases, each with the grade it claims: what it names is supported, but for the one it says isn't tested yet. */
+/** STATEMENT, in phrases, each with the grade it claims: what it names is supported, but for what it says isn't tested yet. */
 const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...more: Repo[]][] = [
   ["Loupe 0.x supports: Next.js 16.3", "supported", "next", {}],
   [" with the App Router", "supported", "router", {}],
@@ -185,7 +185,8 @@ const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...mor
   [" a pnpm workspace", "supported", "workspace", {}],
   [" (an npm one is not tested yet);", "untested", "workspace", { files: npmWorkspace }],
   [" TypeScript;", "supported", "typescript", {}],
-  [" one design system kept as a workspace package with its source (shadcn on Base UI).", "supported", "designSystem", {}],
+  [" one design system kept as a workspace package with its source (shadcn on Base UI;", "supported", "designSystem", {}],
+  [" an app's own components are not tested yet).", "untested", "designSystem", { base: ownComponentsRepo }],
 ];
 
 function gradeOf({ base = installable, files = {}, node = "22.22.2" }: Repo, key: Item["key"]): Grade | undefined {

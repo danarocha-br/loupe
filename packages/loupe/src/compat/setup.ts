@@ -79,7 +79,7 @@ export type SetupDesignSystem = {
   dir: string;
   /** Its package name, as the app imports it. `null` for the app's own folder, which it imports by path. */
   name: string | null;
-  /** `shadcn`: it has a `components.json`. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
+  /** `shadcn`: it has a `components.json`, or is the folder the app's names. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
   kind: "shadcn" | "cva";
   builtOn: "base-ui" | "radix" | "neither";
   /** Its own; for the app's own folder, the app's. */
@@ -138,7 +138,7 @@ export const ROUTER_NAME = { app: "App Router", pages: "Pages Router" } as const
 /**
  * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
  * `cwd` is inside, else the only one (an App Router app before a Pages Router one). The design system is
- * the only candidate, else `choice.designSystem`. Candidates are in folder order.
+ * the only candidate, else `choice.designSystem`, else, with no candidate, the app's own components folder. Candidates are in folder order.
  * Throws `findRepoRoot`'s error when no root is given and none is found.
  */
 export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
@@ -343,6 +343,9 @@ function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignS
       if (pkgs.some((pkg) => pkg !== app && pkg.dir !== "." && isInside(folder, pkg.dir))) continue;
       return leading(app.dir, "Loupe reads an app's own components");
     }
+    if (folder !== app.dir && existsSync(join(root, folder, "tsconfig.json"))) {
+      return { refused: `${folder} has a tsconfig.json of its own, and Loupe reads an app's own components through the app's: it can't be the design system.` };
+    }
     if (!isAppsOwnFolder(root, folder, app.dir) || holdsRoutes(app, folder)) continue;
     if (generatedFrom([join(root, folder)], [], { ownPackageOnly: true }).some((source) => source.endsWith(".tsx"))) {
       return { chosen: ownFacts(root, app, folder, folder) };
@@ -374,11 +377,28 @@ function holdsRoutes(app: Pkg, folder: string): boolean {
 }
 
 /**
- * Whether design system `dir` is a folder of app `app`'s own, with no package behind it: below the app, in no
- * `node_modules`, dot folder or folder with a package.json, and with no tsconfig.json of its own. `generate` then reads
- * it with the rest of the app, through the app's tsconfig. Both are relative to the root, which is `.` or `""`.
+ * Whether the design system adapt-list.json records is app `app`'s own components folder, as `generate` wrote it: a
+ * folder of the app's that is its own components folder. `components` is what it records for `dir`.
  */
-export function isAppsOwnFolder(root: string, dir: string, app: string): boolean {
+export function isRecordedOwn(root: string, dir: string | undefined, components: string | undefined, app: string): boolean {
+  return dir !== undefined && components === dir && isAppsOwnFolder(root, dir, app);
+}
+
+/** Whether the Setup finds `dir` as app `app`'s own components: its components.json's folder, where it depends on no package. */
+export function isFoundOwn(root: string, dir: string, app: string): boolean {
+  if (!isAppsOwnFolder(root, dir, app)) return false;
+  const pkgs = workspacePackages(root, readWorkspace(root));
+  const pkg = pkgs.find((one) => one.dir === (app || "."));
+  const found = pkg && chooseDesignSystem(root, pkg, pkgs, undefined);
+  return found !== undefined && "chosen" in found && found.chosen?.name === null && found.chosen.dir === dir;
+}
+
+/**
+ * Whether `dir` is a folder of app `app`'s own, with no package behind it: below the app, in no `node_modules`, dot
+ * folder or folder with a package.json, and with no tsconfig.json of its own. `generate` then reads it with the rest
+ * of the app, through the app's tsconfig. Both are relative to the root, which is `.` or `""`.
+ */
+function isAppsOwnFolder(root: string, dir: string, app: string): boolean {
   const inApp = posix.relative(app, dir);
   if (inApp === "" || leadsOut(inApp) || existsSync(join(root, dir, "tsconfig.json"))) return false;
   // Asked of a file in it, relative to the app: what an app at a root owns is what any app's own package holds.

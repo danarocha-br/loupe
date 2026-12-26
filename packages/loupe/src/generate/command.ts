@@ -3,7 +3,7 @@ import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { parseJsonText } from "../bom.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf, isAppsOwnFolder, linksOut, realFolderOf, realInside } from "../compat/setup.js";
+import { componentsFolderOf, isFoundOwn, isRecordedOwn, linksOut, realFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -121,7 +121,9 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   if (leadsOut(appRoot)) throw new Error("--app must be a directory inside the repo");
   const dsRoot = realDesignSystem(repoRoot, dsLink);
   // The app's own components folder, with no package behind it: read once, with the app, as the files of its own they are.
-  const ownFolder = isAppsOwnFolder(repoRoot, dsRoot, appRoot);
+  // Named by hand, it has to be the one `loupe check` finds, so no folder of the app's takes a package's place.
+  const recorded = previous?.designSystem === dsRoot ? previous.components : undefined;
+  const ownFolder = isRecordedOwn(repoRoot, dsRoot, recorded, appRoot) || isFoundOwn(repoRoot, dsRoot, appRoot);
   // An app at the root owns every folder but a package's: a design system that is neither would be read as the app too.
   if (appRoot === "" && !ownFolder && !existsSync(path.join(repoRoot, dsRoot, "package.json"))) {
     throw new Error(`--design-system must be a package of its own, with a package.json, when the app is the repo root: ${dsRoot} has none`);
@@ -140,13 +142,21 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
     // Product layer: one inside a design system read whole would be read back as source.
     ...(ownFolder ? [] : readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot)),
-    // The app's own files (`isAppFile`): an app at the repo root holds every other package, the design system and
+    // The app's own files (`isAppFile`): an app at the repo root holds every other package, a design system's and
     // the Product layer among them, and owns none of them. Each has its package.json, which `ownPackageOnly` skips.
+    // The app's own components folder is read here too, and `plan` puts it under `ds/`.
     ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot, {
       ownPackageOnly: appRoot === "",
       onPackage: (dir) => packages.push(toRepo(dir)),
     }),
   ];
+  // A design system is read whole, packages inside it too, as the loader and the Toolbar take it: an app at the root
+  // left those out of its own.
+  const inside = ownFolder ? packages.filter((dir) => isInside(dir, dsRoot)) : [];
+  if (inside.length > 0) {
+    const folders = inside.map((dir) => path.posix.relative(appRoot, dir));
+    modules.push(...readModules(path.join(appAbs, "tsconfig.json"), folders, [outAbs], repoRoot));
+  }
   const dsPackage = readPackage(dsAbs);
   let planned: ReturnType<typeof plan>;
   try {
@@ -167,7 +177,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
-  const leftOut = packagesList(packages);
+  const leftOut = packagesList(packages.filter((dir) => !inside.includes(dir)));
   if (options.verbose) lines.push(...coverageList(coverage), ...leftOut);
   lines.push(...summary(coverage));
 

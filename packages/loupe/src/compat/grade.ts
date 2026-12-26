@@ -61,22 +61,22 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: PackageD
 /** The grade of what a design system is, before where its components are: the words inside its label's brackets. */
 type Kind = { grade: "supported" | "untested"; kind: string; seen: string; detail?: string };
 
-/** `name`: what `seen` calls it. */
-function kindOf(ds: SetupDesignSystem, name: string): Kind {
+/** `seenAs`: what `seen` calls it, its package name or its folder. */
+function kindOf(ds: SetupDesignSystem, seenAs: string): Kind {
   if (ds.kind === "cva") {
     return {
       grade: "untested",
       kind: "cva, no components.json",
-      seen: `${name} cva`,
+      seen: `${seenAs} cva`,
       detail: "Without a shadcn components.json, Loupe can only guess where the components live.",
     };
   }
-  if (ds.builtOn === "base-ui") return { grade: "supported", kind: "shadcn on Base UI", seen: name };
+  if (ds.builtOn === "base-ui") return { grade: "supported", kind: "shadcn on Base UI", seen: seenAs };
   const radix = ds.builtOn === "radix";
   return {
     grade: "untested",
     kind: `shadcn on ${radix ? "Radix" : "neither Base UI nor Radix"}`,
-    seen: `${name} ${radix ? "radix" : "other"}`,
+    seen: `${seenAs} ${radix ? "radix" : "other"}`,
     detail: radix
       ? "Loupe has only been proven on Base UI; with Radix's `asChild`, some components may stay inspect-only."
       : "Loupe has only been proven on shadcn with Base UI.",
