@@ -80,7 +80,7 @@ function compareIdentifiers(p, q) {
  * Why the plugin won't run, in the Result's reason words (`result.schema.json` in packages/loupe, ADR 0014). A copy
  * it can't trust counts as `unusable-ledger`, the ADR's "a ledger it won't run from", unless it leads out of the repo.
  */
-export const REASONS = { ledger: "unusable-ledger", flag: "bad-flag", outside: "outside-repo" };
+export const REASONS = { ledger: "unusable-ledger", flag: "bad-flag", outside: "outside-repo", git: "outside-git" };
 
 /** What the plugin read and won't act on. Its message is the sentence to print, its `reason` the Result's word. */
 export class Refusal extends Error {
