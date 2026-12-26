@@ -250,7 +250,8 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that what
    `init` wrote (in `packages/loupe`, and any edit it reapplied or moved, such as `@repo/loupe` in
    `<app>/package.json`), the lockfile change and, when `git status` lists it, `pnpm-workspace.yaml` are theirs to
-   review and commit.
+   review and commit. If they stashed a `package.json` change for this upgrade (step 5 or 6), remind them to restore
+   it and run the install again.
 5. Tell the designer to restart `next dev`, since a running dev server still has the old Loupe loaded.
 6. Offer the browser check: "Want me to check in the browser that an Instance can still be selected?" On yes,
    follow step 7 of the install skill, `${CLAUDE_PLUGIN_ROOT}/skills/install/SKILL.md`, after the restart. On no,
