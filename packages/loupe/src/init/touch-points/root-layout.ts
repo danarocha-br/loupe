@@ -19,7 +19,7 @@ import {
   unwrap,
 } from "../syntax.js";
 import type { TouchPoint } from "../touch-points.js";
-import { type Candidates, cut, lines, revertToCandidate } from "./shared.js";
+import { asideFromBom, type Candidates, cut, lines, revertToCandidate } from "./shared.js";
 
 const MOUNT_MODULE = `${PRODUCT_LAYER.name}/mount`;
 const MOUNT_IMPORT = `import { LoupeMount } from "${MOUNT_MODULE}";`;
@@ -88,7 +88,7 @@ export function rootLayout(file: string): TouchPoint {
       return revertToCandidate(tp, text, candidates(file, text), "removed <LoupeMount /> and its import");
     },
   };
-  return tp;
+  return asideFromBom(tp);
 }
 
 function candidates(file: string, text: string): Candidates {

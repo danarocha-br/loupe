@@ -2,6 +2,7 @@ import path from "node:path";
 import { parse } from "@babel/parser";
 import { describe, expect, it } from "vitest";
 import type { AdaptList } from "./adapt-list.js";
+import { BOM } from "./bom.js";
 import { hasUseClientDirective, type TransformContext, transform } from "./transform.js";
 import { parseCallSiteWrites, WRITES_ATTRIBUTE } from "./writes.js";
 
@@ -647,5 +648,16 @@ export const Page = () => <main><Button /><RowMenu /><Badge /><Lib /><Preview />
     const nested = { ...ctx, isPackage: () => true };
     const source = 'import { Cell } from "./components/cell";\nexport const Row = () => <Cell />;\n';
     expect(transform(source, PAGE, nested).callSites.map((site) => site.module)).toEqual(["app/components/cell.tsx"]);
+  });
+});
+
+// Next compiles a file saved with a byte order mark. The loader may be handed it with the mark still on.
+describe("a file saved with a byte order mark", () => {
+  it("has the call sites it has without one, and keeps the mark at its start", () => {
+    const plain = run(page);
+    const marked = run(`${BOM}${page}`);
+    expect(plain.callSites.length).toBeGreaterThan(0);
+    expect(marked.callSites).toEqual(plain.callSites);
+    expect(marked.code).toBe(`${BOM}${plain.code}`);
   });
 });

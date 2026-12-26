@@ -31,6 +31,7 @@ import {
   snapshot,
   withBom,
   jsonSavedWithBom,
+  sourcesSavedWithBom,
 } from "../compat/repo.fixture.js";
 import { stampJson } from "../generate/header.js";
 import { loupe } from "../json.fixture.js";
@@ -153,6 +154,48 @@ describe("loupe init on a repo whose JSON files are saved with a byte order mark
     const doctor = await cli(root, ["doctor"]);
     expect(doctor.text).toContain("Result: healthy.");
     expect(doctor.code).toBe(0);
+    expect(doctor.text).toBe((await cli(plain, ["doctor"])).text);
+  });
+});
+
+describe("loupe init on a repo whose workspace file, Next config and root layout are saved with a byte order mark", () => {
+  it("writes what it writes without one, keeps each mark at the start of its file and leaves the workspace file as it was", async () => {
+    const plain = committedRepo();
+    expect((await init(plain)).code).toBe(0);
+
+    const marked = sourcesSavedWithBom(installable);
+    const root = committedRepo(marked);
+    const { code, text } = await init(root);
+    expect(text).toContain("Result: works here.");
+    expect(code).toBe(0);
+
+    const expected = Object.fromEntries(
+      Object.entries(snapshot(plain)).map(([file, content]) => [file, marked[file] !== installable[file] ? withBom(content) : content]),
+    );
+    // The layout's meta records a hash of the layout's bytes, which the mark changes, and so a hash of itself that differs too.
+    const unhashed = (files: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(files).map(([file, content]) => [file, file.endsWith("layout.tsx.json") ? content.replace(/sha256:[0-9a-f]+/g, "sha256:…") : content]),
+      );
+    expect(unhashed(snapshot(root))).toEqual(unhashed(expected));
+    for (const file of ["apps/web/next.config.ts", "apps/web/app/layout.tsx"]) {
+      expect(read(root, file).startsWith(`${BOM}import `), file).toBe(true);
+      expect(read(root, file).lastIndexOf(BOM), file).toBe(0);
+    }
+    expect(read(root, "pnpm-workspace.yaml")).toBe(marked["pnpm-workspace.yaml"]);
+    expect(read(root, LEDGER)).toBe(read(plain, LEDGER));
+
+    commit(root);
+    const before = snapshot(root);
+    const again = await init(root);
+    expect(again.code).toBe(0);
+    expect(again.text).toContain("Nothing to do");
+    expect(snapshot(root)).toEqual(before);
+
+    link(root);
+    link(plain);
+    const doctor = await cli(root, ["doctor"]);
+    expect(doctor.text).toContain("Result: healthy.");
     expect(doctor.text).toBe((await cli(plain, ["doctor"])).text);
   });
 });

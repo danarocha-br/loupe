@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { isAppFile } from "../adapt-list.js";
-import { parseJsonText } from "../bom.js";
+import { parseJsonText, withoutBom } from "../bom.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 
@@ -170,7 +170,7 @@ export function readWorkspace(root: string): Workspace {
   const named = detectPackageManager(root).name;
   const yaml = join(root, "pnpm-workspace.yaml");
   const ws = readJson<PackageJson>(join(root, "package.json"))?.workspaces;
-  if (existsSync(yaml) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(readFileSync(yaml, "utf8")) };
+  if (existsSync(yaml) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(withoutBom(readFileSync(yaml, "utf8"))) };
   if (!ws) return { kind: "none" };
   // Whatever else the field holds names no package, and the grades then refuse the workspace.
   const listed: unknown = Array.isArray(ws) ? ws : ws.packages;
