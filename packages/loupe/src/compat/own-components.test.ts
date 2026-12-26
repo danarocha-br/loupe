@@ -1,0 +1,345 @@
+// An app's own components as its design system (ADR 0015): where they are found and refused, and an install on them,
+// in a pnpm workspace and in an npm one.
+
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { runGenerate } from "../generate/command.js";
+import { createMetaLookup } from "../instance-meta.js";
+import { resultJson } from "../json.fixture.js";
+import { readLayerStatus } from "../layer-status.js";
+import { runLoader } from "../loader-runtime.js";
+import {
+  cli,
+  commit,
+  committedRepo,
+  type Files,
+  git,
+  installable,
+  LEDGER,
+  link,
+  makeRepo,
+  ownComponents,
+  ownComponentsRepo,
+  rootAppRepo,
+  shadcnTemplateRepo,
+  snapshot,
+} from "./repo.fixture.js";
+import { detectSetup, type SetupDesignSystem } from "./setup.js";
+import { linkHoisted, turborepo, turborepoStarterRepo } from "./turborepo.fixture.js";
+
+const UI = "apps/web/components/ui";
+const YES = ["--accept-untested", "designSystem"];
+const aliases = (named: object): Files => ({ "apps/web/components.json": { aliases: named } });
+const paths = (to: Record<string, string[]>): Files => ({
+  "apps/web/tsconfig.json": { compilerOptions: { jsx: "preserve", strict: true, paths: to } },
+});
+const button = ownComponentsRepo[`${UI}/button.tsx`] ?? null;
+const read = (root: string, file: string) => readFileSync(join(root, file), "utf8");
+const json = (root: string, file: string) => JSON.parse(read(root, file));
+
+const outsides: string[] = [];
+afterAll(() => {
+  for (const dir of outsides) rmSync(dir, { recursive: true, force: true });
+});
+/** A folder out of any repo, holding a button. */
+function outside(): string {
+  const dir = mkdtempSync(join(tmpdir(), "loupe-outside-"));
+  outsides.push(dir);
+  writeFileSync(join(dir, "button.tsx"), String(button));
+  return dir;
+}
+/** Makes `at` in `root` a link to `to`, in place of what is there. */
+function linkAt(root: string, at: string, to: string): void {
+  rmSync(join(root, at), { recursive: true, force: true });
+  mkdirSync(dirname(join(root, at)), { recursive: true });
+  symlinkSync(to, join(root, at));
+}
+
+function designSystemOf(files: Files = {}, base: Files = ownComponentsRepo): SetupDesignSystem | null {
+  return foundIn(makeRepo(files, base));
+}
+function foundIn(root: string): SetupDesignSystem | null {
+  const found = detectSetup(root);
+  if (!("setup" in found)) throw new Error(found.refused);
+  return found.setup.designSystem;
+}
+
+describe("an app's own components folder", () => {
+  it("is the design system of an app that depends on no package that is one: the ui folder alone, with no name", () => {
+    expect(designSystemOf()).toEqual({
+      dir: UI,
+      name: null,
+      kind: "shadcn",
+      builtOn: "base-ui",
+      tsconfig: "apps/web/tsconfig.json",
+      components: UI,
+      strayAlias: null,
+    });
+  });
+
+  it("gives way to a package the app depends on", () => {
+    const own = { ...ownComponents("apps/web"), ...paths({ "@/*": ["./*"] }) };
+    expect(designSystemOf(own, installable)).toMatchObject({ dir: "packages/design-system", name: "@repo/design-system" });
+    // shadcn's template gives the app a components.json too, which names the package.
+    expect(designSystemOf({}, shadcnTemplateRepo)).toMatchObject({ dir: "packages/ui", name: "@workspace/ui" });
+  });
+
+  it.each<[string, Files, string]>([
+    ["components, with no ui alias, as shadcn does", aliases({ components: "@/components" }), UI],
+    ["a folder of another name", { ...aliases({ ui: "@/design/kit" }), "apps/web/design/kit/button.tsx": button }, "apps/web/design/kit"],
+    ["src, through paths", { ...paths({ "@/*": ["./src/*"] }), "apps/web/src/components/ui/button.tsx": button }, "apps/web/src/components/ui"],
+    ["the first of several paths that holds a component", paths({ "@/*": ["./src/*", "./*", "../../../shared/*"] }), UI],
+    ["a path, which no import alias is", aliases({ ui: "./components/ui" }), UI],
+  ])("is read from %s", (_, files, dir) => {
+    expect(designSystemOf(files)).toMatchObject({ dir, components: dir });
+  });
+
+  it("is the folder a link inside the app leads to, where the loader finds each component", () => {
+    const root = makeRepo({ "apps/web/src/kit/button.tsx": button }, ownComponentsRepo);
+    linkAt(root, UI, "../src/kit");
+    expect(foundIn(root)).toMatchObject({ dir: "apps/web/src/kit", components: "apps/web/src/kit" });
+  });
+
+  it("is the app's at the root of a workspace too", () => {
+    const files = {
+      ...ownComponents(""),
+      "package.json": ownComponentsRepo["apps/web/package.json"] ?? null,
+      "tsconfig.json": ownComponentsRepo["apps/web/tsconfig.json"] ?? null,
+    };
+    expect(designSystemOf(files, rootAppRepo)).toMatchObject({ dir: "components/ui", name: null, tsconfig: "tsconfig.json" });
+  });
+
+  it.each<[string, Files]>([
+    ["there is no components.json", { "apps/web/components.json": null }],
+    ["components.json isn't JSON", { "apps/web/components.json": "{" }],
+    ["components.json names no folder", aliases({})],
+    ["an alias isn't text", aliases({ ui: 1, components: ["@/components"] })],
+    ["an alias holds what no path does", aliases({ ui: "@/components/\0ui" })],
+    ["the tsconfig sends the alias nowhere", { "apps/web/tsconfig.json": {} }],
+    ["the folder is a package of its own", { [`${UI}/package.json`]: { name: "kit" } }],
+    ["the folder has a tsconfig.json of its own", { [`${UI}/tsconfig.json`]: {} }],
+    ["the folder is in node_modules", aliases({ ui: "@/node_modules/kit" })],
+    ["the folder is a hidden one", aliases({ ui: "@/.cache/ui" })],
+    ["the folder is the app's", aliases({ ui: "./" })],
+    ["the folder holds the app's routes", { ...aliases({ ui: "@/src" }), "apps/web/app/page.tsx": null, "apps/web/app/layout.tsx": null, "apps/web/src/app/page.tsx": "" }],
+    ["the folder is another package's, as in shadcn's template", { ...paths({ "@/*": ["../../packages/kit/*"] }), "packages/kit/package.json": { name: "kit" } }],
+  ])("is none where %s", (_, files) => {
+    expect(designSystemOf(files)).toBeNull();
+  });
+
+  it("has no components while the folder holds no .tsx that generate reads, or isn't there yet", () => {
+    const none = { dir: UI, name: null, components: null };
+    expect(designSystemOf({ [`${UI}/button.tsx`]: null })).toMatchObject(none);
+    expect(designSystemOf({ [`${UI}/button.tsx`]: null, [`${UI}/button.test.tsx`]: button })).toMatchObject(none);
+  });
+
+  describe("that leads out", () => {
+    const REPO = `apps/web/components.json names a components folder that leads out of the repo, and Loupe reads only inside it: it can't be the design system.`;
+    const APP = `apps/web/components.json names a components folder that leads out of apps/web, and Loupe reads an app's own components only inside it: it can't be the design system.`;
+    const refused = (root: string) => {
+      const found = detectSetup(root);
+      return "setup" in found ? found.setup.designSystem : found.refused;
+    };
+
+    it.each<[string, Files, string]>([
+      ["of the repo, by .. in the alias", aliases({ ui: "@/../../../elsewhere/ui" }), REPO],
+      ["of the repo, by .. in the components alias", aliases({ components: "@/../../../elsewhere" }), REPO],
+      ["of the repo, by a relative path", aliases({ ui: "../../../elsewhere/ui" }), REPO],
+      ["of the repo, by an absolute path", aliases({ ui: "/elsewhere/ui" }), REPO],
+      ["of the repo, by the tsconfig's paths", paths({ "@/*": ["../../../elsewhere/*"] }), REPO],
+      ["of the app, by .. in the alias", { ...aliases({ ui: "@/../../shared/ui" }), "shared/ui/button.tsx": button }, APP],
+      ["of the app, by the tsconfig's paths", { ...paths({ "@/*": ["../../shared/*"] }), "shared/components/ui/button.tsx": button }, APP],
+    ])("%s, is refused", (_, files, why) => {
+      expect(refused(makeRepo(files, ownComponentsRepo))).toBe(why);
+    });
+
+    it("through a link, of the repo or of the app, is refused", () => {
+      const out = makeRepo({}, ownComponentsRepo);
+      linkAt(out, UI, outside());
+      expect(refused(out)).toBe(REPO);
+      // A folder above it is the link.
+      const above = makeRepo({}, ownComponentsRepo);
+      const far = outside();
+      mkdirSync(join(far, "ui"));
+      linkAt(above, "apps/web/components", far);
+      expect(refused(above)).toBe(REPO);
+      const shared = makeRepo({ "shared/ui/button.tsx": button }, ownComponentsRepo);
+      linkAt(shared, UI, "../../../shared/ui");
+      expect(refused(shared)).toBe(APP);
+    });
+
+    it("is refused where components.json is itself a link out, unread", () => {
+      const root = makeRepo({}, ownComponentsRepo);
+      const far = outside();
+      renameSync(join(root, "apps/web/components.json"), join(far, "components.json"));
+      linkAt(root, "apps/web/components.json", join(far, "components.json"));
+      expect(refused(root)).toBe(
+        "apps/web/components.json is a link that leads out of the repo, and Loupe reads only inside it: the app's own components can't be the design system.",
+      );
+    });
+
+    it("stops the check, which says unsupported and writes nothing", async () => {
+      const files = aliases({ ui: "@/../../../elsewhere/ui" });
+      const [root, twin] = [committedRepo(files, ownComponentsRepo), committedRepo(files, ownComponentsRepo)];
+      const before = snapshot(root);
+      const { result, code, text } = await resultJson("init", root, YES, twin);
+      expect(code).toBe(1);
+      expect(result).toMatchObject({ outcome: "unsupported", details: { app: "apps/web", designSystem: null, written: [] } });
+      expect(text).toContain(REPO);
+      expect(snapshot(root)).toEqual(before);
+    });
+  });
+});
+
+describe("loupe check on it", () => {
+  const check = async (files: Files = {}, argv: string[] = []) => cli(makeRepo(files, ownComponentsRepo), ["check", ...argv]);
+
+  it("grades it not tested yet, by its folder, and asks for one yes", async () => {
+    const root = makeRepo({}, ownComponentsRepo);
+    const { code, text, questions } = await cli(root, ["check"], { answers: ["yes"] });
+    expect(code, text).toBe(0);
+    expect(questions).toEqual(["Continue? (yes/no)"]);
+    expect(text).toMatch(/! Design system apps\/web\/components\/ui \(shadcn on Base UI, the app's own components\) +not tested yet/);
+    expect(text).toContain("Loupe has only been proven on a design system kept as a workspace package, not on an app's own components.");
+    expect(json(root, LEDGER).untestedAccepted).toEqual([expect.objectContaining({ app: "apps/web", item: "designSystem", seen: `${UI} own` })]);
+  });
+
+  it("names Radix, and asks again once it moves there", async () => {
+    const { text } = await check({
+      "apps/web/package.json": { name: "web", scripts: { dev: "next dev" }, dependencies: { next: "16.3.6", react: "19.2.4", "radix-ui": "^1.4.0" } },
+    });
+    expect(text).toContain("(shadcn on Radix, the app's own components)");
+    expect(text).toContain("`asChild`");
+  });
+
+  it("refuses a folder with no component, and says how to add one", async () => {
+    const { code, text } = await check({ [`${UI}/button.tsx`]: null });
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ The app's own components in apps\/web\/components\/ui have no \.tsx source +not supported/);
+    expect(text).toContain("Fix: add a component there, as `shadcn add button` does.");
+  });
+
+  it("takes --design-system for the folder, and for no other", async () => {
+    expect((await check({}, ["--design-system", UI, ...YES])).code).toBe(0);
+    const { code, text } = await check({}, ["--design-system", "apps/web/components", ...YES]);
+    expect(code).toBe(1);
+    expect(text).toContain("apps/web/components isn't a design system apps/web depends on.");
+  });
+});
+
+/** Turborepo's npm starter, whose own `@repo/ui` is no design system Loupe reads, with `shadcn init` run in the app. */
+const npmRepo: Files = {
+  ...turborepoStarterRepo,
+  ...ownComponents("apps/web"),
+  "apps/web/tsconfig.json": {
+    ...(turborepoStarterRepo["apps/web/tsconfig.json"] as object),
+    compilerOptions: { plugins: [{ name: "next" }], strictNullChecks: true, paths: { "@/*": ["./*"] } },
+  },
+  "apps/web/next.config.js": null,
+  "apps/web/next.config.ts": installable["apps/web/next.config.ts"] ?? null,
+};
+
+const INSTALLS = {
+  pnpm: { make: () => committedRepo({}, ownComponentsRepo), argv: YES, link: (root: string) => link(root) },
+  npm: { make: () => turborepo({}, npmRepo), argv: ["--app", "apps/web", "--accept-untested", "workspace,designSystem"], link: (root: string) => linkHoisted(root) },
+};
+
+describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (_, { make, argv, link: linked }) => {
+  /** Installed and committed, with what the package manager's install leaves. */
+  async function installed(): Promise<{ root: string; start: string }> {
+    const root = make();
+    const start = git(root, "rev-parse", "HEAD").trim();
+    const init = await cli(root, ["init", ...argv]);
+    if (init.code !== 0) throw new Error(init.text);
+    linked(root);
+    commit(root, "init");
+    return { root, start };
+  }
+
+  it("writes the Product layer at packages/loupe, importing the components by path", async () => {
+    const { root } = await installed();
+    const list = json(root, "packages/loupe/adapt-list.json");
+    expect(list).toMatchObject({ formatVersion: 2, designSystem: [UI], components: { [UI]: UI }, app: ["apps/web"] });
+    expect(list.modules[`${UI}/button.tsx`]).toEqual({ adapter: "@repo/loupe/adapters/ds/button", adapted: ["Button"] });
+    expect(list.modules["apps/web/components/save-bar.tsx"]).toEqual({ adapter: "@repo/loupe/adapters/app/components/save-bar", adapted: ["SaveBar"] });
+    expect(Object.keys(json(root, "packages/loupe/package.json").dependencies)).toEqual(["react"]);
+    expect(read(root, "packages/loupe/adapters/ds/button.tsx")).toContain('from "../../../../apps/web/components/ui/button";');
+  });
+
+  it("swaps the app's alias to its Adapter, and never an import inside the folder", async () => {
+    const { root } = await installed();
+    const real = realpathSync(root);
+    const options = { root: real, adaptList: join(real, "packages/loupe/adapt-list.json") };
+    const load = (file: string, source: string) => runLoader(source, join(real, file), options).code;
+    const bar = load("apps/web/components/save-bar.tsx", read(root, "apps/web/components/save-bar.tsx"));
+    expect(bar).toContain('import { Button } from "@repo/loupe/adapters/ds/button"');
+    expect(bar).toContain('data-ds-anchor={"apps/web/components/save-bar.tsx › SaveBar › Button[1]"}');
+    const inside = load(`${UI}/card.tsx`, '"use client"\nimport { Button } from "@/components/ui/button"\nexport const Card = () => <Button />\n');
+    expect(inside).toContain('from "@/components/ui/button"');
+    expect(inside).toContain("data-ds-anchor=");
+    // The Toolbar finds an Instance's props from its call site.
+    const [found] = createMetaLookup(options)([{ path: "apps/web/app/page.tsx", component: "Button" }]);
+    expect(found).toHaveProperty("variant");
+  });
+
+  it("counts each component once, and is up to date on a plain generate", async () => {
+    const { root } = await installed();
+    const again = runGenerate({ check: true, verbose: true }, root);
+    expect(again.ok).toBe(true);
+    expect(again.lines.filter((line) => line.startsWith(`${UI}/button.tsx#Button`))).toEqual([`${UI}/button.tsx#Button: Adapter`]);
+  });
+
+  it("writes adapt-list.json again from its two roots alone, the same", async () => {
+    const { root } = await installed();
+    const before = snapshot(join(root, "packages/loupe"));
+    rmSync(join(root, "packages/loupe/adapt-list.json"));
+    expect(runGenerate({ designSystem: UI, app: "apps/web", check: false, verbose: false }, root).ok).toBe(true);
+    expect(snapshot(join(root, "packages/loupe"))).toEqual(before);
+  });
+
+  it("tells the Toolbar of a component added to the folder", async () => {
+    const { root } = await installed();
+    writeFileSync(join(root, UI, "card.tsx"), "export function Card() {\n  return null;\n}\n");
+    const status = readLayerStatus({ root, adaptList: join(root, "packages/loupe/adapt-list.json"), app: join(root, "apps/web") });
+    expect(status.notGenerated).toEqual(["Card"]);
+  });
+
+  it("is healthy to doctor, which reports an Adapter whose component is gone", async () => {
+    const { root } = await installed();
+    const healthy = await cli(root, ["doctor"]);
+    expect(healthy.code, healthy.text).toBe(0);
+    expect(healthy.text).toContain("2 relative imports of app Adapters resolve");
+    expect(healthy.text).toMatch(/! Design system apps\/web\/components\/ui .* accepted, not tested/);
+    renameSync(join(root, UI, "button.tsx"), join(root, UI, "action.tsx"));
+    const moved = await cli(root, ["doctor"]);
+    expect(moved.code).toBe(1);
+    expect(moved.text).toContain("adapters/ds/button.tsx imports ../../../../apps/web/components/ui/button");
+  });
+
+  it("is a no-op to a second init, and goes back to where it began with remove", async () => {
+    const { root, start } = await installed();
+    const again = await cli(root, ["init", ...argv]);
+    expect(again.code, again.text).toBe(0);
+    expect(git(root, "status", "--porcelain")).toBe("");
+    const removed = await cli(root, ["remove"], { install: () => 0 });
+    expect(removed.code, removed.text).toBe(0);
+    commit(root, "remove");
+    expect(git(root, "diff", "--stat", start)).toBe("");
+  });
+});
+
+describe("loupe generate on an app at the root with its own components", () => {
+  it("takes the folder with no package.json, and mirrors it under ds/ alone", () => {
+    const root = makeRepo(
+      { ...ownComponents(""), "tsconfig.json": ownComponentsRepo["apps/web/tsconfig.json"] ?? null },
+      rootAppRepo,
+    );
+    runGenerate({ designSystem: "components/ui", app: ".", specifier: "@repo/loupe", check: false, verbose: false }, root);
+    const { designSystem, app, modules } = json(root, "packages/loupe/adapt-list.json");
+    expect({ designSystem, app }).toEqual({ designSystem: ["components/ui"], app: ["."] });
+    expect(modules["components/ui/button.tsx"].adapter).toBe("@repo/loupe/adapters/ds/button");
+    expect(modules["components/save-bar.tsx"].adapter).toBe("@repo/loupe/adapters/app/components/save-bar");
+  });
+});

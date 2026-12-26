@@ -82,7 +82,7 @@ _Avoid_: tag, status
 ## Install
 
 **Setup**:
-What Loupe detected about a product's repo: the app, its config and layout files, the design system and where its components are, the formatter, the workspace, the package manager.
+What Loupe detected about a product's repo: the app, its config and layout files, the design system (a package, or the app's own components folder) and where its components are, the formatter, the workspace, the package manager.
 _Avoid_: environment, project, repo shape
 
 **Package manager**:

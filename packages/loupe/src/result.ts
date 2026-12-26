@@ -216,7 +216,7 @@ export type ResultItem = {
 export type CheckDetails = {
   /** The app checked; null while it is an open question. */
   app: string | null;
-  /** The design system's folder; null while it is an open question, or when the app depends on none. */
+  /** The design system's folder; null while it is an open question, or when the app has none. */
   designSystem: string | null;
   /** Every item graded, in the order the check prints them; empty when it stopped before grading. */
   items: ResultItem[];

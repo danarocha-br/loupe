@@ -16,8 +16,13 @@ const NEEDS_WORKSPACE = "Loupe needs a pnpm or npm workspace: its Product layer 
  */
 const PROVEN_COMPONENTS = FORMAT_1_COMPONENTS;
 
+/** A workspace package the app depends on, as against the app's own folder, which has no name to import. */
+type PackageDesignSystem = SetupDesignSystem & { name: string };
+
+const isPackage = (ds: SetupDesignSystem): ds is PackageDesignSystem => ds.name !== null;
+
 /** A design system `generate` couldn't read: it reads the components folder through the package's tsconfig. */
-function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDesignSystem): Item | undefined {
+function refusedDesignSystem({ dir, name, kind, components, tsconfig }: PackageDesignSystem): Item | undefined {
   const refused = { key: "designSystem", grade: "unsupported" } as const;
   // pnpm counts the workspace root as a package, but `generate` reads only a design system below it.
   if (dir === ".") {
@@ -56,8 +61,8 @@ function refusedDesignSystem({ dir, name, kind, components, tsconfig }: SetupDes
 /** The grade of what a design system is, before where its components are: the words inside its label's brackets. */
 type Kind = { grade: "supported" | "untested"; kind: string; seen: string; detail?: string };
 
-function kindOf(ds: SetupDesignSystem): Kind {
-  const { name } = ds;
+/** `name`: what `seen` calls it. */
+function kindOf(ds: SetupDesignSystem, name: string): Kind {
   if (ds.kind === "cva") {
     return {
       grade: "untested",
@@ -78,6 +83,30 @@ function kindOf(ds: SetupDesignSystem): Kind {
   };
 }
 
+/** The app's own components folder: what Loupe reads there is what it reads in a package, but no install has proven it. */
+function gradeOwnComponents(ds: SetupDesignSystem, appDir: string): Item {
+  const { dir } = ds;
+  if (ds.components === null) {
+    return {
+      key: "designSystem",
+      grade: "unsupported",
+      label: `The app's own components in ${dir} have no .tsx source`,
+      seen: `${dir} own no source`,
+      detail: `Loupe reads the components' source; it found no component .tsx file in ${dir} (stories, tests and specs aren't read), where the \`ui\` folder of ${posix.join(appDir, "components.json")} is.`,
+      fix: "add a component there, as `shadcn add button` does.",
+    };
+  }
+  const { kind, seen, detail } = kindOf(ds, `${dir} own`);
+  const own = "Loupe has only been proven on a design system kept as a workspace package, not on an app's own components.";
+  return {
+    key: "designSystem",
+    grade: "untested",
+    label: `Design system ${dir} (${kind}, the app's own components)`,
+    seen,
+    detail: [detail, own].filter(Boolean).join(" "),
+  };
+}
+
 function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
   if (!ds) {
     return {
@@ -85,12 +114,13 @@ function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
       grade: "unsupported",
       label: "No workspace design system",
       seen: "none",
-      detail: `Loupe needs one design system kept as a workspace package with its .tsx source; ${appDir} depends on none.`,
+      detail: `Loupe needs one design system: a workspace package with its .tsx source, or else the app's own components, in the folder its components.json's \`ui\` alias names. ${appDir} has neither.`,
     };
   }
+  if (!isPackage(ds)) return gradeOwnComponents(ds, appDir);
   const refusal = refusedDesignSystem(ds);
   if (refusal) return refusal;
-  const kind = kindOf(ds);
+  const kind = kindOf(ds, ds.name);
   const components = ds.components as string;
   const folder = posix.relative(ds.dir, components);
   // A detail alone, never in `seen`: a yes 0.0.7 recorded for this design system stays a yes.

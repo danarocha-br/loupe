@@ -9,6 +9,7 @@ import {
   installable,
   makeRepo,
   noWorkspaceRepo,
+  noDesignSystemRepo,
   ownComponentsRepo,
   radixRepo,
   rootAppRepo,
@@ -42,7 +43,7 @@ const button = "export function Button() {}\n";
 const noButton: Files = { "packages/design-system/components/ui/button.tsx": null };
 /** An app whose design system comes from npm, not from the workspace. */
 const fromNpm: Repo = {
-  base: ownComponentsRepo,
+  base: noDesignSystemRepo,
   files: {
     "apps/web/package.json": { name: "web", scripts: { dev: "next dev" }, dependencies: { next: "16.3.6", "@acme/ui": "^1.0.0" } },
     "node_modules/@acme/ui/package.json": { name: "@acme/ui" },
@@ -153,13 +154,14 @@ const ROWS: Row[] = [
       [" or on neither Base UI nor Radix;", { files: { "packages/design-system/package.json": { name: "@repo/design-system" } } }],
       [" a `.tsx` workspace package using cva with no `components.json`;", { base: cvaRepo }],
       [
-        " one with its components outside its `components` folder (as in shadcn's monorepo template)",
+        " one with its components outside its `components` folder (as in shadcn's monorepo template);",
         { base: shadcnTemplateRepo },
         { base: cvaRepo, files: { ...noButton, "packages/design-system/src/components/button.tsx": button } },
       ],
+      [" the app's own shadcn components, when it depends on no such package", { base: ownComponentsRepo }],
     ],
     unsupported: [
-      ["none in the workspace,", { base: ownComponentsRepo }],
+      ["none in the workspace or the app,", { base: noDesignSystemRepo }],
       [" or one installed from npm;", fromNpm],
       [" one at the workspace root;", { files: rootDesignSystem() }],
       [

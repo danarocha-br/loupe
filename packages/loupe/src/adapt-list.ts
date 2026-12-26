@@ -34,7 +34,11 @@
 // as it finds the modules, and they stay right as packages come and go. Format 2 had no `"."` app before this Loupe,
 // and no released Loupe reads format 2. Only `"."` (or `"./"`) spells the root: an empty or odd path is refused,
 // not read as the root. A design system is never at the root: it would hold every app. Under an app at the root it
-// must be a package of its own, which `generate` checks, or the app would own it too.
+// must be a package of its own, or the app's own components folder, which `generate` checks.
+//
+// The app's own components folder is the design system where the app depends on no package that is one: a root inside
+// the app's, `"designSystem": ["apps/web/components/ui"]` beside `"app": ["apps/web"]`, and its own components folder.
+// The app owns those files too, so a reader that tells the two apart asks of the design system first.
 
 import { isAbsolute, sep } from "node:path";
 

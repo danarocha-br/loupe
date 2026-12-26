@@ -185,7 +185,7 @@
       "required": ["app", "designSystem", "items", "react", "uncommitted", "written"],
       "properties": {
         "app": { "description": "The app checked (\".\" for the root); null while it is an open question.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
-        "designSystem": { "description": "The design system's folder; null while it is an open question, or when the app depends on none.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
+        "designSystem": { "description": "The design system's folder; null while it is an open question, or when the app has none.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/path" }] },
         "items": { "description": "Every item graded, in the order the check prints them; empty when it stopped before grading.", "type": "array", "items": { "$ref": "#/$defs/item" } },
         "react": { "description": "The React that Next bundles; null when it wasn't found or nothing was graded.", "type": ["string", "null"] },
         "uncommitted": {

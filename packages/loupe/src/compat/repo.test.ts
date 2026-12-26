@@ -26,6 +26,7 @@ import {
   mjsConfigRepo,
   noBiomeRepo,
   noWorkspaceRepo,
+  noDesignSystemRepo,
   ownComponentsRepo,
   radixRepo,
   rootAppRepo,
@@ -141,6 +142,7 @@ describe("which package manager a repo uses", () => {
     ["noBiomeRepo", noBiomeRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
     ["severalAppsRepo", severalAppsRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
     ["rootAppRepo", rootAppRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
+    ["noDesignSystemRepo", noDesignSystemRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
     ["ownComponentsRepo", ownComponentsRepo, {}, "pnpm", null, [PNPM_LOCK, WORKSPACE_FILE]],
     ["noWorkspaceRepo, which has no sign at all", noWorkspaceRepo, {}, null, null, []],
   ])("%s", (_, repo, files, name, field, signs) => {

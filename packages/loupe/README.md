@@ -269,6 +269,15 @@ The components folder is the one `loupe check` found: where the design system's
 there is one), else `components` or `src/components`. `adapters/ds/…` mirrors
 the paths inside it.
 
+An app that depends on no design-system package can have its own components as
+its design system: the folder its `components.json` names for `ui`, such as
+`apps/web/components/ui`. `adapt-list.json` records that folder as the design
+system and as its components folder, `generate` reads it once, with the app and
+through the app's `tsconfig.json`, and its Adapters are in `adapters/ds/…`.
+With no package name to import, they import the components by relative path, as
+the app's other Adapters do. Your code keeps its own imports
+(`@/components/ui/button`): the dev loader finds the file each one leads to.
+
 ```bash
 pnpm exec loupe generate          # reads the roots and the folder back from adapt-list.json
 pnpm exec loupe generate --check  # for CI: writes nothing, exits 1 when out of date

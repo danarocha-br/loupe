@@ -8,7 +8,7 @@ import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
 import { type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
-import { type SetupFiles, setupFiles } from "../compat/setup.js";
+import { isAppsOwnFolder, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
@@ -214,7 +214,9 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
   const command = existsSync(paths.adaptList) ? generateCommand(paths) : writeAgainCommand(paths);
   productLayerChecks(report, ledger, layer.path, paths, command, init);
-  resolution(report, root, layer.path, layer.app, command, packageManager);
+  const designSystem = adaptList?.designSystem[0];
+  const ownComponents = designSystem !== undefined && isAppsOwnFolder(root, designSystem, layer.app);
+  resolution(report, root, layer.path, layer.app, ownComponents, command, packageManager);
 
   if (options.build) {
     await buildCheck(report, root, layer.app, io, options.json);
@@ -481,6 +483,8 @@ function resolution(
   root: string,
   layerPath: string,
   app: string,
+  /** The design system is the app's own components folder, whose Adapters import it by path as the app's others do. */
+  ownComponents: boolean,
   command: string,
   packageManager: PackageManager | null,
 ): void {
@@ -490,10 +494,10 @@ function resolution(
   const run = `Run ${installText(packageManager)}`;
   const install = packageManager ? [installStep(packageManager)] : [];
   const layerAbs = path.join(root, layerPath);
-  const appAdapters = path.join(layerAbs, "adapters", "app");
+  const appAdapters = ["app", ...(ownComponents ? ["ds"] : [])].map((side) => path.join(layerAbs, "adapters", side));
   const broken: string[] = [];
   let count = 0;
-  for (const file of walk(appAdapters)) {
+  for (const file of appAdapters.flatMap(walk)) {
     if (!/\.[jt]sx?$/.test(file)) continue;
     const text = readFileSync(file, "utf8");
     for (const [, specifier] of text.matchAll(RELATIVE_IMPORT)) {
