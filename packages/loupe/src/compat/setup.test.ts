@@ -67,6 +67,7 @@ describe("the Setup of the repo Loupe supports today", () => {
           components: "packages/design-system/components",
           strayAlias: null,
         },
+        uncounted: [],
       },
     });
   });

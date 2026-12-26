@@ -2,10 +2,10 @@ import { posix } from "node:path";
 import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { packageManagerFor } from "../package-manager/package-manager.js";
-import { packageManagerRefusal } from "../package-manager/refusal.js";
+import { listed, packageManagerRefusal } from "../package-manager/refusal.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { coversPackages, leavesOut } from "./repo.js";
-import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
+import { DEFAULT_COMPONENTS, type Setup, type SetupApp, type SetupDesignSystem } from "./setup.js";
 import type { Item } from "./statement.js";
 
 const NEEDS_WORKSPACE = "Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.";
@@ -107,17 +107,43 @@ function gradeOwnComponents(ds: SetupDesignSystem, appDir: string): Item {
   };
 }
 
-function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
-  if (!ds) {
-    return {
-      key: "designSystem",
-      grade: "unsupported",
-      label: "No workspace design system",
-      seen: "none",
-      detail: `Loupe needs one design system: a workspace package with its .tsx source, or else the app's own components, in the folder its components.json's \`ui\` alias names. ${appDir} has neither.`,
-    };
+/** Neither a package the app depends on nor its own components. `uncounted`: the packages that hold `.tsx` all the same. */
+function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Item {
+  const item = { key: "designSystem", grade: "unsupported", label: "No workspace design system", seen: "none" } as const;
+  const own = "or else the app's own components, in the folder its components.json's `ui` alias names";
+  const [first] = uncounted;
+  if (!first) {
+    return { ...item, detail: `Loupe needs one design system: a workspace package with its .tsx source, ${own}. ${appDir} has neither.` };
   }
-  if (!isPackage(ds)) return gradeOwnComponents(ds, appDir);
+  const words =
+    uncounted.length === 1
+      ? {
+          found: "which holds .tsx files but has",
+          counts: "it doesn't count",
+          to: first.name,
+          folders: DEFAULT_COMPONENTS.map((folder) => posix.join(first.dir, folder)).join(" or "),
+        }
+      : {
+          found: "which hold .tsx files but have",
+          counts: uncounted.length === 2 ? "neither counts" : "none of them counts",
+          to: "the one that is your design system",
+          folders: `its ${DEFAULT_COMPONENTS.join(" or ")} folder`,
+        };
+  const bare = uncounted.filter((pkg) => pkg.tsconfig === null).map((pkg) => pkg.dir);
+  // Said now, or a package that comes to count is refused next for it.
+  const tsconfig = bare.length === 0 ? "" : ` ${listed(bare)} ${bare.length === 1 ? "has" : "have"} no tsconfig.json, which Loupe needs too.`;
+  return {
+    ...item,
+    detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${listed(uncounted.map((pkg) => pkg.name))}, ${words.found} no components.json and no class-variance-authority dependency, so ${words.counts}.`,
+    // Where the components are is part of it: a package that counts with none in those folders is refused for no source.
+    // Moving them alone would break imports of them: a package's `exports` says where one leads.
+    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}. If that moves them, update its \`exports\` and any import the move breaks.${tsconfig}`,
+  };
+}
+
+function gradeDesignSystem({ designSystem: ds, uncounted, app }: Pick<Setup, "designSystem" | "uncounted" | "app">): Item {
+  if (!ds) return gradeNoDesignSystem(uncounted, app.dir);
+  if (!isPackage(ds)) return gradeOwnComponents(ds, app.dir);
   const refusal = refusedDesignSystem(ds);
   if (refusal) return refusal;
   const kind = kindOf(ds, ds.name);
@@ -355,7 +381,7 @@ export type GradeInput = {
 
 /** `versions` grades only what `generate` rechecks. */
 export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
-  const { app, designSystem } = setup;
+  const { app } = setup;
   const next = gradeNext(app, setup.packageManager);
   const runtime = gradeRuntime(app, nodeVersion);
   if (mode === "versions") return { items: [next.item, runtime], react: next.react };
@@ -365,7 +391,7 @@ export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
       gradeRouter(app),
       gradeBundler(app),
       gradeWorkspace(setup),
-      gradeDesignSystem(designSystem, app.dir),
+      gradeDesignSystem(setup),
       gradeTypeScript(app),
       runtime,
     ],

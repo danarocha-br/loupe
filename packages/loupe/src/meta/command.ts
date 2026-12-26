@@ -45,19 +45,42 @@ export function runMeta(options: MetaOptions): MetaResult {
   };
 }
 
-export function extract(sources: SourceSet, engine: EngineChoice): { modules: ModuleMeta[]; fallbackReason?: string } {
+export function extract(
+  sources: SourceSet,
+  engine: EngineChoice,
+  loupeRequire = load,
+): { modules: ModuleMeta[]; fallbackReason?: string } {
   let ns: typeof tsm | undefined;
   let failure: string | undefined;
   try {
-    ns = load("ts-morph") as typeof tsm;
+    ns = loupeRequire("ts-morph") as typeof tsm;
     if (engine !== "docgen") return { modules: extractWithTsMorph(ns, sources) };
   } catch (error) {
     if (engine === "ts-morph") throw error;
     failure = error instanceof Error ? error.message.split("\n")[0] : String(error);
   }
-  const docgen = load("react-docgen-typescript") as typeof Docgen;
-  const ts = load("typescript") as typeof TypeScript;
+  const ts = loupeRequire("typescript") as typeof TypeScript;
+  const docgen = docgenOn(ts, loupeRequire);
   return { modules: extractWithDocgen(docgen, ts, ns, sources), fallbackReason: failure };
+}
+
+/**
+ * react-docgen-typescript, on Loupe's `ts`. A caller can hand it a `ts.Program` but no TypeScript: it requires its own
+ * once, as it loads, and reads every program with that. npm hoists it to the repo's root, where that is the repo's,
+ * whose version Loupe doesn't choose (TypeScript 7's main export has no compiler in it). So, while it loads, what it
+ * gets for "typescript" is `ts`, through `require.cache`, which Node documents as taking entries. pnpm already gives
+ * both the same one.
+ */
+function docgenOn(ts: typeof TypeScript, loupeRequire: NodeJS.Require): typeof Docgen {
+  const theirs = createRequire(loupeRequire.resolve("react-docgen-typescript")).resolve("typescript");
+  const held = loupeRequire.cache[theirs];
+  loupeRequire.cache[theirs] = { id: theirs, filename: theirs, loaded: true, exports: ts } as unknown as NodeJS.Module;
+  try {
+    return loupeRequire("react-docgen-typescript") as typeof Docgen;
+  } finally {
+    if (held) loupeRequire.cache[theirs] = held;
+    else delete loupeRequire.cache[theirs];
+  }
 }
 
 export const metaUsage = `Usage: loupe meta [options]

@@ -43,6 +43,7 @@ export function packageManagerRefusal(detected: DetectedPackageManager): Package
   };
 }
 
-function listed(words: string[]): string {
-  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+/** `words` as a sentence lists them: "a", "a and b", "a, b and c". */
+export function listed(words: string[]): string {
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }

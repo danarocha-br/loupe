@@ -48,6 +48,11 @@ export type Setup = {
   app: SetupApp;
   /** `null` when the app has none, a package or its own folder, and when the caller asked for the app alone (`appOnly`). */
   designSystem: SetupDesignSystem | null;
+  /**
+   * The workspace packages the app depends on that hold `.tsx` but don't count as a design system, for the check to
+   * name where `designSystem` is `null`. Else, and under `appOnly`, `[]`.
+   */
+  uncounted: UncountedPackage[];
 };
 
 export type SetupApp = {
@@ -133,6 +138,8 @@ export type AppCandidate = { dir: string; designSystems: string[]; importing: nu
 
 export type DesignSystemCandidate = { dir: string; name: string };
 
+export type UncountedPackage = { dir: string; name: string; tsconfig: string | null };
+
 export const ROUTER_NAME = { app: "App Router", pages: "Pages Router" } as const;
 
 /**
@@ -160,6 +167,7 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
       formatterConfig: formatterConfig(root),
       app: appFacts(root, app.chosen),
       designSystem: designSystem.chosen ?? null,
+      uncounted: choice.appOnly || designSystem.chosen ? [] : uncountedPackages(root, app.chosen, pkgs),
     },
   };
 }
@@ -290,6 +298,25 @@ function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[
       dependencyNames(pkg.json).includes("class-variance-authority") && sourceFiles(pkg.abs, /\.tsx$/).length > 0;
     return cva ? [{ pkg, name, kind: "cva" }] : [];
   });
+}
+
+/**
+ * The dependencies that hold `.tsx` where none is a candidate. Not the workspace root, which holds every package's
+ * files and could never be the design system, nor a folder a link leads out of the repo, in which nothing is read.
+ */
+function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): UncountedPackage[] {
+  return dependenciesOf(app, pkgs)
+    .filter((pkg) => pkg.dir !== "." && !linksOut(root, pkg.abs) && holdsReadableTsx(pkg.abs))
+    .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string, tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]) }));
+}
+
+/** Whether `dir` holds a `.tsx`, or false where a folder in it can't be read: that package goes unnamed, and the check goes on. */
+function holdsReadableTsx(dir: string): boolean {
+  try {
+    return sourceFiles(dir, /\.tsx$/).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<SetupDesignSystem | undefined> {
@@ -463,7 +490,7 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
 type ComponentsJson = { aliases?: { ui?: unknown; components?: unknown } };
 
 /** Where a design system's components are when its `components.json` says nowhere that holds them. */
-const DEFAULT_COMPONENTS = ["components", "src/components"];
+export const DEFAULT_COMPONENTS = ["components", "src/components"];
 
 /**
  * shadcn's `aliases.ui` is an import specifier, so it is resolved as an import is: through the package's
