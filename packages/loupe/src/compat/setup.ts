@@ -52,7 +52,7 @@ export type Setup = {
    * The workspace packages the app depends on that hold `.tsx` but don't count as a design system, for the check to
    * name where `designSystem` is `null`. Else, and under `appOnly`, `[]`.
    */
-  uncounted: DesignSystemCandidate[];
+  uncounted: UncountedPackage[];
 };
 
 export type SetupApp = {
@@ -137,6 +137,8 @@ export type Several =
 export type AppCandidate = { dir: string; designSystems: string[]; importing: number };
 
 export type DesignSystemCandidate = { dir: string; name: string };
+
+export type UncountedPackage = { dir: string; name: string; tsconfig: string | null };
 
 export const ROUTER_NAME = { app: "App Router", pages: "Pages Router" } as const;
 
@@ -302,10 +304,10 @@ function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[
  * The dependencies that hold `.tsx` where none is a candidate. Not the workspace root, which holds every package's
  * files and could never be the design system, nor a folder a link leads out of the repo, in which nothing is read.
  */
-function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): DesignSystemCandidate[] {
+function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): UncountedPackage[] {
   return dependenciesOf(app, pkgs)
     .filter((pkg) => pkg.dir !== "." && !linksOut(root, pkg.abs) && sourceFiles(pkg.abs, /\.tsx$/).length > 0)
-    .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string }));
+    .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string, tsconfig: firstExisting(root, [posix.join(pkg.dir, "tsconfig.json")]) }));
 }
 
 function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<SetupDesignSystem | undefined> {

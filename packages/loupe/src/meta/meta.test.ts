@@ -257,7 +257,7 @@ describe("react-docgen-typescript fallback", () => {
 
       const sources = collectSources(designSystem, ["components"]);
       const hoisted = extract(sources, "docgen", loupe).modules;
-      // The same facts; ts-morph, which reads configs and defaults, isn't in this layout.
+      // The same props as through pnpm's layout. ts-morph, which reads configs and defaults, isn't in this one.
       const button = component(hoisted, "components/ui/button.tsx", "Button");
       expect(Object.keys(button.props)).toEqual(Object.keys(component(extract(sources, "docgen").modules, "components/ui/button.tsx", "Button").props));
       expect(prop(button, "children")).toMatchObject({ editable: true, kind: "text" });

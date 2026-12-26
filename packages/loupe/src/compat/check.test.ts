@@ -359,6 +359,8 @@ describe("loupe check refusing", () => {
       return [
         [`${dir}/package.json`, { name }],
         [`${dir}/src/card.tsx`, "export function Card() {\n  return null;\n}\n"],
+        // Every one but `@repo/kit` has a tsconfig.json.
+        [`${dir}/tsconfig.json`, name === "@repo/kit" ? null : {}],
       ];
     });
     const root = makeRepo({
@@ -374,7 +376,7 @@ describe("loupe check refusing", () => {
     const { text } = await check(root);
     expect(text).toContain(`It depends on ${said}, which hold .tsx files but have no components.json and no class-variance-authority dependency, so ${counts}.`);
     expect(text).toContain(
-      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and keep its components in its components or src/components folder.",
+      "Fix: add a components.json to the one that is your design system, or class-variance-authority to its dependencies, and put its components in its components or src/components folder. packages/kit has no tsconfig.json, which Loupe needs too.",
     );
     expect(text).not.toContain("@repo/utils");
   });

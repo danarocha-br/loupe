@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { packageManagerFor } from "../package-manager/package-manager.js";
-import { packageManagerRefusal } from "../package-manager/refusal.js";
+import { listed, packageManagerRefusal } from "../package-manager/refusal.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { coversPackages, leavesOut } from "./repo.js";
 import type { Setup, SetupApp, SetupDesignSystem } from "./setup.js";
@@ -107,10 +107,7 @@ function gradeOwnComponents(ds: SetupDesignSystem, appDir: string): Item {
   };
 }
 
-/** "a", "a and b", "a, b and c". */
-const listed = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
-
-/** Neither a package the app depends on nor its own components. `uncounted`: the packages that look like one. */
+/** Neither a package the app depends on nor its own components. `uncounted`: the packages that hold `.tsx` all the same. */
 function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Item {
   const item = { key: "designSystem", grade: "unsupported", label: "No workspace design system", seen: "none" } as const;
   const own = "or else the app's own components, in the folder its components.json's `ui` alias names";
@@ -118,18 +115,28 @@ function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Ite
   if (!first) {
     return { ...item, detail: `Loupe needs one design system: a workspace package with its .tsx source, ${own}. ${appDir} has neither.` };
   }
-  const one = uncounted.length === 1;
-  const names = listed(uncounted.map((pkg) => pkg.name));
-  const found = one ? "which holds .tsx files but has" : "which hold .tsx files but have";
-  const counts = one ? "it doesn't count" : uncounted.length === 2 ? "neither counts" : "none of them counts";
-  const folders = one
-    ? `${posix.join(first.dir, "components")} or ${posix.join(first.dir, "src/components")}`
-    : "its components or src/components folder";
+  const words =
+    uncounted.length === 1
+      ? {
+          found: "which holds .tsx files but has",
+          counts: "it doesn't count",
+          to: first.name,
+          folders: `${posix.join(first.dir, "components")} or ${posix.join(first.dir, "src/components")}`,
+        }
+      : {
+          found: "which hold .tsx files but have",
+          counts: uncounted.length === 2 ? "neither counts" : "none of them counts",
+          to: "the one that is your design system",
+          folders: "its components or src/components folder",
+        };
+  const bare = uncounted.filter((pkg) => pkg.tsconfig === null).map((pkg) => pkg.dir);
+  // Said now, or a package that comes to count is refused next for it.
+  const tsconfig = bare.length === 0 ? "" : ` ${listed(bare)} ${bare.length === 1 ? "has" : "have"} no tsconfig.json, which Loupe needs too.`;
   return {
     ...item,
-    detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${names}, ${found} no components.json and no class-variance-authority dependency, so ${counts}.`,
-    // Both halves: a package that only comes to count is refused next for no source, unless its components are there.
-    fix: `add a components.json to ${one ? first.name : "the one that is your design system"}, or class-variance-authority to its dependencies, and keep its components in ${folders}.`,
+    detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${listed(uncounted.map((pkg) => pkg.name))}, ${words.found} no components.json and no class-variance-authority dependency, so ${words.counts}.`,
+    // Where the components are is part of it: a package that counts with none in those folders is refused for no source.
+    fix: `add a components.json to ${words.to}, or class-variance-authority to its dependencies, and put its components in ${words.folders}.${tsconfig}`,
   };
 }
 

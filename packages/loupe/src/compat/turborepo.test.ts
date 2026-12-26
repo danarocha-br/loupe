@@ -41,8 +41,9 @@ describe("the check on Turborepo's starter, made with npm", () => {
       "apps/web has neither. It depends on @repo/ui, which holds .tsx files but has no components.json and no class-variance-authority dependency, so it doesn't count.",
     );
     expect(text).toContain(
-      "Fix: add a components.json to @repo/ui, or class-variance-authority to its dependencies, and keep its components in packages/ui/components or packages/ui/src/components.",
+      "Fix: add a components.json to @repo/ui, or class-variance-authority to its dependencies, and put its components in packages/ui/components or packages/ui/src/components.",
     );
+    expect(text).not.toContain("which Loupe needs too");
   });
 
   // The fix's words, followed: both ways it names, with the components where it says.
