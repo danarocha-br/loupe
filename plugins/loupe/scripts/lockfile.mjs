@@ -10,10 +10,11 @@
 //
 // `auto`: the commit before the one that added the ledger, if HEAD has one; else HEAD.
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { git } from "./git.mjs";
 import { findRoot, lockfileName, parseJson } from "./ledger.mjs";
 import { LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
@@ -225,27 +226,26 @@ export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = 
   return lines.map(oneLine);
 }
 
-function git(root, args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
+/** What `git <args>` prints, a line at most, without its line end. */
+const gitLine = (root, args) => git(root, args).trim();
 
 /** `auto`: the commit before the ledger was added, if HEAD has one; else HEAD. */
 export function resolveBase(root, base) {
-  if (base !== "auto") return git(root, ["rev-parse", "--verify", `${base}^{commit}`]);
-  const prefix = git(root, ["rev-parse", "--show-prefix"]);
+  if (base !== "auto") return gitLine(root, ["rev-parse", "--verify", `${base}^{commit}`]);
+  const prefix = gitLine(root, ["rev-parse", "--show-prefix"]);
   const ledger = `${prefix}${LEDGER}`;
   try {
-    git(root, ["cat-file", "-e", `HEAD:${ledger}`]);
+    gitLine(root, ["cat-file", "-e", `HEAD:${ledger}`]);
   } catch {
-    return git(root, ["rev-parse", "HEAD"]);
+    return gitLine(root, ["rev-parse", "HEAD"]);
   }
-  const added = git(root, ["log", "--diff-filter=A", "-1", "--format=%H", "HEAD", "--", ledger]);
-  return git(root, ["rev-parse", "--verify", `${added}^`]);
+  const added = gitLine(root, ["log", "--diff-filter=A", "-1", "--format=%H", "HEAD", "--", ledger]);
+  return gitLine(root, ["rev-parse", "--verify", `${added}^`]);
 }
 
 function lockfileAt(root, ref, lockfile) {
-  const prefix = git(root, ["rev-parse", "--show-prefix"]);
-  return execFileSync("git", ["show", `${ref}:${prefix}${lockfile}`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+  const prefix = gitLine(root, ["rev-parse", "--show-prefix"]);
+  return git(root, ["show", `${ref}:${prefix}${lockfile}`]);
 }
 
 /** Prints the install's output only when it fails: a passing one can list every unmet peer in the workspace. */
@@ -290,7 +290,7 @@ function main(argv) {
   }
   const { read, leftovers: leftoversIn, install, check } = formatOf(lockfile);
   const ref = resolveBase(root, base);
-  const label = oneLine(git(root, ["log", "-1", "--format=%h %s", ref]));
+  const label = oneLine(gitLine(root, ["log", "-1", "--format=%h %s", ref]));
   const current = readFileSync(file, "utf8");
   const baseText = lockfileAt(root, ref, lockfile);
   const c = classify(baseText, current, read);

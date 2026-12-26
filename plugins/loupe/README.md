@@ -20,6 +20,7 @@ For how a designer installs, uses and removes Loupe, see the
 | `scripts/pin.mjs` | The exact Loupe release this plugin installs, and the names it installs under. A test keeps them equal to `packages/loupe`'s version and `src/names.ts`. |
 | `scripts/ledger.mjs` | The one reader of what a repo says about its install: the repo root and its package manager (below), the ledger's version and app, and the app's installed copy. What the ledger and the copy say it returns only once checked, and refuses the rest (below). |
 | `scripts/loupe.mjs` | Runs the right CLI: the installed copy once there is one, the app's or in an npm repo the one npm hoists to the root, and before that the exact release, fetched outside the repo by pnpm in a pnpm repo and by npm elsewhere (below). It leaves one Result on standard output (below). |
+| `scripts/git.mjs` | The one way the scripts run git: never on a bare repository the checkout holds (below). |
 | `scripts/lockfile.mjs` | Reports what an install or removal did to the repo's lockfile beyond Loupe's own entries, and restores a peer-only residue, or takes out the entry npm leaves for the removed Product layer. It reads `pnpm-lock.yaml`, and in an npm repo `package-lock.json`, or `npm-shrinkwrap.json` where there is one, and says so where there is none. |
 | `scripts/upgrade.mjs` | `status` says where an upgrade stands (`not-installed`, `up-to-date`, `plugin-behind`, `app-pin-not-plain`, `upgrade` or `resume`) and writes nothing. `bump` sets the app's `@danarocha/loupe` to the pin, exact, and writes only that line. |
 
@@ -48,8 +49,8 @@ before the upgrade's bump, for which the skill runs the installed copy's `check`
 A Loupe of 0.0.9 or older has neither, and installs only in a pnpm repo, so there it runs `pnpm install`. From a newer
 one, a Result with neither means there is no install to run, and the skill stops.
 
-An npm workspaces repo needs a Loupe newer than 0.0.9. This plugin still pins 0.0.9, whose check refuses one, so what
-this README says of npm starts with the plugin release that pins 0.1.0.
+An npm workspaces repo needs Loupe 0.1.0 or newer, which plugin 0.1.12 is the first to pin. The check of an older one
+refuses it.
 
 ## What a skill reads
 
@@ -115,6 +116,16 @@ root's `node_modules`, or in that of the folder it was found from: npm links a w
 `@danarocha/loupe` there, and that folder is refused, as is a `node_modules` that is a link to another folder. It reads
 the bin from that copy's `package.json` and starts it with its own Node: never `node_modules/.bin/loupe`, and nothing
 found on `PATH`.
+
+A checkout can also hold a bare repository as ordinary committed files, and git run inside that folder obeys its
+`config`, which can name programs (`core.fsmonitor`, `gpg.program`, a filter, a hook, a remote's `uploadpack`) that even
+a `git status` or a `git log` starts. `scripts/git.mjs` looks for one from the working folder up, before any `.git`, and
+refuses it. `lockfile.mjs` and `upgrade.mjs` run git through it alone, and exit 2. `loupe.mjs` and `upgrade.mjs` ask it
+before anything else, so nothing runs there: not a Loupe from before the CLI took the same care (0.0.9 and older), and
+not the git commands of a skill, which stops at the refusal (`reason: outside-git`). `git.mjs` also passes git
+`-c safe.bareRepository=explicit`, the same refusal by git itself, which git older than 2.38 ignores. A repository, a
+worktree, a submodule and a folder below any of them work as before, since git finds each by its `.git`, which no commit
+can hold.
 
 While the app has no copy yet, the runner uses neither `pnpm dlx` nor `npx`. Run from the repo, each lets the
 checkout choose what is fetched and what runs, before the designer has said yes to anything: `.npmrc` names

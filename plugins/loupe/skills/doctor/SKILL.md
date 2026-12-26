@@ -46,7 +46,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
    - `outcome: needs-attention`: for each of `details.problems[]`, say what its `details.problems[].text` means and
      give the fix the lines name for it.
    - `outcome: refused`: `reason: not-installed` means the ledger records no install: offer the **install** skill.
-     With `reason: unusable-ledger`, `reason: outside-repo` or `reason: other-version`, relay the lines and stop.
+     With `reason: unusable-ledger`, `reason: outside-git`, `reason: outside-repo` or `reason: other-version`, relay
+     the lines and stop.
 3. Offer the fixes, and run one only when the designer says yes to it. After a fix, run `LOUPE doctor` again and offer
    only what it still reports:
    - a problem in `area: touch-points` or `area: product-layer`: offer the fix the lines name for it. When `next` has
