@@ -3,6 +3,7 @@
 // build in `dist/ui` (ADR 0010) and `@loupe/patterns`' in `dist/patterns` (ADR 0012). These
 // tests read `dist`, so they run after a build: `pnpm build` ends with them, and CI builds first.
 
+import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -12,6 +13,7 @@ import { build, createServer, type Rolldown } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { browserConfig, browserEntries, pointIntoDist } from "../vite.config.js";
 import { SWAP_MARK, watchRunning } from "../watch.js";
+import { PASTED_MAX_BYTES } from "./proposal/read.js";
 import probeCss from "../test/fixtures/css-inline/probe.css?inline";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -234,6 +236,19 @@ describe("dist", () => {
 });
 
 // ADR 0010, 0012: @loupe/ui and @loupe/patterns are private. A published package must never depend on an unpublished one.
+describe("the built bin", () => {
+  // Standard input reads on after readline pauses it, so a writer that holds the pipe would hold the process open.
+  it("ends once it refuses a paste past the cap, though its writer holds the pipe open", async () => {
+    const child = spawn(process.execPath, [path.join(dist, "bin.js"), "locate"], { stdio: ["pipe", "ignore", "ignore"] });
+    const deadline = setTimeout(() => child.kill(), 20_000);
+    child.stdin.on("error", () => {});
+    child.stdin.write("x".repeat(PASTED_MAX_BYTES + 1000));
+    const code = await new Promise((resolve) => child.on("close", resolve));
+    clearTimeout(deadline);
+    expect(code).toBe(1);
+  }, 30_000);
+});
+
 describe("@loupe/ui and @loupe/patterns, inside dist", () => {
   it.each(["ui", "patterns"])("dist/%s is the package's own build, copied whole, its imports of the other pointed into dist", (folder) => {
     const theirs = readdirSync(packageDist(folder), { recursive: true, encoding: "utf8" })

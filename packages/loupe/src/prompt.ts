@@ -1,9 +1,6 @@
 import { createInterface } from "node:readline";
 import { StringDecoder } from "node:string_decoder";
 
-/** What readline ends a line at. */
-const LINE_END = /[\r\n\u2028\u2029]/;
-
 /**
  * Standard input, through a single readline interface: two readers can't share
  * stdin, and the CLI makes one at start-up for whichever command runs.
@@ -19,18 +16,26 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
   const input = process.stdin;
   const rl = createInterface({ input });
   const lines = rl[Symbol.asyncIterator]();
-  // readline gives out a line only once it ends, so the one still coming in is kept here too, to be counted. Closing
-  // readline ends the wait for it, and stops the reading.
+  // readline gives out a line only once it ends, so the characters since the last \r or \n are counted as they come:
+  // past the cap, the line is ended here, and the loop below gets it and stops. Every Node ends a line at those two,
+  // and some at U+2028 and U+2029 too: split there or not, what was counted is as long, so it is past the cap either way.
   const decoder = new StringDecoder("utf8");
-  let unended = "";
+  let unended = 0;
   let cap = Number.POSITIVE_INFINITY;
-  const stopPastCap = () => {
-    if (unended.length > cap) rl.close();
+  const endPastCap = () => {
+    if (unended <= cap) return;
+    cap = Number.POSITIVE_INFINITY;
+    rl.write("\n");
   };
   input.on("data", (chunk: Buffer) => {
-    const parts = decoder.write(chunk).split(LINE_END);
-    unended = parts.length > 1 ? (parts.at(-1) ?? "") : unended + parts[0];
-    stopPastCap();
+    const text = decoder.write(chunk);
+    const lineBreak = Math.max(text.lastIndexOf("\n"), text.lastIndexOf("\r"));
+    unended = lineBreak < 0 ? unended + text.length : text.length - lineBreak - 1;
+    endPastCap();
+  });
+  // At the end readline gives out what it holds itself, and takes no more.
+  input.on("end", () => {
+    unended = 0;
   });
   return {
     ask: async (question) => {
@@ -42,7 +47,7 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
     },
     readAll: async (limit = Number.POSITIVE_INFINITY) => {
       cap = limit;
-      stopPastCap();
+      endPastCap();
       const all: string[] = [];
       let held = 0;
       // One past the limit for the newline counted after the last line, which what is returned doesn't end with.
@@ -52,10 +57,13 @@ export function stdinPrompt(): { ask: (question: string) => Promise<string>; rea
         all.push(String(next.value));
         held += String(next.value).length + 1;
       }
-      // The line that passed the cap before it ended, which readline never gives out.
-      if (unended.length > limit) all.push(unended);
+      cap = Number.POSITIVE_INFINITY;
       return all.join("\n");
     },
-    close: () => rl.close(),
+    // The stream can read on after readline pauses it, and a writer still holding the pipe would hold the process open.
+    close: () => {
+      rl.close();
+      input.unref?.();
+    },
   };
 }

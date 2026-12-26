@@ -53,13 +53,31 @@ describe("the size cap on standard input", () => {
     expect(held.length).toBeLessThan(120);
   });
 
-  it("refuses a line already past the cap when it is asked to read", async () => {
+  // Node 20 and 22 end no line at U+2028, where Node 24 does.
+  it("refuses a line past the cap around a separator only some Node ends a line at", async () => {
     const open = new Readable({ read() {} });
-    vi.spyOn(process, "stdin", "get").mockReturnValue(open as unknown as typeof process.stdin);
+    open.push(`${"x".repeat(60)}\u2028${"x".repeat(60)}`);
+    expect((await read(open, 100)).length).toBeGreaterThan(100);
+  });
+
+  // With that many queued, readline has paused its input when the line passes the cap.
+  it("refuses a line that passes the cap behind more lines than readline queues", async () => {
+    const open = new Readable({ read() {} });
+    open.push(`${"a\n".repeat(2000)}${"x".repeat(10_001)}`);
+    expect((await read(open, 10_000)).length).toBeGreaterThan(10_000);
+  });
+
+  it.each([
+    ["still open", "x".repeat(101), false],
+    ["ended", "x".repeat(101), true],
+  ])("gives a line past the cap once, when it is asked to read after the input has %s", async (_, text, ended) => {
+    const input = new Readable({ read() {} });
+    vi.spyOn(process, "stdin", "get").mockReturnValue(input as unknown as typeof process.stdin);
     const prompt = stdinPrompt();
-    open.push("x".repeat(101));
+    input.push(text);
+    if (ended) input.push(null);
     await new Promise((resolve) => setImmediate(resolve));
-    expect((await prompt.readAll(100)).length).toBeGreaterThan(100);
+    expect(await prompt.readAll(100)).toBe(text);
     prompt.close();
   });
 

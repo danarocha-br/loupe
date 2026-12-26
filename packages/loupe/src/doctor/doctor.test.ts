@@ -552,7 +552,7 @@ describe("loupe doctor on a ledger with a path it can't use", () => {
   it.each([undefined, null, 5])("refuses an install that records its app and a layer path of %s", async (layerPath) => {
     const root = await installed();
     editLedger(root, (ledger) => {
-      ledger.productLayer.path = layerPath as string;
+      ledger.productLayer.path = layerPath as unknown as string;
     });
     const { code, text } = await doctor(root);
     expect(code).toBe(1);

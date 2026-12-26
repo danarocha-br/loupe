@@ -171,8 +171,8 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
     return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
   // `init` records the app and the layer's path with the rest of `productLayer`, and the checks here read under both.
-  const unrecorded = layer.app === undefined || typeof layer.path !== "string";
-  const unusable = pathRefusal(root, ledger) ?? (unrecorded ? new LedgerError(NOT_INITS) : undefined);
+  const incomplete = layer.app === undefined || typeof layer.path !== "string";
+  const unusable = pathRefusal(root, ledger) ?? (incomplete ? new LedgerError(NOT_INITS) : undefined);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
     const tooNew = formatTooNew(ledger, version);
