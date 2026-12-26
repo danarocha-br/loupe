@@ -168,6 +168,16 @@ describe("the Product layer's next.js", () => {
     expect(plain).toEqual({ resolve: { alias: { "@danarocha/loupe/mount": off } } });
   });
 
+  it("puts the empty mount ahead of the app's own aliases when its webpack hook returns an array of them", () => {
+    const own = [{ name: "@app/data", alias: "/workspace/data.ts" }];
+    const { value, stderr } = run(
+      app("missing"),
+      `const webpack = (c) => ({ ...c, resolve: { alias: ${JSON.stringify(own)} } });
+       console.log(JSON.stringify((await withLoupe({ webpack })("${DEV}")).webpack({ resolve: {} }, {}).resolve.alias));`,
+    );
+    expect(value, stderr).toEqual([{ name: "@danarocha/loupe/mount", alias: expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/) }, ...own]);
+  });
+
   it.each([
     ["broken", "'a-dependency-that-is-gone'"],
     ["unbuilt", "next.cjs"],

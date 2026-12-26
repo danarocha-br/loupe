@@ -11,5 +11,8 @@
 export const PRODUCT_LAYER = { name: "@repo/loupe", path: "packages/loupe" } as const;
 export const NPM_PACKAGE = "@danarocha/loupe";
 
+/** What the app's Next config imports `withLoupe` from: `init` writes it, and `doctor` checks that it resolves. */
+export const NEXT_ENTRY = `${PRODUCT_LAYER.name}/next`;
+
 /** Repo-relative, POSIX. `init/ledger.ts` re-exports it with the rest of the ledger's interface. */
 export const LEDGER_PATH = `${PRODUCT_LAYER.path}/loupe.ledger.json`;

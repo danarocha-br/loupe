@@ -253,14 +253,25 @@ describe("package.json", () => {
     for (const text of [applied(tp.apply(bare)), older, applied(tp.apply(older))]) expect(tp.revert(text)).toMatchObject({ text: bare });
   });
 
+  it("leaves a @danarocha/loupe in dependencies, which no Loupe wrote, when it takes the rest out", () => {
+    const own = '{\n  "name": "app",\n  "dependencies": {\n    "@danarocha/loupe": "0.0.1",\n    "next": "16.3.6"\n  }\n}\n';
+    const withBoth = {
+      name: "app",
+      dependencies: { "@danarocha/loupe": "0.0.1", "@repo/loupe": "workspace:*", next: "16.3.6" },
+      devDependencies: { "@danarocha/loupe": "0.0.1" },
+    };
+    const reverted = tp.revert(`${JSON.stringify(withBoth, null, 2)}\n`);
+    expect("text" in reverted && JSON.parse(reverted.text)).toMatchObject(JSON.parse(own));
+  });
+
   it("names the two fields in the steps by hand", () => {
     expect(tp.applyByHand).toEqual([
       'In apps/app/package.json, add to "dependencies", keeping its alphabetical order:',
       '  "@repo/loupe": "workspace:*",',
-      'and to "devDependencies":',
+      'and to "devDependencies", taking @repo/loupe out of it if it is there:',
       '  "@danarocha/loupe": "0.0.1",',
     ]);
-    expect(tp.revertByHand).toBe('remove @repo/loupe and @danarocha/loupe from "dependencies" and "devDependencies"');
+    expect(tp.revertByHand).toBe('remove @repo/loupe from "dependencies" or "devDependencies", and @danarocha/loupe from "devDependencies"');
   });
 
   it("edits a file saved with a byte order mark as it edits the same file without one, and keeps the mark", () => {

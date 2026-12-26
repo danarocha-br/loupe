@@ -317,6 +317,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   found.generate = generatePart(generated.ok, generated.ok ? generated.changes : [], generated.refusals);
   if (!generated.ok) return end(...run.stopped());
   if (generated.changes.length > 0) run.wrote = true;
+  run.releaseHeld();
 
   return end(...run.finish());
 }
@@ -365,6 +366,11 @@ class Run {
   dependenciesChanged = false;
   /** The Product layer's own package.json was written: its dependencies, Loupe among them, need an install. */
   layerPackageJsonChanged = false;
+  /**
+   * The write of a new package.json over the one there, held until `generate` succeeds. Its `exports` map takes the
+   * names this Loupe gives the Adapters, and a `generate` that refuses leaves the list with an older Loupe's.
+   */
+  private held: (() => void) | undefined;
   /** The hand edits a manual step asks for, as the Result's next steps name them. */
   private readonly edits: Step[] = [];
 
@@ -434,10 +440,20 @@ class Run {
       return;
     }
     // Missing, or ours and unedited but out of date: recorded first, then written.
-    this.setFile({ path: file, sha256: want });
-    this.write(repoPath, content);
-    if (file === "package.json") this.layerPackageJsonChanged = true;
-    line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");
+    const write = () => {
+      this.setFile({ path: file, sha256: want });
+      this.write(repoPath, content);
+      if (file === "package.json") this.layerPackageJsonChanged = true;
+      line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");
+    };
+    if (file === "package.json" && verdict.kind !== "missing") this.held = write;
+    else write();
+  }
+
+  /** Writes the Product layer's package.json, where one there before waited for `generate`. */
+  releaseHeld(): void {
+    this.held?.();
+    this.held = undefined;
   }
 
   touchPoint(tp: TouchPoint): void {
@@ -508,7 +524,7 @@ class Run {
     const claim = claimOf(verdict);
     if (!claim || claim.found.outdated) {
       this.manual += 1;
-      line("!", claim ? "an older Loupe's edit, not this one's" : "no Loupe edit found to adopt");
+      line("!", claim ? "still has an older Loupe's edit, which isn't this one's" : "no Loupe edit found to adopt");
       this.printManual(tp, "Make this edit by hand, then rerun loupe init --adopt:");
       return;
     }

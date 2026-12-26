@@ -13,7 +13,8 @@ export type TouchPointId = "biome-config" | "next-config" | "package-json" | "ro
  * Loupe version the ledger recorded (Loupe 0.0.4 and earlier hashed it too). Only a
  * touch point whose edit or hash has changed since has them (ADR 0001, ADR 0016).
  *
- * `outdated`: the edit is an older Loupe's, in a shape `apply` turns into today's.
+ * `outdated`: an older Loupe's edit is there, so it can't be adopted as today's. `apply` turns it into today's, or says
+ * why it can't.
  */
 export type Found = { canonical: string; exact: boolean; aliases?: (version: string) => string[]; outdated?: true };
 

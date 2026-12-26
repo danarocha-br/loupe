@@ -3,6 +3,7 @@
 // `init` writes only the package's own entry points.
 
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { PHASE_DEVELOPMENT_SERVER } from "../next.cjs";
 
 export type ProductLayerInput = {
   version: string;
@@ -97,7 +98,7 @@ function nextModule(): string {
   return `// ${NOTE}
 const path = require("node:path");
 
-const DEV = "phase-development-server";
+const DEV = "${PHASE_DEVELOPMENT_SERVER}";
 
 /** Whether the line below was printed: Next can load the config more than once. */
 let said = false;
@@ -134,7 +135,11 @@ function withoutToolbar(app) {
     },
     webpack(webpackConfig, options) {
       const next = app.webpack?.(webpackConfig, options) ?? webpackConfig;
-      next.resolve.alias = { ...next.resolve.alias, "${NPM_PACKAGE}/mount": path.join(__dirname, "${OFF_MOUNT}.tsx") };
+      const mount = path.join(__dirname, "${OFF_MOUNT}.tsx");
+      const { alias } = next.resolve;
+      next.resolve.alias = Array.isArray(alias)
+        ? [{ name: "${NPM_PACKAGE}/mount", alias: mount }, ...alias]
+        : { ...alias, "${NPM_PACKAGE}/mount": mount };
       return next;
     },
   };

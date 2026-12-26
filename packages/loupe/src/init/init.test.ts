@@ -292,6 +292,29 @@ describe("the dirty-tree rule", () => {
 });
 
 describe("a touch point with an unexpected shape", () => {
+  it("doesn't adopt a package.json with the Product layer in both fields, and says to take it out of one", async () => {
+    const root = committedRepo();
+    const file = path.join(root, "apps/web/package.json");
+    const json = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(file, `${JSON.stringify({ ...json, devDependencies: { ...json.devDependencies, "@danarocha/loupe": "9.9.9", "@repo/loupe": "workspace:*" } }, null, 2)}\n`);
+    commit(root);
+    const first = await init(root);
+    expect(first.code).toBe(EXIT_MANUAL);
+    expect(first.text).toContain('and to "devDependencies", taking @repo/loupe out of it if it is there:');
+
+    // Added where the step says, and not taken out of where it was.
+    const both = {
+      ...json,
+      dependencies: { ...json.dependencies, "@repo/loupe": "workspace:*" },
+      devDependencies: { ...json.devDependencies, "@danarocha/loupe": version, "@repo/loupe": "workspace:*" },
+    };
+    writeFileSync(file, `${JSON.stringify(both, null, 2)}\n`);
+    const adopted = await init(root, "--adopt");
+    expect(adopted.code).toBe(EXIT_MANUAL);
+    expect(adopted.text).not.toMatch(/package-json .*adopted/);
+    expect(ledger(root).touchPoints.find((t) => t.id === "package-json")?.sha256).toBeNull();
+  });
+
   it("doesn't adopt a package.json edited by hand the way an older Loupe did, and moves it on the next init", async () => {
     // A version init didn't write stops the edit, so it is the person's to make.
     const root = committedRepo();
@@ -307,7 +330,7 @@ describe("a touch point with an unexpected shape", () => {
 
     const adopted = await init(root, "--adopt");
     expect(adopted.code).toBe(EXIT_MANUAL);
-    expect(adopted.text).toContain("an older Loupe's edit, not this one's");
+    expect(adopted.text).toContain("still has an older Loupe's edit, which isn't this one's");
 
     commit(root);
     const next = await init(root);
@@ -1167,6 +1190,35 @@ describe("when loupe generate fails at the end of init", () => {
     writeFileSync(path.join(root, LIST), list);
     expect((await init(root)).text).toContain("Nothing was written.");
     expect((await init(root, "--allow-dirty")).code).toBe(0);
+  });
+
+  // An older Loupe named the Adapter of a component in a `.ts` file without its extension, which the new `exports` map
+  // gives the `.tsx` file.
+  it("leaves the Product layer's package.json as an older Loupe wrote it until generate has renamed the Adapters", async () => {
+    const chip = { "packages/design-system/components/ui/chip.ts": 'export function Chip(props: { tone?: "a" | "b" }) {\n  return null;\n}\n' };
+    const { root } = await installedRepo({ files: chip, older: "0.1.0", at: "0.1.0" });
+    const layer = path.join(root, "packages/loupe");
+    const list = path.join(layer, "adapt-list.json");
+    expect(readFileSync(list, "utf8")).toContain('"@repo/loupe/adapters/ds/ui/chip.ts"');
+    const before = readFileSync(path.join(layer, "package.json"), "utf8");
+    const adapter = path.join(layer, "adapters/ds/ui/chip.ts");
+    const generated = readFileSync(adapter, "utf8");
+    writeFileSync(adapter, `${generated}// mine\n`);
+    bump(root, "0.1.1");
+    commit(root);
+
+    const failed = await cli(root, ["init"], { version: "0.1.1" });
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain("loupe generate failed.");
+    expect(failed.text).not.toContain("  packages/loupe/package.json");
+    expect(readFileSync(path.join(layer, "package.json"), "utf8")).toBe(before);
+
+    writeFileSync(adapter, generated);
+    const again = await cli(root, ["init", "--allow-dirty"], { version: "0.1.1" });
+    expect(again.code, again.text).toBe(0);
+    expect(again.text).toContain("Upgraded from Loupe 0.1.0 to 0.1.1.");
+    expect(JSON.parse(readFileSync(path.join(layer, "package.json"), "utf8")).exports).toHaveProperty(["./adapters/*.ts"]);
+    expect((await cli(root, ["init", "--allow-dirty"], { version: "0.1.1" })).text).toContain("Nothing to do");
   });
 
   // pnpm counts the workspace root as a package, but generate reads no design system there: without the check's

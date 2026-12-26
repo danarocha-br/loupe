@@ -32,7 +32,7 @@ import {
 import { touchPoints } from "../init/touch-points/list.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
-import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { NEXT_ENTRY, NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
@@ -48,7 +48,7 @@ import {
 } from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import { type BuildRunner, nextBuild, scanBuild } from "./build.js";
-import { CONFIG_IMPORT, configImport } from "./config-import.js";
+import { configImport } from "./config-import.js";
 
 export type DoctorOptions = { build: boolean; json: boolean; help?: boolean };
 
@@ -548,8 +548,8 @@ function resolution(
   // Only where the app finds the layer at all: a missing one is reported above.
   if (nextConfig !== null && packageDir(path.join(root, app), PRODUCT_LAYER.name)) {
     const { how, resolves } = configImport(path.join(root, nextConfig));
-    if (resolves) report.ok(`${nextConfig} resolves ${CONFIG_IMPORT}, loaded as ${how}`);
-    else report.fail(`${nextConfig} can't resolve ${CONFIG_IMPORT}, loaded as ${how}`, [], ["Run loupe init."], [init]);
+    if (resolves) report.ok(`${nextConfig} resolves ${NEXT_ENTRY}, loaded as ${how}`);
+    else report.fail(`${nextConfig} can't resolve ${NEXT_ENTRY}, loaded as ${how}`, [], ["Run loupe init."], [init]);
   }
 
   // `init` pins Loupe's version in the layer and never installs it, so an upgrade leaves the layer on

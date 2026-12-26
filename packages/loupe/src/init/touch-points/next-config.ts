@@ -2,7 +2,7 @@
 // wrapped around the default export, outermost.
 
 import ts from "typescript";
-import { PRODUCT_LAYER } from "../../names.js";
+import { NEXT_ENTRY } from "../../names.js";
 import {
   bindsName,
   canonical,
@@ -20,8 +20,7 @@ import {
 import type { TouchPoint } from "../touch-points.js";
 import { asideFromBom, type Candidates, cut, lines, type Range, revertToCandidate } from "./shared.js";
 
-const NEXT_MODULE = `${PRODUCT_LAYER.name}/next`;
-const NEXT_IMPORT = `import { withLoupe } from "${NEXT_MODULE}";`;
+const NEXT_IMPORT = `import { withLoupe } from "${NEXT_ENTRY}";`;
 
 const isWithLoupeCall = (n: ts.Node) => ts.isCallExpression(n) && isIdentifier(n.expression, "withLoupe");
 
@@ -40,7 +39,7 @@ export function nextConfig(file: string): TouchPoint {
     revertByHand: "remove the withLoupe import and unwrap the default export: withLoupe(<your config>) becomes <your config>",
     find(text) {
       const sf = parse(file, text);
-      const imp = findImport(sf, "withLoupe", NEXT_MODULE);
+      const imp = findImport(sf, "withLoupe", NEXT_ENTRY);
       const call = findNode(sf, isWithLoupeCall);
       if (!imp && !call) return undefined;
       const exported = defaultExportAssignment(sf);
@@ -83,7 +82,7 @@ export function nextConfig(file: string): TouchPoint {
       const expr = assignment.expression;
       const start = expr.getStart(sf);
       const wrapped = `${text.slice(0, start)}withLoupe(${text.slice(start, expr.end)})${text.slice(expr.end)}`;
-      const withImport = insertImport(wrapped, parse(file, wrapped), NEXT_IMPORT, NEXT_MODULE);
+      const withImport = insertImport(wrapped, parse(file, wrapped), NEXT_IMPORT, NEXT_ENTRY);
       return { text: withImport, summary: "wrapped the default export in withLoupe" };
     },
     revert(text) {
@@ -95,7 +94,7 @@ export function nextConfig(file: string): TouchPoint {
 
 function candidates(file: string, text: string): Candidates {
   const sf = parse(file, text);
-  const imp = findImport(sf, "withLoupe", NEXT_MODULE);
+  const imp = findImport(sf, "withLoupe", NEXT_ENTRY);
   const calls = findAll(sf, isWithLoupeCall);
   const call = calls[0];
   if (!imp || calls.length !== 1 || !call || !ts.isCallExpression(call) || call.arguments.length !== 1) {
