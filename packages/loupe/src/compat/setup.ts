@@ -317,7 +317,7 @@ function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string |
  * The app's own components as its design system: the one folder its `components.json` names for shadcn's `ui`. The
  * alias is read as an import in the app is, through its tsconfig, since that is how the loader finds each component:
  * there is no folder to fall back on, as a package has. Refused where it leads out of the app, by its letters or through
- * a link, and nothing out there is read. `undefined` when the app has no such folder.
+ * a link, and no folder out there is read. `undefined` when the app has no such folder.
  */
 function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignSystem | undefined> {
   const file = posix.join(app.dir, "components.json");
@@ -336,7 +336,7 @@ function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignS
   let empty: string | undefined;
   for (const abs of uiFolders(app)) {
     const written = folderIn(root, abs);
-    const folder = leadsOut(written) ? null : realFolderOf(root, abs);
+    const folder = leadsOut(written) ? null : spelledFolderOf(root, abs);
     if (folder === null) return leading("the repo", "Loupe reads");
     if (!isInside(folder, app.dir === "." ? "" : app.dir)) {
       // Another package's components, as in shadcn's monorepo template, aren't the app's own: it has none.
@@ -355,6 +355,16 @@ function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignS
   return { chosen: empty === undefined ? undefined : ownFacts(root, app, empty, null) };
 }
 
+/**
+ * `realFolderOf`, spelled as the disk spells it: a file system that ignores case takes `./Components/UI` for
+ * `components/ui`, and `generate` reads the files under the second.
+ */
+function spelledFolderOf(root: string, abs: string): string | null {
+  if (!existsSync(abs)) return folderIn(root, abs);
+  const inside = folderIn(realpathSync.native(root), realpathSync.native(abs));
+  return leadsOut(inside) ? null : inside;
+}
+
 function ownFacts(root: string, app: Pkg, dir: string, components: string | null): SetupDesignSystem {
   const tsconfig = firstExisting(root, [posix.join(app.dir, "tsconfig.json")]);
   return { dir, name: null, kind: "shadcn", builtOn: builtOn(app.json), tsconfig, components, strayAlias: null };
@@ -367,8 +377,8 @@ function uiFolders(app: Pkg): string[] {
   const alias = typeof ui === "string" ? ui : typeof components === "string" ? `${components}/ui` : "";
   // A path, which no import alias is, says where the folder is all the same.
   const folders = isPathSpecifier(alias) ? [resolve(app.abs, alias)] : throughTsconfig(join(app.abs, "tsconfig.json"), alias);
-  // Node throws on a path with a null byte, which no file system holds.
-  return folders.filter((abs) => !abs.includes("\0"));
+  // No file system holds a path with a null byte, which Node throws on, or one longer than PATH_MAX, which is slow to look for.
+  return folders.filter((abs) => !abs.includes("\0") && abs.length <= 4096);
 }
 
 /** Whether `folder` is the app's own or holds its `app` routes, whose imports the loader must still swap. */

@@ -1,7 +1,7 @@
 // An app's own components as its design system (ADR 0015): where they are found and refused, and an install on them,
 // in a pnpm workspace and in an npm one.
 
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -110,6 +110,13 @@ describe("an app's own components folder", () => {
     expect(foundIn(root)).toMatchObject({ dir: "apps/web/src/kit", components: "apps/web/src/kit" });
   });
 
+  it("is spelled as on the disk, whatever the alias's case", () => {
+    const root = makeRepo(aliases({ ui: "./Components/UI" }), ownComponentsRepo);
+    // On a file system that minds case, there is no such folder yet.
+    const same = existsSync(join(root, "apps/web/Components/UI"));
+    expect(foundIn(root)).toMatchObject(same ? { dir: UI, components: UI } : { dir: "apps/web/Components/UI", components: null });
+  });
+
   it("is the app's at the root of a workspace too", () => {
     expect(designSystemOf({}, rootOwnRepo)).toMatchObject({ dir: "components/ui", name: null, tsconfig: "tsconfig.json" });
   });
@@ -120,6 +127,7 @@ describe("an app's own components folder", () => {
     ["components.json names no folder", aliases({})],
     ["an alias isn't text", aliases({ ui: 1, components: ["@/components"] })],
     ["an alias holds what no path does", aliases({ ui: "@/components/\0ui" })],
+    ["an alias is longer than any path", aliases({ ui: `@/${"a/".repeat(100_000)}` })],
     ["the tsconfig sends the alias nowhere", { "apps/web/tsconfig.json": {} }],
     ["the folder is a package of its own", { [`${UI}/package.json`]: { name: "kit" } }],
     ["the folder is in node_modules", aliases({ ui: "@/node_modules/kit" })],
