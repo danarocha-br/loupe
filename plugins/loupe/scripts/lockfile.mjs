@@ -11,7 +11,7 @@
 // `auto`: the commit before the one that added the ledger, if HEAD has one; else HEAD.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot, lockfileName, parseJson } from "./ledger.mjs";
@@ -79,10 +79,10 @@ function npmPackages(text) {
 
 /** The entry `name` resolves to from the folder `from`: the nearest `node_modules` above it that holds one. */
 function resolveNpm(packages, from, name) {
-  for (let dir = from; ; dir = path.posix.dirname(dir)) {
+  for (let dir = from || "."; ; dir = path.posix.dirname(dir)) {
     const at = path.posix.join(dir, "node_modules", name);
     if (packages.has(at)) return { at, entry: packages.get(at) };
-    if (dir === "" || dir === ".") return undefined;
+    if (path.posix.dirname(dir) === dir) return undefined;
   }
 }
 
@@ -135,20 +135,33 @@ export function npmLeftovers(text) {
     .map(([at]) => at);
 }
 
-/** `text` without the entries `at`, and the same byte for byte besides. Undefined when it isn't laid out as npm writes it. */
+/**
+ * `text` without the entries `at`, and the same byte for byte besides, its indent and line ends as npm keeps them.
+ * Undefined when it isn't laid out as npm writes it.
+ */
 export function withoutEntries(text, at) {
   const json = parseJson(text);
   const indent = text.match(/^\{\r?\n([ \t]+)/)?.[1];
   const end = text.match(/\s*$/)[0];
-  const write = () => `${JSON.stringify(json, null, indent)}${end}`;
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const write = () => `${JSON.stringify(json, null, indent).replaceAll("\n", eol)}${end}`;
   if (write() !== text) return undefined;
   for (const entry of at) delete json.packages[entry];
   return write();
 }
 
-/** How each package manager's lockfile is read, and the frozen install that says whether it fits the package.json files. */
+/**
+ * How each package manager's lockfile is read, and the frozen install that says whether it fits the package.json
+ * files. `check` says the same and installs nothing: a real `npm ci` starts by emptying node_modules, and even a dry
+ * run would run the root's own install scripts.
+ */
 const PNPM = { read: importers, leftovers: () => [], install: ["pnpm", "install", "--frozen-lockfile"] };
-const NPM = { read: npmImporters, leftovers: npmLeftovers, install: ["npm", "ci"] };
+const NPM = {
+  read: npmImporters,
+  leftovers: npmLeftovers,
+  install: ["npm", "ci"],
+  check: ["npm", "ci", "--dry-run", "--ignore-scripts"],
+};
 const formatOf = (lockfile) => (lockfile === "pnpm-lock.yaml" ? PNPM : NPM);
 
 /** The resolved version without its peer suffix: "0.13.11(typescript@6.0.3)" → "0.13.11". */
@@ -184,6 +197,9 @@ export function verdict(c) {
   return "unchanged";
 }
 
+/** A line without control characters, which a name or a version in a lockfile could use to print a line of its own. */
+const oneLine = (text) => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, "\ufffd");
+
 export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = [] } = {}) {
   const lines = [`${lockfile} against ${baseLabel}:`];
   const show = (title, rows, fmt) => {
@@ -202,11 +218,11 @@ export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = 
     lines.push(
       `  Left by npm (${leftovers.length})`,
       ...leftovers.map((at) => `    ${at}: marked "extraneous", so npm installs nothing from it`),
-      "    No install or prune takes that out of the file. restore does, when the result is unchanged or peers-only.",
+      "    No install or prune takes that out of the file. restore does, once Loupe's own entries are gone.",
     );
   }
   lines.push(`Result: ${verdict(c)}`);
-  return lines;
+  return lines.map(oneLine);
 }
 
 function git(root, args) {
@@ -262,13 +278,19 @@ function main(argv) {
   }
   const lockfile = lockfileName(root);
   const file = path.join(root, lockfile);
-  if (!existsSync(file)) {
+  const found = lstatSync(file, { throwIfNoEntry: false });
+  if (!found) {
     console.error(`No ${lockfile} at ${root}: this report reads pnpm's lockfile, and npm's in a repo that uses npm.`);
     return 2;
   }
-  const { read, leftovers: leftoversIn, install } = formatOf(lockfile);
+  // Through a link, `restore` would write a file the repo chose, outside it too.
+  if (!found.isFile()) {
+    console.error(`${file} isn't a plain file, so this doesn't read or write it. Nothing was written.`);
+    return 2;
+  }
+  const { read, leftovers: leftoversIn, install, check } = formatOf(lockfile);
   const ref = resolveBase(root, base);
-  const label = `${git(root, ["log", "-1", "--format=%h %s", ref])}`;
+  const label = oneLine(git(root, ["log", "-1", "--format=%h %s", ref]));
   const current = readFileSync(file, "utf8");
   const baseText = lockfileAt(root, ref, lockfile);
   const c = classify(baseText, current, read);
@@ -276,22 +298,22 @@ function main(argv) {
   for (const line of render(c, label, { lockfile, leftovers })) console.log(line);
   if (command === "report") return 0;
 
-  /** Writes `text`, and puts `current` back unless `check` passes on it. */
-  const keeps = (text, check) => {
+  /** Writes `text`, and puts `current` back unless `command` passes on it. */
+  const keeps = (text, command) => {
     writeFileSync(file, text);
-    if (passes(root, check)) return true;
+    if (passes(root, command)) return true;
     writeFileSync(file, current);
     return false;
   };
   const back = "so the previous one is back.";
-  if (leftovers.length > 0 && verdict(c) === "unchanged") {
+  // `peers-only` has the whole file put back, below, and the leftover goes with it.
+  if (leftovers.length > 0 && c.own.length === 0 && verdict(c) !== "peers-only") {
     const text = withoutEntries(current, leftovers);
     if (text === undefined) {
       console.error(`${lockfile} isn't laid out as npm writes it, so npm's leftover can't be taken out alone. Nothing was written.`);
       return 1;
     }
-    // Nothing npm installs changes, so npm only checks it: a real `npm ci` starts by emptying node_modules.
-    if (keeps(text, [...install, "--dry-run"])) {
+    if (keeps(text, check)) {
       console.log(`${lockfile} no longer has what npm left for ${LAYER_IMPORTER}, and npm ci accepts it as is.`);
       return 0;
     }

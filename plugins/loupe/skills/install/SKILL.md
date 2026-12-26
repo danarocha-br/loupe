@@ -90,11 +90,11 @@ that installing will:
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `packages/loupe`.
-- run the install, which adds Loupe's entries to the repo's lockfile (`pnpm-lock.yaml` or `package-lock.json`,
-  whichever it has). Loupe depends on TypeScript 6, so the install can
-  also re-resolve an optional `typescript` peer to 6.x in packages that don't depend on TypeScript themselves. It
-  can re-resolve other peers too (on orbix-ai, Storybook's `ajv`). That changes no code; the remove skill can put
-  them back. Where the repo has a `pnpm-workspace.yaml`, it can also add an entry to it (`minimumReleaseAgeExclude`).
+- run the install, which adds Loupe's entries to the repo's lockfile (`pnpm-lock.yaml`, `package-lock.json` or
+  `npm-shrinkwrap.json`). Loupe depends on TypeScript 6, so the install can also re-resolve an optional `typescript`
+  peer to 6.x in packages that don't depend on TypeScript themselves. It can re-resolve other peers too (on orbix-ai,
+  Storybook's `ajv`). That changes no code; the remove skill can put them back. Where the repo has a
+  `pnpm-workspace.yaml`, it can also add an entry to it (`minimumReleaseAgeExclude`).
 - change nothing in a production build: the Toolbar loads only in development.
 
 Nothing is committed. Ask: "Shall I make these changes?" Continue only on a clear yes.
@@ -185,8 +185,8 @@ If no browser tool is available, give the designer the URL, tell them to open th
 ## 8. Wrap up
 
 Show `git status --short`. Say that Loupe is installed and dev-only, that the changes are theirs to review and commit
-(the lockfile among them, and `pnpm-workspace.yaml` when `git status` lists it), and that the remove skill undoes all of it, but for
-what the install added to `pnpm-workspace.yaml`.
+(the lockfile among them, and `pnpm-workspace.yaml` when `git status` lists it), and that the remove skill undoes all
+of it, but for what the install added to `pnpm-workspace.yaml`.
 
 `git status` can also list `<app>/AGENTS.md` or `<app>/CLAUDE.md`. In step 7, `next dev` (not Loupe) adds an
 agent-rules block to one of them, or creates both: `AGENTS.md` holding the block, and `CLAUDE.md` holding only

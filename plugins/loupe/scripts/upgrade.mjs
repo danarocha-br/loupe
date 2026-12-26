@@ -42,8 +42,8 @@ export function plainVersion(spec) {
 }
 
 /**
- * Pure: which of RESULTS this repo is in. `ledger` is the version the ledger records, `installed` the copy in the
- * app's node_modules, `appSpec` the spec in the app's package.json; any of them may be undefined.
+ * Pure: which of RESULTS this repo is in. `ledger` is the version the ledger records, `installed` the copy the
+ * app resolves (`installedCopy`), `appSpec` the spec in the app's package.json; any of them may be undefined.
  *
  * Never an upgrade to anything but `pin`, and never a step back: an install that is ahead of the plugin
  * (in the ledger, the installed copy or the app's pin) is `plugin-behind`.

@@ -68,7 +68,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
      restore it with git first. Loupe never moves an install to an older version;
    - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
      `step: commit` after it is the designer's to do, and so is committing what the install changed: the repo's
-     lockfile (`pnpm-lock.yaml` or `package-lock.json`) and, where it has one, `pnpm-workspace.yaml`;
+     lockfile (`pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`) and, where it has one,
+     `pnpm-workspace.yaml`;
    - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its
      `details.items[].label` and `details.items[].detail`, say that accepting it reruns `loupe init`, which also
      rewrites Loupe's own files and reapplies a missing edit where it needs to, and ask "Loupe hasn't been proven on

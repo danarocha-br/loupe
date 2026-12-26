@@ -33,18 +33,22 @@ describe("the skills' install", () => {
     assert.ok(step4.includes(`When \`<old>\` is ${LAST_WITHOUT} or older`));
   });
 
+  it("runs it when a removal is finished by hand, since that run of remove has nothing to uninstall", () => {
+    assert.match(text("remove"), /undo edits was to a `package\.json`, run the install once that run ends `outcome: ok`/);
+  });
+
   it("names each repo's own lockfile", () => {
     for (const skill of SKILLS) {
-      for (const lockfile of ["`pnpm-lock.yaml`", "`package-lock.json`"]) assert.ok(text(skill).includes(lockfile), `${skill}: ${lockfile}`);
+      for (const lockfile of ["`pnpm-lock.yaml`", "`package-lock.json`", "`npm-shrinkwrap.json`"]) assert.ok(text(skill).includes(lockfile), `${skill}: ${lockfile}`);
     }
-    // The upgrade names both once, where it says what `<lockfile>` is, and every step says `<lockfile>`.
-    assert.equal(text("upgrade").match(/pnpm-lock\.yaml|package-lock\.json/g).length, 2);
+    // The upgrade names each once, where it says what `<lockfile>` is, and every step says `<lockfile>`.
+    assert.equal(text("upgrade").match(/pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json/g).length, 3);
   });
 
   it("names no package manager but in that fallback", () => {
     for (const skill of SKILLS) {
-      // A file's name is not a command: pnpm's lockfile and workspace file keep theirs.
-      const rest = text(skill).replace(FALLBACK, "").replace(/pnpm-(lock|workspace)\.yaml/g, "");
+      // A file's name is not a command: pnpm's lockfile and workspace file keep theirs, and npm's shrinkwrap its own.
+      const rest = text(skill).replace(FALLBACK, "").replace(/pnpm-(lock|workspace)\.yaml|npm-shrinkwrap\.json/g, "");
       assert.deepEqual(rest.match(/\b(pnpm|npm|npx|yarn|bun)\b.{0,40}/gi) ?? [], [], skill);
     }
   });

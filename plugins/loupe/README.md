@@ -13,7 +13,7 @@ For how a designer installs, uses and removes Loupe, see the
 | Path | What it is |
 | -- | -- |
 | `skills/install` | Compatibility check (asking its Untested question once), the yes to the edits, `loupe init`, the install, `loupe doctor`, then a browser check that an Instance can be selected. |
-| `skills/upgrade` | Where the upgrade stands, the bump of `@danarocha/loupe` to this plugin's pin, the install, the compatibility check, the commit of that bump on a yes, `loupe init`, a second install for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
+| `skills/upgrade` | Where the upgrade stands, the installed copy's `check` for the install command, the bump of `@danarocha/loupe` to this plugin's pin, the install, the compatibility check, the commit of that bump on a yes, `loupe init`, a second install for the Product layer's own `package.json`, and `loupe doctor`. It picks up where an earlier run stopped. |
 | `skills/remove` | `loupe remove`, what it kept, and putting back what the removal leaves in the lockfile: peers that installing Loupe re-resolved, and in an npm repo the Product layer's entry. |
 | `skills/doctor` | `loupe doctor` and, on request, `doctor --build`. |
 | `hooks/hooks.json` | One `PreToolUse` guard against drift (`scripts/guard.mjs`): Claude's Edit, MultiEdit, Write and NotebookEdit are refused inside the repo's Product layer, pointing at `generate`. It looks no higher than the repo root, and outside a workspace and a git repository it finds no layer. It guards against a mistake and is not a security boundary: a shell command can still write there, and it lets an edit through when it can't decide. |
@@ -45,7 +45,8 @@ the runner fetches under pnpm to the one the CLI's `pnpm dlx` command names.
 A skill installs with the command the Result's `install` step carries (`next[].argv`, in `next[].cwd`), else with the
 Result's `installCommand`, which has it even when no `install` step is named: after a hand edit left `next` empty, or
 before the upgrade's bump, for which the skill runs the installed copy's `check` first. So it names no package manager.
-Only Loupe 0.0.9 and older have neither, and they install only in a pnpm repo, so there it runs `pnpm install`.
+A Loupe of 0.0.9 or older has neither, and installs only in a pnpm repo, so there it runs `pnpm install`. From a newer
+one, a Result with neither means there is no install to run, and the skill stops.
 
 An npm workspaces repo needs a Loupe newer than 0.0.9. This plugin still pins 0.0.9, whose check refuses one, so what
 this README says of npm starts with the plugin release that pins 0.1.0.
@@ -94,9 +95,9 @@ ledger's `productLayer.app` into the bin Node runs; `upgrade.mjs` reads the same
   that leads outside the repo, by `..` or by a symlink, or through a symlink that doesn't resolve; an `--app` that
   starts with `--`, which reads as an option (`--app --app apps/web`); and the app's `package.json`, which `bump`
   writes, by the same rule as the app;
-- an installed copy (which one, below) reached through a symlink that doesn't resolve, that can't be read (`EACCES`), whose folder
-  resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an exact version or lies outside that
-  folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;
+- an installed copy (which one, below) reached through a symlink that doesn't resolve, that can't be read (`EACCES`),
+  whose folder resolves outside the repo, whose `package.json` isn't `@danarocha/loupe` at an exact version or lies
+  outside that folder, or whose `loupe` bin isn't a file inside that folder, symlinks resolved;
 - a ledger that isn't a JSON object, or a `loupe` or `productLayer` in it without its `version` or `app`.
 
 A refusal names the file and the field, says what to do, and neither runs nor writes anything: `loupe.mjs` exits 4,
@@ -178,8 +179,10 @@ npm leaves something else: `loupe remove`'s own `npm install` keeps the entry fo
 `extraneous`, and no later `npm install` or `npm prune` takes it out. npm installs nothing from it and `npm ci`
 accepts it, so the report doesn't count it as a change: the result is `unchanged`, and a line of its own says it is
 there. `restore` then takes out that entry alone, rather than write the old commit's file over what changed since, and
-checks it with `npm ci --dry-run`, which compares the lockfile with every `package.json` as `npm ci` does and leaves
-`node_modules` as it is.
+checks it with `npm ci --dry-run --ignore-scripts`, which compares the lockfile with every `package.json` as `npm ci`
+does, runs none of the repo's scripts and leaves `node_modules` as it is.
+
+Neither command reads or writes a lockfile that is a symlink.
 
 ## Why an upgrade goes to the pin
 

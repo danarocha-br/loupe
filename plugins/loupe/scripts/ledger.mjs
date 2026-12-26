@@ -2,8 +2,9 @@
 // manager, the ledger (`packages/loupe/loupe.ledger.json`) and the app's installed copy of `@danarocha/loupe`. Every
 // script that needs one of them takes it from here.
 //
-// The root and the package manager are the CLI's own rules (ADR 0015; `packages/loupe/src/compat/repo.ts`), written
-// out again because the plugin has no npm dependencies and runs before any copy of Loupe is installed.
+// The root, the package manager and its lockfile are the CLI's own rules (ADR 0015; `packages/loupe/src/compat/repo.ts`
+// and `src/package-manager`), written out again because the plugin has no npm dependencies and runs before any copy of
+// Loupe is installed.
 // `test/repo-rules.test.mjs` holds them equal to the CLI's.
 //
 // A cloned repo decides what those files hold, and the runner turns them into a command: the ledger's version into
@@ -165,8 +166,9 @@ export function detectPackageManager(root) {
 }
 
 /**
- * The lockfile of the repo at `root`, there or not, as the CLI names it: npm's, which is `npm-shrinkwrap.json` where
- * there is one (npm then writes only that), and pnpm's everywhere else.
+ * The lockfile of the repo at `root`, there or not, as the CLI names it for the two it installs with: npm's, which is
+ * `npm-shrinkwrap.json` where there is one (npm then writes only that), and pnpm's. Any other repo gets pnpm's name,
+ * which is what the scripts say is missing there.
  */
 export function lockfileName(root) {
   if (detectPackageManager(root) !== "npm") return "pnpm-lock.yaml";
@@ -368,11 +370,10 @@ export const loupeBin = (pkg) => (typeof pkg.bin === "string" ? pkg.bin : pkg.bi
 export function installedCopy(root, app) {
   const own = path.join(root, app);
   if (detectPackageManager(root) !== "npm") return copyIn(root, own);
-  for (let dir = own; isInside(root, dir); dir = path.dirname(dir)) {
+  for (let dir = own; ; dir = path.dirname(dir)) {
     const copy = copyIn(root, dir, { npm: true });
-    if (copy) return copy;
+    if (copy || path.relative(root, dir) === "") return copy;
   }
-  return undefined;
 }
 
 /**

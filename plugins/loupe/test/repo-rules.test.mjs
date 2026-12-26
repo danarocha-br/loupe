@@ -9,7 +9,7 @@ import { detectPackageManager, findRoot, lockfileName } from "../scripts/ledger.
 import { chooseCommand } from "../scripts/loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 
-// The repo root and the package manager: the plugin's copies of the CLI's rules (ADR 0015), held equal to the CLI
+// The repo root, the package manager and its lockfile: the plugin's copies of the CLI's rules (ADR 0015), held equal to the CLI
 // built in this workspace, and what the runner fetches and runs by them.
 
 const workspace = fileURLToPath(new URL("../../..", import.meta.url));

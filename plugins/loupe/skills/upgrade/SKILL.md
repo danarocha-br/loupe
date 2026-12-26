@@ -17,8 +17,8 @@ Run every command from the repo root: the folder with the workspace file (`pnpm-
 with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy once it is installed. `UPGRADE`
 means `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs"`. `<app>` is the app's folder that `status` prints, `<old>` is
-the Loupe version the ledger records, `<new>` the one this plugin installs and `<lockfile>` the repo's lockfile,
-`pnpm-lock.yaml` or `package-lock.json`, which `status` prints too. A step that names `pnpm-workspace.yaml` means it
+the Loupe version the ledger records, `<new>` the one this plugin installs and `<lockfile>` the repo's lockfile as
+`status` prints it: `pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`. A step that names `pnpm-workspace.yaml` means it
 only where the repo has one. When a command refuses for a reason no step below covers, relay what it printed word for
 word and stop; never work around it.
 

@@ -1,6 +1,6 @@
 ---
 name: remove
-description: Remove Loupe from this repo - run loupe remove, which undoes loupe init in order and never overwrites a hand edit, relay what it kept, and put back the lockfile peers that installing Loupe re-resolved.
+description: Remove Loupe from this repo - run loupe remove, which undoes loupe init in order and never overwrites a hand edit, relay what it kept, and put back what the removal leaves in the lockfile.
 ---
 
 # Loupe: remove
@@ -63,7 +63,8 @@ Run `LOUPE remove`, with a 10-minute timeout. Add `--allow-dirty` only when the 
   the install failed: relay its error. Offer to make those undo edits; make them only on a yes (touch-point files are
   outside `packages/loupe`; for a kept file inside it, delete it only if the designer says so). Then run `next`'s
   `step: loupe`; when its `next[].args` include `--allow-dirty`, ask first, since what this run changed isn't
-  committed.
+  committed. If one of those undo edits was to a `package.json`, run the install once that run ends `outcome: ok`: it
+  had no dependency left to take out itself, so it ran none.
 - `outcome: refused` with `reason: uncommitted-files`: nothing was written. List `details.uncommitted`. If the
   install itself was never committed (`git log --oneline -1 -- packages/loupe/loupe.ledger.json` shows nothing),
   those files are the install's: say so, and ask whether to remove it anyway, which passes `--allow-dirty`.
@@ -81,18 +82,21 @@ before Loupe's ledger was added (with `HEAD` if the install was never committed)
 script's own `Result: <word>`:
 
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
-  identical: the script compares what each workspace package depends on, so a transitive entry can still differ. When
-  the lines also have a `Left by` part, the file still has an entry for the deleted `packages/loupe`. Say that it
-  is harmless, that no later install takes it out, and offer to, with the command below.
+  identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
 - `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
   one), because it still resolves. Offer to put the lockfile back, with the command below.
 - `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or
-  Loupe's entries are still there. Relay the lines; don't restore.
+  Loupe's entries are still there. Relay the lines; don't offer to put the lockfile back.
+
+After `unchanged` or `other-changes`, the lines can also have a `Left by` part: the file still has an entry for the
+deleted `packages/loupe`. Say that it is harmless and that no later install takes it out, and offer to, with the same
+command.
 
 The command for both offers, run only on a yes, is
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" restore --base auto`. It writes only the lockfile the report names
-(`pnpm-lock.yaml` or `package-lock.json`): the entry taken out and nothing else, or for `peers-only` the whole file from
-that commit. It keeps what it wrote only if a frozen install accepts it; otherwise it puts the current one back.
+(`pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`): for `peers-only` the whole file from that commit, and
+otherwise that entry taken out and nothing else. It keeps what it wrote only if a frozen install accepts it; if not, it
+puts the current one back.
 
 ## 5. Wrap up
 

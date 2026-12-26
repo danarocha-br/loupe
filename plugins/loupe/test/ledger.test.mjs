@@ -504,14 +504,14 @@ describe("the runner and the app's installed copy", () => {
 
 describe("the runner and the copy npm hoists", () => {
   /** What must hold when a copy is refused: no copy ran, nothing was fetched, and the message says which and why. */
-  function assertRefused(s, result, why, reinstall = "npm ci") {
+  function assertRefused(s, result, why) {
     assert.deepEqual(ranUnder(s.top), [], "a copy ran");
     assert.equal(result.npm, undefined, `npm ran: ${result.npm?.join(" ")}`);
     assert.equal(result.pnpm, undefined, `pnpm ran: ${result.pnpm?.join(" ")}`);
     assert.equal(result.loupe, undefined, "a fetched release ran");
     assert.equal(result.status, 4, result.stderr);
     assert.match(result.stderr, why);
-    assert.match(result.stderr, new RegExp(`Nothing was run or written\\. .*Reinstalling with ${reinstall} `));
+    assert.match(result.stderr, /Nothing was run or written\. .*Reinstalling with npm ci /);
   }
   /** The marker of the one copy that ran, and nothing fetched. */
   function assertRan(s, result, dir) {

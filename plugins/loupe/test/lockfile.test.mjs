@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -181,11 +181,18 @@ describe("npm lockfile classification", () => {
 
   it("takes out those entries and changes no other byte, whatever the indent and the line ends", () => {
     const more = { ...LEFT, "packages/loupe/node_modules/react": { version: "19.2.4", extraneous: true } };
-    for (const dress of [(t) => t, (t) => t.replaceAll("  ", "\t"), (t) => t.trimEnd()]) {
+    for (const dress of [(t) => t, (t) => t.replaceAll("  ", "\t"), (t) => t.trimEnd(), (t) => t.replaceAll("\n", "\r\n")]) {
       const text = dress(npmLockfile(more));
       assert.equal(withoutEntries(text, npmLeftovers(text)), dress(npmLockfile()));
     }
     assert.equal(withoutEntries(JSON.stringify(JSON.parse(npmLockfile(LEFT)), null, 2).replace(": 3", ":3"), ["packages/loupe"]), undefined);
+  });
+
+  it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
+    const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
+    const lines = render(classify(npmLockfile(), forged, npmImporters), "abc", { lockfile: "package-lock.json" });
+    assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
+    assert.doesNotMatch(lines.join("\n"), /\u001b/);
   });
 
   it("says why a lockfile can't be read: not JSON, or from before npm had workspaces", () => {
@@ -198,8 +205,11 @@ describe("npm lockfile restore", () => {
   const made = [];
   after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
-  /** An npm repo with Loupe installed and committed, then its lockfile as `now`; a stand-in `npm` that exits `exit`. */
-  function npmRepo(now, { exit = 0, name = "package-lock.json" } = {}) {
+  /**
+   * An npm repo with Loupe installed and committed, then its lockfile as `now`, or a link to `linkTo`; a stand-in `npm`
+   * that exits `exit`.
+   */
+  function npmRepo(now, { exit = 0, name = "package-lock.json", linkTo } = {}) {
     const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
     made.push(work);
     const lock = path.join(work, name);
@@ -223,6 +233,10 @@ describe("npm lockfile restore", () => {
     git("add", ".");
     git("commit", "-qm", "install loupe");
     writeFileSync(lock, now);
+    if (linkTo) {
+      rmSync(lock);
+      symlinkSync(linkTo, lock);
+    }
     const run = (command) => {
       const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
       const out = spawnSync(process.execPath, [SCRIPT, command], { cwd: work, encoding: "utf8", env });
@@ -252,7 +266,30 @@ describe("npm lockfile restore", () => {
     const out = npmRepo(npmLockfile({ ...since, ...LEFT }))("restore");
     assert.equal(out.status, 0, out.stderr);
     assert.equal(out.lock, npmLockfile(since));
-    assert.deepEqual(out.npm, ["npm ci --dry-run"]);
+    assert.deepEqual(out.npm, ["npm ci --dry-run --ignore-scripts"]);
+  });
+
+  it("takes it out beside other changes too, and keeps those", () => {
+    const moved = { "node_modules/radix-ui": { version: "1.7.0" } };
+    const out = npmRepo(npmLockfile({ ...moved, ...LEFT }))("restore");
+    assert.equal(out.status, 0, out.stderr);
+    assert.match(out.stdout, /Result: other-changes/);
+    assert.equal(out.lock, npmLockfile(moved));
+  });
+
+  it("reads and writes no lockfile that is a symlink, which could lead out of the repo", () => {
+    const now = npmLockfile(LEFT);
+    const outside = path.join(realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-"))), "theirs.json");
+    made.push(path.dirname(outside));
+    writeFileSync(outside, now);
+    const run = npmRepo(now, { linkTo: outside });
+    for (const command of ["report", "restore"]) {
+      const out = run(command);
+      assert.equal(out.status, 2, out.stdout);
+      assert.match(out.stderr, /isn't a plain file/);
+      assert.deepEqual(out.npm, []);
+    }
+    assert.equal(readFileSync(outside, "utf8"), now);
   });
 
   it("puts the leftover back when npm ci refuses the file without it", () => {
@@ -278,7 +315,7 @@ describe("npm lockfile restore", () => {
   it("restores nothing over Loupe's own entries, a moved version, or a file with nothing to put back", () => {
     for (const [now, status] of [
       [withLoupe(), 1],
-      [npmLockfile({ ...LEFT, "node_modules/radix-ui": { version: "1.7.0" } }), 1],
+      [npmLockfile({ "node_modules/radix-ui": { version: "1.7.0" } }), 1],
       [npmLockfile(), 0],
     ]) {
       const out = npmRepo(now)("restore");
