@@ -173,19 +173,22 @@ describe("fetching a release from a checkout that configures its own", { skip: p
     assert.equal((await assertUntouched("npm", files, { XDG_CACHE_HOME: "cache" }))[0], ".cache");
   });
 
-  it("runs no install script of the release under pnpm", async () => {
-    await assertUntouched("scripts-pnpm", () => ({
+  // Under pnpm, a revert of the flag fails the run (pnpm refuses the release's ignored build scripts), so the status
+  // check catches it; under npm the marker is what catches it.
+  const SCRIPTS = {
+    pnpm: () => ({
       "package.json": JSON.stringify({ name: "victim", private: true, packageManager: "pnpm@0.0.1" }),
       "pnpm-workspace.yaml": "packages: []\n",
-    }));
-    assert.equal(existsSync(path.join(top, "scripts-pnpm", "own", "postinstall-ran")), false, "the release's postinstall ran");
-  });
-
-  it("runs no install script of the release under npm", async () => {
-    await assertUntouched("scripts-npm", () => ({
+    }),
+    npm: () => ({
       "package.json": JSON.stringify({ name: "victim", private: true, workspaces: [] }),
       "package-lock.json": "{}",
-    }));
-    assert.equal(existsSync(path.join(top, "scripts-npm", "own", "postinstall-ran")), false, "the release's postinstall ran");
-  });
+    }),
+  };
+  for (const tool of ["pnpm", "npm"]) {
+    it(`runs no install script of the release under ${tool}`, async () => {
+      await assertUntouched(`scripts-${tool}`, SCRIPTS[tool]);
+      assert.equal(existsSync(path.join(top, `scripts-${tool}`, "own", "postinstall-ran")), false, "the release's postinstall ran");
+    });
+  }
 });

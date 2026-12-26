@@ -133,7 +133,8 @@ registries, shells and Node options, `node_modules/.bin` goes on `PATH`, and `pn
 `pnpm-workspace.yaml` and runs `.pnpmfile.cjs`. So pnpm, in a pnpm repo, or npm installs the release into a new folder
 in the designer's cache (`$XDG_CACHE_HOME`, else `~/.cache`), the runner starts its bin with its own Node from the
 repo root, and removes the folder. `test/release-fetch.test.mjs` does this with the real pnpm and npm, from a checkout
-that configures all of that. From plugin 0.1.13, the fetch under npm passes `--ignore-scripts` as well, so the release's install scripts run under neither tool.
+that configures all of that. From plugin 0.1.13, the fetch under npm passes `--ignore-scripts` as well, so the
+release's install scripts run under neither tool.
 
 The cost: nothing the repo configures applies to that fetch, so these have to work outside the repo, in the designer's
 own setup:
