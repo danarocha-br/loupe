@@ -45,8 +45,8 @@ Tell the designer that `loupe remove`:
 
 - takes out the `<LoupeMount />` block and the `withLoupe` wrapper first, and stops there if either was edited
   by hand, so the app still builds;
-- then deletes the Product layer files it wrote and can still recognise by hash, removes both devDependencies and the
-  Biome exclusion if it added one, and runs the install;
+- then deletes the Product layer files it wrote and can still recognise by hash, removes Loupe's dependency and
+  devDependency and the Biome exclusion if it added one, and runs the install;
 - leaves anything changed by hand where it is and lists it, with what to undo by hand;
 - deletes its ledger last, only when nothing is left.
 

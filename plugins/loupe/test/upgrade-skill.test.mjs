@@ -51,8 +51,7 @@ describe("the upgrade skill", () => {
     assert.match(cli, /devDependencies: \{\s*\[NPM_PACKAGE\]: input\.version/);
     assert.ok(cli.includes("It never runs the package manager"), "init no longer says it never runs the package manager");
     const step8 = upgrade.split(/^## 8\./m)[1];
-    // The release pull request changes the skill's sentence and this assertion together.
-    assert.ok(step8.includes("peerDependencies"));
+    assert.ok(step8.includes("`devDependencies`"));
     assert.ok(step8.indexOf("Run the install") !== -1 && step8.indexOf("Run the install") < step8.indexOf("`LOUPE doctor`"));
   });
 

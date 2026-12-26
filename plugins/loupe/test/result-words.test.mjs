@@ -56,7 +56,7 @@ const VERDICTS = [...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1
  */
 const OTHER_WORDS = new Set([
   ...["loupe", "LOUPE", "UPGRADE", "generate", "status", "dev", "auto", "HEAD"],
-  ...["typescript", "ajv", "radix-ui", "withLoupe", "peerDependencies", "untestedAccepted", "workspaces", "minimumReleaseAgeExclude"],
+  ...["typescript", "ajv", "radix-ui", "withLoupe", "dependencies", "devDependencies", "untestedAccepted", "workspaces", "minimumReleaseAgeExclude"],
   ...schema.properties.command.enum,
   ...RESULTS,
   ...VERDICTS,
