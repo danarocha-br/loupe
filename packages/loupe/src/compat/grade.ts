@@ -107,17 +107,35 @@ function gradeOwnComponents(ds: SetupDesignSystem, appDir: string): Item {
   };
 }
 
-function gradeDesignSystem(ds: Setup["designSystem"], appDir: string): Item {
-  if (!ds) {
-    return {
-      key: "designSystem",
-      grade: "unsupported",
-      label: "No workspace design system",
-      seen: "none",
-      detail: `Loupe needs one design system: a workspace package with its .tsx source, or else the app's own components, in the folder its components.json's \`ui\` alias names. ${appDir} has neither.`,
-    };
+/** "a", "a and b", "a, b and c". */
+const listed = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+/** Neither a package the app depends on nor its own components. `uncounted`: the packages that look like one. */
+function gradeNoDesignSystem(uncounted: Setup["uncounted"], appDir: string): Item {
+  const item = { key: "designSystem", grade: "unsupported", label: "No workspace design system", seen: "none" } as const;
+  const own = "or else the app's own components, in the folder its components.json's `ui` alias names";
+  const [first] = uncounted;
+  if (!first) {
+    return { ...item, detail: `Loupe needs one design system: a workspace package with its .tsx source, ${own}. ${appDir} has neither.` };
   }
-  if (!isPackage(ds)) return gradeOwnComponents(ds, appDir);
+  const one = uncounted.length === 1;
+  const names = listed(uncounted.map((pkg) => pkg.name));
+  const found = one ? "which holds .tsx files but has" : "which hold .tsx files but have";
+  const counts = one ? "it doesn't count" : uncounted.length === 2 ? "neither counts" : "none of them counts";
+  const folders = one
+    ? `${posix.join(first.dir, "components")} or ${posix.join(first.dir, "src/components")}`
+    : "its components or src/components folder";
+  return {
+    ...item,
+    detail: `Loupe needs one design system: a workspace package with a components.json or a class-variance-authority dependency, ${own}. ${appDir} has neither. It depends on ${names}, ${found} no components.json and no class-variance-authority dependency, so ${counts}.`,
+    // Both halves: a package that only comes to count is refused next for no source, unless its components are there.
+    fix: `add a components.json to ${one ? first.name : "the one that is your design system"}, or class-variance-authority to its dependencies, and keep its components in ${folders}.`,
+  };
+}
+
+function gradeDesignSystem({ designSystem: ds, uncounted, app }: Pick<Setup, "designSystem" | "uncounted" | "app">): Item {
+  if (!ds) return gradeNoDesignSystem(uncounted, app.dir);
+  if (!isPackage(ds)) return gradeOwnComponents(ds, app.dir);
   const refusal = refusedDesignSystem(ds);
   if (refusal) return refusal;
   const kind = kindOf(ds, ds.name);
@@ -355,7 +373,7 @@ export type GradeInput = {
 
 /** `versions` grades only what `generate` rechecks. */
 export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
-  const { app, designSystem } = setup;
+  const { app } = setup;
   const next = gradeNext(app, setup.packageManager);
   const runtime = gradeRuntime(app, nodeVersion);
   if (mode === "versions") return { items: [next.item, runtime], react: next.react };
@@ -365,7 +383,7 @@ export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
       gradeRouter(app),
       gradeBundler(app),
       gradeWorkspace(setup),
-      gradeDesignSystem(designSystem, app.dir),
+      gradeDesignSystem(setup),
       gradeTypeScript(app),
       runtime,
     ],

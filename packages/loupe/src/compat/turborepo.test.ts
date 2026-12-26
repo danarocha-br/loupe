@@ -37,6 +37,32 @@ describe("the check on Turborepo's starter, made with npm", () => {
     expect(text).toMatch(/✓ Next\.js 16\.3\.8, App Router, Turbopack dev +supported/);
     expect(text).toMatch(/! npm workspace +not tested yet/);
     expect(text.match(/✗ .*/g)).toEqual([expect.stringMatching(/^✗ No workspace design system +not supported$/)]);
+    expect(text).toContain(
+      "apps/web has neither. It depends on @repo/ui, which holds .tsx files but has no components.json and no class-variance-authority dependency, so it doesn't count.",
+    );
+    expect(text).toContain(
+      "Fix: add a components.json to @repo/ui, or class-variance-authority to its dependencies, and keep its components in packages/ui/components or packages/ui/src/components.",
+    );
+  });
+
+  // The fix's words, followed: both ways it names, with the components where it says.
+  it.each([
+    ["a components.json", { "packages/ui/components.json": {} }],
+    [
+      "class-variance-authority",
+      {
+        "packages/ui/package.json": {
+          ...(turborepoStarterRepo["packages/ui/package.json"] as object),
+          dependencies: { "class-variance-authority": "^0.7.1", react: "19.2.8" },
+        },
+      },
+    ],
+  ])("takes the starter's package once it has %s and its components in src/components", async (_what, counts) => {
+    const moved: Files = { "packages/ui/src/components/button.tsx": "export function Button() {\n  return null;\n}\n" };
+    const root = turborepo({ ...counts, ...moved }, turborepoStarterRepo);
+    const { text } = await cli(root, ["check", ...APP]);
+    expect(text).toContain("Design system @repo/ui (");
+    expect(text).not.toContain("✗");
   });
 
   it("asks which app, then for one yes, once its design system is one Loupe can cover", async () => {

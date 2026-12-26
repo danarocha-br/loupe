@@ -48,6 +48,11 @@ export type Setup = {
   app: SetupApp;
   /** `null` when the app has none, a package or its own folder, and when the caller asked for the app alone (`appOnly`). */
   designSystem: SetupDesignSystem | null;
+  /**
+   * The workspace packages the app depends on that hold `.tsx` but don't count as a design system, for the check to
+   * name where `designSystem` is `null`. Else, and under `appOnly`, `[]`.
+   */
+  uncounted: DesignSystemCandidate[];
 };
 
 export type SetupApp = {
@@ -160,6 +165,7 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
       formatterConfig: formatterConfig(root),
       app: appFacts(root, app.chosen),
       designSystem: designSystem.chosen ?? null,
+      uncounted: choice.appOnly || designSystem.chosen ? [] : uncountedPackages(root, app.chosen, pkgs),
     },
   };
 }
@@ -290,6 +296,16 @@ function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[
       dependencyNames(pkg.json).includes("class-variance-authority") && sourceFiles(pkg.abs, /\.tsx$/).length > 0;
     return cva ? [{ pkg, name, kind: "cva" }] : [];
   });
+}
+
+/**
+ * The dependencies that hold `.tsx` where none is a candidate. Not the workspace root, which holds every package's
+ * files and could never be the design system, nor a folder a link leads out of the repo, in which nothing is read.
+ */
+function uncountedPackages(root: string, app: Pkg, pkgs: Pkg[]): DesignSystemCandidate[] {
+  return dependenciesOf(app, pkgs)
+    .filter((pkg) => pkg.dir !== "." && !linksOut(root, pkg.abs) && sourceFiles(pkg.abs, /\.tsx$/).length > 0)
+    .map((pkg) => ({ dir: pkg.dir, name: pkg.json.name as string }));
 }
 
 function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<SetupDesignSystem | undefined> {

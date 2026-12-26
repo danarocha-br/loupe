@@ -1,4 +1,5 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -232,6 +233,39 @@ describe("react-docgen-typescript fallback", () => {
       value: "loud",
       defaultVariants: "calm",
     });
+  });
+
+  // npm hoists react-docgen-typescript to the repo's root, where its own require("typescript") finds the repo's
+  // TypeScript and Loupe's finds the copy nested under Loupe. pnpm gives both the same one, so the layout is made here.
+  it("reads with Loupe's TypeScript where npm has hoisted it beside the repo's", () => {
+    const repo = mkdtempSync(path.join(tmpdir(), "loupe-hoisted-"));
+    try {
+      const here = createRequire(import.meta.url);
+      const installed = (name: string) => path.dirname(path.dirname(here.resolve(name)));
+      const modules = path.join(repo, "node_modules");
+      const loupeModules = path.join(modules, "@danarocha/loupe/node_modules");
+      mkdirSync(loupeModules, { recursive: true });
+      cpSync(installed("react-docgen-typescript"), path.join(modules, "react-docgen-typescript"), { recursive: true });
+      symlinkSync(installed("typescript"), path.join(loupeModules, "typescript"));
+      // The repo's own, as TypeScript 7 is: its main export is the version alone.
+      mkdirSync(path.join(modules, "typescript"));
+      writeFileSync(path.join(modules, "typescript/package.json"), '{ "name": "typescript", "version": "7.1.2" }');
+      writeFileSync(path.join(modules, "typescript/index.js"), 'exports.version = "7.1.2";\n');
+      const loupe = createRequire(path.join(modules, "@danarocha/loupe/dist/meta/command.js"));
+      const theirs = createRequire(loupe.resolve("react-docgen-typescript"));
+      expect(theirs("typescript")).toEqual({ version: "7.1.2" });
+
+      const sources = collectSources(designSystem, ["components"]);
+      const hoisted = extract(sources, "docgen", loupe).modules;
+      // The same facts; ts-morph, which reads configs and defaults, isn't in this layout.
+      const button = component(hoisted, "components/ui/button.tsx", "Button");
+      expect(Object.keys(button.props)).toEqual(Object.keys(component(extract(sources, "docgen").modules, "components/ui/button.tsx", "Button").props));
+      expect(prop(button, "children")).toMatchObject({ editable: true, kind: "text" });
+      // Only for the load: whatever else requires the repo's TypeScript still gets it.
+      expect(theirs("typescript")).toEqual({ version: "7.1.2" });
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   it("takes over in auto mode when ts-morph cannot read the tsconfig", () => {
