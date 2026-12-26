@@ -3,7 +3,7 @@ import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { parseJsonText } from "../bom.js";
 import { layerFromFlags } from "../compat/repo.js";
-import { componentsFolderOf, linksOut, realFolderOf, realInside } from "../compat/setup.js";
+import { componentsFolderOf, isFoundOwn, isRecordedOwn, linksOut, realFolderOf, realInside } from "../compat/setup.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -16,7 +16,7 @@ import { type CoverageEntry, MissingSpecifierError, plan } from "./plan.js";
 export type GenerateOptions = {
   /** Product layer directory (default `PRODUCT_LAYER.path` under the repo root). */
   out?: string;
-  /** Design-system package root; read from the existing adapt-list.json when omitted. */
+  /** Design-system root, a package or the app's own components folder; read from the existing adapt-list.json when omitted. */
   designSystem?: string;
   /**
    * The design system's components folder, the one read: `init` passes its Setup's. When omitted, the one
@@ -56,7 +56,8 @@ files whose bytes differ, and nothing at all when a generated file was edited by
 
 Options:
   --out <dir>             Product layer directory (default: ${PRODUCT_LAYER.path})
-  --design-system <dir>   design-system package root (default: from adapt-list.json)
+  --design-system <dir>   design-system package root, or the app's own components folder
+                          (default: from adapt-list.json)
   --app <dir>             app root (default: from adapt-list.json)
   --specifier <name>      import specifier of the Product layer (default: its package.json name)
   --root <dir>            repo root (default: the nearest pnpm-workspace.yaml, else the nearest
@@ -119,14 +120,18 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   if (!isPlain(dsLink) || leadsOut(dsLink)) throw new Error("--design-system must be a directory inside the repo, below its root");
   if (leadsOut(appRoot)) throw new Error("--app must be a directory inside the repo");
   const dsRoot = realDesignSystem(repoRoot, dsLink);
-  // An app at the root owns every folder but a package's: a design system that isn't one would be read as the app too.
-  if (appRoot === "" && !existsSync(path.join(repoRoot, dsRoot, "package.json"))) {
+  // The app's own components folder, with no package behind it: read once, with the app, as the files of its own they are.
+  // Named by hand, it has to be the one `loupe check` finds, so no folder of the app's takes a package's place.
+  const recorded = previous?.designSystem === dsRoot ? previous.components : undefined;
+  const ownFolder = isRecordedOwn(repoRoot, dsRoot, recorded, appRoot) || isFoundOwn(repoRoot, dsRoot, appRoot);
+  // An app at the root owns every folder but a package's: a design system that is neither would be read as the app too.
+  if (appRoot === "" && !ownFolder && !existsSync(path.join(repoRoot, dsRoot, "package.json"))) {
     throw new Error(`--design-system must be a package of its own, with a package.json, when the app is the repo root: ${dsRoot} has none`);
   }
   const components = realFolderIn(
     repoRoot,
     dsRoot,
-    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, dsLink, previous, repoRoot, cwd, toRepo),
+    componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, dsLink, ownFolder, previous, repoRoot, cwd, toRepo),
   );
   const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs);
 
@@ -136,14 +141,22 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const modules = [
     // The design system's tsconfig reads the components folder, which is the root or inside it, and never the
     // Product layer: one inside a design system read whole would be read back as source.
-    ...readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot),
-    // The app's own files (`isAppFile`): an app at the repo root holds every other package, the design system and
+    ...(ownFolder ? [] : readModules(path.join(dsAbs, "tsconfig.json"), [path.posix.relative(dsRoot, components) || "."], [outAbs], repoRoot)),
+    // The app's own files (`isAppFile`): an app at the repo root holds every other package, a design system's and
     // the Product layer among them, and owns none of them. Each has its package.json, which `ownPackageOnly` skips.
+    // The app's own components folder is read here too, and `plan` puts it under `ds/`.
     ...readModules(path.join(appAbs, "tsconfig.json"), ["."], [outAbs], repoRoot, {
       ownPackageOnly: appRoot === "",
       onPackage: (dir) => packages.push(toRepo(dir)),
     }),
   ];
+  // A design system is read whole, packages inside it too, as the loader and the Toolbar take it: an app at the root
+  // left those out of its own.
+  const inside = ownFolder ? packages.filter((dir) => isInside(dir, dsRoot)) : [];
+  if (inside.length > 0) {
+    const folders = inside.map((dir) => path.posix.relative(appRoot, dir));
+    modules.push(...readModules(path.join(appAbs, "tsconfig.json"), folders, [outAbs], repoRoot));
+  }
   const dsPackage = readPackage(dsAbs);
   let planned: ReturnType<typeof plan>;
   try {
@@ -164,7 +177,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
 
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
-  const leftOut = packagesList(packages);
+  const leftOut = packagesList(packages.filter((dir) => !inside.includes(dir)));
   if (options.verbose) lines.push(...coverageList(coverage), ...leftOut);
   lines.push(...summary(coverage));
 
@@ -319,14 +332,16 @@ function realFolderIn(repoRoot: string, dsRoot: string, folder: string): string 
 /**
  * The components folder this run reads: the one it is told (`init` passes its Setup's), else, when the design
  * system's root too is read back, the one the last run read, else the one found in it, as the check finds it.
- * `generate --design-system <dir>` by hand finds it the third way. A folder told or recorded may be spelled through
- * the design system's link (`dsLink`); the one found is read under `dsRoot`, where the design system really is.
+ * `generate --design-system <dir>` by hand finds it the third way; the app's own folder (`ownFolder`) is its own
+ * components folder. A folder told or recorded may be spelled through the design system's link (`dsLink`); the one
+ * found is read under `dsRoot`, where the design system really is.
  */
 function componentsFolderToRead(
   told: string | undefined,
   rootsRecorded: boolean,
   dsRoot: string,
   dsLink: string,
+  ownFolder: boolean,
   previous: Previous | undefined,
   repoRoot: string,
   cwd: string,
@@ -345,7 +360,8 @@ function componentsFolderToRead(
     const there = realFolderOf(repoRoot, folder);
     return there !== null && isInside(there, dsRoot) ? there : folder;
   };
-  const folder = told === undefined ? componentsFolderOf(repoRoot, dsRoot) : real(toRepo(path.resolve(cwd, told)));
+  const found = () => (ownFolder ? dsRoot : componentsFolderOf(repoRoot, dsRoot));
+  const folder = told === undefined ? found() : real(toRepo(path.resolve(cwd, told)));
   if (folder === null) {
     throw new Error(`Found no components folder in ${dsRoot}: no folder there holds a component .ts or .tsx file. Run loupe check to see where it looked.`);
   }

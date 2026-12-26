@@ -47,7 +47,7 @@ describe("loupe CLI", () => {
     expect(help.err).toEqual([]);
     const bad = await capture(["check", "--force"]);
     expect(bad.code).toBe(1);
-    expect(bad.err.join("\n")).toContain("Unknown option: --force");
+    expect(bad.err).toEqual(["Unknown option: --force", ...help.out]);
   });
 
   // `init`, `doctor` and `remove` answer `--help --json` with an `ok` Result, so `check` does too.

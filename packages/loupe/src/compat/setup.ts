@@ -6,7 +6,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import ts from "typescript";
-import { leadsOut } from "../adapt-list.js";
+import { isAppFile, isInside, leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   babelConfig,
@@ -46,7 +46,7 @@ export type Setup = {
   /** The root's formatter config: `biome.jsonc`, else `biome.json`. */
   formatterConfig: string | null;
   app: SetupApp;
-  /** `null` when the app depends on none, and when the caller asked for the app alone (`appOnly`). */
+  /** `null` when the app has none, a package or its own folder, and when the caller asked for the app alone (`appOnly`). */
   designSystem: SetupDesignSystem | null;
 };
 
@@ -70,17 +70,24 @@ export type SetupApp = {
   rootLayout: string | null;
 };
 
+/**
+ * A workspace package the app depends on, or, where it depends on none, the app's own components folder (shadcn's
+ * `components/ui`): `dir` is then that folder and nothing above it, since the loader never swaps an import made inside
+ * a design system, and the rest of the app is product code.
+ */
 export type SetupDesignSystem = {
   dir: string;
-  /** Its package name, as the app imports it. */
-  name: string;
-  /** `shadcn`: it has a `components.json`. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
+  /** Its package name, as the app imports it. `null` for the app's own folder, which it imports by path. */
+  name: string | null;
+  /** `shadcn`: it has a `components.json`, or is the folder the app's names. `cva`: it has none, depends on class-variance-authority and holds `.tsx`. */
   kind: "shadcn" | "cva";
   builtOn: "base-ui" | "radix" | "neither";
+  /** Its own; for the app's own folder, the app's. */
   tsconfig: string | null;
   /**
    * The components folder: the one that holds its `.tsx` components, which `generate` reads whole.
-   * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find.
+   * `null` when the folder its `components.json` names holds no `.tsx`, or when there is none to find. For the app's
+   * own folder, `dir` itself.
    */
   components: string | null;
   /**
@@ -131,7 +138,7 @@ export const ROUTER_NAME = { app: "App Router", pages: "Pages Router" } as const
 /**
  * Reads the repo around `cwd` and never writes, asks or prints. The app is `choice.app`, else the app
  * `cwd` is inside, else the only one (an App Router app before a Pages Router one). The design system is
- * the only candidate, else `choice.designSystem`. Candidates are in folder order.
+ * the only candidate, else `choice.designSystem`, else, with no candidate, the app's own components folder. Candidates are in folder order.
  * Throws `findRepoRoot`'s error when no root is given and none is found.
  */
 export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
@@ -152,7 +159,7 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
       packageManager: detectPackageManager(root),
       formatterConfig: formatterConfig(root),
       app: appFacts(root, app.chosen),
-      designSystem: designSystem.chosen ? designSystemFacts(root, designSystem.chosen) : null,
+      designSystem: designSystem.chosen ?? null,
     },
   };
 }
@@ -285,7 +292,7 @@ function designSystemCandidates(root: string, app: Pkg, pkgs: Pkg[]): Candidate[
   });
 }
 
-function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<Candidate | undefined> {
+function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string | undefined): Chosen<SetupDesignSystem | undefined> {
   const candidates = designSystemCandidates(root, app, pkgs);
   if (candidates.length <= 1) {
     const [only] = candidates;
@@ -293,16 +300,119 @@ function chooseDesignSystem(root: string, app: Pkg, pkgs: Pkg[], named: string |
     if (linkedOut) {
       return { refused: `${linkedOut.dir} is a link that leads out of the repo, and Loupe reads only inside it: it can't be the design system.` };
     }
-    return { chosen: only };
+    // A package wins: the app's own folder is looked for only where it depends on none.
+    return only ? { chosen: designSystemFacts(root, only) } : ownComponents(root, app, pkgs);
   }
   // A package the app names by its link or by where the link leads is the same one: `generate` records the latter.
   const found = named === undefined ? undefined : candidates.find((d) => sameFolder(root, d.pkg.dir, named));
-  if (found) return { chosen: found };
+  if (found) return { chosen: designSystemFacts(root, found) };
   if (named !== undefined) return { refused: designSystemNamedNothing(named, app.dir), named: "designSystem" };
   return {
     refused: "Several design systems; pass the one to check.",
     several: { of: "designSystem", candidates: candidates.map((d) => ({ dir: d.pkg.dir, name: d.name })) },
   };
+}
+
+/**
+ * The app's own components as its design system: the one folder its `components.json` names for shadcn's `ui`. The
+ * alias is read as an import in the app is, through its tsconfig, since that is how the loader finds each component:
+ * there is no folder to fall back on, as a package has. Refused where it leads out of the app, by its letters or through
+ * a link, and no folder out there is read. `undefined` when the app has no such folder.
+ */
+function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignSystem | undefined> {
+  const file = posix.join(app.dir, "components.json");
+  const appIs = realFolderOf(root, app.dir);
+  // An app that is itself out of the repo has nothing Loupe reads.
+  if (appIs === null || leadsOut(app.dir) || !existsSync(join(root, file))) return { chosen: undefined };
+  // `generate` and the loader know the app by the folder recorded for it, and each component by its real path.
+  if (appIs !== app.dir) return { refused: `${app.dir} is a link to ${appIs}, and Loupe reads an app's own components only where the app really is: they can't be the design system.` };
+  if (linksOut(root, join(root, file))) {
+    return { refused: `${file} is a link that leads out of the repo, and Loupe reads only inside it: the app's own components can't be the design system.` };
+  }
+  const leading = (outOf: string, reads: string) => ({
+    refused: `${file} names a components folder that leads out of ${outOf}, and ${reads} only inside it: it can't be the design system.`,
+  });
+
+  let empty: string | undefined;
+  for (const abs of uiFolders(app)) {
+    const written = folderIn(root, abs);
+    const folder = leadsOut(written) ? null : spelledFolderOf(root, abs);
+    if (folder === null) return leading("the repo", "Loupe reads");
+    if (!isInside(folder, app.dir === "." ? "" : app.dir)) {
+      // Another package's components, as in shadcn's monorepo template, aren't the app's own: it has none.
+      if (pkgs.some((pkg) => pkg !== app && pkg.dir !== "." && isInside(folder, pkg.dir))) continue;
+      return leading(app.dir, "Loupe reads an app's own components");
+    }
+    if (folder !== app.dir && existsSync(join(root, folder, "tsconfig.json"))) {
+      return { refused: `${folder} has a tsconfig.json of its own, and Loupe reads an app's own components through the app's: it can't be the design system.` };
+    }
+    if (!isAppsOwnFolder(root, folder, app.dir) || holdsRoutes(app, folder)) continue;
+    if (generatedFrom([join(root, folder)], [], { ownPackageOnly: true }).some((source) => source.endsWith(".tsx"))) {
+      return { chosen: ownFacts(root, app, folder, folder) };
+    }
+    empty ??= folder;
+  }
+  return { chosen: empty === undefined ? undefined : ownFacts(root, app, empty, null) };
+}
+
+/**
+ * `realFolderOf`, spelled as the disk spells it: a file system that ignores case takes `./Components/UI` for
+ * `components/ui`, and `generate` reads the files under the second.
+ */
+function spelledFolderOf(root: string, abs: string): string | null {
+  if (!existsSync(abs)) return folderIn(root, abs);
+  const inside = folderIn(realpathSync.native(root), realpathSync.native(abs));
+  return leadsOut(inside) ? null : inside;
+}
+
+function ownFacts(root: string, app: Pkg, dir: string, components: string | null): SetupDesignSystem {
+  const tsconfig = firstExisting(root, [posix.join(app.dir, "tsconfig.json")]);
+  return { dir, name: null, kind: "shadcn", builtOn: builtOn(app.json), tsconfig, components, strayAlias: null };
+}
+
+/** Where the app's `components.json` says shadcn's `ui` is, as absolute folders, likeliest first: `ui`, else `components` + `/ui`. */
+function uiFolders(app: Pkg): string[] {
+  const aliases = readJson<ComponentsJson>(join(app.abs, "components.json"))?.aliases;
+  const { ui, components } = aliases ?? {};
+  const alias = typeof ui === "string" ? ui : typeof components === "string" ? `${components}/ui` : "";
+  // A path, which no import alias is, says where the folder is all the same.
+  const folders = isPathSpecifier(alias) ? [resolve(app.abs, alias)] : throughTsconfig(join(app.abs, "tsconfig.json"), alias);
+  // No file system holds a path with a null byte, which Node throws on, or one longer than PATH_MAX, which is slow to look for.
+  return folders.filter((abs) => !abs.includes("\0") && abs.length <= 4096);
+}
+
+/** Whether `folder` is the app's own or holds its `app` routes, whose imports the loader must still swap. */
+function holdsRoutes(app: Pkg, folder: string): boolean {
+  return ["app", "src/app"].some((routes) => isInside(posix.join(app.dir, routes), folder));
+}
+
+/**
+ * Whether the design system adapt-list.json records is app `app`'s own components folder, as `generate` wrote it: a
+ * folder of the app's that is its own components folder. `components` is what it records for `dir`.
+ */
+export function isRecordedOwn(root: string, dir: string | undefined, components: string | undefined, app: string): boolean {
+  return dir !== undefined && components === dir && isAppsOwnFolder(root, dir, app);
+}
+
+/** Whether the Setup finds `dir` as app `app`'s own components: its components.json's folder, where it depends on no package. */
+export function isFoundOwn(root: string, dir: string, app: string): boolean {
+  if (!isAppsOwnFolder(root, dir, app)) return false;
+  const pkgs = workspacePackages(root, readWorkspace(root));
+  const pkg = pkgs.find((one) => one.dir === (app || "."));
+  const found = pkg && chooseDesignSystem(root, pkg, pkgs, undefined);
+  return found !== undefined && "chosen" in found && found.chosen?.name === null && found.chosen.dir === dir;
+}
+
+/**
+ * Whether `dir` is a folder of app `app`'s own, with no package behind it: below the app, in no `node_modules`, dot
+ * folder or folder with a package.json, and with no tsconfig.json of its own. `generate` then reads it with the rest
+ * of the app, through the app's tsconfig. Both are relative to the root, which is `.` or `""`.
+ */
+function isAppsOwnFolder(root: string, dir: string, app: string): boolean {
+  const inApp = posix.relative(app, dir);
+  if (inApp === "" || leadsOut(inApp) || existsSync(join(root, dir, "tsconfig.json"))) return false;
+  // Asked of a file in it, relative to the app: what an app at a root owns is what any app's own package holds.
+  return isAppFile(`${inApp}/${PROBE}`, "", (folder) => existsSync(join(root, app, folder, "package.json")));
 }
 
 function appFacts(root: string, app: Pkg): SetupApp {
@@ -350,7 +460,7 @@ function builtOn(json: PackageJson): SetupDesignSystem["builtOn"] {
   return radix ? "radix" : "neither";
 }
 
-type ComponentsJson = { aliases?: { ui?: unknown } };
+type ComponentsJson = { aliases?: { ui?: unknown; components?: unknown } };
 
 /** Where a design system's components are when its `components.json` says nowhere that holds them. */
 const DEFAULT_COMPONENTS = ["components", "src/components"];
@@ -495,6 +605,11 @@ const CONFIG_HOST: ts.ParseConfigHost = {
   readFile: ts.sys.readFile,
 };
 
+/** Whether `specifier` is a path, relative or absolute, rather than an alias or a package. */
+function isPathSpecifier(specifier: string): boolean {
+  return /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
+}
+
 /** What a module's file may end in, where a `paths` target names it without, or as it is built. */
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
@@ -504,8 +619,7 @@ const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs",
  * it matches, else from `baseUrl`. A relative specifier takes none of them.
  */
 function throughTsconfig(tsconfig: string, specifier: string): string[] {
-  const relativeOrRooted = /^\.\.?(\/|$)/.test(specifier) || isAbsolute(specifier);
-  if (specifier === "" || relativeOrRooted || !existsSync(tsconfig)) return [];
+  if (specifier === "" || isPathSpecifier(specifier) || !existsSync(tsconfig)) return [];
   const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
   const paths: Record<string, unknown> = options.paths ?? {};

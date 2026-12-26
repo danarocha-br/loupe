@@ -15,7 +15,7 @@ reference.
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
 > yet); TypeScript; one design system kept as a workspace package with its
-> source (shadcn on Base UI).
+> source (shadcn on Base UI; an app's own components are not tested yet).
 
 The package's peer ranges are what its code needs: `next` `^16.0.0` (the loader's
 Turbopack rule needs the `development` condition, new in Next 16.0) and `react`
@@ -268,6 +268,15 @@ The components folder is the one `loupe check` found: where the design system's
 `components.json` `ui` alias leads (the folder named `components` above it, if
 there is one), else `components` or `src/components`. `adapters/ds/…` mirrors
 the paths inside it.
+
+An app that depends on no design-system package can have its own components as
+its design system: the folder its `components.json` names for `ui`, such as
+`apps/web/components/ui`. `adapt-list.json` records that folder as the design
+system and as its components folder, `generate` reads it once, with the app and
+through the app's `tsconfig.json`, and its Adapters are in `adapters/ds/…`.
+With no package name to import, they import the components by relative path, as
+the app's other Adapters do. Your code keeps its own imports
+(`@/components/ui/button`): the dev loader finds the file each one leads to.
 
 ```bash
 pnpm exec loupe generate          # reads the roots and the folder back from adapt-list.json

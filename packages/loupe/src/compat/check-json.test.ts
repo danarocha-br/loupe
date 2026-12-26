@@ -365,7 +365,7 @@ describe("loupe check --json", () => {
   });
 
   it.each([
-    [["--bogus"], ["Unknown option: --bogus", expect.stringContaining("Usage: loupe <command>")]],
+    [["--bogus"], ["Unknown option: --bogus", expect.stringContaining("Usage: loupe check [options]")]],
     [["--app"], ["--app needs a directory, such as --app apps/app."]],
     [["--design-system", "--app", "apps/web"], ["--design-system needs a directory, such as --design-system packages/design-system."]],
     [["--accept-untested=,"], ["--accept-untested needs the untested items' keys, such as --accept-untested runtime,bundler."]],

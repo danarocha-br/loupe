@@ -9,8 +9,8 @@ import {
   makeRepo,
   mjsConfigRepo,
   noBiomeRepo,
+  noDesignSystemRepo,
   noWorkspaceRepo,
-  ownComponentsRepo,
   radixRepo,
   rootAppRepo,
   severalAppsRepo,
@@ -219,14 +219,15 @@ describe("the Setup of other repos", () => {
         root,
         workspace: { kind: "none", patterns: [] },
         app: { dir: ".", tsconfig: "tsconfig.json", nextConfig: "next.config.ts", rootLayout: "app/layout.tsx" },
-        designSystem: null,
+        // Its own components: found as in a workspace, though the check refuses the repo for having none.
+        designSystem: { dir: "components/ui", name: null, components: "components/ui" },
       },
     });
     expect(detectSetup(root, { app: "." })).toEqual(found);
   });
 
-  it("has no design system for an app whose only components are its own", () => {
-    expect(setupOf(ownComponentsRepo).designSystem).toBeNull();
+  it("has no design system for an app that depends on none and has no components of its own", () => {
+    expect(setupOf(noDesignSystemRepo).designSystem).toBeNull();
   });
 
   it("says which package manager it detected, a fact beside the workspace's kind and not read from it", () => {

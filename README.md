@@ -34,7 +34,7 @@ Loupe 0.x supports one setup, the one it was proven on:
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
 > yet); TypeScript; one design system kept as a workspace package with its
-> source (shadcn on Base UI).
+> source (shadcn on Base UI; an app's own components are not tested yet).
 
 The install starts with a compatibility check that grades each part of your
 repo as one of three results:
@@ -54,7 +54,7 @@ repo as one of three results:
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
 | Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | the app at a pnpm workspace's root, its `package.json` the root's; an npm workspace whose `workspaces` cover `packages/*` | a pnpm or npm workspace without `packages/*`; one listed where the repo's own package manager doesn't read it; yarn or bun workspaces; no workspace; a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field) |
 | Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
-| Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template) | none in the workspace, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
+| Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template); the app's own shadcn components, when it depends on no such package | none in the workspace or the app, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
 
 How the runtime is read: Bun counts when the app's `dev` script runs
 `bun --bun next dev` (or `bunx --bun`). Otherwise the check grades the Node it
@@ -73,14 +73,23 @@ A few more things to know:
 - **An app at the workspace root is the files of its own package.** Loupe reads
   every file under the root as the app's, except those in `node_modules`, in a
   dot folder, or in a folder with a `package.json` of its own. That leaves out
-  the design system, Loupe's own package and every other package, in the
+  a design-system package, Loupe's own package and every other package, in the
   workspace or not: a `package.json` that only sets `"type"` takes its folder
-  out too. The design system must be a package of its own.
+  out too. The design system must be a package of its own, or the app's own
+  components folder.
   `loupe generate --verbose` names each folder it left out that way.
 - **One install covers one app and one design system.** When a repo has several
   App Router apps, the check lists them, marks the one that imports the design
   system most and asks you which. When the app depends on more than one design
   system, it asks which one too. It never guesses.
+- **An app's own components can be its design system.** When the app depends on
+  no design-system package, Loupe reads the folder the app's `components.json`
+  names for `ui`, else the `ui` folder inside the one it names for `components`
+  (`components/ui`, with shadcn's defaults), through the `paths`
+  in the app's `tsconfig.json`. That folder alone is the design system; the
+  rest of the app is product code. A package wins when there is one. The folder
+  has to be the app's: one that leads out of it, by `..` or through a link, is
+  refused. The app still has to be in a pnpm or npm workspace.
 - **Loupe installs with the repo's own package manager**, pnpm or npm. The
   `packageManager` field in the root `package.json` says which one, and wins.
   Without it, the lockfile at the root does (a `pnpm-workspace.yaml` counts for
