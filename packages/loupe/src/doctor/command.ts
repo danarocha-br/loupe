@@ -7,7 +7,7 @@ import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
-import { type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
+import { dependencyNames, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { isRecordedOwn, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
 import { missingLayerAdvice } from "../format-notice.js";
@@ -48,6 +48,7 @@ import {
 } from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
 import { type BuildRunner, nextBuild, scanBuild } from "./build.js";
+import { CONFIG_IMPORT, configImport } from "./config-import.js";
 
 export type DoctorOptions = { build: boolean; json: boolean; help?: boolean };
 
@@ -218,7 +219,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const designSystem = adaptList?.designSystem[0];
   // A newer format's list, which this Loupe can't read, has no `components` here, and isn't taken for anything.
   const ownComponents = isRecordedOwn(root, designSystem, adaptList?.components?.[designSystem ?? ""], layer.app);
-  resolution(report, root, layer.path, layer.app, ownComponents, command, packageManager);
+  resolution(report, root, layer.path, layer.app, files.app?.nextConfig ?? null, ownComponents, command, init, packageManager);
 
   if (options.build) {
     await buildCheck(report, root, layer.app, io, options.json);
@@ -371,6 +372,10 @@ function touchPointChecks(
       case "unrecognised":
         throw new Error(`${tp.id}: judged without its touch point`);
       case "intact":
+        if (verdict.claim.found.outdated) {
+          report.fail(`${label}: an older Loupe's edit`, ["Run loupe init to bring it up to date."], [], [init]);
+          break;
+        }
         report.ok(`${label}${entry?.mode === "manual" ? " (manual)" : ""}`);
         break;
     }
@@ -479,15 +484,19 @@ const RELATIVE_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
 const EXTENSIONS = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.jsx", "/index.js"];
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
-// 6 and 7. The relative imports of the Adapters that import by path, the app's, and the packages each side needs.
+// 6 and 7. The relative imports of the Adapters that import by path, the app's, the packages each side needs, and the
+// Next config's import of the Product layer.
 function resolution(
   report: Report,
   root: string,
   layerPath: string,
   app: string,
+  /** The app's Next config, from the root; null when it has none, which the touch points report. */
+  nextConfig: string | null,
   /** The design system is the app's own components folder, whose Adapters import it by path as the app's others do. */
   ownComponents: boolean,
   command: string,
+  init: Step,
   packageManager: PackageManager | null,
 ): void {
   report.heading("Resolution", "resolution");
@@ -520,12 +529,12 @@ function resolution(
     );
   } else report.ok(`${count} relative import${count === 1 ? "" : "s"} of ${whose} resolve`);
 
-  const layerJson = readJson<PackageJson & { peerDependencies?: Record<string, string> }>(path.join(layerAbs, "package.json"));
+  const layerJson = readJson<PackageJson>(path.join(layerAbs, "package.json"));
   const needs: [string, string, string[]][] = [
     [
       layerPath,
       layerAbs,
-      [...Object.keys(layerJson?.dependencies ?? {}), ...Object.keys(layerJson?.peerDependencies ?? {})].sort(compare),
+      layerJson ? dependencyNames(layerJson).sort(compare) : [],
     ],
     [app, path.join(root, app), [NPM_PACKAGE, PRODUCT_LAYER.name].sort(compare)],
   ];
@@ -536,17 +545,24 @@ function resolution(
     else report.fail(`${label} can't resolve ${unresolved.join(", ")}`, [`${run}.`], [], install);
   }
 
-  // `init` pins Loupe's version as the layer's peer and never installs it, so an upgrade leaves the layer on
+  // Only where the app finds the layer at all: a missing one is reported above.
+  if (nextConfig !== null && packageDir(path.join(root, app), PRODUCT_LAYER.name)) {
+    const { how, resolves } = configImport(path.join(root, nextConfig));
+    if (resolves) report.ok(`${nextConfig} resolves ${CONFIG_IMPORT}, loaded as ${how}`);
+    else report.fail(`${nextConfig} can't resolve ${CONFIG_IMPORT}, loaded as ${how}`, [], ["Run loupe init."], [init]);
+  }
+
+  // `init` pins Loupe's version in the layer and never installs it, so an upgrade leaves the layer on
   // the old copy, and a frozen-lockfile install failing, until the next install.
-  const pinned = layerJson?.peerDependencies?.[NPM_PACKAGE];
+  const pinned = layerJson?.devDependencies?.[NPM_PACKAGE];
   const resolved = resolvedVersion(layerAbs, NPM_PACKAGE);
   // Only the exact version `init` writes; a range or `catalog:` is the person's own way to name it, and a
   // copy that doesn't resolve, or names no version, is reported above.
   if (pinned !== undefined && /^\d/.test(pinned) && resolved !== undefined) {
-    if (pinned === resolved) report.ok(`${layerPath} resolves Loupe ${resolved}, the version its peerDependencies pin`);
+    if (pinned === resolved) report.ok(`${layerPath} resolves Loupe ${resolved}, the version its devDependencies pin`);
     else {
       report.fail(
-        `${layerPath} pins Loupe ${pinned} in peerDependencies, and resolves ${resolved}`,
+        `${layerPath} pins Loupe ${pinned} in devDependencies, and resolves ${resolved}`,
         ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", `${run}, then commit ${packageManager?.lockfile ?? "the lockfile"}.`],
         [],
         packageManager ? [...install, { kind: "commit", files: [packageManager.lockfile] }] : [],

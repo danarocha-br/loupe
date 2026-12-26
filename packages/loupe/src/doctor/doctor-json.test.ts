@@ -78,7 +78,7 @@ describe("loupe doctor --json", () => {
     expect(result.next).toEqual([PNPM_INSTALL, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
     expect(result.details?.problems).toEqual([
       { area: "versions", text: "Loupe versions differ" },
-      { area: "resolution", text: `packages/loupe pins Loupe ${version} in peerDependencies, and resolves 9.9.9` },
+      { area: "resolution", text: `packages/loupe pins Loupe ${version} in devDependencies, and resolves 9.9.9` },
     ]);
   });
 

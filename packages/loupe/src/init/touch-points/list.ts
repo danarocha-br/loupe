@@ -2,7 +2,6 @@
 
 import { posix } from "node:path";
 import type { SetupFiles } from "../../compat/setup.js";
-import { NPM_PACKAGE, PRODUCT_LAYER } from "../../names.js";
 import type { TouchPoint } from "../touch-points.js";
 import { biomeConfig } from "./biome-config.js";
 import { nextConfig } from "./next-config.js";
@@ -24,10 +23,7 @@ export function touchPoints(ctx: TouchPointContext): TouchPoint[] {
   const orAt = (found: string | null, file: string) => found ?? posix.join(app.dir, file);
   return [
     ...atRoot,
-    packageJson(posix.join(app.dir, "package.json"), {
-      [NPM_PACKAGE]: ctx.version,
-      [PRODUCT_LAYER.name]: ctx.workspaceProtocol,
-    }),
+    packageJson(posix.join(app.dir, "package.json"), { version: ctx.version, workspaceRange: ctx.workspaceProtocol }),
     nextConfig(orAt(app.nextConfig, "next.config.ts")),
     rootLayout(orAt(app.rootLayout, "app/layout.tsx")),
   ];

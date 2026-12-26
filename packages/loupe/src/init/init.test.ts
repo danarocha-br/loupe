@@ -60,9 +60,11 @@ describe("loupe init on a clean repo", () => {
     expect(text).toContain(`Recorded in ${LEDGER}.`);
     expect(code).toBe(0);
 
-    expect(JSON.parse(read(root, "apps/web/package.json")).devDependencies).toEqual({
+    const web = JSON.parse(read(root, "apps/web/package.json"));
+    expect(text).toContain("added @repo/loupe to dependencies and @danarocha/loupe to devDependencies");
+    expect(web.dependencies).toMatchObject({ "@repo/loupe": "workspace:*", next: "16.3.6" });
+    expect(web.devDependencies).toEqual({
       "@danarocha/loupe": expect.stringMatching(/^\d+\.\d+\.\d+/),
-      "@repo/loupe": "workspace:*",
       typescript: "^5.9.3",
     });
     expect(read(root, "apps/web/next.config.ts")).toContain("export default withLoupe(nextConfig);");
@@ -85,7 +87,7 @@ describe("loupe init on a clean repo", () => {
       ["root-layout", "auto"],
     ]);
     for (const t of l.touchPoints) expect(t.sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(l.files.map((f) => f.path)).toEqual(["mount.tsx", "next.d.ts", "next.js", "package.json"]);
+    expect(l.files.map((f) => f.path)).toEqual(["mount-off.tsx", "mount.tsx", "next.d.ts", "next.js", "package.json"]);
     expect(l.productLayer).toEqual({ app: "apps/web", name: "@repo/loupe", path: "packages/loupe" });
     expect(read(root, LEDGER)).toBe(`${JSON.stringify(JSON.parse(read(root, LEDGER)), null, 2)}\n`);
     expect(Object.keys(JSON.parse(read(root, LEDGER)))).toEqual(["files", "formatVersion", "loupe", "productLayer", "touchPoints"]);
@@ -639,23 +641,60 @@ describe("upgrading by rerunning loupe init", () => {
   const PKG = "apps/web/package.json";
   const LAYOUT = "apps/web/app/layout.tsx";
   const packageJsonHash = (root: string) => ledger(root).touchPoints.find((t) => t.id === "package-json")?.sha256;
-  const peer = (root: string) => JSON.parse(read(root, "packages/loupe/package.json")).peerDependencies["@danarocha/loupe"];
+  const pinned = (root: string) => JSON.parse(read(root, "packages/loupe/package.json")).devDependencies?.["@danarocha/loupe"];
+  const NEW_HASH = sha256(JSON.stringify({ dependencies: { "@repo/loupe": "workspace:*" }, devDependencies: ["@danarocha/loupe"] }));
 
   /** An install as Loupe 0.0.4 left it, committed: its package-json hash carries the version. */
-  const installedAt004 = async () => (await installedRepo({ at: "0.0.4", oldHash: true })).root;
+  const installedAt004 = async () => (await installedRepo({ at: "0.0.4", older: "0.0.4" })).root;
 
-  it("moves an install to the newer version and re-records the old-format hash", async () => {
+  it.each(["0.1.0", "0.0.4"] as const)("moves an install as Loupe %s left it to the newer version and its shape", async (older) => {
+    const fresh = await installedRepo({ at: "0.1.1" });
+    const { root } = await installedRepo({ at: older, older });
+    expect(pinned(root)).toBeUndefined();
+    bump(root, "0.1.1");
+    commit(root);
+
+    const { code, text } = await initAt(root, "0.1.1");
+    expect(text).toMatch(/\+ package-json +apps\/web\/package\.json: moved @repo\/loupe from devDependencies to dependencies/);
+    expect(text).toContain(`Next: run pnpm install so @repo/loupe resolves Loupe 0.1.1, then commit pnpm-lock.yaml.`);
+    expect(code, text).toBe(0);
+    // Byte for byte a fresh install, ledger included.
+    expect(snapshot(root)).toEqual(snapshot(fresh.root));
+  });
+
+  it("moves an older Loupe's edit with no upgrade too, and asks for the install", async () => {
+    const { root } = await installedRepo({ older: "0.1.0" });
+    const { code, text } = await init(root);
+    expect(code, text).toBe(0);
+    expect(text).toContain("moved @repo/loupe from devDependencies to dependencies");
+    expect(text).toContain("Next: run pnpm install to link @repo/loupe.");
+  });
+
+  it("records again, and leaves alone, a Product layer moved by hand", async () => {
+    const { root } = await installedRepo({ older: "0.1.0" });
+    const web = JSON.parse(read(root, PKG));
+    const { "@repo/loupe": range, ...devDependencies } = web.devDependencies;
+    const text = `${JSON.stringify({ ...web, dependencies: { ...web.dependencies, "@repo/loupe": range }, devDependencies }, null, 2)}\n`;
+    writeFileSync(path.join(root, PKG), text);
+    commit(root);
+    const run = await init(root);
+    expect(run.text).toMatch(/✓ package-json +apps\/web\/package\.json: recorded again, as this Loupe records it/);
+    expect(read(root, PKG)).toBe(text);
+    expect(packageJsonHash(root)).toBe(NEW_HASH);
+  });
+
+  it("moves an install to the newer version, and settles", async () => {
     const root = await installedAt004();
     bump(root, "0.0.5");
     commit(root);
 
     const { code, text } = await initAt(root, "0.0.5");
-    expect(text).toMatch(/package-json +apps\/web\/package\.json: recorded again, without Loupe's version in its hash/);
+    expect(text).toMatch(/package-json +apps\/web\/package\.json: moved @repo\/loupe from devDependencies to dependencies/);
     expect(text).toContain("Upgraded from Loupe 0.0.4 to 0.0.5.");
     expect(code).toBe(0);
     expect(ledger(root).loupe).toEqual({ package: "@danarocha/loupe", version: "0.0.5" });
-    expect(packageJsonHash(root)).toBe(sha256(JSON.stringify([["@danarocha/loupe"], ["@repo/loupe", "workspace:*"]])));
-    expect(peer(root)).toBe("0.0.5");
+    expect(packageJsonHash(root)).toBe(NEW_HASH);
+    expect(pinned(root)).toBe("0.0.5");
 
     commit(root);
     const settled = snapshot(root);
@@ -702,8 +741,8 @@ describe("upgrading by rerunning loupe init", () => {
     expect(blocked.text).toContain(`${LEDGER} stays at Loupe 0.0.4 until they are resolved.`);
     expect(ledger(root).loupe).toEqual({ package: "@danarocha/loupe", version: "0.0.4" });
     // The other items were reconciled, each recorded before it was written.
-    expect(peer(root)).toBe("0.0.5");
-    expect(packageJsonHash(root)).toBe(sha256(JSON.stringify([["@danarocha/loupe"], ["@repo/loupe", "workspace:*"]])));
+    expect(pinned(root)).toBe("0.0.5");
+    expect(packageJsonHash(root)).toBe(NEW_HASH);
 
     writeFileSync(path.join(root, LAYOUT), original);
     commit(root);
@@ -761,16 +800,14 @@ describe("upgrading by rerunning loupe init", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
-  it("asks for pnpm install when it rewrites the layer's peer, and says nothing on a rerun with nothing to do", async () => {
+  it("asks for pnpm install when it rewrites the layer's pin, and says nothing on a rerun with nothing to do", async () => {
     const root = await installedAt004();
     bump(root, "0.0.5");
     commit(root);
 
     const { code, text } = await initAt(root, "0.0.5");
     expect(code).toBe(0);
-    expect(peer(root)).toBe("0.0.5");
-    // The app's package.json is untouched during an upgrade: this is the layer's own, rewritten.
-    expect(text).not.toMatch(/package-json +apps\/web\/package\.json: \+/);
+    expect(pinned(root)).toBe("0.0.5");
     expect(text).toContain(
       "Next: run pnpm install so @repo/loupe resolves Loupe 0.0.5, then commit pnpm-lock.yaml. Loupe never writes the lockfile.",
     );
@@ -791,7 +828,7 @@ describe("upgrading by rerunning loupe init", () => {
     // The blocked run rewrites the layer's package.json but is not an upgrade yet: it asks for the fix, not the install.
     const blocked = await initAt(root, "0.0.5");
     expect(blocked.code).toBe(1);
-    expect(peer(root)).toBe("0.0.5");
+    expect(pinned(root)).toBe("0.0.5");
     expect(blocked.text).not.toContain("Next: run pnpm install");
 
     // The rerun rewrites nothing in the layer, yet the layer still resolves the old copy.
@@ -803,11 +840,8 @@ describe("upgrading by rerunning loupe init", () => {
     expect(rerun.text).toContain("Next: run pnpm install so @repo/loupe resolves Loupe 0.0.5");
   });
 
-  it("makes doctor fail while the layer resolves an older Loupe than its peer, until pnpm install", async () => {
+  it("makes doctor fail while the layer resolves an older Loupe than it pins, until pnpm install", async () => {
     const root = await installedAt004();
-    link(root, { app: "0.0.4", layer: "0.0.4" });
-    expect((await doctorAt(root, "0.0.4")).code).toBe(0);
-
     bump(root, "0.0.5");
     commit(root);
     expect((await initAt(root, "0.0.5")).code).toBe(0);
@@ -816,13 +850,13 @@ describe("upgrading by rerunning loupe init", () => {
     link(root, { app: "0.0.5", layer: "0.0.4" });
     const stale = await doctorAt(root, "0.0.5");
     expect(stale.code).toBe(1);
-    expect(stale.text).toContain("✗ packages/loupe pins Loupe 0.0.5 in peerDependencies, and resolves 0.0.4");
+    expect(stale.text).toContain("✗ packages/loupe pins Loupe 0.0.5 in devDependencies, and resolves 0.0.4");
     expect(stale.text).toContain("Run pnpm install, then commit pnpm-lock.yaml.");
     expect(stale.text).toContain("Result: 1 problem.");
 
     link(root, { app: "0.0.5", layer: "0.0.5" });
     const fixed = await doctorAt(root, "0.0.5");
-    expect(fixed.text).toContain("✓ packages/loupe resolves Loupe 0.0.5, the version its peerDependencies pin");
+    expect(fixed.text).toContain("✓ packages/loupe resolves Loupe 0.0.5, the version its devDependencies pin");
     expect(fixed.text).toContain("Result: healthy.");
     expect(fixed.code).toBe(0);
   });
@@ -1048,6 +1082,7 @@ describe("when loupe generate fails at the end of init", () => {
         "  apps/web/package.json",
         "  biome.jsonc",
         "  packages/loupe/loupe.ledger.json",
+        "  packages/loupe/mount-off.tsx",
         "  packages/loupe/mount.tsx",
         "  packages/loupe/next.d.ts",
         "  packages/loupe/next.js",

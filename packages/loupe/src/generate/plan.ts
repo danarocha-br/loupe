@@ -121,7 +121,8 @@ export function plan(input: PlanInput): Plan {
     const original = originalSpecifier(input, side, module.source, adapterFile);
     files.set(adapterFile, stampModule(adapterModule(module, adapted, original)));
     adaptList.modules[module.source] = {
-      adapter: `${input.specifier}/${withoutExtension(adapterFile)}`,
+      // `.ts` stays in the name: the Product layer's `exports` gives a name without one the `.tsx` file.
+      adapter: `${input.specifier}/${adapterFile.replace(/\.tsx$/, "")}`,
       adapted,
     };
   }

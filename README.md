@@ -325,7 +325,7 @@ config. It never edits a component or a page.
 
 | File | The edit |
 | -- | -- |
-| `<app>/package.json` | Two dev dependencies: `@danarocha/loupe` at an exact version, and `@repo/loupe` from the workspace. |
+| `<app>/package.json` | Adds `@repo/loupe`, from the workspace, to `dependencies`, and `@danarocha/loupe`, at an exact version, to `devDependencies`. |
 | `<app>/next.config.ts` | Imports `withLoupe` from `@repo/loupe/next` and wraps the default export: `export default withLoupe(nextConfig)`. It adds Loupe's loader to `next dev` only. |
 | `<app>/app/layout.tsx` | Imports `LoupeMount` from `@repo/loupe/mount` and adds `{process.env.NODE_ENV === "development" && <LoupeMount />}` as the last item in `<body>`. |
 | The root Biome config (`biome.jsonc`, else `biome.json`), only if there is one | Adds `"!packages/loupe"` to `files.includes`, with a comment above it, so the formatter leaves Loupe's files alone. |
@@ -347,6 +347,10 @@ Loupe never writes `pnpm-lock.yaml` itself; `pnpm install` does. See
 In a production build the only trace is the mount's empty stub, which renders
 nothing. The Toolbar, the loader and the generated files stay out. `loupe
 doctor --build` builds the app and fails if they ever leak.
+
+An install without dev dependencies holds nothing of Loupe's npm package, and
+`next start` needs none of it. A build needs a full install. See
+[A production-only install](packages/loupe/README.md#a-production-only-install).
 
 ## Check an install
 
@@ -372,7 +376,7 @@ Removal undoes the install in a fixed order:
 1. the `<LoupeMount />` block and the `withLoupe` wrapper;
 2. the files in `packages/loupe` that Loupe still recognises as its own;
 3. the Biome exclusion;
-4. both dev dependencies, followed by `pnpm install`;
+4. the dependency and the dev dependency, followed by `pnpm install`;
 5. the ledger, last, once nothing is left.
 
 It never overwrites something you changed by hand. Anything edited since Loupe

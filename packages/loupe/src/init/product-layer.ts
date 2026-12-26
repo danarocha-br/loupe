@@ -14,6 +14,12 @@ export type ProductLayerInput = {
   next: string;
 };
 
+/** The empty mount's module, which the layer exports beside the real one. */
+const OFF_MOUNT = "mount-off";
+
+/** What `next dev` says when Loupe isn't installed, once. */
+export const MISSING_LOUPE = `[loupe] ${NPM_PACKAGE} isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.`;
+
 const NOTE = "Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.";
 
 /** Paths relative to the Product layer, mapped to their exact bytes. */
@@ -28,28 +34,26 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
       ...(input.designSystem === null ? {} : { [input.designSystem]: input.workspaceProtocol }),
       react: input.react,
     },
-    // One runtime copy: the app's own devDependency satisfies both.
-    peerDependencies: {
-      [NPM_PACKAGE]: input.version,
-      next: input.next,
+    // Next.js, which the app depends on itself, so it adds nothing to a production install. Loupe peers on it, and the
+    // layer has to name it for a package manager to give the layer the app's copy of Loupe rather than a second one.
+    peerDependencies: { next: input.next },
+    // Not a peer: a package manager installs a workspace package's peers for production too (ADR 0016).
+    devDependencies: { [NPM_PACKAGE]: input.version },
+    // Every path the app, Next's config loader and the dev loader import from the layer. Node's ESM resolver adds no
+    // extension, so without it a config loaded as an ES module can't import `next`.
+    exports: {
+      "./next": { types: "./next.d.ts", default: "./next.js" },
+      "./mount": "./mount.tsx",
+      [`./${OFF_MOUNT}`]: `./${OFF_MOUNT}.tsx`,
+      "./adapters/*": "./adapters/*.tsx",
+      // A component in a `.ts` file has its Adapter in one, which adapt-list.json names with the extension.
+      "./adapters/*.ts": "./adapters/*.ts",
+      "./package.json": "./package.json",
     },
   };
   return new Map([
     ["package.json", `${JSON.stringify(pkg, null, 2)}\n`],
-    // Relative to this file: a package without `exports` can't require itself.
-    [
-      "next.js",
-      [
-        `// ${NOTE}`,
-        `const path = require("node:path");`,
-        `const loupe = require("${NPM_PACKAGE}/next");`,
-        "",
-        "/** Wraps the app's Next config. Adds Loupe's loader under `next dev` only. */",
-        "exports.withLoupe = (config) =>",
-        `  loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") });`,
-        "",
-      ].join("\n"),
-    ],
+    ["next.js", nextModule()],
     [
       "next.d.ts",
       [
@@ -64,5 +68,73 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
       "mount.tsx",
       [`"use client";`, "", `// ${NOTE}`, `export { LoupeMount } from "${NPM_PACKAGE}/mount";`, ""].join("\n"),
     ],
+    [
+      `${OFF_MOUNT}.tsx`,
+      [
+        `"use client";`,
+        "",
+        `// ${NOTE}`,
+        `// What next.js puts in the mount's place under \`next dev\` when ${NPM_PACKAGE} isn't installed.`,
+        "export function LoupeMount() {",
+        "  return null;",
+        "}",
+        "",
+      ].join("\n"),
+    ],
   ]);
+}
+
+/**
+ * `next.js`: CommonJS, which Next's config loads by `require` and by `import` alike. It is the one place that knows which
+ * phase Loupe runs in, so every other phase requires nothing of it, and starts without it installed.
+ *
+ * Under `next dev` with Loupe missing, the layout still imports the mount, so its module is swapped for the empty one
+ * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: it is
+ * looked for first, and loaded outside the `try`, so a broken copy still throws.
+ */
+function nextModule(): string {
+  return `// ${NOTE}
+const path = require("node:path");
+
+/** Whether the line below was printed: Next can load the config more than once. */
+let said = false;
+
+/** Wraps the app's Next config. Loads Loupe, and adds its loader, under \`next dev\` only. */
+exports.withLoupe = (config) => async (phase, context) => {
+  if (phase === "phase-development-server" && installed()) {
+    const loupe = require("${NPM_PACKAGE}/next");
+    return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
+  }
+  const app = typeof config === "function" ? await config(phase, context) : config;
+  return phase === "phase-development-server" ? withoutToolbar(app) : app;
+};
+
+function installed() {
+  try {
+    require.resolve("${NPM_PACKAGE}/next");
+    return true;
+  } catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error;
+    return false;
+  }
+}
+
+/** The app's config, with an empty mount where the missing package's would be. */
+function withoutToolbar(app) {
+  if (!said) console.warn("${MISSING_LOUPE}");
+  said = true;
+  return {
+    ...app,
+    turbopack: {
+      ...app.turbopack,
+      resolveAlias: { ...app.turbopack?.resolveAlias, "${NPM_PACKAGE}/mount": "${PRODUCT_LAYER.name}/${OFF_MOUNT}" },
+    },
+    webpack(webpackConfig, options) {
+      const next = app.webpack?.(webpackConfig, options) ?? webpackConfig;
+      next.resolve.alias = { ...next.resolve.alias, "${NPM_PACKAGE}/mount": path.join(__dirname, "${OFF_MOUNT}.tsx") };
+      return next;
+    },
+  };
+}
+`;
 }

@@ -73,11 +73,12 @@ describe("loupe doctor on a healthy install", () => {
     expect(text).toContain(`✓ Loupe ${version} in apps/web/package.json, the ledger, apps/web/node_modules, this CLI`);
     expect(text).toContain("✓ Ledger formatVersion 1, adapt-list formatVersion 2");
     for (const id of ["biome-config", "next-config", "package-json", "root-layout"]) expect(text).toMatch(new RegExp(`✓ ${id} `));
-    expect(text).toContain("✓ 4 files from loupe init match the ledger");
+    expect(text).toContain("✓ 5 files from loupe init match the ledger");
     expect(text).toMatch(/✓ \d+ files from loupe generate, none edited by hand/);
     expect(text).toContain("✓ packages/loupe resolves @danarocha/loupe, @repo/design-system, next, react");
-    expect(text).toContain(`✓ packages/loupe resolves Loupe ${version}, the version its peerDependencies pin`);
+    expect(text).toContain(`✓ packages/loupe resolves Loupe ${version}, the version its devDependencies pin`);
     expect(text).toContain("✓ apps/web resolves @danarocha/loupe, @repo/loupe");
+    expect(text).toContain("✓ apps/web/next.config.ts resolves @repo/loupe/next, loaded as CommonJS");
     expect(text).toContain("Result: healthy. loupe doctor changed nothing.");
     expect(code).toBe(0);
     expect(questions).toEqual([]);
@@ -144,11 +145,28 @@ describe("loupe doctor reporting drift", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
-  it("reads a package.json hash Loupe 0.0.4 recorded, with the version in it, as intact", async () => {
-    const { root } = await installedRepo({ oldHash: true, link: true });
+  it("fails a config loaded as an ES module that can't resolve a Product layer with no exports, and passes it once init ran", async () => {
+    // Loupe 0.1.0's layer: `require` finds its next.js, and an ES module doesn't.
+    const { root } = await installedRepo({ older: "0.1.0", link: true });
+    git(root, "mv", "apps/web/next.config.ts", "apps/web/next.config.mjs");
+    const config = 'import { withLoupe } from "@repo/loupe/next";\n\nexport default withLoupe({});\n';
+    writeFileSync(path.join(root, "apps/web/next.config.mjs"), config);
+    commit(root);
+    const failed = await doctor(root);
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain("✗ apps/web/next.config.mjs can't resolve @repo/loupe/next, loaded as an ES module\n    Run loupe init.");
+
+    await cli(root, ["init"]);
+    const { text } = await doctor(root);
+    expect(text).toContain("✓ apps/web/next.config.mjs resolves @repo/loupe/next, loaded as an ES module");
+  });
+
+  it.each(["0.1.0", "0.0.4"] as const)("sends a package.json as Loupe %s left it to loupe init, not to drift", async (older) => {
+    const { root } = await installedRepo({ older, link: true });
     const { code, text } = await doctor(root);
-    expect(text).toMatch(/✓ package-json /);
-    expect(code).toBe(0);
+    expect(text).toMatch(/✗ package-json +apps\/web\/package\.json: an older Loupe's edit\n +Run loupe init to bring it up to date\./);
+    expect(text).toContain("Result: 1 problem.");
+    expect(code).toBe(1);
   });
 
   it("reports an automatic touch point recorded without a hash as drift, not as a manual step", async () => {

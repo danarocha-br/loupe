@@ -363,7 +363,7 @@ class Run {
   readonly written = new Set<string>();
   /** The app's dependencies changed: the Product layer needs linking. */
   dependenciesChanged = false;
-  /** The Product layer's own package.json was written: its dependencies and Loupe peer need an install. */
+  /** The Product layer's own package.json was written: its dependencies, Loupe among them, need an install. */
   layerPackageJsonChanged = false;
   /** The hand edits a manual step asks for, as the Result's next steps name them. */
   private readonly edits: Step[] = [];
@@ -455,10 +455,10 @@ class Run {
     switch (verdict.kind) {
       case "intact":
         if (entry && this.followMove(tp, entry, verdict.claim.hash, line)) return;
-        // A hash Loupe 0.0.4 or earlier recorded, with the Loupe version in it.
+        // A hash an earlier Loupe recorded, in another form of the same edit.
         if (entry && verdict.claim.hash !== entry.sha256) {
           this.setTouchPoint({ ...entry, sha256: verdict.claim.hash });
-          line("✓", "recorded again, without Loupe's version in its hash");
+          line("✓", "recorded again, as this Loupe records it");
         }
         return;
       case "drift":
@@ -659,7 +659,7 @@ class Run {
     if (this.wrote) io.out(`Recorded in ${LEDGER_PATH}.`);
     if (upgraded) io.out(`Upgraded from Loupe ${upgrade.from} to ${upgrade.to}.`);
     if (upgraded) {
-      // The layer's package.json pins the new version as a peer, and nothing installs it: until an install
+      // The layer's package.json pins the new version, and nothing installs it: until an install
       // runs, the layer keeps resolving the old Loupe and a frozen-lockfile install fails. A rerun after
       // a blocked upgrade writes nothing more, so this can't wait for a write to happen.
       const { lockfile } = this.packageManager;

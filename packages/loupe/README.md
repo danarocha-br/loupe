@@ -30,10 +30,10 @@ full table.
 
 ## Running the CLI
 
-The product pins Loupe exactly, as a dev dependency of the app, so the CLI that
-writes the Product layer always matches the runtime that reads it. `loupe init`
-adds that dependency itself, so before the install, run the exact release with
-`pnpm dlx`:
+The product pins Loupe exactly, as a dev dependency of the app and of the
+Product layer, so the CLI that writes the Product layer always matches the
+runtime that reads it. `loupe init` adds both itself, so before the install, run
+the exact release with `pnpm dlx`:
 
 ```bash
 pnpm dlx @danarocha/loupe@<version> check --app apps/app
@@ -225,16 +225,37 @@ Exit codes: 0 done · 1 refused or something needs attention · 2 a manual step 
 needed. On 2 it prints the file and the exact snippet; make that edit, then run
 `init --adopt`.
 
+### A production-only install
+
+In the app's `package.json`, `init` adds the Product layer (`@repo/loupe`) to
+`dependencies` and Loupe (`@danarocha/loupe`) to `devDependencies`. So an
+install without dev dependencies (`npm ci --omit=dev`, `pnpm install --prod`)
+holds nothing of Loupe's npm package, or of anything it depends on. It still
+links `packages/loupe`, which is the repo's own files, because the app's Next
+config imports `withLoupe` from there in every phase.
+
+- **A start needs only that install.** Outside `next dev`, `withLoupe` returns
+  the app's config as it is and loads nothing of Loupe. That holds for
+  `next start` and for an `output: "standalone"` build.
+- **A build needs a full install**, dev dependencies included, as the app's own
+  TypeScript and CSS tooling usually do: the root layout imports the mount.
+- **`next dev` with Loupe missing** starts without the Toolbar, and prints one
+  line saying how to get it back.
+
+`pnpm deploy` and Vercel haven't been tried.
+
 ## Checking an install
 
 `doctor` checks an install against its ledger and writes nothing. It reruns the
 compatibility check, compares the Loupe version in the app's `package.json`, the
 ledger, `node_modules` and the CLI, checks each touch point and Product layer
 file against its recorded hash, lists generated files that are older than their
-sources, and checks that the Product layer resolves what it imports, and that
-the Loupe copy it resolves is the version its `peerDependencies` pin (after an
-upgrade that takes one more `pnpm install`). A touch point or generated file
-changed by hand is listed as drift and left as it is.
+sources, and checks that the Product layer resolves what it imports, that the
+Loupe copy it resolves is the version its `devDependencies` pin (after an
+upgrade that takes one more `pnpm install`), and that the app's Next config
+resolves the Product layer the way Next loads that config: as an ES module or as
+CommonJS. A touch point or generated file changed by hand is listed as drift and
+left as it is.
 
 ```bash
 pnpm exec loupe doctor           # exits 1 when something needs attention
@@ -390,7 +411,7 @@ plugin's `/loupe:upgrade` does these steps for a designer; by hand:
 
 `init` then reconciles item by item, as on any rerun, recording each item in the
 ledger before writing it. It rewrites its own unedited files in
-`packages/loupe` (that `package.json` pins the version in `peerDependencies`),
+`packages/loupe` (that `package.json` pins the version in `devDependencies`),
 reapplies a touch point that went missing, and runs `generate`, which rewrites
 the Adapters and `meta/`. The ledger's `loupe.version` moves last, and only when
 nothing was left blocked: then `init` prints "Upgraded from Loupe <old> to <new>"
@@ -410,6 +431,11 @@ The `package.json` touch point's hash leaves out Loupe's version, so a bump neve
 reads as drift. A ledger written by 0.0.4 or earlier still has the version in
 that hash: `init`, `doctor` and `remove` recognise it by rebuilding it with the
 ledger's version, and `init` records it again the new way.
+
+Loupe 0.1.0 and earlier put the Product layer in the app's `devDependencies`,
+beside Loupe. `init` recognises that edit as its own and moves the Product layer
+to `dependencies`, `doctor` asks for that `init`, and `remove` takes the edit out
+of either place.
 
 Loupe never downgrades: when the installed version is older than the ledger's,
 `init` refuses and writes nothing.

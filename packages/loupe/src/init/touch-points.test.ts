@@ -167,6 +167,10 @@ describe("app/layout.tsx", () => {
 
 const pkg = `{
   "name": "app",
+  "dependencies": {
+    "@repo/design-system": "workspace:*",
+    "next": "16.3.6"
+  },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.1.2",
@@ -175,16 +179,25 @@ const pkg = `{
 }
 `;
 
+/** `pkg` as Loupe 0.1.0 left it: both packages in "devDependencies". */
+const olderPkg = pkg.replace('"@repo/typescript', '"@danarocha/loupe": "0.0.1",\n    "@repo/loupe": "workspace:*",\n    "@repo/typescript');
+
 describe("package.json", () => {
   const tp = point("package-json");
 
-  it("adds both devDependencies in alphabetical order and touches nothing else", () => {
-    const out = applied(tp.apply(pkg));
+  it("adds each package to its field in alphabetical order and touches nothing else", () => {
+    const change = tp.apply(pkg);
+    const out = applied(change);
+    expect(change).toMatchObject({ summary: "added @repo/loupe to dependencies and @danarocha/loupe to devDependencies" });
     expect(out).toBe(`{
   "name": "app",
+  "dependencies": {
+    "@repo/design-system": "workspace:*",
+    "@repo/loupe": "workspace:*",
+    "next": "16.3.6"
+  },
   "devDependencies": {
     "@danarocha/loupe": "0.0.1",
-    "@repo/loupe": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.1.2",
     "agentation": "^3.0.2"
@@ -194,11 +207,60 @@ describe("package.json", () => {
     expect(tp.find(out)?.exact).toBe(true);
   });
 
-  it("adds only what is missing, and creates devDependencies", () => {
+  it("adds only what is missing, and creates both fields", () => {
     const half = pkg.replace('"@repo/typescript', '"@danarocha/loupe": "0.0.1",\n    "@repo/typescript');
     expect(applied(tp.apply(half))).toBe(applied(tp.apply(pkg)));
     const none = applied(tp.apply('{\n  "name": "app"\n}\n'));
-    expect(JSON.parse(none).devDependencies).toEqual({ "@danarocha/loupe": "0.0.1", "@repo/loupe": "workspace:*" });
+    expect(JSON.parse(none)).toEqual({
+      name: "app",
+      dependencies: { "@repo/loupe": "workspace:*" },
+      devDependencies: { "@danarocha/loupe": "0.0.1" },
+    });
+  });
+
+  it("moves the Product layer an older Loupe put in devDependencies, with the ranges the file has", () => {
+    expect(tp.find(olderPkg)).toMatchObject({ exact: true, outdated: true });
+    const change = tp.apply(olderPkg);
+    expect(change).toEqual({
+      text: applied(tp.apply(pkg)),
+      summary: "moved @repo/loupe from devDependencies to dependencies",
+    });
+    expect(tp.find(applied(change))).toMatchObject({ exact: true });
+    expect(tp.find(applied(change))?.outdated).toBeUndefined();
+    // A pin by catalog is the person's own way to name the version.
+    const pinned = olderPkg.replace('"0.0.1"', '"catalog:"').replace('"@repo/loupe": "workspace:*"', '"@repo/loupe": "workspace:^"');
+    const moved = JSON.parse(applied(tp.apply(pinned)));
+    expect(moved.dependencies["@repo/loupe"]).toBe("workspace:^");
+    expect(moved.devDependencies["@danarocha/loupe"]).toBe("catalog:");
+  });
+
+  it("says both when it moves one package and adds the other", () => {
+    const half = olderPkg.replace('    "@danarocha/loupe": "0.0.1",\n', "");
+    expect(tp.find(half)).toBeUndefined();
+    expect(tp.apply(half)).toEqual({
+      text: applied(tp.apply(pkg)),
+      summary: "moved @repo/loupe from devDependencies to dependencies, added @danarocha/loupe to devDependencies",
+    });
+  });
+
+  it("takes both packages out of either shape, and says the same of each", () => {
+    for (const text of [applied(tp.apply(pkg)), olderPkg]) {
+      expect(tp.revert(text)).toEqual({ text: pkg, summary: "removed Loupe's dependency and devDependency" });
+    }
+    // An app that had no "devDependencies" doesn't get it back empty. Loupe 0.1.0 made the field ahead of the others.
+    const bare = '{\n  "name": "app",\n  "dependencies": {\n    "next": "16.3.6"\n  }\n}\n';
+    const older = bare.replace("{\n", '{\n  "devDependencies": {\n    "@danarocha/loupe": "0.0.1",\n    "@repo/loupe": "workspace:*"\n  },\n');
+    for (const text of [applied(tp.apply(bare)), older, applied(tp.apply(older))]) expect(tp.revert(text)).toMatchObject({ text: bare });
+  });
+
+  it("names the two fields in the steps by hand", () => {
+    expect(tp.applyByHand).toEqual([
+      'In apps/app/package.json, add to "dependencies", keeping its alphabetical order:',
+      '  "@repo/loupe": "workspace:*",',
+      'and to "devDependencies":',
+      '  "@danarocha/loupe": "0.0.1",',
+    ]);
+    expect(tp.revertByHand).toBe('remove @repo/loupe from "dependencies" and @danarocha/loupe from "devDependencies"');
   });
 
   it("edits a file saved with a byte order mark as it edits the same file without one, and keeps the mark", () => {
@@ -211,7 +273,7 @@ describe("package.json", () => {
     // The same edit, so the same hash in the ledger.
     const plain = tp.find(applied(tp.apply(pkg)));
     expect(tp.find(out)).toMatchObject({ canonical: plain?.canonical, exact: true });
-    expect(tp.find(out)?.legacy?.("0.0.4")).toBe(plain?.legacy?.("0.0.4"));
+    expect(tp.find(out)?.aliases?.("0.0.4")).toEqual(plain?.aliases?.("0.0.4"));
     expect(tp.find(withBom(pkg))).toBeUndefined();
     expect(tp.apply(`${BOM}[]`)).toEqual({ unexpected: "apps/app/package.json isn't a JSON object." });
   });
@@ -219,6 +281,10 @@ describe("package.json", () => {
   it("refuses a name already present with another value", () => {
     const other = pkg.replace('"agentation"', '"@danarocha/loupe": "^0.0.1",\n    "agentation"');
     expect(tp.apply(other)).toEqual({ unexpected: '@danarocha/loupe is already "^0.0.1".' });
+    const runtime = pkg.replace('"next"', '"@danarocha/loupe": "0.0.1",\n    "next"');
+    expect(tp.apply(runtime)).toEqual({ unexpected: '@danarocha/loupe is already in "dependencies".' });
+    const both = pkg.replace('"next"', '"@repo/loupe": "workspace:*",\n    "next"').replace('"@types', '"@repo/loupe": "workspace:*",\n    "@types');
+    expect(tp.apply(both)).toEqual({ unexpected: '@repo/loupe is in both "dependencies" and "devDependencies".' });
   });
 });
 
@@ -347,6 +413,7 @@ const originals: Record<TouchPointId, Record<string, string>> = {
   },
   "package-json": {
     "devDependencies around Loupe's": pkg,
+    "no fields": '{\n  "name": "web"\n}\n',
     "no devDependencies": '{\n  "name": "web",\n  "dependencies": {\n    "next": "16.3.6"\n  }\n}\n',
     "tabs and later devDependencies": '{\n\t"name": "web",\n\t"devDependencies": {\n\t\t"@types/node": "22",\n\t\t"zod": "4"\n\t}\n}\n',
     "a byte order mark": withBom(pkg),

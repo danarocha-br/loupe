@@ -146,7 +146,7 @@ describe("npm, behind the same interface", () => {
     });
     commit(root);
     const run = await cli(root, ["remove"], { install: () => 0 });
-    expect(run.text).toContain('from "devDependencies", then run npm install; then rerun loupe remove.');
+    expect(run.text).toContain('remove @repo/loupe from "dependencies" and @danarocha/loupe from "devDependencies", then run npm install; then rerun loupe remove.');
     expect(run.text).not.toMatch(PNPMS);
   });
 

@@ -109,7 +109,10 @@ describe("loupe init on it", () => {
     expect(code, text).toBe(0);
     expect(text).toContain("Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.");
     expect(text).not.toMatch(PNPMS);
-    expect(json(root, "apps/web/package.json").devDependencies).toMatchObject({ "@danarocha/loupe": version, "@repo/loupe": "*" });
+    expect(json(root, "apps/web/package.json")).toMatchObject({
+      dependencies: { "@repo/loupe": "*" },
+      devDependencies: { "@danarocha/loupe": version },
+    });
     expect(json(root, "packages/loupe/package.json").dependencies).toMatchObject({ "@repo/ui": "*", react: "19.2.8" });
     for (const file of ["apps/web/package.json", "packages/loupe/package.json"]) expect(read(root, file)).not.toContain("workspace:");
     expect(read(root, "apps/web/app/layout.tsx")).toContain("<LoupeMount");
@@ -170,7 +173,7 @@ describe("loupe doctor on it", () => {
     commit(root, "upgrade");
     const before = await cli(root, ["doctor"], { version: "9.9.9" });
     expect(before.text).toContain("✓ Loupe 9.9.9 in apps/web/package.json, the ledger, apps/web/node_modules, this CLI");
-    expect(before.text).toContain(`packages/loupe pins Loupe 9.9.9 in peerDependencies, and resolves ${version}`);
+    expect(before.text).toContain(`packages/loupe pins Loupe 9.9.9 in devDependencies, and resolves ${version}`);
     expect(before.text).toContain("Run npm install, then commit package-lock.json.");
     linkHoisted(root, { app: "9.9.9", layer: "9.9.9" });
     const after = await cli(root, ["doctor"], { version: "9.9.9" });
