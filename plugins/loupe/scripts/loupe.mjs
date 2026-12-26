@@ -188,12 +188,14 @@ function spawn(cwd, choice, argv, options) {
 }
 
 /**
- * How each tool installs one release into the folder it runs in. pnpm gets `--ignore-workspace`, or a
- * `pnpm-workspace.yaml` anywhere above that folder would configure it, and `--ignore-scripts`, without which `add` complains of each build script it skips.
+ * How each tool installs one release into the folder it runs in. Both pass `--ignore-scripts`: the fetch runs
+ * before the designer has approved install scripts, including a read-only `check`. pnpm also gets
+ * `--ignore-workspace`, or a `pnpm-workspace.yaml` anywhere above that folder would configure it, and
+ * `--ignore-scripts` is needed there too, without which `add` complains of each build script it skips.
  */
 const INSTALL = {
   pnpm: ["add", "--ignore-scripts", "--ignore-workspace"],
-  npm: ["install", "--no-audit", "--no-fund"],
+  npm: ["install", "--ignore-scripts", "--no-audit", "--no-fund"],
 };
 
 /**
