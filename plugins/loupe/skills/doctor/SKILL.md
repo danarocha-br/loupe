@@ -20,11 +20,13 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 - `next` is what comes after, in order. A step's `next[].kind` names it. `step: install` carries its command: run
   `next[].argv` (the program, then its arguments) in `next[].cwd` (from the repo root), with a 10-minute timeout.
-  **The install**, below, is the command of the latest `step: install` you were given in this run; with none, or one
-  without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root. `step: loupe` is
-  `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to commit, never yours,
-  and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with code inside them:
-  show it to the designer, and never paste it into the file as it is.
+  `step: loupe` is `LOUPE` with `next[].args`, `step: commit` names the `next[].files` that are the designer's to
+  commit, never yours, and `step: edit` names a `next[].file` and a `next[].snippet`. The snippet is instructions with
+  code inside them: show it to the designer, and never paste it into the file as it is.
+- **The install**, below, is the command of the latest `step: install` you were given in this run that has one. With
+  none, it is the latest Result's `installCommand.argv`, run in `installCommand.cwd` with the same timeout. With
+  neither, and a `loupeVersion` of 0.0.9 or older (those install only in a pnpm repo), it is `pnpm install` at the
+  repo root. With neither from a newer Loupe, there is no install to run: relay the lines and stop.
 - `outcome: failed`: the command stopped on an error it didn't expect, and it doesn't say what was written. Relay
   standard error, run `git status --short`, and stop.
 - Standard output is empty: there is no Result. Relay what standard error says, run `git status --short`, and stop.
@@ -65,8 +67,9 @@ line or on how the command ended. The lines are for the designer: relay them wor
      up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
      restore it with git first. Loupe never moves an install to an older version;
    - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
-     `step: commit` after it is the designer's to do, and so is committing `pnpm-workspace.yaml` when the install
-     changed it;
+     `step: commit` after it is the designer's to do, and so is committing what the install changed: the repo's
+     lockfile (`pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`) and, where it has one,
+     `pnpm-workspace.yaml`;
    - an item in `details.items[]` with `grade: untested` and `details.items[].acceptedBefore` false: show its
      `details.items[].label` and `details.items[].detail`, say that accepting it reruns `loupe init`, which also
      rewrites Loupe's own files and reapplies a missing edit where it needs to, and ask "Loupe hasn't been proven on

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { classify, importers, render, verdict } from "../scripts/lockfile.mjs";
+import { classify, importers, npmImporters, npmLeftovers, render, verdict, withoutEntries } from "../scripts/lockfile.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/lockfile.mjs", import.meta.url));
 
@@ -77,6 +77,261 @@ describe("lockfile classification", () => {
     const c = classify(before, before.replace("specifier: 16.3.6", "specifier: 16.3.7"));
     assert.deepEqual(c.manifest.map((r) => r.name), ["next"]);
     assert.equal(verdict(classify(before, before)), "unchanged");
+  });
+});
+
+/**
+ * An npm lockfile, as npm writes it: a root with one app and a package whose `@t3-oss/env-core` takes TypeScript as a
+ * peer, resolved from the root. `packages` adds entries, or takes one out where it is undefined.
+ */
+const npmLockfile = (packages = {}) =>
+  `${JSON.stringify(
+    {
+      name: "shop",
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        "": { name: "shop", workspaces: ["apps/*", "packages/*"], devDependencies: { typescript: "^5.9.3" } },
+        "apps/web": { dependencies: { "@repo/ui": "*", next: "16.3.6" }, devDependencies: { zod: "^4.4.0" } },
+        "packages/ui": {
+          name: "@repo/ui",
+          dependencies: { "@t3-oss/env-core": "^0.13.10", "radix-ui": "latest" },
+          peerDependencies: { react: "^19.0.0", vue: "^3.0.0" },
+          peerDependenciesMeta: { vue: { optional: true } },
+        },
+        "apps/web/node_modules/zod": { version: "4.4.3" },
+        "node_modules/@repo/ui": { resolved: "packages/ui", link: true },
+        "node_modules/@t3-oss/env-core": { version: "0.13.11", peerDependencies: { typescript: ">=5.0.0", valibot: "^1.0.0" } },
+        "node_modules/next": { version: "16.3.6", peerDependencies: { react: "^19.0.0" } },
+        "node_modules/radix-ui": { version: "1.6.7" },
+        "node_modules/react": { version: "19.2.4" },
+        "node_modules/typescript": { version: "5.9.3" },
+        "node_modules/zod": { version: "3.25.0" },
+        ...packages,
+      },
+    },
+    null,
+    2,
+  )}\n`;
+const LOUPE_COPY = { version: "0.1.0", peerDependencies: { react: "^19.0.0" } };
+const withLoupe = (packages = {}) =>
+  npmLockfile({
+    "apps/web": {
+      dependencies: { "@repo/ui": "*", next: "16.3.6" },
+      devDependencies: { "@danarocha/loupe": "0.1.0", "@repo/loupe": "*", zod: "^4.4.0" },
+    },
+    "packages/loupe": { name: "@repo/loupe", dependencies: { "@danarocha/loupe": "0.1.0", react: "19.2.4" } },
+    "node_modules/@danarocha/loupe": LOUPE_COPY,
+    "node_modules/@repo/loupe": { resolved: "packages/loupe", link: true },
+    ...packages,
+  });
+const LEFT = { "packages/loupe": { name: "@repo/loupe", extraneous: true, dependencies: { "@danarocha/loupe": "0.1.0" } } };
+
+describe("npm lockfile classification", () => {
+  it("reads each workspace's names, resolved by folder, with their peers as pnpm writes them", () => {
+    assert.deepEqual(Object.fromEntries(npmImporters(npmLockfile())), {
+      ".\tdevDependencies\ttypescript": { specifier: "^5.9.3", version: "5.9.3" },
+      "apps/web\tdependencies\t@repo/ui": { specifier: "*", version: "link:packages/ui" },
+      "apps/web\tdependencies\tnext": { specifier: "16.3.6", version: "16.3.6(react@19.2.4)" },
+      "apps/web\tdevDependencies\tzod": { specifier: "^4.4.0", version: "4.4.3" },
+      "packages/ui\tdependencies\t@t3-oss/env-core": { specifier: "^0.13.10", version: "0.13.11(typescript@5.9.3)" },
+      "packages/ui\tdependencies\tradix-ui": { specifier: "latest", version: "1.6.7" },
+      "packages/ui\tpeerDependencies\treact": { specifier: "^19.0.0", version: "19.2.4" },
+    });
+  });
+
+  it("names a git or file package by where it comes from, since its version can stay as it is", () => {
+    const at = (resolved) => npmImporters(npmLockfile({ "node_modules/radix-ui": { version: "1.6.7", resolved } }));
+    const version = (resolved) => at(resolved).get("packages/ui\tdependencies\tradix-ui").version;
+    assert.equal(version("git+ssh://git@github.com/x/y.git#abc"), "git+ssh://git@github.com/x/y.git#abc");
+    assert.equal(version("https://registry.npmjs.org/radix-ui/-/radix-ui-1.6.7.tgz"), "1.6.7");
+  });
+
+  it("gives an install, a peer, a moved version and a package.json change the same words as pnpm's", () => {
+    const to = (text) => classify(npmLockfile(), text, npmImporters);
+    const c = to(withLoupe());
+    assert.equal(verdict(c), "loupe-only");
+    assert.deepEqual(
+      c.own.map((r) => `${r.importer} ${r.name}`),
+      ["apps/web @danarocha/loupe", "apps/web @repo/loupe", "packages/loupe @danarocha/loupe", "packages/loupe react"],
+    );
+    // env-core gets a TypeScript of its own beside it: same env-core, another peer.
+    const nested = { "packages/ui/node_modules/@t3-oss/env-core": { version: "0.13.11", peerDependencies: { typescript: "*" } }, "packages/ui/node_modules/typescript": { version: "6.0.3" } };
+    assert.equal(verdict(to(withLoupe(nested))), "loupe-and-peers");
+    assert.equal(verdict(to(npmLockfile(nested))), "peers-only");
+    const moved = to(npmLockfile({ "node_modules/radix-ui": { version: "1.7.0" } }));
+    assert.equal(verdict(moved), "other-changes");
+    assert.deepEqual(moved.moved.map((r) => r.name), ["radix-ui"]);
+    const asked = to(npmLockfile({ "": { devDependencies: { typescript: "^6.0.0" } }, "node_modules/typescript": { version: "6.0.3" } }));
+    assert.deepEqual(asked.manifest.map((r) => r.name), ["typescript"]);
+    assert.equal(verdict(to(npmLockfile())), "unchanged");
+  });
+
+  it("calls a removal unchanged when all that is left is the entry npm keeps for the Product layer, and says so", () => {
+    const after = npmLockfile(LEFT);
+    const c = classify(npmLockfile(), after, npmImporters);
+    assert.equal(verdict(c), "unchanged");
+    assert.deepEqual(npmLeftovers(after), ["packages/loupe"]);
+    assert.deepEqual(npmLeftovers(withLoupe()), []);
+    const lines = render(c, "abc", { lockfile: "package-lock.json", leftovers: npmLeftovers(after) });
+    assert.equal(lines[0], "package-lock.json against abc:");
+    assert.match(lines.join("\n"), /Left by npm \(1\)\n    packages\/loupe: marked "extraneous"/);
+    assert.equal(lines.at(-1), "Result: unchanged");
+  });
+
+  it("takes out those entries and changes no other byte, whatever the indent and the line ends", () => {
+    const more = { ...LEFT, "packages/loupe/node_modules/react": { version: "19.2.4", extraneous: true } };
+    for (const dress of [(t) => t, (t) => t.replaceAll("  ", "\t"), (t) => t.trimEnd(), (t) => t.replaceAll("\n", "\r\n")]) {
+      const text = dress(npmLockfile(more));
+      assert.equal(withoutEntries(text, npmLeftovers(text)), dress(npmLockfile()));
+    }
+    assert.equal(withoutEntries(JSON.stringify(JSON.parse(npmLockfile(LEFT)), null, 2).replace(": 3", ":3"), ["packages/loupe"]), undefined);
+  });
+
+  it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
+    const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
+    const lines = render(classify(npmLockfile(), forged, npmImporters), "abc", { lockfile: "package-lock.json" });
+    assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
+    assert.doesNotMatch(lines.join("\n"), /\u001b/);
+  });
+
+  it("says why a lockfile can't be read: not JSON, or from before npm had workspaces", () => {
+    assert.throws(() => npmImporters("<<<<<<< HEAD"), /isn't JSON/);
+    assert.throws(() => npmImporters('{"lockfileVersion":1,"dependencies":{}}'), /has no "packages"/);
+  });
+});
+
+describe("npm lockfile restore", () => {
+  const made = [];
+  after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+  /**
+   * An npm repo with Loupe installed and committed, then its lockfile as `now`, or a link to `linkTo`; a stand-in `npm`
+   * that exits `exit`.
+   */
+  function npmRepo(now, { exit = 0, name = "package-lock.json", linkTo } = {}) {
+    const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
+    made.push(work);
+    const lock = path.join(work, name);
+    const bin = path.join(work, ".bin");
+    const calls = path.join(bin, "calls");
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "npm $*" >> "${calls}"\nexit ${exit}\n`);
+    chmodSync(path.join(bin, "npm"), 0o755);
+    const git = (...args) => execFileSync("git", args, { cwd: work, encoding: "utf8" });
+    git("init", "-q");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    writeFileSync(path.join(work, "package.json"), JSON.stringify({ name: "shop", workspaces: ["apps/*", "packages/*"] }));
+    writeFileSync(path.join(work, ".gitignore"), ".bin/\n");
+    writeFileSync(lock, npmLockfile());
+    git("add", ".");
+    git("commit", "-qm", "before");
+    mkdirSync(path.join(work, "packages/loupe"), { recursive: true });
+    writeFileSync(path.join(work, "packages/loupe/loupe.ledger.json"), "{}\n");
+    writeFileSync(lock, withLoupe());
+    git("add", ".");
+    git("commit", "-qm", "install loupe");
+    writeFileSync(lock, now);
+    if (linkTo) {
+      rmSync(lock);
+      symlinkSync(linkTo, lock);
+    }
+    const run = (command) => {
+      const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+      const out = spawnSync(process.execPath, [SCRIPT, command], { cwd: work, encoding: "utf8", env });
+      return { ...out, lock: readFileSync(lock, "utf8"), npm: existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [] };
+    };
+    return run;
+  }
+  const peers = {
+    "packages/ui/node_modules/@t3-oss/env-core": { version: "0.13.11", peerDependencies: { typescript: "*" } },
+    "packages/ui/node_modules/typescript": { version: "6.0.3" },
+  };
+
+  it("reports on package-lock.json, and on npm-shrinkwrap.json where there is one, writing nothing", () => {
+    for (const name of ["package-lock.json", "npm-shrinkwrap.json"]) {
+      const out = npmRepo(withLoupe(), { name })("report");
+      assert.equal(out.status, 0, out.stderr);
+      assert.match(out.stdout, new RegExp(`^${name.replace(".", "\\.")} against [0-9a-f]+ before:`));
+      assert.match(out.stdout, /Result: loupe-only/);
+      assert.equal(out.lock, withLoupe());
+      assert.deepEqual(out.npm, []);
+    }
+  });
+
+  it("takes out npm's leftover alone, keeping what else changed since, once npm ci accepts it", () => {
+    // A version only a package's package moved to, which no importer names: the old commit's file would undo it.
+    const since = { "node_modules/tslib": { version: "2.8.1" } };
+    const out = npmRepo(npmLockfile({ ...since, ...LEFT }))("restore");
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(out.lock, npmLockfile(since));
+    assert.deepEqual(out.npm, ["npm ci --dry-run --ignore-scripts"]);
+  });
+
+  it("takes it out beside other changes too, and keeps those", () => {
+    const moved = { "node_modules/radix-ui": { version: "1.7.0" } };
+    const out = npmRepo(npmLockfile({ ...moved, ...LEFT }))("restore");
+    assert.equal(out.status, 0, out.stderr);
+    assert.match(out.stdout, /Result: other-changes/);
+    assert.equal(out.lock, npmLockfile(moved));
+  });
+
+  it("reads and writes no lockfile that is a symlink, which could lead out of the repo", () => {
+    const now = npmLockfile(LEFT);
+    const outside = path.join(realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-"))), "theirs.json");
+    made.push(path.dirname(outside));
+    writeFileSync(outside, now);
+    const run = npmRepo(now, { linkTo: outside });
+    for (const command of ["report", "restore"]) {
+      const out = run(command);
+      assert.equal(out.status, 2, out.stdout);
+      assert.match(out.stderr, /isn't a plain file/);
+      assert.deepEqual(out.npm, []);
+    }
+    assert.equal(readFileSync(outside, "utf8"), now);
+  });
+
+  it("puts the leftover back when npm ci refuses the file without it", () => {
+    const now = npmLockfile(LEFT);
+    const out = npmRepo(now, { exit: 1 })("restore");
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, /the previous one is back/);
+    assert.equal(out.lock, now);
+  });
+
+  it("puts the whole lockfile back over a peer re-resolution when npm ci accepts it, and undoes that when it doesn't", () => {
+    const now = npmLockfile({ ...peers, ...LEFT });
+    const kept = npmRepo(now)("restore");
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.equal(kept.lock, npmLockfile());
+    assert.deepEqual(kept.npm, ["npm ci"]);
+    const refused = npmRepo(now, { exit: 1 })("restore");
+    assert.equal(refused.status, 1);
+    assert.equal(refused.lock, now);
+    assert.deepEqual(refused.npm, ["npm ci", "npm ci"]);
+  });
+
+  it("restores nothing over Loupe's own entries, a moved version, or a file with nothing to put back", () => {
+    for (const [now, status] of [
+      [withLoupe(), 1],
+      [npmLockfile({ "node_modules/radix-ui": { version: "1.7.0" } }), 1],
+      [npmLockfile(), 0],
+    ]) {
+      const out = npmRepo(now)("restore");
+      assert.equal(out.status, status);
+      assert.equal(out.lock, now);
+      assert.deepEqual(out.npm, []);
+    }
+  });
+
+  it("names the file it looked for when a repo has none", () => {
+    const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
+    made.push(work);
+    writeFileSync(path.join(work, "package.json"), JSON.stringify({ workspaces: ["apps/*"], packageManager: "npm@11.11.0" }));
+    const out = spawnSync(process.execPath, [SCRIPT, "report"], { cwd: work, encoding: "utf8" });
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /No package-lock\.json at /);
   });
 });
 

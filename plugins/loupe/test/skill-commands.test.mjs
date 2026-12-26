@@ -4,27 +4,51 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// The command an `install` step runs is the Result's, chosen by the repo's package manager. A skill names one
-// only for a Loupe too old to carry the command.
+// The install a skill runs is the Result's, chosen by the repo's package manager: its `install` step's command, else
+// its `installCommand`. A skill names a package manager only for a Loupe too old to carry either.
 
 const plugin = fileURLToPath(new URL("..", import.meta.url));
 const SKILLS = ["install", "upgrade", "remove", "doctor"];
-const FALLBACK = "with none, or one without `next[].argv` (from a Loupe too old to carry it), it is `pnpm install` at the repo root.";
+const FALLBACK =
+  "With neither, and a `loupeVersion` of 0.0.9 or older (those install only in a pnpm repo), it is `pnpm install` at the repo root.";
+/** The last release whose Result has no `installCommand`, as `FALLBACK` names it. */
+const LAST_WITHOUT = "0.0.9";
 /** Lines wrap in the file; a quote is one run of words. */
 const text = (skill) => readFileSync(path.join(plugin, "skills", skill, "SKILL.md"), "utf8").replace(/\s+/g, " ");
 
 describe("the skills' install", () => {
-  it("runs the Result's command where the Result says, with one fallback", () => {
+  it("runs the Result's command where the Result says, then its installCommand, with one fallback", () => {
     for (const skill of SKILLS) {
       assert.ok(text(skill).includes("run `next[].argv` (the program, then its arguments) in `next[].cwd`"), skill);
+      assert.ok(text(skill).includes("it is the latest Result's `installCommand.argv`, run in `installCommand.cwd`"), skill);
       assert.ok(text(skill).includes(FALLBACK), `${skill}: the fallback`);
+      assert.ok(text(skill).includes("With neither from a newer Loupe, there is no install to run"), skill);
     }
+  });
+
+  it("gets the upgrade's command from the installed copy before anything is bumped", () => {
+    const step4 = text("upgrade").split("## 4.")[1].split("## 5.")[0];
+    const [ask, bump, install] = ["`LOUPE check --app <app>`, without `--pinned`", "run `UPGRADE bump`", "Run the install."].map((s) => step4.indexOf(s));
+    assert.ok(ask !== -1 && ask < bump && bump < install, `${ask}, ${bump}, ${install}`);
+    assert.ok(step4.includes(`When \`<old>\` is ${LAST_WITHOUT} or older`));
+  });
+
+  it("runs it when a removal is finished by hand, since that run of remove has nothing to uninstall", () => {
+    assert.match(text("remove"), /undo edits was to a `package\.json`, run the install once that run ends `outcome: ok`/);
+  });
+
+  it("names each repo's own lockfile", () => {
+    for (const skill of SKILLS) {
+      for (const lockfile of ["`pnpm-lock.yaml`", "`package-lock.json`", "`npm-shrinkwrap.json`"]) assert.ok(text(skill).includes(lockfile), `${skill}: ${lockfile}`);
+    }
+    // The upgrade names each once, where it says what `<lockfile>` is, and every step says `<lockfile>`.
+    assert.equal(text("upgrade").match(/pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json/g).length, 3);
   });
 
   it("names no package manager but in that fallback", () => {
     for (const skill of SKILLS) {
-      // A file's name is not a command: pnpm's lockfile and workspace file keep theirs.
-      const rest = text(skill).replace(FALLBACK, "").replace(/pnpm-(lock|workspace)\.yaml/g, "");
+      // A file's name is not a command: pnpm's lockfile and workspace file keep theirs, and npm's shrinkwrap its own.
+      const rest = text(skill).replace(FALLBACK, "").replace(/pnpm-(lock|workspace)\.yaml|npm-shrinkwrap\.json/g, "");
       assert.deepEqual(rest.match(/\b(pnpm|npm|npx|yarn|bun)\b.{0,40}/gi) ?? [], [], skill);
     }
   });
