@@ -125,10 +125,10 @@ describe("loupe doctor --json", () => {
     expect(result).toMatchObject({ outcome: "refused", reason: "unusable-ledger" });
   });
 
-  it("refuses a ledger whose install records no app, saying what is wrong and what to do", async () => {
+  it.each(["app", "path"])("refuses a ledger whose install records no %s, saying what is wrong and what to do", async (field) => {
     const [root, twin] = await installed((root) =>
       editLedger(root, (ledger) => {
-        Reflect.deleteProperty(ledger.productLayer, "app");
+        Reflect.deleteProperty(ledger.productLayer, field);
       }),
     );
     const { code, result, text } = await doctorJson(root, [], twin);
@@ -137,11 +137,11 @@ describe("loupe doctor --json", () => {
     expect(text).toBe(NOT_INITS);
   });
 
-  it("says to upgrade for a newer Loupe's ledger that records no app", async () => {
+  it.each(["app", "path"])("says to upgrade for a newer Loupe's ledger that records no %s", async (field) => {
     const [root, twin] = await installed((root) =>
       editLedger(root, (ledger) => {
         ledger.formatVersion = 2;
-        Reflect.deleteProperty(ledger.productLayer, "app");
+        Reflect.deleteProperty(ledger.productLayer, field);
       }),
     );
     const { result, text } = await doctorJson(root, [], twin);

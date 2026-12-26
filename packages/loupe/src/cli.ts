@@ -88,7 +88,7 @@ function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string[
     }
     const taken = readAnswer(args, i, options);
     if (typeof taken === "string") return { refused: [taken] };
-    if (taken === 0) return { refused: [`Unknown option: ${arg}`, usage] };
+    if (taken === 0) return { refused: [`Unknown option: ${arg}`, checkUsage] };
     i += taken;
   }
   return options;

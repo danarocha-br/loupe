@@ -548,6 +548,17 @@ describe("loupe doctor on a ledger with a path it can't use", () => {
     expect(text).toBe(NOT_INITS);
   });
 
+  // adapt-list.json and the rest of the Product layer are read under the recorded path.
+  it.each([undefined, null, 5])("refuses an install that records its app and a layer path of %s", async (layerPath) => {
+    const root = await installed();
+    editLedger(root, (ledger) => {
+      ledger.productLayer.path = layerPath as string;
+    });
+    const { code, text } = await doctor(root);
+    expect(code).toBe(1);
+    expect(text).toBe(NOT_INITS);
+  });
+
   // A newer format's fields may mean something else, so it is what gets reported.
   it.each([null, "/elsewhere"])("says to upgrade for a newer ledger format, not how this one reads an app of %j", async (app) => {
     const root = await installed();
