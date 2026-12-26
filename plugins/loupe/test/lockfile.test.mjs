@@ -167,6 +167,41 @@ describe("npm lockfile classification", () => {
     assert.equal(verdict(to(npmLockfile())), "unchanged");
   });
 
+  it("calls a removal unchanged when all that is left is the entry npm keeps for the Product layer, and says so", () => {
+    const after = npmLockfile(LEFT);
+    const c = classify(npmLockfile(), after, npmImporters);
+    assert.equal(verdict(c), "unchanged");
+    assert.deepEqual(npmLeftovers(after), ["packages/loupe"]);
+    assert.deepEqual(npmLeftovers(withLoupe()), []);
+    const lines = render(c, "abc", { lockfile: "package-lock.json", leftovers: npmLeftovers(after) });
+    assert.equal(lines[0], "package-lock.json against abc:");
+    assert.match(lines.join("\n"), /Left by npm \(1\)\n    packages\/loupe: marked "extraneous"/);
+    assert.equal(lines.at(-1), "Result: unchanged");
+  });
+
+  it("takes out those entries and changes no other byte, whatever the indent and the line ends", () => {
+    const more = { ...LEFT, "packages/loupe/node_modules/react": { version: "19.2.4", extraneous: true } };
+    for (const dress of [(t) => t, (t) => t.replaceAll("  ", "\t"), (t) => t.trimEnd(), (t) => t.replaceAll("\n", "\r\n")]) {
+      const text = dress(npmLockfile(more));
+      assert.equal(withoutEntries(text, npmLeftovers(text)), dress(npmLockfile()));
+    }
+    assert.equal(withoutEntries(JSON.stringify(JSON.parse(npmLockfile(LEFT)), null, 2).replace(": 3", ":3"), ["packages/loupe"]), undefined);
+  });
+
+  it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
+    const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
+    const lines = render(classify(npmLockfile(), forged, npmImporters), "abc", { lockfile: "package-lock.json" });
+    assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
+    assert.doesNotMatch(lines.join("\n"), /\u001b/);
+  });
+
+  it("says why a lockfile can't be read: not JSON, or from before npm had workspaces", () => {
+    assert.throws(() => npmImporters("<<<<<<< HEAD"), /isn't JSON/);
+    assert.throws(() => npmImporters('{"lockfileVersion":1,"dependencies":{}}'), /has no "packages"/);
+  });
+});
+
+describe("an upgrade from a 0.1.0 install", () => {
   // The upgrade skill's step 8.2 after an install made by 0.1.0: `init` moves `@repo/loupe` to "dependencies" and the
   // layer's pin to "devDependencies", which must not read as a dependency that moved on its own.
   it("calls what init moves in a 0.1.0 install Loupe's own, in npm's lockfile and in pnpm's", () => {
@@ -209,39 +244,6 @@ describe("npm lockfile classification", () => {
       );
       assert.equal(verdict(c), "loupe-only");
     }
-  });
-
-  it("calls a removal unchanged when all that is left is the entry npm keeps for the Product layer, and says so", () => {
-    const after = npmLockfile(LEFT);
-    const c = classify(npmLockfile(), after, npmImporters);
-    assert.equal(verdict(c), "unchanged");
-    assert.deepEqual(npmLeftovers(after), ["packages/loupe"]);
-    assert.deepEqual(npmLeftovers(withLoupe()), []);
-    const lines = render(c, "abc", { lockfile: "package-lock.json", leftovers: npmLeftovers(after) });
-    assert.equal(lines[0], "package-lock.json against abc:");
-    assert.match(lines.join("\n"), /Left by npm \(1\)\n    packages\/loupe: marked "extraneous"/);
-    assert.equal(lines.at(-1), "Result: unchanged");
-  });
-
-  it("takes out those entries and changes no other byte, whatever the indent and the line ends", () => {
-    const more = { ...LEFT, "packages/loupe/node_modules/react": { version: "19.2.4", extraneous: true } };
-    for (const dress of [(t) => t, (t) => t.replaceAll("  ", "\t"), (t) => t.trimEnd(), (t) => t.replaceAll("\n", "\r\n")]) {
-      const text = dress(npmLockfile(more));
-      assert.equal(withoutEntries(text, npmLeftovers(text)), dress(npmLockfile()));
-    }
-    assert.equal(withoutEntries(JSON.stringify(JSON.parse(npmLockfile(LEFT)), null, 2).replace(": 3", ":3"), ["packages/loupe"]), undefined);
-  });
-
-  it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
-    const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
-    const lines = render(classify(npmLockfile(), forged, npmImporters), "abc", { lockfile: "package-lock.json" });
-    assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
-    assert.doesNotMatch(lines.join("\n"), /\u001b/);
-  });
-
-  it("says why a lockfile can't be read: not JSON, or from before npm had workspaces", () => {
-    assert.throws(() => npmImporters("<<<<<<< HEAD"), /isn't JSON/);
-    assert.throws(() => npmImporters('{"lockfileVersion":1,"dependencies":{}}'), /has no "packages"/);
   });
 });
 
