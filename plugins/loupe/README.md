@@ -213,6 +213,13 @@ to be committed first. `bump` itself refuses while those two files or
 `pnpm-workspace.yaml` have changes, so the commit holds the bump and what its
 install wrote, and nothing else.
 
+Every commit the skill makes has to pass a frozen install on its own. A resumed
+run can make a second one: `init` may have stopped after it rewrote the app's
+`package.json` or the Product layer's, and the resumed run's install puts that
+in the lockfile. So the commit takes `packages/loupe/package.json` when it has
+changes, and waits while any other `package.json` holds a dependency change of
+the designer's own.
+
 ## Releasing
 
 Each plugin release installs exactly one Loupe release. Bump `LOUPE_VERSION` in

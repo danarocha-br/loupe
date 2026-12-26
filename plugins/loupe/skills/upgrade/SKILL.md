@@ -92,11 +92,11 @@ Tell the designer that upgrading `<app>` from Loupe `<old>` to `<new>` will:
   version in `devDependencies`, and `init` never runs the package manager itself;
 - change nothing in a production build.
 
-Say what git will see: the bump (`<app>/package.json`, `<lockfile>`, and `pnpm-workspace.yaml` when the install
-changes it, nothing else) is committed by you on the current branch, after you show the diff and the designer says yes
-again, because `init` won't run while they have uncommitted changes. Everything after that stays uncommitted, for the
-designer to review and commit, as after an install: what `init` wrote, and the lockfile change from the second
-install.
+Say what git will see: the bump (`<app>/package.json`, `<lockfile>`, `pnpm-workspace.yaml` when the install changes
+it and, after a `resume`, `packages/loupe/package.json` if `init` rewrote it before it stopped; nothing else) is
+committed by you on the current branch, after you show the diff and the designer says yes again, because `init` won't
+run while the bump is uncommitted. Everything after that stays uncommitted, for the designer to review and commit, as
+after an install: what `init` wrote, and the lockfile change from the second install.
 
 Ask: "Shall I upgrade Loupe from `<old>` to `<new>`?" Continue only on a clear yes. For `resume`, say where the
 last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
@@ -158,6 +158,13 @@ Skip this step when `<app>/package.json`, `<lockfile>` and `pnpm-workspace.yaml`
 `resume` after the commit was made). When only `pnpm-workspace.yaml` has any, go straight to 2: the lockfile has
 nothing to report.
 
+The commit has to install on its own, and `<lockfile>` records what every `package.json` in the workspace asks for. So
+first run `git status --short --untracked-files=all -- '*package.json'`. `<app>/package.json` goes in the commit, and
+so does `packages/loupe/package.json` when listed: after a `resume`, `init` can have rewritten it before it stopped,
+and the install in step 4 put that in `<lockfile>`. Any other one listed is the designer's own. When its change is to
+what it depends on or overrides, or it is a new package in the workspace, ask them to commit or stash it, then run the
+install and start this step again. If they won't, stop: a commit without it would fail a frozen install.
+
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained in step 3. For `loupe-and-peers`, say in one line which
@@ -171,14 +178,16 @@ nothing to report.
    already staged shows too. When the install changed `pnpm-workspace.yaml`
    (`git status --short -- pnpm-workspace.yaml` lists it), show `git diff HEAD -- pnpm-workspace.yaml` too, or the
    whole file when it is new. The `package.json` diff should be the one `@danarocha/loupe` line, and
-   `pnpm-workspace.yaml`'s only what the install added. After a `resume`, if either holds anything else, say so and
-   ask whether those changes belong in the commit. From a 0.1.0 install, `package.json` can also show `@repo/loupe`
+   `pnpm-workspace.yaml`'s only what the install added. When `packages/loupe/package.json` was listed, show
+   `git diff HEAD -- packages/loupe/package.json` too: it should hold only what `init` wrote there. After a `resume`,
+   if any of them holds anything else, say so and ask whether those changes belong in the commit; a file is committed
+   whole, so on no, stop. From a 0.1.0 install, `package.json` can also show `@repo/loupe`
    moved to `dependencies`: that is `init`'s, from the run that stopped, and the lockfile has it too, so it goes in
    this commit. Then ask: "Commit these files on branch `<branch>` as
    `chore: upgrade Loupe to <new>`?" (the branch is `git branch --show-current`). On a clear yes, run
    `git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json <lockfile>`, with `pnpm-workspace.yaml`
-   added at the end when that `git status` listed it (`git add pnpm-workspace.yaml` first when it is new). It commits
-   those paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files
+   added at the end when that `git status` listed it (`git add pnpm-workspace.yaml` first when it is new), and
+   `packages/loupe/package.json` added when it was listed above. It commits those paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files
    stay as they are, and a hook is never skipped. On no, stop: the files stay as they are, `init` won't run until they
    are committed, and this skill resumes from here.
 
@@ -210,7 +219,7 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is committed,
     the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: discard what `init`
     wrote since (list those files from `git status --short` first; `<app>/package.json` can be one), revert the bump
-    commit, and run the install. Do that only on a clear yes.
+    commit (both, newest first, when a resumed run made a second), and run the install. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
   `details.generate.refused` was changed by hand, or isn't one `generate` wrote: offer the two ways above. For
   anything else, relay what `generate` reported and help fix it, outside `packages/loupe`. Then run `next` in order:
