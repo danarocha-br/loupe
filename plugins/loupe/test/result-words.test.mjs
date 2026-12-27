@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { REASONS } from "../scripts/ledger.mjs";
-import { verdict } from "../scripts/lockfile.mjs";
+import { render, verdict } from "../scripts/lockfile.mjs";
 import {
   olderCopyOutcome,
   OTHER_VERSION,
@@ -47,7 +47,7 @@ const VALUES = {
 };
 
 /** The lockfile report's closing words: every string `verdict` can return, read from the function itself. */
-const VERDICTS = [...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+const VERDICTS = [...new Set([...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1]))];
 
 /**
  * The single words a skill may put in backticks that are no part of a Result: commands, packages, the ledger's own
@@ -183,6 +183,19 @@ describe("the closing words the skills branch on", () => {
     assert.equal(VERDICTS.length, 5);
     for (const [name, n] of [["install", 5], ["upgrade", 6], ["remove", 4]]) {
       for (const word of VERDICTS) assert.ok(step(name, n).includes(`\`${word}\``), `${name} step ${n}: ${word}`);
+    }
+  });
+});
+
+describe("the production part of the lockfile report", () => {
+  it("is named, as the report heads it, wherever a skill reads the report", () => {
+    const report = { own: [], peers: [], moved: [], manifest: [], production: [{ name: "typescript", versions: ["5.9.3"] }] };
+    const lines = render(report, "abc");
+    assert.equal(lines.at(-1), "Result: other-changes");
+    const heading = "Now installed in production";
+    assert.ok(lines[1].trim().startsWith(heading), lines[1]);
+    for (const [name, n] of [["install", 5], ["upgrade", 6], ["upgrade", 8], ["remove", 4]]) {
+      assert.ok(step(name, n).replace(/\s+/g, " ").includes(`\`${heading}\``), `${name} step ${n}`);
     }
   });
 });

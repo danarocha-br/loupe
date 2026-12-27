@@ -48,6 +48,7 @@ Tell the designer that `loupe remove`:
 - then deletes the Product layer files it wrote and can still recognise by hash, removes Loupe's dependency and
   devDependency and the Biome exclusion if it added one, and runs the install;
 - leaves anything changed by hand where it is and lists it, with what to undo by hand;
+- leaves what installing Loupe added to `pnpm-workspace.yaml`, where the repo has one;
 - deletes its ledger last, only when nothing is left.
 
 Ask: "Shall I remove Loupe?" Continue only on a clear yes.
@@ -84,9 +85,13 @@ script's own `Result: <word>`:
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
   identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
 - `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
-  one), because it still resolves. Offer to put the lockfile back, with the command below.
+  one), because it still resolves. Offer to put the lockfile back, with the command below. When the lines have a
+  `Now installed in production` part, say that a production install now gets those packages, which were there for
+  development only, and that putting the lockfile back takes them out again.
 - `other-changes`, `loupe-only` or `loupe-and-peers`: the lockfile changed for other reasons since the install, or
-  Loupe's entries are still there. Relay the lines; don't offer to put the lockfile back.
+  Loupe's entries are still there. Relay the lines; don't offer to put the lockfile back. When they have a
+  `Now installed in production` part, point it out: a production install now gets those packages, which were there
+  for development only.
 
 After `unchanged` or `other-changes`, the lines can also have a `Left by` part: the file still has an entry for the
 deleted `packages/loupe`. Say that it is harmless and that no later install takes it out, and offer to, with the same
@@ -100,6 +105,12 @@ puts the current one back.
 
 ## 5. Wrap up
 
-Show `git status --short`. Tell the designer to restart `next dev`, since a running dev server still has Loupe
-loaded. If `<app>/AGENTS.md` or `<app>/CLAUDE.md` appear as untracked, Next wrote them on its first `next dev`;
-they aren't Loupe's, so leave them and mention it. The changes are theirs to review and commit.
+Show `git status --short`. Where the repo has a `pnpm-workspace.yaml`, look in it for a `minimumReleaseAgeExclude`
+item that names `@danarocha/loupe`, such as `'@danarocha/loupe@<version>'`. The install or an upgrade added it,
+`loupe remove` leaves it, and `git status` doesn't list it once it is committed. So when there is one, say that it
+stays, and how to take it out by hand: delete that item from the list, and the `minimumReleaseAgeExclude` key with it
+when no other item is left.
+
+Tell the designer to restart `next dev`, since a running dev server still has Loupe loaded. If `<app>/AGENTS.md` or
+`<app>/CLAUDE.md` appear as untracked, Next wrote them on its first `next dev`; they aren't Loupe's, so leave them and
+mention it. The changes are theirs to review and commit.
