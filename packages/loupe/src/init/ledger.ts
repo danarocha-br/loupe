@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import path from "node:path";
 import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
+import { linkLeadingOut } from "../links.js";
 import { compare } from "../meta/sources.js";
 import { hasLedger, LedgerError, type LayerPlace } from "../layer-place.js";
 import { sortedKeys } from "../sorted-keys.js";
@@ -88,11 +89,19 @@ function appLeaves(root: string, app: unknown): "path" | "link" | undefined {
 
 const ONLY_INSIDE = "Loupe only edits files inside it.";
 
+/** The refusal to write `file`, repo-relative, in the Product layer when a link on the way leads out of the repo. */
+export function layerRefusal(root: string, file: string): string | undefined {
+  const link = linkLeadingOut(root, file);
+  return link && `${link} is a link that leads out of the repo, or to nothing. ${ONLY_INSIDE} Delete the link, or put what it names in the repo, then rerun.`;
+}
+
 /**
- * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
- * no file. Undefined when neither is so.
+ * The refusal for a ledger that isn't in the repo, or that records a path Loupe can't use: an app that leaves the repo,
+ * or a touch point that names no file. Undefined when none is so.
  */
 export function pathRefusal(root: string, ledger: Ledger, place: LayerPlace): LedgerError | undefined {
+  const outside = layerRefusal(root, place.ledger);
+  if (outside) return new LedgerError(outside, "outside-repo");
   const touchPoints: unknown = ledger.touchPoints;
   if (Array.isArray(touchPoints) && touchPoints.some((t: Partial<TouchPointEntry> | null) => typeof t?.file !== "string")) {
     return new LedgerError(notInits(place));
@@ -106,19 +115,19 @@ export function pathRefusal(root: string, ledger: Ledger, place: LayerPlace): Le
   return new LedgerError(text, "outside-repo");
 }
 
-/** The refusal to edit a root layout that a link leads out of the repo, or undefined for one that stays inside it. */
-export function layoutRefusal(root: string, layout: string): string | undefined {
-  if (!linksOut(root, path.join(root, layout))) return undefined;
-  return `${layout} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
+/** The refusal to edit a touch point's file that a link leads out of the repo, or undefined for one that stays inside it. */
+export function editRefusal(root: string, file: string): string | undefined {
+  if (!linksOut(root, path.join(root, file))) return undefined;
+  return `${file} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
 }
 
-/** The most a layout that a link leads out of the repo may hold for `init` to read it: a layout is a few lines. */
-const MAX_LINKED_LAYOUT_BYTES = 1024 * 1024;
+/** The most a file that a link leads out of the repo may hold for `init` to read it: a layout or a config is a few lines. */
+const MAX_LINKED_BYTES = 1024 * 1024;
 
-/** Whether `init` may read `file`, which a link leads out of the repo: a plain file, of the size a layout has. */
+/** Whether `init` may read `file`, which a link leads out of the repo: a plain file, of the size such a file has. */
 export function readableOutside(root: string, file: string): boolean {
   const stat = statSync(path.join(root, file), { throwIfNoEntry: false });
-  return stat !== undefined && stat.isFile() && stat.size <= MAX_LINKED_LAYOUT_BYTES;
+  return stat !== undefined && stat.isFile() && stat.size <= MAX_LINKED_BYTES;
 }
 
 /**

@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync
 import path from "node:path";
 import { installText } from "../command-line.js";
 import { detectPackageManager, repoRootOrHere } from "../compat/repo.js";
-import { setupFiles } from "../compat/setup.js";
+import { linksOut, setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { git } from "../git.js";
 import {
@@ -27,6 +27,7 @@ import {
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
 import { hasLedger, type LayerPlace, placeAt } from "../layer-place.js";
+import { linksOnTheWay } from "../links.js";
 import { type Command, type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 import { packageManagerRefusal } from "../package-manager/refusal.js";
 import {
@@ -279,6 +280,8 @@ function judge(root: string, ledger: Ledger, entry: TouchPointEntry, tp: TouchPo
       return { kind: "kept", why: "changed since loupe init recorded it" };
     case "intact": {
       if (!point) throw new Error(`${entry.id}: judged intact without its touch point`);
+      // Loupe only edits files inside the repo.
+      if (linksOut(root, path.join(root, entry.file))) return { kind: "kept", why: "it leads out of the repo through a link" };
       const reverted = point.revert(verdict.text);
       return "manual" in reverted ? { kind: "kept", why: reverted.manual } : { kind: "revert", ...reverted };
     }
@@ -298,6 +301,11 @@ function layerInventory(root: string, place: LayerPlace, ledger: Ledger): LayerF
   for (const file of [...new Set(list("--cached", "--others"))].sort()) {
     // The ledger goes last.
     if (file === place.ledger) continue;
+    // Git lists a file it tracks even when a folder on the way has become a link since.
+    if (linksOnTheWay(path.join(root, place.path), path.posix.relative(place.path, file)).length > 0) {
+      out.push({ path: file, delete: false, why: "behind a link, which Loupe never makes" });
+      continue;
+    }
     const entry = ledger.files?.find((f) => f.path === path.posix.relative(place.path, file));
     const verdict = judgeLayerFile(root, file, entry);
     // A file deleted by hand but still tracked needs nothing.

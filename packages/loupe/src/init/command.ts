@@ -11,6 +11,7 @@ import { resultItems } from "../compat/check-result.js";
 import { declaredRange, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
+import { linkedFolderRefusal } from "../generate/apply.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { type LayerPlace, placeAt } from "../layer-place.js";
 import { NPM_PACKAGE } from "../names.js";
@@ -20,6 +21,7 @@ import { compareVersions, version as installedVersion } from "../version.js";
 import {
   claimOf,
   editOf,
+  editRefusal,
   type FileEntry,
   formatTooNew,
   type IgnoredLayout,
@@ -27,7 +29,7 @@ import {
   installRefusal,
   judgeLayerFile,
   judgeTouchPoint,
-  layoutRefusal,
+  layerRefusal,
   LEDGER_FORMAT_VERSION,
   type Ledger,
   LedgerError,
@@ -192,7 +194,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
 
   const ledgerBefore = readText(root, place.ledger);
   // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
-  let needs: { designSystem: SetupDesignSystem; react: string; next: string; packageManager: PackageManager } | undefined;
+  let needs: { designSystem: SetupDesignSystem; protocol: string; files: Map<string, string>; packageManager: PackageManager } | undefined;
   // Why `proceed` said no: init's own stop, which the check only reports as declined.
   let stop: (() => InitRun) | undefined;
   const proceed = (setup: Setup): boolean => {
@@ -209,7 +211,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     };
     if (refuse(installRefusal(root, app), "outside-repo")) return false;
     // Again: only now is the app known where the ledger and `--app` named none, and a file may have been saved
-    // while the check waited for its yes. Before the layout is looked into: a file replaced by a folder can't be read.
+    // while the check waited for its yes. Before the files it edits are looked into: one replaced by a folder can't be read.
     if (!options.adopt && refusesDirty(setup)) {
       stop = dirtyEnd;
       return false;
@@ -228,7 +230,6 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
       refuse(unusable.message, unusable.reason);
       return false;
     }
-    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version, place), "outside-repo")) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {
@@ -240,7 +241,19 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     }
     const packageManager = packageManagerFor(setup.packageManager);
     if (!packageManager) throw new Error("The check let through a repo with no package manager to install with.");
-    needs = { designSystem, react, next, packageManager };
+    const protocol = packageManager.workspaceRange(setup.app.workspaceProtocol);
+    const files =
+      place.kind === "folder"
+        ? appFolderFiles()
+        : productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
+    if (!options.adopt) {
+      const layerWhy =
+        [...files.keys()].map((file) => layerRefusal(root, `${place.path}/${file}`)).find((why) => why !== undefined) ??
+        linkedFolderRefusal(path.join(root, place.path), place.path);
+      const points = touchPoints({ ...setup, place, version, workspaceProtocol: protocol });
+      if (refuse(layerWhy ?? editedFileRefusal(root, setup, points, current), "outside-repo")) return false;
+    }
+    needs = { designSystem, protocol, files, packageManager };
     return true;
   };
   const check = await checkCompatibility({
@@ -264,10 +277,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   const checkWroteLedger = readText(root, place.ledger) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
   ledger = readLedger(root, place);
-  const { designSystem, react, next, packageManager } = needs;
+  const { designSystem, protocol, files, packageManager } = needs;
   io.out("");
-
-  const protocol = packageManager.workspaceRange(setup.app.workspaceProtocol);
 
   // A mount an older init put in a layout Next.js ignores: said, never moved.
   run = new Run(root, place, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager);
@@ -285,10 +296,6 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     if (!run.wrote && run.manual === 0) io.out("  Nothing to adopt.");
   } else {
     io.out(place.title);
-    const files =
-      place.kind === "folder"
-        ? appFolderFiles()
-        : productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
     for (const [file, content] of files) run.productFile(file, content);
     if (run.problems > 0) return end(...run.finish());
 
@@ -339,6 +346,7 @@ function checkStopped(check: CheckResult, end: (code: number, how: InitEnd) => I
       return end(1, { verdict: { outcome: "unsupported" } });
     case "bad-flag":
     case "unusable-ledger":
+    case "outside-repo":
       return end(1, { verdict: refusedFor(stopped.by) });
     default:
       // A no at the prompt, which only a run without `--json` can give: there, no Result is asked for. Should one be,
@@ -713,18 +721,21 @@ class Run {
 }
 
 /**
- * `layoutRefusal`, for the layout this run would write: the Setup's, unless the ledger's mount is in one Next.js
- * ignores. One inside the repo is left to the run. One a link leads out is read only when it is a plain file of the
- * size a layout has, and refused unread otherwise.
+ * `editRefusal`, for the first of `points` this run would write: not the root layout when the ledger's mount is in one
+ * Next.js ignores. One inside the repo is left to the run. One a link leads out is read only when it is a plain file of
+ * the size such a file has, and refused unread otherwise.
  */
-function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string, place: LayerPlace): string | undefined {
-  if (ignoredLayout(root, setup, ledger)) return undefined;
-  const layout = touchPoints({ ...setup, place, version, workspaceProtocol: "" }).find((t) => t.id === "root-layout");
-  const leaving = layout && layoutRefusal(root, layout.file);
-  if (!layout || !leaving) return undefined;
-  if (!readableOutside(root, layout.file)) return leaving;
-  const entry = ledger.touchPoints?.find((t) => t.id === layout.id);
-  const edit = editOf(judgeTouchPoint(root, ledger, entry, layout));
-  // A layout init can't edit gets a manual step, which writes nothing there.
-  return edit && !("unexpected" in layout.apply(edit.text)) ? leaving : undefined;
+function editedFileRefusal(root: string, setup: Setup, points: readonly TouchPoint[], ledger: Ledger): string | undefined {
+  const ignored = ignoredLayout(root, setup, ledger) !== undefined;
+  for (const tp of points) {
+    if (ignored && tp.id === "root-layout") continue;
+    const leaving = editRefusal(root, tp.file);
+    if (!leaving) continue;
+    if (!readableOutside(root, tp.file)) return leaving;
+    const entry = ledger.touchPoints?.find((t) => t.id === tp.id);
+    const edit = editOf(judgeTouchPoint(root, ledger, entry, tp));
+    // A file init can't edit gets a manual step, which writes nothing there.
+    if (edit && !("unexpected" in tp.apply(edit.text))) return leaving;
+  }
+  return undefined;
 }
