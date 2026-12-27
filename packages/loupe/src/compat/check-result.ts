@@ -3,7 +3,7 @@
 
 import { uncommittedGuarded } from "../dirty-tree.js";
 import { protectedPaths } from "../init/guarded.js";
-import { LEDGER_PATH } from "../init/ledger.js";
+import { likelyPlace } from "../layer-place.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
@@ -56,13 +56,14 @@ export function resultItems(check: Pick<CheckResult, "graded">): ResultItem[] {
 function details(check: CheckResult, version: string, packageManager: PackageManager | null): CheckDetails {
   // What `init` would guard now: once the app is known, its own files too.
   const files = check.setup ?? setupFiles(check.root, check.app);
+  const place = likelyPlace(check.root);
   return {
     app: check.app ?? null,
     designSystem: check.setup?.designSystem?.dir ?? null,
     items: resultItems(check),
     react: check.graded?.react ?? null,
-    uncommitted: uncommittedGuarded(check.root, protectedPaths(packageManager, files, version)) ?? null,
-    written: check.recorded ? [LEDGER_PATH] : [],
+    uncommitted: uncommittedGuarded(check.root, protectedPaths(packageManager, files, version, place)) ?? null,
+    written: check.recorded ? [place.ledger] : [],
   };
 }
 

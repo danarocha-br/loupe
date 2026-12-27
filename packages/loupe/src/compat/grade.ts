@@ -3,6 +3,7 @@ import { FORMAT_1_COMPONENTS } from "../adapt-list.js";
 import { installText } from "../command-line.js";
 import { packageManagerFor } from "../package-manager/package-manager.js";
 import { listed, packageManagerRefusal } from "../package-manager/refusal.js";
+import { IN_APP, type LayerPlace } from "../layer-place.js";
 import { PRODUCT_LAYER } from "../names.js";
 import { coversPackages, leavesOut } from "./repo.js";
 import { DEFAULT_COMPONENTS, type Setup, type SetupApp, type SetupDesignSystem } from "./setup.js";
@@ -298,14 +299,21 @@ function gradeRuntime(app: SetupApp, nodeVersion: string): Item {
 /** Where each package manager with an adapter reads its workspace packages, as a fix names it. */
 const LISTED_IN = { pnpm: "pnpm-workspace.yaml", npm: "`workspaces` in the root package.json" } as const;
 
-/** The workspace, and what installs it: the Product layer is a package of the one, linked by the other. */
-function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspace" | "packageManager" | "app">): Item {
+/**
+ * The workspace, and what installs it: the Product layer is a package of the one, linked by the other. With no
+ * workspace it is a folder in the app (ADR 0017). An install stays where it was made, so a folder in what has become a
+ * workspace needs nothing listed, and a package whose workspace is gone can't go on.
+ */
+function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspace" | "packageManager" | "app">, layer: LayerAt): Item {
   const key = "workspace";
   const { kind } = workspace;
   const refusal = packageManagerRefusal(packageManager);
-  // Both at once where there is no workspace either, so fixing the one doesn't only lead to the other.
-  if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal, detail: kind === "none" ? `${refusal.detail} ${NEEDS_WORKSPACE}` : refusal.detail };
-  if (kind === "none") return { key, grade: "unsupported", label: "No workspace", seen: "none", detail: NEEDS_WORKSPACE };
+  const inFolder = layer.place.kind === "folder";
+  const noWorkspaceFor = kind === "none" && !inFolder;
+  // Both at once where the package has no workspace either, so fixing the one doesn't only lead to the other.
+  if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal, detail: noWorkspaceFor ? `${refusal.detail} ${NEEDS_WORKSPACE}` : refusal.detail };
+  if (noWorkspaceFor) return { key, grade: "unsupported", label: "No workspace", seen: "none", detail: NEEDS_WORKSPACE };
+  if (kind === "none") return gradeSingleApp(layer.taken);
   if (packageManager.name !== kind) {
     // The packages are listed where the repo's own package manager doesn't read them.
     const [lists, reads] = kind === "pnpm" ? ([LISTED_IN.pnpm, "npm"] as const) : ([LISTED_IN.npm, "pnpm"] as const);
@@ -318,7 +326,7 @@ function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspa
       fix: `list the packages, \`packages/*\` among them, in ${LISTED_IN[reads]}.`,
     };
   }
-  if (!coversPackages(workspace)) {
+  if (!inFolder && !coversPackages(workspace)) {
     return {
       key,
       grade: "unsupported",
@@ -328,7 +336,7 @@ function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspa
       fix: `add \`packages/*\` to ${kind === "pnpm" ? LISTED_IN.pnpm : LISTED_IN.npm}.`,
     };
   }
-  if (leavesOut(workspace, PRODUCT_LAYER.path)) {
+  if (!inFolder && leavesOut(workspace, PRODUCT_LAYER.path)) {
     return {
       key,
       grade: "unsupported",
@@ -358,6 +366,28 @@ function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspa
   };
 }
 
+/** `taken`: something Loupe didn't write is where its folder goes. */
+function gradeSingleApp(taken: boolean): Item {
+  const key = "workspace";
+  if (taken) {
+    return {
+      key,
+      grade: "unsupported",
+      label: `${IN_APP.shown} is already there`,
+      seen: "none",
+      detail: `Loupe keeps its files in ${IN_APP.shown}, and something it didn't write is there.`,
+      fix: "move or rename it.",
+    };
+  }
+  return {
+    key,
+    grade: "untested",
+    label: "No workspace, a single app",
+    seen: "single app",
+    detail: `Loupe keeps its files in a folder inside the app, ${IN_APP.shown}, which no install has proven yet.`,
+  };
+}
+
 function gradeTypeScript(app: SetupApp): Item {
   if (app.tsconfig !== null) {
     return { key: "typescript", grade: "supported", label: "TypeScript", seen: "tsconfig.json" };
@@ -373,14 +403,18 @@ function gradeTypeScript(app: SetupApp): Item {
 
 export type Grading = { items: Item[]; react?: string };
 
+/** Where the Product layer is or would go, and whether something else is there. */
+export type LayerAt = { place: LayerPlace; taken: boolean };
+
 export type GradeInput = {
   setup: Setup;
+  layer: LayerAt;
   nodeVersion: string;
   mode: "full" | "versions";
 };
 
 /** `versions` grades only what `generate` rechecks. */
-export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
+export function grade({ setup, layer, nodeVersion, mode }: GradeInput): Grading {
   const { app } = setup;
   const next = gradeNext(app, setup.packageManager);
   const runtime = gradeRuntime(app, nodeVersion);
@@ -390,7 +424,7 @@ export function grade({ setup, nodeVersion, mode }: GradeInput): Grading {
       next.item,
       gradeRouter(app),
       gradeBundler(app),
-      gradeWorkspace(setup),
+      gradeWorkspace(setup, layer),
       gradeDesignSystem(setup),
       gradeTypeScript(app),
       runtime,

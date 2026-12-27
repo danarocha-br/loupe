@@ -1,0 +1,986 @@
+──── loupe check --help → 0
+Usage: loupe check [options]
+
+Checks this repo against Loupe's compatibility statement. The one thing it writes
+is your yes to untested items, in packages/loupe/loupe.ledger.json.
+
+Options:
+  --app <dir>                the app to check (asked when there are several)
+  --design-system <dir>      the design system to cover (asked when the app depends on several)
+  --accept-untested <items>  say yes to these untested items, by key, comma-separated (runtime,bundler),
+                             instead of being asked; one the list leaves out stops check
+  --json                     write one Result (result.schema.json) to standard output, the lines to standard
+                             error, and never ask: a question nobody answered comes back in the Result
+
+Exit codes: 0 works here · 1 refused, declined or a question left open
+
+──── loupe init --help → 0
+Usage: loupe init [options]
+
+Runs the compatibility check, creates the Product layer (packages/loupe),
+makes four edits (the app's package.json, next.config.ts, the root layout and the
+Biome config), then runs loupe generate. Each edit is recorded in packages/loupe/loupe.ledger.json.
+A rerun writes only what is missing; with a newer Loupe installed, it upgrades
+the install. Loupe never writes the lockfile.
+
+Options:
+  --app <dir>                the app to install into (asked when there are several)
+  --design-system <dir>      the design system to cover (asked when the app depends on several)
+  --accept-untested <items>  say yes to these untested items, by key, comma-separated (runtime,bundler),
+                             instead of being asked; one the list leaves out stops init
+  --adopt                    record touch points you edited by hand after a "manual step" message,
+                             then run generate; edits nothing else
+  --allow-dirty              proceed although a touch point, the lockfile or the Product layer has uncommitted changes
+  --json                     write one Result (result.schema.json) to standard output, the lines to standard
+                             error, and never ask: a question nobody answered comes back in the Result
+
+Exit codes: 0 done · 1 refused or something needs attention · 2 a manual step is needed
+
+──── loupe doctor --help → 0
+Usage: loupe doctor [--build]
+
+Checks the install recorded in packages/loupe/loupe.ledger.json and writes nothing: the
+compatibility check, the Loupe versions, the four touch points, the Product
+layer's files, and what the Product layer must resolve. A touch point or a
+generated file changed by hand is listed as drift and left as it is.
+
+Options:
+  --build   also run `next build` in the app, under Node, and scan .next for any
+            trace of Loupe. This writes the app's .next, as any build does, and
+            Next may also rewrite next-env.d.ts or tsconfig.json.
+  --json    write one Result (result.schema.json) to standard output, and the lines,
+            next build's included, to standard error
+
+Exit codes: 0 healthy · 1 something needs attention
+
+──── loupe generate --help → 0
+Usage: loupe generate [options]
+
+Writes Adapters, meta/ and adapt-list.json into the Product layer. Writes only
+files whose bytes differ, and nothing at all when a generated file was edited by hand.
+
+Options:
+  --out <dir>             Product layer directory (default: packages/loupe)
+  --design-system <dir>   design-system package root, or the app's own components folder
+                          (default: from adapt-list.json)
+  --app <dir>             app root (default: from adapt-list.json)
+  --specifier <name>      import specifier of the Product layer (default: its package.json name)
+  --root <dir>            repo root (default: the nearest pnpm-workspace.yaml, else the nearest
+                          package.json with workspaces, else the nearest directory holding .git)
+  --check                 write nothing; exit 1 when output would change or a file was edited
+  --verbose               list every component and what it became
+
+──── loupe remove --help → 0
+Usage: loupe remove [options]
+
+Undoes loupe init, in this order: the mount and withLoupe, the Product layer
+(packages/loupe), the Biome exclusion, then the dependencies, followed by
+pnpm install. Anything changed since Loupe wrote it is left alone and listed.
+If the mount or withLoupe stays, it stops before the Product layer, so the app
+still builds. Rerun it after undoing what it lists. Works only inside git.
+
+Options:
+  --allow-dirty    proceed although a file remove would change has uncommitted changes
+  --json           write one Result (result.schema.json) to standard output, and the lines,
+                   pnpm install's included, to standard error
+
+Exit codes: 0 everything removed · 1 refused, or something was left for you to undo
+
+──── loupe locate --help → 0
+Usage: loupe locate [file] [options]
+
+Reads a Proposal copied from the Loupe panel, from the file or piped on standard
+input, and finds each call site it names by the anchors the dev server uses. Says
+where each one is now, whether the code around it changed, and how each prop is
+written there. Reads files inside the repo only, and writes nothing.
+
+Options:
+  --check        also exit 1 while an Apply change isn't in the code yet
+  --out <dir>    Product layer directory (default: packages/loupe)
+  --root <dir>   repo root (default: found as loupe generate finds it)
+
+Exit codes: 0 every call site found · 1 refused, or a call site unreadable, gone, changed or not looked up
+(with --check, also an Apply change not in the code)
+
+──── loupe doctor → 1
+Loupe isn't installed here: packages/loupe/loupe.ledger.json records no install. Run loupe init.
+
+──── loupe remove → 0
+Nothing to remove: there is no packages/loupe/loupe.ledger.json, so loupe init hasn't run here.
+
+──── loupe check → 0
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+──── loupe init → 0
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+Product layer packages/loupe (@repo/loupe)
+  + package.json  written
+  + next.js       written
+  + next.d.ts     written
+  + mount.tsx     written
+  + mount-off.tsx written
+
+Touch points
+  + biome-config biome.jsonc: excluded packages/loupe
+  + package-json apps/web/package.json: added @repo/loupe to dependencies and @danarocha/loupe to devDependencies
+  + next-config  apps/web/next.config.ts: wrapped the default export in withLoupe
+  + root-layout  apps/web/app/layout.tsx: mounted <LoupeMount /> as the last child of <body>
+
+Coverage: 1 Adapters · 0 Inspect only · 1 skipped by shape
+  Skipped by shape: 1 default-export
+4 written · 0 deleted · 0 unchanged in packages/loupe
+
+Recorded in packages/loupe/loupe.ledger.json.
+Next: run pnpm install to link @repo/loupe. Loupe never writes the lockfile.
+
+──── what init changed
+M	apps/web/app/layout.tsx
+M	apps/web/next.config.ts
+M	apps/web/package.json
+M	biome.jsonc
+A	packages/loupe/adapt-list.json
+A	packages/loupe/adapters/ds/ui/button.tsx
+A	packages/loupe/loupe.ledger.json
+A	packages/loupe/meta/app/app/layout.tsx.json
+A	packages/loupe/meta/ds/ui/button.tsx.json
+A	packages/loupe/mount-off.tsx
+A	packages/loupe/mount.tsx
+A	packages/loupe/next.d.ts
+A	packages/loupe/next.js
+A	packages/loupe/package.json
+
+──── apps/web/app/layout.tsx
+import { LoupeMount } from "@repo/loupe/mount";
+import type { ReactNode } from "react";
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        {process.env.NODE_ENV === "development" && <LoupeMount />}
+      </body>
+    </html>
+  );
+}
+
+──── apps/web/next.config.ts
+import { withLoupe } from "@repo/loupe/next";
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {};
+
+export default withLoupe(nextConfig);
+
+──── apps/web/package.json
+{
+  "name": "web",
+  "scripts": {
+    "dev": "next dev -p 3000"
+  },
+  "dependencies": {
+    "@repo/design-system": "workspace:*",
+    "@repo/loupe": "workspace:*",
+    "next": "16.3.6",
+    "react": "19.2.4"
+  },
+  "devDependencies": {
+    "@danarocha/loupe": "<version>",
+    "typescript": "^5.9.3"
+  }
+}
+
+──── biome.jsonc
+{
+  "files": {
+    "includes": [
+      "**/*",
+      // Generated.
+      "!dist",
+      // Loupe's Product layer: generated by loupe init and loupe generate.
+      "!packages/loupe"
+    ]
+  }
+}
+
+──── packages/loupe/adapt-list.json
+{
+  "$generated": "@generated by loupe generate, do not edit (formatVersion 1, sha256:<sha256>)",
+  "app": [
+    "apps/web"
+  ],
+  "components": {
+    "packages/design-system": "packages/design-system/components"
+  },
+  "designSystem": [
+    "packages/design-system"
+  ],
+  "formatVersion": 2,
+  "modules": {
+    "packages/design-system/components/ui/button.tsx": {
+      "adapted": [
+        "Button"
+      ],
+      "adapter": "@repo/loupe/adapters/ds/ui/button"
+    }
+  }
+}
+
+──── packages/loupe/adapters/ds/ui/button.tsx
+// @generated by loupe generate, do not edit (formatVersion 1, sha256:<sha256>)
+"use client";
+
+import { createAdapter } from "@danarocha/loupe/runtime";
+import { Button as Button$original } from "@repo/design-system/components/ui/button";
+
+export const Button = createAdapter("Button", Button$original, { props: {"variant":{"editable":true,"from":"repo","kind":"options","options":["default","ghost"],"status":"type-only"}} });
+
+──── packages/loupe/loupe.ledger.json
+{
+  "files": [
+    {
+      "path": "mount-off.tsx",
+      "sha256": "<sha256>"
+    },
+    {
+      "path": "mount.tsx",
+      "sha256": "<sha256>"
+    },
+    {
+      "path": "next.d.ts",
+      "sha256": "<sha256>"
+    },
+    {
+      "path": "next.js",
+      "sha256": "<sha256>"
+    },
+    {
+      "path": "package.json",
+      "sha256": "<sha256>"
+    }
+  ],
+  "formatVersion": 1,
+  "loupe": {
+    "package": "@danarocha/loupe",
+    "version": "<version>"
+  },
+  "productLayer": {
+    "app": "apps/web",
+    "name": "@repo/loupe",
+    "path": "packages/loupe"
+  },
+  "touchPoints": [
+    {
+      "file": "biome.jsonc",
+      "id": "biome-config",
+      "mode": "auto",
+      "sha256": "<sha256>"
+    },
+    {
+      "file": "apps/web/next.config.ts",
+      "id": "next-config",
+      "mode": "auto",
+      "sha256": "<sha256>"
+    },
+    {
+      "file": "apps/web/package.json",
+      "id": "package-json",
+      "mode": "auto",
+      "sha256": "<sha256>"
+    },
+    {
+      "file": "apps/web/app/layout.tsx",
+      "id": "root-layout",
+      "mode": "auto",
+      "sha256": "<sha256>"
+    }
+  ]
+}
+
+──── packages/loupe/meta/app/app/layout.tsx.json
+{
+  "$generated": "@generated by loupe generate, do not edit (formatVersion 1, sha256:<sha256>)",
+  "client": false,
+  "engine": "ts-morph",
+  "exports": {
+    "default": {
+      "kind": "component",
+      "props": {
+        "children": {
+          "detail": "typed any",
+          "editable": false,
+          "from": "repo",
+          "reason": "UNVERIFIED"
+        }
+      },
+      "shape": "default-export"
+    }
+  },
+  "files": {
+    "apps/web/app/layout.tsx": "sha256:<sha256>"
+  },
+  "formatVersion": 1,
+  "source": "apps/web/app/layout.tsx"
+}
+
+──── packages/loupe/meta/ds/ui/button.tsx.json
+{
+  "$generated": "@generated by loupe generate, do not edit (formatVersion 1, sha256:<sha256>)",
+  "client": false,
+  "engine": "ts-morph",
+  "exports": {
+    "Button": {
+      "kind": "component",
+      "props": {
+        "variant": {
+          "editable": true,
+          "from": "repo",
+          "kind": "options",
+          "options": [
+            "default",
+            "ghost"
+          ],
+          "status": "type-only"
+        }
+      },
+      "shape": "function"
+    }
+  },
+  "files": {
+    "packages/design-system/components/ui/button.tsx": "sha256:<sha256>"
+  },
+  "formatVersion": 1,
+  "source": "packages/design-system/components/ui/button.tsx"
+}
+
+──── packages/loupe/mount-off.tsx
+"use client";
+
+// Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.
+// What next.js puts in the mount's place under `next dev` when @danarocha/loupe isn't installed.
+export function LoupeMount() {
+  return null;
+}
+
+──── packages/loupe/mount.tsx
+"use client";
+
+// Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.
+export { LoupeMount } from "@danarocha/loupe/mount";
+
+──── packages/loupe/next.d.ts
+// Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.
+export declare function withLoupe<C extends object>(
+  config: C | ((phase: string, context: unknown) => C | Promise<C>),
+): (phase: string, context?: unknown) => Promise<C>;
+
+──── packages/loupe/next.js
+// Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.
+const path = require("node:path");
+
+const DEV = "phase-development-server";
+
+/** Whether the line below was printed: Next can load the config more than once. */
+let said = false;
+
+/** Wraps the app's Next config. Loads Loupe, and adds its loader, under `next dev` only. */
+exports.withLoupe = (config) => async (phase, context) => {
+  if (phase === DEV && installed()) {
+    const loupe = require("@danarocha/loupe/next");
+    return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
+  }
+  const app = typeof config === "function" ? await config(phase, context) : config;
+  return phase === DEV ? withoutToolbar(app) : app;
+};
+
+function installed() {
+  try {
+    require.resolve("@danarocha/loupe/package.json");
+    return true;
+  } catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error;
+    return false;
+  }
+}
+
+/** The app's config, with an empty mount where the missing package's would be. */
+function withoutToolbar(app) {
+  if (!said) console.warn("[loupe] @danarocha/loupe isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.");
+  said = true;
+  return {
+    ...app,
+    turbopack: {
+      ...app.turbopack,
+      resolveAlias: { ...app.turbopack?.resolveAlias, "@danarocha/loupe/mount": "@repo/loupe/mount-off" },
+    },
+    webpack(webpackConfig, options) {
+      const next = app.webpack?.(webpackConfig, options) ?? webpackConfig;
+      const mount = path.join(__dirname, "mount-off.tsx");
+      const { alias } = next.resolve;
+      next.resolve.alias = Array.isArray(alias)
+        ? [{ name: "@danarocha/loupe/mount", alias: mount }, ...alias]
+        : { ...alias, "@danarocha/loupe/mount": mount };
+      return next;
+    },
+  };
+}
+
+──── packages/loupe/package.json
+{
+  "name": "@repo/loupe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.",
+  "sideEffects": false,
+  "dependencies": {
+    "@repo/design-system": "workspace:*",
+    "react": "19.2.4"
+  },
+  "peerDependencies": {
+    "next": "16.3.6"
+  },
+  "devDependencies": {
+    "@danarocha/loupe": "<version>"
+  },
+  "exports": {
+    "./next": {
+      "types": "./next.d.ts",
+      "default": "./next.js"
+    },
+    "./mount": "./mount.tsx",
+    "./mount-off": "./mount-off.tsx",
+    "./adapters/*": "./adapters/*.tsx",
+    "./adapters/*.ts": "./adapters/*.ts",
+    "./package.json": "./package.json"
+  }
+}
+
+──── loupe init → 0
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+Product layer packages/loupe (@repo/loupe)
+
+Touch points
+
+Coverage: 1 Adapters · 0 Inspect only · 1 skipped by shape
+  Skipped by shape: 1 default-export
+0 written · 0 deleted · 4 unchanged in packages/loupe
+
+Nothing to do: everything matches packages/loupe/loupe.ledger.json.
+
+──── loupe doctor → 0
+Loupe doctor — apps/web
+
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+Versions
+  ✓ Loupe <version> in apps/web/package.json, the ledger, apps/web/node_modules, this CLI
+  ✓ Ledger formatVersion 1, adapt-list formatVersion 2
+
+Touch points
+  ✓ biome-config biome.jsonc
+  ✓ package-json apps/web/package.json
+  ✓ next-config  apps/web/next.config.ts
+  ✓ root-layout  apps/web/app/layout.tsx
+
+Product layer packages/loupe
+  ✓ 5 files from loupe init match the ledger
+  ✓ 4 files from loupe generate, none edited by hand
+
+Resolution
+  ✓ 0 relative imports of app Adapters resolve
+  ✓ packages/loupe resolves @danarocha/loupe, @repo/design-system, next, react
+  ✓ apps/web resolves @danarocha/loupe, @repo/loupe
+  ✓ apps/web/next.config.ts resolves @repo/loupe/next, loaded as CommonJS
+  ✓ packages/loupe resolves Loupe <version>, the version its devDependencies pin
+
+Result: healthy. loupe doctor changed nothing.
+
+──── loupe doctor → 1
+Loupe doctor — apps/web
+
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+Versions
+  ✓ Loupe <version> in apps/web/package.json, the ledger, apps/web/node_modules, this CLI
+  ✓ Ledger formatVersion 1
+
+Touch points
+  ✓ biome-config biome.jsonc
+  ✓ package-json apps/web/package.json
+  ✓ next-config  apps/web/next.config.ts
+  ✓ root-layout  apps/web/app/layout.tsx
+
+Product layer packages/loupe
+  ✓ 5 files from loupe init match the ledger
+  ✗ adapt-list.json is missing
+    Restore it with git. If the rest of the Product layer is intact, write it again from the repo root with the command below, replacing each <dir> with a path from the app folder (. is the app itself).
+    pnpm -C apps/web exec loupe generate --design-system <dir> --app <dir>
+
+Resolution
+  ✓ 0 relative imports of app Adapters resolve
+  ✓ packages/loupe resolves @danarocha/loupe, @repo/design-system, next, react
+  ✓ apps/web resolves @danarocha/loupe, @repo/loupe
+  ✓ apps/web/next.config.ts resolves @repo/loupe/next, loaded as CommonJS
+  ✓ packages/loupe resolves Loupe <version>, the version its devDependencies pin
+
+Result: 1 problem. loupe doctor changed nothing.
+
+──── loupe remove → 0
+Mount and wrapper
+  - root-layout  apps/web/app/layout.tsx: removed <LoupeMount /> and its import
+  - next-config  apps/web/next.config.ts: unwrapped the default export and removed the withLoupe import
+
+Product layer packages/loupe (@repo/loupe)
+  - 9 files removed
+
+Biome exclusion and dependencies
+  - biome-config biome.jsonc: removed the !packages/loupe exclusion
+  - package-json apps/web/package.json: removed Loupe's dependency and devDependency
+
+Running pnpm install, which updates the lockfile…
+
+Restart the dev server: a running next dev still has Loupe loaded. .next is left alone.
+Loupe is removed, packages/loupe/loupe.ledger.json included.
+
+──── loupe check --app apps/web → 1
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ! npm workspace                                                              not tested yet
+    Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.
+  ! Design system @repo/ui (shadcn on Base UI, components in src/components)   not tested yet
+    Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.
+  ✓ TypeScript                                                                 supported
+  ✓ Dev server runs on Node 22.22.2                                            supported
+
+Result: works here, with 2 untested items.
+Nothing was written.
+
+──── loupe init --app apps/web --accept-untested workspace,designSystem --json → 2
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ! npm workspace                                                              not tested yet
+    Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.
+  ! Design system @repo/ui (shadcn on Base UI, components in src/components)   not tested yet
+    Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.
+  ✓ TypeScript                                                                 supported
+  ✓ Dev server runs on Node 22.22.2                                            supported
+
+Result: works here, with 2 untested items.
+Recorded your yes in packages/loupe/loupe.ledger.json.
+
+Product layer packages/loupe (@repo/loupe)
+  + package.json  written
+  + next.js       written
+  + next.d.ts     written
+  + mount.tsx     written
+  + mount-off.tsx written
+
+Touch points
+  + package-json apps/web/package.json: added @repo/loupe to dependencies and @danarocha/loupe to devDependencies
+  ! next-config  apps/web/next.config.js: manual step needed: apps/web/next.config.js isn't TypeScript.
+    Make this edit by hand, then run loupe init --adopt:
+    In apps/web/next.config.js, import withLoupe:
+      import { withLoupe } from "@repo/loupe/next";
+    and make it the outermost wrapper of the default export:
+      export default withLoupe(<your config>);
+  + root-layout  apps/web/app/layout.tsx: mounted <LoupeMount /> as the last child of <body>
+
+Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
+  Skipped by shape: 2 default-export
+5 written · 0 deleted · 0 unchanged in packages/loupe
+
+Recorded in packages/loupe/loupe.ledger.json.
+Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.
+1 manual step needed. After making it, run loupe init --adopt.
+{
+  "formatVersion": 1,
+  "loupeVersion": "<version>",
+  "command": "init",
+  "outcome": "manual-step",
+  "questions": [],
+  "next": [
+    {
+      "kind": "install",
+      "argv": [
+        "npm",
+        "install"
+      ],
+      "cwd": "."
+    },
+    {
+      "kind": "edit",
+      "file": "apps/web/next.config.js",
+      "snippet": "In apps/web/next.config.js, import withLoupe:\n  import { withLoupe } from \"@repo/loupe/next\";\nand make it the outermost wrapper of the default export:\n  export default withLoupe(<your config>);"
+    },
+    {
+      "kind": "loupe",
+      "args": [
+        "init",
+        "--app",
+        "apps/web",
+        "--design-system",
+        "packages/ui",
+        "--adopt"
+      ]
+    }
+  ],
+  "details": {
+    "app": "apps/web",
+    "designSystem": "packages/ui",
+    "items": [
+      {
+        "key": "next",
+        "grade": "supported",
+        "label": "Next.js 16.3.8",
+        "seen": "16.3.8"
+      },
+      {
+        "key": "router",
+        "grade": "supported",
+        "label": "App Router",
+        "seen": "app"
+      },
+      {
+        "key": "bundler",
+        "grade": "supported",
+        "label": "Turbopack dev",
+        "seen": "turbopack"
+      },
+      {
+        "key": "workspace",
+        "grade": "untested",
+        "label": "npm workspace",
+        "seen": "npm",
+        "detail": "Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.",
+        "acceptedBefore": false
+      },
+      {
+        "key": "designSystem",
+        "grade": "untested",
+        "label": "Design system @repo/ui (shadcn on Base UI, components in src/components)",
+        "seen": "@repo/ui components src/components",
+        "detail": "Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.",
+        "acceptedBefore": false
+      },
+      {
+        "key": "typescript",
+        "grade": "supported",
+        "label": "TypeScript",
+        "seen": "tsconfig.json"
+      },
+      {
+        "key": "runtime",
+        "grade": "supported",
+        "label": "Dev server runs on Node 22.22.2",
+        "seen": "Node 22.22.2"
+      }
+    ],
+    "ledgerVersion": null,
+    "upgrade": null,
+    "uncommitted": [],
+    "written": [
+      "apps/web/app/layout.tsx",
+      "apps/web/package.json",
+      "packages/loupe/loupe.ledger.json",
+      "packages/loupe/mount-off.tsx",
+      "packages/loupe/mount.tsx",
+      "packages/loupe/next.d.ts",
+      "packages/loupe/next.js",
+      "packages/loupe/package.json"
+    ],
+    "leftAsIs": [],
+    "generate": {
+      "ok": true,
+      "changed": [
+        "packages/loupe/adapt-list.json",
+        "packages/loupe/adapters/ds/button.tsx",
+        "packages/loupe/meta/app/app/layout.tsx.json",
+        "packages/loupe/meta/app/app/page.tsx.json",
+        "packages/loupe/meta/ds/button.tsx.json"
+      ],
+      "refused": []
+    }
+  },
+  "installCommand": {
+    "argv": [
+      "npm",
+      "install"
+    ],
+    "cwd": "."
+  }
+}
+
+──── what init changed
+M	apps/web/app/layout.tsx
+M	apps/web/package.json
+A	packages/loupe/adapt-list.json
+A	packages/loupe/adapters/ds/button.tsx
+A	packages/loupe/loupe.ledger.json
+A	packages/loupe/meta/app/app/layout.tsx.json
+A	packages/loupe/meta/app/app/page.tsx.json
+A	packages/loupe/meta/ds/button.tsx.json
+A	packages/loupe/mount-off.tsx
+A	packages/loupe/mount.tsx
+A	packages/loupe/next.d.ts
+A	packages/loupe/next.js
+A	packages/loupe/package.json
+
+──── loupe init --app apps/web --accept-untested workspace,designSystem → 2
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ! npm workspace                                                              accepted, not tested
+    Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.
+  ! Design system @repo/ui (shadcn on Base UI, components in src/components)   accepted, not tested
+    Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.
+  ✓ TypeScript                                                                 supported
+  ✓ Dev server runs on Node 22.22.2                                            supported
+
+Result: works here, with 2 untested items, accepted before.
+
+Product layer packages/loupe (@repo/loupe)
+
+Touch points
+  ! next-config  apps/web/next.config.js: manual step needed: apps/web/next.config.js isn't TypeScript.
+    Make this edit by hand, then run loupe init --adopt:
+    In apps/web/next.config.js, import withLoupe:
+      import { withLoupe } from "@repo/loupe/next";
+    and make it the outermost wrapper of the default export:
+      export default withLoupe(<your config>);
+
+Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
+  Skipped by shape: 2 default-export
+0 written · 0 deleted · 5 unchanged in packages/loupe
+
+1 manual step needed. After making it, run loupe init --adopt.
+
+──── loupe doctor --json → 1
+Loupe doctor — apps/web
+
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ! npm workspace                                                              accepted, not tested
+    Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.
+  ! Design system @repo/ui (shadcn on Base UI, components in src/components)   accepted, not tested
+    Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.
+  ✓ TypeScript                                                                 supported
+  ✓ Dev server runs on Node 22.22.2                                            supported
+
+Result: works here, with 2 untested items, accepted before.
+
+Versions
+  ✓ Loupe <version> in apps/web/package.json, the ledger, node_modules, this CLI
+  ✓ Ledger formatVersion 1, adapt-list formatVersion 2
+
+Touch points
+  ✓ package-json apps/web/package.json
+  ✗ next-config  apps/web/next.config.js: manual step not recorded yet
+    Make the edit loupe init printed, then run loupe init --adopt.
+  ✓ root-layout  apps/web/app/layout.tsx
+  ✓ No root Biome config, so no Biome exclusion is needed
+
+Product layer packages/loupe
+  ✓ 5 files from loupe init match the ledger
+  ✓ 5 files from loupe generate, none edited by hand
+
+Resolution
+  ✓ 0 relative imports of app Adapters resolve
+  ✓ packages/loupe resolves @danarocha/loupe, @repo/ui, next, react
+  ✓ apps/web resolves @danarocha/loupe, @repo/loupe
+  ✓ apps/web/next.config.js resolves @repo/loupe/next, loaded as an ES module
+  ✓ packages/loupe resolves Loupe <version>, the version its devDependencies pin
+
+Result: 1 problem. loupe doctor changed nothing.
+{
+  "formatVersion": 1,
+  "loupeVersion": "<version>",
+  "command": "doctor",
+  "outcome": "needs-attention",
+  "questions": [],
+  "next": [
+    {
+      "kind": "loupe",
+      "args": [
+        "init",
+        "--app",
+        "apps/web",
+        "--design-system",
+        "packages/ui",
+        "--adopt"
+      ]
+    }
+  ],
+  "details": {
+    "app": "apps/web",
+    "items": [
+      {
+        "key": "next",
+        "grade": "supported",
+        "label": "Next.js 16.3.8",
+        "seen": "16.3.8"
+      },
+      {
+        "key": "router",
+        "grade": "supported",
+        "label": "App Router",
+        "seen": "app"
+      },
+      {
+        "key": "bundler",
+        "grade": "supported",
+        "label": "Turbopack dev",
+        "seen": "turbopack"
+      },
+      {
+        "key": "workspace",
+        "grade": "untested",
+        "label": "npm workspace",
+        "seen": "npm",
+        "detail": "Loupe has only been proven in pnpm workspaces, so check what npm changes in the lockfile before you commit it.",
+        "acceptedBefore": true
+      },
+      {
+        "key": "designSystem",
+        "grade": "untested",
+        "label": "Design system @repo/ui (shadcn on Base UI, components in src/components)",
+        "seen": "@repo/ui components src/components",
+        "detail": "Loupe has only been proven reading the components from a design system's components folder; here it reads packages/ui/src/components.",
+        "acceptedBefore": true
+      },
+      {
+        "key": "typescript",
+        "grade": "supported",
+        "label": "TypeScript",
+        "seen": "tsconfig.json"
+      },
+      {
+        "key": "runtime",
+        "grade": "supported",
+        "label": "Dev server runs on Node 22.22.2",
+        "seen": "Node 22.22.2"
+      }
+    ],
+    "problems": [
+      {
+        "area": "touch-points",
+        "text": "next-config  apps/web/next.config.js: manual step not recorded yet"
+      }
+    ],
+    "warnings": [],
+    "build": false
+  },
+  "installCommand": {
+    "argv": [
+      "npm",
+      "install"
+    ],
+    "cwd": "."
+  }
+}
+
+──── loupe remove → 0
+Mount and wrapper
+  - root-layout  apps/web/app/layout.tsx: removed <LoupeMount /> and its import
+
+Product layer packages/loupe (@repo/loupe)
+  - 10 files removed
+
+Biome exclusion and dependencies
+  - package-json apps/web/package.json: removed Loupe's dependency and devDependency
+
+Running npm install, which updates the lockfile…
+
+Restart the dev server: a running next dev still has Loupe loaded. .next is left alone.
+Loupe is removed, packages/loupe/loupe.ledger.json included.
+
+──── loupe init → 2
+Compatibility check — apps/web
+
+  ✓ Next.js 16.3.6, App Router, Turbopack dev               supported
+    React 19.3.0-canary-cbb046ab-20260731 (bundled by Next)
+  ✓ pnpm workspace                                          supported
+  ✓ Design system @repo/design-system (shadcn on Base UI)   supported
+  ✓ TypeScript                                              supported
+  ✓ Dev server runs on Node 22.22.2                         supported
+
+Result: works here.
+
+Product layer packages/loupe (@repo/loupe)
+  + package.json  written
+  + next.js       written
+  + next.d.ts     written
+  + mount.tsx     written
+  + mount-off.tsx written
+
+Touch points
+  + biome-config biome.jsonc: excluded packages/loupe
+  + package-json apps/web/package.json: added @repo/loupe to dependencies and @danarocha/loupe to devDependencies
+  ! next-config  apps/web/next.config.mjs: manual step needed: apps/web/next.config.mjs isn't TypeScript.
+    Make this edit by hand, then run loupe init --adopt:
+    In apps/web/next.config.mjs, import withLoupe:
+      import { withLoupe } from "@repo/loupe/next";
+    and make it the outermost wrapper of the default export:
+      export default withLoupe(<your config>);
+  + root-layout  apps/web/app/layout.tsx: mounted <LoupeMount /> as the last child of <body>
+
+Coverage: 1 Adapters · 0 Inspect only · 1 skipped by shape
+  Skipped by shape: 1 default-export
+4 written · 0 deleted · 0 unchanged in packages/loupe
+
+Recorded in packages/loupe/loupe.ledger.json.
+Next: run pnpm install to link @repo/loupe. Loupe never writes the lockfile.
+1 manual step needed. After making it, run loupe init --adopt.

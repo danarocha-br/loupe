@@ -2,8 +2,8 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { parseJsonText } from "../bom.js";
-import { layerFromFlags } from "../compat/repo.js";
 import { componentsFolderOf, isFoundOwn, isRecordedOwn, linksOut, realFolderOf, realInside } from "../compat/setup.js";
+import { IN_APP, isAppFolder, layerFromFlags, type LayerPlace } from "../layer-place.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
@@ -14,7 +14,7 @@ import { readHeader } from "./header.js";
 import { type CoverageEntry, MissingSpecifierError, plan } from "./plan.js";
 
 export type GenerateOptions = {
-  /** Product layer directory (default `PRODUCT_LAYER.path` under the repo root). */
+  /** Product layer directory (default: where Loupe is, `layer-place.ts`). */
   out?: string;
   /** Design-system root, a package or the app's own components folder; read from the existing adapt-list.json when omitted. */
   designSystem?: string;
@@ -25,11 +25,11 @@ export type GenerateOptions = {
   components?: string;
   /** App root; read from the existing adapt-list.json when omitted. */
   app?: string;
-  /** Import specifier of the Product layer; its package.json `name` when omitted. */
+  /** Import specifier of the Product layer; when omitted, its package.json `name`, or the alias of a single app's folder. */
   specifier?: string;
   /**
    * Repo root; when omitted, the root `withLoupe`'s loader reads every path from, found by
-   * the one rule they share (`repoRootAbove`): the nearest `pnpm-workspace.yaml`, else the nearest
+   * the one rule they share (`repoRootAbove`): the nearest `pnpm-workspace.yaml` that lists packages, else the nearest
    * package.json `workspaces`, else the nearest directory holding `.git`.
    */
   root?: string;
@@ -49,17 +49,17 @@ export type GenerateResult = {
   leftOut: string[];
 };
 
-export const generateUsage = `Usage: loupe generate [options]
+export const generateUsage = (place: LayerPlace) => `Usage: loupe generate [options]
 
 Writes Adapters, meta/ and adapt-list.json into the Product layer. Writes only
 files whose bytes differ, and nothing at all when a generated file was edited by hand.
 
 Options:
-  --out <dir>             Product layer directory (default: ${PRODUCT_LAYER.path})
+  --out <dir>             Product layer directory (default: ${place.path})
   --design-system <dir>   design-system package root, or the app's own components folder
                           (default: from adapt-list.json)
   --app <dir>             app root (default: from adapt-list.json)
-  --specifier <name>      import specifier of the Product layer (default: its package.json name)
+  --specifier <name>      import specifier of the Product layer (default: ${place.kind === "folder" ? place.specifier : "its package.json name"})
   --root <dir>            repo root (default: the nearest pnpm-workspace.yaml, else the nearest
                           package.json with workspaces, else the nearest directory holding .git)
   --check                 write nothing; exit 1 when output would change or a file was edited
@@ -97,7 +97,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
   // is `init`'s own place, where a link is taken as before.
   if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && wouldWriteOutside(repoRoot, outAbs))) {
-    throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+    throw new Error(`${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}`);
   }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
@@ -133,7 +133,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
     dsRoot,
     componentsFolderToRead(options.components, options.designSystem === undefined, dsRoot, dsLink, ownFolder, previous, repoRoot, cwd, toRepo),
   );
-  const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs);
+  const specifier = options.specifier ?? previous?.specifier ?? packageName(outAbs) ?? (isAppFolder(repoRoot, outAbs) ? IN_APP.specifier : undefined);
 
   const dsAbs = path.join(repoRoot, dsRoot);
   const appAbs = path.join(repoRoot, appRoot);

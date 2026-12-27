@@ -40,7 +40,7 @@ export type LoupeOptions = {
   adaptList: string;
   /**
    * Repo root the adapt list's paths are relative to. Default: the root the `loupe` CLI takes, found from the adapt
-   * list's folder: the nearest workspace file above it (a `pnpm-workspace.yaml` before a `package.json` with
+   * list's folder: the nearest workspace file above it (a `pnpm-workspace.yaml` that lists packages before a `package.json` with
    * `workspaces`), else the top of the git repository.
    */
   root?: string;

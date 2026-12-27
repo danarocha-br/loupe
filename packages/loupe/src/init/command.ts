@@ -12,7 +12,8 @@ import { declaredRange, type PackageJson, packageManagerAt, readJson, repoRootOr
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
-import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { type LayerPlace, placeAt } from "../layer-place.js";
+import { NPM_PACKAGE } from "../names.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 import { installStep, type Reason, refusedFor, type Step } from "../result.js";
 import { compareVersions, version as installedVersion } from "../version.js";
@@ -28,7 +29,6 @@ import {
   judgeTouchPoint,
   layoutRefusal,
   LEDGER_FORMAT_VERSION,
-  LEDGER_PATH,
   type Ledger,
   LedgerError,
   pathRefusal,
@@ -41,7 +41,7 @@ import {
 } from "./ledger.js";
 import { protectedPaths } from "./guarded.js";
 import { generatePart, type InitEnd, type InitFound, type InitRun, initResult, initStep } from "./init-result.js";
-import { productLayerFiles } from "./product-layer.js";
+import { appFolderFiles, productLayerFiles } from "./product-layer.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { TouchPoint } from "./touch-points.js";
 import { touchPoints } from "./touch-points/list.js";
@@ -51,11 +51,11 @@ export type InitOptions = Answers & { allowDirty: boolean; adopt: boolean; json:
 /** A touch point needs a hand edit, then `loupe init --adopt`. */
 export const EXIT_MANUAL = 2;
 
-export const initUsage = `Usage: loupe init [options]
+export const initUsage = (place: LayerPlace) => `Usage: loupe init [options]
 
-Runs the compatibility check, creates the Product layer (${PRODUCT_LAYER.path}),
+Runs the compatibility check, creates the Product layer (${place.shown}),
 makes four edits (the app's package.json, next.config.ts, the root layout and the
-Biome config), then runs loupe generate. Each edit is recorded in ${LEDGER_PATH}.
+Biome config), then runs loupe generate. Each edit is recorded in ${place.ledger}.
 A rerun writes only what is missing; with a newer Loupe installed, it upgrades
 the install. Loupe never writes the lockfile.
 
@@ -130,9 +130,12 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   };
   if (!guard) return end(1, { verdict: refusedFor("outside-git") });
 
+  // Where Loupe is, or where this run puts it.
+  let place: LayerPlace;
   let ledger: Ledger;
   try {
-    ledger = readLedger(root);
+    place = placeAt(root);
+    ledger = readLedger(root, place);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
@@ -141,8 +144,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   const recorded = ledger.loupe?.version;
   found.ledgerVersion = typeof recorded === "string" ? recorded : null;
   // A newer format is refused first: its fields may mean something else.
-  const tooNew = formatTooNew(ledger, version);
-  const refused = tooNew === undefined ? pathRefusal(root, ledger) : new LedgerError(tooNew, "other-version");
+  const tooNew = formatTooNew(ledger, version, place);
+  const refused = tooNew === undefined ? pathRefusal(root, ledger, place) : new LedgerError(tooNew, "other-version");
   if (refused) {
     io.err(refused.message);
     io.out(NOTHING_WRITTEN);
@@ -151,7 +154,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   // A newer Loupe is an upgrade: init reconciles every item, then moves the recorded version (ADR 0001).
   const order = recorded === undefined ? 0 : compareVersions(version, recorded);
   if (order < 0) {
-    io.err(`${LEDGER_PATH} was written by Loupe ${recorded}; this is ${version}.`);
+    io.err(`${place.ledger} was written by Loupe ${recorded}; this is ${version}.`);
     io.err(`Install ${NPM_PACKAGE}@${recorded}.`);
     io.out(NOTHING_WRITTEN);
     return end(1, { verdict: refusedFor("other-version") });
@@ -180,14 +183,14 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     }
   }
   // Guards the files a run would change.
-  const bump = upgrade && knownApp !== undefined ? { ...upgrade, bumped: [...(atRoot ? [atRoot.lockfile] : []), path.posix.join(knownApp, "package.json")] } : undefined;
+  const bump = upgrade && knownApp !== undefined ? { ...upgrade, ledger: place.ledger, bumped: [...(atRoot ? [atRoot.lockfile] : []), path.posix.join(knownApp, "package.json")] } : undefined;
   const refusesDirty = (files: SetupFiles): boolean =>
-    guard.refuses(protectedPaths(atRoot, files, version), { upgrade: bump, pending: pendingFiles(ledger) });
+    guard.refuses(protectedPaths(atRoot, files, version, place), { upgrade: bump, pending: pendingFiles(ledger) });
   // Before the check, so a refusal records nothing, and again from `proceed`: once the app is known, and after a yes.
   // `--adopt` writes only the ledger and generate's output, so it skips this.
   if (!options.adopt && refusesDirty(setupFiles(root, knownApp))) return dirtyEnd();
 
-  const ledgerBefore = readText(root, LEDGER_PATH);
+  const ledgerBefore = readText(root, place.ledger);
   // What init can't go on without, settled before the check asks for its yes, so a refusal leaves nothing written.
   let needs: { designSystem: SetupDesignSystem; react: string; next: string; packageManager: PackageManager } | undefined;
   // Why `proceed` said no: init's own stop, which the check only reports as declined.
@@ -214,18 +217,18 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     // The ledger as it is now, which the run goes on with: a branch switched during the question may have changed it.
     let current: Ledger;
     try {
-      current = readLedger(root);
+      current = readLedger(root, place);
     } catch (error) {
       if (!(error instanceof LedgerError)) throw error;
       refuse(error.message, error.reason);
       return false;
     }
-    const unusable = pathRefusal(root, current);
+    const unusable = pathRefusal(root, current, place);
     if (unusable) {
       refuse(unusable.message, unusable.reason);
       return false;
     }
-    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version), "outside-repo")) return false;
+    if (!options.adopt && refuse(editedLayoutRefusal(root, setup, current, version, place), "outside-repo")) return false;
     const { designSystem } = setup;
     const { react, next } = setup.app.declares;
     if (!designSystem || !react || !next) {
@@ -241,7 +244,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     return true;
   };
   const check = await checkCompatibility({
-    cwd: root,
+    // With no workspace the folder it runs in can be an app Loupe can't install into, under one at the root that it can.
+    cwd: place.kind === "folder" ? io.cwd : root,
     app: knownApp,
     designSystem: options.designSystem,
     acceptUntested: options.acceptUntested,
@@ -257,31 +261,34 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   if (setup) found.designSystem = setup.designSystem?.dir ?? null;
   if (!check.ok || !setup || !needs) return stop?.() ?? checkStopped(check, end);
   const app = setup.app.dir;
-  const checkWroteLedger = readText(root, LEDGER_PATH) !== ledgerBefore;
+  const checkWroteLedger = readText(root, place.ledger) !== ledgerBefore;
   // The check may have just recorded a yes in the ledger.
-  ledger = readLedger(root);
+  ledger = readLedger(root, place);
   const { designSystem, react, next, packageManager } = needs;
   io.out("");
 
   const protocol = packageManager.workspaceRange(setup.app.workspaceProtocol);
 
   // A mount an older init put in a layout Next.js ignores: said, never moved.
-  run = new Run(root, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager);
+  run = new Run(root, place, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager);
   // That yes is uncommitted too, so a stop after it names the ledger among what was written.
-  if (checkWroteLedger) run.written.add(LEDGER_PATH);
+  if (checkWroteLedger) run.written.add(place.ledger);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
-  run.ledger.productLayer = { app, name: PRODUCT_LAYER.name, path: PRODUCT_LAYER.path };
-  const points = touchPoints({ ...setup, version, workspaceProtocol: protocol });
+  run.ledger.productLayer = { app, ...(place.kind === "folder" ? {} : { name: place.name }), path: place.path };
+  const points = touchPoints({ ...setup, place, version, workspaceProtocol: protocol });
 
   if (options.adopt) {
     io.out("Touch points");
     for (const tp of points) run.adopt(tp);
     if (!run.wrote && run.manual === 0) io.out("  Nothing to adopt.");
   } else {
-    io.out(`Product layer ${PRODUCT_LAYER.path} (${PRODUCT_LAYER.name})`);
-    const files = productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
+    io.out(place.title);
+    const files =
+      place.kind === "folder"
+        ? appFolderFiles()
+        : productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
     for (const [file, content] of files) run.productFile(file, content);
     if (run.problems > 0) return end(...run.finish());
 
@@ -296,12 +303,12 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   try {
     generated = runGenerate(
       {
-        out: PRODUCT_LAYER.path,
+        out: place.path,
         designSystem: designSystem.dir,
         // The Setup's: what the check graded. Without one, generate finds it the same way.
         components: designSystem.components ?? undefined,
         app,
-        specifier: PRODUCT_LAYER.name,
+        specifier: place.specifier,
         root,
         check: false,
         verbose: false,
@@ -310,11 +317,11 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     );
   } catch (error) {
     io.err(error instanceof Error ? error.message : String(error));
-    found.generate = generatePart(false, [], []);
+    found.generate = generatePart(place, false, [], []);
     return end(...run.stopped());
   }
   for (const line of generated.lines) (generated.ok ? io.out : io.err)(line);
-  found.generate = generatePart(generated.ok, generated.ok ? generated.changes : [], generated.refusals);
+  found.generate = generatePart(place, generated.ok, generated.ok ? generated.changes : [], generated.refusals);
   if (!generated.ok) return end(...run.stopped());
   if (generated.changes.length > 0) run.wrote = true;
   run.releaseHeld();
@@ -376,6 +383,8 @@ class Run {
 
   constructor(
     readonly root: string,
+    /** Where the Product layer is, and so what the app imports of it. */
+    readonly place: LayerPlace,
     readonly ledger: Ledger,
     readonly io: InitIo,
     readonly upgrade: Upgrade | undefined,
@@ -389,9 +398,9 @@ class Run {
   ) {}
 
   private record(): void {
-    if (!saveLedger(this.root, this.ledger)) return;
+    if (!saveLedger(this.root, this.place, this.ledger)) return;
     this.wrote = true;
-    this.written.add(LEDGER_PATH);
+    this.written.add(this.place.ledger);
   }
 
   private write(file: string, content: string): void {
@@ -417,7 +426,7 @@ class Run {
   }
 
   productFile(file: string, content: string): void {
-    const repoPath = `${PRODUCT_LAYER.path}/${file}`;
+    const repoPath = `${this.place.path}/${file}`;
     const want = fileHash(content);
     const entry = this.ledger.files?.find((f) => f.path === file);
     const verdict = judgeLayerFile(this.root, repoPath, entry);
@@ -582,8 +591,9 @@ class Run {
   /** `stepOnly`: what the `edit` step's snippet says beside the edit, where `lead` says it for the lines. */
   private printManual(tp: TouchPoint, lead: string, stepOnly: string[] = []): void {
     this.io.out(`    ${lead}`);
-    for (const l of tp.applyByHand) this.io.out(`    ${l}`);
-    this.edits.push({ kind: "edit", file: tp.file, snippet: [...tp.applyByHand, ...stepOnly].join("\n") });
+    const byHand = tp.applyByHand(readText(this.root, tp.file));
+    for (const l of byHand) this.io.out(`    ${l}`);
+    this.edits.push({ kind: "edit", file: tp.file, snippet: [...byHand, ...stepOnly].join("\n") });
   }
 
   /** The Result's next steps for what is still to do by hand: each edit, then `--adopt` to record them. */
@@ -599,7 +609,7 @@ class Run {
   /** What an upgrade that can't finish yet says, and nothing otherwise. */
   private unfinished(why: string): string | undefined {
     const { upgrade } = this;
-    return upgrade && `${LEDGER_PATH} stays at Loupe ${upgrade.from} ${why}. Then rerun loupe init to finish upgrading to ${upgrade.to}.`;
+    return upgrade && `${this.place.ledger} stays at Loupe ${upgrade.from} ${why}. Then rerun loupe init to finish upgrading to ${upgrade.to}.`;
   }
 
   /** Says so when items were left as they are, and whether any were. */
@@ -621,7 +631,9 @@ class Run {
 
   private printLinkStep(): void {
     if (!this.dependenciesChanged && !this.layerPackageJsonChanged) return;
-    this.io.out(`Next: run ${commandText(this.packageManager.install())} to link ${PRODUCT_LAYER.name}. Loupe never writes the lockfile.`);
+    // The app depends on the package, which an install links, or in a single app on Loupe alone.
+    const does = this.place.kind === "folder" ? `install ${NPM_PACKAGE}` : `link ${this.place.name}`;
+    this.io.out(`Next: run ${commandText(this.packageManager.install())} to ${does}. Loupe never writes the lockfile.`);
   }
 
   /**
@@ -667,24 +679,26 @@ class Run {
     const rerun = upgrade && !upgraded && this.manual === 0 ? `Rerun loupe init to finish upgrading to ${upgrade.to}.` : undefined;
     const rerunSteps: Step[] = rerun ? [initStep(this.found)] : [];
     if (!this.wrote && this.manual === 0) {
-      io.out(`Nothing to do: everything matches ${LEDGER_PATH}.`);
+      io.out(`Nothing to do: everything matches ${this.place.ledger}.`);
       if (rerun) io.out(rerun);
       return [0, { verdict: { outcome: "ok" }, next: rerunSteps }];
     }
     // A manual step that is only said, as for a mount in a layout Next.js ignores, writes nothing.
-    if (this.wrote) io.out(`Recorded in ${LEDGER_PATH}.`);
+    if (this.wrote) io.out(`Recorded in ${this.place.ledger}.`);
     if (upgraded) io.out(`Upgraded from Loupe ${upgrade.from} to ${upgrade.to}.`);
-    if (upgraded) {
+    // A single app's folder pins nothing: the app's own bump was installed before this run.
+    const layerToInstall = upgraded && this.place.kind === "package";
+    if (layerToInstall) {
       // The layer's package.json pins the new version, and nothing installs it: until an install
       // runs, the layer keeps resolving the old Loupe and a frozen-lockfile install fails. A rerun after
       // a blocked upgrade writes nothing more, so this can't wait for a write to happen.
       const { lockfile } = this.packageManager;
       const install = commandText(this.packageManager.install());
-      io.out(`Next: run ${install} so ${PRODUCT_LAYER.name} resolves Loupe ${upgrade.to}, then commit ${lockfile}. Loupe never writes the lockfile.`);
+      io.out(`Next: run ${install} so ${this.place.name} resolves Loupe ${upgrade.to}, then commit ${lockfile}. Loupe never writes the lockfile.`);
     } else {
       this.printLinkStep();
     }
-    const install: Step[] = upgraded
+    const install: Step[] = layerToInstall
       ? [installStep(this.packageManager), { kind: "commit", files: [this.packageManager.lockfile] }]
       : this.linkSteps();
     if (this.manual > 0) {
@@ -703,9 +717,9 @@ class Run {
  * ignores. One inside the repo is left to the run. One a link leads out is read only when it is a plain file of the
  * size a layout has, and refused unread otherwise.
  */
-function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string): string | undefined {
+function editedLayoutRefusal(root: string, setup: Setup, ledger: Ledger, version: string, place: LayerPlace): string | undefined {
   if (ignoredLayout(root, setup, ledger)) return undefined;
-  const layout = touchPoints({ ...setup, version, workspaceProtocol: "" }).find((t) => t.id === "root-layout");
+  const layout = touchPoints({ ...setup, place, version, workspaceProtocol: "" }).find((t) => t.id === "root-layout");
   const leaving = layout && layoutRefusal(root, layout.file);
   if (!layout || !leaving) return undefined;
   if (!readableOutside(root, layout.file)) return leaving;

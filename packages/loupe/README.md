@@ -14,8 +14,9 @@ reference.
 
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
-> yet); TypeScript; one design system kept as a workspace package with its
-> source (shadcn on Base UI; an app's own components are not tested yet).
+> yet) or a single app with no workspace (not tested yet); TypeScript; one
+> design system kept as a workspace package with its source (shadcn on Base UI;
+> an app's own components are not tested yet).
 
 The package's peer ranges are what its code needs: `next` `^16.0.0` (the loader's
 Turbopack rule needs the `development` condition, new in Next 16.0) and `react`
@@ -87,11 +88,39 @@ refuse the repo and say what to fix. An npm workspace is not tested yet, so
 npm keeps Loupe in the root's `node_modules`, not in the app's. Halfway through
 an upgrade there are two copies, the new one in the app's.
 
+### In a single app
+
+A repo with no workspace, its one app at the top, as `create-next-app` and
+`shadcn init` leave it, gets the Product layer as a folder inside the app,
+`loupe/`, beside the Next config and never under `src/`. It isn't tested yet, so
+`init` asks for a yes. What is different there:
+
+- **the folder has no `package.json`.** The app depends on `@danarocha/loupe`
+  alone, an exact `devDependency`. The Next config imports `withLoupe` from
+  `./loupe/next.cjs` (a CommonJS config requires the same path), and the root
+  layout imports the mount from `@danarocha/loupe/mount`;
+- **the ledger is `loupe/loupe.ledger.json`.** Every command looks for one there
+  and in `packages/loupe`, and the one it finds is where Loupe is. It refuses to
+  run on two;
+- **Adapters are imported by an alias, `#loupe`**, which `loupe/next.cjs` sets up
+  under `next dev`, in Turbopack and webpack. No file of the app's names it;
+- **the commands take no app folder**: `npm exec --no -- loupe doctor`, or
+  `pnpm exec loupe doctor`;
+- **Tailwind reads the folder**, as it reads every file in the app, so the
+  production CSS could gain a few unused classes named like a prop's values;
+- **something else named `loupe` at the app's root** is never touched: `init`
+  refuses, and asks you to move or rename it.
+
+Remove Loupe before you restructure the repo, and install it again after. An app
+moved to a subfolder isn't found, and one that becomes part of a workspace keeps
+its folder until you do.
+
 ## The compatibility check
 
 Check the repo against the compatibility statement before anything else.
 It writes nothing, except a yes to untested items, which it keeps in
-`packages/loupe/loupe.ledger.json` so a rerun doesn't ask again:
+`packages/loupe/loupe.ledger.json` (`loupe/loupe.ledger.json` in a single app) so
+a rerun doesn't ask again:
 
 Before the install the app has no copy yet, so run it from the repo root with
 `pnpm dlx`, in a repo you trust (above). `--app` is relative to the repo root:
@@ -196,10 +225,11 @@ reason word, keeps the format version.
 
 ## Installing
 
-`init` runs the check, creates the Product layer (`packages/loupe`), makes the
+`init` runs the check, creates the Product layer (`packages/loupe`, or `loupe/`
+[in a single app](#in-a-single-app)), makes the
 four edits (the app's `package.json`, `next.config.ts`, the root layout and the
 Biome config), then runs `generate`. Each edit is recorded in
-`packages/loupe/loupe.ledger.json`. A rerun writes only what is missing; with a
+the ledger, `loupe.ledger.json` in the Product layer. A rerun writes only what is missing; with a
 newer Loupe installed, it upgrades the install (see [Upgrading](#upgrading)).
 `init` won't install into an app that leads out of the repo, through a link or
 by its path. It also stops, writing nothing, when it would have to edit a root
@@ -232,7 +262,8 @@ In the app's `package.json`, `init` adds the Product layer (`@repo/loupe`) to
 install without dev dependencies (`npm ci --omit=dev`, `pnpm install --prod`)
 holds nothing of Loupe's npm package, or of anything it depends on. It still
 links `packages/loupe`, which is the repo's own files, because the app's Next
-config imports `withLoupe` from there in every phase.
+config imports `withLoupe` from there in every phase. In a single app, `init`
+adds the one `devDependency`, and that folder is `loupe/`, which nothing links.
 
 - **A start needs only that install.** Outside `next dev`, `withLoupe` returns
   the app's config as it is and loads nothing of Loupe. That holds for
@@ -266,7 +297,9 @@ pnpm exec loupe doctor --build   # also runs next build under Node and scans .ne
 script, which may run Bun) and fails if `.next` holds `data-ds-anchor`,
 `__loupe`, Loupe's `loader.cjs`, `@repo/loupe`, `@danarocha/loupe`, the
 Toolbar's `data-loupe-toolbar` or its flag preview's `loupe-flag-preview`, or if
-`required-server-files.json` names the loader. It skips `.next/cache`,
+`required-server-files.json` names the loader. In a single app, whose layout
+imports the mount from Loupe itself, the mount's own path,
+`@danarocha/loupe/dist/mount.js`, is expected and said. It skips `.next/cache`,
 `.next/dev` and source maps (they hold the app's own source, the layout's
 import of the mount included), and writes the app's `.next` as any build does (Next may also
 rewrite `next-env.d.ts`).
@@ -370,7 +403,7 @@ its origin and path alone.
 `remove` undoes `init` in a fixed order: the `<LoupeMount />` block and the
 `withLoupe` wrapper, then the Product layer, the Biome exclusion and the
 dependencies, followed by the repo's install, `pnpm install` or `npm install`
-(which updates the lockfile; Loupe itself never writes it). It reads `packages/loupe/loupe.ledger.json` and deletes
+(which updates the lockfile; Loupe itself never writes it). It reads the ledger and deletes
 it last, once nothing is left.
 
 ```bash

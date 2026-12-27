@@ -19,6 +19,7 @@ import {
   workspacePackages,
 } from "./repo.js";
 import {
+  APP_LEDGER,
   cvaRepo,
   type Files,
   installable,
@@ -302,5 +303,47 @@ describe("the range a package.json declares", () => {
     expect(declaredRange({ devDependencies: { next: "^15" } }, "next")).toBe("^15");
     expect(declaredRange({ dependencies: { react: "^19" } }, "next")).toBeUndefined();
     expect(declaredRange({ dependencies: { next: { range: "^16" } as unknown as string } }, "next")).toBeUndefined();
+  });
+});
+
+// pnpm 11 writes the file into a single app with its settings alone (ADR 0017).
+describe("a pnpm-workspace.yaml with no packages", () => {
+  const SETTINGS = "allowBuilds:\n  unrs-resolver: false\n";
+
+  it("is no workspace, and still a sign of pnpm", () => {
+    const root = makeRepo({ "pnpm-workspace.yaml": SETTINGS, "package.json": { name: "shop" } }, {});
+    expect(readWorkspace(root)).toEqual({ kind: "none" });
+    expect(findWorkspace(root)).toBeUndefined();
+    expect(detectPackageManager(root)).toMatchObject({ name: "pnpm" });
+  });
+
+  it.each(["packages:\n", "packages: []\n", "packages: [ ] # none yet\n", "packages: null\n", "packages: # none yet\n  # - apps/*\n\nallowBuilds:\n  - sharp\n"])("is one that lists none too: %j", (yaml) => {
+    expect(readWorkspace(makeRepo({ "pnpm-workspace.yaml": yaml, "package.json": {} }, {}))).toEqual({ kind: "none" });
+  });
+
+  it.each(["packages: [apps/*]\n", 'packages:\n  ["apps/*"]\n', "packages:\n  &apps\n  - apps/*\n", "packages: # all\n\n  # the apps\n  - apps/*\n", '"packages":\r\n- apps/*\r\n'])("is not one that lists any, however: %j", (yaml) => {
+    expect(readWorkspace(makeRepo({ "pnpm-workspace.yaml": yaml, "package.json": {} }, {})).kind).toBe("pnpm");
+  });
+
+  it("gives way to the package.json's workspaces, which npm reads", () => {
+    const root = makeRepo({ "pnpm-workspace.yaml": SETTINGS, "package.json": { workspaces: ["packages/*"] } }, {});
+    expect(readWorkspace(root)).toEqual({ kind: "npm", patterns: ["packages/*"] });
+  });
+
+  it("is passed over for a repo's root: a workspace above it comes first, then git", () => {
+    const app = { "apps/web/pnpm-workspace.yaml": SETTINGS, "apps/web/package.json": {} };
+    const workspace = makeRepo({ ...app, "pnpm-workspace.yaml": "packages:\n  - apps/*\n" }, {});
+    expect(repoRootAbove(`${workspace}/apps/web`)).toBe(workspace);
+    const plain = makeRepo({ ...app, ".git/HEAD": "" }, {});
+    expect(repoRootAbove(`${plain}/apps/web`)).toBe(plain);
+  });
+
+  it("is the root where there is no git repository, unless Loupe is installed above it", () => {
+    const root = makeRepo({ "pnpm-workspace.yaml": SETTINGS, "app/page.tsx": "" }, {});
+    expect(repoRootAbove(`${root}/app`)).toBe(root);
+    // As a container that copies an app without its .git has it, under npm.
+    const copied = makeRepo({ [APP_LEDGER]: "{}", "app/page.tsx": "" }, {});
+    expect(repoRootAbove(`${copied}/app`)).toBe(copied);
+    expect(repoRootAbove(`${copied}/loupe`)).toBe(copied);
   });
 });

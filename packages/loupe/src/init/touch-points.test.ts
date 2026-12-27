@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOM, makeRepo, withBom } from "../compat/repo.fixture.js";
 import { setupFiles } from "../compat/setup.js";
+import { IN_PACKAGE } from "../layer-place.js";
 import { judgeTouchPoint } from "./ledger.js";
 import { insertImport, parse, sha256 } from "./syntax.js";
 import type { Applied, TouchPoint, TouchPointId } from "./touch-points.js";
@@ -13,7 +14,7 @@ const withBiome = () => makeRepo({ "biome.jsonc": "{}\n" }, {});
 
 /** The touch points of an app at apps/app. */
 function list(root: string): TouchPoint[] {
-  return touchPoints({ ...setupFiles(root, "apps/app"), version: "0.0.1", workspaceProtocol: "workspace:*" });
+  return touchPoints({ ...setupFiles(root, "apps/app"), place: IN_PACKAGE, version: "0.0.1", workspaceProtocol: "workspace:*" });
 }
 
 const points = list(withBiome());
@@ -265,7 +266,7 @@ describe("package.json", () => {
   });
 
   it("names the two fields in the steps by hand", () => {
-    expect(tp.applyByHand).toEqual([
+    expect(tp.applyByHand(undefined)).toEqual([
       'In apps/app/package.json, add to "dependencies", keeping its alphabetical order:',
       '  "@repo/loupe": "workspace:*",',
       'and to "devDependencies", taking @repo/loupe out of it if it is there:',
@@ -313,7 +314,7 @@ const biomeJsonc = `{
 describe("biome.jsonc", () => {
   const biome = () => point("biome-config");
 
-  const stamp = { version: "0", workspaceProtocol: "" };
+  const stamp = { place: IN_PACKAGE, version: "0", workspaceProtocol: "" };
 
   it("is only listed when a Biome config exists", () => {
     expect(touchPoints({ ...setupFiles("/nowhere", "a"), ...stamp }).map((t) => t.id)).toEqual([
@@ -454,7 +455,7 @@ describe("apply, then revert, gives back the original bytes", () => {
 
   // remove's touch points: built with the Loupe that runs remove, which may be newer than init's, and no
   // workspace protocol. A revert must not depend on what this Loupe would write.
-  const removing = touchPoints({ ...setupFiles(root, "apps/app"), version: "9.9.9", workspaceProtocol: "" });
+  const removing = touchPoints({ ...setupFiles(root, "apps/app"), place: IN_PACKAGE, version: "9.9.9", workspaceProtocol: "" });
 
   it("has originals for every touch point", () => {
     for (const tp of list(root)) expect(Object.keys(originals[tp.id]).length, tp.id).toBeGreaterThan(0);

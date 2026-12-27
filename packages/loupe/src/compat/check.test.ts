@@ -140,16 +140,18 @@ describe("loupe check refusing", () => {
       ["yarn.lock", { "yarn.lock": "" }, "yarn repo"],
       ["bun, by the field", { "package.json": { ...(noWorkspaceRepo["package.json"] as object), packageManager: "bun@1.3.0" } }, "bun repo"],
       ["no lockfile", {}, "No lockfile"],
-    ])("names the package manager of a repo with no workspace too: %s", async (_, files, label) => {
+    ])("names the package manager of a single app too: %s", async (_, files, label) => {
       const { code, text } = await check(makeRepo(files, noWorkspaceRepo));
       expect(code).toBe(1);
       expect(text).toContain(`✗ ${label} `);
-      expect(text).toContain("Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.");
+      expect(text).not.toContain("Loupe needs a pnpm or npm workspace");
     });
 
-    it("says there is no workspace in a repo Loupe could install in", async () => {
-      const { text } = await check(makeRepo({ "package-lock.json": "{}" }, noWorkspaceRepo));
+    it("refuses an install whose workspace is gone, whose Product layer nothing links", async () => {
+      const { code, text } = await check(makeRepo({ "package-lock.json": "{}", [LEDGER]: "{}" }, noWorkspaceRepo));
+      expect(code).toBe(1);
       expect(text).toMatch(/✗ No workspace +not supported/);
+      expect(text).toContain("Loupe needs a pnpm or npm workspace: its Product layer is a workspace package.");
     });
 
     // Every repo with no Package manager, or whose workspace its Package manager doesn't read (ADR 0015).

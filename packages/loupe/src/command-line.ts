@@ -2,7 +2,7 @@
 // panel's notices, `loupe doctor` and the Proposal (ADR 0002) all print one, so
 // they share this. It runs in the browser too, so it imports nothing from Node.
 
-import { PRODUCT_LAYER } from "./names.js";
+import { APP_FOLDER, PRODUCT_LAYER } from "./names.js";
 import type { Command, PackageManager } from "./package-manager/package-manager.js";
 
 /** Repo-relative POSIX paths: the app Loupe is installed in, and the Product layer. */
@@ -10,7 +10,7 @@ export type CommandPaths = { app: string; layer: string };
 
 /**
  * The repo's package manager running `loupe <sub>` in the app, such as `pnpm -C apps/app exec loupe <sub>`, with
- * `--out` only when the layer isn't the default `packages/loupe`. No `--root`: run from the app, the command finds
+ * `--out` only when the layer isn't where the command looks by itself. No `--root`: run from the app, the command finds
  * the workspace root itself.
  */
 export function loupeCommand(sub: string, paths: CommandPaths, packageManager: PackageManager): string {
@@ -24,8 +24,11 @@ export function installedBinCommand(sub: string, paths: CommandPaths, bin: strin
   return app === "" ? run : `cd ${quoteForShell(app)} && ${run}`;
 }
 
+/** The command looks in `packages/loupe`, and in the folder of an app at the root (`layer-place.ts`). */
 function outFlag({ app, layer }: CommandPaths): string[] {
-  return clean(layer) === PRODUCT_LAYER.path ? [] : ["--out", relativePosix(app, layer) || "."];
+  const at = clean(layer);
+  const found = at === PRODUCT_LAYER.path || (at === APP_FOLDER.path && clean(app) === "");
+  return found ? [] : ["--out", relativePosix(app, layer) || "."];
 }
 
 /**

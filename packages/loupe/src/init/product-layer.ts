@@ -1,8 +1,9 @@
-// The Product layer package `init` creates: `packages/loupe` as
-// `@repo/loupe`. `generate` fills `adapters/`, `meta/` and `adapt-list.json`;
-// `init` writes only the package's own entry points.
+// The Product layer `init` creates: in a workspace the package `packages/loupe`, as
+// `@repo/loupe`, and in a single app the folder `loupe/` (ADR 0017). `generate` fills `adapters/`, `meta/` and
+// `adapt-list.json`; `init` writes only the entry points.
 
-import { NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { FOLDER_NOTE, IN_APP } from "../layer-place.js";
+import { APP_FOLDER, NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
 import { PHASE_DEVELOPMENT_SERVER } from "../next.cjs";
 
 export type ProductLayerInput = {
@@ -21,15 +22,15 @@ const OFF_MOUNT = "mount-off";
 /** What `next dev` says when Loupe isn't installed, once. */
 export const MISSING_LOUPE = `[loupe] ${NPM_PACKAGE} isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.`;
 
-const NOTE = "Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.";
+const PACKAGE_NOTE = "Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.";
 
-/** Paths relative to the Product layer, mapped to their exact bytes. */
+/** The package's files: paths relative to the Product layer, mapped to their exact bytes. */
 export function productLayerFiles(input: ProductLayerInput): Map<string, string> {
   const pkg = {
     name: PRODUCT_LAYER.name,
     version: "0.0.0",
     private: true,
-    description: NOTE,
+    description: PACKAGE_NOTE,
     sideEffects: false,
     dependencies: {
       ...(input.designSystem === null ? {} : { [input.designSystem]: input.workspaceProtocol }),
@@ -55,47 +56,112 @@ export function productLayerFiles(input: ProductLayerInput): Map<string, string>
   };
   return new Map([
     ["package.json", `${JSON.stringify(pkg, null, 2)}\n`],
-    ["next.js", nextModule()],
-    [
-      "next.d.ts",
-      [
-        `// ${NOTE}`,
-        "export declare function withLoupe<C extends object>(",
-        "  config: C | ((phase: string, context: unknown) => C | Promise<C>),",
-        "): (phase: string, context?: unknown) => Promise<C>;",
-        "",
-      ].join("\n"),
-    ],
+    ["next.js", nextModule(IN_THE_PACKAGE)],
+    ["next.d.ts", nextTypes(PACKAGE_NOTE)],
     [
       "mount.tsx",
-      [`"use client";`, "", `// ${NOTE}`, `export { LoupeMount } from "${NPM_PACKAGE}/mount";`, ""].join("\n"),
+      [`"use client";`, "", `// ${PACKAGE_NOTE}`, `export { LoupeMount } from "${NPM_PACKAGE}/mount";`, ""].join("\n"),
     ],
-    [
-      `${OFF_MOUNT}.tsx`,
-      [
-        `"use client";`,
-        "",
-        `// ${NOTE}`,
-        `// What next.js puts in the mount's place under \`next dev\` when ${NPM_PACKAGE} isn't installed.`,
-        "export function LoupeMount() {",
-        "  return null;",
-        "}",
-        "",
-      ].join("\n"),
-    ],
+    [`${OFF_MOUNT}.tsx`, emptyMount(PACKAGE_NOTE, "next.js")],
   ]);
 }
 
 /**
- * `next.js`: CommonJS, which Next's config loads by `require` and by `import` alike. It checks the phase before it loads
- * Loupe, whose own `withLoupe` checks it again, so every other phase requires nothing of it, and starts without it.
+ * A single app's files, in its folder. No package.json, which would make the folder a package of its own, and no mount:
+ * the layout imports Loupe's. The CommonJS is `.cjs`, whatever the app's package.json says its `.js` files are.
+ */
+export function appFolderFiles(): Map<string, string> {
+  return new Map([
+    ["next.cjs", nextModule(IN_THE_FOLDER)],
+    ["next.d.cts", nextTypes(FOLDER_NOTE)],
+    [`${OFF_MOUNT}.tsx`, emptyMount(FOLDER_NOTE, "next.cjs")],
+  ]);
+}
+
+function nextTypes(note: string): string {
+  return [
+    `// ${note}`,
+    "export declare function withLoupe<C extends object>(",
+    "  config: C | ((phase: string, context: unknown) => C | Promise<C>),",
+    "): (phase: string, context?: unknown) => Promise<C>;",
+    "",
+  ].join("\n");
+}
+
+function emptyMount(note: string, next: string): string {
+  return [
+    `"use client";`,
+    "",
+    `// ${note}`,
+    `// What ${next} puts in the mount's place under \`next dev\` when ${NPM_PACKAGE} isn't installed.`,
+    "export function LoupeMount() {",
+    "  return null;",
+    "}",
+    "",
+  ].join("\n");
+}
+
+/** What tells the package's `next` module from the folder's. The rest of the two is one text. */
+type NextForm = {
+  /** The lines over the code. */
+  head: string;
+  /** Around what Loupe's own `withLoupe` returns. */
+  wrap: [open: string, close: string];
+  /** The empty mount, as Turbopack takes an alias's target. */
+  offMount: string;
+  /** More functions, after the rest. */
+  more: string;
+};
+
+const IN_THE_PACKAGE: NextForm = {
+  head: `// ${PACKAGE_NOTE}`,
+  wrap: ["", ""],
+  offMount: `${PRODUCT_LAYER.name}/${OFF_MOUNT}`,
+  more: "",
+};
+
+/**
+ * No package names the folder, so call sites import its Adapters by an alias, which this sets up where the loader that
+ * writes those imports runs. Turbopack takes a target inside the app only as `./…`, from the app's folder; webpack takes
+ * an absolute path. The app's own linter reads the folder, and its rules aren't for this file.
+ */
+const IN_THE_FOLDER: NextForm = {
+  head: `/* eslint-disable */\n// ${FOLDER_NOTE}`,
+  wrap: ["withAdapters(await ", ")"],
+  offMount: `./${IN_APP.path}/${OFF_MOUNT}.tsx`,
+  more: `
+/** The config, with the name the app's call sites import this folder's Adapters by. */
+function withAdapters(app) {
+  return {
+    ...app,
+    turbopack: {
+      ...app.turbopack,
+      resolveAlias: { ...app.turbopack?.resolveAlias, "${APP_FOLDER.alias}/*": "./${IN_APP.path}/*" },
+    },
+    webpack(webpackConfig, options) {
+      const next = app.webpack?.(webpackConfig, options) ?? webpackConfig;
+      const { alias } = next.resolve;
+      next.resolve.alias = Array.isArray(alias)
+        ? [{ name: "${APP_FOLDER.alias}", alias: __dirname }, ...alias]
+        : { ...alias, "${APP_FOLDER.alias}": __dirname };
+      return next;
+    },
+  };
+}
+`,
+};
+
+/**
+ * The module the app's Next config imports: CommonJS, which Next's config loads by `require` and by `import` alike. It
+ * checks the phase before it loads Loupe, whose own `withLoupe` checks it again, so every other phase requires nothing
+ * of it, and starts without it.
  *
  * Under `next dev` with Loupe missing, the layout still imports the mount, so its module is swapped for the empty one
  * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: its
  * package.json is looked for first, and it is loaded outside the `try`, so a broken copy still throws.
  */
-function nextModule(): string {
-  return `// ${NOTE}
+function nextModule({ head, wrap: [open, close], offMount, more }: NextForm): string {
+  return `${head}
 const path = require("node:path");
 
 const DEV = "${PHASE_DEVELOPMENT_SERVER}";
@@ -107,7 +173,7 @@ let said = false;
 exports.withLoupe = (config) => async (phase, context) => {
   if (phase === DEV && installed()) {
     const loupe = require("${NPM_PACKAGE}/next");
-    return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
+    return ${open}loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context)${close};
   }
   const app = typeof config === "function" ? await config(phase, context) : config;
   return phase === DEV ? withoutToolbar(app) : app;
@@ -131,7 +197,7 @@ function withoutToolbar(app) {
     ...app,
     turbopack: {
       ...app.turbopack,
-      resolveAlias: { ...app.turbopack?.resolveAlias, "${NPM_PACKAGE}/mount": "${PRODUCT_LAYER.name}/${OFF_MOUNT}" },
+      resolveAlias: { ...app.turbopack?.resolveAlias, "${NPM_PACKAGE}/mount": "${offMount}" },
     },
     webpack(webpackConfig, options) {
       const next = app.webpack?.(webpackConfig, options) ?? webpackConfig;
@@ -144,5 +210,5 @@ function withoutToolbar(app) {
     },
   };
 }
-`;
+${more}`;
 }

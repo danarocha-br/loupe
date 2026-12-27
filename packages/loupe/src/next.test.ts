@@ -256,7 +256,7 @@ describe("withLoupe's default root", () => {
   });
 
   it("takes pnpm's workspace file before a nearer package.json with workspaces, as the CLI does", async () => {
-    const { root, list } = repoWith({ "pnpm-workspace.yaml": "", ".git/HEAD": "", "packages/loupe/package.json": JSON.stringify({ workspaces: ["x/*"] }) });
+    const { root, list } = repoWith({ "pnpm-workspace.yaml": "packages:\n  - packages/*\n", ".git/HEAD": "", "packages/loupe/package.json": JSON.stringify({ workspaces: ["x/*"] }) });
     expect(repoRootAbove(path.dirname(list))).toBe(root);
     const result = await withLoupe(config, { adaptList: list })(PHASE_DEVELOPMENT_SERVER);
     expect((result.turbopack.rules as Record<string, any>)["*.tsx"].loaders[0].options.root).toBe(root);

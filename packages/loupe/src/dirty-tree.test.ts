@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { committedRepo, git, makeRepo } from "./compat/repo.fixture.js";
 import { type GuardCommand, type Hints, NOTHING_WRITTEN, openGuard } from "./dirty-tree.js";
-import { LEDGER_PATH } from "./init/ledger.js";
+import { LEDGER_PATH } from "./names.js";
 
 function write(root: string, files: Record<string, string>): void {
   for (const [file, content] of Object.entries(files)) {
@@ -245,7 +245,7 @@ describe("a root below the top of the git repository", () => {
 
 describe("the hints a command gives", () => {
   const files = { "apps/web/package.json": "{}\n", "pnpm-lock.yaml": "x\n", "apps/web/next.config.ts": "x\n", [LEDGER_PATH]: "{}\n" };
-  const upgrade = { from: "0.0.4", to: "0.0.5", bumped: ["pnpm-lock.yaml", "apps/web/package.json"] };
+  const upgrade = { ledger: LEDGER_PATH, from: "0.0.4", to: "0.0.5", bumped: ["pnpm-lock.yaml", "apps/web/package.json"] };
 
   it("tells an upgrade to commit its version bump when the bump is what is dirty", () => {
     for (const bumped of ["apps/web/package.json", "pnpm-lock.yaml"]) {

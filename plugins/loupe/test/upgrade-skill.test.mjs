@@ -116,10 +116,10 @@ describe("the upgrade skill", () => {
     const cli = cliSource();
     assert.match(cli, /path: "packages\/loupe"/);
     assert.deepEqual(cli.match(/found\.leftAsIs\.push\([^)]*\)/g), ["found.leftAsIs.push(repoPath)", "found.leftAsIs.push(tp.file)"]);
-    assert.ok(cli.includes("const repoPath = `${PRODUCT_LAYER.path}/${file}`;"));
+    assert.ok(cli.includes("const repoPath = `${this.place.path}/${file}`;"));
     assert.ok(cli.includes('if (verdict.kind !== "missing" && !(verdict.kind === "intact" && verdict.by === "init")) {'));
     assert.ok(cli.includes('line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");'));
-    assert.ok(cli.includes("const fromRoot = (f: { file: string }) => `${PRODUCT_LAYER.path}/${f.file}`;"));
+    assert.ok(cli.includes("const fromRoot = (f: { file: string }) => `${place.path}/${f.file}`;"));
     const points = path.join(repo, "packages/loupe/src/init/touch-points");
     const modules = readdirSync(points).filter((file) => !["list.ts", "shared.ts"].includes(file));
     assert.deepEqual(modules.sort(), ["biome-config.ts", "next-config.ts", "package-json.ts", "root-layout.ts"], "a touch point the skill may not name");

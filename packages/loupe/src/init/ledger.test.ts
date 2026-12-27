@@ -11,7 +11,6 @@ import {
   formatTooNew,
   judgeLayerFile,
   judgeTouchPoint,
-  LEDGER_PATH,
   type Ledger,
   LedgerError,
   pendingFiles,
@@ -22,6 +21,8 @@ import {
   type TouchPointEntry,
   type TouchPointVerdict,
 } from "./ledger.js";
+import { IN_PACKAGE } from "../layer-place.js";
+import { LEDGER_PATH } from "../names.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { TouchPoint } from "./touch-points.js";
 import { touchPoints } from "./touch-points/list.js";
@@ -60,7 +61,7 @@ const olderJson = (dev: Record<string, string>) => `${JSON.stringify({ name: "we
 
 function packageJsonPoint(root: string): TouchPoint {
   const files = setupFiles(root, APP);
-  const tp = touchPoints({ ...files, version: "0.0.4", workspaceProtocol: "workspace:*" }).find((t) => t.id === "package-json");
+  const tp = touchPoints({ ...files, place: IN_PACKAGE, version: "0.0.4", workspaceProtocol: "workspace:*" }).find((t) => t.id === "package-json");
   if (!tp) throw new Error("no package-json touch point");
   return tp;
 }
@@ -239,7 +240,7 @@ describe("judgeLayerFile", () => {
 
 describe("reading the ledger", () => {
   it("reads an absent ledger as empty", () => {
-    expect(readLedger(repo())).toEqual({});
+    expect(readLedger(repo(), IN_PACKAGE)).toEqual({});
   });
 
   it.each([
@@ -248,14 +249,14 @@ describe("reading the ledger", () => {
     ["untestedAccepted that isn't a list", '{"untestedAccepted": {}}', "isn't a Loupe ledger"],
   ])("refuses %s", (_name, text, message) => {
     const root = repo({ [LEDGER_PATH]: text });
-    expect(() => readLedger(root)).toThrow(LedgerError);
-    expect(() => readLedger(root)).toThrow(message);
+    expect(() => readLedger(root, IN_PACKAGE)).toThrow(LedgerError);
+    expect(() => readLedger(root, IN_PACKAGE)).toThrow(message);
   });
 
   it("says a ledger from a newer Loupe can't be read, and accepts its own format or none", () => {
-    expect(formatTooNew({ formatVersion: 1 }, "0.0.4")).toBeUndefined();
-    expect(formatTooNew({}, "0.0.4")).toBeUndefined();
-    expect(formatTooNew({ formatVersion: 2 }, "0.0.4")).toBe(
+    expect(formatTooNew({ formatVersion: 1 }, "0.0.4", IN_PACKAGE)).toBeUndefined();
+    expect(formatTooNew({}, "0.0.4", IN_PACKAGE)).toBeUndefined();
+    expect(formatTooNew({ formatVersion: 2 }, "0.0.4", IN_PACKAGE)).toBe(
       `${LEDGER_PATH} has formatVersion 2; this Loupe (0.0.4) reads 1. Upgrade Loupe.`,
     );
   });
@@ -273,22 +274,22 @@ describe("writing the ledger", () => {
 
   it("sorts keys and lists, and leaves the file alone when nothing changed", () => {
     const root = repo();
-    expect(saveLedger(root, ledger)).toBe(true);
+    expect(saveLedger(root, IN_PACKAGE, ledger)).toBe(true);
     const text = readFileSync(path.join(root, LEDGER_PATH), "utf8");
     expect(Object.keys(JSON.parse(text))).toEqual(["formatVersion", "loupe", "touchPoints"]);
     expect(JSON.parse(text).touchPoints.map((t: TouchPointEntry) => t.id)).toEqual(["next-config", "root-layout"]);
-    expect(saveLedger(root, readLedger(root))).toBe(false);
+    expect(saveLedger(root, IN_PACKAGE, readLedger(root, IN_PACKAGE))).toBe(false);
   });
 
   it("records the check's yes through the same writer, keeping every other field", () => {
     const root = repo();
-    saveLedger(root, ledger);
+    saveLedger(root, IN_PACKAGE, ledger);
     const now = new Date("2026-11-13T10:00:00Z");
-    recordAccepted(root, [{ app: APP, item: "runtime", seen: "Node 24.1.0" }], now);
-    recordAccepted(root, [{ app: APP, item: "runtime", seen: "Node 24.2.0" }], now);
+    recordAccepted(root, IN_PACKAGE, [{ app: APP, item: "runtime", seen: "Node 24.1.0" }], now);
+    recordAccepted(root, IN_PACKAGE, [{ app: APP, item: "runtime", seen: "Node 24.2.0" }], now);
 
     const text = readFileSync(path.join(root, LEDGER_PATH), "utf8");
-    const after = readLedger(root);
+    const after = readLedger(root, IN_PACKAGE);
     expect(text).toBe(serialiseLedger(after));
     expect(after.touchPoints).toHaveLength(2);
     expect(after.loupe).toEqual(ledger.loupe);
@@ -300,8 +301,8 @@ describe("writing the ledger", () => {
 
   it("gives a ledger the check starts the current formatVersion", () => {
     const root = repo();
-    recordAccepted(root, [{ app: APP, item: "bundler", seen: ".babelrc" }], new Date(0));
-    expect(readLedger(root).formatVersion).toBe(1);
+    recordAccepted(root, IN_PACKAGE, [{ app: APP, item: "bundler", seen: ".babelrc" }], new Date(0));
+    expect(readLedger(root, IN_PACKAGE).formatVersion).toBe(1);
   });
 });
 

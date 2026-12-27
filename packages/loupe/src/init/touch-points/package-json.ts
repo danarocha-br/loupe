@@ -1,8 +1,10 @@
 // The app's package.json: the Product layer as a dependency, and Loupe's npm package as a devDependency (ADR 0016).
+// In a single app, where the layer is a folder and no package, Loupe's npm package alone (ADR 0017).
 // Loupe 0.1.0 and earlier put both in "devDependencies"; `init` moves the Product layer out of there.
 
 // jsonc-parser ships UMD as `main`, which Node can't read named exports from.
 import jsonc from "jsonc-parser";
+import type { LayerPlace } from "../../layer-place.js";
 import { NPM_PACKAGE, PRODUCT_LAYER } from "../../names.js";
 import type { Applied, TouchPoint } from "../touch-points.js";
 import { asideFromBom, type Candidates, isRecord, type JsonObject, jsonFormatting, readObject, revertToCandidate } from "./shared.js";
@@ -15,18 +17,46 @@ type Place = { name: string; field: Field; before: Field };
 const LAYER: Place = { name: PRODUCT_LAYER.name, field: "dependencies", before: "devDependencies" };
 const LOUPE: Place = { name: NPM_PACKAGE, field: "devDependencies", before: "devDependencies" };
 /** In this order, so a "dependencies" made here comes first. */
-const PLACES = [LAYER, LOUPE] as const;
+const BOTH = [LAYER, LOUPE] as const;
+const LOUPE_ALONE = [LOUPE] as const;
 
 /** What `init` writes: Loupe's exact version, and the range that names a workspace package. */
 export type Wanted = { version: string; workspaceRange: string };
 
-export function packageJson(file: string, wanted: Wanted): TouchPoint {
+export function packageJson(file: string, place: LayerPlace, wanted: Wanted): TouchPoint {
+  return place.kind === "folder" ? loupeAlone(file, wanted.version) : layerAndLoupe(file, wanted);
+}
+
+/** A single app's: one devDependency. No Loupe has written another form of it. */
+function loupeAlone(file: string, version: string): TouchPoint {
+  const tp: TouchPoint = {
+    id: "package-json",
+    role: "adds-dependencies",
+    file,
+    applyByHand: () => [`In ${file}, add to "${LOUPE.field}", keeping its alphabetical order:`, `  "${LOUPE.name}": "${version}",`],
+    revertByHand: `remove ${LOUPE.name} from "${LOUPE.field}"`,
+    find(text) {
+      const loupe = rangeIn(readObject(text), LOUPE.field, LOUPE.name);
+      if (loupe === undefined) return undefined;
+      return { canonical: JSON.stringify({ [LOUPE.field]: [LOUPE.name] }), exact: loupe === version };
+    },
+    apply: (text) => edit(file, { [LOUPE.name]: version }, text, LOUPE_ALONE),
+    revert(text) {
+      const there = { [LOUPE.name]: rangeIn(readObject(text), LOUPE.field, LOUPE.name) ?? version };
+      const redo = { find: tp.find, apply: (t: string | undefined) => edit(file, there, t, LOUPE_ALONE) };
+      return revertToCandidate(redo, text, candidates(text, LOUPE_ALONE), "removed Loupe's devDependency");
+    },
+  };
+  return asideFromBom(tp);
+}
+
+function layerAndLoupe(file: string, wanted: Wanted): TouchPoint {
   const ranges: Record<string, string> = { [LAYER.name]: wanted.workspaceRange, [LOUPE.name]: wanted.version };
   const tp: TouchPoint = {
     id: "package-json",
     role: "adds-dependencies",
     file,
-    applyByHand: [
+    applyByHand: () => [
       `In ${file}, add to "${LAYER.field}", keeping its alphabetical order:`,
       `  "${LAYER.name}": "${wanted.workspaceRange}",`,
       `and to "${LOUPE.field}", taking ${LAYER.name} out of it if it is there:`,
@@ -55,17 +85,17 @@ export function packageJson(file: string, wanted: Wanted): TouchPoint {
         : { canonical, exact, aliases: (version) => [older, oldest(version)] };
     },
     apply(text) {
-      return edit(file, ranges, text);
+      return edit(file, ranges, text, BOTH);
     },
     revert(text) {
       // Checked against the ranges in the file, not the ones this Loupe would add: an upgrade since,
       // or another workspace protocol, must not hide the original.
       const json = readObject(text);
       const there = { ...ranges };
-      for (const { name, field, before } of PLACES) there[name] = rangeIn(json, field, name) ?? rangeIn(json, before, name) ?? there[name] ?? "";
+      for (const { name, field, before } of BOTH) there[name] = rangeIn(json, field, name) ?? rangeIn(json, before, name) ?? there[name] ?? "";
       const older = tp.find(text)?.outdated === true;
-      const redo = { find: tp.find, apply: (t: string | undefined) => (older ? addAsBefore(there, t) : edit(file, there, t)) };
-      return revertToCandidate(redo, text, candidates(text), "removed Loupe's dependency and devDependency");
+      const redo = { find: tp.find, apply: (t: string | undefined) => (older ? addAsBefore(there, t) : edit(file, there, t, BOTH)) };
+      return revertToCandidate(redo, text, candidates(text, BOTH), "removed Loupe's dependency and devDependency");
     },
   };
   return asideFromBom(tp);
@@ -80,16 +110,16 @@ function rangeIn(json: JsonObject | undefined, field: Field, name: string): stri
 
 /**
  * Puts each package in its field, in alphabetical order. The Product layer is moved, with the range the file gives it,
- * where Loupe 0.1.0 or earlier put it in "devDependencies".
+ * where Loupe 0.1.0 or earlier put it in "devDependencies". `places`: the packages to put, in order.
  */
-function edit(file: string, ranges: Record<string, string>, text: string | undefined): Applied {
+function edit(file: string, ranges: Record<string, string>, text: string | undefined, places: readonly Place[]): Applied {
   if (text === undefined) return { unexpected: `${file} doesn't exist.` };
   const json = readObject(text);
   if (!json) return { unexpected: `${file} isn't a JSON object.` };
   for (const field of FIELDS) {
     if (json[field] !== undefined && !isRecord(json[field])) return { unexpected: `"${field}" in ${file} isn't an object.` };
   }
-  const moved = rangeIn(json, LAYER.before, LAYER.name);
+  const moved = places.includes(LAYER) ? rangeIn(json, LAYER.before, LAYER.name) : undefined;
   const loupe = rangeIn(json, LOUPE.before, LOUPE.name);
   // An older install, whole: the ranges in the file are the ones it recorded, so they stay as they are.
   const wanted = moved !== undefined && loupe !== undefined ? { [LAYER.name]: moved, [LOUPE.name]: loupe } : ranges;
@@ -98,7 +128,7 @@ function edit(file: string, ranges: Record<string, string>, text: string | undef
   }
   let next = text;
   const added: string[] = [];
-  for (const { name, field } of PLACES) {
+  for (const { name, field } of places) {
     for (const at of FIELDS) {
       const range = (json[at] as JsonObject | undefined)?.[name];
       if (range === undefined) continue;
@@ -143,10 +173,10 @@ function without(text: string, field: Field, name: string): string {
   return jsonc.applyEdits(text, jsonc.modify(text, [field, name], undefined, { formattingOptions: jsonFormatting(text) }));
 }
 
-function candidates(text: string): Candidates {
+function candidates(text: string, places: readonly Place[]): Candidates {
   const options = { formattingOptions: jsonFormatting(text) };
   // Each package out of the fields some Loupe has put it in, and no other: one a person added elsewhere stays.
-  const next = PLACES.reduce((t, { name, field, before }) => without(without(t, field, name), before, name), text);
+  const next = places.reduce((t, { name, field, before }) => without(without(t, field, name), before, name), text);
   // An emptied field redoes the same as none at all; none is likelier, as apply creates it.
   let proposed = [next];
   for (const field of FIELDS) {

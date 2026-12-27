@@ -5,9 +5,8 @@
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { layerFromFlags } from "../compat/repo.js";
+import { layerFromFlags, type LayerPlace } from "../layer-place.js";
 import { loaderContext } from "../loader-runtime.js";
-import { PRODUCT_LAYER } from "../names.js";
 import { PASTED_MAX_BYTES, readProposal, TOO_LARGE } from "../proposal/read.js";
 import { codeSpan, isName, nameLine, quotedLine } from "../proposal/strings.js";
 import { ACTION_WORDS, ordinal, propInWords, reachInWords } from "../proposal/words.js";
@@ -32,7 +31,7 @@ export type LocateIo = {
   read?: (limit?: number) => Promise<string>;
 };
 
-export const locateUsage = `Usage: loupe locate [file] [options]
+export const locateUsage = (place: LayerPlace) => `Usage: loupe locate [file] [options]
 
 Reads a Proposal copied from the Loupe panel, from the file or piped on standard
 input, and finds each call site it names by the anchors the dev server uses. Says
@@ -41,7 +40,7 @@ written there. Reads files inside the repo only, and writes nothing.
 
 Options:
   --check        also exit 1 while an Apply change isn't in the code yet
-  --out <dir>    Product layer directory (default: ${PRODUCT_LAYER.path})
+  --out <dir>    Product layer directory (default: ${place.path})
   --root <dir>   repo root (default: found as loupe generate finds it)
 
 Exit codes: 0 every call site found · 1 refused, or a call site unreadable, gone, changed or not looked up

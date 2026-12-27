@@ -1,7 +1,8 @@
 import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade, type Grading } from "./grade.js";
-import { isAccepted, LEDGER_PATH, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
+import { isAccepted, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
+import { folderTaken, type LayerPlace, placeAt } from "../layer-place.js";
 import { repoRootOrHere } from "./repo.js";
 import {
   type AppCandidate,
@@ -223,16 +224,25 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ...refuse(io, root, appDir, opts.mode, "bad-flag"), setup };
   }
 
+  let place: LayerPlace;
   let ledger: ReturnType<typeof readLedger>;
   try {
-    ledger = readLedger(root);
+    place = placeAt(root);
+    ledger = readLedger(root, place);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
     return { ok: false, root, app: appDir, setup, stopped: { by: "unusable-ledger" } };
   }
 
-  const grading = grade({ setup, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
+  // The folder is the app's at the root, and another app's Next config wouldn't find it.
+  if (place.kind === "folder" && appDir !== ".") {
+    io.err(`Loupe is installed in ${place.shown}, for the app at the root. Run loupe remove before installing it into ${appDir}.`);
+    return { ...refuse(io, root, appDir, opts.mode, "unsupported"), setup };
+  }
+
+  const layer = { place, taken: place.kind === "folder" && folderTaken(root) };
+  const grading = grade({ setup, layer, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
   const { items, react } = grading;
   const accepted = (i: Item) => isAccepted(ledger, { app: appDir, item: i.key, seen: i.seen });
   const untested = items.filter((i) => i.grade === "untested");
@@ -301,9 +311,10 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   }
   recordAccepted(
     root,
+    place,
     untested.map((i) => ({ app: appDir, item: i.key, seen: i.seen })),
     (opts.now ?? (() => new Date()))(),
   );
-  io.out(`Recorded your yes in ${LEDGER_PATH}.`);
+  io.out(`Recorded your yes in ${place.ledger}.`);
   return { ...pass(), recorded: true };
 }

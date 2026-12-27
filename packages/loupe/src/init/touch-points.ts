@@ -29,10 +29,10 @@ export type Reverted = Change | { manual: string };
 
 /**
  * What a touch point's edit is to the Product layer, which is what the commands go by instead of its id:
- * - `imports-layer`: the app imports the layer through it. `remove` reverts these first, and while one stays,
+ * - `imports-layer`: the app imports the layer through it, or, in a single app's layout, Loupe itself. `remove` reverts these first, and while one stays,
  *   it stops before the layer so the app still builds.
  * - `excludes-layer`: it keeps tools off the layer's files, so `remove` keeps it while the layer has files.
- * - `adds-dependencies`: it adds the layer and Loupe to the app's dependencies, so a change to it needs an install.
+ * - `adds-dependencies`: it adds Loupe, and the layer where it is a package, to the app's dependencies, so a change to it needs an install.
  */
 export type Role = "imports-layer" | "excludes-layer" | "adds-dependencies";
 
@@ -54,8 +54,8 @@ export type TouchPoint = {
    * else with only what `apply` wrote removed.
    */
   revert(text: string): Reverted;
-  /** How to make the edit by hand when `apply` meets an unexpected shape, one line each. */
-  applyByHand: string[];
+  /** How to make the edit by hand when `apply` meets an unexpected shape, one line each. `text` is the file's, if it exists. */
+  applyByHand(text: string | undefined): string[];
   /** How to take the edit out by hand, as a clause: "Undo your edit, or <this>; then rerun loupe remove." */
   revertByHand: string;
 };

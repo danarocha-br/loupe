@@ -8,7 +8,7 @@ import { generateUsage, parseGenerateArgs, runGenerate } from "./generate/comman
 import { initUsage, parseInitArgs, runInit } from "./init/command.js";
 import { locateUsage, parseLocateArgs, runLocate } from "./locate/command.js";
 import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js";
-import { LEDGER_PATH } from "./names.js";
+import { type LayerPlace, likelyPlace } from "./layer-place.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
 import { assemble, type CommandRun, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
 import { version } from "./version.js";
@@ -54,10 +54,10 @@ Example:
 Options:
   -v, --version  Print the installed Loupe version`;
 
-const checkUsage = `Usage: loupe check [options]
+const checkUsage = (place: LayerPlace) => `Usage: loupe check [options]
 
 Checks this repo against Loupe's compatibility statement. The one thing it writes
-is your yes to untested items, in ${LEDGER_PATH}.
+is your yes to untested items, in ${place.ledger}.
 
 Options:
   --app <dir>                the app to check (asked when there are several)
@@ -72,7 +72,7 @@ Exit codes: 0 works here · 1 refused, declined or a question left open`;
 type CheckArgs = Answers & { json: boolean; help?: boolean };
 
 /** `loupe check`'s options: the answer flags, `--json` and `--help`. */
-function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string[] } {
+function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string; usage?: true } {
   const options: CheckArgs = { json: false };
   for (let i = 0; i < args.length; ) {
     const arg = args[i] ?? "";
@@ -87,8 +87,8 @@ function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string[
       continue;
     }
     const taken = readAnswer(args, i, options);
-    if (typeof taken === "string") return { refused: [taken] };
-    if (taken === 0) return { refused: [`Unknown option: ${arg}`, checkUsage] };
+    if (typeof taken === "string") return { refused: taken };
+    if (taken === 0) return { refused: `Unknown option: ${arg}`, usage: true };
     i += taken;
   }
   return options;
@@ -131,11 +131,16 @@ function help(command: ResultCommand, json: boolean, text: string, io: Io): numb
   return 0;
 }
 
+/** Where Loupe is, or would be, in the repo this runs in: a usage names it, so it is read when one is asked for. */
+function placeHere(io: Io): LayerPlace {
+  return likelyPlace(repoRootOrHere(io.cwd ?? process.cwd()));
+}
+
 async function check(args: readonly string[], io: Io): Promise<number> {
   const options = parseCheckArgs(args);
-  if ("refused" in options) return refusedFlags("check", args, options.refused, io);
+  if ("refused" in options) return refusedFlags("check", args, [options.refused, ...(options.usage ? [checkUsage(placeHere(io))] : [])], io);
   const { json } = options;
-  if (options.help) return help("check", json, checkUsage, io);
+  if (options.help) return help("check", json, checkUsage(placeHere(io)), io);
   return withResult("check", json, io, async (out) => {
     const checked = await checkCompatibility({
       cwd: io.cwd ?? process.cwd(),
@@ -178,11 +183,11 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     const options = parseGenerateArgs(rest);
     if (typeof options === "string") {
       io.err(options);
-      io.err(generateUsage);
+      io.err(generateUsage(placeHere(io)));
       return 1;
     }
     if (options.help) {
-      io.out(generateUsage);
+      io.out(generateUsage(placeHere(io)));
       return 0;
     }
     try {
@@ -197,8 +202,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
   if (first === "init") {
     const options = parseInitArgs(rest);
-    if (typeof options === "string") return refusedFlags("init", rest, [options, initUsage], io);
-    if (options.help) return help("init", options.json, initUsage, io);
+    if (typeof options === "string") return refusedFlags("init", rest, [options, initUsage(placeHere(io))], io);
+    if (options.help) return help("init", options.json, initUsage(placeHere(io)), io);
     return withResult("init", options.json, io, (out) =>
       runInit(options, {
         out,
@@ -213,7 +218,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   if (first === "remove") {
     const options = parseRemoveArgs(rest);
     // The usage names the install `remove` runs here, so it is read from the repo when asked for.
-    const text = () => removeUsage(packageManagerAt(repoRootOrHere(io.cwd ?? process.cwd())));
+    const text = () => removeUsage(packageManagerAt(repoRootOrHere(io.cwd ?? process.cwd())), placeHere(io));
     if (typeof options === "string") return refusedFlags("remove", rest, [options, text()], io);
     if (options.help) return help("remove", options.json, text(), io);
     return withResult("remove", options.json, io, (out) =>
@@ -223,8 +228,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
   if (first === "doctor") {
     const options = parseDoctorArgs(rest);
-    if (typeof options === "string") return refusedFlags("doctor", rest, [options, doctorUsage], io);
-    if (options.help) return help("doctor", options.json, doctorUsage, io);
+    if (typeof options === "string") return refusedFlags("doctor", rest, [options, doctorUsage(placeHere(io))], io);
+    if (options.help) return help("doctor", options.json, doctorUsage(placeHere(io)), io);
     return withResult("doctor", options.json, io, (out) =>
       runDoctor(options, {
         out,
@@ -240,11 +245,11 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     const options = parseLocateArgs(rest);
     if (typeof options === "string") {
       io.err(options);
-      io.err(locateUsage);
+      io.err(locateUsage(placeHere(io)));
       return 1;
     }
     if (options.help) {
-      io.out(locateUsage);
+      io.out(locateUsage(placeHere(io)));
       return 0;
     }
     return runLocate(options, { out: io.out, err: io.err, cwd: io.cwd ?? process.cwd(), read: io.read });

@@ -7,7 +7,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { ANCHOR_ATTRIBUTE } from "../call-site.js";
 import { nextDir } from "../compat/repo.js";
+import type { LayerPlace } from "../layer-place.js";
 import { compare } from "../meta/sources.js";
+import { NPM_PACKAGE } from "../names.js";
 
 /**
  * What must not appear anywhere in a production build.
@@ -37,6 +39,12 @@ export const BUILD_NEEDLES = [
  * The loader is matched by its path inside Loupe, since other packages ship a `loader.cjs` too.
  */
 export const SERVER_FILES_NEEDLES = ["loupe/dist/loader.cjs", "@danarocha/loupe", "adapt-list.json"] as const;
+
+/**
+ * What a healthy build of a single app does name (ADR 0017): its layout imports the mount from Loupe itself, so the
+ * client reference carries the mount's path. A workspace's layout imports it from the Product layer.
+ */
+const MOUNT_PATH = `${NPM_PACKAGE}/dist/mount.js`;
 
 /**
  * Skipped: `cache` holds TypeScript's incremental state, which names every file
@@ -84,16 +92,20 @@ export type BuildScan = {
   files: number;
   /** Each needle with the `.next`-relative files it was found in. */
   hits: Map<string, string[]>;
+  /** Whether a single app's build names the mount's path, `MOUNT_PATH`, which is no hit. */
+  mountPath: boolean;
   /** Needles named by `required-server-files.json`. */
   serverFiles: string[];
 };
 
-export function scanBuild(dotNext: string): BuildScan {
+export function scanBuild(dotNext: string, place: LayerPlace): BuildScan {
   const hits = new Map<string, string[]>(BUILD_NEEDLES.map((n) => [n, []]));
   const serverFilesPath = path.join(dotNext, "required-server-files.json");
-  if (!existsSync(serverFilesPath)) return { found: false, files: 0, hits, serverFiles: [] };
+  if (!existsSync(serverFilesPath)) return { found: false, files: 0, hits, mountPath: false, serverFiles: [] };
 
   const needles = BUILD_NEEDLES.map((n) => [n, Buffer.from(n)] as const);
+  const inFolder = place.kind === "folder";
+  let mountPath = false;
   let files = 0;
   const walk = (relative: string) => {
     for (const entry of readdirSync(path.join(dotNext, relative), { withFileTypes: true })) {
@@ -103,7 +115,12 @@ export function scanBuild(dotNext: string): BuildScan {
       } else if (entry.isFile() && !SOURCE_MAP.test(entry.name)) {
         files += 1;
         const bytes = readFileSync(path.join(dotNext, child));
-        for (const [needle, buffer] of needles) if (bytes.includes(buffer)) hits.get(needle)?.push(child);
+        const mounts = inFolder ? count(bytes, MOUNT_PATH) : 0;
+        mountPath ||= mounts > 0;
+        for (const [needle, buffer] of needles) {
+          const hit = needle === NPM_PACKAGE && mounts > 0 ? count(bytes, needle) > mounts : bytes.includes(buffer);
+          if (hit) hits.get(needle)?.push(child);
+        }
       }
     }
   };
@@ -111,5 +128,12 @@ export function scanBuild(dotNext: string): BuildScan {
   for (const list of hits.values()) list.sort(compare);
 
   const serverFiles = readFileSync(serverFilesPath, "utf8");
-  return { found: true, files, hits, serverFiles: SERVER_FILES_NEEDLES.filter((n) => serverFiles.includes(n)) };
+  return { found: true, files, hits, mountPath, serverFiles: SERVER_FILES_NEEDLES.filter((n) => serverFiles.includes(n)) };
+}
+
+/** How many times `text` is in `bytes`. */
+function count(bytes: Buffer, text: string): number {
+  let found = 0;
+  for (let at = bytes.indexOf(text); at !== -1; at = bytes.indexOf(text, at + text.length)) found += 1;
+  return found;
 }

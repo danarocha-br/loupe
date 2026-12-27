@@ -9,6 +9,7 @@ import ts from "typescript";
 import { isAppFile, isInside, leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
+  appBelow,
   babelConfig,
   bundledReact,
   declaredRange,
@@ -18,6 +19,7 @@ import {
   devCommand,
   filesImporting,
   findRepoRoot,
+  inAppBelow,
   isDir,
   nextApps,
   nextDir,
@@ -154,6 +156,7 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
   const workspace = readWorkspace(root);
   const pkgs = workspacePackages(root, workspace);
 
+  if (workspace.kind === "none" && isBelowRoot(root, from, pkgs, choice.app)) return { refused: NOT_AT_ROOT, root };
   const app = chooseApp(root, from, pkgs, choice.app);
   if ("refused" in app) return { ...app, root };
   const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(root, app.chosen, pkgs, choice.designSystem);
@@ -171,6 +174,17 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
     },
   };
 }
+
+/**
+ * Whether the app meant is below the root, where only a workspace's can be chosen: the app named, else the app `from`
+ * is in, is below it; or the root is no app, and there is one below.
+ */
+function isBelowRoot(root: string, from: string, pkgs: Pkg[], named: string | undefined): boolean {
+  const meant = named === undefined ? from : resolve(root, named);
+  return inAppBelow(root, meant) || (nextApps(pkgs).length === 0 && appBelow(root));
+}
+
+const NOT_AT_ROOT = "No workspace, and the app is not at the root. Without a workspace, Loupe installs only into an app at the top of the repository.";
 
 /** The files of a Setup that its touch points are drawn from. Without `app`, only the root's. */
 export type SetupFiles = {

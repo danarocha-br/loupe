@@ -3,7 +3,7 @@
 
 import type { OpenQuestion } from "../compat/check.js";
 import { question } from "../compat/check-result.js";
-import { PRODUCT_LAYER } from "../names.js";
+import type { LayerPlace } from "../layer-place.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
@@ -55,8 +55,13 @@ export function initResult(version: string, end: InitEnd, found: InitFound, pack
 }
 
 /** What `generate` did at the end of `init`, for its details: its paths from the repo root. */
-export function generatePart(ok: boolean, changed: readonly { file: string }[], refused: readonly { file: string }[]): InitGenerate {
-  const fromRoot = (f: { file: string }) => `${PRODUCT_LAYER.path}/${f.file}`;
+export function generatePart(
+  place: LayerPlace,
+  ok: boolean,
+  changed: readonly { file: string }[],
+  refused: readonly { file: string }[],
+): InitGenerate {
+  const fromRoot = (f: { file: string }) => `${place.path}/${f.file}`;
   return { ok, changed: changed.map(fromRoot), refused: refused.map(fromRoot) };
 }
 
