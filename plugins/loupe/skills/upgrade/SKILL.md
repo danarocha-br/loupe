@@ -172,8 +172,9 @@ fail a frozen install.
      packages had their peer re-resolved. Go to 2.
    - `other-changes`: a dependency moved that Loupe didn't ask for, or, under `Now installed in production`, a
      production install now gets a package that was there for development only. List those lines, say it is a Loupe
-     bug worth reporting, and ask whether to commit anyway or put the files back. After an `upgrade`, putting them back loses
-     nothing: they were clean before the bump. On "put them back", do it and stop. On "commit anyway", go to 2.
+     bug worth reporting, and ask whether to commit anyway or put the files back. After an `upgrade`, putting them
+     back loses nothing: they were clean before the bump. On "put them back", do it and stop. On "commit anyway",
+     go to 2.
    - `unchanged` or `peers-only`: Loupe's entries didn't move, so the install didn't take. Relay the install's output
      and stop.
 2. Show `git diff HEAD -- <app>/package.json` and `git diff --stat HEAD -- <lockfile>`: `HEAD`, so that what is
@@ -224,10 +225,13 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
       edit. Never offer to move it aside: `init` can't write it back, and the app would lose the file, its root layout
       with it.
   - To restore a file from before a hand edit: `git log --oneline -- <file>` finds the commits, and
-    `git show <commit> -- <file>` shows one. The whole file goes back, so show `git diff <commit>^ -- <file>` too and
-    say what else would be undone: any later change to it goes, and in `<app>/package.json` that can be the version
-    bump. Run `git restore --source=<commit>^ -- <file>` only on a clear yes that names the file and the commit, since
-    that discards the edit. Then run this skill again: it resumes at step 2.
+    `git show <commit> -- <file>` shows one. A whole file from git takes every later change with it, so look at
+    `git diff <commit>^ -- <file>` first. When that holds the hand edit alone, run
+    `git restore --source=<commit>^ -- <file>`, only on a clear yes that names the file and the commit, since that
+    discards the edit. When it holds more, don't restore the whole file: in `<app>/package.json` that takes the version
+    bump back too. For a file of the repo's own, put back only the lines the hand edit changed, showing them, on a clear
+    yes; for one under `packages/loupe/`, show what else would go and offer the move aside instead. Then run this skill
+    again: it resumes at step 2.
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is committed,
     the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: discard what `init`
     wrote since (list those files from `git status --short` first; `<app>/package.json` can be one), revert every
@@ -235,8 +239,10 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
     and run the install. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
   `details.generate.refused` was changed by hand, or isn't one `generate` wrote. Each is under `packages/loupe/`,
-  and `generate` writes again what it still needs, so offer the two ways above for a file there. For
-  anything else, relay what `generate` reported and help fix it, outside `packages/loupe`. Then run `next` in order:
+  and `generate` writes again what it still needs, so offer the two ways above for a file there, except
+  `packages/loupe/adapt-list.json`: offer to restore that one only, since a `generate` without flags reads the
+  project's folders from it. For anything else, relay what `generate` reported and help fix it, outside
+  `packages/loupe`. Then run `next` in order:
   its `step: loupe` is the retry, and when its `next[].args` include `--allow-dirty`, ask first, since what `init`
   wrote isn't committed.
 - `outcome: refused`: nothing was written.

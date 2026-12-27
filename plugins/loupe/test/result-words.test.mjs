@@ -47,7 +47,7 @@ const VALUES = {
 };
 
 /** The lockfile report's closing words: every string `verdict` can return, read from the function itself. */
-const VERDICTS = [...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+const VERDICTS = [...new Set([...verdict.toString().matchAll(/"([a-z-]+)"/g)].map((m) => m[1]))];
 
 /**
  * The single words a skill may put in backticks that are no part of a Result: commands, packages, the ledger's own

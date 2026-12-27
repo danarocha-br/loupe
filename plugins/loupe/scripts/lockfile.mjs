@@ -90,16 +90,24 @@ function snapshots(text) {
 /** What `pnpm install --prod` installs: every workspace package's own, its optional ones too. */
 const PRODUCTION_FIELDS = new Set(["dependencies", "optionalDependencies"]);
 
+/** One more version of `name` in `installs`: `all` the lockfile holds, `production` those a production install gets. */
+function add(installs, name, version, production) {
+  const found = installs.get(name) ?? { all: new Set(), production: new Set() };
+  installs.set(name, found);
+  found.all.add(version);
+  if (production) found.production.add(version);
+}
+
 /**
- * Each package name a pnpm lockfile installs, with the versions a production install gets: none for one that only
- * development uses. pnpm 9's format marks no entry, so this follows what each production dependency depends on.
+ * Each package name a pnpm lockfile installs, with its versions and those a production install gets. pnpm 9's format
+ * marks no entry, so this follows what each production dependency depends on.
  */
 export function pnpmInstalls(text) {
   const packages = snapshots(text);
   const nameOf = (key) => key.slice(0, key.indexOf("@", 1));
   // An alias's version is the other package's key. A link: is a workspace package, whose own are roots already.
   const keyOf = (name, version) => (packages.has(`${name}@${version}`) ? `${name}@${version}` : version);
-  const out = new Map([...packages.keys()].map((key) => [nameOf(key), new Set()]));
+  const versionOf = (key) => bare(key.slice(nameOf(key).length + 1));
   const queue = [...importers(text)]
     .map(([key, entry]) => [...key.split("\t"), entry.version])
     .filter(([, field]) => PRODUCTION_FIELDS.has(field))
@@ -109,10 +117,10 @@ export function pnpmInstalls(text) {
     const key = queue.pop();
     if (seen.has(key) || !packages.has(key)) continue;
     seen.add(key);
-    const name = nameOf(key);
-    out.get(name).add(bare(key.slice(name.length + 1)));
     queue.push(...packages.get(key).map(([to, version]) => keyOf(to, version)));
   }
+  const out = new Map();
+  for (const key of packages.keys()) add(out, nameOf(key), versionOf(key), seen.has(key));
   return out;
 }
 
@@ -191,19 +199,23 @@ export function npmInstalls(text) {
   for (const [at, entry] of npmPackages(text)) {
     const from = at.lastIndexOf("node_modules/");
     if (from === -1 || entry.link || entry.extraneous) continue;
-    const name = at.slice(from + "node_modules/".length);
-    const versions = out.get(name) ?? new Set();
-    out.set(name, versions);
-    if (!entry.dev) versions.add(entry.version);
+    add(out, at.slice(from + "node_modules/".length), entry.version, !entry.dev);
   }
   return out;
 }
 
-/** The packages a production install gets now that only development used before. */
+/**
+ * What a production install gets now that only development used before: a package no production install had any
+ * version of, or a version the lockfile held for development beside one in production.
+ */
 function newInProduction(before, after) {
   return [...after]
-    .filter(([name, versions]) => versions.size > 0 && before.get(name)?.size === 0)
-    .map(([name, versions]) => ({ name, versions: [...versions].sort() }))
+    .map(([name, { production }]) => {
+      const was = before.get(name);
+      const moved = [...production].filter((v) => was && (was.production.size === 0 || (was.all.has(v) && !was.production.has(v))));
+      return { name, versions: moved.sort() };
+    })
+    .filter((found) => found.versions.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -282,11 +294,16 @@ export function classify(beforeText, afterText, format = PNPM) {
   return result;
 }
 
-/** The result word the skills branch on: other-changes, loupe-and-peers, loupe-only, peers-only or unchanged. */
+/**
+ * The result word the skills branch on: other-changes, loupe-and-peers, loupe-only, peers-only or unchanged. A package
+ * new to production is another change, except where peers are all that differ: then putting the lockfile back takes it
+ * out again, so the word stays the one that offers that.
+ */
 export function verdict(c) {
-  if (c.moved.length + c.manifest.length + c.production.length > 0) return "other-changes";
+  if (c.moved.length + c.manifest.length > 0) return "other-changes";
+  if (c.own.length === 0 && c.peers.length > 0) return "peers-only";
+  if (c.production.length > 0) return "other-changes";
   if (c.own.length > 0) return c.peers.length > 0 ? "loupe-and-peers" : "loupe-only";
-  if (c.peers.length > 0) return "peers-only";
   return "unchanged";
 }
 
@@ -310,11 +327,11 @@ function peerGroups(version) {
   return groups;
 }
 
-/** `name` → what follows "name@" in its group. */
+/** `name` → what follows "name@" in its group, or "patch_hash=" in the one pnpm writes for a patched package. */
 const peersOf = (version) =>
   new Map(
     peerGroups(version).map((group) => {
-      const at = group.indexOf("@", 1);
+      const at = group.startsWith("patch_hash=") ? group.indexOf("=") : group.indexOf("@", 1);
       return at === -1 ? [group, ""] : [group.slice(0, at), group.slice(at + 1)];
     }),
   );
@@ -350,32 +367,33 @@ const specifierChange = (was, now) => (was === now ? undefined : `${was ?? "abse
  * read as if the package was taken out. `from` is the field it left.
  */
 function joinMoves(rows) {
-  const at = (r) => `${r.importer}\t${r.name}`;
+  const keyOf = (r) => `${r.importer}\t${r.name}`;
   /** The one row each package has with `side` missing; a package with more has no one move to name. */
   const without = (side) => {
     const found = new Map();
-    for (const r of rows.filter((row) => !row[side])) found.set(at(r), found.has(at(r)) ? null : r);
+    for (const r of rows.filter((row) => !row[side])) found.set(keyOf(r), found.has(keyOf(r)) ? null : r);
     return found;
   };
-  const left = without("now");
-  const came = without("was");
+  const removed = without("now");
+  const added = without("was");
   return rows.flatMap((r) => {
-    const from = left.get(at(r));
-    const to = came.get(at(r));
-    if (!from || !to) return [r];
+    const from = removed.get(keyOf(r));
+    const to = added.get(keyOf(r));
+    // A third row of the package, changed in place, is a line of its own.
+    if (!from || !to || (r !== from && r !== to)) return [r];
     return r === from ? [{ ...to, was: from.was, from: from.field }] : [];
   });
 }
 
 /** What a line says of a row whose package.json didn't change what it asks for, or whose move is Loupe's. */
-function resolved(r) {
+function resolvedLine(r) {
   const version = versionChange(r.was?.version, r.now?.version);
   if (r.from) return [`${r.from} → ${r.field}`, version].filter(Boolean).join(", ");
   return version ?? specifierChange(r.was?.specifier, r.now?.specifier) ?? "absent";
 }
 
 /** What a line says of a change in a package.json. */
-function asked(r) {
+function manifestLine(r) {
   if (!r.from) return specifierChange(r.was?.specifier, r.now?.specifier);
   const rest = [specifierChange(r.was.specifier, r.now.specifier), versionChange(r.was.version, r.now.version)];
   return [`${r.from} → ${r.field}`, ...rest].filter(Boolean).join(", ");
@@ -399,10 +417,10 @@ export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = 
     "Now installed in production, for development only before",
     c.production.map((p) => `${p.name} ${p.versions.join(", ")}`),
   );
-  show("Loupe's own entries", c.own, resolved);
-  show("Peer re-resolved, same version", c.peers, resolved);
-  show("Moved without a package.json change", c.moved, (r) => `${resolved(r)} (specifier ${r.now.specifier})`);
-  show("Changed in a package.json", c.manifest, asked);
+  show("Loupe's own entries", c.own, resolvedLine);
+  show("Peer re-resolved, same version", c.peers, resolvedLine);
+  show("Moved without a package.json change", c.moved, (r) => `${resolvedLine(r)} (specifier ${r.now.specifier})`);
+  show("Changed in a package.json", c.manifest, manifestLine);
   if (lines.length === 1) lines.push("  no importer changes");
   if (leftovers.length > 0) {
     lines.push(

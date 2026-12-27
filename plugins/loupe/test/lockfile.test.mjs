@@ -302,9 +302,10 @@ describe("what a production install gets", () => {
 
   it("reads npm's dev mark, and devOptional as installed", () => {
     const at = (entry) => npmInstalls(npm({}, entry)).get("typescript");
-    assert.deepEqual([...at({ dev: true })], []);
-    assert.deepEqual([...at({ dev: true, optional: true })], []);
-    for (const entry of [{}, { devOptional: true }, { optional: true }, { peer: true }]) assert.deepEqual([...at(entry)], ["5.9.3"]);
+    const gets = (entry) => [...at(entry).production];
+    assert.deepEqual(gets({ dev: true }), []);
+    assert.deepEqual(gets({ dev: true, optional: true }), []);
+    for (const entry of [{}, { devOptional: true }, { optional: true }, { peer: true }]) assert.deepEqual(gets(entry), ["5.9.3"]);
     assert.equal(at({ extraneous: true }), undefined);
   });
 
@@ -357,9 +358,39 @@ describe("what a production install gets", () => {
       ),
     );
     assert.deepEqual(
-      Object.fromEntries([...installs].map(([name, versions]) => [name, [...versions]])),
+      Object.fromEntries([...installs].map(([name, { production }]) => [name, [...production]])),
       { "@danarocha/loupe": [], "@scope/native": ["1.0.0"], a: [], deep: ["2.0.0"], "string-width": ["4.2.3"], typescript: [] },
     );
+  });
+
+  it("names a development copy that joins production beside another version already there", () => {
+    const beside = (root) =>
+      npmLockfile({
+        "": { devDependencies: { typescript: "^5.9.3" } },
+        "node_modules/typescript": { version: "5.9.3", ...root },
+        "node_modules/a/node_modules/typescript": { version: "4.9.5" },
+      });
+    assert.deepEqual(classify(beside({ dev: true }), beside({}), NPM).production, [{ name: "typescript", versions: ["5.9.3"] }]);
+    const both = { "typescript@4.9.5": {}, "typescript@5.9.3": {} };
+    const web = { dependencies: { old: "typescript@4.9.5" } };
+    const c = classify(
+      pnpmLockfile({ ".": root, "apps/web": web }, both),
+      pnpmLockfile({ ".": root, "apps/web": web, "apps/docs": { dependencies: { typescript: "5.9.3" } } }, both),
+    );
+    assert.deepEqual(c.production, [{ name: "typescript", versions: ["5.9.3"] }]);
+  });
+
+  it("still offers to put the lockfile back where peers are all that differ", () => {
+    const web = (peer) => ({ dependencies: { lib: `1.0.0${peer}` } });
+    const c = classify(
+      pnpmLockfile({ ".": root, "apps/web": web("") }, { "lib@1.0.0": {}, "typescript@5.9.3": {} }),
+      pnpmLockfile({ ".": root, "apps/web": web("(typescript@5.9.3)") }, { [lib]: { optionalDependencies: { typescript: "5.9.3" } }, "typescript@5.9.3": {} }),
+    );
+    assert.deepEqual(c.production, [{ name: "typescript", versions: ["5.9.3"] }]);
+    assert.equal(verdict(c), "peers-only");
+    assert.match(render(c, "abc")[1], /Now installed in production/);
+    // Beside Loupe's own entries it is a change to report: an install isn't expected to make one.
+    assert.equal(verdict({ ...c, own: [{}] }), "other-changes");
   });
 });
 
@@ -377,6 +408,7 @@ describe("the report's lines", () => {
     // One peer, however deep and however often it sits, said once.
     assert.equal(change(`1.0.0${nest("19.3.0")}`, `1.0.0${nest("19.3.1")}`), "1.0.0, with react 19.3.0 → 19.3.1");
     assert.equal(change("1.0.0", "1.0.0(valibot@1.0.0)"), "1.0.0, with valibot none → 1.0.0");
+    assert.equal(change("1.0.0(patch_hash=aaa)", "1.0.0(patch_hash=bbb)"), "1.0.0, with patch_hash aaa → bbb");
   });
 
   it("join a move between two fields, keep what else changed in it, and name the field where two lines look alike", () => {
@@ -390,6 +422,14 @@ describe("the report's lines", () => {
       "    packages/ui react (devDependencies): ^19.0.0 → ^19.2.0",
       "    packages/ui react (peerDependencies): ^19.0.0 → ^19.2.0",
     ]);
+    // A move and, in a third field, a change in place: neither takes the other's line.
+    const moved = lines(
+      { devDependencies: { react: "^19.0.0" }, peerDependencies: { react: "^18.0.0" } },
+      { dependencies: { react: "^19.0.0" }, peerDependencies: { react: "^19.0.0" } },
+    );
+    assert.equal(moved.length, 2);
+    assert.ok(moved.some((line) => line.endsWith("devDependencies → dependencies")), moved.join("\n"));
+    assert.ok(moved.some((line) => line.endsWith("^18.0.0 → ^19.0.0")), moved.join("\n"));
     // Taken out of two fields and put in one: no one move to name.
     assert.equal(lines(both("^19.0.0"), { dependencies: { react: "^19.0.0" } }).length, 3);
   });

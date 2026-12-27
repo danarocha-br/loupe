@@ -117,6 +117,7 @@ describe("the upgrade skill", () => {
     assert.match(cli, /path: "packages\/loupe"/);
     assert.deepEqual(cli.match(/found\.leftAsIs\.push\([^)]*\)/g), ["found.leftAsIs.push(repoPath)", "found.leftAsIs.push(tp.file)"]);
     assert.ok(cli.includes("const repoPath = `${PRODUCT_LAYER.path}/${file}`;"));
+    assert.ok(cli.includes('if (verdict.kind !== "missing" && !(verdict.kind === "intact" && verdict.by === "init")) {'));
     assert.ok(cli.includes('line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");'));
     assert.ok(cli.includes("const fromRoot = (f: { file: string }) => `${PRODUCT_LAYER.path}/${f.file}`;"));
     const points = path.join(repo, "packages/loupe/src/init/touch-points");
@@ -136,10 +137,18 @@ describe("the upgrade skill", () => {
     assert.ok(step7.slice(step7.indexOf("`outcome: generate-failed`")).includes("Each is under `packages/loupe/`"));
   });
 
-  it("shows what restoring a whole file would undo before it asks", () => {
+  it("restores a whole file only when the hand edit is all it would undo", () => {
     const step7 = text.slice(text.indexOf("## 7."), text.indexOf("## 8."));
     const [show, ask] = ["`git diff <commit>^ -- <file>`", "`git restore --source=<commit>^ -- <file>`"].map((s) => step7.indexOf(s));
     assert.ok(show !== -1 && show < ask, `${show}, ${ask}`);
+    assert.ok(step7.includes("When that holds the hand edit alone, run"));
+    assert.ok(step7.includes("don't restore the whole file: in `<app>/package.json` that takes the version bump back too"));
+  });
+
+  it("offers only to restore the one generated file generate says not to delete", () => {
+    assert.ok(cliSource().includes('const fix = file === "adapt-list.json"\n    ? "edited by hand since loupe generate wrote it. Restore it with git"'));
+    const failed = text.slice(text.indexOf("`outcome: generate-failed`"), text.indexOf("## 8."));
+    assert.ok(failed.includes("except `packages/loupe/adapt-list.json`: offer to restore that one only"));
   });
 
   it("points only at steps that exist, in itself and in the install skill", () => {

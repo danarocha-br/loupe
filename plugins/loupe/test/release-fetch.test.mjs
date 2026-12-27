@@ -138,11 +138,10 @@ async function assertUntouched(name, files, env = {}) {
   assert.equal(existsSync(log) ? readFileSync(log, "utf8") : "", "", "the checkout's own code ran");
   assert.equal(status, 0, stderr);
   // Before anything the tool says, so that a change it reports to the fetch's folder doesn't read as one to the repo.
-  const running = stderr.search(/^Running loupe /m);
-  const note = stderr.search(/^Fetching .* into a temporary folder\. What p?npm reports before loupe starts is about that folder/m);
-  assert.ok(running !== -1 && note > running, stderr);
-  const first = stderr.slice(note).split("\n")[0];
-  assert.ok(first.endsWith("none of it changes your repo."), first);
+  // Right after the runner's own line, so nothing the tool says comes before it.
+  const lines = stderr.split("\n");
+  const note = lines[lines.findIndex((line) => line.startsWith("Running loupe ")) + 1];
+  assert.match(note, /^Fetching .+ into a temporary folder\. What p?npm reports .+ none of it changes your repo\.$/, stderr);
   const { cwd, args, from } = JSON.parse(stdout.trim().split("\n").at(-1));
   assert.deepEqual([cwd, ...args], [root, "generate", "--check"]);
   return path.relative(path.join(top, name, "own"), from).split(path.sep);

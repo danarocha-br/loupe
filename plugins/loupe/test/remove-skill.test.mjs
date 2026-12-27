@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -14,9 +14,12 @@ const text = readFileSync(path.join(plugin, "skills", "remove", "SKILL.md"), "ut
 
 describe("the remove skill", () => {
   it("says before the yes, and after the removal, that the release-age exclusion stays, and how to take it out", () => {
-    // The premise, in the CLI: remove names no such file.
-    const sources = readFileSync(path.join(repo, "packages/loupe/src/remove/command.ts"), "utf8");
-    assert.doesNotMatch(sources, /minimumReleaseAgeExclude|pnpm-workspace/);
+    // The premise, in the CLI: nothing in it names that setting, so `loupe remove` can't take the item out.
+    const source = path.join(repo, "packages/loupe/src");
+    const named = readdirSync(source, { recursive: true })
+      .filter((file) => file.endsWith(".ts"))
+      .filter((file) => readFileSync(path.join(source, file), "utf8").includes("minimumReleaseAgeExclude"));
+    assert.deepEqual(named, []);
     const step2 = text.slice(text.indexOf("## 2."), text.indexOf("## 3."));
     assert.ok(step2.includes("leaves what installing Loupe added to `pnpm-workspace.yaml`"));
     const wrapUp = text.slice(text.indexOf("## 5."));
