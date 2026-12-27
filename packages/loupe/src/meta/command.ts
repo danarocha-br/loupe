@@ -3,6 +3,8 @@ import path from "node:path";
 import type * as Docgen from "react-docgen-typescript";
 import type * as tsm from "ts-morph";
 import type * as TypeScript from "typescript";
+import { repoRootOrHere } from "../compat/repo.js";
+import { linkLeadingOut } from "../links.js";
 import { extractWithDocgen } from "./docgen-engine.js";
 import { collectSources, type SourceSet } from "./sources.js";
 import { extractWithTsMorph } from "./ts-morph-engine.js";
@@ -109,6 +111,11 @@ export function parseMetaArgs(argv: readonly string[]): MetaOptions | string {
     } else {
       return `Unknown option: ${flag}`;
     }
+  }
+  // A folder named with --out is used wherever it leads; the default one isn't followed out of the repo.
+  const cwd = process.cwd();
+  if (!argv.includes("--out") && linkLeadingOut(cwd, options.outDir, repoRootOrHere(cwd)) !== undefined) {
+    return `${options.outDir} is a link that leads out of the repo, or to nothing. Name the folder to write in with --out <dir>.`;
   }
   options.outDir = path.resolve(options.outDir);
   return options;

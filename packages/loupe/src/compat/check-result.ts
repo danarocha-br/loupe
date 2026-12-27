@@ -91,6 +91,7 @@ export function checkResult(check: CheckResult, version: string): CheckResultDat
       return end({ outcome: "unsupported" });
     case "bad-flag":
     case "unusable-ledger":
+    case "outside-repo":
       return end({ outcome: "refused", reason: stopped.by });
     default:
       // `declined` and nothing else: a check run with `--json` never asks, and has no caller's say to go on.

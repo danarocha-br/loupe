@@ -1,7 +1,7 @@
 import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade, type Grading } from "./grade.js";
-import { isAccepted, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
+import { isAccepted, layerRefusal, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
 import { folderTaken, type LayerPlace, placeAt } from "../layer-place.js";
 import { repoRootOrHere } from "./repo.js";
 import {
@@ -64,11 +64,12 @@ export type OpenQuestion = Several | { of: "untested"; items: Item[] };
  * - `unsupported`: an item is unsupported, or detection found nothing Loupe can install on;
  * - `bad-flag`: a folder or item key the caller named names nothing here;
  * - `unusable-ledger`: the ledger can't be read;
+ * - `outside-repo`: a link leads the ledger, where a yes is recorded, out of the repo;
  * - `declined`: a no, or the caller's `proceed`.
  */
 export type Stopped =
   | { by: "question"; question: OpenQuestion }
-  | { by: "unsupported" | "bad-flag" | "unusable-ledger" | "declined" };
+  | { by: "unsupported" | "bad-flag" | "unusable-ledger" | "outside-repo" | "declined" };
 
 export type CheckResult = {
   ok: boolean;
@@ -296,6 +297,12 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   }
   io.out(`Result: works here, with ${untestedCount(untested.length)}.`);
   if (!goesOn()) return stopped;
+  const outside = layerRefusal(root, place.ledger);
+  if (outside !== undefined) {
+    io.err(outside);
+    io.out(NOTHING_WRITTEN);
+    return { ok: false, ...known, stopped: { by: "outside-repo" } };
+  }
   if (acceptKeys === undefined) {
     if (!asks) {
       io.out(NOTHING_WRITTEN);
