@@ -1,6 +1,6 @@
 ---
 name: upgrade
-description: Upgrade Loupe in this repo to the release this plugin installs - check where the upgrade stands, bump @danarocha/loupe to that exact version, install, commit the bump on a yes, rerun loupe init, install again, then run loupe doctor and tell the designer to restart next dev.
+description: Upgrade Loupe in this repo to the release this plugin installs - check where the upgrade stands, bump @danarocha/loupe to that exact version, install, commit the bump on a yes, rerun loupe init, install again in a workspace, then run loupe doctor and tell the designer to restart next dev.
 ---
 
 # Loupe: upgrade
@@ -272,7 +272,7 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    word (they name the files) and stop. `outcome: refused`: relay the lines and stop.
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that what
    `init` wrote (in `<layer>`, and any edit it reapplied or moved, such as `@repo/loupe` in
-   `<app>/package.json`), the lockfile change and, when `git status` lists it, `pnpm-workspace.yaml` are theirs to
+   `<app>/package.json`) and, when `git status` lists them, the lockfile and `pnpm-workspace.yaml` are theirs to
    review and commit. If they stashed a `package.json` change for this upgrade (step 5 or 6), remind them to restore
    it and run the install again.
 5. Tell the designer to restart `next dev`, since a running dev server still has the old Loupe loaded.

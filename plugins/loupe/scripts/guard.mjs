@@ -17,7 +17,7 @@ import { APP_FOLDER, APP_FOLDER_NOTE, LEDGER, PRODUCT_LAYER_PACKAGE } from "./pi
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
 
-/** A Product layer is a directory holding the ledger, or the Product-layer package. `isAppFolder` has the third way. */
+/** A Product layer is a directory holding the ledger, or the Product-layer package. `isNotedFolder` has the third way. */
 function isLayer(dir) {
   if (existsSync(path.join(dir, LEDGER_FILE))) return true;
   try {
@@ -31,7 +31,7 @@ function isLayer(dir) {
  * Whether `dir` is a single app's Product layer with no ledger: `loupe/` at the repo's root, known by its `next.cjs`,
  * as `loupe init` knows it. It is no package, so no name says so.
  */
-function isAppFolder(dir, root) {
+function isNotedFolder(dir, root) {
   if (dir !== path.join(root, APP_FOLDER)) return false;
   const next = path.join(dir, "next.cjs");
   try {
@@ -44,7 +44,8 @@ function isAppFolder(dir, root) {
 /**
  * The Product layer that contains `file` (absolute), if any. It looks from the file's folder up to the repo root
  * (`findRoot`, as the runner finds it) and no further, so a ledger or package in a folder above the repo is not this
- * repo's layer. Outside a workspace and a git repository only a single app's ledger marks a root.
+ * repo's layer. Outside a workspace and a git repository, a single app's ledger or a `pnpm-workspace.yaml` of settings
+ * alone marks the root.
  */
 export function productLayerOf(file) {
   let dir = path.dirname(realish(file));
@@ -52,7 +53,7 @@ export function productLayerOf(file) {
   if (root === undefined) return undefined;
   // `root` is `dir` or one of its parents by the same path.dirname walk, so the loop always reaches it.
   for (;;) {
-    if (isLayer(dir) || isAppFolder(dir, root)) return dir;
+    if (isLayer(dir) || isNotedFolder(dir, root)) return dir;
     if (dir === root) return undefined;
     dir = path.dirname(dir);
   }

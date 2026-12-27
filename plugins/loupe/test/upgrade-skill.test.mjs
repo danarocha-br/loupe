@@ -6,8 +6,8 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// What the upgrade skill promises to do: it runs the CLI only through the runner, installs again after `init`, and
-// makes no commit but the version bump. The words it branches on are `result-words.test.mjs`'s.
+// What the upgrade skill promises to do: it runs the CLI only through the runner, installs again after `init` in a
+// workspace, and makes no commit but the version bump. The words it branches on are `result-words.test.mjs`'s.
 
 const plugin = fileURLToPath(new URL("..", import.meta.url));
 const repo = path.resolve(plugin, "../..");

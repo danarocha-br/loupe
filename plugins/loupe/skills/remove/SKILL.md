@@ -87,7 +87,8 @@ before Loupe's ledger was added (with `HEAD` if the install was never committed)
 script's own `Result: <word>`:
 
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
-  identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
+  identical: the script compares what the app, and in a workspace each package, depends on, so a transitive entry can
+  still differ.
 - `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
   one), because it still resolves. Offer to put the lockfile back, with the command below. When the lines have a
   `Now installed in production` part, say that a production install now gets those packages, which were there for
