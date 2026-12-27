@@ -32,7 +32,7 @@ export type Io = {
 
 /**
  * `Io` as the commands print through it: `out`, `err` and `ask` each print one line, whatever is in it. Text laid out
- * over several lines goes through a block instead; what one holds from the checkout is escaped where it is built.
+ * over several lines goes through a block instead (`terminal.ts`).
  */
 type Printer = Io & { outBlock: (text: string) => void; errBlock: (text: string) => void };
 
@@ -167,9 +167,12 @@ async function check(args: readonly string[], io: Printer): Promise<number> {
 /** With `--json` nothing reads standard input: a question would come back in the Result, never reach a prompt. */
 const noAnswer = async () => "";
 
-/** How the CLI prints an error it didn't expect: its message alone, which goes on one line, since any of it may be the checkout's. */
+/**
+ * How the CLI prints an error it didn't expect: its message alone, without the line break git ends one with. `err` puts it
+ * on one line, since any of it may be the checkout's.
+ */
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return (error instanceof Error ? error.message : String(error)).trimEnd();
 }
 
 /** `io`, with every line, question and block as a terminal can show it. */
@@ -228,7 +231,7 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
       for (const line of result.lines) (result.ok ? io.out : io.err)(line);
       return result.ok ? 0 : 1;
     } catch (error) {
-      io.err(error instanceof Error ? error.message : String(error));
+      io.err(errorText(error));
       return 1;
     }
   }
@@ -299,7 +302,7 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
       for (const line of summarise(runMeta(options))) io.out(line);
       return 0;
     } catch (error) {
-      io.err(error instanceof Error ? error.message : String(error));
+      io.err(errorText(error));
       return 1;
     }
   }

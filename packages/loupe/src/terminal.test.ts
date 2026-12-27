@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { main, run } from "./cli.js";
 import { commit, committedRepo, type Files, installable, LEDGER, link } from "./compat/repo.fixture.js";
 import { loupe } from "./json.fixture.js";
@@ -26,9 +26,10 @@ function hostileRepo(): string {
   return root;
 }
 
-const shown = (lines: readonly string[]) => {
+/** Each of `lines` is one line a terminal only prints, and `holding` is in them. */
+const shown = (lines: readonly string[], holding = SHOWN) => {
   for (const line of lines) expect(line, JSON.stringify(line)).not.toMatch(ACTS);
-  expect(lines.join("\n")).toContain(SHOWN);
+  expect(lines.join("\n")).toContain(holding);
 };
 
 describe("what the CLI prints of the checkout's names", () => {
@@ -110,10 +111,7 @@ describe("a name with a line break in it", () => {
   const named = (files: Files = {}) =>
     committedRepo({ ...web(NAME), [DESIGN_SYSTEM]: { ...(installable[DESIGN_SYSTEM] as object), name: NAME }, ...files });
 
-  const oneLineEach = (lines: readonly string[], holding = ON_ONE_LINE) => {
-    for (const line of lines) expect(line, JSON.stringify(line)).not.toMatch(ACTS);
-    expect(lines.join("\n")).toContain(holding);
-  };
+  const oneLineEach = (lines: readonly string[], holding = ON_ONE_LINE) => shown(lines, holding);
 
   it("stays on its line in every command", async () => {
     const root = named();
@@ -149,7 +147,7 @@ describe("a name with a line break in it", () => {
         cwd: root,
         nodeVersion: "22.22.2",
         build: async () => {
-          throw new Error("no such file, open 'apps/my\napp/next.config.ts'");
+          throw new Error("no such file, open 'apps/my\napp/next.config.ts'\n");
         },
       });
       expect(code).toBe(1);
@@ -163,7 +161,7 @@ describe("a name with a line break in it", () => {
     expect(JSON.parse(result).outcome).toBe("failed");
   });
 
-  it("stays on its line in a question and in the choices it lists, and answers it as it is", async () => {
+  it("stays on its line in the choices of a question, and answers it as it is", async () => {
     const root = named({
       ...web(NAME, "@repo/kit"),
       "packages/kit/package.json": { name: "@repo/kit", dependencies: { "class-variance-authority": "^0.7.1" } },
@@ -173,7 +171,32 @@ describe("a name with a line break in it", () => {
     expect(code, printed.join("\n")).toBe(0);
     expect(printed.slice(0, 3)).toEqual(["apps/web depends on several design systems. Loupe covers one:", `  1. ${ON_ONE_LINE} (packages/design-system)`, "  2. @repo/kit (packages/kit)"]);
     expect(questions).toEqual(["Which design system should Loupe cover? (1-2)"]);
-    oneLineEach([...printed, ...questions]);
+    oneLineEach(printed);
+  });
+
+  // No command asks with a name in the question yet, so the check stands in for one that does.
+  it("stays on its line in a question", async () => {
+    vi.resetModules();
+    vi.doMock("./compat/check.js", async (original) => ({
+      ...(await original<typeof import("./compat/check.js")>()),
+      checkCompatibility: async ({ io }: { io: { ask: (question: string) => Promise<string> } }) => {
+        expect(await io.ask(`Cover ${NAME}?`)).toBe("yes");
+        return { ok: true };
+      },
+    }));
+    try {
+      const questions: string[] = [];
+      const asking = await import("./cli.js");
+      const ask = async (question: string) => {
+        questions.push(question);
+        return "yes";
+      };
+      expect(await asking.run(["check"], { out: () => {}, err: () => {}, ask })).toBe(0);
+      expect(questions).toEqual([`Cover ${ON_ONE_LINE}?`]);
+    } finally {
+      vi.doUnmock("./compat/check.js");
+      vi.resetModules();
+    }
   });
 
   it("is a string of the JSON Result, whose own lines are kept", async () => {

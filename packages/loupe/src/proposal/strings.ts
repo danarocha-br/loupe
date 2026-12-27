@@ -50,7 +50,7 @@ export function jsonBlock(value: unknown): string {
 
 const SHORT_ESCAPES: Readonly<Record<string, string>> = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
 
-/** The designer's text outside quotes (the title, their name): one line, nothing cut. */
+/** Any text on one line, nothing cut: the designer's outside quotes (the title, their name), and each line the CLI prints. */
 export function oneLine(text: string): string {
   return text.replace(INVISIBLE, (char) => SHORT_ESCAPES[char] ?? escaped(char));
 }

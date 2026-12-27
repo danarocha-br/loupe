@@ -16,8 +16,8 @@ export function lineForTerminal(text: string): string {
 
 /**
  * `text` as Loupe laid it out: its `\n`s are kept, and the rest is escaped as in a line. It can't tell Loupe's line breaks
- * from another's, so a value from the checkout goes through `lineForTerminal` where the block is built. The JSON Result
- * needs none of that: JSON has no line break inside a string.
+ * from another's. No usage holds a value from the checkout today; one that did would have to put it through
+ * `lineForTerminal` first. The JSON Result needs none of that: JSON has no line break inside a string.
  */
 export function blockForTerminal(text: string): string {
   return text.split("\n").map(lineForTerminal).join("\n");
