@@ -51,12 +51,12 @@ const VERDICTS = [...new Set([...verdict.toString().matchAll(/"([a-z-]+)"/g)].ma
 
 /**
  * The single words a skill may put in backticks that are no part of a Result: commands, packages, the ledger's own
- * field, a `package.json` field, a `pnpm-workspace.yaml` key and the two scripts' closing words. Anything else in one word, such as a bare `ok` or a misspelled
+ * field, a `package.json` field, `pnpm-workspace.yaml` keys and the two scripts' closing words. Anything else in one word, such as a bare `ok` or a misspelled
  * outcome, fails.
  */
 const OTHER_WORDS = new Set([
   ...["loupe", "LOUPE", "UPGRADE", "generate", "status", "dev", "auto", "HEAD"],
-  ...["typescript", "ajv", "radix-ui", "withLoupe", "dependencies", "devDependencies", "untestedAccepted", "workspaces", "minimumReleaseAgeExclude"],
+  ...["typescript", "ajv", "radix-ui", "withLoupe", "dependencies", "devDependencies", "untestedAccepted", "workspaces", "packages", "minimumReleaseAgeExclude"],
   ...schema.properties.command.enum,
   ...RESULTS,
   ...VERDICTS,

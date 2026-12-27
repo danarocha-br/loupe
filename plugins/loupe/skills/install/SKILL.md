@@ -6,14 +6,17 @@ description: Install Loupe into a Next.js app in this repo - check compatibility
 # Loupe: install
 
 Loupe is a dev-only toolbar for inspecting and overriding the props of real components on a running page. The `loupe`
-CLI makes every write; this skill explains, asks, runs it and relays what it prints. **You never edit `packages/loupe`
-yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at `@latest`, add or update a
-dependency yourself or add an override, and you never commit.
+CLI makes every write; this skill explains, asks, runs it and relays what it prints. **You never edit Loupe's Product
+layer yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at `@latest`, add or update
+a dependency yourself or add an override, and you never commit.
 
-Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
-with `workspaces`), else the top of the git repository. `LOUPE` below means
+Run every command from the repo root: the folder with the workspace file (a `pnpm-workspace.yaml` that lists `packages`,
+or a `package.json` with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the exact Loupe release this plugin pins: the app's own
 copy once it is installed, and before that the exact version, fetched outside the repo.
+
+`<layer>` below is the Product layer's folder, which `loupe init` makes: `packages/loupe` in a workspace, and `loupe` in
+a single app, a repo with no workspace file, whose `<app>` is `.`, the repo root.
 
 ## The Result
 
@@ -36,9 +39,9 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 ## 1. Before anything
 
-If `packages/loupe/loupe.ledger.json` exists and has a `"loupe"` field, Loupe is already installed: say so and run
-the **doctor** skill instead. Stop. (A ledger holding only `untestedAccepted` is a yes recorded by an earlier attempt
-that didn't finish; carry on.)
+If `packages/loupe/loupe.ledger.json` or `loupe/loupe.ledger.json` exists and has a `"loupe"` field, Loupe is already
+installed: say so and run the **doctor** skill instead. Stop. (A ledger holding only `untestedAccepted` is a yes recorded
+by an earlier attempt that didn't finish; carry on.)
 
 Never pass `--allow-dirty` unless the designer asks for it by name, or a step below offers it. Which uncommitted
 files stop the install is the check's to say (step 2).
@@ -50,7 +53,7 @@ the ledger and leaves it uncommitted, which makes the `init` after it refuse.
 
 After every run of the check that ends `outcome: ok` or `outcome: needs-answer`, and before you ask any of its
 questions, look at `details.uncommitted`, the files that would stop `init`. If it lists any, show them and ask the designer to commit or stash first, then run the check again.
-Stop until they have. The one exception: when every file listed is under `packages/loupe/`, left by an earlier attempt
+Stop until they have. The one exception: when every file listed is under `<layer>/`, left by an earlier attempt
 that didn't finish, say so and ask whether to continue with `--allow-dirty`. When `details.uncommitted` is null, git
 couldn't be asked; `init` says why if it stops.
 
@@ -78,19 +81,24 @@ Then by `outcome`:
 ## 3. Explain what will change, and ask for the yes
 
 Tell the designer, for the app (`<app>` below: `details.app`, whether the designer chose it or the check didn't ask),
-that installing will:
+that installing will do this, leaving out what is said of the other kind of repo:
 
-- create `packages/loupe` (`@repo/loupe`), a committed workspace package that `loupe init` and `loupe generate`
-  write: Adapters, prop metadata, the mount and a ledger (`loupe.ledger.json`) recording what was written. Its
-  files are generated and must not be edited by hand.
+- in a workspace, create `packages/loupe` (`@repo/loupe`), a committed workspace package that `loupe init` and
+  `loupe generate` write: Adapters, prop metadata, the mount and a ledger (`loupe.ledger.json`) recording what was
+  written. Its files are generated and must not be edited by hand.
+- in a single app, instead create `loupe/` in the app, a committed folder that `loupe init` and `loupe generate` write:
+  Adapters, prop metadata, the file the Next config imports and a ledger (`loupe.ledger.json`) recording what was
+  written. Its files are generated and must not be edited by hand.
 - make these edits, each recorded in the ledger:
-  - `<app>/package.json`: one dependency, `@repo/loupe` from the workspace (the generated package above, files in
-    your repo), and one devDependency, `@danarocha/loupe` at exactly the pinned version. A production-only install
-    gets neither Loupe nor anything Loupe depends on. A build still needs a full install.
+  - `<app>/package.json`, in a workspace: one dependency, `@repo/loupe` from the workspace (the generated package above,
+    files in your repo), and one devDependency, `@danarocha/loupe` at exactly the pinned version. A production-only
+    install gets neither Loupe nor anything Loupe depends on. A build still needs a full install.
+  - `package.json`, in a single app: one devDependency, `@danarocha/loupe` at exactly the pinned version. A
+    production-only install gets nothing of Loupe. A build still needs a full install.
   - `<app>/next.config.ts`: wrap the default export in `withLoupe(...)`, which adds the dev loader only to
     `next dev`;
   - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
-  - the root Biome config, where the repo has one: exclude `packages/loupe`.
+  - the root Biome config, where the repo has one: exclude `<layer>`.
 - run the install, which adds Loupe's entries to the repo's lockfile (`pnpm-lock.yaml`, `package-lock.json` or
   `npm-shrinkwrap.json`). Loupe depends on TypeScript 6, so the install can also re-resolve an optional `typescript`
   peer to 6.x in packages that don't depend on TypeScript themselves. It can re-resolve other peers too (on orbix-ai,
@@ -117,7 +125,7 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 - `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
   `step: edit`, show the file, the snippet and what standard error says just above it about that file, which can ask
   for more than the snippet does, such as moving a mount out of another layout. Ask whether to apply it, and on yes
-  make exactly the change they describe (these files are outside `packages/loupe`). Then run its `step: loupe`, which
+  make exactly the change they describe (these files are outside `<layer>`). Then run its `step: loupe`, which
   records the edits, and read that Result the same way.
 - `outcome: needs-attention`: `init` left the files in `details.leftAsIs` as they are: each was changed by hand since
   it wrote them, or isn't one it wrote, and its ✗ line says which. Relay the ✗ lines and what they say to do, and
@@ -125,10 +133,10 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 - `outcome: generate-failed`: the one stop that leaves work to finish. `init` wrote `details.written` (or had
   nothing else to write), nothing is lost, and Loupe isn't installed yet, whatever the ledger says. Relay what
   `generate` reported and that list. Then:
-  - a file in `details.generate.refused` inside `packages/loupe` (an `adapt-list.json` edited by hand, or one
+  - a file in `details.generate.refused` inside `<layer>` (an `adapt-list.json` edited by hand, or one
     `generate` didn't write) is the designer's to restore with git or move aside, and you edit nothing there. Say
     which file, and wait until they say it is done.
-  - anything else: help fix it, outside `packages/loupe`.
+  - anything else: help fix it, outside `<layer>`.
 
   Then run `git status --short`: what is uncommitted should be the files listed and nothing of the designer's. Run
   `next` in order: its `step: loupe` is the retry, with the flags it needs, and a `step: install` after it is step 5.
@@ -179,7 +187,7 @@ Run `LOUPE doctor`. By `outcome`:
    The inspector then shows the component's name, and the script returns the file and line it is written at. Report
    the component you selected.
 4. If neither the pill nor the panel appears: read the console, check that `window.__loupe` exists, restart the dev server
-   (Turbopack caches), and run `LOUPE doctor`. Report what you found; don't edit `packages/loupe`.
+   (Turbopack caches), and run `LOUPE doctor`. Report what you found; don't edit `<layer>`.
 
 If no browser tool is available, give the designer the URL, tell them to open the "Show Loupe" pill, turn on
 "Select one" and click any component, and say plainly that you couldn't check this step.

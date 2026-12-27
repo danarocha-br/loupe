@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { detectPackageManager, findRoot, lockfileName } from "../scripts/ledger.mjs";
+import { detectPackageManager, findRoot, lockfileName, readLedger, REASONS } from "../scripts/ledger.mjs";
 import { chooseCommand } from "../scripts/loupe.mjs";
-import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
+import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 
-// The repo root, the package manager and its lockfile: the plugin's copies of the CLI's rules (ADR 0015), held equal to the CLI
-// built in this workspace, and what the runner fetches and runs by them.
+// The repo root, where the ledger is, the package manager and its lockfile: the plugin's copies of the CLI's rules (ADR
+// 0015 and 0017), held equal to the CLI built in this workspace, and what the runner fetches and runs by them.
 
 const workspace = fileURLToPath(new URL("../../..", import.meta.url));
 const runner = fileURLToPath(new URL("../scripts/loupe.mjs", import.meta.url));
@@ -23,6 +23,7 @@ const cli = async (file) => {
 const { repoRootAbove, detectPackageManager: detectedByCli } = await cli("compat/repo.js");
 
 const { packageManagerFor } = await cli("package-manager/package-manager.js");
+const { placeAt } = await cli("layer-place.js");
 
 const made = [];
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -71,6 +72,23 @@ describe("the repo root", () => {
     ],
     "a package.json that isn't JSON, under git": [{ ".git/x": "", "src/package.json": "{", "src/x": "" }, "src", "."],
     "a folder no repository holds": [{ "src/x": "" }, "src", undefined],
+    "an app under git whose pnpm-workspace.yaml holds settings alone": [
+      { ".git/x": "", "pnpm-workspace.yaml": "onlyBuiltDependencies:\n  - sharp\n", "src/x": "" },
+      "src",
+      ".",
+    ],
+    "settings alone below the top of the git repository": [
+      { ".git/x": "", "app/pnpm-workspace.yaml": "packages: []\n", "app/src/x": "" },
+      "app/src",
+      ".",
+    ],
+    "settings alone below a workspace": [
+      { "pnpm-workspace.yaml": PNPM_WORKSPACE, "apps/web/pnpm-workspace.yaml": "packages:\n", "apps/web/src/x": "" },
+      "apps/web/src",
+      ".",
+    ],
+    "a single app's ledger, with no git": [{ "loupe/loupe.ledger.json": "{}", "src/x": "" }, "src", "."],
+    "settings alone, with no git": [{ "pnpm-workspace.yaml": "packages: []\n", "src/x": "" }, "src", "."],
   };
 
   for (const [name, [files, from, want]] of Object.entries(layouts)) {
@@ -81,6 +99,98 @@ describe("the repo root", () => {
       assert.equal(repoRootAbove(path.join(top, from)), root);
     });
   }
+});
+
+describe("a pnpm-workspace.yaml that lists packages", () => {
+  // Under a git repository: the file's own folder is the root when it lists packages, and the top of git when not.
+  for (const text of [
+    "",
+    "packages:",
+    "packages:\n",
+    "packages: []\n",
+    "packages: [ ] # none\n",
+    "packages: null\n",
+    "packages: ~\n",
+    "packages: {}\n",
+    "packages:\ncatalog:\n  react: 19.2.4\n",
+    "# packages:\n#   - apps/*\n",
+    "catalog:\n  packages: 1.0.0\n",
+    "packages:\n  - apps/*\n",
+    "packages:\n- apps/*\n",
+    "packages:\r\n  - apps/*\r\n",
+    "packages:\n\n  # the apps\n  - apps/*\n",
+    'packages: ["apps/*"]\n',
+    '"packages":\n  - apps/*\n',
+    "'packages' : [apps/*]\n",
+    `${BOM}packages:\n  - apps/*\n`,
+    "overrides:\n  x: 1.0.0\npackages:\n  - .\n",
+  ]) {
+    it(`is the CLI's reading of ${JSON.stringify(text)}`, () => {
+      const top = scratch({ ".git/x": "", "app/pnpm-workspace.yaml": text, "app/src/x": "" });
+      const from = path.join(top, "app/src");
+      assert.ok([top, path.join(top, "app")].includes(findRoot(from)));
+      assert.equal(findRoot(from), repoRootAbove(from));
+    });
+  }
+});
+
+describe("where the ledger is", () => {
+  const YES = { formatVersion: 1, untestedAccepted: [{ app: ".", item: "runtime", seen: "x", acceptedAt: "2026-12-27" }] };
+  const installed = (version, app) => ({ formatVersion: 1, loupe: { package: LOUPE_PACKAGE, version }, productLayer: { app } });
+  const WORKSPACE = { ...installed("0.1.1", "apps/web"), ...YES };
+  const SINGLE = installed("0.2.0", ".");
+  const none = { version: undefined, app: undefined };
+  const inWorkspace = { version: "0.1.1", app: "apps/web" };
+  const inApp = { version: "0.2.0", app: "." };
+
+  /** The ledgers in the repo, what the plugin reads, and where the CLI says Loupe is. */
+  const cases = {
+    "a workspace's": [{ [LEDGER]: WORKSPACE }, inWorkspace, "packages/loupe"],
+    "a single app's": [{ [APP_FOLDER_LEDGER]: SINGLE }, inApp, "loupe"],
+    "neither": [{}, none],
+    "a workspace's yes alone": [{ [LEDGER]: YES }, none],
+    "a single app's yes alone": [{ [APP_FOLDER_LEDGER]: YES }, none],
+    "a yes alone beside a single app's": [{ [LEDGER]: YES, [APP_FOLDER_LEDGER]: SINGLE }, inApp, "loupe"],
+    "a yes alone beside a workspace's": [{ [LEDGER]: WORKSPACE, [APP_FOLDER_LEDGER]: YES }, inWorkspace, "packages/loupe"],
+  };
+  for (const [name, [files, want, place]] of Object.entries(cases)) {
+    // What is installed decides, whatever shape the repo has now.
+    for (const shape of [{}, { "pnpm-workspace.yaml": PNPM_WORKSPACE }]) {
+      it(`is the CLI's for ${name}, ${"pnpm-workspace.yaml" in shape ? "in a workspace" : "in a single app"}`, () => {
+        const root = scratch({ ".git/x": "", "package.json": {}, ...shape, ...files });
+        assert.deepEqual({ ...none, ...readLedger(root) }, want);
+        if (place) assert.equal(placeAt(root).path, place);
+      });
+    }
+  }
+
+  it("is refused for two installs, in the CLI's words", () => {
+    // A ledger that isn't JSON can't be said to be no install.
+    for (const other of [SINGLE, "{", {}]) {
+      const root = scratch({ ".git/x": "", [LEDGER]: WORKSPACE, [APP_FOLDER_LEDGER]: other });
+      const thrown = (read) => {
+        try {
+          read(root);
+        } catch (error) {
+          return { message: error.message, reason: error.reason };
+        }
+        return undefined;
+      };
+      const mine = thrown(readLedger);
+      assert.deepEqual(mine, thrown(placeAt));
+      assert.deepEqual(mine, {
+        message: "Loupe is recorded in two places, packages/loupe and loupe/. Remove one of them before running this again.",
+        reason: REASONS.ledger,
+      });
+    }
+  });
+
+  it("is never through a link at loupe/, as for the CLI", () => {
+    const root = scratch({ ".git/x": "", "elsewhere/loupe.ledger.json": SINGLE, [LEDGER]: WORKSPACE });
+    symlinkSync(path.join(root, "elsewhere"), path.join(root, "loupe"));
+    assert.deepEqual(readLedger(root), inWorkspace);
+    assert.equal(placeAt(root).path, "packages/loupe");
+  });
 });
 
 describe("the package manager", () => {

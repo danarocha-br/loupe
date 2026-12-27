@@ -16,9 +16,10 @@ import { lstatSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { git } from "./git.mjs";
-import { findRoot, lockfileName, parseJson } from "./ledger.mjs";
-import { LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
+import { findRoot, lockfileName, oneInstall, parseJson, recordsInstall } from "./ledger.mjs";
+import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
+// A single app has only the first: its Product layer is a folder, which no lockfile names.
 const OWN = new Set([LOUPE_PACKAGE, PRODUCT_LAYER_PACKAGE]);
 const LAYER_IMPORTER = PRODUCT_LAYER;
 
@@ -441,12 +442,20 @@ const gitLine = (root, args) => git(root, args).trim();
 export function resolveBase(root, base) {
   if (base !== "auto") return gitLine(root, ["rev-parse", "--verify", `${base}^{commit}`]);
   const prefix = gitLine(root, ["rev-parse", "--show-prefix"]);
-  const ledger = `${prefix}${LEDGER}`;
-  try {
-    gitLine(root, ["cat-file", "-e", `HEAD:${ledger}`]);
-  } catch {
-    return gitLine(root, ["rev-parse", "HEAD"]);
-  }
+  const inHead = [LEDGER, APP_FOLDER_LEDGER]
+    .map((ledger) => `${prefix}${ledger}`)
+    .filter((ledger) => {
+      try {
+        gitLine(root, ["cat-file", "-e", `HEAD:${ledger}`]);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  // Of two, one can hold the check's yes alone, from before the repo became a workspace or stopped being one.
+  const ledger =
+    inHead.length < 2 ? inHead[0] : oneInstall(inHead.filter((file) => recordsInstall(git(root, ["show", `HEAD:${file}`]))));
+  if (ledger === undefined) return gitLine(root, ["rev-parse", "HEAD"]);
   const added = gitLine(root, ["log", "--diff-filter=A", "-1", "--format=%H", "HEAD", "--", ledger]);
   return gitLine(root, ["rev-parse", "--verify", `${added}^`]);
 }

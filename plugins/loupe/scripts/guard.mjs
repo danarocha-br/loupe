@@ -9,15 +9,15 @@
 // tools only (a shell command can still write there), and it lets the edit through
 // whenever it can't decide, bad input included.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot, parseJson, realish } from "./ledger.mjs";
-import { LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
+import { APP_FOLDER, APP_FOLDER_NOTE, LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
 
-/** A Product layer is a directory holding the ledger, or the Product-layer package. */
+/** A Product layer is a directory holding the ledger, or the Product-layer package. `isAppFolder` has the third way. */
 function isLayer(dir) {
   if (existsSync(path.join(dir, LEDGER_FILE))) return true;
   try {
@@ -28,9 +28,23 @@ function isLayer(dir) {
 }
 
 /**
+ * Whether `dir` is a single app's Product layer with no ledger: `loupe/` at the repo's root, known by its `next.cjs`,
+ * as `loupe init` knows it. It is no package, so no name says so.
+ */
+function isAppFolder(dir, root) {
+  if (dir !== path.join(root, APP_FOLDER)) return false;
+  const next = path.join(dir, "next.cjs");
+  try {
+    return lstatSync(next).isFile() && readFileSync(next, "utf8").includes(APP_FOLDER_NOTE);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The Product layer that contains `file` (absolute), if any. It looks from the file's folder up to the repo root
  * (`findRoot`, as the runner finds it) and no further, so a ledger or package in a folder above the repo is not this
- * repo's layer. Outside a workspace and a git repository there is no Product layer.
+ * repo's layer. Outside a workspace and a git repository only a single app's ledger marks a root.
  */
 export function productLayerOf(file) {
   let dir = path.dirname(realish(file));
@@ -38,7 +52,7 @@ export function productLayerOf(file) {
   if (root === undefined) return undefined;
   // `root` is `dir` or one of its parents by the same path.dirname walk, so the loop always reaches it.
   for (;;) {
-    if (isLayer(dir)) return dir;
+    if (isLayer(dir) || isAppFolder(dir, root)) return dir;
     if (dir === root) return undefined;
     dir = path.dirname(dir);
   }

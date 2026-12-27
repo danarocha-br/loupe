@@ -6,7 +6,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compareVersions } from "../scripts/ledger.mjs";
-import { LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
+import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 import { RESULTS, bump, plainVersion, render, setDependency, upgradeFacts, verdict } from "../scripts/upgrade.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/upgrade.mjs", import.meta.url));
@@ -240,6 +240,65 @@ describe("status", () => {
     const stray = run(root, "status", "--force");
     assert.equal(stray.status, 2);
     assert.match(stray.stderr, /Unknown option: --force/);
+  });
+});
+
+describe("a single app, a repo with no workspace", () => {
+  const pin = "0.0.5";
+  /** The app is the repo's root: no packages/loupe, no @repo/loupe, and pnpm's settings file lists no packages. */
+  function singleApp({ npm, spec = "0.0.4" } = {}) {
+    const lockfile = npm ? "package-lock.json" : "pnpm-lock.yaml";
+    const root = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-upgrade-")));
+    made.push(root);
+    write(root, "package.json", manifest(spec));
+    write(root, lockfile, npm ? "{}\n" : "lockfileVersion: '9.0'\n");
+    if (!npm) write(root, "pnpm-workspace.yaml", "onlyBuiltDependencies:\n  - sharp\n");
+    write(root, ".gitignore", "node_modules/\n");
+    write(root, APP_FOLDER_LEDGER, { loupe: { package: LOUPE_PACKAGE, version: "0.0.4" }, productLayer: { app: ".", path: "loupe" } });
+    write(root, "node_modules/@danarocha/loupe/package.json", { name: LOUPE_PACKAGE, version: "0.0.4", bin: { loupe: "bin.js" } });
+    write(root, "node_modules/@danarocha/loupe/bin.js", "");
+    write(root, "app/page.tsx", "");
+    const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    git("init", "-q");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    git("add", ".");
+    git("commit", "-qm", "install loupe");
+    return { root, lockfile, git };
+  }
+  const manifest = (spec) => `${JSON.stringify({ name: "shop", dependencies: { next: "16.3.6" }, devDependencies: { [LOUPE_PACKAGE]: spec } }, null, 2)}\n`;
+
+  for (const npm of [false, true]) {
+    it(`reads where it stands and bumps the root's package.json alone, under ${npm ? "npm" : "pnpm"}`, () => {
+      const { root, lockfile, git } = singleApp({ npm });
+      const facts = upgradeFacts(root, undefined, pin);
+      assert.deepEqual(
+        [facts.appDir, facts.ledger, facts.installed, facts.appSpec, facts.lockfile, verdict(facts)],
+        [".", "0.0.4", "0.0.4", "0.0.4", lockfile, "upgrade"],
+      );
+      const result = bump(root, undefined, pin);
+      assert.equal(result.code, 0, result.err?.join("\n"));
+      assert.equal(read(root, "package.json"), manifest(pin));
+      assert.equal(git("status", "--porcelain").trim(), "M package.json");
+      assert.equal(verdict(upgradeFacts(root, undefined, pin)), "resume");
+    });
+  }
+
+  it("refuses the bump over an uncommitted package.json, lockfile or settings file", () => {
+    for (const rel of ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]) {
+      const { root } = singleApp();
+      write(root, rel, `${read(root, rel)}\n`);
+      const result = bump(root, undefined, pin);
+      assert.equal(result.code, 1);
+      assert.match(result.err.join("\n"), new RegExp(`Uncommitted changes in:\\n  ${lit(rel)}\\n`));
+    }
+  });
+
+  it("answers from a folder below the root", () => {
+    const { root } = singleApp();
+    const out = run(path.join(root, "app"), "status");
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(resultOf(out.stdout), "upgrade");
   });
 });
 
