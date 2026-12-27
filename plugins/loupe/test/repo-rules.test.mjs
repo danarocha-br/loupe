@@ -185,6 +185,13 @@ describe("where the ledger is", () => {
     }
   });
 
+  it("is not in packages/ when that is a file, as for the CLI", () => {
+    const root = scratch({ ".git/x": "", packages: "", [APP_FOLDER_LEDGER]: SINGLE });
+    assert.deepEqual(readLedger(root), inApp);
+    assert.equal(placeAt(root).path, "loupe");
+    assert.deepEqual(readLedger(scratch({ ".git/x": "", packages: "" })), {});
+  });
+
   it("is never through a link at loupe/, as for the CLI", () => {
     const root = scratch({ ".git/x": "", "elsewhere/loupe.ledger.json": SINGLE, [LEDGER]: WORKSPACE });
     symlinkSync(path.join(root, "elsewhere"), path.join(root, "loupe"));

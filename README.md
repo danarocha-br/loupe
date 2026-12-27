@@ -286,6 +286,10 @@ repo root, with your app's folder in it:
 pnpm -C apps/app exec loupe locate < proposal.md
 ```
 
+In a single app the root is the app, so there is no folder to name:
+`pnpm exec loupe locate < proposal.md`. Under npm the command starts
+`npm exec --no -- loupe`, with `-w <app>` before the `--` in a workspace.
+
 It prints each call site's file and line, and how each prop is written there
 now. If the code around a call site changed since you copied the Proposal, it
 says so, and the agent stops and asks. It reads only files inside your repo: a
@@ -312,9 +316,10 @@ command to run from the repo root, with your app's folder in it. For an app in
 pnpm -C apps/app exec loupe generate
 ```
 
-The `loupe` command is installed in the app, not at the repo root, so a plain
-`pnpm exec loupe` from the root answers "Command "loupe" not found". You can
-also ask Claude to run it. It rewrites only what changed. Commit what it writes.
+In a workspace the `loupe` command is installed in the app, not at the repo
+root, so a plain `pnpm exec loupe` from the root answers "Command "loupe" not
+found". In a single app the root is the app, and `pnpm exec loupe generate` is
+the command. You can also ask Claude to run it. It rewrites only what changed. Commit what it writes.
 
 If the panel says **Product layer missing**, `adapt-list.json` is gone, as after a
 branch switch to a branch without it. Restore it with git. If the rest of the Product

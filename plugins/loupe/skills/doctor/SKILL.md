@@ -80,5 +80,6 @@ line or on how the command ended. The lines are for the designer: relay them wor
      outcome, relay the lines and stop.
 4. Run `LOUPE doctor --build` only when the designer asks for a production check. Say first that it runs
    `next build` for the app under Node, which takes minutes, needs the app's environment variables, writes
-   `.next`, and may rewrite `next-env.d.ts`. It then scans the build for any trace of Loupe and must find none.
+   `.next`, and may rewrite `next-env.d.ts`. It then scans the build for any trace of Loupe and must find none,
+   except in a single app the path of the empty mount, which it says is expected.
    Read its Result the same way; `details.build` says the build was scanned.

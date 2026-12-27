@@ -375,8 +375,8 @@ function installedLedger(root) {
       try {
         return recordsInstall(readFileSync(path.join(root, ledger), "utf8"));
       } catch (error) {
-        // There, but unreadable: `readLedger` says so.
-        return error?.code !== "ENOENT";
+        // There, but unreadable: `readLedger` says so. ENOTDIR is a file where the folder would be.
+        return error?.code !== "ENOENT" && error?.code !== "ENOTDIR";
       }
     }),
   );
