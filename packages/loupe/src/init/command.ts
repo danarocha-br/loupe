@@ -614,6 +614,19 @@ class Run {
     return this.dependenciesChanged || this.layerPackageJsonChanged ? [installStep(this.packageManager)] : [];
   }
 
+  /**
+   * The end of an upgrade: says which files to commit, and returns the step that does. They are what this run wrote,
+   * `generate`'s among them, and the lockfile where an install follows. What `--allow-dirty` let through is named
+   * above, in the guard's words, so it is only pointed at.
+   */
+  private commitStep(installs: boolean): Step {
+    const files = [...new Set([...this.written, ...(this.found.generate?.changed ?? []), ...(installs ? [this.packageManager.lockfile] : [])])].sort();
+    this.io.out("Then commit what this run changed:");
+    for (const file of files) this.io.out(`  ${file}`);
+    if (this.found.uncommitted()?.length) this.io.out("What was uncommitted before this run, listed above, is still uncommitted.");
+    return { kind: "commit", files };
+  }
+
   /** What an upgrade that can't finish yet says, and nothing otherwise. */
   private unfinished(why: string): string | undefined {
     const { upgrade } = this;
@@ -700,15 +713,13 @@ class Run {
       // The layer's package.json pins the new version, and nothing installs it: until an install
       // runs, the layer keeps resolving the old Loupe and a frozen-lockfile install fails. A rerun after
       // a blocked upgrade writes nothing more, so this can't wait for a write to happen.
-      const { lockfile } = this.packageManager;
       const install = commandText(this.packageManager.install());
-      io.out(`Next: run ${install} so ${this.place.name} resolves Loupe ${upgrade.to}, then commit ${lockfile}. Loupe never writes the lockfile.`);
+      io.out(`Next: run ${install} so ${this.place.name} resolves Loupe ${upgrade.to}. Loupe never writes the lockfile.`);
     } else {
       this.printLinkStep();
     }
-    const install: Step[] = layerToInstall
-      ? [installStep(this.packageManager), { kind: "commit", files: [this.packageManager.lockfile] }]
-      : this.linkSteps();
+    const install: Step[] = layerToInstall ? [installStep(this.packageManager)] : this.linkSteps();
+    if (upgraded) install.push(this.commitStep(install.length > 0));
     if (this.manual > 0) {
       this.printManualCount();
       const line = this.unfinished("until the manual steps are recorded");

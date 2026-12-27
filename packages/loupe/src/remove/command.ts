@@ -5,7 +5,7 @@
 // once nothing is left, so a second run picks up where the first stopped.
 
 import { type StdioOptions, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { installText } from "../command-line.js";
 import { detectPackageManager, repoRootOrHere } from "../compat/repo.js";
@@ -151,6 +151,14 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     const ledger = readRemovableLedger(root, place);
     const app = ledger.productLayer?.app;
     details.app = typeof app === "string" ? app : null;
+    // Stopped before the plan reads the layer's files: git lists a link as one file, or nothing of what is past it.
+    const linked = linkedLayer(root, place);
+    if (linked) {
+      io.err(linked.sentence);
+      io.out(NOTHING_WRITTEN);
+      details.kept.push({ file: linked.link, why: linked.why });
+      return end(1, { outcome: "needs-attention" }, [{ kind: "loupe", args: ["remove", ...(options.allowDirty ? ["--allow-dirty"] : [])] }]);
+    }
     plan = planRemoval(root, place, ledger, packageManager);
   } catch (error) {
     return refusedLedger(error);
@@ -187,6 +195,19 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
   // it is dealt with. What this run changed is uncommitted, so that rerun needs the flag.
   const changed = details.reverted.length > 0 || details.deleted.length > 0 || options.allowDirty;
   return end(code, { outcome: "needs-attention" }, [{ kind: "loupe", args: changed ? ["remove", "--allow-dirty"] : ["remove"] }]);
+}
+
+/**
+ * The first link on the way to the Product layer, and what to say of it. `init` and `generate` write through one that
+ * stays in the repo, but what `remove` would delete then isn't where the ledger records it, so it deletes nothing.
+ * One that leads out of the repo is refused before this.
+ */
+function linkedLayer(root: string, place: LayerPlace): { link: string; why: string; sentence: string } | undefined {
+  const [link] = linksOnTheWay(root, place.path);
+  if (link === undefined) return undefined;
+  const to = path.relative(realpathSync(root), realpathSync(path.join(root, link))).split(path.sep).join("/") || ".";
+  const why = `a link to ${to}, and loupe remove deletes only in the Product layer's own folders`;
+  return { link, why, sentence: `${link} is ${why}. Move ${to} to ${link}, in place of the link, commit, then run loupe remove again.` };
 }
 
 /** Reads the ledger and refuses one `remove` can't trust with deletes, or one recording touch points without their app. */

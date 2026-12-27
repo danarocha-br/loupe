@@ -342,6 +342,47 @@ describe("loupe remove in a layer with links", () => {
     expect([snapshot(root), snapshot(outside)]).toEqual(before);
   });
 
+  /** Moves `folder` to `to` in the repo and leaves a link in its place. */
+  const moveAway = (root: string, folder: string, to: string) => {
+    mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
+    renameSync(path.join(root, folder), path.join(root, to));
+    symlinkSync(path.relative(path.dirname(path.join(root, folder)), path.join(root, to)), path.join(root, folder));
+  };
+
+  // `init` and `generate` take such a link, but what `remove` would delete is not under the layer's own folder.
+  it.each([
+    ["the layer is a committed link", "packages/loupe", "shared/loupe", true],
+    ["the layer is a link nothing has committed", "packages/loupe", "shared/loupe", false],
+    ["a folder above it is a committed link", "packages", "workspace", true],
+  ])("refuses before it writes where %s to another folder of the repo", async (_when, link, to, commits) => {
+    const { root } = await installedRepo();
+    moveAway(root, link, to);
+    if (commits) commit(root, "link the layer");
+    const before = snapshot(root);
+    for (const flags of [[], ["--allow-dirty"]]) {
+      const { code, text } = await cli(root, ["remove", ...flags], { install: () => 0 });
+      expect(text).toBe(
+        `${link} is a link to ${to}, and loupe remove deletes only in the Product layer's own folders. Move ${to} to ${link}, in place of the link, commit, then run loupe remove again.\nNothing was written.`,
+      );
+      expect(code).toBe(1);
+    }
+    expect(snapshot(root)).toEqual(before);
+    const { out } = await loupe(root, ["remove", "--json"]);
+    expect(JSON.parse(out.join("\n"))).toMatchObject({
+      outcome: "needs-attention",
+      next: [{ kind: "loupe", args: ["remove"] }],
+      details: { reverted: [], deleted: [], kept: [{ file: link }] },
+    });
+
+    // What it says to do is enough.
+    rmSync(path.join(root, link));
+    renameSync(path.join(root, to), path.join(root, link));
+    commit(root, "the folder back");
+    const after = await cli(root, ["remove"], { install: () => 0 });
+    expect(after.code, after.text).toBe(0);
+    expect(existsSync(path.join(root, LEDGER))).toBe(false);
+  });
+
   it.each([
     ["git still lists the files that were there", false],
     ["git lists the link", true],

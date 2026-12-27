@@ -169,7 +169,8 @@ describe("loupe doctor on it", () => {
     commit(root, "bump");
     const upgraded = await cli(root, ["init", ...YES], { version: "9.9.9" });
     expect(upgraded.code, upgraded.text).toBe(0);
-    expect(upgraded.text).toContain("Next: run npm install so @repo/loupe resolves Loupe 9.9.9, then commit package-lock.json.");
+    expect(upgraded.text).toContain("Next: run npm install so @repo/loupe resolves Loupe 9.9.9. Loupe never writes the lockfile.");
+    expect(upgraded.text).toContain("\n  package-lock.json\n");
     commit(root, "upgrade");
     const before = await cli(root, ["doctor"], { version: "9.9.9" });
     expect(before.text).toContain("✓ Loupe 9.9.9 in apps/web/package.json, the ledger, apps/web/node_modules, this CLI");
