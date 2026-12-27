@@ -188,13 +188,6 @@ describe("npm lockfile classification", () => {
     assert.equal(withoutEntries(JSON.stringify(JSON.parse(npmLockfile(LEFT)), null, 2).replace(": 3", ":3"), ["packages/loupe"]), undefined);
   });
 
-  it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
-    const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
-    const lines = render(classify(npmLockfile(), forged, NPM), "abc", { lockfile: "package-lock.json" });
-    assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
-    assert.doesNotMatch(lines.join("\n"), /\u001b/);
-  });
-
   it("says why a lockfile can't be read: not JSON, or from before npm had workspaces", () => {
     assert.throws(() => npmImporters("<<<<<<< HEAD"), /isn't JSON/);
     assert.throws(() => npmImporters('{"lockfileVersion":1,"dependencies":{}}'), /has no "packages"/);
@@ -502,6 +495,17 @@ describe("npm lockfile restore", () => {
       assert.equal(out.lock, withLoupe());
       assert.deepEqual(out.npm, []);
     }
+  });
+
+  it("prints a name with a line break in it on one line, and ends on a folder that isn't under the root", () => {
+    const out = npmRepo(npmLockfile({ "/x": { dependencies: { "no-such\npackage": "1.0.0" } } }))("report");
+    assert.equal(out.status, 0, out.stderr);
+    assert.deepEqual(out.stdout.split("\n").slice(1), [
+      "  Changed in a package.json (1)",
+      "    /x no-such\\npackage: absent → 1.0.0",
+      "Result: other-changes",
+      "",
+    ]);
   });
 
   it("takes out npm's leftover alone, keeping what else changed since, once npm ci accepts it", () => {

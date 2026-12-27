@@ -691,3 +691,26 @@ describe("the runner and the copy npm hoists", () => {
     }
   });
 });
+
+describe("the runner and a name with a line break in it", () => {
+  it("runs the app's copy, and names its folder on one line", () => {
+    const s = scratch();
+    const app = "apps/web\nshop";
+    const dir = copy(s.repo, app);
+    const out = run(s, RUNNER, ["generate", "--app", app]);
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(out.stderr, `Running loupe generate --app apps/web\\nshop with ${LOUPE_PACKAGE} 0.0.7 (apps/web\\nshop)\n`);
+    assert.ok(existsSync(path.join(dir, "ran")));
+  });
+
+  it("prints an unexpected error on one line, with no Result", () => {
+    const s = scratch();
+    // The cache folder can't be made where a file is.
+    const file = write(s.top, "my\ncache", "");
+    const env = { ...process.env, XDG_CACHE_HOME: path.join(file, "loupe") };
+    const out = spawnSync(process.execPath, [RUNNER, "check"], { cwd: s.repo, encoding: "utf8", env });
+    assert.equal(out.status, 1);
+    assert.equal(out.stdout, "");
+    assert.match(out.stderr, /^Running loupe check with .+\nENOTDIR: .*\/my\\ncache\/loupe'\n$/);
+  });
+});

@@ -428,3 +428,63 @@ describe("bump", () => {
     assert.match(second.stderr, /Not bumping/);
   });
 });
+
+describe("a name with a line break in it", () => {
+  const app = "apps/web\nshop";
+  /** `makeRepo`, with a second app whose folder's name has a line break, committed. */
+  function oddRepo(spec = "0.0.1") {
+    const root = makeRepo();
+    write(root, `${app}/package.json`, appJson(spec));
+    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["commit", "-qm", "another app"], { cwd: root });
+    return root;
+  }
+  /** What a stream printed, line by line, each with its line end. */
+  const linesOf = (text) => text.match(/.*\n/g) ?? [];
+
+  it("stays in its own line of status, in the folder and in the version the app asks for", () => {
+    const out = run(oddRepo("0.0.1 or\nlater"), "status", "--app", app);
+    assert.equal(out.status, 0, out.stderr);
+    assert.deepEqual(linesOf(out.stdout), [
+      "Loupe upgrade — apps/web\\nshop\n",
+      `  this plugin installs   ${LOUPE_PACKAGE} ${LOUPE_VERSION}\n`,
+      "  the ledger records     0.0.1\n",
+      "  the app has installed  no copy\n",
+      `  its package.json       ${LOUPE_PACKAGE} 0.0.1 or\\nlater (devDependencies)\n`,
+      "  the repo's lockfile    pnpm-lock.yaml\n",
+      "Result: app-pin-not-plain\n",
+    ]);
+  });
+
+  it("stays in its own line of bump, which still writes the real file", () => {
+    const root = oddRepo();
+    const rel = `${app}/package.json`;
+    write(root, rel, `${read(root, rel)}\n`);
+    const refused = run(root, "bump", "--app", app);
+    assert.equal(refused.status, 1);
+    assert.deepEqual(linesOf(refused.stderr), [
+      "Uncommitted changes in:\n",
+      "  apps/web\\nshop/package.json\n",
+      "Commit or stash them first, so the bump is the only change in those files. Nothing was written.\n",
+    ]);
+
+    execFileSync("git", ["checkout", "-q", "."], { cwd: root });
+    const done = run(root, "bump", "--app", app);
+    assert.equal(done.status, 0, done.stderr);
+    assert.deepEqual(linesOf(done.stdout), [
+      `apps/web\\nshop/package.json: ${LOUPE_PACKAGE} 0.0.1 → ${LOUPE_VERSION} (devDependencies)\n`,
+      "Next: install the dependencies from the repo root.\n",
+    ]);
+    assert.equal(read(root, rel), appJson(LOUPE_VERSION));
+  });
+
+  it("stays in the one line of an unexpected error, without the line break git ends it with", () => {
+    const root = oddRepo();
+    // Still a workspace, but git fails in it, and Node's error repeats the command with the app's folder in it.
+    rmSync(path.join(root, ".git"), { recursive: true });
+    const out = run(root, "bump", "--app", app);
+    assert.equal(out.status, 2);
+    assert.equal(linesOf(out.stderr).length, 1, out.stderr);
+    assert.match(out.stderr, /^Command failed: git .*apps\/web\\nshop\/package\.json.*[^n]\n$/);
+  });
+});

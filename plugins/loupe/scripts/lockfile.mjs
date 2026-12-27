@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { git } from "./git.mjs";
 import { findRoot, lockfileName, oneInstall, parseJson, recordsInstall } from "./ledger.mjs";
 import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
+import { errLine, outLine, printError } from "./print.mjs";
 
 // A single app has only the first: its Product layer is a folder, which no lockfile names.
 const OWN = new Set([LOUPE_PACKAGE, PRODUCT_LAYER_PACKAGE]);
@@ -308,9 +309,6 @@ export function verdict(c) {
   return "unchanged";
 }
 
-/** A line without control characters, which a name or a version in a lockfile could use to print a line of its own. */
-const oneLine = (text) => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, "\ufffd");
-
 /** "name@1.0.0(a@1)(b@2(c@3))" or "1.0.0(a@1)(…)": the "(…)" groups after the version, each without its parentheses. */
 function peerGroups(version) {
   const groups = [];
@@ -432,7 +430,7 @@ export function render(c, baseLabel, { lockfile = "pnpm-lock.yaml", leftovers = 
     );
   }
   lines.push(`Result: ${verdict(c)}`);
-  return lines.map(oneLine);
+  return lines;
 }
 
 /** What `git <args>` prints, a line at most, without its line end. */
@@ -480,40 +478,40 @@ function main(argv) {
     if (rest[i] === "--base") base = rest[++i] ?? "";
     else if (rest[i]?.startsWith("--base=")) base = rest[i].slice("--base=".length);
     else {
-      console.error(`Unknown option: ${rest[i]}`);
+      errLine(`Unknown option: ${rest[i]}`);
       return 2;
     }
   }
   if (command !== "report" && command !== "restore") {
-    console.error("Usage: lockfile.mjs report|restore [--base <ref>|auto]");
+    errLine("Usage: lockfile.mjs report|restore [--base <ref>|auto]");
     return 2;
   }
   const root = findRoot(process.cwd());
   if (!root) {
-    console.error("No workspace file or git repository here or above.");
+    errLine("No workspace file or git repository here or above.");
     return 2;
   }
   const lockfile = lockfileName(root);
   const file = path.join(root, lockfile);
   const found = lstatSync(file, { throwIfNoEntry: false });
   if (!found) {
-    console.error(`No ${lockfile} at ${root}: this report reads pnpm's lockfile, and npm's in a repo that uses npm.`);
+    errLine(`No ${lockfile} at ${root}: this report reads pnpm's lockfile, and npm's in a repo that uses npm.`);
     return 2;
   }
   // Through a link, `restore` would write a file the repo chose, outside it too.
   if (!found.isFile()) {
-    console.error(`${file} isn't a plain file, so this doesn't read or write it. Nothing was written.`);
+    errLine(`${file} isn't a plain file, so this doesn't read or write it. Nothing was written.`);
     return 2;
   }
   const format = formatOf(lockfile);
   const { leftovers: leftoversIn, install, check } = format;
   const ref = resolveBase(root, base);
-  const label = oneLine(gitLine(root, ["log", "-1", "--format=%h %s", ref]));
+  const label = gitLine(root, ["log", "-1", "--format=%h %s", ref]);
   const current = readFileSync(file, "utf8");
   const baseText = lockfileAt(root, ref, lockfile);
   const c = classify(baseText, current, format);
   const leftovers = leftoversIn(current);
-  for (const line of render(c, label, { lockfile, leftovers })) console.log(line);
+  for (const line of render(c, label, { lockfile, leftovers })) outLine(line);
   if (command === "report") return 0;
 
   /** Writes `text`, and puts `current` back unless `command` passes on it. */
@@ -528,34 +526,34 @@ function main(argv) {
   if (leftovers.length > 0 && c.own.length === 0 && verdict(c) !== "peers-only") {
     const text = withoutEntries(current, leftovers);
     if (text === undefined) {
-      console.error(`${lockfile} isn't laid out as npm writes it, so npm's leftover can't be taken out alone. Nothing was written.`);
+      errLine(`${lockfile} isn't laid out as npm writes it, so npm's leftover can't be taken out alone. Nothing was written.`);
       return 1;
     }
     if (keeps(text, check)) {
-      console.log(`${lockfile} no longer has what npm left for ${LAYER_IMPORTER}, and npm ci accepts it as is.`);
+      outLine(`${lockfile} no longer has what npm left for ${LAYER_IMPORTER}, and npm ci accepts it as is.`);
       return 0;
     }
-    console.error(`npm ci refused ${lockfile} without what npm left for ${LAYER_IMPORTER}, ${back}`);
+    errLine(`npm ci refused ${lockfile} without what npm left for ${LAYER_IMPORTER}, ${back}`);
     return 1;
   }
   if (current === baseText) {
-    console.log(`${lockfile} already matches ${label}. Nothing was written.`);
+    outLine(`${lockfile} already matches ${label}. Nothing was written.`);
     return 0;
   }
   if (verdict(c) !== "peers-only") {
-    console.error(
+    errLine(
       `Not restoring: only a lockfile whose sole differences are peer re-resolutions is put back. Nothing was written.`,
     );
     return 1;
   }
-  console.log(`Writing ${lockfile} from ${label}, and checking it with ${install.join(" ")}.`);
+  outLine(`Writing ${lockfile} from ${label}, and checking it with ${install.join(" ")}.`);
   if (keeps(baseText, install)) {
-    console.log(`${lockfile} is back to ${label}, and ${install[0]} accepts it as is.`);
+    outLine(`${lockfile} is back to ${label}, and ${install[0]} accepts it as is.`);
     return 0;
   }
   // The failed install may have changed node_modules for the old lockfile.
   passes(root, install);
-  console.error(`${install[0]} refused ${label}'s lockfile against today's package.json files, ${back}`);
+  errLine(`${install[0]} refused ${label}'s lockfile against today's package.json files, ${back}`);
   return 1;
 }
 
@@ -563,7 +561,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    printError(error);
     process.exitCode = 2;
   }
 }

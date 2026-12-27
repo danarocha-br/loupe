@@ -45,6 +45,7 @@ import {
   readLedger,
 } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
+import { errLine, printError } from "./print.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
 export const EXIT_OTHER_VERSION = 3;
@@ -183,7 +184,7 @@ const print = (result) => process.stdout.write(`${JSON.stringify(result, null, 2
 function spawn(cwd, choice, argv, options) {
   const run = spawnSync(choice.command, argv, { cwd, ...options });
   if (!run.error) return run;
-  console.error(`Couldn't run ${choice.command}: ${run.error.message}`);
+  errLine(`Couldn't run ${choice.command}: ${run.error.message}`);
   return undefined;
 }
 
@@ -229,14 +230,14 @@ function withRelease(choice, then) {
     writeFileSync(path.join(dir, "package.json"), "{}\n");
     const install = [...INSTALL[choice.tool], choice.fetch];
     // Said first: pnpm can report a change to a `pnpm-workspace.yaml`, which is this folder's and reads as the repo's.
-    console.error(
+    errLine(
       `Fetching ${choice.fetch} into a temporary folder. What ${choice.tool} reports before loupe starts is about ` +
         "that folder; none of it changes your repo.",
     );
     // The tool's output goes to standard error: standard output is the Result's.
     const got = spawn(dir, { command: choice.tool }, install, { stdio: ["ignore", 2, 2] });
     if (got?.status !== 0) {
-      console.error(
+      errLine(
         `${choice.tool} couldn't get ${choice.fetch}, so loupe wasn't run. The repo's own registry settings aren't ` +
           "read for this: if only they name the registry it needs, put it in your own .npmrc.",
       );
@@ -271,7 +272,7 @@ function runForResult(root, command, choice) {
   if (read.problem) {
     // Passed on as it came, for a person to read; nothing in it is acted on.
     if (run.stdout) process.stderr.write(run.stdout.endsWith("\n") ? run.stdout : `${run.stdout}\n`);
-    console.error(read.problem);
+    errLine(read.problem);
     return read.newer ? EXIT_REFUSED : run.status || 1;
   }
   process.stdout.write(run.stdout);
@@ -286,7 +287,7 @@ function main(argv) {
   const root = findRoot(process.cwd()) ?? process.cwd();
   /** Says why nothing runs, and returns it as the command's Result. */
   const refuse = (message, loupeVersion, reason, code) => {
-    console.error(message);
+    errLine(message);
     if (command) print(runnerResult(command, loupeVersion, "refused", { reason }));
     return code;
   };
@@ -301,12 +302,17 @@ function main(argv) {
   }
   const choice = chooseCommand({ args: given, pinned, ...seen, packageManager: detectPackageManager(root) });
   if ("refuse" in choice) return refuse(choice.refuse, choice.version, OTHER_VERSION, EXIT_OTHER_VERSION);
-  console.error(`Running loupe ${given.join(" ")} with ${choice.label}`);
+  errLine(`Running loupe ${given.join(" ")} with ${choice.label}`);
   const start = (ready) =>
     command ? runForResult(root, command, ready) : (spawn(root, ready, ready.argv, { stdio: "inherit" })?.status ?? 1);
   return choice.fetch ? withRelease(choice, start) : start(choice);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (error) {
+    printError(error);
+    process.exitCode = 1;
+  }
 }
