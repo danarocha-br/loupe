@@ -6,6 +6,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { decide, productLayerOf } from "../scripts/guard.mjs";
+import { APP_FOLDER_NOTE } from "../scripts/pin.mjs";
 
 const GUARD = fileURLToPath(new URL("../scripts/guard.mjs", import.meta.url));
 // `top` holds the repo, and a stray ledger and Product-layer package above it.
@@ -88,13 +89,58 @@ describe("guard", () => {
     }
   });
 
+  describe("in a single app, a repo with no workspace", () => {
+    const NEXT = `/* eslint-disable */\n// ${APP_FOLDER_NOTE}\n`;
+    const app = (name, files) => {
+      for (const [rel, text] of Object.entries({ ".git/HEAD": "ref: refs/heads/main\n", "package.json": "{}", ...files })) {
+        write(`${name}/${rel}`, text, top);
+      }
+      return (rel) => decide(edit(path.join(top, name, rel)));
+    };
+
+    it("refuses an edit in loupe/, the app's folder, and allows the app's own files", () => {
+      const at = app("single", { "loupe/loupe.ledger.json": "{}\n", "loupe/next.cjs": NEXT });
+      assert.match(at("loupe/adapters/ui/button.tsx").hookSpecificOutput.permissionDecisionReason, /single\/loupe\)/);
+      for (const rel of ["loupe/loupe.ledger.json", "loupe/next.cjs", "loupe/meta/new.json"]) assert.ok(at(rel), rel);
+      for (const rel of ["next.config.ts", "components/ui/button.tsx", "src/loupe/x.tsx"]) assert.equal(at(rel), undefined, rel);
+    });
+
+    it("refuses it with no ledger too, known by the next.cjs loupe init wrote", () => {
+      const at = app("no-ledger", { "loupe/next.cjs": NEXT });
+      assert.ok(at("loupe/adapters/ui/button.tsx"));
+      assert.equal(at("app/page.tsx"), undefined);
+    });
+
+    it("refuses it where pnpm-workspace.yaml holds settings alone, and where git holds nothing", () => {
+      assert.ok(app("settings", { "pnpm-workspace.yaml": "onlyBuiltDependencies: []\n", "loupe/next.cjs": NEXT })("loupe/x.tsx"));
+      write("no-git/loupe/loupe.ledger.json", "{}\n", top);
+      assert.ok(decide(edit(path.join(top, "no-git/loupe/x.tsx"))));
+    });
+
+    it("allows a folder named loupe that Loupe didn't write, and a loupe/ below the root", () => {
+      const own = app("own", {
+        "loupe/index.ts": "export {};\n",
+        "loupe/next.cjs": "module.exports = {};\n",
+        "src/loupe/next.cjs": NEXT,
+      });
+      assert.equal(own("loupe/index.ts"), undefined);
+      assert.equal(own("src/loupe/index.ts"), undefined);
+    });
+
+    it("allows a loupe/ whose next.cjs is a link, which loupe init never makes", () => {
+      const at = app("linked", { "elsewhere.cjs": NEXT, "loupe/index.ts": "" });
+      symlinkSync(path.join(top, "linked/elsewhere.cjs"), path.join(top, "linked/loupe/next.cjs"));
+      assert.equal(at("loupe/index.ts"), undefined);
+    });
+  });
+
   it("knows a layer's package.json saved with a byte order mark", () => {
     write("marked/packages/loupe/package.json", `\uFEFF${JSON.stringify({ name: "@repo/loupe" })}`);
     assert.ok(decide(edit(path.join(repo, "marked/packages/loupe/x.tsx"))));
   });
 
-  it("allows everything outside a workspace and a git repository, where there is no Product layer", () => {
-    write("elsewhere/packages/loupe/loupe.ledger.json", "{}\n", top);
+  it("allows everything outside a workspace and a git repository, where no ledger marks a root either", () => {
+    write("elsewhere/packages/loupe/package.json", JSON.stringify({ name: "@repo/loupe" }), top);
     assert.equal(decide(edit(path.join(top, "elsewhere/packages/loupe/x.tsx"))), undefined);
   });
 

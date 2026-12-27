@@ -6,7 +6,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { predatesJson } from "../scripts/loupe.mjs";
-import { LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
+import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
 
 // A cloned repo decides what its ledger and its node_modules say. These run the plugin's scripts as the skills do,
 // on hostile values, with a stand-in `pnpm` and `npm` on PATH that record what they were asked to install, and a stand-in bin
@@ -324,6 +324,64 @@ describe("the runner and a crafted app", () => {
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(ranUnder(s.top), [path.join(dir, "ran")]);
     }
+  });
+});
+
+describe("the runner in a single app, a repo with no workspace", () => {
+  /** A git repository whose app is its root, with Loupe's folder recording `ledger`; pnpm's file holds settings alone. */
+  function singleApp(ledger, options) {
+    const s = scratch(options);
+    rmSync(path.join(s.repo, "apps"), { recursive: true });
+    if (!options?.npm) write(s.repo, "pnpm-workspace.yaml", "onlyBuiltDependencies:\n  - sharp\n");
+    write(s.repo, "package.json", { name: "shop" });
+    write(s.repo, ".git/HEAD", "ref: refs/heads/main\n");
+    write(s.repo, "src/x", "");
+    write(s.repo, APP_FOLDER_LEDGER, ledger);
+    return s;
+  }
+  const installed = (loupe, app = ".") => ({ formatVersion: 1, loupe: { package: LOUPE_PACKAGE, ...loupe }, productLayer: { app, path: "loupe" } });
+
+  it("runs the app's own copy, at the root, under pnpm and npm", () => {
+    for (const npm of [false, true]) {
+      const s = singleApp(installed({ version: "0.0.7" }), { npm });
+      const dir = copy(s.repo, ".");
+      run(s, RUNNER, ["generate"]);
+      assert.deepEqual(ranUnder(s.top), [path.join(dir, "ran")]);
+    }
+  });
+
+  it("fetches the ledger's release where there is no copy", () => {
+    const s = singleApp(installed({ version: "0.0.7" }));
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.pnpm.at(-1), `${LOUPE_PACKAGE}@0.0.7`);
+  });
+
+  it("refuses a crafted field, and names the folder's ledger", () => {
+    for (const [ledger, said] of [
+      [installed({ version: "latest" }), 'loupe/loupe.ledger.json: loupe.version is "latest"'],
+      [installed({ version: "0.0.7" }, "../outside"), 'loupe/loupe.ledger.json: productLayer.app is "../outside"'],
+      ["[]", "loupe/loupe.ledger.json isn't a JSON object"],
+      ["{", "loupe/loupe.ledger.json isn't JSON"],
+    ]) {
+      const result = run(singleApp(ledger), RUNNER, ["doctor"]);
+      assert.equal(result.status, 4, result.stderr);
+      assert.ok(result.stderr.includes(said), result.stderr);
+      assert.match(result.stderr, /git log -p -- loupe\/loupe\.ledger\.json/);
+      assert.equal(result.pnpm, undefined);
+    }
+  });
+
+  it("refuses two ledgers, and runs neither", () => {
+    const s = singleApp(installed({ version: "0.0.7" }));
+    ledger(s.repo, { app: "." });
+    copy(s.repo, ".");
+    const result = run(s, RUNNER, ["doctor"]);
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /recorded in two places, packages\/loupe and loupe\/\./);
+    assert.equal(JSON.parse(result.stdout).reason, "unusable-ledger");
+    assert.deepEqual(ranUnder(s.top), []);
+    assert.equal(result.pnpm, undefined);
   });
 });
 

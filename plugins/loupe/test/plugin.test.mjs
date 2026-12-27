@@ -4,7 +4,16 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { LEDGER, LOUPE_PACKAGE, LOUPE_VERSION, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "../scripts/pin.mjs";
+import {
+  APP_FOLDER,
+  APP_FOLDER_LEDGER,
+  APP_FOLDER_NOTE,
+  LEDGER,
+  LOUPE_PACKAGE,
+  LOUPE_VERSION,
+  PRODUCT_LAYER,
+  PRODUCT_LAYER_PACKAGE,
+} from "../scripts/pin.mjs";
 
 const plugin = fileURLToPath(new URL("..", import.meta.url));
 const repo = path.resolve(plugin, "../..");
@@ -24,6 +33,13 @@ describe("the Installer plugin", () => {
     assert.deepEqual(names.PRODUCT_LAYER, { name: PRODUCT_LAYER_PACKAGE, path: PRODUCT_LAYER });
     assert.equal(names.NPM_PACKAGE, LOUPE_PACKAGE);
     assert.equal(names.LEDGER_PATH, LEDGER);
+    assert.equal(names.APP_FOLDER.path, APP_FOLDER);
+    assert.equal(names.APP_FOLDER_LEDGER_PATH, APP_FOLDER_LEDGER);
+  });
+
+  it("knows a single app's folder by the note the CLI writes into it", () => {
+    const source = readFileSync(path.join(repo, "packages/loupe/src/layer-place.ts"), "utf8");
+    assert.equal(source.match(/^export const FOLDER_NOTE = "([^"]+)";$/m)?.[1], APP_FOLDER_NOTE);
   });
 
   it("has a manifest, a marketplace entry, and no bin/ and no npm dependencies", () => {

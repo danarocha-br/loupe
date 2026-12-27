@@ -135,9 +135,10 @@ answer no: the check comes first and writes nothing.
 ## Install
 
 You need Claude Code, git, and the product repo on your machine with its
-dependencies installed (`pnpm install`). The app must already run locally with
-its dev server, including its environment variables and any sign-in, since the
-install ends by opening it in the browser.
+dependencies installed (`pnpm install` or `npm install`, whichever the repo
+uses). The app must already run locally with its dev server, including its
+environment variables and any sign-in, since the install ends by opening it in
+the browser.
 
 1. Add the plugin to Claude Code, once per machine:
 
@@ -152,9 +153,10 @@ install ends by opening it in the browser.
    Then restart Claude Code.
 
 2. Commit or stash any changes to the files the install touches (see
-   [What the install changes](#what-the-install-changes)) and to
-   `pnpm-lock.yaml`. Loupe refuses to edit a file that has uncommitted changes,
-   so your own work can't get mixed into its edits.
+   [What the install changes](#what-the-install-changes)) and to the lockfile
+   (`pnpm-lock.yaml`, or npm's `package-lock.json`). Loupe refuses to edit a
+   file that has uncommitted changes, so your own work can't get mixed into its
+   edits.
 
 3. Open Claude Code in the product repo and run:
 
@@ -169,7 +171,8 @@ The install skill then:
 2. tells you exactly what it will change and asks "Shall I make these changes?";
 3. on your yes, runs `loupe init`, which makes the edits and generates Loupe's
    files for your components;
-4. runs `pnpm install`, then reports what that changed in `pnpm-lock.yaml`;
+4. runs the repo's install, `pnpm install` or `npm install`, then reports what
+   that changed in the lockfile;
 5. runs `loupe doctor` to check the install;
 6. starts the dev server and checks in the browser that a component can be
    selected.
@@ -283,6 +286,10 @@ repo root, with your app's folder in it:
 pnpm -C apps/app exec loupe locate < proposal.md
 ```
 
+In a single app the root is the app, so there is no folder to name:
+`pnpm exec loupe locate < proposal.md`. Under npm the command starts
+`npm exec --no -- loupe`, with `-w <app>` before the `--` in a workspace.
+
 It prints each call site's file and line, and how each prop is written there
 now. If the code around a call site changed since you copied the Proposal, it
 says so, and the agent stops and asks. It reads only files inside your repo: a
@@ -291,8 +298,8 @@ whole, as is one that doesn't match the format Loupe writes. What it prints
 from the Proposal is quoted on one line, so a label or a row key can't write a
 line of its report. When the agent is done, the same command
 with `--check` exits 0 only once every Apply change is in the code. The
-Proposal names the exact command, `--out` included when your Product layer
-isn't `packages/loupe`.
+Proposal names the exact command, `--out` included when your Product layer is
+in neither `packages/loupe` nor, in a single app, `loupe/`.
 
 Loupe itself never edits your code: the agent does, at the call sites you
 changed, never in a design-system default and never in the Product layer.
@@ -309,9 +316,10 @@ command to run from the repo root, with your app's folder in it. For an app in
 pnpm -C apps/app exec loupe generate
 ```
 
-The `loupe` command is installed in the app, not at the repo root, so a plain
-`pnpm exec loupe` from the root answers "Command "loupe" not found". You can
-also ask Claude to run it. It rewrites only what changed. Commit what it writes.
+In a workspace the `loupe` command is installed in the app, not at the repo
+root, so a plain `pnpm exec loupe` from the root answers "Command "loupe" not
+found". In a single app the root is the app, and `pnpm exec loupe generate` is
+the command. You can also ask Claude to run it. It rewrites only what changed. Commit what it writes.
 
 If the panel says **Product layer missing**, `adapt-list.json` is gone, as after a
 branch switch to a branch without it. Restore it with git. If the rest of the Product
@@ -361,7 +369,8 @@ doctor --build` builds the app and fails if they ever leak.
 With no workspace there is no package to add, so the Product layer is a folder
 in the app, **`loupe/`**, beside the Next config and never under `src/`. It holds
 the same generated files and ledger, `loupe/loupe.ledger.json`. Commit it, and
-don't edit anything in it by hand. The edits are the same four, with other names:
+don't edit anything in it by hand: here too, the plugin stops Claude from doing
+so. The edits are the same four, with other names:
 
 | File | The edit |
 | -- | -- |
@@ -404,9 +413,11 @@ variables.
 Removal undoes the install in a fixed order:
 
 1. the `<LoupeMount />` block and the `withLoupe` wrapper;
-2. the files in `packages/loupe` that Loupe still recognises as its own;
+2. the files in `packages/loupe`, or in a single app's `loupe/`, that Loupe still
+   recognises as its own;
 3. the Biome exclusion;
-4. the dependency and the dev dependency, followed by `pnpm install`;
+4. the dependency and the dev dependency (a single app has only the second),
+   followed by the repo's install, `pnpm install` or `npm install`;
 5. the ledger, last, once nothing is left.
 
 It never overwrites something you changed by hand. Anything edited since Loupe
@@ -440,8 +451,8 @@ Loupe therefore starts with the plugin:
    ```
 
 2. Commit or stash any changes to the files the install touches (see
-   [What the install changes](#what-the-install-changes)) and to
-   `pnpm-lock.yaml`. `loupe init` won't run while they have uncommitted changes.
+   [What the install changes](#what-the-install-changes)) and to the lockfile.
+   `loupe init` won't run while they have uncommitted changes.
 3. Open Claude Code in the product repo and run `/loupe:upgrade`.
 
 The upgrade skill then:
@@ -453,20 +464,21 @@ The upgrade skill then:
 2. tells you what it will change and asks "Shall I upgrade Loupe from `<old>` to
    `<new>`?";
 3. on your yes, sets `@danarocha/loupe` in the app's `package.json` to the new
-   version, exact and without `^`, and runs `pnpm install`;
+   version, exact and without `^`, and runs the repo's install;
 4. runs the compatibility check again, and asks about any untested item once;
-5. shows what changed in `package.json` and `pnpm-lock.yaml` and, on a second
-   yes, commits those two files and nothing else;
-6. runs `loupe init`, which rewrites its own files in `packages/loupe`,
-   regenerates your components' files for the new version, and ends with
-   "Upgraded from Loupe `<old>` to `<new>`";
-7. runs `pnpm install` again, since `loupe init` rewrites the Product layer's own
-   `package.json`, which pins the Loupe version;
+5. shows what changed in `package.json` and the lockfile and, on a second yes,
+   commits the version bump and nothing else;
+6. runs `loupe init`, which rewrites its own files in `packages/loupe`, or in a
+   single app's `loupe/`, regenerates your components' files for the new version,
+   and ends with "Upgraded from Loupe `<old>` to `<new>`";
+7. in a workspace, runs the install again, since `loupe init` rewrites the Product
+   layer's own `package.json`, which pins the Loupe version. A single app's folder
+   has none;
 8. runs `loupe doctor`, and offers to check in the browser that a component can
    still be selected.
 
-It commits only the version bump. What `loupe init` wrote, and the lockfile
-change from the second install, are yours to review and commit. Restart `next
+It commits only the version bump. What `loupe init` wrote, and in a workspace the
+lockfile change from the second install, are yours to review and commit. Restart `next
 dev` when it's done, since a running dev server still has the old Loupe loaded.
 
 If an upgrade stops, run `/loupe:upgrade` again: it picks up where it stopped.
@@ -482,17 +494,17 @@ To upgrade by hand, without the skill, follow
 
 ### Install changed other lines in the lockfile
 
-`pnpm install` after the install changes more of `pnpm-lock.yaml` than Loupe's
-own entries, and that's expected. Loupe depends on TypeScript 6, so pnpm can also
-re-resolve an optional `typescript` peer to 6.x in packages that don't depend on
-TypeScript themselves. It can move other peers too: on orbix-ai it also moved
-`@hookform/resolvers`' `ajv` from 6.15.0 to 8.20.0 in the Storybook app. None of
-this changes code.
+In a pnpm repo, `pnpm install` can change more of `pnpm-lock.yaml` than Loupe's
+own entries, and that's expected, in a workspace and in a single app. Loupe
+depends on TypeScript 6, so pnpm can also re-resolve an optional `typescript`
+peer to 6.x in packages that don't depend on TypeScript themselves. It can move
+other peers too: on orbix-ai it also moved `@hookform/resolvers`' `ajv` from
+6.15.0 to 8.20.0 in the Storybook app. None of this changes code.
 
 Removing Loupe takes Loupe's entries out, and its `pnpm install` puts most of
 those peers back. When only peer changes are left, the remove skill offers to
 restore the lockfile from the commit before the install. It keeps the old one
-only if `pnpm install --frozen-lockfile` accepts it.
+only if `pnpm install --frozen-lockfile`, or `npm ci` in an npm repo, accepts it.
 
 If the install reports `other-changes`, a dependency moved that Loupe didn't ask
 for. That isn't expected: report it, and keep the install or undo it with

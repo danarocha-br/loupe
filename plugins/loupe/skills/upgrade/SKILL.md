@@ -1,6 +1,6 @@
 ---
 name: upgrade
-description: Upgrade Loupe in this repo to the release this plugin installs - check where the upgrade stands, bump @danarocha/loupe to that exact version, install, commit the bump on a yes, rerun loupe init, install again, then run loupe doctor and tell the designer to restart next dev.
+description: Upgrade Loupe in this repo to the release this plugin installs - check where the upgrade stands, bump @danarocha/loupe to that exact version, install, commit the bump on a yes, rerun loupe init, install again in a workspace, then run loupe doctor and tell the designer to restart next dev.
 ---
 
 # Loupe: upgrade
@@ -9,18 +9,21 @@ An upgrade moves an install to the one Loupe release this plugin installs, never
 the designer names. The `loupe` CLI does the real work: rerun with the newer version installed, `loupe init`
 reconciles the Product layer and its edits item by item and records the new version last. This skill bumps the one
 dependency, installs, commits that bump on a yes, runs `init` and relays what it prints. **You never edit
-`packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at `@latest`,
-add or update a dependency other than by step 4's bump, or add an override, and the only commit you make is the
+Loupe's Product layer yourself, by any tool** (a hook refuses Edit and Write there), you never run a package at
+`@latest`, add or update a dependency other than by step 4's bump, or add an override, and the only commit you make is the
 version bump in step 6, on a clear yes. Loupe never moves an install to an older version.
 
-Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
-with `workspaces`), else the top of the git repository. `LOUPE` below means
+Run every command from the repo root: the folder with the workspace file (a `pnpm-workspace.yaml` that lists `packages`,
+or a `package.json` with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy once it is installed. `UPGRADE`
 means `node "${CLAUDE_PLUGIN_ROOT}/scripts/upgrade.mjs"`. `<app>` is the app's folder that `status` prints, `<old>` is
 the Loupe version the ledger records, `<new>` the one this plugin installs and `<lockfile>` the repo's lockfile as
 `status` prints it: `pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`. A step that names `pnpm-workspace.yaml` means it
 only where the repo has one. When a command refuses for a reason no step below covers, relay what it printed word for
 word and stop; never work around it.
+
+`<layer>` below is the Product layer's folder, the one that holds `loupe.ledger.json`: `packages/loupe` in a workspace,
+and `loupe` in a single app, a repo with no workspace file, whose `<app>` is `.`, the repo root.
 
 ## The Result
 
@@ -84,19 +87,19 @@ Tell the designer that upgrading `<app>` from Loupe `<old>` to `<new>` will:
   optional peer, such as `typescript`, in packages that don't depend on it themselves, which changes no code, and add
   an entry to `pnpm-workspace.yaml` (`minimumReleaseAgeExclude`);
 - run `loupe init` again with `<new>` installed. It runs the compatibility check again, which can ask once about an
-  untested item or which design system; rewrites the files in `packages/loupe` that it wrote and nobody edited;
+  untested item or which design system; rewrites the files in `<layer>` that it wrote and nobody edited;
   reapplies an edit of its own that went missing; where Loupe 0.1.0 or earlier put `@repo/loupe` in
   `<app>/package.json`'s `devDependencies`, moves it to `dependencies`; regenerates the Adapters and prop metadata;
   and records `<new>` in the ledger last, only if nothing was left blocked. It never overwrites a file edited by hand;
-- run the install once more, because `init` rewrites the Product layer's own `package.json`, which pins the Loupe
-  version in `devDependencies`, and `init` never runs the package manager itself;
+- in a workspace, run the install once more, because `init` rewrites the Product layer's own `package.json`, which pins
+  the Loupe version in `devDependencies`, and `init` never runs the package manager itself;
 - change nothing in a production build.
 
 Say what git will see: the bump (`<app>/package.json`, `<lockfile>`, `pnpm-workspace.yaml` when the install changes
-it and, after a `resume`, `packages/loupe/package.json` if `init` rewrote it before it stopped; nothing else) is
+it and, after a `resume` in a workspace, `<layer>/package.json` if `init` rewrote it before it stopped; nothing else) is
 committed by you on the current branch, after you show the diff and the designer says yes again, because `init` won't
 run while the bump is uncommitted. Everything after that stays uncommitted, for the designer to review and commit, as
-after an install: what `init` wrote, and the lockfile change from the second install.
+after an install: what `init` wrote, and in a workspace the lockfile change from the second install.
 
 Ask: "Shall I upgrade Loupe from `<old>` to `<new>`?" Continue only on a clear yes. For `resume`, say where the
 last run stopped and ask "Shall I continue upgrading Loupe to `<new>`?"
@@ -129,7 +132,7 @@ questions, look at `details.uncommitted`, the files that would stop `init`. `<ap
 
 - `upgrade`: ask the designer to commit or stash it, then run the install (what was stashed may be in `<lockfile>`)
   and the check again. If they would rather not, offer to put the files back, and stop.
-- `resume`: if the others are only under `packages/loupe/` (what an earlier `init` wrote before it stopped), plus the
+- `resume`: if the others are only under `<layer>/` (what an earlier `init` wrote before it stopped), plus the
   one file the designer fixed or edited through this skill, name them and ask whether to continue with
   `--allow-dirty`. On a clear yes, pass it in step 7. Otherwise ask the designer to commit or stash them first. Stop.
 
@@ -160,11 +163,11 @@ nothing to report.
 
 The commit has to install on its own, and `<lockfile>` records what every `package.json` in the workspace asks for. So
 first run `git status --short --untracked-files=all -- '*package.json'`. `<app>/package.json` goes in the commit, and
-so does `packages/loupe/package.json` when listed: after a `resume`, `init` can have rewritten it before it stopped,
-and the install in step 4 put that in `<lockfile>`. Any other one listed is the designer's own. When its change is to
-what it depends on or overrides, or to its name or version, or it adds, removes or renames a package in the workspace,
-ask them to stash it, then run the install and start this step again. If they won't, stop: a commit without it would
-fail a frozen install.
+so does `<layer>/package.json` when listed, which only a workspace has: after a `resume`, `init` can have rewritten it
+before it stopped, and the install in step 4 put that in `<lockfile>`. Any other one listed is the designer's own. When
+its change is to what it depends on or overrides, or to its name or version, or it adds, removes or renames a package
+in the workspace, ask them to stash it, then run the install and start this step again. If they won't, stop: a commit
+without it would fail a frozen install.
 
 1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. By the word on its closing line, the
    script's own `Result: <word>`:
@@ -181,8 +184,8 @@ fail a frozen install.
    already staged shows too. When the install changed `pnpm-workspace.yaml`
    (`git status --short -- pnpm-workspace.yaml` lists it), show `git diff HEAD -- pnpm-workspace.yaml` too, or the
    whole file when it is new. The `package.json` diff should be the one `@danarocha/loupe` line, and
-   `pnpm-workspace.yaml`'s only what the install added. When `packages/loupe/package.json` was listed, show
-   `git diff HEAD -- packages/loupe/package.json` too: it should hold only what `init` wrote there. After a `resume`,
+   `pnpm-workspace.yaml`'s only what the install added. When `<layer>/package.json` was listed, show
+   `git diff HEAD -- <layer>/package.json` too: it should hold only what `init` wrote there. After a `resume`,
    if any of them holds anything else, say so and ask whether those changes belong in the commit; a file is committed
    whole, so on no, stop. From a 0.1.0 install, `package.json` can also show `@repo/loupe`
    moved to `dependencies`: that is `init`'s, from the run that stopped, and the lockfile has it too, so it goes in
@@ -190,7 +193,7 @@ fail a frozen install.
    `chore: upgrade Loupe to <new>`?" (the branch is `git branch --show-current`). On a clear yes, run
    `git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json <lockfile>`, with `pnpm-workspace.yaml`
    added at the end when that `git status` listed it (`git add pnpm-workspace.yaml` first when it is new), and
-   `packages/loupe/package.json` added when it was listed above (`git add` it first when it is new). It commits those
+   `<layer>/package.json` added when it was listed above (`git add` it first when it is new). It commits those
    paths and nothing else. If it fails (a hook, a missing git identity), relay git's message and stop: the files stay
    as they are, and a hook is never skipped. On no, stop: the files stay as they are, `init` won't run until they are
    committed, and this skill resumes from here.
@@ -209,7 +212,7 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 - `outcome: manual-step`: a file had a shape `init` won't guess at. Go through `next` in order. For each
   `step: edit`, show the file, the snippet and what standard error says just above it about that file, which can ask
   for more than the snippet does, such as moving a mount out of another layout. Ask whether to apply it, and on yes
-  make exactly the change they describe (these files are outside `packages/loupe`). Then run its `step: loupe`, which
+  make exactly the change they describe (these files are outside `<layer>`). Then run its `step: loupe`, which
   records the edits. The `next` of that Result has `init` once more, to finish the upgrade: the edited file and the
   ledger now have uncommitted changes, so it needs `--allow-dirty` after the same ask as in step 5.
 - `outcome: needs-attention` (**drift**): `details.leftAsIs` lists the files `init` left alone: changed by hand since
@@ -217,9 +220,9 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   upgrade can't finish while a file differs from what Loupe recorded: `init` never overwrites it, and `--adopt` only
   records manual steps that are pending.
   - What you offer for a file goes by its path in `details.leftAsIs`, from the repo root:
-    - under `packages/loupe/`, a file of Loupe's own that `init` writes whole. Offer the designer two ways, and let
+    - under `<layer>/`, a file of Loupe's own that `init` writes whole. Offer the designer two ways, and let
       them choose: restore it, or move it aside themselves, and `init` writes it again. You change nothing in
-      `packages/loupe`.
+      `<layer>`.
     - any other, a file of the repo's own that `init` only edits: the app's root layout, Next config or
       `package.json`, or the Biome config. Offer the designer two ways, and let them choose: restore it, or keep the
       edit. Never offer to move it aside: `init` can't write it back, and the app would lose the file, its root layout
@@ -230,7 +233,7 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
     `git restore --source=<commit>^ -- <file>`, only on a clear yes that names the file and the commit, since that
     discards the edit. When it holds more, don't restore the whole file: in `<app>/package.json` that takes the version
     bump back too. For a file of the repo's own, put back only the lines the hand edit changed, showing them, on a clear
-    yes; for one under `packages/loupe/`, show what else would go and offer the move aside instead. Then run this skill
+    yes; for one under `<layer>/`, show what else would go and offer the move aside instead. Then run this skill
     again: it resumes at step 2.
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is committed,
     the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: discard what `init`
@@ -238,12 +241,12 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
     `chore: upgrade Loupe to <new>` commit of this upgrade, newest first (a resumed run can have made more than one),
     and run the install. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
-  `details.generate.refused` was changed by hand, or isn't one `generate` wrote. Each is under `packages/loupe/`,
+  `details.generate.refused` was changed by hand, or isn't one `generate` wrote. Each is under `<layer>/`,
   and `generate` writes again what it still needs, so offer the two ways above for a file there, except
-  `packages/loupe/adapt-list.json`: offer to restore that one only, since a `generate` without flags reads the
+  `<layer>/adapt-list.json`: offer to restore that one only, since a `generate` without flags reads the
   project's folders from it. Restore it whole, as above, even when that undoes more than the hand edit, after
   saying what else goes. For anything else, relay what `generate` reported and help fix it, outside
-  `packages/loupe`. Then run `next` in order:
+  `<layer>`. Then run `next` in order:
   its `step: loupe` is the retry, and when its `next[].args` include `--allow-dirty`, ask first, since what `init`
   wrote isn't committed.
 - `outcome: refused`: nothing was written.
@@ -256,19 +259,20 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
 
 ## 8. Install again, `loupe doctor`, and wrap up
 
-1. `init` rewrote `packages/loupe/package.json`, whose `devDependencies` pins `@danarocha/loupe` to `<new>`. Until an
-   install picks that up, the Product layer keeps resolving `<old>` and a frozen install fails. Run the install. If it
-   fails, relay the error and stop.
+1. In a workspace, `init` rewrote `<layer>/package.json`, whose `devDependencies` pins `@danarocha/loupe` to `<new>`.
+   Until an install picks that up, the Product layer keeps resolving `<old>` and a frozen install fails.
+   Run the install. In a single app the folder holds no `package.json`, and step 4 installed `<new>` already: run the
+   install only when the last `init`'s `next` has a `step: install`. If it fails, relay the error and stop.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. `loupe-only` or `loupe-and-peers`
-   (the Product layer's entries moved) and `unchanged` need nothing. For `other-changes` or `peers-only`, list the
-   lines and say what they are; don't undo them. Under `Now installed in production` are packages a production
-   install now gets and didn't before: say that first, before the designer commits.
+   (the Product layer's entries moved) and `unchanged` (as in a single app) need nothing. For `other-changes` or
+   `peers-only`, list the lines and say what they are; don't undo them. Under `Now installed in production` are
+   packages a production install now gets and didn't before: say that first, before the designer commits.
 3. Run `LOUPE doctor` (5-minute timeout). `outcome: ok` is healthy (`details.warnings[]` are allowed): say so in a
    line, with the version in `loupeVersion`. `outcome: needs-attention`: relay the lines on standard error word for
    word (they name the files) and stop. `outcome: refused`: relay the lines and stop.
 4. Show `git status --short`. Say that Loupe is upgraded to `<new>`, that the bump is already committed, and that what
-   `init` wrote (in `packages/loupe`, and any edit it reapplied or moved, such as `@repo/loupe` in
-   `<app>/package.json`), the lockfile change and, when `git status` lists it, `pnpm-workspace.yaml` are theirs to
+   `init` wrote (in `<layer>`, and any edit it reapplied or moved, such as `@repo/loupe` in
+   `<app>/package.json`) and, when `git status` lists them, the lockfile and `pnpm-workspace.yaml` are theirs to
    review and commit. If they stashed a `package.json` change for this upgrade (step 5 or 6), remind them to restore
    it and run the install again.
 5. Tell the designer to restart `next dev`, since a running dev server still has the old Loupe loaded.

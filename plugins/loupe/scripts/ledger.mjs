@@ -1,10 +1,10 @@
 // The plugin's one reader of what a repo says about itself and its Loupe install: the repo root, its package
-// manager, the ledger (`packages/loupe/loupe.ledger.json`) and the app's installed copy of `@danarocha/loupe`. Every
-// script that needs one of them takes it from here.
+// manager, the ledger (`packages/loupe/loupe.ledger.json`, or in a single app `loupe/loupe.ledger.json`) and the app's
+// installed copy of `@danarocha/loupe`. Every script that needs one of them takes it from here.
 //
-// The root, the package manager and its lockfile are the CLI's own rules (ADR 0015; `packages/loupe/src/compat/repo.ts`
-// and `src/package-manager`), written out again because the plugin has no npm dependencies and runs before any copy of
-// Loupe is installed.
+// The root, where the ledger is, the package manager and its lockfile are the CLI's own rules (ADR 0015 and 0017;
+// `packages/loupe/src/compat/repo.ts`, `src/layer-place.ts` and `src/package-manager`), written out again because the
+// plugin has no npm dependencies and runs before any copy of Loupe is installed.
 // `test/repo-rules.test.mjs` holds them equal to the CLI's.
 //
 // A cloned repo decides what those files hold, and the runner turns them into a command: the ledger's version into
@@ -16,7 +16,7 @@
 
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { LEDGER, LOUPE_PACKAGE } from "./pin.mjs";
+import { APP_FOLDER, APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER } from "./pin.mjs";
 
 /** A semver prerelease identifier: a number without leading zeros, or alphanumerics and hyphens with a non-digit. */
 const PRERELEASE_ID = "(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)";
@@ -91,7 +91,8 @@ export class Refusal extends Error {
 }
 
 const NOTHING_DONE = "Nothing was run or written.";
-const RESTORE_LEDGER = `Restore the ledger to what loupe init wrote: \`git log -p -- ${LEDGER}\` shows who changed it.`;
+const restoreLedger = (ledger) =>
+  `Restore the ledger to what loupe init wrote: \`git log -p -- ${ledger}\` shows who changed it.`;
 const checkCopy = (reinstall, tool) =>
   `Check where that copy came from. Reinstalling with ${reinstall} puts back the one ${tool} resolves, but runs this ` +
   "repo's install scripts, so do it only in a repo you trust.";
@@ -124,17 +125,42 @@ function nearest(start, holds) {
   }
 }
 
+const PNPM_WORKSPACE = "pnpm-workspace.yaml";
+
 /**
- * The repo's root, from `start` up: the nearest workspace file, a `pnpm-workspace.yaml` before a `package.json` with
- * `workspaces`, else the top of the git repository. Undefined when `start` is under none of them.
+ * Whether `dir` has a `pnpm-workspace.yaml` that lists packages. pnpm keeps its settings in that file too, so one with
+ * no `packages`, or an empty list, is a single app's and says nothing of where the root is.
+ */
+function listsPackages(dir) {
+  let text;
+  try {
+    text = readFileSync(path.join(dir, PNPM_WORKSPACE), "utf8").replace(/^\uFEFF/, "");
+  } catch {
+    return false;
+  }
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*/, "").trimEnd());
+  const key = lines.findIndex((line) => /^(["']?)packages\1\s*:/.test(line));
+  if (key === -1) return false;
+  const beside = lines[key].replace(/^[^:]*:\s*/, "");
+  if (beside !== "") return !/^(\[\s*\]|\{\s*\}|null|~)$/.test(beside);
+  const below = lines.slice(key + 1).find((line) => line !== "") ?? "";
+  return /^(\s|-)/.test(below);
+}
+
+/**
+ * The repo's root, from `start` up: the nearest workspace, a `pnpm-workspace.yaml` that lists packages before a
+ * `package.json` with `workspaces`, else the top of the git repository. With no git, a single app's ledger marks it,
+ * then a `pnpm-workspace.yaml` of settings alone. Undefined when `start` is under none of them.
  */
 export function findRoot(start) {
   const from = path.resolve(start);
   const has = (name) => (dir) => existsSync(path.join(dir, name));
   return (
-    nearest(from, has("pnpm-workspace.yaml")) ??
+    nearest(from, listsPackages) ??
     nearest(from, (dir) => Boolean(packageJson(dir)?.workspaces)) ??
-    nearest(from, has(".git"))
+    nearest(from, has(".git")) ??
+    nearest(from, has(APP_FOLDER_LEDGER)) ??
+    nearest(from, has(PNPM_WORKSPACE))
   );
 }
 
@@ -313,29 +339,74 @@ export function appManifest(root, app) {
   return file;
 }
 
+/** What the CLI says of an install recorded in both places, word for word (`packages/loupe/src/layer-place.ts`). */
+const TWO_LEDGERS = `Loupe is recorded in two places, ${PRODUCT_LAYER} and ${APP_FOLDER}/. Remove one of them before running this again.`;
+
+/**
+ * Whether a ledger that reads `text` is an install's: any but one that holds the check's yes and nothing of `init`'s.
+ * One that isn't JSON counts, since nobody can say it isn't one, and `readLedger` then refuses it.
+ */
+export function recordsInstall(text) {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return true;
+  }
+  if (typeof json !== "object" || json === null || !("untestedAccepted" in json)) return true;
+  return ["loupe", "productLayer", "touchPoints", "files"].some((field) => field in json);
+}
+
+/** The one of `ledgers` that is an install's, or undefined. Throws a `Refusal` for two. */
+export function oneInstall(ledgers) {
+  if (ledgers.length > 1) throw new Refusal(TWO_LEDGERS);
+  return ledgers[0];
+}
+
+/**
+ * The ledger of the install at `root`, in a workspace's `packages/loupe` or in a single app's `loupe/`, from the root;
+ * undefined when there is no install. Loupe makes a folder in the app, never a link, so a link there isn't its ledger.
+ */
+function installedLedger(root) {
+  const isFolder = lstatSync(path.join(root, APP_FOLDER), { throwIfNoEntry: false })?.isDirectory() === true;
+  const ledgers = [LEDGER, ...(isFolder ? [APP_FOLDER_LEDGER] : [])];
+  return oneInstall(
+    ledgers.filter((ledger) => {
+      try {
+        return recordsInstall(readFileSync(path.join(root, ledger), "utf8"));
+      } catch (error) {
+        // There, but unreadable: `readLedger` says so. ENOTDIR is a file where the folder would be.
+        return error?.code !== "ENOENT" && error?.code !== "ENOTDIR";
+      }
+    }),
+  );
+}
+
 /**
  * The ledger's checked fields: `version` (an exact release) and `app` (a folder inside the repo). Each is undefined
- * when the ledger has no `loupe` or no `productLayer` (none yet, as before `loupe init` finishes, or no ledger).
- * Throws a `Refusal` when the ledger can't be read, or when one of those it has isn't what Loupe writes: a `loupe`
- * without an exact `version`, a `productLayer` without an `app` inside the repo.
+ * when the ledger has no `loupe` or no `productLayer` (none yet, as before `loupe init` finishes, or no install).
+ * Throws a `Refusal` when there are two installs' ledgers, when the one can't be read, or when one of those fields it
+ * has isn't what Loupe writes: a `loupe` without an exact `version`, a `productLayer` without an `app` inside the repo.
  */
 export function readLedger(root) {
+  const ledger = installedLedger(root);
+  if (ledger === undefined) return {};
+  const restore = restoreLedger(ledger);
   let text;
   try {
-    text = readFileSync(path.join(root, LEDGER), "utf8");
+    text = readFileSync(path.join(root, ledger), "utf8");
   } catch (error) {
-    if (error?.code === "ENOENT") return {};
-    throw new Refusal(`${LEDGER} ${cantRead(error)}. ${NOTHING_DONE} Check that it is a file you can read.`);
+    throw new Refusal(`${ledger} ${cantRead(error)}. ${NOTHING_DONE} Check that it is a file you can read.`);
   }
   let json;
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Refusal(`${LEDGER} isn't JSON, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${RESTORE_LEDGER}`);
+    throw new Refusal(`${ledger} isn't JSON, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${restore}`);
   }
   if (json === null || typeof json !== "object" || Array.isArray(json)) {
     throw new Refusal(
-      `${LEDGER} isn't a JSON object, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${RESTORE_LEDGER}`,
+      `${ledger} isn't a JSON object, so the plugin can't tell which Loupe wrote it. ${NOTHING_DONE} ${restore}`,
     );
   }
   let version;
@@ -343,14 +414,14 @@ export function readLedger(root) {
     version = json.loupe?.version;
     if (!isExactVersion(version)) {
       throw new Refusal(
-        `${LEDGER}: loupe.version is ${quoted(version)}, not an exact Loupe release such as 0.0.7, so the plugin ` +
-          `won't install or run it. ${NOTHING_DONE} ${RESTORE_LEDGER}`,
+        `${ledger}: loupe.version is ${quoted(version)}, not an exact Loupe release such as 0.0.7, so the plugin ` +
+          `won't install or run it. ${NOTHING_DONE} ${restore}`,
       );
     }
   }
   let app;
   if (json.productLayer !== undefined) {
-    app = checkedApp(root, json.productLayer?.app, `${LEDGER}: productLayer.app is`, RESTORE_LEDGER, REASONS.ledger);
+    app = checkedApp(root, json.productLayer?.app, `${ledger}: productLayer.app is`, restore, REASONS.ledger);
   }
   return { version, app };
 }

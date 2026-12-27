@@ -434,26 +434,30 @@ An upgrade is a rerun of `init` with the newer version installed. The Installer
 plugin's `/loupe:upgrade` does these steps for a designer; by hand:
 
 1. In the app's `package.json`, set `@danarocha/loupe` to the new version,
-   exact as `init` wrote it, and run `pnpm install`.
+   exact as `init` wrote it, and run the repo's install, `pnpm install` or
+   `npm install`.
 2. Commit both. `init` refuses while the app's `package.json` or the lockfile
    has uncommitted changes; during an upgrade it says "commit the version bump,
    then rerun".
 3. Run `pnpm exec loupe init` in the app's folder.
-4. Run `pnpm install` again, as `init` ends by saying, and commit the lockfile
-   with what `init` wrote.
+4. In a workspace, run the install again, as `init` ends by saying, and commit
+   the lockfile with what `init` wrote. A single app needs no second install:
+   commit what `init` wrote.
 
 `init` then reconciles item by item, as on any rerun, recording each item in the
-ledger before writing it. It rewrites its own unedited files in
-`packages/loupe` (that `package.json` pins the version in `devDependencies`),
-reapplies a touch point that went missing, and runs `generate`, which rewrites
-the Adapters and `meta/`. The ledger's `loupe.version` moves last, and only when
-nothing was left blocked: then `init` prints "Upgraded from Loupe <old> to <new>"
-and "Next: run pnpm install". `init` never runs the package manager, and the
-`package.json` it rewrote pins the new version, so until you install, the layer
-keeps resolving the old Loupe and `pnpm install --frozen-lockfile` fails.
-`doctor` reports a layer in that state. Commit the lockfile with what `init` wrote.
-`init` refuses to start while the app's `package.json` still pins the old
-version, as when a newer release runs through `pnpm dlx`.
+ledger before writing it. It rewrites its own unedited files, in
+`packages/loupe` (where `package.json` pins the version in `devDependencies`) or
+in a single app's `loupe/` (which has no `package.json`). It reapplies a touch
+point that went missing and runs `generate`, which rewrites the Adapters and
+`meta/`. The ledger's `loupe.version` moves last, and only when nothing was left
+blocked: then `init` prints "Upgraded from Loupe <old> to <new>" and, in a
+workspace, "Next: run pnpm install", or npm's. `init` never runs the package
+manager, and the `package.json` it rewrote pins the new version, so until you
+install, the layer keeps resolving the old Loupe and `pnpm install
+--frozen-lockfile` fails. `doctor` reports a layer in that state. Commit the
+lockfile with what `init` wrote. `init` refuses to start while the app's
+`package.json` still pins the old version, as when a newer release runs through
+`pnpm dlx`.
 
 If a hand-edited file or a manual step stops it, the ledger keeps the old
 version, and `doctor` reports "Loupe versions differ" with "Run loupe init to

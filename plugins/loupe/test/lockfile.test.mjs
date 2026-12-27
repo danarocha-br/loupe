@@ -579,6 +579,137 @@ describe("npm lockfile restore", () => {
   });
 });
 
+describe("a single app, a repo with no workspace", () => {
+  const made = [];
+  after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+  const LEDGER_TEXT = JSON.stringify({ loupe: { package: "@danarocha/loupe", version: "0.2.0" }, productLayer: { app: "." } });
+  const YES = JSON.stringify({ formatVersion: 1, untestedAccepted: [] });
+
+  const pnpmText = (typescript, dev = {}) =>
+    pnpmLockfile({
+      ".": {
+        dependencies: { next: "16.3.6", "@t3-oss/env-nextjs": `0.13.11(typescript@${typescript})` },
+        devDependencies: { typescript: "5.9.3", ...dev },
+      },
+    });
+  const npmText = (dev = {}, packages = {}) =>
+    `${JSON.stringify(
+      {
+        name: "shop",
+        lockfileVersion: 3,
+        packages: {
+          "": { name: "shop", dependencies: { next: "16.3.6" }, devDependencies: { typescript: "^5.9.3", ...dev } },
+          "node_modules/next": { version: "16.3.6" },
+          "node_modules/typescript": { version: "5.9.3", dev: true },
+          ...packages,
+        },
+      },
+      null,
+      2,
+    )}\n`;
+  const LOUPE = { "@danarocha/loupe": "0.2.0" };
+  const npmInstalled = npmText(LOUPE, { "node_modules/@danarocha/loupe": { version: "0.2.0", dev: true } });
+
+  /** A repo at a commit called "before", then its files as `commits` leave them, one commit each; null deletes one. */
+  function repo(lockfile, before, ...commits) {
+    const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
+    made.push(work);
+    const git = (...args) => execFileSync("git", args, { cwd: work, encoding: "utf8" });
+    git("init", "-q");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    const put = (files) => {
+      for (const [rel, text] of Object.entries(files)) {
+        const file = path.join(work, rel);
+        mkdirSync(path.dirname(file), { recursive: true });
+        if (text === null) rmSync(file);
+        else writeFileSync(file, text);
+      }
+    };
+    put({ "package.json": "{}", ".gitignore": ".bin/\n", [lockfile]: before });
+    if (lockfile === "pnpm-lock.yaml") put({ "pnpm-workspace.yaml": "onlyBuiltDependencies:\n  - sharp\n" });
+    git("add", ".");
+    git("commit", "-qm", "before");
+    commits.forEach((files, i) => {
+      put(files);
+      git("add", ".");
+      git("commit", "-qm", `commit ${i + 1}`);
+    });
+    const bin = path.join(work, ".bin");
+    mkdirSync(bin);
+    for (const tool of ["pnpm", "npm"]) {
+      writeFileSync(path.join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${path.join(bin, "calls")}"\n`);
+      chmodSync(path.join(bin, tool), 0o755);
+    }
+    const run = (command) =>
+      spawnSync(process.execPath, [SCRIPT, command], {
+        cwd: work,
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+      });
+    const calls = () => (existsSync(path.join(bin, "calls")) ? readFileSync(path.join(bin, "calls"), "utf8").trim() : "");
+    return { put, run, calls, lock: () => readFileSync(path.join(work, lockfile), "utf8") };
+  }
+
+  it("reports its one devDependency as Loupe's own, uncommitted or committed, under pnpm and npm", () => {
+    for (const [name, before, after] of [
+      ["pnpm-lock.yaml", pnpmText("5.9.3"), pnpmText("5.9.3", LOUPE)],
+      ["package-lock.json", npmText(), npmInstalled],
+    ]) {
+      const files = { [name]: after, "loupe/loupe.ledger.json": LEDGER_TEXT };
+      const uncommitted = repo(name, before);
+      uncommitted.put(files);
+      for (const { run } of [uncommitted, repo(name, before, files)]) {
+        const out = run("report");
+        assert.equal(out.status, 0, out.stderr);
+        assert.match(out.stdout, new RegExp(`^${name.replace(".", "\\.")} against [0-9a-f]+ before:`));
+        assert.match(out.stdout, /Loupe's own entries \(1\)\n {4}\. @danarocha\/loupe: absent → 0\.2\.0\n/);
+        assert.match(out.stdout, /Result: loupe-only/);
+      }
+    }
+  });
+
+  it("says loupe-and-peers where pnpm resolved a peer again, and puts the lockfile back after the removal", () => {
+    const { put, run, calls, lock } = repo("pnpm-lock.yaml", pnpmText("5.9.3"), {
+      "pnpm-lock.yaml": pnpmText("6.0.3", LOUPE),
+      "loupe/loupe.ledger.json": LEDGER_TEXT,
+    });
+    assert.match(run("report").stdout, /Result: loupe-and-peers/);
+    // loupe remove took the folder and the devDependency; HEAD still has the ledger.
+    put({ "pnpm-lock.yaml": pnpmText("6.0.3"), "loupe/loupe.ledger.json": null });
+    assert.match(run("report").stdout, /Result: peers-only/);
+    const out = run("restore");
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(lock(), pnpmText("5.9.3"));
+    assert.equal(calls(), "pnpm install --frozen-lockfile");
+  });
+
+  it("has nothing to put back under npm once the devDependency is out, for a folder is no package npm could leave", () => {
+    const { put, run, calls, lock } = repo("package-lock.json", npmText(), {
+      "package-lock.json": npmInstalled,
+      "loupe/loupe.ledger.json": LEDGER_TEXT,
+    });
+    put({ "package-lock.json": npmText(), "loupe/loupe.ledger.json": null });
+    assert.match(run("report").stdout, /Result: unchanged/);
+    const out = run("restore");
+    assert.equal(out.status, 0, out.stderr);
+    assert.match(out.stdout, /already matches/);
+    assert.equal(lock(), npmText());
+    assert.equal(calls(), "");
+  });
+
+  it("goes by the install's ledger where HEAD has the check's yes at the other place, and refuses two installs", () => {
+    const installs = { "pnpm-lock.yaml": pnpmText("5.9.3", LOUPE), "loupe/loupe.ledger.json": LEDGER_TEXT };
+    const beside = (text) =>
+      repo("pnpm-lock.yaml", pnpmText("5.9.3"), { "packages/loupe/loupe.ledger.json": text }, installs).run("report");
+    const yes = beside(YES);
+    assert.match(yes.stdout, /against [0-9a-f]+ commit 1:/);
+    const two = beside(LEDGER_TEXT);
+    assert.equal(two.status, 2);
+    assert.match(two.stderr, /recorded in two places/);
+  });
+});
+
 describe("lockfile restore", () => {
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
   after(() => rmSync(work, { recursive: true, force: true }));

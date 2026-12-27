@@ -5,11 +5,11 @@ description: Check a Loupe install without changing anything - run loupe doctor 
 
 # Loupe: doctor
 
-`loupe doctor` writes nothing. This skill runs it and relays what it found. **You never edit `packages/loupe`
-yourself, by any tool** (a hook refuses Edit and Write there).
+`loupe doctor` writes nothing. This skill runs it and relays what it found. **You never edit Loupe's Product
+layer yourself, by any tool** (a hook refuses Edit and Write there).
 
-Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
-with `workspaces`), else the top of the git repository. `LOUPE` below means
+Run every command from the repo root: the folder with the workspace file (a `pnpm-workspace.yaml` that lists `packages`,
+or a `package.json` with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy.
 
 ## The Result
@@ -38,8 +38,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 ## Check the install
 
-1. If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here: say so and offer the
-   **install** skill. Stop.
+1. If there is no `packages/loupe/loupe.ledger.json`, which a workspace has, and no `loupe/loupe.ledger.json`, which a
+   single app has, Loupe isn't installed here: say so and offer the **install** skill. Stop.
 2. Run `LOUPE doctor` (5-minute timeout). It checks the compatibility statement, the Loupe versions, the
    touch points, the Product layer's files, and what the Product layer must resolve. Then by `outcome`:
    - `outcome: ok`: healthy. Say so in a line, with each of `details.warnings[].text`.
@@ -67,7 +67,7 @@ line or on how the command ended. The lines are for the designer: relay them wor
      nothing. When its closing `Result: <word>` line says `upgrade` or `resume`, offer the **upgrade** skill: it picks
      up where the install stands. Otherwise give the fix the lines name. If doctor also lists a file changed by hand,
      restore it with git first. Loupe never moves an install to an older version;
-   - a `step: install` in `next`: the Product layer's packages don't resolve, or resolve an older Loupe. A
+   - a `step: install` in `next`: what Loupe needs doesn't resolve, or resolves an older Loupe. A
      `step: commit` after it is the designer's to do, and so is committing what the install changed: the repo's
      lockfile (`pnpm-lock.yaml`, `package-lock.json` or `npm-shrinkwrap.json`) and, where it has one,
      `pnpm-workspace.yaml`;
@@ -80,5 +80,6 @@ line or on how the command ended. The lines are for the designer: relay them wor
      outcome, relay the lines and stop.
 4. Run `LOUPE doctor --build` only when the designer asks for a production check. Say first that it runs
    `next build` for the app under Node, which takes minutes, needs the app's environment variables, writes
-   `.next`, and may rewrite `next-env.d.ts`. It then scans the build for any trace of Loupe and must find none.
+   `.next`, and may rewrite `next-env.d.ts`. It then scans the build for any trace of Loupe and must find none,
+   except in a single app the path of the empty mount, which it says is expected.
    Read its Result the same way; `details.build` says the build was scanned.

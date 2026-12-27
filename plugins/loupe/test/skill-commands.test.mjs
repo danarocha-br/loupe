@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { APP_FOLDER_LEDGER, LEDGER } from "../scripts/pin.mjs";
 
 // The install a skill runs is the Result's, chosen by the repo's package manager: its `install` step's command, else
 // its `installCommand`. A skill names a package manager only for a Loupe too old to carry either.
@@ -43,6 +44,17 @@ describe("the skills' install", () => {
     }
     // The upgrade names each once, where it says what `<lockfile>` is, and every step says `<lockfile>`.
     assert.equal(text("upgrade").match(/pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json/g).length, 3);
+  });
+
+  it("knows both places the Product layer can be, and looks for a ledger in each", () => {
+    for (const skill of SKILLS) {
+      const body = text(skill);
+      if (skill !== "upgrade") {
+        for (const ledger of [LEDGER, APP_FOLDER_LEDGER]) assert.ok(body.includes(`\`${ledger}\``), `${skill}: ${ledger}`);
+      }
+      if (skill !== "doctor") assert.match(body, /`packages\/loupe` in a workspace, and `loupe` in a single app/, skill);
+      assert.ok(body.includes("a `pnpm-workspace.yaml` that lists `packages`, or a `package.json` with `workspaces`"), skill);
+    }
   });
 
   it("names no package manager but in that fallback", () => {

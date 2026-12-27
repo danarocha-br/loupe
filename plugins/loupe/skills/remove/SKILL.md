@@ -6,12 +6,15 @@ description: Remove Loupe from this repo - run loupe remove, which undoes loupe 
 # Loupe: remove
 
 The `loupe` CLI does the removal; this skill explains, asks, runs it and relays what it says. **You never edit
-`packages/loupe` yourself, by any tool** (a hook refuses Edit and Write there), and you never commit.
+Loupe's Product layer yourself, by any tool** (a hook refuses Edit and Write there), and you never commit.
 
-Run every command from the repo root: the folder with the workspace file (`pnpm-workspace.yaml`, or a `package.json`
-with `workspaces`), else the top of the git repository. `LOUPE` below means
+Run every command from the repo root: the folder with the workspace file (a `pnpm-workspace.yaml` that lists `packages`,
+or a `package.json` with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy, the one that wrote the Product
 layer.
+
+`<layer>` below is the Product layer's folder, the one that holds `loupe.ledger.json`: `packages/loupe` in a workspace,
+and `loupe` in a single app, a repo with no workspace file, whose `<app>` is `.`, the repo root.
 
 ## The Result
 
@@ -36,8 +39,8 @@ line or on how the command ended. The lines are for the designer: relay them wor
 
 ## 1. Before anything
 
-If `packages/loupe/loupe.ledger.json` doesn't exist, Loupe isn't installed here (or was already removed): say so and
-stop.
+If neither `packages/loupe/loupe.ledger.json` nor `loupe/loupe.ledger.json` exists, Loupe isn't installed here (or was
+already removed): say so and stop.
 
 ## 2. Explain, and ask for the yes
 
@@ -45,8 +48,9 @@ Tell the designer that `loupe remove`:
 
 - takes out the `<LoupeMount />` block and the `withLoupe` wrapper first, and stops there if either was edited
   by hand, so the app still builds;
-- then deletes the Product layer files it wrote and can still recognise by hash, removes Loupe's dependency and
-  devDependency and the Biome exclusion if it added one, and runs the install;
+- then deletes the Product layer files it wrote and can still recognise by hash, removes the Biome
+  exclusion if it added one and what it added to the app's `package.json` (a dependency and a devDependency, or in a
+  single app the devDependency alone), and runs the install;
 - leaves anything changed by hand where it is and lists it, with what to undo by hand;
 - leaves what installing Loupe added to `pnpm-workspace.yaml`, where the repo has one;
 - deletes its ledger last, only when nothing is left.
@@ -62,12 +66,12 @@ Run `LOUPE remove`, with a 10-minute timeout. Add `--allow-dirty` only when the 
 - `outcome: needs-attention`: something is left. Relay what `details.kept[]` names (`details.kept[].file` and
   `details.kept[].why`) and what the lines say to undo by hand, word for word. When `details.install` isn't 0 or null,
   the install failed: relay its error. Offer to make those undo edits; make them only on a yes (touch-point files are
-  outside `packages/loupe`; for a kept file inside it, delete it only if the designer says so). Then run `next`'s
+  outside `<layer>`; for a kept file inside it, delete it only if the designer says so). Then run `next`'s
   `step: loupe`; when its `next[].args` include `--allow-dirty`, ask first, since what this run changed isn't
   committed. If one of those undo edits was to a `package.json`, run the install once that run ends `outcome: ok`: it
   had no dependency left to take out itself, so it ran none.
 - `outcome: refused` with `reason: uncommitted-files`: nothing was written. List `details.uncommitted`. If the
-  install itself was never committed (`git log --oneline -1 -- packages/loupe/loupe.ledger.json` shows nothing),
+  install itself was never committed (`git log --oneline -1 -- <layer>/loupe.ledger.json` shows nothing),
   those files are the install's: say so, and ask whether to remove it anyway, which passes `--allow-dirty`.
   Otherwise ask the designer to commit or stash them first, then run `next`'s `step: loupe`.
 - `outcome: refused` with any other reason: relay the lines and stop.
@@ -83,7 +87,8 @@ before Loupe's ledger was added (with `HEAD` if the install was never committed)
 script's own `Result: <word>`:
 
 - `unchanged`: what each package depends on is as it was before the install. Say that, not that the lockfile is
-  identical: the script compares what each workspace package depends on, so a transitive entry can still differ.
+  identical: the script compares what the app, and in a workspace each package, depends on, so a transitive entry can
+  still differ.
 - `peers-only`: the lockfile kept a peer the install re-resolved while Loupe was installed (usually the TypeScript 6
   one), because it still resolves. Offer to put the lockfile back, with the command below. When the lines have a
   `Now installed in production` part, say that a production install now gets those packages, which were there for

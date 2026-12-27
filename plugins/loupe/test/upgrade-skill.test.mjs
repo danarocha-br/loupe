@@ -6,8 +6,8 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// What the upgrade skill promises to do: it runs the CLI only through the runner, installs again after `init`, and
-// makes no commit but the version bump. The words it branches on are `result-words.test.mjs`'s.
+// What the upgrade skill promises to do: it runs the CLI only through the runner, installs again after `init` in a
+// workspace, and makes no commit but the version bump. The words it branches on are `result-words.test.mjs`'s.
 
 const plugin = fileURLToPath(new URL("..", import.meta.url));
 const repo = path.resolve(plugin, "../..");
@@ -58,6 +58,14 @@ describe("the upgrade skill", () => {
     assert.ok(step8.indexOf("Run the install") !== -1 && step8.indexOf("Run the install") < step8.indexOf("`LOUPE doctor`"));
   });
 
+  it("asks for no second install in a single app, whose folder pins nothing, unless init's Result does", () => {
+    // The premise, in the CLI: after an upgrade only a package needs one.
+    assert.ok(cliSource().includes('const layerToInstall = upgraded && this.place.kind === "package";'));
+    const step8 = text.slice(text.indexOf("## 8."));
+    assert.ok(step8.includes("In a workspace, `init` rewrote `<layer>/package.json`"));
+    assert.ok(step8.includes("run the install only when the last `init`'s `next` has a `step: install`"));
+  });
+
   it("makes one commit, of the files the bump changes", () => {
     const commits = text.match(/git commit [^`]*/g) ?? [];
     assert.deepEqual(commits, ['git commit -m "chore: upgrade Loupe to <new>" -- <app>/package.json <lockfile>']);
@@ -75,7 +83,7 @@ describe("the upgrade skill", () => {
       "git diff HEAD -- <app>/package.json",
       "git diff --stat HEAD -- <lockfile>",
       "git diff HEAD -- pnpm-workspace.yaml",
-      "git diff HEAD -- packages/loupe/package.json",
+      "git diff HEAD -- <layer>/package.json",
     ]);
   });
 
@@ -83,8 +91,8 @@ describe("the upgrade skill", () => {
     // The premise, in the CLI: init rewrites the layer's package.json (after generate succeeds) before it can stop for
     // a manual step or drift, and the resumed run's install puts that in the lockfile.
     assert.match(cliSource(), /run\.releaseHeld\(\);\s+return end\(\.\.\.run\.finish\(\)\);/, "init no longer writes it before it can stop");
-    assert.ok(step6.includes("so does `packages/loupe/package.json` when listed"));
-    assert.ok(step6.includes("`packages/loupe/package.json` added when it was listed above"));
+    assert.ok(step6.includes("so does `<layer>/package.json` when listed"));
+    assert.ok(step6.includes("`<layer>/package.json` added when it was listed above"));
     assert.ok(step6.includes("a commit without it would fail a frozen install"));
   });
 
@@ -110,11 +118,11 @@ describe("the upgrade skill", () => {
   });
 
   it("offers to move aside only a file init writes whole, never one it edits in the repo", () => {
-    // The premise, in the CLI: a file left as is is one of the Product layer's, listed under packages/loupe/, or a touch
+    // The premise, in the CLI: a file left as is is one of the Product layer's, listed under its folder, or a touch
     // point, listed by its own path. No touch point writes a file back that isn't there, and `init` writes a missing
     // Product layer file again. `generate` refuses only files of the layer's.
     const cli = cliSource();
-    assert.match(cli, /path: "packages\/loupe"/);
+    for (const folder of ["packages/loupe", "loupe"]) assert.ok(cli.includes(`path: "${folder}"`), folder);
     assert.deepEqual(cli.match(/found\.leftAsIs\.push\([^)]*\)/g), ["found.leftAsIs.push(repoPath)", "found.leftAsIs.push(tp.file)"]);
     assert.ok(cli.includes("const repoPath = `${this.place.path}/${file}`;"));
     assert.ok(cli.includes('if (verdict.kind !== "missing" && !(verdict.kind === "intact" && verdict.by === "init")) {'));
@@ -129,12 +137,12 @@ describe("the upgrade skill", () => {
 
     const step7 = text.slice(text.indexOf("## 7."), text.indexOf("## 8."));
     const drift = step7.slice(step7.indexOf("`outcome: needs-attention`"), step7.indexOf("`outcome: generate-failed`"));
-    const [layer, edited] = drift.slice(drift.indexOf("- under `packages/loupe/`"), drift.indexOf("- To restore a file")).split("- any other,");
+    const [layer, edited] = drift.slice(drift.indexOf("- under `<layer>/`"), drift.indexOf("- To restore a file")).split("- any other,");
     assert.ok(layer.includes("restore it, or move it aside themselves"));
     assert.ok(edited.includes("the app's root layout, Next config or `package.json`, or the Biome config"));
     assert.ok(edited.includes("restore it, or keep the edit. Never offer to move it aside"));
-    assert.equal(drift.match(/move it aside/g).length, 2, "offered for a packages/loupe file, and refused for the rest");
-    assert.ok(step7.slice(step7.indexOf("`outcome: generate-failed`")).includes("Each is under `packages/loupe/`"));
+    assert.equal(drift.match(/move it aside/g).length, 2, "offered for a file of the layer, and refused for the rest");
+    assert.ok(step7.slice(step7.indexOf("`outcome: generate-failed`")).includes("Each is under `<layer>/`"));
   });
 
   it("restores a whole file only when the hand edit is all it would undo", () => {
@@ -148,7 +156,7 @@ describe("the upgrade skill", () => {
   it("offers only to restore the one generated file generate says not to delete", () => {
     assert.ok(cliSource().includes('const fix = file === "adapt-list.json"\n    ? "edited by hand since loupe generate wrote it. Restore it with git"'));
     const failed = text.slice(text.indexOf("`outcome: generate-failed`"), text.indexOf("## 8."));
-    assert.ok(failed.includes("except `packages/loupe/adapt-list.json`: offer to restore that one only"));
+    assert.ok(failed.includes("except `<layer>/adapt-list.json`: offer to restore that one only"));
     // Neither of the other ways is open to it, so a restore that undoes more is still the whole file.
     assert.ok(failed.includes("Restore it whole, as above, even when that undoes more than the hand edit, after saying what else goes."));
   });
