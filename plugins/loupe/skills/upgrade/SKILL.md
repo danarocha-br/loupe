@@ -170,8 +170,9 @@ fail a frozen install.
    script's own `Result: <word>`:
    - `loupe-only` or `loupe-and-peers`: as explained in step 3. For `loupe-and-peers`, say in one line which
      packages had their peer re-resolved. Go to 2.
-   - `other-changes`: a dependency moved that Loupe didn't ask for. List those lines, say it is a Loupe bug worth
-     reporting, and ask whether to commit anyway or put the files back. After an `upgrade`, putting them back loses
+   - `other-changes`: a dependency moved that Loupe didn't ask for, or, under `Now installed in production`, a
+     production install now gets a package that was there for development only. List those lines, say it is a Loupe
+     bug worth reporting, and ask whether to commit anyway or put the files back. After an `upgrade`, putting them back loses
      nothing: they were clean before the bump. On "put them back", do it and stop. On "commit anyway", go to 2.
    - `unchanged` or `peers-only`: Loupe's entries didn't move, so the install didn't take. Relay the install's output
      and stop.
@@ -214,17 +215,27 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   it wrote them, or not ones it wrote. Relay the ✗ lines and what they say to do, word for word. Say plainly that the
   upgrade can't finish while a file differs from what Loupe recorded: `init` never overwrites it, and `--adopt` only
   records manual steps that are pending.
-  - Offer the designer two ways for each file, and let them choose. Move it aside themselves; you change nothing in
-    `packages/loupe`. Or restore it from before a hand edit: `git log --oneline -- <file>` finds the commits, and
-    `git show <commit> -- <file>` shows one. Run `git restore --source=<commit>^ -- <file>` only on a clear yes that
-    names the file and the commit, since that discards the edit. Then run this skill again: it resumes at step 2.
+  - What you offer for a file goes by its path in `details.leftAsIs`, from the repo root:
+    - under `packages/loupe/`, a file of Loupe's own that `init` writes whole. Offer the designer two ways, and let
+      them choose: restore it, or move it aside themselves, and `init` writes it again. You change nothing in
+      `packages/loupe`.
+    - any other, a file of the repo's own that `init` only edits: the app's root layout, Next config or
+      `package.json`, or the Biome config. Offer the designer two ways, and let them choose: restore it, or keep the
+      edit. Never offer to move it aside: `init` can't write it back, and the app would lose the file, its root layout
+      with it.
+  - To restore a file from before a hand edit: `git log --oneline -- <file>` finds the commits, and
+    `git show <commit> -- <file>` shows one. The whole file goes back, so show `git diff <commit>^ -- <file>` too and
+    say what else would be undone: any later change to it goes, and in `<app>/package.json` that can be the version
+    bump. Run `git restore --source=<commit>^ -- <file>` only on a clear yes that names the file and the commit, since
+    that discards the edit. Then run this skill again: it resumes at step 2.
   - If the designer would rather keep the edit, say that the install now sits between versions: the bump is committed,
     the ledger stays at `<old>`, and Loupe never moves back. The way out is to undo the upgrade: discard what `init`
     wrote since (list those files from `git status --short` first; `<app>/package.json` can be one), revert every
     `chore: upgrade Loupe to <new>` commit of this upgrade, newest first (a resumed run can have made more than one),
     and run the install. Do that only on a clear yes.
 - `outcome: generate-failed`: `init` wrote its part and stopped at `generate`; nothing is lost. A file in
-  `details.generate.refused` was changed by hand, or isn't one `generate` wrote: offer the two ways above. For
+  `details.generate.refused` was changed by hand, or isn't one `generate` wrote. Each is under `packages/loupe/`,
+  and `generate` writes again what it still needs, so offer the two ways above for a file there. For
   anything else, relay what `generate` reported and help fix it, outside `packages/loupe`. Then run `next` in order:
   its `step: loupe` is the retry, and when its `next[].args` include `--allow-dirty`, ask first, since what `init`
   wrote isn't committed.
@@ -243,7 +254,8 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    fails, relay the error and stop.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lockfile.mjs" report --base HEAD`. `loupe-only` or `loupe-and-peers`
    (the Product layer's entries moved) and `unchanged` need nothing. For `other-changes` or `peers-only`, list the
-   lines and say what they are; don't undo them.
+   lines and say what they are; don't undo them. Under `Now installed in production` are packages a production
+   install now gets and didn't before: say that first, before the designer commits.
 3. Run `LOUPE doctor` (5-minute timeout). `outcome: ok` is healthy (`details.warnings[]` are allowed): say so in a
    line, with the version in `loupeVersion`. `outcome: needs-attention`: relay the lines on standard error word for
    word (they name the files) and stop. `outcome: refused`: relay the lines and stop.

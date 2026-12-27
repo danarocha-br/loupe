@@ -228,6 +228,11 @@ function withRelease(choice, then) {
     // A package.json of its own, so the tool looks no higher for one.
     writeFileSync(path.join(dir, "package.json"), "{}\n");
     const install = [...INSTALL[choice.tool], choice.fetch];
+    // Said first: pnpm can report a change to a `pnpm-workspace.yaml`, which is this folder's and reads as the repo's.
+    console.error(
+      `Fetching ${choice.fetch} into a temporary folder. What ${choice.tool} reports before loupe starts is about ` +
+        "that folder; none of it changes your repo.",
+    );
     // The tool's output goes to standard error: standard output is the Result's.
     const got = spawn(dir, { command: choice.tool }, install, { stdio: ["ignore", 2, 2] });
     if (got?.status !== 0) {

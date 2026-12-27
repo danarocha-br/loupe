@@ -146,8 +146,9 @@ step 2 allows. Give it a 10-minute timeout; `generate` reads every component. Th
    - `loupe-only` or `loupe-and-peers`: as explained. Say in one line which packages had their peer re-resolved.
    - `other-changes`: a dependency moved that Loupe didn't ask for, such as a `"latest"` specifier (orbix-ai's
      `radix-ui`) re-resolving. A plain install isn't expected to do that, since it keeps the versions the
-     lockfile already has. List those lines, say it is a Loupe bug worth reporting, and ask
-     the designer whether to keep the install or undo it with the remove skill. Don't fix them yourself.
+     lockfile already has. The same word comes with a `Now installed in production` part: a production install now
+     gets a package that was there for development only. List those lines, say it is a Loupe bug worth reporting,
+     and ask the designer whether to keep the install or undo it with the remove skill. Don't fix them yourself.
    - `unchanged` or `peers-only`: Loupe's entries are missing, so the install didn't take. Relay the install's output
      and stop.
 

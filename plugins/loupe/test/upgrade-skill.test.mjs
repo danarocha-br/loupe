@@ -109,6 +109,39 @@ describe("the upgrade skill", () => {
     assert.deepEqual(listed.sort(), ["apps/web/package.json", "packages/loupe/package.json", "packages/new/package.json"]);
   });
 
+  it("offers to move aside only a file init writes whole, never one it edits in the repo", () => {
+    // The premise, in the CLI: a file left as is is one of the Product layer's, listed under packages/loupe/, or a touch
+    // point, listed by its own path. No touch point writes a file back that isn't there, and `init` writes a missing
+    // Product layer file again. `generate` refuses only files of the layer's.
+    const cli = cliSource();
+    assert.match(cli, /path: "packages\/loupe"/);
+    assert.deepEqual(cli.match(/found\.leftAsIs\.push\([^)]*\)/g), ["found.leftAsIs.push(repoPath)", "found.leftAsIs.push(tp.file)"]);
+    assert.ok(cli.includes("const repoPath = `${PRODUCT_LAYER.path}/${file}`;"));
+    assert.ok(cli.includes('line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");'));
+    assert.ok(cli.includes("const fromRoot = (f: { file: string }) => `${PRODUCT_LAYER.path}/${f.file}`;"));
+    const points = path.join(repo, "packages/loupe/src/init/touch-points");
+    const modules = readdirSync(points).filter((file) => !["list.ts", "shared.ts"].includes(file));
+    assert.deepEqual(modules.sort(), ["biome-config.ts", "next-config.ts", "package-json.ts", "root-layout.ts"], "a touch point the skill may not name");
+    for (const file of modules) {
+      assert.ok(readFileSync(path.join(points, file), "utf8").includes("{ unexpected: `${file} doesn't exist.` }"), `${file} writes a missing file`);
+    }
+
+    const step7 = text.slice(text.indexOf("## 7."), text.indexOf("## 8."));
+    const drift = step7.slice(step7.indexOf("`outcome: needs-attention`"), step7.indexOf("`outcome: generate-failed`"));
+    const [layer, edited] = drift.slice(drift.indexOf("- under `packages/loupe/`"), drift.indexOf("- To restore a file")).split("- any other,");
+    assert.ok(layer.includes("restore it, or move it aside themselves"));
+    assert.ok(edited.includes("the app's root layout, Next config or `package.json`, or the Biome config"));
+    assert.ok(edited.includes("restore it, or keep the edit. Never offer to move it aside"));
+    assert.equal(drift.match(/move it aside/g).length, 2, "offered for a packages/loupe file, and refused for the rest");
+    assert.ok(step7.slice(step7.indexOf("`outcome: generate-failed`")).includes("Each is under `packages/loupe/`"));
+  });
+
+  it("shows what restoring a whole file would undo before it asks", () => {
+    const step7 = text.slice(text.indexOf("## 7."), text.indexOf("## 8."));
+    const [show, ask] = ["`git diff <commit>^ -- <file>`", "`git restore --source=<commit>^ -- <file>`"].map((s) => step7.indexOf(s));
+    assert.ok(show !== -1 && show < ask, `${show}, ${ask}`);
+  });
+
   it("points only at steps that exist, in itself and in the install skill", () => {
     const headings = [...upgrade.matchAll(/^## (\d+)\./gm)].map((m) => Number(m[1]));
     assert.deepEqual(headings, headings.map((_, i) => i + 1));

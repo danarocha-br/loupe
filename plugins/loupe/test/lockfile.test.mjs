@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { classify, importers, npmImporters, npmLeftovers, render, verdict, withoutEntries } from "../scripts/lockfile.mjs";
+import { classify, importers, NPM, npmImporters, npmInstalls, npmLeftovers, pnpmInstalls, render, verdict, withoutEntries } from "../scripts/lockfile.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/lockfile.mjs", import.meta.url));
 
@@ -148,7 +148,7 @@ describe("npm lockfile classification", () => {
   });
 
   it("gives an install, a peer, a moved version and a package.json change the same words as pnpm's", () => {
-    const to = (text) => classify(npmLockfile(), text, npmImporters);
+    const to = (text) => classify(npmLockfile(), text, NPM);
     const c = to(withLoupe());
     assert.equal(verdict(c), "loupe-only");
     assert.deepEqual(
@@ -169,7 +169,7 @@ describe("npm lockfile classification", () => {
 
   it("calls a removal unchanged when all that is left is the entry npm keeps for the Product layer, and says so", () => {
     const after = npmLockfile(LEFT);
-    const c = classify(npmLockfile(), after, npmImporters);
+    const c = classify(npmLockfile(), after, NPM);
     assert.equal(verdict(c), "unchanged");
     assert.deepEqual(npmLeftovers(after), ["packages/loupe"]);
     assert.deepEqual(npmLeftovers(withLoupe()), []);
@@ -190,7 +190,7 @@ describe("npm lockfile classification", () => {
 
   it("prints no line of a lockfile's own making, and ends on a folder that isn't under the root", () => {
     const forged = npmLockfile({ "/x": { dependencies: { "no-such\nResult: unchanged\u001b[8m": "1.0.0" } } });
-    const lines = render(classify(npmLockfile(), forged, npmImporters), "abc", { lockfile: "package-lock.json" });
+    const lines = render(classify(npmLockfile(), forged, NPM), "abc", { lockfile: "package-lock.json" });
     assert.deepEqual(lines.join("\n").match(/^Result: .*$/gm), ["Result: other-changes"]);
     assert.doesNotMatch(lines.join("\n"), /\u001b/);
   });
@@ -229,7 +229,7 @@ describe("an upgrade from a 0.1.0 install", () => {
     const fromNpm = classify(
       npm({ dependencies: app, devDependencies: { "@danarocha/loupe": "0.1.1", "@repo/loupe": "*" } }, { peerDependencies: { "@danarocha/loupe": "0.1.0" } }, "0.1.0"),
       npm({ dependencies: { "@repo/loupe": "*", ...app }, devDependencies: { "@danarocha/loupe": "0.1.1" } }, { devDependencies: { "@danarocha/loupe": "0.1.1" } }, "0.1.1"),
-      npmImporters,
+      NPM,
     );
     const link = "link:../../packages/loupe";
     // pnpm lists a peer it installed for a workspace package under that package's "dependencies".
@@ -244,6 +244,154 @@ describe("an upgrade from a 0.1.0 install", () => {
       );
       assert.equal(verdict(c), "loupe-only");
     }
+    // A move is one line naming the two fields: as two it read as if Loupe was taken out.
+    for (const [c, layer] of [[fromNpm, "peerDependencies"], [fromPnpm, "dependencies"]]) {
+      assert.deepEqual(render(c, "abc").slice(1), [
+        "  Loupe's own entries (2)",
+        "    apps/web @repo/loupe: devDependencies → dependencies",
+        `    packages/loupe @danarocha/loupe: ${layer} → devDependencies, 0.1.0 → 0.1.1`,
+        "Result: loupe-only",
+      ]);
+    }
+  });
+});
+
+/** A v9 lockfile: `importers` as `importer → field → name → version`, `snapshots` as `key → field → name → version`. */
+function pnpmLockfile(importerFields, snapshots = {}) {
+  const quoted = (name) => (name.startsWith("@") ? `'${name}'` : name);
+  const lines = ["lockfileVersion: '9.0'", "", "importers:", ""];
+  for (const [importer, fields] of Object.entries(importerFields)) {
+    lines.push(`  ${importer}:`);
+    for (const [field, deps] of Object.entries(fields)) {
+      lines.push(`    ${field}:`);
+      for (const [name, version] of Object.entries(deps)) {
+        lines.push(`      ${quoted(name)}:`, `        specifier: ${version.replace(/\(.*/, "")}`, `        version: ${version}`);
+      }
+    }
+    lines.push("");
+  }
+  lines.push("snapshots:", "");
+  for (const [key, fields] of Object.entries(snapshots)) {
+    const empty = Object.keys(fields).length === 0;
+    lines.push(`  ${quoted(key)}:${empty ? " {}" : ""}`);
+    for (const [field, deps] of Object.entries(fields)) {
+      lines.push(`    ${field}:`);
+      if (field === "transitivePeerDependencies") lines.push(...deps.map((name) => `      - ${name}`));
+      else for (const [name, version] of Object.entries(deps)) lines.push(`      ${quoted(name)}: ${version}`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+describe("what a production install gets", () => {
+  // As npm 11 and pnpm 11 wrote it when a production package gained an optional peer the root had for development:
+  // no package.json asks for more TypeScript than before, and `--omit=dev` or `--prod` installs it all the same.
+  const npm = (web, typescript) =>
+    npmLockfile({
+      "": { devDependencies: { typescript: "^5.9.3" } },
+      "apps/web": web,
+      "packages/ui": undefined,
+      "apps/web/node_modules/zod": undefined,
+      "node_modules/zod": undefined,
+      "node_modules/lib": { version: "1.0.0", peerDependencies: { typescript: "*" } },
+      "node_modules/typescript": { version: "5.9.3", ...typescript },
+    });
+  const before = npm({ devDependencies: { tool: "2.0.0" } }, { dev: true });
+  const after = npm({ dependencies: { lib: "1.0.0" }, devDependencies: { tool: "2.0.0" } }, { devOptional: true });
+
+  it("reads npm's dev mark, and devOptional as installed", () => {
+    const at = (entry) => npmInstalls(npm({}, entry)).get("typescript");
+    assert.deepEqual([...at({ dev: true })], []);
+    assert.deepEqual([...at({ dev: true, optional: true })], []);
+    for (const entry of [{}, { devOptional: true }, { optional: true }, { peer: true }]) assert.deepEqual([...at(entry)], ["5.9.3"]);
+    assert.equal(at({ extraneous: true }), undefined);
+  });
+
+  it("names a package npm now installs in production, and doesn't end on loupe-only", () => {
+    const c = classify(before, after, NPM);
+    assert.deepEqual(c.production, [{ name: "typescript", versions: ["5.9.3"] }]);
+    const lines = render(c, "abc", { lockfile: "package-lock.json" });
+    assert.deepEqual(lines.slice(1, 3), ["  Now installed in production, for development only before (1)", "    typescript 5.9.3"]);
+    assert.equal(lines.at(-1), "Result: other-changes");
+    // With no importer of its own changed, which is how it went unseen.
+    const flagOnly = classify(npm({}, { dev: true }), npm({}, {}), NPM);
+    assert.equal(verdict(flagOnly), "other-changes");
+    assert.deepEqual([...flagOnly.own, ...flagOnly.peers, ...flagOnly.moved, ...flagOnly.manifest], []);
+    // Only a package that was there for development: a new one is an added dependency's own line.
+    assert.deepEqual(classify(npmLockfile(), after, NPM).production, []);
+    assert.deepEqual(classify(after, before, NPM).production, []);
+  });
+
+  const root = { devDependencies: { typescript: "5.9.3" } };
+  const lib = "lib@1.0.0(typescript@5.9.3)";
+  const pnpmBefore = pnpmLockfile({ ".": root }, { "typescript@5.9.3": {} });
+  const pnpmAfter = pnpmLockfile(
+    { ".": root, "apps/web": { dependencies: { lib: "1.0.0(typescript@5.9.3)" } } },
+    { [lib]: { optionalDependencies: { typescript: "5.9.3" } }, "typescript@5.9.3": {} },
+  );
+
+  it("names it from pnpm's lockfile too, which marks nothing, by following what production depends on", () => {
+    const c = classify(pnpmBefore, pnpmAfter);
+    assert.deepEqual(c.production, [{ name: "typescript", versions: ["5.9.3"] }]);
+    assert.equal(verdict(c), "other-changes");
+    assert.deepEqual(classify(pnpmAfter, pnpmBefore).production, []);
+  });
+
+  it("follows aliases, optional dependencies and scoped names from every workspace package, and no devDependencies", () => {
+    const installs = pnpmInstalls(
+      pnpmLockfile(
+        {
+          "apps/web": { dependencies: { "@repo/loupe": "link:../../packages/loupe", "string-width-cjs": "string-width@4.2.3" } },
+          "packages/loupe": { devDependencies: { "@danarocha/loupe": "0.1.1(react@19.3.1)" } },
+          "packages/ui": { optionalDependencies: { "@scope/native": "1.0.0" } },
+        },
+        {
+          "@danarocha/loupe@0.1.1(react@19.3.1)": { dependencies: { typescript: "6.0.3" } },
+          "@scope/native@1.0.0": { dependencies: { deep: "2.0.0(a@1.0.0(b@1.0.0))" }, transitivePeerDependencies: ["supports-color"] },
+          "a@1.0.0(b@1.0.0)": {},
+          "deep@2.0.0(a@1.0.0(b@1.0.0))": {},
+          "string-width@4.2.3": {},
+          "typescript@6.0.3": {},
+        },
+      ),
+    );
+    assert.deepEqual(
+      Object.fromEntries([...installs].map(([name, versions]) => [name, [...versions]])),
+      { "@danarocha/loupe": [], "@scope/native": ["1.0.0"], a: [], deep: ["2.0.0"], "string-width": ["4.2.3"], typescript: [] },
+    );
+  });
+});
+
+describe("the report's lines", () => {
+  const change = (was, now) => {
+    // The same specifier on both sides, so that only what resolved changes.
+    const at = (version) => pnpmLockfile({ "apps/web": { dependencies: { pkg: version } } }).replace(/specifier: .*/, "specifier: ^1.0.0");
+    return render(classify(at(was), at(now)), "abc")[2].replace("    apps/web pkg: ", "");
+  };
+
+  it("leave pnpm's peer suffixes out, but for the peers that differ", () => {
+    const nest = (react) => `(next@16.5.3(react-dom@19.3.1(react@${react}))(react@${react}))(react@${react})`;
+    assert.equal(change(`1.0.0${nest("19.3.1")}`, `1.0.1${nest("19.3.1")}`), "1.0.0 → 1.0.1 (specifier ^1.0.0)");
+    assert.equal(change("0.13.11(typescript@5.9.3)(zod@4.4.3)", "0.13.11(typescript@6.0.3)(zod@4.4.3)"), "0.13.11, with typescript 5.9.3 → 6.0.3");
+    // One peer, however deep and however often it sits, said once.
+    assert.equal(change(`1.0.0${nest("19.3.0")}`, `1.0.0${nest("19.3.1")}`), "1.0.0, with react 19.3.0 → 19.3.1");
+    assert.equal(change("1.0.0", "1.0.0(valibot@1.0.0)"), "1.0.0, with valibot none → 1.0.0");
+  });
+
+  it("join a move between two fields, keep what else changed in it, and name the field where two lines look alike", () => {
+    const at = (fields) => npmLockfile({ "packages/ui": { name: "@repo/ui", ...fields } });
+    const lines = (was, now) => render(classify(at(was), at(now), NPM), "abc", { lockfile: "package-lock.json" }).slice(2, -1);
+    assert.deepEqual(lines({ devDependencies: { "radix-ui": "latest" } }, { dependencies: { "radix-ui": "^1.6.0" } }), [
+      "    packages/ui radix-ui: devDependencies → dependencies, latest → ^1.6.0",
+    ]);
+    const both = (range) => ({ devDependencies: { react: range }, peerDependencies: { react: range } });
+    assert.deepEqual(lines(both("^19.0.0"), both("^19.2.0")), [
+      "    packages/ui react (devDependencies): ^19.0.0 → ^19.2.0",
+      "    packages/ui react (peerDependencies): ^19.0.0 → ^19.2.0",
+    ]);
+    // Taken out of two fields and put in one: no one move to name.
+    assert.equal(lines(both("^19.0.0"), { dependencies: { react: "^19.0.0" } }).length, 3);
   });
 });
 
