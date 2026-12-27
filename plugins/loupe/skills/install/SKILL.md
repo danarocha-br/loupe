@@ -97,7 +97,8 @@ that installing will do this, leaving out what is said of the other kind of repo
     production-only install gets nothing of Loupe. A build still needs a full install.
   - `<app>/next.config.ts`: wrap the default export in `withLoupe(...)`, which adds the dev loader only to
     `next dev`;
-  - `<app>/app/layout.tsx`: a `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
+  - `<app>/app/layout.tsx`, or `<app>/src/app/layout.tsx` in a `src/` app: a
+    `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `<layer>`.
 - run the install, which adds Loupe's entries to the repo's lockfile (`pnpm-lock.yaml`, `package-lock.json` or
   `npm-shrinkwrap.json`). Loupe depends on TypeScript 6, so the install can also re-resolve an optional `typescript`

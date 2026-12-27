@@ -26,6 +26,9 @@ import {
 const TWO = "Loupe is recorded in two places, packages/loupe and loupe/. Remove one of them before running this again.";
 const NOT_AT_ROOT = "No workspace, and the app is not at the root. Without a workspace, Loupe installs only into an app at the top of the repository.";
 
+/** The yes a single app needs once a workspace is around it: an app at a workspace's root isn't tested yet. */
+const AT_ROOT_YES = ["--accept-untested", "workspace,designSystem"];
+
 const read = (root: string, file: string) => readFileSync(join(root, file), "utf8");
 const write = (root: string, file: string, text: string) => {
   mkdirSync(dirname(join(root, file)), { recursive: true });
@@ -49,13 +52,12 @@ async function installed(files: Files = {}, base = singleApp("npm"), argv: strin
 }
 
 describe("loupe check on a repo with no workspace", () => {
-  it.each(["npm", "pnpm"] as const)("grades a single app not tested yet, under %s", async (packageManager) => {
+  it.each(["npm", "pnpm"] as const)("supports a single app, asking only about its own components, under %s", async (packageManager) => {
     const root = makeRepo({}, singleApp(packageManager));
     const { code, text, questions } = await cli(root, ["check"], { answers: ["yes"] });
     expect(code, text).toBe(0);
-    expect(text).toMatch(
-      /! No workspace, a single app +not tested yet\n {4}Loupe keeps its files in a folder inside the app, loupe\/, which no install has proven yet\.\n/,
-    );
+    expect(text).toMatch(/✓ No workspace, a single app +supported\n/);
+    expect(text).toContain("Result: works here, with 1 untested item.");
     expect(questions).toEqual(["Continue? (yes/no)"]);
     expect(text).toContain(`Recorded your yes in ${APP_LEDGER}.`);
     // The yes is all that is there, and it is asked for once.
@@ -308,7 +310,7 @@ describe("where the commands find Loupe", () => {
     if (packageManager === "pnpm") {
       // npm counts no root as an app of its workspace, so there init has nothing to go on with (ADR 0015).
       expect(doctor.text).toMatch(/! pnpm workspace, the app at its root +not tested yet/);
-      const again = await cli(root, ["init", ...SINGLE_YES]);
+      const again = await cli(root, ["init", ...AT_ROOT_YES]);
       expect(again.code, again.text).toBe(0);
       expect(existsSync(join(root, "packages/loupe"))).toBe(false);
       commit(root, "accepted");
@@ -321,10 +323,10 @@ describe("where the commands find Loupe", () => {
 
   it("is not where only the check's yes is: the repo's shape still says", async () => {
     const root = committedRepo({}, singleApp("pnpm"));
-    expect((await cli(root, ["check", "--accept-untested", "workspace,designSystem"])).text).toContain("Recorded your yes in loupe/loupe.ledger.json.");
+    expect((await cli(root, ["check", ...SINGLE_YES])).text).toContain("Recorded your yes in loupe/loupe.ledger.json.");
     write(root, "pnpm-workspace.yaml", "packages:\n  - packages/*\n");
     commit(root, "a workspace");
-    const init = await cli(root, ["init", ...SINGLE_YES]);
+    const init = await cli(root, ["init", ...AT_ROOT_YES]);
     expect(init.code, init.text).toBe(0);
     expect(init.text).toContain("Product layer packages/loupe (@repo/loupe)");
     expect(existsSync(join(root, "loupe/next.cjs"))).toBe(false);

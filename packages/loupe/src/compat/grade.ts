@@ -379,13 +379,7 @@ function gradeSingleApp(taken: boolean): Item {
       fix: "move or rename it.",
     };
   }
-  return {
-    key,
-    grade: "untested",
-    label: "No workspace, a single app",
-    seen: "single app",
-    detail: `Loupe keeps its files in a folder inside the app, ${IN_APP.shown}, which no install has proven yet.`,
-  };
+  return { key, grade: "supported", label: "No workspace, a single app", seen: "single app" };
 }
 
 function gradeTypeScript(app: SetupApp): Item {

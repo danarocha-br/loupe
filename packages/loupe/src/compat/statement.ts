@@ -2,7 +2,7 @@
 export const STATEMENT =
   "Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in development, " +
   "on Node 22 or Bun; a pnpm workspace (an npm one is not tested yet) " +
-  "or a single app with no workspace (not tested yet); " +
+  "or a single app with no workspace; " +
   "TypeScript; one design system kept as a workspace package with its source (shadcn on Base UI; " +
   "an app's own components are not tested yet).";
 

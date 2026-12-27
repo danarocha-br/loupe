@@ -116,16 +116,18 @@ const ROWS: Row[] = [
   {
     part: "Workspace",
     key: "workspace",
-    supported: [["a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`", {}]],
-    untested: [
-      ["the app at a pnpm workspace's root, its `package.json` the root's;", { base: rootAppRepo }],
-      [" an npm workspace whose `workspaces` cover `packages/*`;", { files: npmWorkspace }],
+    supported: [
+      ["a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`;", {}],
       [
         " a single app at the top of a repo with no workspace, under npm or pnpm",
         { base: single("npm") },
         { base: single("npm", true) },
         { base: single("pnpm") },
       ],
+    ],
+    untested: [
+      ["the app at a pnpm workspace's root, its `package.json` the root's;", { base: rootAppRepo }],
+      [" an npm workspace whose `workspaces` cover `packages/*`", { files: npmWorkspace }],
     ],
     unsupported: [
       [
@@ -204,7 +206,7 @@ const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...mor
   [" on Node 22 or Bun;", "supported", "runtime", {}, { ...dev("bun --bun next dev"), node: "24.1.0" }],
   [" a pnpm workspace", "supported", "workspace", {}],
   [" (an npm one is not tested yet)", "untested", "workspace", { files: npmWorkspace }],
-  [" or a single app with no workspace (not tested yet);", "untested", "workspace", { base: single("npm") }, { base: single("pnpm", true) }],
+  [" or a single app with no workspace;", "supported", "workspace", { base: single("npm") }, { base: single("pnpm", true) }],
   [" TypeScript;", "supported", "typescript", {}],
   [" one design system kept as a workspace package with its source (shadcn on Base UI;", "supported", "designSystem", {}],
   [" an app's own components are not tested yet).", "untested", "designSystem", { base: ownComponentsRepo }],
